@@ -10,6 +10,7 @@
 import { motion } from 'motion/react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
+import { artOf } from '../game/setup';
 import type { Interaction } from './interaction';
 
 interface ZoneProps {
@@ -25,6 +26,7 @@ function cardProps(card: ObjectView, view: PlayerView, i: Interaction, layoutId:
   return {
     card,
     def: view.defs[card.oracleId],
+    art: artOf(card.oracleId),
     layoutId,
     choosable,
     selected: i.selected.has(card.objectId),

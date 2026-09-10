@@ -1,7 +1,10 @@
 /**
- * A card is a box: name, cost, P/T, keywords. No art yet — the point of M3 step
- * one is the flow, not the looks. `layoutId` is the CardId so Motion carries the
- * same physical card between zones (ADR-006).
+ * A card. With art it is the real thing at the real aspect ratio (5:7), with the
+ * name, cost and P/T laid over it; without art it falls back to a text box, so
+ * fixtures and unimported cards still render.
+ *
+ * `layoutId` is the CardId so Motion carries the same physical card between
+ * zones (ADR-006).
  */
 import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
@@ -12,19 +15,23 @@ export interface CardBoxProps {
   card: ObjectView;
   def?: CardDefinition;
   layoutId: string;
+  art?: string;
   onClick?: () => void;
   selected?: boolean;
-  /** dashed outline: this card is a legal choice right now */
+  /** outlined: this card is a legal choice right now */
   choosable?: boolean;
   badge?: ReactNode;
   compact?: boolean;
 }
 
-export function CardBox({ card, def, layoutId, onClick, selected, choosable, badge, compact }: CardBoxProps) {
+export function CardBox({ card, def, layoutId, art, onClick, selected, choosable, badge, compact }: CardBoxProps) {
   const cost = manaSymbols(def?.faces[0]?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
+  const counters = Object.entries(card.counters).filter(([, n]) => n !== 0);
+
   const cls = [
     'card',
+    art ? 'card--art' : 'card--text',
     compact ? 'card--compact' : '',
     card.tapped ? 'card--tapped' : '',
     selected ? 'card--selected' : '',
@@ -37,48 +44,57 @@ export function CardBox({ card, def, layoutId, onClick, selected, choosable, bad
     .join(' ');
 
   return (
-    <motion.div layout layoutId={layoutId} className={cls} onClick={onClick} transition={{ duration: 0.22 }}>
+    <motion.div layout layoutId={layoutId} className={cls} onClick={onClick} transition={{ duration: 0.22 }} title={card.name}>
       <div className="card__inner">
-        <div className="card__head">
-          <span className="card__name">{card.name}</span>
-          <span className="card__cost">
-            {cost.map((s, i) => (
-              <i key={i} className={`pip pip--${s}`}>
-                {s}
-              </i>
+        {art ? (
+          <img className="card__art" src={art} alt={card.name} draggable={false} loading="lazy" />
+        ) : (
+          <div className="card__text">
+            <div className="card__head">
+              <span className="card__name">{card.name}</span>
+              <span className="card__cost">
+                {cost.map((s, i) => (
+                  <i key={i} className={`pip pip--${s}`}>
+                    {s}
+                  </i>
+                ))}
+              </span>
+            </div>
+            <div className="card__types">
+              {card.types.join(' ')}
+              {card.subtypes.length ? ` — ${card.subtypes.join(' ')}` : ''}
+            </div>
+            {card.keywords.length > 0 && <div className="card__keywords">{card.keywords.join(', ')}</div>}
+          </div>
+        )}
+
+        {/* overlays: readable on art and on the text fallback alike */}
+        {art && <span className="card__label">{card.name}</span>}
+        {creature && (
+          <span className="card__pt">
+            {card.power}/{card.toughness}
+            {card.damage > 0 && <em>−{card.damage}</em>}
+          </span>
+        )}
+        {counters.length > 0 && (
+          <span className="card__counters">
+            {counters.map(([k, n]) => (
+              <b key={k}>
+                {k === '+1/+1' ? `+${n}` : `${k} ${n}`}
+              </b>
             ))}
           </span>
-        </div>
-        <div className="card__types">
-          {card.types.join(' ')}
-          {card.subtypes.length ? ` — ${card.subtypes.join(' ')}` : ''}
-          {card.isToken ? ' (ficha)' : ''}
-          {!card.scripted ? ' · papelão' : ''}
-        </div>
-        {card.keywords.length > 0 && <div className="card__keywords">{card.keywords.join(', ')}</div>}
-        <div className="card__foot">
-          {creature && (
-            <span className="card__pt">
-              {card.power}/{card.toughness}
-              {card.damage > 0 && <em className="card__dmg"> −{card.damage}</em>}
-            </span>
-          )}
-          {Object.entries(card.counters)
-            .filter(([, n]) => n !== 0)
-            .map(([k, n]) => (
-              <span key={k} className="card__counter">
-                {k} {n}
-              </span>
-            ))}
-          {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação">zzz</span>}
-        </div>
+        )}
+        {card.isToken && <span className="card__tag">ficha</span>}
+        {!card.scripted && <span className="card__tag card__tag--paper">papelão</span>}
+        {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
         {badge && <div className="card__badge">{badge}</div>}
       </div>
     </motion.div>
   );
 }
 
-/** Someone else's hand: one box per card, identity withheld (ADR-007). */
+/** Someone else's hand: one card back per card, identity withheld (ADR-007). */
 export function HiddenBox({ layoutId }: { layoutId: string }) {
   return (
     <motion.div layout layoutId={layoutId} className="card card--hidden" transition={{ duration: 0.22 }}>

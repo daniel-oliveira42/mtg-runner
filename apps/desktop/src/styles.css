@@ -189,68 +189,101 @@ button:disabled {
 /* ---------------------------------------------------------------- cards */
 
 .card {
-  width: 108px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 5px 6px;
-  font-size: 11px;
+  --w: 104px;
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  border-radius: 8px;
   user-select: none;
+  flex-shrink: 0;
+  position: relative;
 }
 
 .card--compact {
-  width: 84px;
-  font-size: 10px;
+  --w: 76px;
+}
+
+.card__inner {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .card--clickable {
   cursor: pointer;
 }
 
-.card--choosable {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent) inset;
+.card--clickable:hover .card__inner {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 16px #0008;
 }
 
-.card--selected {
+.card--choosable .card__inner {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.card--selected .card__inner {
   border-color: var(--ok);
-  box-shadow: 0 0 0 2px var(--ok) inset;
+  box-shadow: 0 0 0 3px var(--ok);
+}
+
+.card--attacking .card__inner {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.card--blocking .card__inner {
+  border-color: #5b86c9;
+  box-shadow: 0 0 0 2px #5b86c9;
 }
 
 .card--tapped .card__inner {
-  transform: rotate(8deg);
-  opacity: 0.65;
+  transform: rotate(9deg);
+  filter: brightness(0.68);
 }
 
-.card--attacking {
-  border-color: var(--danger);
+.card--tapped.card--clickable:hover .card__inner {
+  transform: rotate(9deg) translateY(-4px);
 }
 
-.card--blocking {
-  border-color: #5b86c9;
+.card__art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .card--hidden {
-  width: 52px;
-  height: 62px;
+  --w: 60px;
+}
+
+.card--hidden .card__inner {
   background: repeating-linear-gradient(45deg, #232a38, #232a38 5px, #1c2230 5px, #1c2230 10px);
 }
 
-.card__inner {
-  transition: transform 0.18s ease;
-  position: relative;
+/* text fallback (fixtures, cartas sem arte em cache) */
+
+.card__text {
+  padding: 5px 6px;
+  font-size: 10px;
+  height: 100%;
 }
 
 .card__head {
   display: flex;
   justify-content: space-between;
-  gap: 4px;
+  gap: 3px;
   align-items: baseline;
 }
 
 .card__name {
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
+  font-size: 10px;
 }
 
 .card__cost {
@@ -261,9 +294,9 @@ button:disabled {
 
 .pip {
   font-style: normal;
-  font-size: 9px;
-  width: 13px;
-  height: 13px;
+  font-size: 8px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -280,56 +313,106 @@ button:disabled {
 .card__types,
 .card__keywords {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 9px;
   margin-top: 2px;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .card__keywords {
   color: #9db0cd;
 }
 
-.card__foot {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 4px;
-  flex-wrap: wrap;
+/* overlays sobre a arte */
+
+.card__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 2px 4px;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+  background: linear-gradient(#000d, #0000);
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card__pt {
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.card__dmg {
-  color: var(--danger);
-  font-style: normal;
-  font-weight: 600;
-}
-
-.card__counter {
-  background: #2f3646;
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  background: #12151ce8;
+  border: 1px solid #ffffff26;
   border-radius: 4px;
   padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.card__pt em {
+  color: var(--danger);
+  font-style: normal;
+  margin-left: 2px;
+}
+
+.card__counters {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  display: flex;
+  gap: 2px;
+}
+
+.card__counters b {
+  background: var(--ok);
+  color: #0d1410;
+  border-radius: 4px;
+  padding: 0 3px;
   font-size: 9px;
+}
+
+.card__tag {
+  position: absolute;
+  left: 3px;
+  top: 16px;
+  background: #12151ce0;
+  border-radius: 3px;
+  padding: 0 3px;
+  font-size: 8px;
+  color: var(--muted);
+}
+
+.card__tag--paper {
+  color: var(--accent);
 }
 
 .card__sick {
-  color: var(--muted);
-  font-size: 9px;
+  position: absolute;
+  right: 3px;
+  top: 16px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff66;
 }
 
 .card__badge {
   position: absolute;
-  top: -6px;
-  right: -6px;
+  top: -5px;
+  right: -5px;
   background: var(--accent);
   color: #1a1d24;
   border-radius: 9px;
   padding: 0 5px;
   font-size: 9px;
   font-weight: 700;
+  z-index: 2;
 }
 
 /* ---------------------------------------------------------------- stack */

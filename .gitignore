@@ -6,3 +6,8 @@ apps/desktop/src-tauri/target/
 data/*.sqlite
 data/images/
 data/bulk/
+
+# Derivados do banco de cartas: regeneráveis com pnpm cards:import && cards:script && cards:deck.
+# As imagens são arte de carta (copyright WotC) e nunca entram no repositório.
+apps/desktop/public/cards/
+apps/desktop/src/decks/*.json

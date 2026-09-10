@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { apply, createGame, type Choice, type DecisionRequest, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { drive } from '../src/game/drive';
-import { tableConfig, BOT_SEAT, HUMAN_SEAT } from '../src/game/setup';
+import { hasRealDecks, tableConfig, tableSetup, BOT_SEAT, HUMAN_SEAT } from '../src/game/setup';
 
 const botsOnly = () => new Map<Seat, PlayerController>([[BOT_SEAT, new LinearBot(BOT_SEAT)]]);
 const start = (seed = 42) => createGame(tableConfig(seed));
@@ -104,5 +104,50 @@ describe('drive (the table loop)', () => {
     expect(out.error).toMatch(new RegExp(`bot ${seat}`));
     expect(out.state).toBe(s.state); // atomic: an illegal choice moves nothing
     expect(out.pending).toBe(s.pending);
+  });
+
+  /*
+   * The suite runs against whatever decks exist: the exported Commander bundles
+   * when they are built, the engine fixtures on a fresh clone. Every assertion
+   * above holds either way; these pin the Commander specifics when they apply.
+   */
+  describe.skipIf(!hasRealDecks)('com os bundles de Commander exportados', () => {
+    it('joga Commander: 40 de vida, comandante na zona de comando, 100 cartas', async () => {
+      const setup = tableSetup(42);
+      expect(setup.real).toBe(true);
+      expect(setup.config.format).toBe('commander');
+
+      for (const p of setup.config.players) {
+        const total = p.deck.cards.reduce((n, c) => n + c.count, 0) + (p.deck.commanders?.length ?? 0);
+        expect(total).toBe(100);
+        expect(p.deck.commanders).toHaveLength(1);
+      }
+
+      const out = await drive(start(), { bots: botsOnly(), holdPriority: false });
+      expect(out.error).toBeUndefined();
+      expect(out.state.players.every((p) => p.life === 40)).toBe(true);
+      for (const seat of [HUMAN_SEAT, BOT_SEAT]) {
+        expect(out.state.players[seat]!.commanders).toHaveLength(1);
+        expect(out.state.zones[seat]!.command).toHaveLength(1);
+      }
+    });
+
+    it('o bot conjura cartas reais até a partida acabar', async () => {
+      const bots = new Map(botsOnly());
+      bots.set(HUMAN_SEAT, new LinearBot(HUMAN_SEAT));
+      const cast = new Set<string>();
+
+      let cur: StepResult = start(1);
+      for (let i = 0; i < 200 && !cur.state.over; i++) {
+        const out = await drive(cur, { bots, holdPriority: false });
+        expect(out.error).toBeUndefined();
+        for (const s of out.steps) if (s.event.type === 'spellCast') cast.add(s.event.name);
+        cur = { steps: out.steps, state: out.state, pending: out.pending };
+        if (!out.pending) break;
+      }
+
+      expect(cur.state.over).not.toBeNull();
+      expect(cast.size).toBeGreaterThan(5); // cartas reais, não fixtures
+    });
   });
 });

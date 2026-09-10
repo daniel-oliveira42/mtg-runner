@@ -1,0 +1,64 @@
+// Commander mono-vermelho: criaturas sem texto, do 1 ao 6 de custo.
+// Toda carta aqui tem texto de oracle vazio, entao o script e { abilities: [] }
+// e o bot consegue jogar o deck inteiro. Gerado a partir de data/cards.sqlite.
+
+// comandante
+1 Tyrox, Saurid Tyrant
+
+// deck
+44 Mountain
+1 Warship Scout
+1 Dwarven Trader
+1 Mons's Goblin Raiders
+1 Leopard-Spotted Jiao
+1 Capital Guard
+1 Defiant Khenra
+1 Falkenrath Reaver
+1 Feral Maaka
+1 Goblin Assailant
+1 Goblin Piker
+1 Independent Troops
+1 Swab Goblin
+1 Frenzied Raptor
+1 Gore Swine
+1 Onakke Ogre
+1 Regathan Firecat
+1 Balduvian Barbarians
+1 Fearless Halberdier
+1 Goblin Roughrider
+1 Goblin Hero
+1 Gray Ogre
+1 Minotaur Warrior
+1 Pensive Minotaur
+1 Raging Bull
+1 Riot Devils
+1 Cobblebrute
+1 Cyclops of One-Eyed Pass
+1 Hulking Devil
+1 Incurable Ogre
+1 Terror of the Fairgrounds
+1 Borderland Minotaur
+1 Lizard Warrior
+1 Ogre Resister
+1 Shatterskull Giant
+1 Summit Prowler
+1 Viashino Warrior
+1 Barbarian Horde
+1 Canyon Minotaur
+1 Highland Giant
+1 Hill Giant
+1 Hyena Pack
+1 Lagac Lizard
+1 Ogre Warrior
+1 Orazca Raptor
+1 Russet Wolves
+1 Tor Giant
+1 Wild Jhovall
+1 Raging Poltergeist
+1 Scoria Elemental
+1 Fire Elemental
+1 Frost Ogre
+1 Lathnu Sailback
+1 Bonebreaker Giant
+1 Earth Elemental
+1 Fomori Nomad
