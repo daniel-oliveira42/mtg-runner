@@ -512,3 +512,93 @@ button:disabled {
   border-color: var(--ok);
   box-shadow: 0 0 0 1px var(--ok) inset;
 }
+
+/* ---------------------------------------------------------------- controls */
+
+.speed select,
+.manual select {
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+
+.btn--danger {
+  border-color: var(--danger);
+  color: #eab5c0;
+}
+
+/* ---------------------------------------------------------------- side panels */
+
+.manual,
+.godpanel {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 10px;
+  font-size: 11px;
+  flex-shrink: 0;
+  max-height: 42%;
+  overflow-y: auto;
+}
+
+.manual__title,
+.godpanel__title {
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 6px;
+  text-transform: lowercase;
+}
+
+.manual fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.manual fieldset:disabled {
+  opacity: 0.4;
+}
+
+.manual__warn {
+  color: var(--danger);
+  margin-bottom: 6px;
+}
+
+.manual__row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.manual__label {
+  color: var(--muted);
+  min-width: 62px;
+}
+
+.manual__group {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.manual__group b {
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.manual button {
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+.godpanel__seat {
+  margin-bottom: 5px;
+}
+
+.godpanel__hand {
+  color: var(--muted);
+  line-height: 1.4;
+}

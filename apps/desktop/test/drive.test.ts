@@ -1,0 +1,108 @@
+/**
+ * The table's flow, headless: bots answer their seats, empty priority windows
+ * auto-pass, and the loop stops exactly where a person has something to decide.
+ */
+import { describe, expect, it } from 'vitest';
+import { apply, createGame, type Choice, type DecisionRequest, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
+import { LinearBot } from '@mtg-runner/ai';
+import { drive } from '../src/game/drive';
+import { tableConfig, BOT_SEAT, HUMAN_SEAT } from '../src/game/setup';
+
+const botsOnly = () => new Map<Seat, PlayerController>([[BOT_SEAT, new LinearBot(BOT_SEAT)]]);
+const start = (seed = 42) => createGame(tableConfig(seed));
+
+describe('drive (the table loop)', () => {
+  it('stops only where the human really has to choose', async () => {
+    const out = await drive(start(), { bots: botsOnly(), holdPriority: false });
+
+    expect(out.error).toBeUndefined();
+    expect(out.pending).not.toBeNull();
+    expect(out.pending!.seat).toBe(HUMAN_SEAT);
+
+    const p = out.pending!;
+    if (p.kind === 'priority') {
+      // it stopped on a priority window, so it must be one worth stopping at
+      const ownMain = out.state.turn.active === HUMAN_SEAT && (out.state.turn.step === 'main1' || out.state.turn.step === 'main2');
+      expect(p.options.length > 1 && (ownMain || out.state.stack.length > 0)).toBe(true);
+    }
+  });
+
+  it('opens the game on the human main phase, past untap/upkeep/draw', async () => {
+    const out = await drive(start(), { bots: botsOnly(), holdPriority: false });
+    expect(out.state.turn.number).toBe(1);
+    expect(out.state.turn.step).toBe('main1');
+    expect(out.pending!.kind).toBe('priority');
+    // seven cards and a land to play
+    expect(out.state.zones[HUMAN_SEAT]!.hand.length).toBe(7);
+    const p = out.pending as Extract<DecisionRequest, { kind: 'priority' }>;
+    expect(p.options.some((o) => o.kind === 'playLand')).toBe(true);
+  });
+
+  it('holdPriority stops at the very first window instead', async () => {
+    const out = await drive(start(), { bots: botsOnly(), holdPriority: true });
+    expect(out.taken).toBe(0);
+    expect(out.state.turn.step).toBe('upkeep');
+    expect(out.pending!.seat).toBe(HUMAN_SEAT);
+  });
+
+  it('hands back the whole ordered history, ending in the state it stopped in', async () => {
+    const out = await drive(start(), { bots: botsOnly(), holdPriority: false });
+    expect(out.steps.length).toBeGreaterThan(10);
+    expect(out.steps[0]!.event.type).toBe('gameStarted');
+
+    // Not identity: the engine issues the next `pending` with ctx.set(), which
+    // advances the state WITHOUT emitting an event. So the last step is the last
+    // thing that happened, and out.state is that plus the pending bookkeeping.
+    const last = out.steps[out.steps.length - 1]!.state;
+    expect(last.turn.number).toBe(out.state.turn.number);
+    expect(last.turn.step).toBe(out.state.turn.step);
+    expect(last.battlefield).toEqual(out.state.battlefield);
+    expect(last.zones[HUMAN_SEAT]!.hand).toEqual(out.state.zones[HUMAN_SEAT]!.hand);
+  });
+
+  it('a human that only ever passes still finishes the game against the bot', async () => {
+    const bots = botsOnly();
+    let cur: StepResult = start(7);
+    let humanDecisions = 0;
+
+    for (let i = 0; i < 4000; i++) {
+      const out = await drive(cur, { bots, holdPriority: false });
+      expect(out.error).toBeUndefined();
+      if (out.state.over || !out.pending) {
+        cur = { steps: out.steps, state: out.state, pending: out.pending };
+        break;
+      }
+      const p = out.pending;
+      expect(p.seat).toBe(HUMAN_SEAT);
+      humanDecisions++;
+      // the laziest possible human: pass, never attack, never block
+      const choice: Choice =
+        p.kind === 'attackers'
+          ? { kind: 'attackers', attackers: [] }
+          : p.kind === 'blockers'
+            ? { kind: 'blockers', blockers: [] }
+            : p.kind === 'targets'
+              ? { kind: 'cancel' }
+              : { kind: 'pass' };
+      const next = apply(out.state, { type: 'decide', seat: p.seat, decisionId: p.id, choice });
+      expect(next.error).toBeUndefined();
+      cur = next;
+    }
+
+    expect(cur.state.over).not.toBeNull();
+    expect(cur.state.over!.winner).toBe(BOT_SEAT); // a player who never acts loses
+    expect(humanDecisions).toBeGreaterThan(0);
+  });
+
+  it('reports an engine refusal instead of spinning', async () => {
+    const s = start();
+    const seat = s.pending!.seat; // whoever is asked first
+    const liar: PlayerController = { decide: () => ({ kind: 'playLand', objectId: 99999 }) };
+
+    const out = await drive(s, { bots: new Map([[seat, liar]]), holdPriority: false });
+
+    expect(out.error).toMatch(new RegExp(`bot ${seat}`));
+    expect(out.state).toBe(s.state); // atomic: an illegal choice moves nothing
+    expect(out.pending).toBe(s.pending);
+  });
+});
