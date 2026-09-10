@@ -7,7 +7,8 @@ import type { ReactNode } from 'react';
 import type { ObjectId, ObjectView } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import { BOT_SEAT, HUMAN_SEAT } from '../game/setup';
-import { Battlefield, Hand, NO_INTERACTION, PlayerBar, Stack, type Interaction } from './Board';
+import { Battlefield, Hand, PlayerBar, Stack } from './Board';
+import { NO_INTERACTION, type Interaction } from './interaction';
 import { EventLog } from './EventLog';
 import { STEP_LABEL } from './format';
 

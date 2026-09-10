@@ -16,7 +16,7 @@ import {
 } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { HUMAN_SEAT } from '../game/setup';
-import { NO_INTERACTION, type Interaction } from './Board';
+import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSymbols, STEP_LABEL } from './format';
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);

@@ -1,19 +1,16 @@
 /**
  * The zones. Everything here renders `view` — the PlayerView of the event being
  * animated — and reports clicks upward; none of it knows a rule.
+ *
+ * No AnimatePresence on purpose: an exiting card would stay mounted while the
+ * card arriving in the next zone mounts, so two elements would hold the same
+ * `layoutId` at once and the hand→campo handoff would break. Movement is what
+ * matters here, and layoutId already gives it.
  */
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
-
-export interface Interaction {
-  /** objects the current prompt says are legal choices */
-  choosable: Set<ObjectId>;
-  selected: Set<ObjectId>;
-  onCard?: (objectId: ObjectId) => void;
-}
-
-export const NO_INTERACTION: Interaction = { choosable: new Set(), selected: new Set(), onCard: undefined };
+import type { Interaction } from './interaction';
 
 interface ZoneProps {
   view: PlayerView;
@@ -42,19 +39,15 @@ export function Battlefield({ view, seat, interaction, layoutIdFor }: Omit<ZoneP
   return (
     <div className="battlefield">
       <div className="row row--permanents">
-        <AnimatePresence mode="popLayout">
-          {rest.map((o) => (
-            <CardBox key={o.objectId} {...cardProps(o, view, interaction, layoutIdFor(o))} />
-          ))}
-        </AnimatePresence>
+        {rest.map((o) => (
+          <CardBox key={o.objectId} {...cardProps(o, view, interaction, layoutIdFor(o))} />
+        ))}
         {rest.length === 0 && <span className="row__empty">sem permanentes</span>}
       </div>
       <div className="row row--lands">
-        <AnimatePresence mode="popLayout">
-          {lands.map((o) => (
-            <CardBox key={o.objectId} {...cardProps(o, view, interaction, layoutIdFor(o))} compact />
-          ))}
-        </AnimatePresence>
+        {lands.map((o) => (
+          <CardBox key={o.objectId} {...cardProps(o, view, interaction, layoutIdFor(o))} compact />
+        ))}
       </div>
     </div>
   );
@@ -64,15 +57,13 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId }: Z
   const hand = view.zones[seat]?.hand ?? [];
   return (
     <div className="row row--hand">
-      <AnimatePresence mode="popLayout">
-        {hand.map((c) =>
-          'hidden' in c ? (
-            <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
-          ) : (
-            <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c))} />
-          ),
-        )}
-      </AnimatePresence>
+      {hand.map((c) =>
+        'hidden' in c ? (
+          <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
+        ) : (
+          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c))} />
+        ),
+      )}
       {hand.length === 0 && <span className="row__empty">mão vazia</span>}
     </div>
   );
