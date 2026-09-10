@@ -9,14 +9,20 @@ export type ToWorker =
   | { type: 'apply'; action: Action }
   | { type: 'setViewer'; viewer: Seat | 'god' }
   /** bots run inside the Worker: which seats are bots and with which profile */
-  | { type: 'bots'; seats: { seat: Seat; profile: 'linear' | 'random' | 'horde'; seed?: number }[] };
+  | { type: 'bots'; seats: { seat: Seat; profile: 'linear' | 'random' | 'horde'; seed?: number }[] }
+  /** client-side policy knobs (see autoPass.ts) */
+  | { type: 'options'; holdPriority: boolean };
 
 export interface ViewStep {
   event: GameEvent;
   view: PlayerView;
 }
 
+export type Pending = DecisionRequest | PendingSummary | null;
+
 export type FromWorker =
-  | { type: 'steps'; steps: ViewStep[]; pending: DecisionRequest | PendingSummary | null }
+  | { type: 'steps'; steps: ViewStep[]; pending: Pending }
+  /** the board as it is NOW, discarding anything still queued (viewer changed, new game) */
+  | { type: 'view'; view: PlayerView; pending: Pending }
   | { type: 'error'; message: string }
   | { type: 'over'; winner: Seat | null };

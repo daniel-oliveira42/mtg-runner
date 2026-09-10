@@ -5,10 +5,10 @@
  *
  * Framework-agnostic: React subscribes via `subscribe` and renders `current`.
  */
-import type { DecisionRequest, GameEvent, PendingSummary, PlayerView } from '@mtg-runner/engine';
-import type { ViewStep } from './protocol';
+import type { GameEvent, PlayerView } from '@mtg-runner/engine';
+import type { Pending, ViewStep } from './protocol';
 
-export type Pending = DecisionRequest | PendingSummary | null;
+export type { Pending };
 
 export interface QueueSnapshot {
   view: PlayerView | null;
@@ -66,6 +66,19 @@ export class AnimationQueue {
     this.heldPending = pending; // the latest pending always wins
     if (!this.timer) this.next();
     else this.set({ queued: this.queue.length });
+  }
+
+  /**
+   * Drop whatever is queued and adopt `view` as the board. Used when the queued
+   * views stopped being valid: the viewer changed (they were projected for the
+   * old one) or a new game started.
+   */
+  replace(view: PlayerView | null, pending: Pending): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.queue = [];
+    this.heldPending = pending;
+    this.set({ view, event: null, pending, queued: 0 });
   }
 
   /** Skip all animations (e.g. the user clicked "fast forward"). */
