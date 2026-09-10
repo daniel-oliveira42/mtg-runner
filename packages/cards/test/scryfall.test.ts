@@ -71,3 +71,31 @@ describe('scryfall conversion', () => {
     expect(toRows({ ...legendary, digital: true })).toBeNull();
   });
 });
+
+describe('junk filtering', () => {
+  const junk = (name: string, typeLine: string): ScryfallCard => ({
+    id: `print-${name}`,
+    oracle_id: `oracle-${name}`,
+    name,
+    layout: 'normal',
+    type_line: typeLine,
+    color_identity: [],
+    keywords: [],
+    set: 'sld',
+    collector_number: '1',
+  });
+
+  it('drops products that are not playable cards', () => {
+    // real rows seen in the Scryfall bulk (Secret Lair, promos)
+    expect(toRows(junk('Sticker sheet', 'Stickers'))).toBeNull();
+    expect(toRows(junk('Red Mana', 'Card'))).toBeNull();
+    expect(toRows(junk('Storm Counter', 'Card'))).toBeNull();
+    expect(toRows(junk('A Plane', 'Plane — Kaldheim'))).toBeNull();
+  });
+
+  it('keeps a vanilla creature with no oracle text', () => {
+    // Terrian, World Tyrant really does have empty oracle text — empty is not junk
+    const vanilla = { ...junk('Vanilla Beater', 'Legendary Creature — Ooze'), power: '9', toughness: '7', mana_cost: '{2}{G}{G}{G}' };
+    expect(toRows(vanilla)?.cards.name).toBe('Vanilla Beater');
+  });
+});

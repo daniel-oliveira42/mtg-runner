@@ -28,6 +28,12 @@ export interface ImportRow {
 export function toRows(card: ScryfallCard): ImportRow | null {
   if (!isWantedPrinting(card)) return null;
   const def = toCardDefinition(card);
+  /*
+   * Secret Lair sticker sheets, art cards and the like have a type line of
+   * "Card" or "Stickers"; planes, schemes and vanguards parse to nothing the
+   * engine models either. No recognized type = not a playable card = not ours.
+   */
+  if (!def.faces.some((f) => f.types.length > 0)) return null;
   return {
     cards: {
       oracle_id: def.oracleId,
