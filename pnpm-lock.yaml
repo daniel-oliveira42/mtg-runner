@@ -67,7 +67,11 @@ importers:
 
   packages/ai: {}
 
-  packages/cards: {}
+  packages/cards:
+    dependencies:
+      '@mtg-runner/engine':
+        specifier: workspace:*
+        version: link:../engine
 
   packages/engine: {}
 

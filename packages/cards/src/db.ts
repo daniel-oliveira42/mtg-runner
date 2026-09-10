@@ -1,0 +1,207 @@
+/**
+ * The local card database (M2). Node-only: it uses `node:sqlite`, so it is
+ * import tooling and tests, never the browser bundle. The Tauri app reads the
+ * same file through tauri-plugin-sql.
+ *
+ * Deliberately NOT re-exported from index.ts: pulling `node:sqlite` into the app
+ * bundle would break the browser dev loop. Import it by path from Node scripts.
+ */
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { manaValue, parseManaCost, type CardDefinition, type FaceScript, type OracleId } from '@mtg-runner/engine';
+import type { ImportRow } from './import';
+
+export type Db = DatabaseSync;
+
+/**
+ * `node:sqlite` is a prefix-only builtin: it is absent from `module.builtinModules`,
+ * so bundlers strip the prefix and hunt for a `sqlite` package that does not exist.
+ * Loading it through createRequire keeps the specifier out of the module graph;
+ * the `import type` above is erased at compile time, so the types stay honest.
+ */
+const require = createRequire(import.meta.url);
+const { DatabaseSync } = require('node:sqlite') as typeof import('node:sqlite');
+type DatabaseSync = InstanceType<typeof DatabaseSync>;
+
+const SCHEMA_PATH = fileURLToPath(new URL('../schema.sql', import.meta.url));
+
+/** Opens (creating if needed) and applies schema.sql. `:memory:` works for tests. */
+export function openDatabase(path: string): Db {
+  const db = new DatabaseSync(path);
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('PRAGMA foreign_keys = ON');
+  db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
+  return db;
+}
+
+/**
+ * Writes one batch inside a single transaction. Scryfall's oracle bulk has one
+ * row per oracle card, but re-running the import must be idempotent, so every
+ * write is an upsert.
+ */
+export function insertBatch(db: Db, rows: ImportRow[]): void {
+  const card = db.prepare(
+    `INSERT INTO cards (oracle_id, name, layout, color_identity, commander_legal, definition_json)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(oracle_id) DO UPDATE SET
+       name = excluded.name, layout = excluded.layout, color_identity = excluded.color_identity,
+       commander_legal = excluded.commander_legal, definition_json = excluded.definition_json`,
+  );
+  const face = db.prepare(
+    `INSERT INTO faces (oracle_id, face_index, name, mana_cost, mana_value, type_line, oracle_text, power, toughness)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const printing = db.prepare(
+    `INSERT INTO printings (print_id, oracle_id, set_code, collector_number, image_url, image_url_back)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(print_id) DO UPDATE SET
+       set_code = excluded.set_code, collector_number = excluded.collector_number,
+       image_url = excluded.image_url, image_url_back = excluded.image_url_back`,
+  );
+  /*
+   * Faces are replaced, not upserted: an UPDATE fires no trigger, so the FTS
+   * index would keep the old text. DELETE fires `faces_ad`, which issues FTS5's
+   * 'delete' command with the old values — the only correct way to shrink an
+   * external-content index. Never DELETE FROM faces_fts directly: that corrupts it.
+   */
+  const dropFaces = db.prepare('DELETE FROM faces WHERE oracle_id = ?');
+
+  db.exec('BEGIN');
+  try {
+    for (const r of rows) {
+      const c = r.cards;
+      card.run(c.oracle_id, c.name, c.layout, c.color_identity, c.commander_legal, c.definition_json);
+      dropFaces.run(c.oracle_id);
+      for (const f of r.faces) {
+        face.run(
+          f.oracle_id,
+          f.face_index,
+          f.name,
+          f.mana_cost,
+          manaValue(parseManaCost(f.mana_cost ?? undefined)),
+          f.type_line,
+          f.oracle_text,
+          f.power,
+          f.toughness,
+        );
+      }
+      const p = r.printing;
+      printing.run(p.print_id, p.oracle_id, p.set_code, p.collector_number, p.image_url, p.image_url_back);
+    }
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+export interface CardRow {
+  oracleId: OracleId;
+  name: string;
+  colorIdentity: string;
+  commanderLegal: boolean;
+  typeLine: string;
+  manaCost: string | null;
+  manaValue: number;
+  oracleText: string;
+  printId: string | null;
+  imageUrl: string | null;
+  /** true when a script exists for face 0 — i.e. a bot can play it */
+  scripted: boolean;
+}
+
+const CARD_SELECT = `
+  SELECT c.oracle_id, c.name, c.color_identity, c.commander_legal,
+         f.type_line, f.mana_cost, f.mana_value, f.oracle_text,
+         p.print_id, p.image_url,
+         (SELECT COUNT(*) FROM scripts s WHERE s.oracle_id = c.oracle_id AND s.face_index = 0) AS has_script
+  FROM cards c
+  JOIN faces f ON f.oracle_id = c.oracle_id AND f.face_index = 0
+  LEFT JOIN printings p ON p.oracle_id = c.oracle_id`;
+
+function toCardRow(r: Record<string, unknown>): CardRow {
+  return {
+    oracleId: String(r['oracle_id']),
+    name: String(r['name']),
+    colorIdentity: String(r['color_identity'] ?? ''),
+    commanderLegal: Number(r['commander_legal']) === 1,
+    typeLine: String(r['type_line'] ?? ''),
+    manaCost: (r['mana_cost'] as string | null) ?? null,
+    manaValue: Number(r['mana_value'] ?? 0),
+    oracleText: String(r['oracle_text'] ?? ''),
+    printId: (r['print_id'] as string | null) ?? null,
+    imageUrl: (r['image_url'] as string | null) ?? null,
+    scripted: Number(r['has_script'] ?? 0) > 0,
+  };
+}
+
+/** Full-text search over name, type line and oracle text (the deck builder's search). */
+export function searchCards(db: Db, query: string, limit = 50): CardRow[] {
+  const q = query.trim();
+  if (!q) return [];
+  const rows = db
+    .prepare(
+      `${CARD_SELECT}
+       JOIN faces_fts ON faces_fts.rowid = f.rowid
+       WHERE faces_fts MATCH ?
+       GROUP BY c.oracle_id
+       ORDER BY rank
+       LIMIT ?`,
+    )
+    .all(ftsQuery(q), limit) as unknown as Record<string, unknown>[];
+  return rows.map(toCardRow);
+}
+
+/** FTS5 syntax is user-hostile; quote every term and prefix-match the last one. */
+export function ftsQuery(input: string): string {
+  const terms = input
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((t) => t.replace(/"/g, ''));
+  if (terms.length === 0) return '""';
+  return terms.map((t, i) => (i === terms.length - 1 ? `"${t}"*` : `"${t}"`)).join(' ');
+}
+
+export function getCardByName(db: Db, name: string): CardRow | null {
+  const row = db.prepare(`${CARD_SELECT} WHERE c.name = ? COLLATE NOCASE GROUP BY c.oracle_id LIMIT 1`).get(name) as
+    | Record<string, unknown>
+    | undefined;
+  return row ? toCardRow(row) : null;
+}
+
+/**
+ * The engine's CardDefinition, with the script from the `scripts` table attached
+ * per face. A card with no script row stays "papelão" — that is the design
+ * (ADR-004), not a failure.
+ */
+export function getDefinition(db: Db, oracleId: OracleId): CardDefinition | null {
+  const row = db.prepare('SELECT definition_json FROM cards WHERE oracle_id = ?').get(oracleId) as
+    | { definition_json: string }
+    | undefined;
+  if (!row) return null;
+  const def = JSON.parse(row.definition_json) as CardDefinition;
+  const scripts = db.prepare('SELECT face_index, script_json FROM scripts WHERE oracle_id = ?').all(oracleId) as unknown as {
+    face_index: number;
+    script_json: string;
+  }[];
+  for (const s of scripts) {
+    const face = def.faces[s.face_index];
+    if (face) face.script = JSON.parse(s.script_json) as FaceScript;
+  }
+  return def;
+}
+
+export function putScript(db: Db, oracleId: OracleId, faceIndex: number, script: FaceScript, source = 'manual', verified = false): void {
+  db.prepare(
+    `INSERT INTO scripts (oracle_id, face_index, script_json, source, verified) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(oracle_id, face_index) DO UPDATE SET
+       script_json = excluded.script_json, source = excluded.source, verified = excluded.verified`,
+  ).run(oracleId, faceIndex, JSON.stringify(script), source, verified ? 1 : 0);
+}
+
+export function countCards(db: Db): number {
+  const r = db.prepare('SELECT COUNT(*) AS n FROM cards').get() as { n: number };
+  return Number(r.n);
+}
