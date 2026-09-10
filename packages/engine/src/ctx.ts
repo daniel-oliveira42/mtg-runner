@@ -1,0 +1,432 @@
+/**
+ * Ctx accumulates `steps`: one {event, state} pair per semantic event. Each
+ * event is one Immer `produce`, so the state after every event is retained
+ * (structural sharing makes this cheap). The UI renders steps[i].state while
+ * playing steps[i].event — never the final state ahead of the queue.
+ */
+import { produce, type Draft } from 'immer';
+import type { GameState, GameObject, Modifier, Target, Zone } from './state';
+import type { GameEvent, MoveReason } from './events';
+import type { CardId, ObjectId, Seat } from './ids';
+import type { Ability, Trigger } from './effects';
+import type { TokenSpec } from './cards';
+import { tokenToDefinition } from './cards';
+import {
+  computeCharacteristics,
+  faceOf,
+  matchesCharacteristics,
+  matchesSelector,
+  type Characteristics,
+} from './characteristics';
+import { describeEffect } from './effects';
+
+export interface Step {
+  event: GameEvent;
+  state: GameState;
+}
+
+export class Ctx {
+  steps: Step[] = [];
+  constructor(public state: GameState) {}
+
+  emit(event: GameEvent, mutate?: (d: Draft<GameState>) => void): void {
+    this.state = produce(this.state, (d) => {
+      if (mutate) mutate(d);
+    });
+    this.steps.push({ event, state: this.state });
+  }
+
+  /** Plumbing without a semantic event (pending/priority bookkeeping). Keep rare. */
+  set(mutate: (d: Draft<GameState>) => void): void {
+    this.state = produce(this.state, mutate);
+  }
+
+  obj(id: ObjectId): GameObject | undefined {
+    return this.state.objects[id];
+  }
+
+  nameOf(objectId: ObjectId): string {
+    const o = this.obj(objectId);
+    return o ? faceOf(this.state, o).name : `#${objectId}`;
+  }
+}
+
+export function aliveSeats(state: GameState): Seat[] {
+  return state.players.filter((p) => !p.lost).map((p) => p.seat);
+}
+
+export function nextAliveAfter(state: GameState, seat: Seat): Seat {
+  const n = state.players.length;
+  for (let i = 1; i <= n; i++) {
+    const s = (seat + i) % n;
+    if (!state.players[s]!.lost) return s;
+  }
+  return seat;
+}
+
+export function isCommanderCard(state: GameState, cardId: CardId): boolean {
+  const c = state.cards[cardId];
+  if (!c) return false;
+  return state.players[c.owner]!.commanders.includes(cardId);
+}
+
+function removeFromZone(d: Draft<GameState>, obj: GameObject): void {
+  if (obj.zone === 'battlefield') {
+    d.battlefield = d.battlefield.filter((x) => x !== obj.objectId);
+  } else if (obj.zone !== 'stack') {
+    const owner = d.cards[obj.cardId]!.owner;
+    const z = d.zones[owner]!;
+    z[obj.zone] = z[obj.zone].filter((x) => x !== obj.objectId);
+  }
+}
+
+function addToZone(d: Draft<GameState>, id: ObjectId, zone: Zone, owner: Seat, position: 'top' | 'bottom'): void {
+  if (zone === 'battlefield') d.battlefield.push(id);
+  else if (zone !== 'stack') {
+    const arr = d.zones[owner]![zone];
+    if (zone === 'library' && position === 'top') arr.unshift(id);
+    else arr.push(id);
+  }
+}
+
+/**
+ * Moves a card between zones. The object gets a NEW ObjectId (CR 400.7);
+ * the CardId stays. Fires enters-the-battlefield and dies triggers.
+ */
+export function moveCard(
+  ctx: Ctx,
+  objectId: ObjectId,
+  to: Zone,
+  reason: MoveReason,
+  opts: { position?: 'top' | 'bottom'; controller?: Seat; manual?: boolean } = {},
+): ObjectId {
+  const obj = ctx.obj(objectId);
+  if (!obj) throw new Error(`no object ${objectId}`);
+  const card = ctx.state.cards[obj.cardId]!;
+  const from = obj.zone;
+  const newId = ctx.state.counters.object;
+  const controller = to === 'battlefield' ? (opts.controller ?? obj.controller) : card.owner;
+  const lastKnown = from === 'battlefield' ? computeCharacteristics(ctx.state, obj) : null;
+  const ceased = card.isToken && to !== 'battlefield';
+  const enteringIsCreature = to === 'battlefield' && computeCharacteristics(ctx.state, obj).isCreature;
+
+  ctx.emit(
+    {
+      type: 'cardMoved',
+      cardId: obj.cardId,
+      from,
+      to,
+      oldObjectId: objectId,
+      newObjectId: newId,
+      owner: card.owner,
+      controller,
+      reason,
+      ...(ceased ? { ceased: true } : {}),
+      ...(opts.manual ? { manual: true } : {}),
+    },
+    (d) => {
+      d.counters.object++;
+      removeFromZone(d, obj);
+      delete d.objects[objectId];
+      for (const other of Object.values(d.objects)) {
+        if (other.blocking.length) other.blocking = other.blocking.filter((x) => x !== objectId);
+      }
+      d.reveals = d.reveals.filter((r) => r.objectId !== objectId);
+      if (!ceased) {
+        d.objects[newId] = {
+          objectId: newId,
+          cardId: obj.cardId,
+          zone: to,
+          controller,
+          faceIndex: 0,
+          tapped: false,
+          summoningSick: enteringIsCreature,
+          damage: 0,
+          deathtouched: false,
+          counters: {},
+          modifiers: [],
+          attacking: null,
+          blocking: [],
+          enteredTurn: d.turn.number,
+        };
+        addToZone(d, newId, to, card.owner, opts.position ?? 'top');
+      }
+    },
+  );
+
+  if (to === 'battlefield') fireTriggers(ctx, { on: 'entersBattlefield', objectId: newId });
+  if (from === 'battlefield' && to === 'graveyard' && lastKnown) {
+    fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown });
+  }
+  return newId;
+}
+
+/** Destroy/SBA death with the M0 commander replacement: commanders go back to the command zone automatically. */
+export function putInGraveyardOrCommandZone(ctx: Ctx, objectId: ObjectId, reason: MoveReason): void {
+  const obj = ctx.obj(objectId);
+  if (!obj) return;
+  if (isCommanderCard(ctx.state, obj.cardId)) {
+    // Dies triggers still fire on the way (CR 903.9a: it is put into the graveyard first in real rules).
+    const lastKnown = obj.zone === 'battlefield' ? computeCharacteristics(ctx.state, obj) : null;
+    moveCard(ctx, objectId, 'command', 'commanderReturn');
+    if (lastKnown) fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown });
+    return;
+  }
+  moveCard(ctx, objectId, 'graveyard', reason);
+}
+
+export function changeLife(ctx: Ctx, seat: Seat, delta: number, reason: 'gain' | 'loss' | 'manual'): void {
+  if (delta === 0) return;
+  const p = ctx.state.players[seat]!;
+  if (p.lost) return;
+  ctx.emit({ type: 'lifeChanged', seat, delta, life: p.life + delta, reason }, (d) => {
+    d.players[seat]!.life += delta;
+  });
+}
+
+export function dealDamage(ctx: Ctx, source: ObjectId | null, target: Target, amount: number, combat: boolean): void {
+  if (amount <= 0) return;
+  const srcObj = source !== null ? ctx.obj(source) : undefined;
+  const srcCh = srcObj ? computeCharacteristics(ctx.state, srcObj) : null;
+  const deathtouch = !!srcCh?.keywords.includes('deathtouch');
+  const lifelink = !!srcCh?.keywords.includes('lifelink');
+
+  if (target.kind === 'object') {
+    const t = ctx.obj(target.objectId);
+    if (!t) return;
+    if (!computeCharacteristics(ctx.state, t).isCreature) return; // planeswalkers/battles: M1
+    ctx.emit({ type: 'damageDealt', source, target, amount, combat, deathtouch, lifelink }, (d) => {
+      const o = d.objects[target.objectId]!;
+      o.damage += amount;
+      if (deathtouch) o.deathtouched = true;
+    });
+  } else {
+    const p = ctx.state.players[target.seat]!;
+    if (p.lost) return;
+    const commander = srcObj && isCommanderCard(ctx.state, srcObj.cardId) ? srcObj.cardId : null;
+    ctx.emit(
+      { type: 'damageDealt', source, target, amount, combat, deathtouch, lifelink, lifeAfter: p.life - amount },
+      (d) => {
+        const pl = d.players[target.seat]!;
+        pl.life -= amount;
+        if (combat && commander !== null) pl.commanderDamage[commander] = (pl.commanderDamage[commander] ?? 0) + amount;
+      },
+    );
+  }
+  if (lifelink && srcObj) changeLife(ctx, srcObj.controller, amount, 'gain');
+}
+
+export function tapObject(ctx: Ctx, objectId: ObjectId, tapped: boolean, manual = false): void {
+  const o = ctx.obj(objectId);
+  if (!o || o.tapped === tapped) return;
+  ctx.emit({ type: 'tapped', objectId, tapped, ...(manual ? { manual: true } : {}) }, (d) => {
+    d.objects[objectId]!.tapped = tapped;
+  });
+}
+
+export function addModifier(ctx: Ctx, objectId: ObjectId, mod: Omit<Modifier, 'id'>): Modifier | null {
+  if (!ctx.obj(objectId)) return null;
+  const modifier: Modifier = { ...mod, id: ctx.state.counters.modifier };
+  ctx.emit({ type: 'modifierAdded', objectId, modifier }, (d) => {
+    d.counters.modifier++;
+    d.objects[objectId]!.modifiers.push(modifier);
+  });
+  return modifier;
+}
+
+export function removeModifier(ctx: Ctx, objectId: ObjectId, modifierId: number): void {
+  const o = ctx.obj(objectId);
+  if (!o || !o.modifiers.some((m) => m.id === modifierId)) return;
+  ctx.emit({ type: 'modifierRemoved', objectId, modifierId }, (d) => {
+    const obj = d.objects[objectId]!;
+    obj.modifiers = obj.modifiers.filter((m) => m.id !== modifierId);
+  });
+}
+
+export function addCounters(ctx: Ctx, objectId: ObjectId, counter: string, delta: number, manual = false): void {
+  const o = ctx.obj(objectId);
+  if (!o || delta === 0) return;
+  const total = Math.max(0, (o.counters[counter] ?? 0) + delta);
+  ctx.emit({ type: 'countersChanged', objectId, counter, delta, total, ...(manual ? { manual: true } : {}) }, (d) => {
+    const obj = d.objects[objectId]!;
+    if (total === 0) delete obj.counters[counter];
+    else obj.counters[counter] = total;
+  });
+}
+
+export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec): ObjectId {
+  const def = tokenToDefinition(spec);
+  const cardId = ctx.state.counters.card;
+  const objectId = ctx.state.counters.object;
+  ctx.emit(
+    {
+      type: 'cardMoved',
+      cardId,
+      from: null,
+      to: 'battlefield',
+      oldObjectId: null,
+      newObjectId: objectId,
+      owner: controller,
+      controller,
+      reason: 'token',
+    },
+    (d) => {
+      d.counters.card++;
+      d.counters.object++;
+      if (!d.defs[def.oracleId]) d.defs[def.oracleId] = def;
+      d.cards[cardId] = { cardId, oracleId: def.oracleId, owner: controller, isToken: true };
+      d.objects[objectId] = {
+        objectId,
+        cardId,
+        zone: 'battlefield',
+        controller,
+        faceIndex: 0,
+        tapped: false,
+        summoningSick: spec.types.includes('Creature'),
+        damage: 0,
+        deathtouched: false,
+        counters: {},
+        modifiers: [],
+        attacking: null,
+        blocking: [],
+        enteredTurn: d.turn.number,
+      };
+      d.battlefield.push(objectId);
+    },
+  );
+  fireTriggers(ctx, { on: 'entersBattlefield', objectId });
+  return objectId;
+}
+
+export function drawCards(ctx: Ctx, seat: Seat, n: number): void {
+  for (let i = 0; i < n; i++) {
+    const lib = ctx.state.zones[seat]!.library;
+    if (lib.length === 0) {
+      if (!ctx.state.players[seat]!.drewFromEmpty) {
+        ctx.emit({ type: 'drewFromEmptyLibrary', seat }, (d) => {
+          d.players[seat]!.drewFromEmpty = true;
+        });
+      }
+      return;
+    }
+    moveCard(ctx, lib[0]!, 'hand', 'draw');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Triggers
+// ---------------------------------------------------------------------------
+
+export type TriggerEvent =
+  | { on: 'entersBattlefield'; objectId: ObjectId }
+  | { on: 'dies'; cardId: CardId; controller: Seat; lastKnown: Characteristics }
+  | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; active: Seat }
+  | { on: 'attacks'; attackers: ObjectId[] };
+
+interface Holder {
+  objectId: ObjectId | null;
+  cardId: CardId;
+  controller: Seat;
+  name: string;
+  /** the holder is the card that just died (its own "when this dies" triggers) */
+  selfDying?: boolean;
+}
+
+type Triggered = Extract<Ability, { kind: 'triggered' }>;
+
+function triggerMatches(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Holder): boolean {
+  if (trig.on !== ev.on) return false;
+  switch (ev.on) {
+    case 'entersBattlefield': {
+      const t = trig as Extract<Trigger, { on: 'entersBattlefield' }>;
+      if (t.which === 'self') return holder.objectId === ev.objectId;
+      return matchesSelector(state, ev.objectId, t.which, holder.controller, holder.objectId);
+    }
+    case 'dies': {
+      const t = trig as Extract<Trigger, { on: 'dies' }>;
+      if (t.which === 'self') return holder.selfDying === true;
+      if (holder.selfDying) return false;
+      const sel = t.which;
+      if ((sel.zone ?? 'battlefield') !== 'battlefield') return false;
+      if (sel.controller === 'you' && ev.controller !== holder.controller) return false;
+      if (sel.controller === 'opponent' && ev.controller === holder.controller) return false;
+      return matchesCharacteristics(ev.lastKnown, sel, false, false);
+    }
+    case 'beginningOfUpkeep':
+    case 'beginningOfCombat':
+    case 'endStep': {
+      const t = trig as Extract<Trigger, { whose: 'you' | 'each' }>;
+      return t.whose === 'each' || holder.controller === ev.active;
+    }
+    case 'attacks':
+      return holder.objectId !== null && ev.attackers.includes(holder.objectId);
+  }
+}
+
+/** Collects matching triggered abilities and puts them on the stack in APNAP order (timestamp order within a seat — no ordering choice in M0). */
+export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
+  const state = ctx.state;
+  const found: { holder: Holder; ability: Triggered }[] = [];
+
+  const consider = (holder: Holder, abilities: Ability[]) => {
+    for (const ab of abilities) {
+      if (ab.kind === 'triggered' && triggerMatches(state, ab.trigger, ev, holder)) found.push({ holder, ability: ab });
+    }
+  };
+
+  if (ev.on === 'dies') {
+    const card = state.cards[ev.cardId]!;
+    const def = state.defs[card.oracleId];
+    const script = def?.faces[0]?.script;
+    if (def && script) {
+      consider({ objectId: null, cardId: ev.cardId, controller: ev.controller, name: def.name, selfDying: true }, script.abilities);
+    }
+  }
+  for (const id of state.battlefield) {
+    const holder = state.objects[id];
+    if (!holder) continue;
+    if (holder.modifiers.some((m) => m.flags?.includes('losesAbilities'))) continue;
+    const face = faceOf(state, holder);
+    if (!face.script) continue;
+    consider({ objectId: id, cardId: holder.cardId, controller: holder.controller, name: face.name }, face.script.abilities);
+  }
+
+  const n = state.players.length;
+  const order = (seat: Seat) => (seat - state.turn.active + n) % n;
+  found.sort((a, b) => order(a.holder.controller) - order(b.holder.controller));
+  for (const { holder, ability } of found) pushTrigger(ctx, holder, ability);
+}
+
+export function pushTrigger(ctx: Ctx, holder: Holder, ability: Triggered): void {
+  const stackId = ctx.state.counters.stackItem;
+  const description = describeEffect(ability.effect);
+  ctx.emit(
+    {
+      type: 'triggerPushed',
+      stackId,
+      sourceObjectId: holder.objectId,
+      sourceCardId: holder.cardId,
+      name: holder.name,
+      controller: holder.controller,
+      description,
+    },
+    (d) => {
+      d.counters.stackItem++;
+      d.stack.push({
+        stackId,
+        kind: 'triggered',
+        controller: holder.controller,
+        name: holder.name,
+        description,
+        objectId: holder.objectId,
+        cardId: holder.cardId,
+        scripted: true,
+        permanent: false,
+        effect: ability.effect,
+        targetSpecs: [],
+        targets: [],
+      });
+      d.turn.passed = [];
+    },
+  );
+}

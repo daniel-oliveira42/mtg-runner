@@ -1,0 +1,466 @@
+import type { GameState, Step, Target } from './state';
+import { STEP_ORDER } from './state';
+import type { ObjectId, Seat } from './ids';
+import type { DecisionRequest } from './decisions';
+import { computeCharacteristics } from './characteristics';
+import {
+  aliveSeats,
+  dealDamage,
+  drawCards,
+  fireTriggers,
+  moveCard,
+  nextAliveAfter,
+  putInGraveyardOrCommandZone,
+  removeModifier,
+  tapObject,
+  type Ctx,
+} from './ctx';
+import { priorityOptions } from './options';
+import { runEffect, targetStillLegal } from './interpreter';
+import { getRuleset } from './rules/format';
+
+// ---------------------------------------------------------------------------
+// Priority
+// ---------------------------------------------------------------------------
+
+function defaultPriorityHolder(state: GameState): Seat {
+  const active = state.turn.active;
+  return state.players[active]!.lost ? nextAliveAfter(state, active) : active;
+}
+
+export function priorityTo(ctx: Ctx, seat: Seat): void {
+  ctx.set((d) => {
+    d.turn.priority = seat;
+    d.turn.passed = [];
+  });
+  requestPriority(ctx);
+}
+
+/** Runs SBAs, then asks the priority holder what to do (with the enumerated options). */
+export function requestPriority(ctx: Ctx): void {
+  checkStateBasedActions(ctx);
+  if (ctx.state.over) {
+    ctx.set((d) => {
+      d.pending = null;
+      d.turn.priority = null;
+    });
+    return;
+  }
+  let seat = ctx.state.turn.priority ?? defaultPriorityHolder(ctx.state);
+  if (ctx.state.players[seat]!.lost) seat = nextAliveAfter(ctx.state, seat);
+  const options = priorityOptions(ctx.state, seat);
+  ctx.set((d) => {
+    d.turn.priority = seat;
+    d.pending = { id: d.counters.decision++, seat, kind: 'priority', step: d.turn.step, options };
+  });
+}
+
+export function onPass(ctx: Ctx, seat: Seat): void {
+  ctx.emit({ type: 'priorityPassed', seat }, (d) => {
+    if (!d.turn.passed.includes(seat)) d.turn.passed.push(seat);
+    d.pending = null;
+  });
+  const alive = aliveSeats(ctx.state);
+  const everyonePassed = alive.every((s) => ctx.state.turn.passed.includes(s));
+  if (everyonePassed) {
+    if (ctx.state.stack.length > 0) {
+      resolveTop(ctx);
+      if (ctx.state.over) return;
+      priorityTo(ctx, defaultPriorityHolder(ctx.state));
+    } else {
+      nextStep(ctx);
+    }
+  } else {
+    ctx.set((d) => {
+      d.turn.priority = nextAliveAfter(d, seat);
+    });
+    requestPriority(ctx);
+  }
+}
+
+/** After a non-pass action by `seat` (land, spell): passes reset, same seat keeps priority. */
+export function afterPlayerAction(ctx: Ctx, seat: Seat): void {
+  ctx.set((d) => {
+    d.turn.passed = [];
+    d.turn.priority = seat;
+    d.pending = null;
+  });
+  requestPriority(ctx);
+}
+
+// ---------------------------------------------------------------------------
+// Turn & steps
+// ---------------------------------------------------------------------------
+
+export function beginTurn(ctx: Ctx, active: Seat): void {
+  const number = ctx.state.turn.number + 1;
+  ctx.emit({ type: 'turnBegan', turn: number, active }, (d) => {
+    d.turn.number = number;
+    d.turn.active = active;
+    d.turn.attackersDeclared = false;
+    d.turn.blockersPending = [];
+    d.players[active]!.landsPlayedThisTurn = 0;
+  });
+  enterStep(ctx, 'untap');
+}
+
+export function nextStep(ctx: Ctx): void {
+  const step = ctx.state.turn.step;
+  if (step === 'cleanup') {
+    beginTurn(ctx, nextAliveAfter(ctx.state, ctx.state.turn.active));
+    return;
+  }
+  if (step === 'declareAttackers' && !ctx.state.turn.attackersDeclared) {
+    enterStep(ctx, 'endCombat');
+    return;
+  }
+  enterStep(ctx, STEP_ORDER[STEP_ORDER.indexOf(step) + 1] as Step);
+}
+
+export function enterStep(ctx: Ctx, step: Step): void {
+  const active = ctx.state.turn.active;
+  ctx.emit({ type: 'stepBegan', step, active }, (d) => {
+    d.turn.step = step;
+    d.turn.passed = [];
+    d.turn.priority = null;
+    d.pending = null;
+  });
+  const ruleset = getRuleset(ctx.state.format);
+
+  switch (step) {
+    case 'untap': {
+      for (const id of [...ctx.state.battlefield]) {
+        const o = ctx.obj(id);
+        if (!o || o.controller !== active) continue;
+        if (o.tapped) tapObject(ctx, id, false);
+      }
+      ctx.set((d) => {
+        for (const id of d.battlefield) {
+          const o = d.objects[id];
+          if (o && o.controller === active) o.summoningSick = false;
+        }
+      });
+      enterStep(ctx, 'upkeep');
+      return;
+    }
+    case 'upkeep':
+      fireTriggers(ctx, { on: 'beginningOfUpkeep', active });
+      priorityTo(ctx, active);
+      return;
+    case 'draw': {
+      const skip = ctx.state.turn.number === 1 && ruleset.skipFirstDraw(ctx.state.players.length);
+      if (!skip) drawCards(ctx, active, 1);
+      priorityTo(ctx, active);
+      return;
+    }
+    case 'main1':
+    case 'main2':
+    case 'end':
+      if (step === 'end') fireTriggers(ctx, { on: 'endStep', active });
+      priorityTo(ctx, active);
+      return;
+    case 'beginCombat':
+      fireTriggers(ctx, { on: 'beginningOfCombat', active });
+      priorityTo(ctx, active);
+      return;
+    case 'declareAttackers': {
+      const candidates = attackerCandidates(ctx.state, active);
+      if (candidates.length === 0) {
+        ctx.emit({ type: 'attackersDeclared', seat: active, attackers: [] }, (d) => {
+          d.turn.attackersDeclared = false;
+        });
+        priorityTo(ctx, active);
+        return;
+      }
+      ctx.set((d) => {
+        d.pending = { id: d.counters.decision++, seat: active, kind: 'attackers', candidates };
+      });
+      return;
+    }
+    case 'declareBlockers': {
+      const attacked = [...new Set(attackers(ctx.state).map((a) => a.attacking as Seat))];
+      const n = ctx.state.players.length;
+      attacked.sort((a, b) => ((a - active + n) % n) - ((b - active + n) % n));
+      const defenders = attacked.filter((s) => blockerCandidates(ctx.state, s).length > 0);
+      ctx.set((d) => {
+        d.turn.blockersPending = defenders;
+      });
+      askNextBlockers(ctx);
+      return;
+    }
+    case 'combatDamage':
+      dealCombatDamage(ctx);
+      priorityTo(ctx, active);
+      return;
+    case 'endCombat':
+      ctx.emit({ type: 'combatEnded' }, (d) => {
+        for (const o of Object.values(d.objects)) {
+          o.attacking = null;
+          o.blocking = [];
+        }
+      });
+      priorityTo(ctx, active);
+      return;
+    case 'cleanup': {
+      ctx.set((d) => {
+        for (const o of Object.values(d.objects)) {
+          o.damage = 0;
+          o.deathtouched = false;
+        }
+        d.reveals = d.reveals.filter((r) => r.until !== 'endOfTurn');
+      });
+      for (const o of Object.values(ctx.state.objects)) {
+        for (const m of o.modifiers) if (m.until === 'endOfTurn') removeModifier(ctx, o.objectId, m.id);
+      }
+      // hand-size discard: M1
+      nextStep(ctx);
+      return;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Combat
+// ---------------------------------------------------------------------------
+
+export function attackers(state: GameState) {
+  return state.battlefield.map((id) => state.objects[id]!).filter((o) => o && o.attacking !== null);
+}
+
+export function attackerCandidates(state: GameState, seat: Seat): { objectId: ObjectId; name: string; defenders: Seat[] }[] {
+  const defenders = aliveSeats(state).filter((s) => s !== seat);
+  if (defenders.length === 0) return [];
+  const out: { objectId: ObjectId; name: string; defenders: Seat[] }[] = [];
+  for (const id of state.battlefield) {
+    const o = state.objects[id];
+    if (!o || o.controller !== seat || o.tapped) continue;
+    const ch = computeCharacteristics(state, o);
+    if (!ch.isCreature) continue;
+    if (o.summoningSick && !ch.keywords.includes('haste')) continue;
+    if (ch.keywords.includes('defender')) continue;
+    if (o.modifiers.some((m) => m.flags?.includes('cantAttack'))) continue;
+    out.push({ objectId: id, name: ch.name, defenders });
+  }
+  return out;
+}
+
+export function blockerCandidates(state: GameState, seat: Seat): { objectId: ObjectId; name: string; canBlock: ObjectId[] }[] {
+  const incoming = attackers(state).filter((a) => a.attacking === seat);
+  if (incoming.length === 0) return [];
+  const out: { objectId: ObjectId; name: string; canBlock: ObjectId[] }[] = [];
+  for (const id of state.battlefield) {
+    const o = state.objects[id];
+    if (!o || o.controller !== seat || o.tapped) continue;
+    const ch = computeCharacteristics(state, o);
+    if (!ch.isCreature) continue;
+    if (o.modifiers.some((m) => m.flags?.includes('cantBlock'))) continue;
+    const canBlock = incoming
+      .filter((a) => {
+        const ach = computeCharacteristics(state, a);
+        if (ach.keywords.includes('flying') && !ch.keywords.includes('flying') && !ch.keywords.includes('reach')) return false;
+        return true; // menace / "can't be blocked" / protection: M1
+      })
+      .map((a) => a.objectId);
+    if (canBlock.length) out.push({ objectId: id, name: ch.name, canBlock });
+  }
+  return out;
+}
+
+export function declareAttackers(ctx: Ctx, seat: Seat, declared: { objectId: ObjectId; defender: Seat }[]): void {
+  const candidates = attackerCandidates(ctx.state, seat);
+  for (const a of declared) {
+    const c = candidates.find((x) => x.objectId === a.objectId);
+    if (!c) throw new Error(`cannot attack with ${a.objectId}`);
+    if (!c.defenders.includes(a.defender)) throw new Error(`cannot attack seat ${a.defender}`);
+  }
+  const ids = declared.map((a) => a.objectId);
+  ctx.emit({ type: 'attackersDeclared', seat, attackers: declared }, (d) => {
+    for (const a of declared) d.objects[a.objectId]!.attacking = a.defender;
+    d.turn.attackersDeclared = declared.length > 0;
+    d.pending = null;
+  });
+  for (const id of ids) {
+    const o = ctx.obj(id)!;
+    if (!computeCharacteristics(ctx.state, o).keywords.includes('vigilance')) tapObject(ctx, id, true);
+  }
+  if (ids.length) fireTriggers(ctx, { on: 'attacks', attackers: ids });
+  priorityTo(ctx, seat);
+}
+
+export function askNextBlockers(ctx: Ctx): void {
+  const seat = ctx.state.turn.blockersPending[0];
+  if (seat === undefined) {
+    priorityTo(ctx, ctx.state.turn.active);
+    return;
+  }
+  const candidates = blockerCandidates(ctx.state, seat);
+  const atk = attackers(ctx.state)
+    .filter((a) => a.attacking === seat)
+    .map((a) => ({ objectId: a.objectId, name: computeCharacteristics(ctx.state, a).name, attacking: a.attacking as Seat }));
+  ctx.set((d) => {
+    d.pending = { id: d.counters.decision++, seat, kind: 'blockers', attackers: atk, candidates };
+  });
+}
+
+export function declareBlockers(ctx: Ctx, seat: Seat, declared: { blocker: ObjectId; attacker: ObjectId }[]): void {
+  const candidates = blockerCandidates(ctx.state, seat);
+  const used = new Set<ObjectId>();
+  for (const b of declared) {
+    const c = candidates.find((x) => x.objectId === b.blocker);
+    if (!c) throw new Error(`cannot block with ${b.blocker}`);
+    if (!c.canBlock.includes(b.attacker)) throw new Error(`${b.blocker} cannot block ${b.attacker}`);
+    if (used.has(b.blocker)) throw new Error(`${b.blocker} declared twice`); // one blocker per attacker in M0
+    used.add(b.blocker);
+  }
+  ctx.emit({ type: 'blockersDeclared', seat, blockers: declared }, (d) => {
+    for (const b of declared) d.objects[b.blocker]!.blocking = [b.attacker];
+    d.turn.blockersPending = d.turn.blockersPending.filter((s) => s !== seat);
+    d.pending = null;
+  });
+  askNextBlockers(ctx);
+}
+
+function dealCombatDamage(ctx: Ctx): void {
+  const state = ctx.state;
+  const plan: { source: ObjectId; target: Target; amount: number }[] = [];
+  for (const a of attackers(state)) {
+    const ach = computeCharacteristics(state, a);
+    const power = Math.max(0, ach.power ?? 0);
+    const blockers = state.battlefield
+      .map((id) => state.objects[id]!)
+      .filter((o) => o && o.blocking.includes(a.objectId));
+    if (blockers.length === 0) {
+      if (a.attacking !== null && !state.players[a.attacking]!.lost) {
+        plan.push({ source: a.objectId, target: { kind: 'player', seat: a.attacking }, amount: power });
+      }
+    } else {
+      // Damage assignment order = declaration order; lethal to each in turn; leftover to the last (trample: M1).
+      let remaining = power;
+      blockers.forEach((b, i) => {
+        const bch = computeCharacteristics(state, b);
+        const lethal = ach.keywords.includes('deathtouch') ? 1 : Math.max(1, (bch.toughness ?? 0) - b.damage);
+        const amount = i === blockers.length - 1 ? remaining : Math.min(remaining, lethal);
+        remaining -= amount;
+        plan.push({ source: a.objectId, target: { kind: 'object', objectId: b.objectId }, amount });
+      });
+    }
+    for (const b of blockers) {
+      const bch = computeCharacteristics(state, b);
+      plan.push({ source: b.objectId, target: { kind: 'object', objectId: a.objectId }, amount: Math.max(0, bch.power ?? 0) });
+    }
+  }
+  for (const p of plan) dealDamage(ctx, p.source, p.target, p.amount, true);
+}
+
+// ---------------------------------------------------------------------------
+// State-based actions
+// ---------------------------------------------------------------------------
+
+export function checkStateBasedActions(ctx: Ctx): void {
+  const ruleset = getRuleset(ctx.state.format);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const id of [...ctx.state.battlefield]) {
+      const o = ctx.obj(id);
+      if (!o) continue;
+      const ch = computeCharacteristics(ctx.state, o);
+      if (!ch.isCreature) continue;
+      const t = ch.toughness ?? 0;
+      if (t <= 0) {
+        putInGraveyardOrCommandZone(ctx, id, 'sba');
+        changed = true;
+      } else if (o.damage >= t || (o.deathtouched && o.damage > 0)) {
+        putInGraveyardOrCommandZone(ctx, id, 'destroy');
+        changed = true;
+      }
+    }
+    for (const p of ctx.state.players) {
+      if (p.lost) continue;
+      let reason: string | null = null;
+      if (p.life <= 0) reason = 'life';
+      else if (p.drewFromEmpty) reason = 'drewFromEmptyLibrary';
+      else if (ruleset.commanderDamageLoss !== null && Object.values(p.commanderDamage).some((v) => v >= ruleset.commanderDamageLoss!))
+        reason = 'commanderDamage';
+      if (reason) {
+        losePlayer(ctx, p.seat, reason);
+        changed = true;
+      }
+    }
+  }
+  const alive = aliveSeats(ctx.state);
+  if (!ctx.state.over && alive.length <= 1) {
+    ctx.emit({ type: 'gameEnded', winner: alive[0] ?? null }, (d) => {
+      d.over = { winner: alive[0] ?? null };
+      d.pending = null;
+    });
+  }
+}
+
+/** A player leaves: everything they own leaves the game in one event (CR 800.4a). */
+export function losePlayer(ctx: Ctx, seat: Seat, reason: string): void {
+  const removed = Object.values(ctx.state.objects)
+    .filter((o) => ctx.state.cards[o.cardId]!.owner === seat)
+    .map((o) => o.objectId);
+  ctx.emit({ type: 'playerLost', seat, reason, removedObjectIds: removed }, (d) => {
+    d.players[seat]!.lost = true;
+    d.players[seat]!.lostReason = reason;
+    for (const id of removed) delete d.objects[id];
+    d.battlefield = d.battlefield.filter((id) => !removed.includes(id));
+    d.stack = d.stack.filter((s) => s.controller !== seat && !(s.objectId !== null && removed.includes(s.objectId)));
+    const z = d.zones[seat]!;
+    z.library = [];
+    z.hand = [];
+    z.graveyard = [];
+    z.exile = [];
+    z.command = [];
+    for (const o of Object.values(d.objects)) o.blocking = o.blocking.filter((x) => !removed.includes(x));
+    d.turn.passed = d.turn.passed.filter((s) => s !== seat);
+    d.turn.blockersPending = d.turn.blockersPending.filter((s) => s !== seat);
+    d.reveals = d.reveals.filter((r) => !removed.includes(r.objectId));
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Stack resolution
+// ---------------------------------------------------------------------------
+
+export function resolveTop(ctx: Ctx): void {
+  const item = ctx.state.stack[ctx.state.stack.length - 1];
+  if (!item) return;
+  ctx.set((d) => {
+    d.stack.pop();
+  });
+
+  if (item.kind === 'triggered') {
+    if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: item.objectId, targets: item.targets });
+    ctx.emit({ type: 'abilityResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+    return;
+  }
+
+  const objectId = item.objectId as ObjectId;
+  if (item.permanent) {
+    moveCard(ctx, objectId, 'battlefield', 'resolve', { controller: item.controller });
+    ctx.emit({ type: 'spellResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+    return;
+  }
+  if (!item.scripted) {
+    moveCard(ctx, objectId, 'graveyard', 'resolve');
+    ctx.emit({ type: 'unscriptedResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+    return;
+  }
+  const stillLegal = item.targetSpecs.map((spec, i) =>
+    item.targets[i] ? targetStillLegal(ctx.state, spec, item.targets[i]!, item.controller, objectId) : false,
+  );
+  if (item.targetSpecs.length > 0 && stillLegal.every((x) => !x)) {
+    ctx.emit({ type: 'spellFizzled', stackId: item.stackId, name: item.name });
+    moveCard(ctx, objectId, 'graveyard', 'fizzle');
+    return;
+  }
+  // Illegal targets keep their slot (so {target: i} refs stay aligned) but point at nothing the
+  // interpreter will find: a vanished object, or a lost player, both already ignored downstream.
+  const targets: Target[] = item.targets.map((t, i) => (stillLegal[i] ? t : { kind: 'object', objectId: -1 }));
+  if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: objectId, targets });
+  if (ctx.obj(objectId)) moveCard(ctx, objectId, 'graveyard', 'resolve');
+  ctx.emit({ type: 'spellResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+}

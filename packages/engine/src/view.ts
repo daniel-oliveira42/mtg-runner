@@ -1,0 +1,193 @@
+/**
+ * project(state, seat | 'god') — the ONLY thing that crosses the Worker
+ * boundary to a UI or a bot. Hidden information is a policy with dynamic
+ * grants (reveals), not a static mask:
+ *   - battlefield, graveyards, stack, command zones, exile: visible to all
+ *   - hand: visible to its owner and to seats it was revealed to
+ *   - library: size only; individual cards only if revealed
+ *   - pending: full options only for the deciding seat (options leak hand contents)
+ * The god view (seat 'god') sees everything — use it to develop bots.
+ */
+import type { GameState, Modifier, StackItem, Step, Target } from './state';
+import type { CardDefinition, CardType } from './cards';
+import type { DecisionRequest, PendingSummary } from './decisions';
+import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
+import { computeCharacteristics } from './characteristics';
+
+export type Viewer = Seat | 'god';
+
+export interface ObjectView {
+  objectId: ObjectId;
+  cardId: CardId;
+  oracleId: OracleId;
+  printId?: PrintId;
+  name: string;
+  owner: Seat;
+  controller: Seat;
+  zone: string;
+  tapped: boolean;
+  summoningSick: boolean;
+  damage: number;
+  counters: Record<string, number>;
+  modifiers: Modifier[];
+  types: CardType[];
+  subtypes: string[];
+  keywords: string[];
+  power: number | null;
+  toughness: number | null;
+  manaValue: number;
+  isToken: boolean;
+  scripted: boolean;
+  attacking: Seat | null;
+  blocking: ObjectId[];
+}
+
+export interface HiddenCard {
+  hidden: true;
+  objectId: ObjectId;
+}
+
+export interface PlayerPublic {
+  seat: Seat;
+  name: string;
+  life: number;
+  lost: boolean;
+  manualAllowed: boolean;
+  landsPlayedThisTurn: number;
+  commanders: CardId[];
+  commanderDamage: Record<CardId, number>;
+  handSize: number;
+  librarySize: number;
+}
+
+export interface ZoneView {
+  hand: (ObjectView | HiddenCard)[];
+  librarySize: number;
+  /** revealed library cards with their position from the top */
+  libraryRevealed: { index: number; card: ObjectView }[];
+  graveyard: ObjectView[];
+  exile: ObjectView[];
+  command: ObjectView[];
+}
+
+export interface PlayerView {
+  viewer: Viewer;
+  format: string;
+  turn: { number: number; active: Seat; step: Step; priority: Seat | null };
+  players: PlayerPublic[];
+  zones: ZoneView[];
+  battlefield: ObjectView[];
+  stack: (StackItem & { spell: ObjectView | null })[];
+  /** definitions for every visible oracleId */
+  defs: Record<OracleId, CardDefinition>;
+  pending: DecisionRequest | PendingSummary | null;
+  over: { winner: Seat | null } | null;
+}
+
+export function objectView(state: GameState, objectId: ObjectId): ObjectView {
+  const o = state.objects[objectId];
+  if (!o) throw new Error(`no object ${objectId}`);
+  const card = state.cards[o.cardId]!;
+  const ch = computeCharacteristics(state, o);
+  return {
+    objectId,
+    cardId: o.cardId,
+    oracleId: card.oracleId,
+    ...(card.printId ? { printId: card.printId } : {}),
+    name: ch.name,
+    owner: card.owner,
+    controller: o.controller,
+    zone: o.zone,
+    tapped: o.tapped,
+    summoningSick: o.summoningSick,
+    damage: o.damage,
+    counters: { ...o.counters },
+    modifiers: o.modifiers,
+    types: ch.types,
+    subtypes: ch.subtypes,
+    keywords: ch.keywords,
+    power: ch.power,
+    toughness: ch.toughness,
+    manaValue: ch.manaValue,
+    isToken: card.isToken,
+    scripted: ch.scripted,
+    attacking: o.attacking,
+    blocking: o.blocking,
+  };
+}
+
+function revealedTo(state: GameState, objectId: ObjectId, viewer: Seat): boolean {
+  return state.reveals.some((r) => r.objectId === objectId && (r.to === 'all' || r.to.includes(viewer)));
+}
+
+export function project(state: GameState, viewer: Viewer): PlayerView {
+  const god = viewer === 'god';
+  const defs: Record<OracleId, CardDefinition> = {};
+  const seen = (v: ObjectView) => {
+    defs[v.oracleId] = state.defs[v.oracleId]!;
+    return v;
+  };
+
+  const zones: ZoneView[] = state.zones.map((z, seat) => {
+    const ownHand = god || seat === viewer;
+    return {
+      hand: z.hand.map((id) =>
+        ownHand || revealedTo(state, id, viewer as Seat) ? seen(objectView(state, id)) : { hidden: true as const, objectId: id },
+      ),
+      librarySize: z.library.length,
+      libraryRevealed: z.library.flatMap((id, index) =>
+        god || revealedTo(state, id, viewer as Seat) ? [{ index, card: seen(objectView(state, id)) }] : [],
+      ),
+      graveyard: z.graveyard.map((id) => seen(objectView(state, id))),
+      exile: z.exile.map((id) => seen(objectView(state, id))),
+      command: z.command.map((id) => seen(objectView(state, id))),
+    };
+  });
+
+  const battlefield = state.battlefield.map((id) => seen(objectView(state, id)));
+  const stack = state.stack.map((item) => ({
+    ...item,
+    spell: item.objectId !== null && state.objects[item.objectId] ? seen(objectView(state, item.objectId)) : null,
+  }));
+
+  const players: PlayerPublic[] = state.players.map((p) => ({
+    seat: p.seat,
+    name: p.name,
+    life: p.life,
+    lost: p.lost,
+    manualAllowed: p.manualAllowed,
+    landsPlayedThisTurn: p.landsPlayedThisTurn,
+    commanders: p.commanders,
+    commanderDamage: p.commanderDamage,
+    handSize: state.zones[p.seat]!.hand.length,
+    librarySize: state.zones[p.seat]!.library.length,
+  }));
+
+  let pending: DecisionRequest | PendingSummary | null = null;
+  if (state.pending) {
+    pending = god || state.pending.seat === viewer ? state.pending : { id: state.pending.id, seat: state.pending.seat, kind: state.pending.kind };
+  }
+
+  return {
+    viewer,
+    format: state.format,
+    turn: { number: state.turn.number, active: state.turn.active, step: state.turn.step, priority: state.turn.priority },
+    players,
+    zones,
+    battlefield,
+    stack,
+    defs,
+    pending,
+    over: state.over,
+  };
+}
+
+export function isFullDecision(p: PlayerView['pending']): p is DecisionRequest {
+  return !!p && 'options' in p || !!p && 'candidates' in p || !!p && 'legal' in p;
+}
+
+export function targetName(view: PlayerView, t: Target): string {
+  if (t.kind === 'player') return view.players[t.seat]?.name ?? `seat ${t.seat}`;
+  const v = view.battlefield.find((o) => o.objectId === t.objectId);
+  return v?.name ?? `#${t.objectId}`;
+}

@@ -1,0 +1,237 @@
+/**
+ * Invented fixture cards for tests and dev mode. Real cards come from the
+ * Scryfall import (packages/cards); scripts for real cards are M1+ work.
+ */
+import type { CardDefinition, CardFace, CardType, Color } from './cards';
+import type { FaceScript } from './effects';
+import type { DeckList } from './engine';
+
+function face(partial: Partial<CardFace> & { name: string; types: CardType[] }): CardFace {
+  return {
+    manaCost: partial.manaCost,
+    typeLine: partial.typeLine ?? partial.types.join(' '),
+    supertypes: partial.supertypes ?? [],
+    types: partial.types,
+    subtypes: partial.subtypes ?? [],
+    colors: partial.colors ?? [],
+    power: partial.power,
+    toughness: partial.toughness,
+    keywords: partial.keywords ?? [],
+    oracleText: partial.oracleText ?? '',
+    script: partial.script,
+    name: partial.name,
+  };
+}
+
+function card(id: string, f: CardFace, colorIdentity: Color[] = []): CardDefinition {
+  return { oracleId: id, name: f.name, layout: 'normal', faces: [f], colorIdentity };
+}
+
+const NO_ABILITIES: FaceScript = { abilities: [] };
+
+const basic = (name: string, color: Color) =>
+  card(name.toLowerCase(), face({ name, types: ['Land'], supertypes: ['Basic'], subtypes: [name], typeLine: `Basic Land — ${name}`, script: NO_ABILITIES }), [color]);
+
+export const PLAINS = basic('Plains', 'W');
+export const ISLAND = basic('Island', 'U');
+export const SWAMP = basic('Swamp', 'B');
+export const MOUNTAIN = basic('Mountain', 'R');
+export const FOREST = basic('Forest', 'G');
+
+export const TEST_BEAR = card(
+  'test-bear',
+  face({ name: 'Test Bear', manaCost: '{1}{G}', types: ['Creature'], subtypes: ['Bear'], colors: ['G'], power: 2, toughness: 2, script: NO_ABILITIES }),
+  ['G'],
+);
+
+export const TEST_ANGEL = card(
+  'test-angel',
+  face({
+    name: 'Test Angel',
+    manaCost: '{3}{W}{W}',
+    types: ['Creature'],
+    subtypes: ['Angel'],
+    colors: ['W'],
+    power: 4,
+    toughness: 4,
+    keywords: ['flying', 'vigilance'],
+    script: NO_ABILITIES,
+  }),
+  ['W'],
+);
+
+export const TEST_ASSASSIN = card(
+  'test-assassin',
+  face({ name: 'Test Assassin', manaCost: '{2}{B}', types: ['Creature'], subtypes: ['Assassin'], colors: ['B'], power: 1, toughness: 1, keywords: ['deathtouch'], script: NO_ABILITIES }),
+  ['B'],
+);
+
+export const TEST_VAMPIRE = card(
+  'test-vampire',
+  face({ name: 'Test Vampire', manaCost: '{1}{B}{B}', types: ['Creature'], subtypes: ['Vampire'], colors: ['B'], power: 2, toughness: 2, keywords: ['lifelink'], script: NO_ABILITIES }),
+  ['B'],
+);
+
+export const TEST_RAIDER = card(
+  'test-raider',
+  face({ name: 'Test Raider', manaCost: '{R}', types: ['Creature'], subtypes: ['Goblin'], colors: ['R'], power: 2, toughness: 1, keywords: ['haste'], script: NO_ABILITIES }),
+  ['R'],
+);
+
+export const TEST_BOLT = card(
+  'test-bolt',
+  face({
+    name: 'Test Bolt',
+    manaCost: '{R}',
+    types: ['Instant'],
+    colors: ['R'],
+    oracleText: 'Test Bolt deals 3 damage to any target.',
+    script: { abilities: [{ kind: 'spell', targets: [{ kind: 'any' }], effect: { op: 'dealDamage', amount: 3, to: { target: 0 } } }] },
+  }),
+  ['R'],
+);
+
+export const TEST_GROWTH = card(
+  'test-growth',
+  face({
+    name: 'Test Growth',
+    manaCost: '{G}',
+    types: ['Instant'],
+    colors: ['G'],
+    oracleText: 'Target creature gets +3/+3 until end of turn.',
+    script: {
+      abilities: [
+        {
+          kind: 'spell',
+          targets: [{ kind: 'object', selector: { types: ['Creature'] } }],
+          effect: { op: 'pump', what: { target: 0 }, power: 3, toughness: 3 },
+        },
+      ],
+    },
+  }),
+  ['G'],
+);
+
+export const TEST_CLERIC = card(
+  'test-cleric',
+  face({
+    name: 'Test Cleric',
+    manaCost: '{1}{W}',
+    types: ['Creature'],
+    subtypes: ['Cleric'],
+    colors: ['W'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'When Test Cleric enters, you gain 2 life.',
+    script: {
+      abilities: [{ kind: 'triggered', trigger: { on: 'entersBattlefield', which: 'self' }, effect: { op: 'gainLife', player: 'controller', amount: 2 } }],
+    },
+  }),
+  ['W'],
+);
+
+export const TEST_ANTHEM = card(
+  'test-anthem',
+  face({
+    name: 'Test Anthem',
+    manaCost: '{2}{W}',
+    types: ['Enchantment'],
+    colors: ['W'],
+    oracleText: 'Creatures you control get +1/+1.',
+    script: { abilities: [{ kind: 'static', applies: { types: ['Creature'], controller: 'you' }, power: 1, toughness: 1 }] },
+  }),
+  ['W'],
+);
+
+export const TEST_SWEEPER = card(
+  'test-sweeper',
+  face({
+    name: 'Test Sweeper',
+    manaCost: '{2}{W}{W}',
+    types: ['Sorcery'],
+    colors: ['W'],
+    oracleText: 'Destroy all creatures.',
+    script: { abilities: [{ kind: 'spell', effect: { op: 'destroy', what: { each: { types: ['Creature'] } } } }] },
+  }),
+  ['W'],
+);
+
+export const TEST_COMMANDER = card(
+  'test-commander',
+  face({
+    name: 'Test Commander',
+    manaCost: '{1}{R}{G}',
+    types: ['Creature'],
+    supertypes: ['Legendary'],
+    subtypes: ['Warrior'],
+    colors: ['R', 'G'],
+    power: 3,
+    toughness: 3,
+    keywords: ['haste'],
+    script: NO_ABILITIES,
+  }),
+  ['R', 'G'],
+);
+
+/** No script: the engine pays its mana and puts it on the stack, but the human resolves it on the table. */
+export const UNSCRIPTED_WRATH = card(
+  'unscripted-wrath',
+  face({ name: 'Unscripted Wrath', manaCost: '{2}{W}{W}', types: ['Sorcery'], colors: ['W'], oracleText: 'Destroy all creatures. (no script)' }),
+  ['W'],
+);
+
+/** No script, but a permanent: resolves onto the battlefield by type alone. */
+export const UNSCRIPTED_GOLEM = card(
+  'unscripted-golem',
+  face({ name: 'Unscripted Golem', manaCost: '{3}', types: ['Artifact', 'Creature'], subtypes: ['Golem'], power: 3, toughness: 3, oracleText: '(no script)' }),
+  [],
+);
+
+export const ALL_FIXTURES: CardDefinition[] = [
+  PLAINS,
+  ISLAND,
+  SWAMP,
+  MOUNTAIN,
+  FOREST,
+  TEST_BEAR,
+  TEST_ANGEL,
+  TEST_ASSASSIN,
+  TEST_VAMPIRE,
+  TEST_RAIDER,
+  TEST_BOLT,
+  TEST_GROWTH,
+  TEST_CLERIC,
+  TEST_ANTHEM,
+  TEST_SWEEPER,
+  TEST_COMMANDER,
+  UNSCRIPTED_WRATH,
+  UNSCRIPTED_GOLEM,
+];
+
+export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {
+  return {
+    cards: entries.map(([def, count]) => ({ oracleId: def.oracleId, count })),
+    ...(commanders.length ? { commanders: commanders.map((c) => c.oracleId) } : {}),
+  };
+}
+
+/** A mono-red linear aggro list — the kind of deck a M0 bot can pilot. */
+export const RED_AGGRO = deck([
+  [MOUNTAIN, 24],
+  [TEST_RAIDER, 20],
+  [TEST_BOLT, 16],
+]);
+
+export const GREEN_STOMPY = deck([
+  [FOREST, 24],
+  [TEST_BEAR, 24],
+  [TEST_GROWTH, 12],
+]);
+
+export const WHITE_WEENIE = deck([
+  [PLAINS, 24],
+  [TEST_CLERIC, 16],
+  [TEST_ANGEL, 8],
+  [TEST_ANTHEM, 8],
+  [TEST_SWEEPER, 4],
+]);

@@ -1,0 +1,35 @@
+# Roadmap
+
+## M0 — scaffold + engine jogável (ENTREGUE)
+Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfall, contratos do app.
+
+## M1 — engine completa para o pool dos bots
+- gatilhos com alvo (pending `targets` para gatilhos; `validateScriptForM0` passa a aceitar)
+- habilidades ativadas (custo: mana/tap/sacrifício), inclusive habilidades de mana de não-básicos
+- ordenação de gatilhos (`kind: 'order'`), mulligan (`kind: 'mulligan'`), descarte no cleanup (`kind: 'discard'`)
+- combate: trample, first/double strike, menace, múltiplos bloqueadores por atacante, planeswalkers como alvo de dano
+- regra das lendas; escolha da zona de comando (supersede ADR-009)
+- custos com X e híbridos no `autoPay`; `payWith` com validação de cores
+- fast-check: propriedades (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem evento)
+
+## M2 — dados
+- `packages/cards/src/import.ts` real: stream-json + node:sqlite (ou better-sqlite3), transações em lote
+- cache de imagens sob demanda com respeito ao rate limit do Scryfall (User-Agent, ≤10 req/s)
+- carregar scripts do banco (`scripts` table) e anexar em `CardDefinition.faces[i].script`
+- primeiras ~50 cartas reais scriptadas (decks de bot mono/bicolor), cada uma com teste
+
+## M3 — app
+- scaffold Tauri 2 + Vite + React (`apps/desktop/README.md`); Worker + `AnimationQueue`
+- mesa para 2 assentos, depois 4 (layout dos 4 tabuleiros é a maior incógnita de UX — prototipar cedo)
+- prompts de decisão em cima das opções enumeradas; god view como painel de depuração
+- deck builder sobre FTS5; import de decklist (texto)
+- undo pelos estados retidos; replay pelo log de ações + seed
+
+## M4 — IA
+- `LinearBot` com perfis por deck (política de "quem atacar" em mesa de 4, avaliação de trocas)
+- overlay Horde (`rules/format.ts` descreve as regras) + `HordeController`
+- (opcional) busca rasa em fork de estado para combate
+
+## M5 — polish
+- VFX PixiJS, som (Howler), animações por tipo de evento, temas de mesa
+- Electron como plano B se a WebView do Tauri decepcionar em algum OS

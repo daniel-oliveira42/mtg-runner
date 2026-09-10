@@ -1,0 +1,125 @@
+/**
+ * Scryfall bulk data ("oracle_cards" or "default_cards") → engine CardDefinition.
+ * Pure functions: the import pipeline (import.ts) feeds JSON in, SQLite rows out.
+ */
+import type { CardDefinition, CardFace, CardType, Color, Layout, Supertype } from '@mtg-runner/engine';
+
+/** The subset of a Scryfall card object we read. */
+export interface ScryfallCard {
+  id: string;
+  oracle_id?: string;
+  name: string;
+  layout: string;
+  mana_cost?: string;
+  type_line?: string;
+  oracle_text?: string;
+  power?: string;
+  toughness?: string;
+  colors?: string[];
+  color_identity?: string[];
+  keywords?: string[];
+  card_faces?: ScryfallFace[];
+  image_uris?: { small?: string; normal?: string; large?: string; art_crop?: string };
+  legalities?: Record<string, string>;
+  set?: string;
+  collector_number?: string;
+  lang?: string;
+  digital?: boolean;
+}
+
+export interface ScryfallFace {
+  name: string;
+  mana_cost?: string;
+  type_line?: string;
+  oracle_text?: string;
+  power?: string;
+  toughness?: string;
+  colors?: string[];
+  oracle_id?: string;
+  image_uris?: { small?: string; normal?: string; large?: string; art_crop?: string };
+}
+
+const SUPERTYPES: readonly Supertype[] = ['Legendary', 'Basic', 'Snow', 'World'];
+const TYPES: readonly CardType[] = ['Creature', 'Land', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Battle', 'Kindred'];
+
+export function parseTypeLine(line: string): { supertypes: Supertype[]; types: CardType[]; subtypes: string[] } {
+  const [left, right] = line.split(/\s[—-]\s/);
+  const words = (left ?? '').split(/\s+/).filter(Boolean);
+  const supertypes = words.filter((w): w is Supertype => (SUPERTYPES as readonly string[]).includes(w));
+  const types = words.filter((w) => (TYPES as readonly string[]).includes(w) || w === 'Tribal').map((w) => (w === 'Tribal' ? 'Kindred' : w) as CardType);
+  const subtypes = (right ?? '').split(/\s+/).filter(Boolean);
+  return { supertypes, types, subtypes };
+}
+
+function num(s: string | undefined): number | undefined {
+  if (s === undefined) return undefined;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : undefined; // "*" and "1+*" → undefined (characteristic-defining: M1)
+}
+
+function toLayout(l: string): Layout {
+  switch (l) {
+    case 'normal':
+    case 'transform':
+    case 'modal_dfc':
+    case 'split':
+    case 'adventure':
+    case 'flip':
+    case 'meld':
+      return l;
+    default:
+      return 'other';
+  }
+}
+
+function toFace(f: ScryfallFace, keywords: string[]): CardFace {
+  const tl = parseTypeLine(f.type_line ?? '');
+  return {
+    name: f.name,
+    manaCost: f.mana_cost || undefined,
+    typeLine: f.type_line ?? '',
+    supertypes: tl.supertypes,
+    types: tl.types,
+    subtypes: tl.subtypes,
+    colors: (f.colors ?? []) as Color[],
+    power: num(f.power),
+    toughness: num(f.toughness),
+    keywords: keywords.map((k) => k.toLowerCase()),
+    oracleText: f.oracle_text ?? '',
+  };
+}
+
+/** Faces are unscripted by default; scripts are attached later from the scripts table by oracleId + face index. */
+export function toCardDefinition(card: ScryfallCard): CardDefinition {
+  const oracleId = card.oracle_id ?? card.card_faces?.[0]?.oracle_id ?? card.id;
+  const keywords = card.keywords ?? [];
+  const faces =
+    card.card_faces && card.card_faces.length > 0 && card.layout !== 'split' && card.layout !== 'adventure'
+      ? card.card_faces.map((f) => toFace(f, keywords))
+      : card.card_faces && card.card_faces.length > 0
+        ? // split/adventure: one object with two halves; M0 models it as faces too (engine casts face 0 only)
+          card.card_faces.map((f) => toFace(f, keywords))
+        : [toFace(card, keywords)];
+  return {
+    oracleId,
+    name: card.name,
+    layout: toLayout(card.layout),
+    faces,
+    colorIdentity: (card.color_identity ?? []) as Color[],
+  };
+}
+
+/** Which image URL to cache for a printing (or face). */
+export function imageUrl(card: ScryfallCard, faceIndex = 0): string | undefined {
+  const face = card.card_faces?.[faceIndex];
+  return face?.image_uris?.normal ?? card.image_uris?.normal;
+}
+
+export function isCommanderLegal(card: ScryfallCard): boolean {
+  return card.legalities?.commander === 'legal' || card.legalities?.commander === 'restricted';
+}
+
+/** Skip digital-only and non-English printings for the local DB. */
+export function isWantedPrinting(card: ScryfallCard): boolean {
+  return !card.digital && (card.lang ?? 'en') === 'en' && !['token', 'emblem', 'art_series', 'double_faced_token'].includes(card.layout);
+}

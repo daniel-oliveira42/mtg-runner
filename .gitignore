@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+apps/desktop/src-tauri/target/
+data/*.sqlite
+data/images/
+data/bulk/

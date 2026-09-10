@@ -1,0 +1,168 @@
+/**
+ * GameState is plain JSON: serializable across the Worker boundary, savable,
+ * and structurally shared between steps via Immer. Nothing in here is a class.
+ */
+import type { CardId, Counters, ObjectId, OracleId, PrintId, Seat } from './ids';
+import type { CardDefinition } from './cards';
+import type { Effect, TargetSpec } from './effects';
+import type { RngState } from './rng';
+import type { DecisionRequest } from './decisions';
+
+export type Zone = 'library' | 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'command' | 'stack';
+
+export type Step =
+  | 'untap'
+  | 'upkeep'
+  | 'draw'
+  | 'main1'
+  | 'beginCombat'
+  | 'declareAttackers'
+  | 'declareBlockers'
+  | 'combatDamage'
+  | 'endCombat'
+  | 'main2'
+  | 'end'
+  | 'cleanup';
+
+export const STEP_ORDER: readonly Step[] = [
+  'untap',
+  'upkeep',
+  'draw',
+  'main1',
+  'beginCombat',
+  'declareAttackers',
+  'declareBlockers',
+  'combatDamage',
+  'endCombat',
+  'main2',
+  'end',
+  'cleanup',
+];
+
+/** The physical card (CardId) — stable for the whole game. */
+export interface CardInstance {
+  cardId: CardId;
+  oracleId: OracleId;
+  printId?: PrintId;
+  owner: Seat;
+  isToken: boolean;
+}
+
+export type ModifierFlag = 'cantAttack' | 'cantBlock' | 'losesAbilities';
+
+/** A continuous change applied to one object. `manual` ones are how the human keeps the bot's world model honest for unscripted static effects. */
+export interface Modifier {
+  id: number;
+  source: 'manual' | 'effect';
+  power?: number;
+  toughness?: number;
+  keywords?: string[];
+  flags?: ModifierFlag[];
+  until: 'endOfTurn' | null;
+  note?: string;
+}
+
+/** The rules object (ObjectId) — new one on every zone change (CR 400.7). */
+export interface GameObject {
+  objectId: ObjectId;
+  cardId: CardId;
+  zone: Zone;
+  controller: Seat;
+  faceIndex: number;
+  tapped: boolean;
+  summoningSick: boolean;
+  damage: number;
+  deathtouched: boolean;
+  counters: Record<string, number>;
+  modifiers: Modifier[];
+  /** seat being attacked, while attacking */
+  attacking: Seat | null;
+  /** attackers this object is blocking */
+  blocking: ObjectId[];
+  enteredTurn: number;
+}
+
+export type Target = { kind: 'object'; objectId: ObjectId } | { kind: 'player'; seat: Seat };
+
+export interface StackItem {
+  stackId: number;
+  kind: 'spell' | 'triggered';
+  controller: Seat;
+  name: string;
+  description: string;
+  /** the spell object on the stack (null for triggered abilities) */
+  objectId: ObjectId | null;
+  cardId: CardId;
+  /** false = unscripted spell: the engine resolves nothing, the human does it on the table */
+  scripted: boolean;
+  permanent: boolean;
+  effect: Effect | null;
+  targetSpecs: TargetSpec[];
+  targets: Target[];
+}
+
+export interface PlayerState {
+  seat: Seat;
+  name: string;
+  life: number;
+  lost: boolean;
+  lostReason: string | null;
+  /** may perform manual.* actions (humans yes, bots no) */
+  manualAllowed: boolean;
+  landsPlayedThisTurn: number;
+  commanders: CardId[];
+  commanderCasts: Record<CardId, number>;
+  /** damage received from each commander (by CardId) */
+  commanderDamage: Record<CardId, number>;
+  drewFromEmpty: boolean;
+}
+
+export interface PlayerZones {
+  /** index 0 = top */
+  library: ObjectId[];
+  hand: ObjectId[];
+  /** last = top */
+  graveyard: ObjectId[];
+  exile: ObjectId[];
+  command: ObjectId[];
+}
+
+export interface Reveal {
+  objectId: ObjectId;
+  to: Seat[] | 'all';
+  until: 'endOfTurn' | null;
+}
+
+export interface TurnState {
+  number: number;
+  active: Seat;
+  step: Step;
+  priority: Seat | null;
+  /** seats that passed in succession since the last stack change */
+  passed: Seat[];
+  startingPlayer: Seat;
+  /** defending seats still to declare blockers this combat */
+  blockersPending: Seat[];
+  attackersDeclared: boolean;
+}
+
+export interface GameState {
+  format: string;
+  seed: number;
+  rng: RngState;
+  counters: Counters;
+  /** the card pool used by this game, keyed by OracleId (tokens are added on creation) */
+  defs: Record<OracleId, CardDefinition>;
+  cards: Record<CardId, CardInstance>;
+  objects: Record<ObjectId, GameObject>;
+  players: PlayerState[];
+  zones: PlayerZones[];
+  /** ordered by timestamp */
+  battlefield: ObjectId[];
+  /** last = top */
+  stack: StackItem[];
+  turn: TurnState;
+  pending: DecisionRequest | null;
+  reveals: Reveal[];
+  over: { winner: Seat | null } | null;
+}

@@ -1,0 +1,100 @@
+/**
+ * Consumes ViewSteps one at a time so the board animates the *ordered* history
+ * and never shows the final state ahead of the queue (the "wrath on an empty
+ * board" bug). `pending` is released to the UI only once the queue is drained.
+ *
+ * Framework-agnostic: React subscribes via `subscribe` and renders `current`.
+ */
+import type { DecisionRequest, GameEvent, PendingSummary, PlayerView } from '@mtg-runner/engine';
+import type { ViewStep } from './protocol';
+
+export type Pending = DecisionRequest | PendingSummary | null;
+
+export interface QueueSnapshot {
+  view: PlayerView | null;
+  /** the event currently being animated (null when idle) */
+  event: GameEvent | null;
+  /** only non-null when the queue is empty */
+  pending: Pending;
+  queued: number;
+}
+
+/** Milliseconds each event holds the board — tune per event type, keep the total per action short. */
+export function defaultDuration(e: GameEvent): number {
+  switch (e.type) {
+    case 'cardMoved':
+      return e.reason === 'draw' ? 180 : 320;
+    case 'spellCast':
+    case 'triggerPushed':
+      return 350;
+    case 'damageDealt':
+      return 260;
+    case 'attackersDeclared':
+    case 'blockersDeclared':
+      return 300;
+    case 'gameEnded':
+      return 800;
+    case 'priorityPassed':
+    case 'stepBegan':
+      return 0; // no visual, just state
+    default:
+      return 120;
+  }
+}
+
+export class AnimationQueue {
+  private queue: ViewStep[] = [];
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, queued: 0 };
+  private heldPending: Pending = null;
+  private listeners = new Set<() => void>();
+
+  constructor(private duration: (e: GameEvent) => number = defaultDuration, private speed = 1) {}
+
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  getSnapshot(): QueueSnapshot {
+    return this.snapshot;
+  }
+
+  /** Called with each `steps` message from the Worker. */
+  push(steps: ViewStep[], pending: Pending): void {
+    this.queue.push(...steps);
+    this.heldPending = pending; // the latest pending always wins
+    if (!this.timer) this.next();
+    else this.set({ queued: this.queue.length });
+  }
+
+  /** Skip all animations (e.g. the user clicked "fast forward"). */
+  flush(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    const last = this.queue[this.queue.length - 1];
+    this.queue = [];
+    this.set({ view: last?.view ?? this.snapshot.view, event: null, pending: this.heldPending, queued: 0 });
+  }
+
+  setSpeed(speed: number): void {
+    this.speed = speed;
+  }
+
+  private next(): void {
+    const step = this.queue.shift();
+    if (!step) {
+      this.timer = null;
+      this.set({ event: null, pending: this.heldPending, queued: 0 });
+      return;
+    }
+    this.set({ view: step.view, event: step.event, pending: null, queued: this.queue.length });
+    const ms = this.duration(step.event) / this.speed;
+    this.timer = setTimeout(() => this.next(), ms);
+  }
+
+  private set(patch: Partial<QueueSnapshot>): void {
+    this.snapshot = { ...this.snapshot, ...patch };
+    for (const l of this.listeners) l();
+  }
+}

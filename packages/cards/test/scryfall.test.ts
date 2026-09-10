@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { parseTypeLine, toCardDefinition, toRows, type ScryfallCard } from '@mtg-runner/cards';
+
+const legendary: ScryfallCard = {
+  id: 'print-1',
+  oracle_id: 'oracle-1',
+  name: 'Example Warlord',
+  layout: 'normal',
+  mana_cost: '{1}{R}{G}',
+  type_line: 'Legendary Creature — Human Warrior',
+  oracle_text: 'Haste',
+  power: '3',
+  toughness: '3',
+  colors: ['R', 'G'],
+  color_identity: ['R', 'G'],
+  keywords: ['Haste'],
+  legalities: { commander: 'legal' },
+  set: 'tst',
+  collector_number: '1',
+  image_uris: { normal: 'https://example.invalid/1.jpg' },
+};
+
+const mdfc: ScryfallCard = {
+  id: 'print-2',
+  oracle_id: 'oracle-2',
+  name: 'Front // Back',
+  layout: 'modal_dfc',
+  color_identity: ['U'],
+  keywords: [],
+  card_faces: [
+    { name: 'Front', mana_cost: '{1}{U}', type_line: 'Instant', oracle_text: 'Draw a card.', image_uris: { normal: 'https://example.invalid/2a.jpg' } },
+    { name: 'Back', type_line: 'Land', oracle_text: 'Back enters tapped.', image_uris: { normal: 'https://example.invalid/2b.jpg' } },
+  ],
+};
+
+describe('scryfall conversion', () => {
+  it('parses type lines into supertypes, types and subtypes', () => {
+    expect(parseTypeLine('Legendary Creature — Human Warrior')).toEqual({ supertypes: ['Legendary'], types: ['Creature'], subtypes: ['Human', 'Warrior'] });
+    expect(parseTypeLine('Basic Land — Forest')).toEqual({ supertypes: ['Basic'], types: ['Land'], subtypes: ['Forest'] });
+    expect(parseTypeLine('Artifact Creature — Golem')).toEqual({ supertypes: [], types: ['Artifact', 'Creature'], subtypes: ['Golem'] });
+    expect(parseTypeLine('Tribal Instant — Elf').types).toEqual(['Kindred', 'Instant']);
+  });
+
+  it('builds an unscripted definition with numeric P/T and lowercase keywords', () => {
+    const def = toCardDefinition(legendary);
+    expect(def.oracleId).toBe('oracle-1');
+    expect(def.faces[0]!.power).toBe(3);
+    expect(def.faces[0]!.keywords).toEqual(['haste']);
+    expect(def.faces[0]!.supertypes).toEqual(['Legendary']);
+    expect(def.faces[0]!.script).toBeUndefined();
+    expect(def.colorIdentity).toEqual(['R', 'G']);
+  });
+
+  it('keeps every face of a multi-face card (OracleId → script is 1:N)', () => {
+    const def = toCardDefinition(mdfc);
+    expect(def.layout).toBe('modal_dfc');
+    expect(def.faces.map((f) => f.name)).toEqual(['Front', 'Back']);
+    expect(def.faces[1]!.types).toEqual(['Land']);
+    const rows = toRows(mdfc)!;
+    expect(rows.printing.image_url_back).toBe('https://example.invalid/2b.jpg');
+    expect(rows.faces).toHaveLength(2);
+  });
+
+  it('non-numeric power (*) is left undefined instead of NaN', () => {
+    const def = toCardDefinition({ ...legendary, power: '*', toughness: '1+*' });
+    expect(def.faces[0]!.power).toBeUndefined();
+    expect(def.faces[0]!.toughness).toBeUndefined();
+  });
+
+  it('skips digital-only printings', () => {
+    expect(toRows({ ...legendary, digital: true })).toBeNull();
+  });
+});

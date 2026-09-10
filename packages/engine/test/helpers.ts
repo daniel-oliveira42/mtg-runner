@@ -1,0 +1,94 @@
+import { expect } from 'vitest';
+import {
+  apply,
+  createGame,
+  fixtures,
+  objectView,
+  type Action,
+  type Choice,
+  type DeckList,
+  type GameConfig,
+  type GameState,
+  type StepResult,
+  type Seat,
+} from '@mtg-runner/engine';
+
+export function twoPlayerConfig(deckA: DeckList, deckB: DeckList, extra: Partial<GameConfig> = {}): GameConfig {
+  return {
+    seed: 42,
+    format: 'freeform',
+    defs: fixtures.ALL_FIXTURES,
+    players: [
+      { name: 'A', deck: deckA },
+      { name: 'B', deck: deckB },
+    ],
+    ...extra,
+  };
+}
+
+export function start(config: GameConfig): StepResult {
+  const r = createGame(config);
+  expect(r.error).toBeUndefined();
+  return r;
+}
+
+/** Applies an action and asserts it was legal. */
+export function act(state: GameState, action: Action): StepResult {
+  const r = apply(state, action);
+  if (r.error) throw new Error(`illegal action ${action.type}: ${r.error}`);
+  return r;
+}
+
+/** Answers the current pending decision for its seat. */
+export function decide(state: GameState, choice: Choice): StepResult {
+  const p = state.pending;
+  if (!p) throw new Error('no pending decision');
+  return act(state, { type: 'decide', seat: p.seat, decisionId: p.id, choice });
+}
+
+/**
+ * Keeps passing priority (and declaring no attackers / no blockers) until
+ * `done(state)` is true. Throws after `max` decisions.
+ */
+export function passUntil(state: GameState, done: (s: GameState) => boolean, max = 400): GameState {
+  let s = state;
+  for (let i = 0; i < max; i++) {
+    if (done(s)) return s;
+    const p = s.pending;
+    if (!p) throw new Error('no pending decision while passing');
+    let choice: Choice;
+    switch (p.kind) {
+      case 'priority':
+        choice = { kind: 'pass' };
+        break;
+      case 'attackers':
+        choice = { kind: 'attackers', attackers: [] };
+        break;
+      case 'blockers':
+        choice = { kind: 'blockers', blockers: [] };
+        break;
+      case 'targets':
+        choice = { kind: 'cancel' };
+        break;
+    }
+    s = decide(s, choice).state;
+    if (s.over) return s;
+  }
+  throw new Error(`passUntil: condition not reached in ${max} decisions`);
+}
+
+export const atStep = (seat: Seat, step: GameState['turn']['step']) => (s: GameState) =>
+  s.pending?.kind === 'priority' && s.pending.seat === seat && s.turn.active === seat && s.turn.step === step && s.stack.length === 0;
+
+/** Deck of only the given card so the opening hand is deterministic. */
+export function mono(def: (typeof fixtures.ALL_FIXTURES)[number], count = 40): DeckList {
+  return fixtures.deck([[def, count]]);
+}
+
+/** Finds a card by name anywhere in the seat's hand or library and manual-moves it to the battlefield (test setup shortcut). */
+export function place(state: GameState, seat: Seat, name: string): GameState {
+  const z = state.zones[seat]!;
+  const id = [...z.hand, ...z.library].find((o) => objectView(state, o).name === name);
+  if (id === undefined) throw new Error(`${name} not found for seat ${seat}`);
+  return act(state, { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
+}

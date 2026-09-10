@@ -1,0 +1,209 @@
+/**
+ * Controllers never compute legality: they pick among the options the engine
+ * enumerated in the DecisionRequest. That is what keeps them small.
+ */
+import {
+  effectPolarity,
+  nextInt,
+  seedRng,
+  type Choice,
+  type DecisionRequest,
+  type ObjectId,
+  type ObjectView,
+  type PlayerController,
+  type PlayerView,
+  type RngState,
+  type Seat,
+  type Target,
+} from '@mtg-runner/engine';
+
+// ---------------------------------------------------------------------------
+// RandomController — a fuzzer. Any illegal choice it makes is an engine bug.
+// ---------------------------------------------------------------------------
+
+export class RandomController implements PlayerController {
+  private rng: RngState;
+  constructor(seed: number, private passBias = 0.3) {
+    this.rng = seedRng(seed);
+  }
+  private pick<T>(arr: T[]): T {
+    return arr[nextInt(this.rng, arr.length)] as T;
+  }
+  decide(_view: PlayerView, req: DecisionRequest): Choice {
+    switch (req.kind) {
+      case 'priority': {
+        const nonPass = req.options.filter((o) => o.kind !== 'pass');
+        if (nonPass.length === 0 || nextInt(this.rng, 100) < this.passBias * 100) return { kind: 'pass' };
+        const o = this.pick(nonPass);
+        return o.kind === 'playLand' ? { kind: 'playLand', objectId: o.objectId } : { kind: 'cast', objectId: (o as { objectId: ObjectId }).objectId };
+      }
+      case 'targets':
+        return { kind: 'targets', targets: req.legal.map((legal) => this.pick(legal)) };
+      case 'attackers':
+        return {
+          kind: 'attackers',
+          attackers: req.candidates.filter(() => nextInt(this.rng, 2) === 1).map((c) => ({ objectId: c.objectId, defender: this.pick(c.defenders) })),
+        };
+      case 'blockers': {
+        const used = new Set<ObjectId>();
+        const blockers = req.candidates
+          .filter(() => nextInt(this.rng, 2) === 1)
+          .map((c) => ({ blocker: c.objectId, attacker: this.pick(c.canBlock) }))
+          .filter((b) => (used.has(b.blocker) ? false : (used.add(b.blocker), true)));
+        return { kind: 'blockers', blockers };
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// LinearBot — plays a proactive, linear deck: land, biggest spell, attack.
+// ---------------------------------------------------------------------------
+
+export interface LinearBotOptions {
+  /** attack only if the creature would not die to a single available blocker (default false = attack with everything) */
+  cautious?: boolean;
+}
+
+export class LinearBot implements PlayerController {
+  constructor(private seat: Seat, private opts: LinearBotOptions = {}) {}
+
+  decide(view: PlayerView, req: DecisionRequest): Choice {
+    switch (req.kind) {
+      case 'priority':
+        return this.priority(view, req);
+      case 'targets':
+        return this.targets(view, req);
+      case 'attackers':
+        return this.attackers(view, req);
+      case 'blockers':
+        return this.blockers(view, req);
+    }
+  }
+
+  private opponents(view: PlayerView) {
+    return view.players.filter((p) => !p.lost && p.seat !== this.seat);
+  }
+
+  private priority(view: PlayerView, req: Extract<DecisionRequest, { kind: 'priority' }>): Choice {
+    const land = req.options.find((o) => o.kind === 'playLand');
+    if (land && land.kind === 'playLand') return { kind: 'playLand', objectId: land.objectId };
+
+    const ownMain = view.turn.active === this.seat && (view.turn.step === 'main1' || view.turn.step === 'main2') && view.stack.length === 0;
+    if (!ownMain) return { kind: 'pass' };
+
+    const casts = req.options.filter((o): o is Extract<typeof o, { kind: 'cast' }> => o.kind === 'cast' && o.scripted);
+    if (casts.length === 0) return { kind: 'pass' };
+    // 1. lethal burn wins the game now
+    const lethal = casts.find((c) => {
+      const e = this.spellEffect(view, c.objectId);
+      return e?.op === 'dealDamage' && typeof e.amount === 'number' && this.opponents(view).some((o) => o.life <= (e.amount as number));
+    });
+    if (lethal) return { kind: 'cast', objectId: lethal.objectId };
+    // 2. permanents first (board development), most expensive affordable one
+    casts.sort((a, b) => Number(b.permanent) - Number(a.permanent) || b.manaValue - a.manaValue);
+    const permanent = casts.find((c) => c.permanent);
+    if (permanent) return { kind: 'cast', objectId: permanent.objectId };
+    // 3. removal/pump only when there is a worthwhile target; otherwise hold it
+    const spell = casts.find((c) => this.hasGoodTarget(view, c.objectId));
+    return spell ? { kind: 'cast', objectId: spell.objectId } : { kind: 'pass' };
+  }
+
+  /** Reads the spell's effect tree from the view (own hand cards carry their definitions). */
+  private spellEffect(view: PlayerView, objectId: ObjectId) {
+    const card = view.zones[this.seat]?.hand.find((c) => c.objectId === objectId);
+    if (!card || 'hidden' in card) return null;
+    const spell = view.defs[card.oracleId]?.faces[0]?.script?.abilities.find((a) => a.kind === 'spell');
+    return spell?.kind === 'spell' ? spell.effect : null;
+  }
+
+  private hasGoodTarget(view: PlayerView, objectId: ObjectId): boolean {
+    const e = this.spellEffect(view, objectId);
+    const polarity = effectPolarity(e);
+    const creatures = view.battlefield.filter((o) => o.types.includes('Creature'));
+    if (polarity === 'friendly') return creatures.some((o) => o.controller === this.seat);
+    const dmg = e?.op === 'dealDamage' && typeof e.amount === 'number' ? e.amount : Infinity;
+    return creatures.some((o) => o.controller !== this.seat && (o.toughness ?? 0) <= dmg && (o.power ?? 0) >= 2);
+  }
+
+  private targets(view: PlayerView, req: Extract<DecisionRequest, { kind: 'targets' }>): Choice {
+    const polarity = effectPolarity(req.context.effect);
+    const chosen: Target[] = req.legal.map((legal) => {
+      const objects = legal.filter((t): t is Extract<Target, { kind: 'object' }> => t.kind === 'object');
+      const players = legal.filter((t): t is Extract<Target, { kind: 'player' }> => t.kind === 'player');
+      const viewOf = (id: ObjectId) => view.battlefield.find((o) => o.objectId === id);
+      if (polarity === 'friendly') {
+        const mine = objects.map((t) => viewOf(t.objectId)).filter((o): o is ObjectView => !!o && o.controller === this.seat);
+        const best = mine.sort((a, b) => (b.power ?? 0) - (a.power ?? 0))[0];
+        return best ? { kind: 'object', objectId: best.objectId } : legal[0]!;
+      }
+      // hostile: lowest-life opponent if lethal-ish, otherwise their biggest creature, otherwise face
+      const opp = players.map((t) => view.players[t.seat]!).filter((p) => p.seat !== this.seat).sort((a, b) => a.life - b.life)[0];
+      const dmg = req.context.effect?.op === 'dealDamage' && typeof req.context.effect.amount === 'number' ? req.context.effect.amount : 0;
+      if (opp && dmg >= opp.life) return { kind: 'player', seat: opp.seat };
+      const theirs = objects.map((t) => viewOf(t.objectId)).filter((o): o is ObjectView => !!o && o.controller !== this.seat);
+      const biggest = theirs.sort((a, b) => (b.power ?? 0) - (a.power ?? 0))[0];
+      if (biggest && (dmg === 0 || (biggest.toughness ?? 0) <= dmg)) return { kind: 'object', objectId: biggest.objectId };
+      if (opp) return { kind: 'player', seat: opp.seat };
+      return legal[0]!;
+    });
+    return { kind: 'targets', targets: chosen };
+  }
+
+  private attackers(view: PlayerView, req: Extract<DecisionRequest, { kind: 'attackers' }>): Choice {
+    const target = this.opponents(view).sort((a, b) => a.life - b.life)[0];
+    if (!target) return { kind: 'attackers', attackers: [] };
+    const theirBlockers = view.battlefield.filter((o) => o.controller === target.seat && o.types.includes('Creature') && !o.tapped);
+    const attackers = req.candidates
+      .filter((c) => {
+        if (!c.defenders.includes(target.seat)) return false;
+        if (!this.opts.cautious) return true;
+        const me = view.battlefield.find((o) => o.objectId === c.objectId)!;
+        return !theirBlockers.some((b) => (b.power ?? 0) >= (me.toughness ?? 0) && (b.toughness ?? 0) > (me.power ?? 0));
+      })
+      .map((c) => ({ objectId: c.objectId, defender: target.seat }));
+    return { kind: 'attackers', attackers };
+  }
+
+  private blockers(view: PlayerView, req: Extract<DecisionRequest, { kind: 'blockers' }>): Choice {
+    const me = view.players[this.seat]!;
+    const incoming = req.attackers.map((a) => view.battlefield.find((o) => o.objectId === a.objectId)!).filter(Boolean);
+    const totalPower = incoming.reduce((acc, a) => acc + (a.power ?? 0), 0);
+    const lethal = totalPower >= me.life;
+    const used = new Set<ObjectId>();
+    const blocked = new Set<ObjectId>();
+    const blockers: { blocker: ObjectId; attacker: ObjectId }[] = [];
+    const sortedAttackers = [...incoming].sort((a, b) => (b.power ?? 0) - (a.power ?? 0));
+
+    for (const atk of sortedAttackers) {
+      const options = req.candidates
+        .filter((c) => !used.has(c.objectId) && c.canBlock.includes(atk.objectId))
+        .map((c) => view.battlefield.find((o) => o.objectId === c.objectId)!)
+        .filter(Boolean);
+      // good block: survives and kills
+      const good = options.find(
+        (b) => (b.toughness ?? 0) > (atk.power ?? 0) && (b.power ?? 0) >= (atk.toughness ?? 0) && !atk.keywords.includes('deathtouch'),
+      );
+      // trade: kills but dies
+      const trade = options.find((b) => (b.power ?? 0) >= (atk.toughness ?? 0));
+      const chump = lethal ? options.sort((a, b) => (a.power ?? 0) - (b.power ?? 0))[0] : undefined;
+      const pick = good ?? (lethal ? (trade ?? chump) : undefined);
+      if (pick) {
+        blockers.push({ blocker: pick.objectId, attacker: atk.objectId });
+        used.add(pick.objectId);
+        blocked.add(atk.objectId);
+      }
+    }
+    return { kind: 'blockers', blockers };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Horde — M4. Needs the Horde ruleset overlay first (see engine/rules/format.ts).
+// ---------------------------------------------------------------------------
+
+export class HordeController implements PlayerController {
+  decide(): Choice {
+    throw new Error('HordeController is M4: implement the Horde ruleset overlay first');
+  }
+}
