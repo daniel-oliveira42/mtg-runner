@@ -1,0 +1,155 @@
+/**
+ * The queue is what makes ADR-002 real: the board must show steps[i].state while
+ * steps[i].event plays, and the prompt must not appear before the queue drains.
+ * Steps here are produced by the real engine, so the shapes are the real ones.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createGame, fixtures, project } from '@mtg-runner/engine';
+import { AnimationQueue, defaultDuration } from '../src/game/animationQueue';
+import type { Pending, ViewStep } from '../src/game/protocol';
+
+function realSteps(): ViewStep[] {
+  const r = createGame({
+    seed: 42,
+    format: 'freeform',
+    defs: fixtures.ALL_FIXTURES,
+    players: [
+      { name: 'A', deck: fixtures.RED_AGGRO },
+      { name: 'B', deck: fixtures.GREEN_STOMPY, manualAllowed: false },
+    ],
+  });
+  return r.steps.map((s) => ({ event: s.event, view: project(s.state, 0) }));
+}
+
+const PENDING = { id: 9, seat: 0, kind: 'priority' } as unknown as NonNullable<Pending>;
+const FIXED = 100;
+
+describe('AnimationQueue', () => {
+  let steps: ViewStep[];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    steps = realSteps();
+    expect(steps.length).toBeGreaterThan(5); // gameStarted + 14 draws + turn/step events
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const queue = () => new AnimationQueue(() => FIXED);
+
+  it('holds the pending decision until the queue drains', () => {
+    const q = queue();
+    q.push(steps, PENDING);
+
+    expect(q.getSnapshot().pending).toBeNull();
+    vi.advanceTimersByTime(FIXED * (steps.length - 1));
+    expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().queued).toBe(0);
+
+    vi.advanceTimersByTime(FIXED); // the last step's dwell expires
+    expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().event).toBeNull();
+  });
+
+  it('advances one event at a time, showing the state of that event', () => {
+    const q = queue();
+    q.push(steps, null);
+
+    for (let i = 0; i < steps.length; i++) {
+      expect(q.getSnapshot().event).toBe(steps[i]!.event);
+      expect(q.getSnapshot().view).toBe(steps[i]!.view);
+      vi.advanceTimersByTime(FIXED);
+    }
+    // drained: the last view stays on screen, no event is playing
+    expect(q.getSnapshot().view).toBe(steps[steps.length - 1]!.view);
+    expect(q.getSnapshot().event).toBeNull();
+  });
+
+  it('never shows the final view while earlier events are still queued', () => {
+    const q = queue();
+    const last = steps[steps.length - 1]!.view;
+    q.push(steps, PENDING);
+
+    for (let i = 0; i < steps.length - 1; i++) {
+      expect(q.getSnapshot().view).not.toBe(last);
+      vi.advanceTimersByTime(FIXED);
+    }
+    expect(q.getSnapshot().view).toBe(last);
+  });
+
+  it('flush() jumps to the last view and releases the pending decision', () => {
+    const q = queue();
+    q.push(steps, PENDING);
+    vi.advanceTimersByTime(FIXED); // one step in
+
+    q.flush();
+    expect(q.getSnapshot().view).toBe(steps[steps.length - 1]!.view);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().queued).toBe(0);
+    expect(q.getSnapshot().event).toBeNull();
+  });
+
+  it('appends steps pushed while it is still draining, and the latest pending wins', () => {
+    const q = queue();
+    const [head, ...tail] = [steps.slice(0, 3), steps.slice(3)];
+    q.push(head, null);
+    expect(q.getSnapshot().queued).toBe(2);
+
+    q.push(tail[0]!, PENDING);
+    expect(q.getSnapshot().queued).toBe(steps.length - 1);
+    expect(q.getSnapshot().pending).toBeNull();
+
+    vi.advanceTimersByTime(FIXED * steps.length);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().view).toBe(steps[steps.length - 1]!.view);
+  });
+
+  it('replace() drops the queue and adopts the given view', () => {
+    const q = queue();
+    q.push(steps, PENDING);
+    vi.advanceTimersByTime(FIXED);
+    expect(q.getSnapshot().queued).toBeGreaterThan(0);
+
+    const godView = steps[0]!.view;
+    q.replace(godView, null);
+    expect(q.getSnapshot().view).toBe(godView);
+    expect(q.getSnapshot().queued).toBe(0);
+    expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().event).toBeNull();
+
+    // the dropped steps must not resurrect on the next tick
+    vi.advanceTimersByTime(FIXED * steps.length);
+    expect(q.getSnapshot().view).toBe(godView);
+  });
+
+  it('drains zero-duration events too (priorityPassed, stepBegan)', () => {
+    const q = new AnimationQueue(defaultDuration);
+    const zero = steps.filter((s) => defaultDuration(s.event) === 0);
+    expect(zero.length).toBeGreaterThan(0);
+
+    q.push(zero, PENDING);
+    vi.advanceTimersByTime(1 * zero.length);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().queued).toBe(0);
+  });
+
+  it('notifies subscribers and stops after unsubscribe', () => {
+    const q = queue();
+    let calls = 0;
+    const off = q.subscribe(() => calls++);
+    q.push(steps.slice(0, 2), null);
+    expect(calls).toBeGreaterThan(0);
+
+    off();
+    const before = calls;
+    vi.advanceTimersByTime(FIXED * 3);
+    expect(calls).toBe(before);
+  });
+
+  it('speed divides the dwell time', () => {
+    const q = queue();
+    q.setSpeed(4);
+    q.push(steps.slice(0, 2), PENDING);
+    vi.advanceTimersByTime(FIXED / 4 + FIXED / 4);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+  });
+});
