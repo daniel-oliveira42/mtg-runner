@@ -442,3 +442,73 @@ button:disabled {
 .boot__error {
   color: var(--danger);
 }
+
+/* ---------------------------------------------------------------- prompt */
+
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.prompt__label {
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.prompt__idle {
+  color: var(--muted);
+}
+
+.prompt__actions,
+.prompt__slots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.prompt__slot {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 6px;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+}
+
+.prompt__slot.is-current {
+  border-color: var(--accent);
+}
+
+.prompt__slotnum {
+  color: var(--muted);
+  font-size: 11px;
+  margin-right: 2px;
+}
+
+.prompt__hint {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 10px;
+}
+
+.prompt .card__cost {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 3px;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: #1a1d24;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.btn--picked {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 1px var(--ok) inset;
+}
