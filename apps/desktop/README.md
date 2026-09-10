@@ -1,23 +1,44 @@
 # apps/desktop — a mesa (M3)
 
-Ainda não scaffoldado. O plano (ver docs/ROADMAP.md, M3):
+Tauri 2 + Vite + React 19 + Motion. A engine roda num Web Worker; a UI só vê `PlayerView`.
 
 ```bash
-cd apps/desktop
-pnpm create tauri-app@latest . --template react-ts --manager pnpm   # Tauri 2 + Vite + React
-pnpm add motion pixi.js howler @mtg-runner/engine @mtg-runner/ai
-pnpm add -D @tauri-apps/cli
+pnpm dev          # Vite no browser — o loop de iteração rápido
+pnpm build        # bundle de produção (o Worker sai como chunk ESM próprio)
+pnpm tauri dev    # a janela nativa
+pnpm tauri build  # instalador
 ```
 
-O que já existe aqui e deve ser mantido:
+`pnpm tauri dev` exige o toolchain Rust: `rustup` (host `x86_64-pc-windows-msvc`) e o workload
+"Desenvolvimento para desktop com C++" do Visual Studio. O runtime WebView2 já vem no Windows 11.
+Sem Rust, `pnpm dev` entrega exatamente a mesma mesa no browser.
 
-- `src/game/protocol.ts` — contrato UI ⇄ Worker (a UI nunca vê `GameState`, só `PlayerView`).
-- `src/game/engine.worker.ts` — o Worker que guarda o estado, roda os bots e projeta a view.
-- `src/game/animationQueue.ts` — consome `steps` um a um e só libera `pending` quando a fila esvazia.
+## Layout
 
-Regras de ouro da mesa:
+```
+src/game/     protocol.ts       contrato UI ⇄ Worker (a UI nunca vê GameState)
+              engine.worker.ts  encanamento: mensagem entra, view projetada sai
+              drive.ts          o loop até a próxima decisão humana (testável, sem Worker)
+              autoPass.ts       política de cliente para as janelas de prioridade vazias
+              animationQueue.ts consome os steps um a um; só libera `pending` na fila vazia
+              useTable.ts       o hook: Worker + fila + estado da UI
+              setup.ts          a config da mesa (assentos, decks, formato)
+src/ui/       Table.tsx         o layout
+              Board.tsx         campo, mão, pilha, barra de jogador
+              CardBox.tsx       a carta como caixa (nome, custo, P/T, keywords)
+              usePrompt.tsx     um prompt por DecisionRequest.kind
+              Controls.tsx      god view, segurar prioridade, velocidade, conceder, reiniciar
+              ManualPanel.tsx   ações manual.* (papelão)
+              format.ts         rótulos e a descrição dos eventos para o log
+src-tauri/    o shell nativo
+test/         AnimationQueue, autoPass e o fluxo da mesa (drive)
+```
+
+## Regras de ouro da mesa
 
 1. Renderizar `snapshot.view` (o estado **daquele evento**), nunca a view final antes da fila drenar.
 2. `layoutId` das cartas = `cardId` (estável entre zonas). `objectId` é só para alvos.
 3. Cartas ocultas são placeholders com `objectId`; biblioteca mostra só contagem.
 4. Prompt de decisão aparece apenas quando `snapshot.pending` é não-nulo.
+5. A UI **não** calcula legalidade: renderiza as opções que a engine enumerou e devolve um `Choice`.
+   Se falta uma opção, o conserto é na engine, com teste — nunca uma regra escrita aqui.

@@ -8,9 +8,13 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mexer na engine. `doc
 
 ```bash
 pnpm install
-pnpm test            # vitest — todos os pacotes (packages/*/test)
-pnpm typecheck       # tsc --noEmit em todo o monorepo
+pnpm test            # vitest — packages/*/test e apps/*/test
+pnpm typecheck       # tsc --noEmit na raiz e em apps/desktop
 pnpm sim [seed] [n]  # bots jogando entre si, headless
+
+cd apps/desktop
+pnpm dev             # só o Vite, no browser — o loop de iteração rápido
+pnpm tauri dev       # a janela nativa (precisa de rustup + MSVC C++)
 ```
 
 Antes de dar uma tarefa por concluída: `pnpm typecheck && pnpm test` verdes. Toda regra nova entra com teste em `packages/engine/test/`.
@@ -21,7 +25,7 @@ Antes de dar uma tarefa por concluída: `pnpm typecheck && pnpm test` verdes. To
 packages/engine   regras puras em TS (sem DOM, sem I/O). Roda em Web Worker.
 packages/ai       controladores: RandomController (fuzzer), LinearBot, HordeController (stub M4)
 packages/cards    Scryfall bulk → SQLite (schema.sql); conversor puro em src/scryfall.ts
-apps/desktop      Tauri 2 + React (ainda não scaffoldado — ver apps/desktop/README.md)
+apps/desktop      Tauri 2 + Vite + React 19. src/game = Worker + fila; src/ui = a mesa
 scripts/sim.ts    simulação bot × bot
 docs/             arquitetura, ADRs, roadmap
 ```
@@ -55,13 +59,48 @@ docs/             arquitetura, ADRs, roadmap
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 
-## Estado atual (M0 entregue)
+## Estado atual (M0 entregue, M3 passo 1 entregue)
 
-Engine jogável para decks lineares: turnos, prioridade, pilha, combate com flying/reach/deathtouch/lifelink/haste/vigilance/defender, SBA, dano de comandante, taxa de comandante, gatilhos sem alvo (ETB, dies, upkeep, combate, end step), estáticos de P/T, tokens, ações manuais, reveals, view por assento. 35 testes, fuzzer aleatório sem escolha ilegal em 5 seeds, bots lineares terminam partidas deterministicamente.
+**Engine (M0)** — jogável para decks lineares: turnos, prioridade, pilha, combate com
+flying/reach/deathtouch/lifelink/haste/vigilance/defender, SBA, dano de comandante, taxa de comandante,
+gatilhos sem alvo (ETB, dies, upkeep, combate, end step), estáticos de P/T, tokens, ações manuais,
+reveals, view por assento. Fuzzer aleatório sem escolha ilegal em 5 seeds; bots lineares terminam
+partidas deterministicamente.
 
-## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md M1 e M2)
+**Mesa (M3 passo 1)** — `apps/desktop` roda: Vite + React 19 + Motion, shell Tauri 2 (`cargo check`
+verde), Worker com a engine, `AnimationQueue` animando um evento por vez, mesa de 2 assentos
+(humano RED_AGGRO × LinearBot GREEN_STOMPY, freeform), prompts sobre as opções enumeradas, god view,
+painel manual. 57 testes.
 
-1. `apps/desktop`: scaffold Tauri 2 + Vite + React (ver `apps/desktop/README.md`), ligar `engine.worker.ts` + `AnimationQueue`, mesa mínima para 2 assentos com god view para depurar.
-2. M1 engine: gatilhos com alvo (pending `targets` para gatilhos), habilidades ativadas, mulligan, descarte no cleanup, trample/first strike/menace, ordenação de gatilhos (`DecisionRequest.kind = 'order'`).
-3. M2 cards: `import.ts` de verdade (stream-json + node:sqlite), cache de imagens, deck builder lendo `data/cards.sqlite`.
-4. Scripts das primeiras ~50 cartas reais dos decks de bot (mono/bicolor, sem tutores), todas com teste.
+**Auto-pass é política do cliente, não regra.** A engine dá prioridade em todo passo; `src/game/autoPass.ts`
+responde as janelas vazias e para na sua main com opções, com a pilha cheia, e em toda decisão que não
+seja de prioridade. O botão "segurar prioridade" desliga isso. Nada disso vive na engine.
+
+## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md)
+
+O que a mesa cobra primeiro, jogando:
+
+1. **M1 engine — habilidades ativadas e mulligan.** São as duas ausências que mais incomodam com a mesa
+   na mão: sem ativadas não há como usar nada no campo, e sem mulligan uma mão de 7 terrenos é a partida
+   inteira. Depois: gatilhos com alvo, descarte no cleanup, ordenação de gatilhos (`kind: 'order'`),
+   trample/first strike/menace.
+2. **M2 dados** — `import.ts` de verdade (stream-json + node:sqlite), cache de imagens, carregar scripts
+   do banco, primeiras ~50 cartas reais scriptadas com teste. Só então a mesa deixa de ser fixtures.
+3. **Mesa de 4 assentos** — o layout dos 4 tabuleiros é a maior incógnita de UX. Já existe uma costura
+   pronta: `attackersPrompt` usa `defenders[0]` porque com 2 assentos só há um defensor; com 4 vira um
+   seletor de quem atacar.
+
+Pendências conhecidas da mesa (nada bloqueia jogar):
+
+- **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois de graça; falta a UI.
+- **Sem VFX, som ou arte** (M5). Cartas são caixas; `printId` já viaja na view para quando houver imagem.
+- **Sem deck builder** — os decks são os fixtures de `packages/engine/src/fixtures.ts`, fixos em
+  `src/game/setup.ts`.
+- **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito, para
+  não contar o que o tabuleiro ainda não mostrou.
+- **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é.** A engine emite o
+  `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso (lê
+  `pending` do campo separado), e `drive.test.ts` documenta o comportamento real. Vale um ajuste na frase
+  quando alguém encostar no contrato 1.
+- **Ações manuais não são exercitadas** — os decks de fixture são 100% scriptados. O painel manual existe
+  e valida, mas o caminho crítico do papelão só aparece com cartas reais (M2).
