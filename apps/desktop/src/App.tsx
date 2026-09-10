@@ -1,3 +1,7 @@
+import { useTable } from './game/useTable';
+import { Table } from './ui/Table';
+
 export function App() {
-  return <main className="boot">mesa em construção</main>;
+  const table = useTable();
+  return <Table table={table} />;
 }

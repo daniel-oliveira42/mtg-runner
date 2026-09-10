@@ -1,0 +1,92 @@
+/** Presentation helpers: no rules here, only how things read on screen. */
+import type { GameEvent, Seat, Step, Target } from '@mtg-runner/engine';
+
+export function manaSymbols(cost: string | undefined): string[] {
+  if (!cost) return [];
+  return [...cost.matchAll(/\{([^}]+)\}/g)].map((m) => m[1] as string);
+}
+
+export const STEP_LABEL: Record<Step, string> = {
+  untap: 'desvirar',
+  upkeep: 'manutenção',
+  draw: 'compra',
+  main1: 'principal 1',
+  beginCombat: 'início do combate',
+  declareAttackers: 'atacantes',
+  declareBlockers: 'bloqueadores',
+  combatDamage: 'dano de combate',
+  endCombat: 'fim do combate',
+  main2: 'principal 2',
+  end: 'final',
+  cleanup: 'limpeza',
+};
+
+const ZONE_LABEL: Record<string, string> = {
+  library: 'biblioteca',
+  hand: 'mão',
+  battlefield: 'campo',
+  graveyard: 'cemitério',
+  exile: 'exílio',
+  command: 'comando',
+  stack: 'pilha',
+};
+
+/** One line for the event feed. `null` = not worth a line. */
+export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targetName: (t: Target) => string): string | null {
+  switch (e.type) {
+    case 'gameStarted':
+      return `partida iniciada (seed ${e.seed})`;
+    case 'turnBegan':
+      return `— turno ${e.turn}: ${nameOf(e.active)}`;
+    case 'stepBegan':
+      return null;
+    case 'priorityPassed':
+      return null;
+    case 'cardMoved':
+      if (e.reason === 'draw') return `${nameOf(e.owner)} compra`;
+      if (e.from === 'stack' && e.to === 'battlefield') return null; // spellResolved já contou
+      return `${ZONE_LABEL[e.from ?? 'stack'] ?? e.from} → ${ZONE_LABEL[e.to] ?? e.to} (${e.reason})`;
+    case 'landPlayed':
+      return `${nameOf(e.seat)} joga um terreno`;
+    case 'spellCast':
+      return `${nameOf(e.seat)} conjura ${e.name}${e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : ''}`;
+    case 'spellResolved':
+      return `${e.name} resolve`;
+    case 'unscriptedResolved':
+      return `${e.name} resolve (sem script — resolva na mão)`;
+    case 'spellFizzled':
+      return `${e.name} é anulada (alvo ilegal)`;
+    case 'triggerPushed':
+      return `gatilho: ${e.name} — ${e.description}`;
+    case 'abilityResolved':
+      return `${e.name} (gatilho) resolve`;
+    case 'manaPaid':
+      return null;
+    case 'tapped':
+      return null;
+    case 'damageDealt':
+      return `${e.amount} de dano → ${targetName(e.target)}${e.lifeAfter !== undefined ? ` (${e.lifeAfter})` : ''}`;
+    case 'lifeChanged':
+      return `${nameOf(e.seat)}: ${e.delta > 0 ? '+' : ''}${e.delta} de vida (${e.life})`;
+    case 'countersChanged':
+      return `${e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (total ${e.total})`;
+    case 'modifierAdded':
+      return null;
+    case 'modifierRemoved':
+      return null;
+    case 'attackersDeclared':
+      return e.attackers.length ? `${nameOf(e.seat)} ataca com ${e.attackers.length}` : `${nameOf(e.seat)} não ataca`;
+    case 'blockersDeclared':
+      return e.blockers.length ? `${nameOf(e.seat)} bloqueia ${e.blockers.length}` : `${nameOf(e.seat)} não bloqueia`;
+    case 'combatEnded':
+      return null;
+    case 'revealed':
+      return `${e.objectIds.length} carta(s) reveladas`;
+    case 'drewFromEmptyLibrary':
+      return `${nameOf(e.seat)} compra de uma biblioteca vazia`;
+    case 'playerLost':
+      return `${nameOf(e.seat)} perdeu (${e.reason})`;
+    case 'gameEnded':
+      return e.winner === null ? '=== empate' : `=== vitória de ${nameOf(e.winner)}`;
+  }
+}
