@@ -2,7 +2,7 @@ import type { GameObject, GameState } from './state';
 import type { PriorityOption } from './decisions';
 import type { ObjectId, Seat } from './ids';
 import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, type Color, type ManaCost, type ManaType } from './cards';
-import { manaUnits } from './effects';
+import { manaUnits, type ComputedManaTypes, type ManaYield } from './effects';
 import { computeCharacteristics, faceOf, type Characteristics } from './characteristics';
 import { legalTargets } from './interpreter';
 
@@ -11,7 +11,9 @@ export interface ManaSource {
   /**
    * One entry per mana this source adds when tapped; each entry lists the mana
    * types that single mana may be (ADR-022). A Forest is `[['G']]`, Sol Ring is
-   * `[['C'], ['C']]`, Command Tower is `[['W', 'U', 'B', 'R', 'G']]`.
+   * `[['C'], ['C']]`, Command Tower under a Gruul commander is `[['R', 'G']]`.
+   * Every entry has at least one option — a computed source resolved to zero
+   * (a colorless commander's Command Tower) just isn't offered (ADR-024).
    */
   mana: ManaType[][];
   land: boolean;
@@ -45,6 +47,76 @@ export function manaSources(state: GameState, seat: Seat, exclude?: ObjectId): M
   return out;
 }
 
+/** Union of colorIdentity across every commander this seat controls (partner-safe, CR 903.4). */
+function commanderIdentity(state: GameState, seat: Seat): ManaType[] {
+  const colors = new Set<ManaType>();
+  for (const cardId of state.players[seat]?.commanders ?? []) {
+    const oracleId = state.cards[cardId]?.oracleId;
+    const def = oracleId ? state.defs[oracleId] : undefined;
+    if (def) for (const c of def.colorIdentity) colors.add(c);
+  }
+  return [...colors];
+}
+
+/**
+ * The colors ONE land could add on its own tap: basic land types plus any
+ * STATIC (non-computed) `kind:'mana'` ability on its face. Deliberately never
+ * looks at a computed yield on that land — this is what keeps a `lands`-mode
+ * source from ever reading another `lands`-mode source's resolved answer, so
+ * two Reflecting Pools (or two Fellwar Stones) can never loop on each other
+ * (ADR-024): `lands`-mode resolution only ever reads intrinsic production.
+ */
+function staticLandColors(state: GameState, land: GameObject): ManaType[] {
+  const ch = computeCharacteristics(state, land);
+  if (!ch.isLand) return [];
+  const colors = new Set<ManaType>();
+  for (const c of ch.subtypes.map((s) => BASIC_TYPE_COLOR[s]).filter((c): c is Color => !!c)) colors.add(c);
+  for (const ab of faceOf(state, land).script?.abilities ?? []) {
+    if (ab.kind !== 'mana' || !ab.cost.tap || ab.cost.mana || ab.cost.sacrificeSelf) continue;
+    for (const y of ab.produces) if (Array.isArray(y.types)) for (const t of y.types) colors.add(t);
+  }
+  return [...colors];
+}
+
+/**
+ * Union of what every land some set of seats controls could produce.
+ * `excludeObjectId` keeps a source out of its own read — real to Reflecting
+ * Pool (a seat that controls only Reflecting Pool gets nothing from it; it
+ * doesn't count itself).
+ */
+function landColorsControlledBy(state: GameState, seats: Seat[], excludeObjectId: ObjectId): ManaType[] {
+  const seatSet = new Set(seats);
+  const colors = new Set<ManaType>();
+  for (const id of state.battlefield) {
+    if (id === excludeObjectId) continue;
+    const land = state.objects[id];
+    if (!land || !seatSet.has(land.controller)) continue;
+    for (const c of staticLandColors(state, land)) colors.add(c);
+  }
+  return [...colors];
+}
+
+/** Resolves one computed `ManaYield.types` into its current concrete colors (ADR-024). */
+function resolveComputedTypes(state: GameState, source: GameObject, spec: ComputedManaTypes): ManaType[] {
+  if (spec.kind === 'commanderIdentity') return commanderIdentity(state, source.controller);
+  const seats =
+    spec.controller === 'self' ? [source.controller] : state.players.map((p) => p.seat).filter((s) => s !== source.controller);
+  return landColorsControlledBy(state, seats, source.objectId);
+}
+
+/**
+ * `manaUnits`, but a computed entry is resolved against `state` first — the
+ * only place that happens (ADR-024). A unit that resolves to zero color
+ * options (a colorless commander's Command Tower) is dropped: it must never
+ * reach `ManaSource.mana`, where `coverable`'s generic-mana count treats every
+ * unit as worth one mana regardless of how many color options it has.
+ */
+function resolveManaUnits(state: GameState, source: GameObject, produces: ManaYield[]): ManaType[][] {
+  return manaUnits(produces)
+    .map((types) => (Array.isArray(types) ? [...new Set(types)] : resolveComputedTypes(state, source, types)))
+    .filter((unit) => unit.length > 0);
+}
+
 /**
  * What one tap of this permanent adds. A source carries at most one yield here
  * because the engine never asks "which mana ability?" — that would be a
@@ -64,7 +136,8 @@ function tapYield(state: GameState, o: GameObject, ch: Characteristics): ManaTyp
   for (const ab of faceOf(state, o).script?.abilities ?? []) {
     if (ab.kind !== 'mana') continue;
     if (!ab.cost.tap || ab.cost.mana || ab.cost.sacrificeSelf) continue;
-    modes.push(manaUnits(ab.produces));
+    const resolved = resolveManaUnits(state, o, ab.produces);
+    if (resolved.length) modes.push(resolved);
   }
   if (!modes.length) return null;
   if (modes.every((m) => m.length === 1)) return [[...new Set(modes.flatMap((m) => m[0]!))]];

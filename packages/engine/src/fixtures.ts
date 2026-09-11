@@ -476,6 +476,63 @@ export const TEST_SENTINEL = card(
   [],
 );
 
+// --- Computed mana sources (ADR-024) -------------------------------------
+
+/** A land with no basic type; color options come from the controller's commander(s) — Command Tower/Arcane Signet's shape. */
+export const TEST_COMMAND_TOWER = card(
+  'test-command-tower',
+  face({
+    name: 'Test Command Tower',
+    types: ['Land'],
+    typeLine: 'Land',
+    oracleText: "{T}: Add one mana of any color in your commander's color identity.",
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'commanderIdentity' } }] }] },
+  }),
+  [],
+);
+
+/** Reads what an OPPONENT's lands could produce, never its own controller's — Fellwar Stone/Exotic Orchard's shape. */
+export const TEST_FELLWAR_STONE = card(
+  'test-fellwar-stone',
+  face({
+    name: 'Test Fellwar Stone',
+    manaCost: '{2}',
+    types: ['Artifact'],
+    oracleText: 'Add one mana of any color that a land an opponent controls could produce.',
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'lands', controller: 'opponents' } }] }] },
+  }),
+  [],
+);
+
+/** Reads its OWN controller's other lands; two copies must not reference each other — Reflecting Pool's shape. */
+export const TEST_REFLECTING_POOL = card(
+  'test-reflecting-pool',
+  face({
+    name: 'Test Reflecting Pool',
+    types: ['Land'],
+    typeLine: 'Land',
+    oracleText: 'Add one mana of any type that a land you control could produce.',
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'lands', controller: 'self' } }] }] },
+  }),
+  [],
+);
+
+/** A legendary creature with an EMPTY color identity — the Kozilek shape that makes commander-identity sources resolve to zero options. */
+export const TEST_COMMANDER_COLORLESS = card(
+  'test-commander-colorless',
+  face({
+    name: 'Test Colorless Commander',
+    manaCost: '{6}',
+    types: ['Creature'],
+    supertypes: ['Legendary'],
+    subtypes: ['Eldrazi'],
+    power: 8,
+    toughness: 8,
+    script: NO_ABILITIES,
+  }),
+  [],
+);
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -514,6 +571,10 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_PLUMAGE,
   TEST_GROVE,
   TEST_SENTINEL,
+  TEST_COMMAND_TOWER,
+  TEST_FELLWAR_STONE,
+  TEST_REFLECTING_POOL,
+  TEST_COMMANDER_COLORLESS,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {
