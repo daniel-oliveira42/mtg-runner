@@ -7,7 +7,7 @@
  * What each of these breaks is the same invariant: "one source pays one mana".
  */
 import { describe, expect, it } from 'vitest';
-import { act, decide, mono, passUntil, place, start, twoPlayerConfig } from './helpers';
+import { act, decide, mono, multiplayerConfig, passUntil, place, start, twoPlayerConfig } from './helpers';
 import {
   autoPay,
   fixtures,
@@ -23,8 +23,28 @@ import {
   type Seat,
 } from '@mtg-runner/engine';
 
-const { deck, FOREST, MOUNTAIN, PLAINS, TEST_BEAR, TEST_DORK, TEST_GROVE, TEST_NEXUS, TEST_OBELISK, TEST_PLUMAGE, TEST_SENTINEL, TEST_TINKERER } =
-  fixtures;
+const {
+  deck,
+  FOREST,
+  ISLAND,
+  MOUNTAIN,
+  PLAINS,
+  SWAMP,
+  TEST_ANGEL,
+  TEST_BEAR,
+  TEST_COMMAND_TOWER,
+  TEST_COMMANDER,
+  TEST_COMMANDER_COLORLESS,
+  TEST_DORK,
+  TEST_FELLWAR_STONE,
+  TEST_GROVE,
+  TEST_NEXUS,
+  TEST_OBELISK,
+  TEST_PLUMAGE,
+  TEST_REFLECTING_POOL,
+  TEST_SENTINEL,
+  TEST_TINKERER,
+} = fixtures;
 
 /** Advances to the seat's own next main1 with priority — the untap step in between clears summoning sickness. */
 function nextOwnMain(state: GameState, seat: Seat): GameState {
@@ -266,6 +286,32 @@ describe('unsupportedScriptFeatures — what the mana schema accepts now', () =>
     expect(unsupportedScriptFeatures({ abilities: [single, { ...single, produces: [{ amount: 1, types: ['C'] }] }] })).toEqual([]);
     expect(unsupportedScriptFeatures({ abilities: [single, double] })).not.toEqual([]);
   });
+
+  it('accepts computed mana type sources (ADR-024)', () => {
+    expect(
+      unsupportedScriptFeatures({
+        abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'commanderIdentity' } }] }],
+      }),
+    ).toEqual([]);
+    expect(
+      unsupportedScriptFeatures({
+        abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'lands', controller: 'self' } }] }],
+      }),
+    ).toEqual([]);
+    expect(
+      unsupportedScriptFeatures({
+        abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'lands', controller: 'opponents' } }] }],
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects a malformed computed mana type source', () => {
+    expect(
+      unsupportedScriptFeatures({
+        abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'lands', controller: 'whoever' } as any }] }],
+      }),
+    ).not.toEqual([]);
+  });
 });
 
 describe('a basic land type plus a scripted mana ability', () => {
@@ -299,5 +345,126 @@ describe('planPayment never taps one source twice', () => {
     let s = board(r.state, 0, ['Test Dork']);
     s = nextOwnMain(s, 0);
     expect(planPayment(s, 0, parseManaCost('{G}{G}'))).toBeNull();
+  });
+});
+
+describe('manaSources — commander color identity (ADR-024)', () => {
+  function setup(commanders: (typeof TEST_COMMANDER)[]) {
+    const r = start(
+      twoPlayerConfig(deck([[TEST_COMMAND_TOWER, 1], [MOUNTAIN, 39]], commanders), mono(FOREST), { format: 'commander' }),
+    );
+    const s = board(r.state, 0, ['Test Command Tower']);
+    return { s, tower: byName(s, 'Test Command Tower')[0]! };
+  }
+
+  it("offers one mana whose options are exactly the commander's colors", () => {
+    const { s, tower } = setup([TEST_COMMANDER]);
+    expect(sourceFor(s, 0, tower)!.mana).toEqual([['R', 'G']]);
+  });
+
+  it('unions color identity across partner commanders', () => {
+    const { s, tower } = setup([TEST_COMMANDER, TEST_ANGEL]);
+    expect(new Set(sourceFor(s, 0, tower)!.mana[0])).toEqual(new Set(['R', 'G', 'W']));
+  });
+
+  it('pays a colored pip in the identity, but not one outside it', () => {
+    const { s, tower } = setup([TEST_COMMANDER]);
+    const only = [sourceFor(s, 0, tower)!];
+    expect(paysCost(parseManaCost('{G}'), only)).toBe(true);
+    expect(paysCost(parseManaCost('{U}'), only)).toBe(false);
+  });
+
+  it('is not offered at all for a colorless commander', () => {
+    const { s, tower } = setup([TEST_COMMANDER_COLORLESS]);
+    expect(sourceFor(s, 0, tower)).toBeUndefined();
+  });
+
+  it('never pays generic mana for free off an empty resolved source (regression)', () => {
+    const { s } = setup([TEST_COMMANDER_COLORLESS]);
+    // Before the ADR-024 fix this passed: `coverable` counted the empty unit
+    // toward `manaValue(cost)` without checking it had a color to offer.
+    expect(planPayment(s, 0, parseManaCost('{1}'))).toBeNull();
+  });
+});
+
+describe("manaSources — reads an opponent's lands, not its own (ADR-024)", () => {
+  it("reads an opponent's land colors, ignoring the controller's own land of a different color", () => {
+    const r = start(twoPlayerConfig(deck([[TEST_FELLWAR_STONE, 1], [MOUNTAIN, 39]]), deck([[FOREST, 1], [PLAINS, 39]])));
+    let s = board(r.state, 0, ['Test Fellwar Stone', 'Mountain']);
+    s = board(s, 1, ['Forest', 'Plains']);
+    const stone = byName(s, 'Test Fellwar Stone')[0]!;
+
+    expect(new Set(sourceFor(s, 0, stone)!.mana[0])).toEqual(new Set(['G', 'W']));
+  });
+
+  it('unions across multiple opponents at a table of more than two', () => {
+    const decks = [
+      deck([[TEST_FELLWAR_STONE, 1], [MOUNTAIN, 39]]),
+      deck([[ISLAND, 1], [MOUNTAIN, 39]]),
+      deck([[SWAMP, 1], [MOUNTAIN, 39]]),
+    ];
+    let s = start(multiplayerConfig(decks)).state;
+    s = board(s, 0, ['Test Fellwar Stone']);
+    s = board(s, 1, ['Island']);
+    s = board(s, 2, ['Swamp']);
+    const stone = byName(s, 'Test Fellwar Stone')[0]!;
+
+    expect(new Set(sourceFor(s, 0, stone)!.mana[0])).toEqual(new Set(['U', 'B']));
+  });
+
+  it('still counts an opponent land even while it is tapped', () => {
+    const r = start(twoPlayerConfig(deck([[TEST_FELLWAR_STONE, 1], [MOUNTAIN, 39]]), deck([[FOREST, 1], [PLAINS, 39]])));
+    let s = board(r.state, 0, ['Test Fellwar Stone']);
+    s = board(s, 1, ['Forest']);
+    const forest = byName(s, 'Forest')[0]!;
+    s = act(s, { type: 'manual.tap', seat: 1, objectId: forest, tapped: true }).state;
+    const stone = byName(s, 'Test Fellwar Stone')[0]!;
+
+    expect(sourceFor(s, 0, stone)!.mana).toEqual([['G']]);
+  });
+
+  it('is not offered when no opponent controls any land', () => {
+    const r = start(twoPlayerConfig(deck([[TEST_FELLWAR_STONE, 1], [MOUNTAIN, 39]]), mono(TEST_BEAR)));
+    const s = board(r.state, 0, ['Test Fellwar Stone']);
+    const stone = byName(s, 'Test Fellwar Stone')[0]!;
+
+    expect(sourceFor(s, 0, stone)).toBeUndefined();
+  });
+
+  it("ignores an opponent's own Fellwar-Stone-shaped source — it reads lands, not other mana sources", () => {
+    const r = start(twoPlayerConfig(deck([[TEST_FELLWAR_STONE, 1], [MOUNTAIN, 39]]), deck([[TEST_FELLWAR_STONE, 1], [MOUNTAIN, 39]])));
+    let s = board(r.state, 0, ['Test Fellwar Stone']);
+    s = board(s, 1, ['Test Fellwar Stone']);
+    const stone = byName(s, 'Test Fellwar Stone')[0]!;
+
+    expect(sourceFor(s, 0, stone)).toBeUndefined();
+  });
+});
+
+describe("manaSources — Reflecting Pool reads its controller's own lands (ADR-024)", () => {
+  it("reads the controller's own other land, ignoring an opponent's land of a different color", () => {
+    const r = start(twoPlayerConfig(deck([[TEST_REFLECTING_POOL, 1], [FOREST, 1], [MOUNTAIN, 38]]), deck([[PLAINS, 1], [MOUNTAIN, 39]])));
+    let s = board(r.state, 0, ['Test Reflecting Pool', 'Forest']);
+    s = board(s, 1, ['Plains']);
+    const pool = byName(s, 'Test Reflecting Pool')[0]!;
+
+    expect(sourceFor(s, 0, pool)!.mana).toEqual([['G']]);
+  });
+
+  it('does not loop when two copies share a board — each reads the Forest, never each other', () => {
+    const r = start(twoPlayerConfig(deck([[TEST_REFLECTING_POOL, 2], [FOREST, 1], [MOUNTAIN, 37]]), mono(TEST_BEAR)));
+    const s = board(r.state, 0, ['Test Reflecting Pool', 'Test Reflecting Pool', 'Forest']);
+    const [p1, p2] = byName(s, 'Test Reflecting Pool');
+
+    expect(sourceFor(s, 0, p1!)!.mana).toEqual([['G']]);
+    expect(sourceFor(s, 0, p2!)!.mana).toEqual([['G']]);
+  });
+
+  it('is not offered when it is the controller only land', () => {
+    const r = start(twoPlayerConfig(deck([[TEST_REFLECTING_POOL, 1], [MOUNTAIN, 39]]), mono(TEST_BEAR)));
+    const s = board(r.state, 0, ['Test Reflecting Pool']);
+    const pool = byName(s, 'Test Reflecting Pool')[0]!;
+
+    expect(sourceFor(s, 0, pool)).toBeUndefined();
   });
 });
