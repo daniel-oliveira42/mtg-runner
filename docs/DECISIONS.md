@@ -190,3 +190,103 @@ entre estranhos. O antídoto disponível é o log: toda ação `manual.*` gera e
 histórico de todo mundo, então o que foi feito à mão é auditável por quem está na mesa. Um modo
 competitivo contra desconhecidos seria outro produto, e exigiria fechar o papelão — não é o que se
 está construindo.
+
+## ADR-022 — Mana de EDH real: quantidade separada de tipo, `{C}` como tipo e fim de "uma fonte, um mana" (supersede o modelo de mana da ADR-008/ADR-014/ADR-015)
+
+Contexto: a ADR-021 promoveu mana a pré-requisito de "os amigos trazem os decks deles", porque é a
+única regra que o humano NÃO contorna à mão — `Action` não tem `manual.addMana`, não existe pool, e
+`manaSources`/`planPayment` são o único caminho para pagar custo. O modelo que existia cobria
+exatamente um formato de fonte: terreno com tipo básico, ou `{T}: Add <uma cor>`. Quatro coisas
+ficavam de fora, e um deck real de Commander tem dez a quinze delas:
+
+1. **Mais de um mana por ativação.** `validateScriptForM0` rejeitava `produces.length !== 1`, então
+   uma partida com Sol Ring no deck nem começava — o erro estourava em `createGame`.
+2. **`{C}` incolor.** `Color` é W/U/B/R/G e `parseManaCost` jogava `C` em `unsupported`, então
+   colorless não cabia nem na produção (Boreal Druid, Manakin) nem no custo (`{1}{C}`).
+3. **"Uma cor qualquer".** `produces: Color[]` significava "cores que a fonte pode fazer" para
+   `manaSources` e "quantidade por ativação" para o validador. As duas leituras brigam: Birds of
+   Paradise com cinco cores era lido como uma fonte de cinco manas.
+4. **Terreno sem tipo básico.** `manaSources` tratava terreno e não-terreno em ramos separados e só
+   olhava `BASIC_TYPE_COLOR[subtype]` no ramo de terreno, então um `kind: 'mana'` num terreno era
+   invisível — Command Tower, Wastes, e toda dual.
+
+Decisão, em cinco partes:
+
+1. **`ManaType = Color | 'C'` (`cards.ts`), e `ManaCost.pips` passa a ser `Record<ManaType, number>`.**
+   Colorless não é uma cor: um pip `{C}` só é pago por mana incolor, enquanto genérico aceita
+   qualquer mana, incolor incluído. `parseManaCost` reconhece `{C}`, `manaValue` soma os seis tipos e
+   `formatManaCost` emite genérico → `{C}` → coloridos (a ordem em que a carta real imprime, e a
+   ordem antiga para todo custo sem `{C}`). X, híbrido, phyrexiano e snow continuam em `unsupported`,
+   como a ADR-015 deixou — não entram nesta ADR.
+
+2. **`produces: Color[]` vira `produces: ManaYield[]`, com `ManaYield { amount, types }`
+   (`effects.ts`).** É a mudança de schema que o conflito pedia: `amount` é quantidade, `types` são
+   as opções de tipo daquele mana. Sol Ring é `[{ amount: 2, types: ['C'] }]`, Command Tower é
+   `[{ amount: 1, types: ['W','U','B','R','G'] }]`, Llanowar Elves continua sendo um mana de uma cor.
+   `manaUnits(produces)` expande isso em "um item por mana", que é a forma que o pagamento consome.
+   O que `ManaYield` deliberadamente NÃO diz, e por isso deixa cartas de fora (listado no cabeçalho
+   de `scripts.ts`): amarrar vários manas à MESMA escolha (Gilded Lotus, "three mana of any one
+   color"), tipos que dependem do estado (Fellwar Stone, Command Tower/Arcane Signet com identidade
+   do comandante) e habilidade de mana com efeito colateral (Ancient Tomb).
+
+3. **`ManaSource.colors: Color[]` vira `ManaSource.mana: ManaType[][]` (`options.ts`) — a invariante
+   "uma fonte, um mana" morre aqui.** Cada entrada é UM mana e lista os tipos que aquele mana pode
+   ser; o tamanho da lista é quanto a fonte rende. `manaSources` deixa de ter ramos separados para
+   terreno e não-terreno: agora todo permanente destapado passa pelo mesmo `tapYield`, que junta a
+   habilidade intrínseca do tipo básico (CR 305.6) com as habilidades `kind: 'mana'` do script.
+   Efeito colateral corrigido de graça: enjoo de invocação (CR 302.6) agora é checado ANTES de
+   derivar a produção, então um terreno que também é criatura (tipo Dryad Arbor) deixa de tapar no
+   turno em que entrou — o ramo de terreno antigo pulava essa checagem.
+   Duas habilidades de mana na mesma face colapsam numa só quando cada uma rende exatamente um mana
+   (a união dos tipos, que é a leitura correta: uma tapada, um mana de qualquer das opções). Quando
+   uma delas rende mais de um, a maior ganha, e `unsupportedScriptFeatures` recusa esse script — é
+   uma limitação ESCOLHIDA, não silenciosa: "qual habilidade de mana?" seria uma decisão, e
+   habilidade de mana não pode abrir decisão (CR 605.3a, ADR-014). Continua sem pool e continua fora
+   da pilha.
+
+4. **`paysCost` troca tamanho por minimalidade.** Era `sources.length !== manaValue(cost)` — o que só
+   funcionava porque cada fonte valia um mana. Agora "nada faltando e nada sobrando" é: o conjunto
+   cobre o custo E nenhuma fonte pode ser removida sem deixar de cobrir. Com fontes de um mana isso é
+   literalmente a regra antiga; com Sol Ring, pagar `{1}` com ele sozinho é legal e o segundo mana se
+   perde (sem pool, não há onde guardar). O emparelhamento bipartido (Kuhn) da ADR-015 continua, só
+   que sobre MANAS e não sobre fontes, com `ManaType` no lugar de `Color` — é ele que põe o mana de
+   "qualquer cor" no pip que precisa dele em vez de chutar o primeiro tipo.
+
+5. **`planPayment` planeja duas ordens e escolhe entre elas.** Com fonte de mais de um mana, "gastar
+   o mana mais barato" e "tapar menos permanentes" param de concordar: para `{1}`, o Forest é a
+   fonte certa e Sol Ring desperdiçaria um mana; para `{2}` com dois Forests na mesa, Sol Ring é a
+   fonte certa e os dois Forests ficam livres para um instant. Uma ordem de preferência estática não
+   resolve as duas, então `trimToMinimal` roda sobre duas ordens — `cautiously` (terreno, depois
+   artefato, depois criatura; rendimento menor primeiro; menos opções de cor primeiro; menor corpo
+   primeiro) e `efficiently` (criatura por último, rendimento MAIOR primeiro) — e `comparePlans`
+   escolhe: menos criatura tapada, depois menos permanente tapado, e empate fica com a cautelosa,
+   que é a que respeita a ordem do `prefer`. A semântica da ADR-015 sobrevive inteira: `prefer` é
+   dica de ordem nas duas passadas, `confirmCreatures` continua abrindo `pending: 'payment'` antes de
+   tapar criatura não reservada, e bot continua nunca vendo essa decisão.
+
+`validateScriptForM0` virou `unsupportedScriptFeatures` (`effects.ts`): o nome citava uma lista
+negativa que não é mais a fronteira — o que a função reporta são os limites da engine. Pontos de uso
+atualizados em `createGame` (`engine.ts`) e no instalador (`scripts/script-cards.ts`); além das
+checagens antigas, agora recusa `produces` vazio, `amount` não-inteiro ou menor que 1, `types` vazio,
+tipo desconhecido, e duas habilidades de mana onde alguma rende mais de um mana.
+
+Consequências: nenhum `DecisionRequest.kind` novo, então nem `RandomController` nem `LinearBot`
+mudaram — escolher a cor de um mana de "qualquer cor" NÃO é uma decisão do controlador, é o
+emparelhamento que resolve dentro do pagamento (perguntar exigiria um `pending`, e habilidade de mana
+não pode ter um). O fuzzer ganhou um deck (`MANA_DECK` em `bots.test.ts`) com as quatro formas novas.
+Seis fixtures novas em `fixtures.ts`: `TEST_OBELISK` (`{T}: Add {C}{C}`), `TEST_NEXUS` (terreno sem
+tipo básico, "qualquer cor"), `TEST_PLUMAGE` (a mesma produção num corpo de criatura, para
+`confirmCreatures` e enjoo), `TEST_GROVE` (tipo básico MAIS habilidade de mana, o caso do colapso) e
+`TEST_SENTINEL` (`{1}{C}` no custo). `packages/engine/test/mana.test.ts` novo, 25 casos.
+`PlayerPublic.manaSources` continua público e continua alimentando o contador da barra e a reserva de
+fontes, mas o contador passa a contar MANA e não permanente — `manaSourceSymbols`/`pipClass`
+(`apps/desktop/src/ui/format.ts`) desenham um pip por mana, com `*` para "qualquer cor".
+
+Pool scriptado: 15 entradas novas em `packages/cards/src/scripts.ts`, todas com `oracleText` lido de
+`data/cards.sqlite` (ADR-012 — nenhuma escrita de memória) — Sol Ring, Ur-Golem's Eye, Thran Dynamo,
+Palladium Myr, Boreal Druid, Manakin, Wastes, Birds of Paradise, o ciclo Gold/Silver/Leaden/Copper
+Myr, e Mind Stone/Hedron Archive/Dreamstone Hedron (habilidade de mana mais `{N},{T}, sacrifique:
+compre`). `installBasicLands` (`scripts/script-cards.ts`) passou a exigir texto vazio ou só o
+lembrete entre parênteses — `({T}: Add {G}.)` — porque Wastes é um Basic Land cujo texto é uma
+habilidade DE VERDADE e a passada de básicos o sobrescreveria com `{ abilities: [] }`, fazendo-o
+tapar para nada.
