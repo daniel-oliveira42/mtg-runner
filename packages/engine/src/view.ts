@@ -183,7 +183,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
 }
 
 export function isFullDecision(p: PlayerView['pending']): p is DecisionRequest {
-  return !!p && 'options' in p || !!p && 'candidates' in p || !!p && 'legal' in p;
+  return !!p && ('options' in p || 'candidates' in p || 'legal' in p || 'mulligans' in p);
 }
 
 export function targetName(view: PlayerView, t: Target): string {

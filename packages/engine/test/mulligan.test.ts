@@ -4,7 +4,7 @@
  * for every OTHER test; this file exercises the real thing.
  */
 import { describe, expect, it } from 'vitest';
-import { apply, createGame, fixtures, handNames, type GameState, type StepResult } from '@mtg-runner/engine';
+import { apply, createGame, fixtures, handNames, isFullDecision, type GameState, type StepResult } from '@mtg-runner/engine';
 import { act, decide, twoPlayerConfig } from './helpers';
 
 const config = () => twoPlayerConfig(fixtures.RED_AGGRO, fixtures.GREEN_STOMPY);
@@ -142,6 +142,21 @@ describe('mulligan', () => {
     // the shape: a full mulligan DecisionRequest also carries `mulligans`.
     const s = begin().state;
     expect(s.pending).toHaveProperty('mulligans');
+  });
+
+  it('the deciding seat\'s own mulligan/bottom requests are full decisions, not a summary', () => {
+    // isFullDecision only has the shape of `pending` to go on (id/seat/kind means a
+    // PendingSummary), so a request kind needs a marker field of its own — 'mulligan'
+    // has none of 'options'/'candidates'/'legal', unlike every other DecisionRequest kind.
+    let s = begin().state;
+    expect(isFullDecision(s.pending)).toBe(true);
+
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    expect(isFullDecision(s.pending)).toBe(true); // mulligans: 1 now, still a full decision
+
+    s = decide(s, { kind: 'mulligan', keep: true }).state;
+    expect(s.pending).toMatchObject({ kind: 'bottom' });
+    expect(isFullDecision(s.pending)).toBe(true);
   });
 
   it('conceding during your own mulligan ends a 2-player game outright (only one seat left alive)', () => {
