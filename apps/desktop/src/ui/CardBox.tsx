@@ -20,11 +20,13 @@ export interface CardBoxProps {
   selected?: boolean;
   /** outlined: this card is a legal choice right now */
   choosable?: boolean;
+  /** faded: a decision is open and this is not one of the options */
+  dimmed?: boolean;
   badge?: ReactNode;
   compact?: boolean;
 }
 
-export function CardBox({ card, def, layoutId, art, onClick, selected, choosable, badge, compact }: CardBoxProps) {
+export function CardBox({ card, def, layoutId, art, onClick, selected, choosable, dimmed, badge, compact }: CardBoxProps) {
   const cost = manaSymbols(def?.faces[0]?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
   const counters = Object.entries(card.counters).filter(([, n]) => n !== 0);
@@ -36,6 +38,7 @@ export function CardBox({ card, def, layoutId, art, onClick, selected, choosable
     card.tapped ? 'card--tapped' : '',
     selected ? 'card--selected' : '',
     choosable ? 'card--choosable' : '',
+    dimmed ? 'card--dimmed' : '',
     onClick ? 'card--clickable' : '',
     card.attacking !== null ? 'card--attacking' : '',
     card.blocking.length ? 'card--blocking' : '',

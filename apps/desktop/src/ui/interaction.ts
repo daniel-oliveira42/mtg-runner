@@ -9,6 +9,8 @@ export interface Interaction {
   choosable: Set<ObjectId>;
   selected: Set<ObjectId>;
   onCard?: (objectId: ObjectId) => void;
+  /** a decision is open: fade everything that is not a legal choice right now */
+  dim?: boolean;
 }
 
 export const NO_INTERACTION: Interaction = { choosable: new Set(), selected: new Set(), onCard: undefined };

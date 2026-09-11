@@ -7,7 +7,7 @@ import { ManualPanel } from './ui/ManualPanel';
 
 export function App() {
   const table = useTable();
-  const { node, interaction } = usePrompt(table);
+  const { node, interaction, yourMove } = usePrompt(table);
   const [manual, setManual] = useState(false);
   const view = table.snapshot.view;
 
@@ -16,6 +16,7 @@ export function App() {
       table={table}
       interaction={interaction}
       prompt={node}
+      yourMove={yourMove}
       controls={
         <>
           <Controls table={table} />

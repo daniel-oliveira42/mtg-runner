@@ -8,7 +8,7 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { BASIC_TYPE_COLOR, type Color, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import type { Interaction } from './interaction';
@@ -29,6 +29,7 @@ function cardProps(card: ObjectView, view: PlayerView, i: Interaction, layoutId:
     art: artOf(card.oracleId),
     layoutId,
     choosable,
+    dimmed: !!i.dim && !choosable,
     selected: i.selected.has(card.objectId),
     onClick: choosable && i.onCard ? () => i.onCard!(card.objectId) : undefined,
   };
@@ -96,25 +97,78 @@ export function Stack({ view, interaction, layoutIdFor }: Omit<ZoneProps, 'seat'
   );
 }
 
-export function PlayerBar({ view, seat, side }: { view: PlayerView; seat: Seat; side: 'top' | 'bottom' }) {
+/**
+ * Untapped mana this seat could tap right now. M0 mana comes only from basic
+ * land types (ADR-008), so BASIC_TYPE_COLOR from the engine is the whole rule —
+ * this reads it, it does not restate it.
+ */
+function availableMana(view: PlayerView, seat: Seat): Record<Color, number> {
+  const pool = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+  for (const o of view.battlefield) {
+    if (o.controller !== seat || o.tapped || !o.types.includes('Land')) continue;
+    for (const sub of o.subtypes) {
+      const color = BASIC_TYPE_COLOR[sub];
+      if (color) {
+        pool[color]++;
+        break;
+      }
+    }
+  }
+  return pool;
+}
+
+export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: Seat; side: 'top' | 'bottom'; you?: boolean }) {
   const p = view.players[seat];
   const z = view.zones[seat];
   if (!p || !z) return null;
   const active = view.turn.active === seat;
   const priority = view.turn.priority === seat;
+  const mana = availableMana(view, seat);
+  const manaTotal = Object.values(mana).reduce((a, b) => a + b, 0);
+
   return (
-    <div className={`playerbar playerbar--${side} ${p.lost ? 'playerbar--lost' : ''}`}>
-      <span className={`playerbar__name ${active ? 'is-active' : ''}`}>
+    <div className={`playerbar playerbar--${side} ${p.lost ? 'playerbar--lost' : ''} ${active ? 'is-active' : ''}`}>
+      <span className="playerbar__name">
         {p.name}
-        {active && <em title="jogador do turno"> ●</em>}
-        {priority && <em title="tem prioridade"> ▸</em>}
+        {you && <em className="playerbar__you">você</em>}
       </span>
-      <span className="playerbar__life">{p.life}</span>
-      <span className="playerbar__stat">mão {p.handSize}</span>
-      <span className="playerbar__stat">bib {p.librarySize}</span>
-      <span className="playerbar__stat">cem {z.graveyard.length}</span>
-      {z.exile.length > 0 && <span className="playerbar__stat">exí {z.exile.length}</span>}
-      {p.commanders.length > 0 && <span className="playerbar__stat">cmd {z.command.length}</span>}
+      <span className="playerbar__life" title="vida">
+        {p.life}
+      </span>
+
+      <span className="playerbar__mana" title="mana disponível (terrenos básicos destapados)">
+        {manaTotal === 0 ? (
+          <em className="playerbar__nomana">sem mana</em>
+        ) : (
+          (Object.entries(mana) as [Color, number][])
+            .filter(([, n]) => n > 0)
+            .map(([c, n]) => (
+              <b key={c} className={`pip pip--${c}`} title={`${n} de ${c}`}>
+                {n}
+              </b>
+            ))
+        )}
+      </span>
+
+      <span className="playerbar__zones">
+        <b title="cartas na mão">{p.handSize}</b> mão
+        <b title="cartas na biblioteca">{p.librarySize}</b> bib
+        <b title="cartas no cemitério">{z.graveyard.length}</b> cem
+        {z.exile.length > 0 && (
+          <>
+            <b>{z.exile.length}</b> exí
+          </>
+        )}
+      </span>
+
+      {p.commanders.length > 0 && (
+        <span className="playerbar__cmd" title="comandante na zona de comando">
+          {z.command.length > 0 ? '⬢ comandante' : '◇ comandante fora'}
+        </span>
+      )}
+
+      {active && <span className="playerbar__turn">turno dele</span>}
+      {priority && !active && <span className="playerbar__turn playerbar__turn--prio">prioridade</span>}
       {p.lost && <span className="playerbar__lost">perdeu</span>}
     </div>
   );

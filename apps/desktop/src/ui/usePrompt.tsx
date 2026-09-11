@@ -21,7 +21,7 @@ import { manaSymbols, STEP_LABEL } from './format';
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
-export function usePrompt(table: Table): { node: ReactNode; interaction: Interaction } {
+export function usePrompt(table: Table): { node: ReactNode; interaction: Interaction; yourMove: boolean } {
   const { snapshot, act } = table;
   const pending = snapshot.pending;
   const view = snapshot.view;
@@ -45,32 +45,34 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     act({ type: 'decide', seat: HUMAN_SEAT, decisionId: pending.id, choice });
   };
 
-  if (!view) return { node: null, interaction: NO_INTERACTION };
+  if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false };
 
   if (!pending) {
     return {
-      node: <span className="prompt__idle">{snapshot.queued > 0 ? 'animando...' : 'aguarde...'}</span>,
+      node: <span className="prompt__idle">{snapshot.queued > 0 ? 'animando…' : 'aguarde…'}</span>,
       interaction: NO_INTERACTION,
+      yourMove: false,
     };
   }
 
   if (!isFullDecision(pending) || pending.seat !== HUMAN_SEAT) {
     const who = view.players[pending.seat]?.name ?? `assento ${pending.seat}`;
     return {
-      node: <span className="prompt__idle">aguardando {who} ({pending.kind})</span>,
+      node: <span className="prompt__idle">aguardando {who} — {pending.kind}</span>,
       interaction: NO_INTERACTION,
+      yourMove: false,
     };
   }
 
   switch (pending.kind) {
     case 'priority':
-      return priorityPrompt(pending, view, decide);
+      return { ...priorityPrompt(pending, view, decide), yourMove: true };
     case 'targets':
-      return targetsPrompt(pending, view, decide, targets, setTargets);
+      return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true };
     case 'attackers':
-      return attackersPrompt(pending, decide, attackers, setAttackers);
+      return { ...attackersPrompt(pending, decide, attackers, setAttackers), yourMove: true };
     case 'blockers':
-      return blockersPrompt(pending, view, decide, blocks, setBlocks);
+      return { ...blockersPrompt(pending, view, decide, blocks, setBlocks), yourMove: true };
   }
 }
 
@@ -107,6 +109,7 @@ function priorityPrompt(
     interaction: {
       choosable: new Set(playable.map((o) => o.objectId)),
       selected: new Set(),
+      dim: true,
       onCard: (objectId) => {
         const o = p.options.find((x) => x.kind !== 'pass' && x.objectId === objectId);
         if (!o || o.kind === 'pass') return;
@@ -179,6 +182,7 @@ function targetsPrompt(
     interaction: {
       choosable,
       selected,
+      dim: true,
       onCard: (objectId) => {
         const t = legalNow.find((x) => x.kind === 'object' && x.objectId === objectId);
         if (t) pick(current, t);
@@ -249,6 +253,7 @@ function attackersPrompt(
     interaction: {
       choosable: new Set(p.candidates.map((c) => c.objectId)),
       selected: picked,
+      dim: true,
       onCard: toggle,
     },
     node: (
@@ -297,6 +302,7 @@ function blockersPrompt(
     interaction: {
       choosable: new Set(p.candidates.map((c) => c.objectId)),
       selected: new Set(blocks.keys()),
+      dim: true,
       onCard: undefined,
     },
     node: (

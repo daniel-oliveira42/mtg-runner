@@ -17,6 +17,14 @@ pnpm dev             # só o Vite, no browser — o loop de iteração rápido
 pnpm tauri dev       # a janela nativa (precisa de rustup + MSVC C++)
 ```
 
+Banco de cartas (nesta ordem; tudo em `data/` é derivado e gitignorado):
+
+```bash
+pnpm cards:import                    # bulk do Scryfall → data/cards.sqlite (~30s, 32k cartas)
+pnpm cards:script                    # instala os scripts (vanilla em massa + os escritos à mão)
+pnpm cards:deck decks/<nome>.txt     # bundle do deck + cache de arte para o app
+```
+
 Antes de dar uma tarefa por concluída: `pnpm typecheck && pnpm test` verdes. Toda regra nova entra com teste em `packages/engine/test/`.
 
 ## Layout
@@ -24,7 +32,7 @@ Antes de dar uma tarefa por concluída: `pnpm typecheck && pnpm test` verdes. To
 ```
 packages/engine   regras puras em TS (sem DOM, sem I/O). Roda em Web Worker.
 packages/ai       controladores: RandomController (fuzzer), LinearBot, HordeController (stub M4)
-packages/cards    Scryfall bulk → SQLite (schema.sql); conversor puro em src/scryfall.ts
+packages/cards    Scryfall bulk → SQLite (db.ts, Node-only); scripts de cartas reais em scripts.ts
 apps/desktop      Tauri 2 + Vite + React 19. src/game = Worker + fila; src/ui = a mesa
 scripts/sim.ts    simulação bot × bot
 docs/             arquitetura, ADRs, roadmap
@@ -59,48 +67,50 @@ docs/             arquitetura, ADRs, roadmap
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 
-## Estado atual (M0 entregue, M3 passo 1 entregue)
+## Estado atual (M0, M3 passo 1 e a primeira metade do M2)
 
 **Engine (M0)** — jogável para decks lineares: turnos, prioridade, pilha, combate com
-flying/reach/deathtouch/lifelink/haste/vigilance/defender, SBA, dano de comandante, taxa de comandante,
-gatilhos sem alvo (ETB, dies, upkeep, combate, end step), estáticos de P/T, tokens, ações manuais,
-reveals, view por assento. Fuzzer aleatório sem escolha ilegal em 5 seeds; bots lineares terminam
-partidas deterministicamente.
+flying/reach/deathtouch/lifelink/haste/vigilance/defender, SBA, dano e taxa de comandante, gatilhos sem
+alvo, estáticos de P/T, tokens, ações manuais, reveals, view por assento.
 
-**Mesa (M3 passo 1)** — `apps/desktop` roda: Vite + React 19 + Motion, shell Tauri 2 (`cargo check`
-verde), Worker com a engine, `AnimationQueue` animando um evento por vez, mesa de 2 assentos
-(humano RED_AGGRO × LinearBot GREEN_STOMPY, freeform), prompts sobre as opções enumeradas, god view,
-painel manual. 57 testes.
+**Mesa (M3 passo 1)** — `apps/desktop` roda em Tauri 2 e no browser: Worker com a engine,
+`AnimationQueue` animando um evento por vez, prompts sobre as opções enumeradas, god view, painel
+manual, auto-pass das janelas de prioridade vazias.
 
-**Auto-pass é política do cliente, não regra.** A engine dá prioridade em todo passo; `src/game/autoPass.ts`
-responde as janelas vazias e para na sua main com opções, com a pilha cheia, e em toda decisão que não
-seja de prioridade. O botão "segurar prioridade" desliga isso. Nada disso vive na engine.
+**Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 342 scripts instalados;
+dois decks de Commander de 100 cartas com **56/56 não-terrenos scriptados**, jogáveis de ponta a ponta
+pelo LinearBot, com arte em cache. 70 testes.
+
+**A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
+vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
+
+**Criatura vanilla é a chave do pool scriptado**: texto de oracle vazio = nenhuma habilidade, então
+`{ abilities: [] }` é correto por construção. São 328 no banco. Script escrito à mão só entra travado
+contra o texto de oracle (ADR-012).
 
 ## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md)
 
-O que a mesa cobra primeiro, jogando:
+1. **M1 engine: habilidades ativadas e mulligan.** As ativadas são o que mais limita o pool hoje —
+   sem elas, nenhum elfo de mana, nenhuma rocha, nenhum "{T}: faça X", e a lista de cartas scriptáveis
+   fica presa em criaturas e mágicas de efeito único. Mulligan vem junto porque uma mão de 7 terrenos
+   decide a partida sozinha. Depois: gatilhos com alvo, descarte no cleanup, ordenação de gatilhos
+   (`kind: 'order'`), trample/first strike/menace.
+2. **Ampliar o pool scriptado** conforme as ativadas entrarem — `packages/cards/src/scripts.ts` é a
+   fonte da verdade, `pnpm cards:script` instala, e cada entrada trava contra o texto de oracle.
+3. **Deck builder sobre FTS5** — é a feature que de fato precisa de consulta viva, e é quando
+   `tauri-plugin-sql` entra (ADR-011). Hoje trocar de deck é rodar `pnpm cards:deck`.
+4. **Mesa de 4 assentos** — costura já marcada: `attackersPrompt` usa `defenders[0]` porque com 2
+   assentos só há um defensor.
 
-1. **M1 engine — habilidades ativadas e mulligan.** São as duas ausências que mais incomodam com a mesa
-   na mão: sem ativadas não há como usar nada no campo, e sem mulligan uma mão de 7 terrenos é a partida
-   inteira. Depois: gatilhos com alvo, descarte no cleanup, ordenação de gatilhos (`kind: 'order'`),
-   trample/first strike/menace.
-2. **M2 dados** — `import.ts` de verdade (stream-json + node:sqlite), cache de imagens, carregar scripts
-   do banco, primeiras ~50 cartas reais scriptadas com teste. Só então a mesa deixa de ser fixtures.
-3. **Mesa de 4 assentos** — o layout dos 4 tabuleiros é a maior incógnita de UX. Já existe uma costura
-   pronta: `attackersPrompt` usa `defenders[0]` porque com 2 assentos só há um defensor; com 4 vira um
-   seletor de quem atacar.
+Pendências conhecidas da mesa:
 
-Pendências conhecidas da mesa (nada bloqueia jogar):
-
-- **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois de graça; falta a UI.
-- **Sem VFX, som ou arte** (M5). Cartas são caixas; `printId` já viaja na view para quando houver imagem.
-- **Sem deck builder** — os decks são os fixtures de `packages/engine/src/fixtures.ts`, fixos em
-  `src/game/setup.ts`.
-- **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito, para
-  não contar o que o tabuleiro ainda não mostrou.
-- **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é.** A engine emite o
-  `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso (lê
-  `pending` do campo separado), e `drive.test.ts` documenta o comportamento real. Vale um ajuste na frase
-  quando alguém encostar no contrato 1.
-- **Ações manuais não são exercitadas** — os decks de fixture são 100% scriptados. O painel manual existe
-  e valida, mas o caminho crítico do papelão só aparece com cartas reais (M2).
+- **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois; falta a UI.
+- **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte
+  às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte de um set Marvel). Escolher
+  impressão é trabalho do deck builder.
+- **Decks são gerados, não montados.** `decks/*.txt` saiu de uma consulta ao banco por criaturas
+  vanilla. São decks legítimos e jogáveis, não decks bons.
+- **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito.
+- **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é** — a engine emite o
+  `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso;
+  `drive.test.ts` documenta o comportamento real.
