@@ -17,6 +17,8 @@ export interface CardBoxProps {
   layoutId: string;
   art?: string;
   onClick?: () => void;
+  /** reports the card under the mouse to the sidebar inspector — purely visual */
+  onHover?: () => void;
   selected?: boolean;
   /** outlined: this card is a legal choice right now */
   choosable?: boolean;
@@ -26,7 +28,7 @@ export interface CardBoxProps {
   compact?: boolean;
 }
 
-export function CardBox({ card, def, layoutId, art, onClick, selected, choosable, dimmed, badge, compact }: CardBoxProps) {
+export function CardBox({ card, def, layoutId, art, onClick, onHover, selected, choosable, dimmed, badge, compact }: CardBoxProps) {
   const cost = manaSymbols(def?.faces[0]?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
   const counters = Object.entries(card.counters).filter(([, n]) => n !== 0);
@@ -47,7 +49,15 @@ export function CardBox({ card, def, layoutId, art, onClick, selected, choosable
     .join(' ');
 
   return (
-    <motion.div layout layoutId={layoutId} className={cls} onClick={onClick} transition={{ duration: 0.22 }} title={card.name}>
+    <motion.div
+      layout
+      layoutId={layoutId}
+      className={cls}
+      onClick={onClick}
+      onMouseEnter={onHover}
+      transition={{ duration: 0.22 }}
+      title={card.name}
+    >
       <div className="card__inner">
         {art ? (
           <img className="card__art" src={art} alt={card.name} draggable={false} loading="lazy" />

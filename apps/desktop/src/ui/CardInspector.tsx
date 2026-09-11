@@ -1,0 +1,59 @@
+/**
+ * Sidebar preview of the card currently under the mouse — the only place on
+ * the table where rules text is actually legible. Read-only: no onClick, no
+ * game-decision wiring, just `card`/`def`/`art` handed to `CardBox`.
+ *
+ * Sticky on purpose: it keeps showing the last-hovered card instead of
+ * clearing on mouseleave, so it doesn't flash empty while the mouse crosses
+ * gaps between cards.
+ */
+import { CardBox } from './CardBox';
+import { manaSymbols } from './format';
+import type { InspectedCard } from './Board';
+
+export function CardInspector({ inspected }: { inspected: InspectedCard | null }) {
+  if (!inspected) {
+    return (
+      <div className="inspector inspector--empty">
+        <span className="inspector__hint">passe o mouse sobre uma carta para ver os detalhes</span>
+      </div>
+    );
+  }
+
+  const { card, def, art } = inspected;
+  const face = def?.faces[0];
+  const cost = manaSymbols(face?.manaCost);
+  const creature = card.power !== null && card.toughness !== null;
+
+  return (
+    <div className="inspector">
+      <CardBox card={card} def={def} art={art} layoutId="inspector-card" />
+      <div className="inspector__text">
+        <div className="inspector__head">
+          <span className="inspector__name">{card.name}</span>
+          {cost.length > 0 && (
+            <span className="inspector__cost">
+              {cost.map((s, i) => (
+                <i key={i} className={`pip pip--${s}`}>
+                  {s}
+                </i>
+              ))}
+            </span>
+          )}
+        </div>
+        {face && (
+          <div className="inspector__type">
+            {face.typeLine}
+            {creature && (
+              <b className="inspector__pt">
+                {card.power}/{card.toughness}
+              </b>
+            )}
+          </div>
+        )}
+        {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
+        {!card.scripted && <p className="inspector__paper">papelão — sem script, resolva manualmente</p>}
+      </div>
+    </div>
+  );
+}

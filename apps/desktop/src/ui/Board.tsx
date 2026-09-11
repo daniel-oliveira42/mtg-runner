@@ -8,10 +8,17 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import type { Color, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import type { CardDefinition, Color, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import type { Interaction } from './interaction';
+
+/** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
+export interface InspectedCard {
+  card: ObjectView;
+  def?: CardDefinition;
+  art?: string;
+}
 
 interface ZoneProps {
   view: PlayerView;
@@ -19,45 +26,53 @@ interface ZoneProps {
   interaction: Interaction;
   layoutIdFor: (card: ObjectView) => string;
   hiddenLayoutId: (objectId: ObjectId) => string;
+  /** Purely visual — not a game decision, so it stays out of Interaction. */
+  onHoverCard?: (info: InspectedCard) => void;
 }
 
-function cardProps(card: ObjectView, view: PlayerView, i: Interaction, layoutId: string) {
+function cardProps(card: ObjectView, view: PlayerView, i: Interaction, layoutId: string, onHoverCard?: (info: InspectedCard) => void) {
   const choosable = i.choosable.has(card.objectId);
   const reservable = !!i.reservable?.has(card.objectId);
+  const def = view.defs[card.oracleId];
+  const art = artOf(card.oracleId);
   return {
     card,
-    def: view.defs[card.oracleId],
-    art: artOf(card.oracleId),
+    def,
+    art,
     layoutId,
     choosable,
     dimmed: !!i.dim && !choosable && !reservable,
     selected: i.selected.has(card.objectId),
     onClick: (choosable || reservable) && i.onCard ? () => i.onCard!(card.objectId) : undefined,
+    onHover: onHoverCard ? () => onHoverCard({ card, def, art }) : undefined,
   };
 }
 
-export function Battlefield({ view, seat, interaction, layoutIdFor }: Omit<ZoneProps, 'hiddenLayoutId'>) {
-  const mine = view.battlefield.filter((o) => o.controller === seat);
-  const lands = mine.filter((o) => o.types.includes('Land'));
-  const rest = mine.filter((o) => !o.types.includes('Land'));
+export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+  const rest = view.battlefield.filter((o) => o.controller === seat && !o.types.includes('Land'));
   return (
-    <div className="battlefield">
-      <div className="row row--permanents">
-        {rest.map((o) => (
-          <CardBox key={o.objectId} {...cardProps(o, view, interaction, layoutIdFor(o))} />
-        ))}
-        {rest.length === 0 && <span className="row__empty">sem permanentes</span>}
-      </div>
-      <div className="row row--lands">
-        {lands.map((o) => (
-          <CardBox key={o.objectId} {...cardProps(o, view, interaction, layoutIdFor(o))} compact />
-        ))}
-      </div>
+    <div className="row row--permanents">
+      {rest.map((o) => (
+        <CardBox key={o.objectId} {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard)} />
+      ))}
+      {rest.length === 0 && <span className="row__empty">sem permanentes</span>}
     </div>
   );
 }
 
-export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId }: ZoneProps) {
+export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+  const lands = view.battlefield.filter((o) => o.controller === seat && o.types.includes('Land'));
+  return (
+    <div className="row row--lands">
+      {lands.map((o) => (
+        <CardBox key={o.objectId} {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard)} compact />
+      ))}
+      {lands.length === 0 && <span className="row__empty">sem terrenos</span>}
+    </div>
+  );
+}
+
+export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard }: ZoneProps) {
   const hand = view.zones[seat]?.hand ?? [];
   return (
     <div className="row row--hand">
@@ -65,7 +80,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId }: Z
         'hidden' in c ? (
           <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
         ) : (
-          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c))} />
+          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard)} />
         ),
       )}
       {hand.length === 0 && <span className="row__empty">mão vazia</span>}
@@ -73,7 +88,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId }: Z
   );
 }
 
-export function Stack({ view, interaction, layoutIdFor }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
+export function Stack({ view, interaction, layoutIdFor, onHoverCard }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
   if (view.stack.length === 0) return <div className="stack stack--empty">pilha vazia</div>;
   return (
     <div className="stack">
@@ -89,7 +104,7 @@ export function Stack({ view, interaction, layoutIdFor }: Omit<ZoneProps, 'seat'
           </div>
           {item.spell && (
             <div className="stack__card">
-              <CardBox {...cardProps(item.spell, view, interaction, layoutIdFor(item.spell))} compact />
+              <CardBox {...cardProps(item.spell, view, interaction, layoutIdFor(item.spell), onHoverCard)} compact />
             </div>
           )}
         </motion.div>

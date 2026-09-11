@@ -6,12 +6,13 @@
  * Zones are labelled and the prompt bar shouts when it is your move: the table
  * should never leave you wondering what it wants from you.
  */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ObjectId, ObjectView } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import { BOT_SEAT, HUMAN_SEAT } from '../game/setup';
-import { Battlefield, Hand, PlayerBar, Stack } from './Board';
+import { Battlefield, Hand, Lands, PlayerBar, Stack, type InspectedCard } from './Board';
 import { NO_INTERACTION, type Interaction } from './interaction';
+import { CardInspector } from './CardInspector';
 import { EventLog } from './EventLog';
 import { STEP_LABEL } from './format';
 
@@ -28,6 +29,7 @@ export interface TableProps {
 export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, controls, aside }: TableProps) {
   const { snapshot, cardIdOf, log, error } = table;
   const view = snapshot.view;
+  const [inspected, setInspected] = useState<InspectedCard | null>(null);
 
   if (!view) {
     return <main className="boot">{error ? <span className="boot__error">{error}</span> : 'embaralhando…'}</main>;
@@ -39,7 +41,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
     const cardId = cardIdOf(objectId);
     return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
   };
-  const zones = { interaction, layoutIdFor, hiddenLayoutId, view };
+  const zones = { interaction, layoutIdFor, hiddenLayoutId, view, onHoverCard: setInspected };
   const active = view.players[view.turn.active]?.name ?? '';
 
   return (
@@ -64,6 +66,10 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
       <div className="table__body">
         <section className="seat seat--opponent">
           <PlayerBar view={view} seat={BOT_SEAT} side="top" />
+          <div className="zone zone--lands">
+            <span className="zone__label">terrenos</span>
+            <Lands {...zones} seat={BOT_SEAT} />
+          </div>
           <div className="zone zone--hand">
             <span className="zone__label">mão</span>
             <Hand {...zones} seat={BOT_SEAT} />
@@ -88,11 +94,16 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
             <span className="zone__label">sua mão</span>
             <Hand {...zones} seat={HUMAN_SEAT} />
           </div>
+          <div className="zone zone--lands">
+            <span className="zone__label">seus terrenos</span>
+            <Lands {...zones} seat={HUMAN_SEAT} />
+          </div>
           <PlayerBar view={view} seat={HUMAN_SEAT} side="bottom" you />
         </section>
       </div>
 
       <aside className="sidebar">
+        <CardInspector inspected={inspected} />
         {aside}
         <EventLog log={log} view={view} />
       </aside>

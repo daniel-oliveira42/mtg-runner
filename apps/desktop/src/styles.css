@@ -192,6 +192,15 @@ button:disabled {
 .zone--hand {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+}
+
+/* Fixed strip, not sharing flex space with campo/mão: terrenos never get
+   crowded out or overflow behind a sibling zone (see styles.css history). */
+.zone--lands {
+  flex: 0 0 auto;
+  max-height: 230px;
+  overflow-y: auto;
 }
 
 .row {
@@ -212,13 +221,6 @@ button:disabled {
   font-size: 11px;
   align-self: center;
   font-style: italic;
-}
-
-.battlefield {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  flex: 1;
 }
 
 /* ---------------------------------------------------------------- cards */
@@ -693,6 +695,89 @@ button:disabled {
 .godpanel__hand {
   color: var(--muted);
   line-height: 1.4;
+}
+
+/* ---------------------------------------------------------------- inspector */
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+  max-height: 42%;
+}
+
+.inspector .card {
+  --w: 190px;
+}
+
+.inspector--empty {
+  justify-content: center;
+  min-height: 110px;
+}
+
+.inspector__hint {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: italic;
+  text-align: center;
+  padding: 0 6px;
+}
+
+.inspector__text {
+  width: 100%;
+  overflow-y: auto;
+  font-size: 11px;
+}
+
+.inspector__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.inspector__name {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.inspector__cost {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.inspector__type {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+.inspector__pt {
+  color: var(--text);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.inspector__oracle {
+  margin: 6px 0 0;
+  white-space: pre-line;
+  line-height: 1.4;
+  color: #cdd3e0;
+}
+
+.inspector__paper {
+  margin: 6px 0 0;
+  color: var(--accent);
+  font-size: 10px;
 }
 
 
