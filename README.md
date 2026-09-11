@@ -48,9 +48,43 @@ pnpm cards:script                    # instala os scripts (vanilla em massa + os
 pnpm cards:deck decks/<nome>.txt     # bundle do deck + cache de arte para o app
 ```
 
-`apps/desktop` espera hoje dois bundles em `apps/desktop/src/decks/*.json` (`BUNDLES[0]` e `[1]`, em
-ordem alfabética) — sem bundle, a mesa cai nos fixtures de teste em vez de quebrar. Um deck por
-assento numa mesa de quatro é a V1.4 do roadmap; por enquanto a mesa é de dois assentos.
+### Importar um deck
+
+Não há import na UI ainda (isso é a V1.4). Trocar de deck é escrever uma lista em texto e exportar um
+bundle. Precisa do banco já importado (`pnpm cards:import` + `pnpm cards:script`).
+
+1. Crie `decks/<nome>.txt` (veja `decks/verde-elfos.txt` e `decks/vermelho-pingers.txt`).
+2. Rode `pnpm cards:deck decks/<nome>.txt`.
+3. Reinicie `pnpm dev` / `pnpm tauri dev` para a mesa recarregar os bundles.
+
+O exportador resolve cada nome contra `data/cards.sqlite`, grava
+`apps/desktop/src/decks/<nome>.json` e cacheia a arte em `apps/desktop/public/cards/`. Bundles e
+imagens são gitignorados (derivados; arte é copyright da WotC). Sem pelo menos dois bundles, a mesa
+cai nos fixtures de teste em vez de quebrar.
+
+Formato da lista — comentários (`//` ou `#`) marcam seção; o resto é `quantidade nome`:
+
+```
+// commander
+1 Terrian, World Tyrant
+// deck
+37 Forest
+1 Grizzly Bears
+4x Llanowar Elves
+```
+
+- `// commander` / `// comandante` põe as linhas seguintes na zona de comando.
+- `// deck` / `// main` volta para o baralho. Qualquer outro comentário é ignorado (serve de rótulo).
+- Aceita `1 Grizzly Bears`, `4x Lightning Bolt` ou só o nome (quantidade 1). `(SET)` no fim da linha é descartado.
+- Nome que o banco não acha aborta o comando com a lista do que faltou.
+
+A mesa carrega todo `apps/desktop/src/decks/*.json` em ordem alfabética e cicla pelos quatro
+assentos (`BUNDLES[seat % BUNDLES.length]`). Com os dois decks de exemplo, os assentos 2 e 3
+repetem os de 0 e 1. Um deck por assento, escolhido na mesa, é a V1.4.
+
+O bot só conjura não-terreno com script. Carta sem script entra como papelão e o humano resolve à
+mão (`manual.*`); fonte de mana que a engine não enxerga continua permanente morto — não existe
+`manual.addMana`.
 
 ## Rodando a mesa (apps/desktop)
 

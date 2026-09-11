@@ -13,6 +13,10 @@ pnpm tauri build  # instalador
 "Desenvolvimento para desktop com C++" do Visual Studio. O runtime WebView2 já vem no Windows 11.
 Sem Rust, `pnpm dev` entrega exatamente a mesma mesa no browser.
 
+Decks entram por bundle exportado (`pnpm cards:deck decks/<nome>.txt` na raiz), não por consulta viva
+ao SQLite. Como importar uma lista, o formato do `.txt` e como a mesa cicla os bundles pelos quatro
+assentos estão no README da raiz, seção **Importar um deck**.
+
 ## Layout
 
 ```
