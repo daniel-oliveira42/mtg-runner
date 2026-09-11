@@ -55,7 +55,11 @@ export type DecisionRequest =
       kind: 'blockers';
       attackers: { objectId: ObjectId; name: string; attacking: Seat }[];
       candidates: { objectId: ObjectId; name: string; canBlock: ObjectId[] }[];
-    };
+    }
+  /** London mulligan: keep this 7-card hand, or shuffle it back and draw 7 again. */
+  | { id: number; seat: Seat; kind: 'mulligan'; mulligans: number }
+  /** kept a hand after mulliganing: put `count` cards from it on the bottom, in any order. */
+  | { id: number; seat: Seat; kind: 'bottom'; count: number; candidates: ObjectId[] };
 
 /** What another seat is allowed to know about a pending decision. */
 export interface PendingSummary {
@@ -72,4 +76,6 @@ export type Choice =
   /** abort a cast while choosing targets */
   | { kind: 'cancel' }
   | { kind: 'attackers'; attackers: { objectId: ObjectId; defender: Seat }[] }
-  | { kind: 'blockers'; blockers: { blocker: ObjectId; attacker: ObjectId }[] };
+  | { kind: 'blockers'; blockers: { blocker: ObjectId; attacker: ObjectId }[] }
+  | { kind: 'mulligan'; keep: boolean }
+  | { kind: 'bottom'; objectIds: ObjectId[] };

@@ -30,6 +30,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   const [targets, setTargets] = useState<(Target | null)[]>([]);
   const [attackers, setAttackers] = useState<Set<ObjectId>>(new Set());
   const [blocks, setBlocks] = useState<Map<ObjectId, ObjectId>>(new Map());
+  const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
 
   // React's "reset state when the input changes" pattern: a new decision id is a
   // new question, so nothing from the previous answer may survive.
@@ -38,6 +39,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     setTargets([]);
     setAttackers(new Set());
     setBlocks(new Map());
+    setBottomPicks(new Set());
   }
 
   const decide = (choice: Choice) => {
@@ -73,6 +75,10 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...attackersPrompt(pending, decide, attackers, setAttackers), yourMove: true };
     case 'blockers':
       return { ...blockersPrompt(pending, view, decide, blocks, setBlocks), yourMove: true };
+    case 'mulligan':
+      return { ...mulliganPrompt(pending, decide), yourMove: true };
+    case 'bottom':
+      return { ...bottomPrompt(pending, view, decide, bottomPicks, setBottomPicks), yourMove: true };
   }
 }
 
@@ -336,6 +342,86 @@ function blockersPrompt(
             }
           >
             {blocks.size ? `Bloquear com ${blocks.size}` : 'Não bloquear'}
+          </button>
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- mulligan
+
+function mulliganPrompt(
+  p: Extract<DecisionRequest, { kind: 'mulligan' }>,
+  decide: (c: Choice) => void,
+): { node: ReactNode; interaction: Interaction } {
+  return {
+    interaction: NO_INTERACTION,
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          {p.mulligans === 0 ? 'Sua mão de abertura' : `Mão nova (mulligan ${p.mulligans}x)`} — ficar ou dar mulligan?
+        </span>
+        <div className="prompt__actions">
+          <button className="btn--primary" onClick={() => decide({ kind: 'mulligan', keep: true })}>
+            Ficar com a mão
+          </button>
+          <button onClick={() => decide({ kind: 'mulligan', keep: false })}>Mulligan (embaralhar e comprar 7)</button>
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- bottom
+
+function bottomPrompt(
+  p: Extract<DecisionRequest, { kind: 'bottom' }>,
+  view: PlayerView,
+  decide: (c: Choice) => void,
+  picked: Set<ObjectId>,
+  setPicked: (s: Set<ObjectId>) => void,
+): { node: ReactNode; interaction: Interaction } {
+  const toggle = (objectId: ObjectId) => {
+    if (!p.candidates.includes(objectId)) return;
+    const next = new Set(picked);
+    if (!next.delete(objectId)) {
+      if (next.size >= p.count) return; // already picked enough — clicking a new card does nothing until one is deselected
+      next.add(objectId);
+    }
+    setPicked(next);
+  };
+
+  return {
+    interaction: {
+      choosable: new Set(p.candidates),
+      selected: picked,
+      dim: true,
+      onCard: toggle,
+    },
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          Escolha {p.count} carta{p.count > 1 ? 's' : ''} para o fundo da biblioteca ({picked.size}/{p.count})
+        </span>
+        <div className="prompt__slots">
+          {p.candidates.map((id) => {
+            const card = view.zones[HUMAN_SEAT]?.hand.find((c) => !('hidden' in c) && c.objectId === id);
+            const name = card && !('hidden' in card) ? card.name : `#${id}`;
+            return (
+              <button key={id} className={picked.has(id) ? 'btn--picked' : ''} onClick={() => toggle(id)}>
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <div className="prompt__actions">
+          <button
+            className="btn--primary"
+            disabled={picked.size !== p.count}
+            onClick={() => decide({ kind: 'bottom', objectIds: [...picked] })}
+          >
+            Confirmar
           </button>
         </div>
       </div>

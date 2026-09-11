@@ -15,7 +15,7 @@ cd C:\Users\danli\Documentos\GitHub\mtg-runner
 git init && git add -A && git commit -m "M0: scaffold, engine, bots, dados"
 pnpm install          # Node 22+, pnpm 9+  (npm i -g pnpm se preciso)
 pnpm typecheck
-pnpm test             # 35 testes
+pnpm test             # vitest — packages/*/test e apps/*/test
 pnpm sim 1 5          # bots jogando entre si
 ```
 

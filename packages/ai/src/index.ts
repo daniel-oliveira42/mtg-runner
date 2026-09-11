@@ -52,6 +52,15 @@ export class RandomController implements PlayerController {
           .filter((b) => (used.has(b.blocker) ? false : (used.add(b.blocker), true)));
         return { kind: 'blockers', blockers };
       }
+      case 'mulligan':
+        // mostly keeps — a fuzzer that mulligans forever would just be slow, not more thorough
+        return { kind: 'mulligan', keep: nextInt(this.rng, 100) >= 20 };
+      case 'bottom': {
+        const pool = [...req.candidates];
+        const objectIds: ObjectId[] = [];
+        for (let i = 0; i < req.count && pool.length > 0; i++) objectIds.push(...pool.splice(nextInt(this.rng, pool.length), 1));
+        return { kind: 'bottom', objectIds };
+      }
     }
   }
 }
@@ -78,6 +87,10 @@ export class LinearBot implements PlayerController {
         return this.attackers(view, req);
       case 'blockers':
         return this.blockers(view, req);
+      case 'mulligan':
+        return this.mulligan(view, req);
+      case 'bottom':
+        return this.bottom(view, req);
     }
   }
 
@@ -195,6 +208,26 @@ export class LinearBot implements PlayerController {
       }
     }
     return { kind: 'blockers', blockers };
+  }
+
+  /** Mulligan a hand with no lands or all lands, up to twice; otherwise keep. */
+  private mulligan(view: PlayerView, req: Extract<DecisionRequest, { kind: 'mulligan' }>): Choice {
+    const hand = view.zones[this.seat]?.hand.filter((c): c is ObjectView => !('hidden' in c)) ?? [];
+    const lands = hand.filter((c) => c.types.includes('Land')).length;
+    const bad = hand.length > 0 && (lands === 0 || lands === hand.length);
+    return { kind: 'mulligan', keep: !bad || req.mulligans >= 2 };
+  }
+
+  /** Bottoms the costliest cards first — lands (manaValue 0) are kept preferentially. */
+  private bottom(view: PlayerView, req: Extract<DecisionRequest, { kind: 'bottom' }>): Choice {
+    const valueOf = (id: ObjectId) => view.battlefield.find((o) => o.objectId === id)?.manaValue ?? this.handValue(view, id);
+    const ranked = [...req.candidates].sort((a, b) => valueOf(b) - valueOf(a));
+    return { kind: 'bottom', objectIds: ranked.slice(0, req.count) };
+  }
+
+  private handValue(view: PlayerView, objectId: ObjectId): number {
+    const card = view.zones[this.seat]?.hand.find((c) => !('hidden' in c) && c.objectId === objectId);
+    return card && !('hidden' in card) ? card.manaValue : 0;
   }
 }
 

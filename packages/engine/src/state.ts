@@ -115,6 +115,8 @@ export interface PlayerState {
   /** damage received from each commander (by CardId) */
   commanderDamage: Record<CardId, number>;
   drewFromEmpty: boolean;
+  /** times this seat has shuffled its hand back and redrawn (London mulligan) */
+  mulligans: number;
 }
 
 export interface PlayerZones {
@@ -146,6 +148,17 @@ export interface TurnState {
   attackersDeclared: boolean;
 }
 
+/**
+ * Pregame London mulligan, in progress. `seat` is whoever is currently deciding;
+ * once every seat has kept a hand (and bottomed, if they mulliganed), this goes
+ * back to null and `beginTurn` runs. Sequential per seat — a fine M0
+ * simplification, since hidden information already keeps decisions independent.
+ */
+export interface MulliganState {
+  seat: Seat;
+  phase: 'decide' | 'bottom';
+}
+
 export interface GameState {
   format: string;
   seed: number;
@@ -165,4 +178,8 @@ export interface GameState {
   pending: DecisionRequest | null;
   reveals: Reveal[];
   over: { winner: Seat | null } | null;
+  /** null once every seat has kept a hand and the game proper has begun */
+  mulligan: MulliganState | null;
+  /** cards dealt on each mulligan draw (GameConfig.handSize, default 7) */
+  handSize: number;
 }

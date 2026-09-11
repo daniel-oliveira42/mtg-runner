@@ -9,7 +9,23 @@ import { drive } from '../src/game/drive';
 import { hasRealDecks, tableConfig, tableSetup, BOT_SEAT, HUMAN_SEAT } from '../src/game/setup';
 
 const botsOnly = () => new Map<Seat, PlayerController>([[BOT_SEAT, new LinearBot(BOT_SEAT)]]);
-const start = (seed = 42) => createGame(tableConfig(seed));
+
+/**
+ * Keeps every seat's opening hand (no mulligans) so these tests — about the
+ * priority/combat loop, not the pregame decision — can go straight to it.
+ * `drive()` itself correctly stops at a human seat's mulligan pending, same as
+ * it would for any other of that seat's decisions; mulligan.test.ts covers that.
+ */
+function keepAllHands(r: StepResult): StepResult {
+  const steps = [...r.steps];
+  let cur = r;
+  while (cur.pending?.kind === 'mulligan') {
+    cur = apply(cur.state, { type: 'decide', seat: cur.pending.seat, decisionId: cur.pending.id, choice: { kind: 'mulligan', keep: true } });
+    steps.push(...cur.steps);
+  }
+  return { ...cur, steps };
+}
+const start = (seed = 42) => keepAllHands(createGame(tableConfig(seed)));
 
 describe('drive (the table loop)', () => {
   it('stops only where the human really has to choose', async () => {

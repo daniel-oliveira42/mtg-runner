@@ -26,9 +26,18 @@ export function twoPlayerConfig(deckA: DeckList, deckB: DeckList, extra: Partial
   };
 }
 
+/**
+ * Starts a game and keeps every seat's opening hand (no mulligans) so existing
+ * tests can go straight to exercising priority/combat without caring about the
+ * pregame decision. Tests of the mulligan flow itself use createGame directly.
+ */
 export function start(config: GameConfig): StepResult {
-  const r = createGame(config);
+  let r = createGame(config);
   expect(r.error).toBeUndefined();
+  while (r.pending?.kind === 'mulligan') {
+    r = act(r.state, { type: 'decide', seat: r.pending.seat, decisionId: r.pending.id, choice: { kind: 'mulligan', keep: true } });
+    expect(r.error).toBeUndefined();
+  }
   return r;
 }
 
@@ -70,6 +79,9 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
       case 'targets':
         choice = { kind: 'cancel' };
         break;
+      case 'mulligan':
+      case 'bottom':
+        throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved mulligans already`);
     }
     s = decide(s, choice).state;
     if (s.over) return s;

@@ -88,5 +88,13 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${nameOf(e.seat)} perdeu (${e.reason})`;
     case 'gameEnded':
       return e.winner === null ? '=== empate' : `=== vitória de ${nameOf(e.winner)}`;
+    case 'mulliganDecided':
+      return e.keep
+        ? e.mulligans > 0
+          ? `${nameOf(e.seat)} fica com a mão (${e.mulligans}x mulligan)`
+          : `${nameOf(e.seat)} fica com a mão inicial`
+        : `${nameOf(e.seat)} dá mulligan`;
+    case 'cardsBottomed':
+      return `${nameOf(e.seat)} põe ${e.objectIds.length} carta(s) no fundo`;
   }
 }

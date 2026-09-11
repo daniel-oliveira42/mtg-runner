@@ -17,7 +17,11 @@ describe('determinism', () => {
               ? { kind: 'attackers' as const, attackers: p.candidates.map((c) => ({ objectId: c.objectId, defender: c.defenders[0]! })) }
               : p.kind === 'blockers'
                 ? { kind: 'blockers' as const, blockers: [] }
-                : { kind: 'targets' as const, targets: [p.legal[0]![0]!] };
+                : p.kind === 'targets'
+                  ? { kind: 'targets' as const, targets: [p.legal[0]![0]!] }
+                  : (() => {
+                      throw new Error(`start() should have resolved every ${p.kind} pending already`);
+                    })();
         r = act(r.state, { type: 'decide', seat: p.seat, decisionId: p.id, choice: choice as never });
         events.push(...r.steps.map((s) => s.event));
         if (r.state.over) break;

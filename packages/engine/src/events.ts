@@ -22,7 +22,9 @@ export type MoveReason =
   | 'token'
   | 'discard'
   | 'mill'
-  | 'fizzle';
+  | 'fizzle'
+  /** shuffled back into the library (mulligan) or put on the bottom after keeping a mulliganed hand */
+  | 'mulligan';
 
 export type GameEvent =
   | { type: 'gameStarted'; seed: number; players: number; format: string }
@@ -93,4 +95,7 @@ export type GameEvent =
   | { type: 'revealed'; objectIds: ObjectId[]; to: Seat[] | 'all'; until: 'endOfTurn' | null }
   | { type: 'drewFromEmptyLibrary'; seat: Seat }
   | { type: 'playerLost'; seat: Seat; reason: string; removedObjectIds: ObjectId[] }
-  | { type: 'gameEnded'; winner: Seat | null };
+  | { type: 'gameEnded'; winner: Seat | null }
+  /** a mulligan decision, whichever way it went: keep === false means the hand was just shuffled back and redrawn */
+  | { type: 'mulliganDecided'; seat: Seat; keep: boolean; mulligans: number }
+  | { type: 'cardsBottomed'; seat: Seat; objectIds: ObjectId[] };

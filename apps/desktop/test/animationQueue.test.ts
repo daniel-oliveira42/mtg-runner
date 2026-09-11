@@ -4,9 +4,20 @@
  * Steps here are produced by the real engine, so the shapes are the real ones.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGame, fixtures, project } from '@mtg-runner/engine';
+import { apply, createGame, fixtures, project, type StepResult } from '@mtg-runner/engine';
 import { AnimationQueue, defaultDuration } from '../src/game/animationQueue';
 import type { Pending, ViewStep } from '../src/game/protocol';
+
+/** Keeps every seat's opening hand, accumulating steps along the way, so the steps run past the pregame mulligan gate. */
+function keepBothHands(r: StepResult): StepResult['steps'] {
+  const steps = [...r.steps];
+  let cur = r;
+  while (cur.pending?.kind === 'mulligan') {
+    cur = apply(cur.state, { type: 'decide', seat: cur.pending.seat, decisionId: cur.pending.id, choice: { kind: 'mulligan', keep: true } });
+    steps.push(...cur.steps);
+  }
+  return steps;
+}
 
 function realSteps(): ViewStep[] {
   const r = createGame({
@@ -18,7 +29,7 @@ function realSteps(): ViewStep[] {
       { name: 'B', deck: fixtures.GREEN_STOMPY, manualAllowed: false },
     ],
   });
-  return r.steps.map((s) => ({ event: s.event, view: project(s.state, 0) }));
+  return keepBothHands(r).map((s) => ({ event: s.event, view: project(s.state, 0) }));
 }
 
 const PENDING = { id: 9, seat: 0, kind: 'priority' } as unknown as NonNullable<Pending>;

@@ -4,9 +4,10 @@
 Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfall, contratos do app.
 
 ## M1 — engine completa para o pool dos bots
+- ~~mulligan (`kind: 'mulligan'` + `kind: 'bottom'`, sequencial por assento — ADR-013)~~ ENTREGUE
 - gatilhos com alvo (pending `targets` para gatilhos; `validateScriptForM0` passa a aceitar)
 - habilidades ativadas (custo: mana/tap/sacrifício), inclusive habilidades de mana de não-básicos
-- ordenação de gatilhos (`kind: 'order'`), mulligan (`kind: 'mulligan'`), descarte no cleanup (`kind: 'discard'`)
+- ordenação de gatilhos (`kind: 'order'`), descarte no cleanup (`kind: 'discard'`)
 - combate: trample, first/double strike, menace, múltiplos bloqueadores por atacante, planeswalkers como alvo de dano
 - regra das lendas; escolha da zona de comando (supersede ADR-009)
 - custos com X e híbridos no `autoPay`; `payWith` com validação de cores

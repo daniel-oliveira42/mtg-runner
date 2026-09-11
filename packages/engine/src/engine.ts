@@ -20,7 +20,6 @@ import {
   addModifier,
   changeLife,
   createToken,
-  drawCards,
   moveCard,
   removeModifier,
   tapObject,
@@ -30,7 +29,6 @@ import {
 import { getRuleset } from './rules/format';
 import {
   askNextBlockers,
-  beginTurn,
   declareAttackers,
   declareBlockers,
   losePlayer,
@@ -42,6 +40,7 @@ import {
   checkStateBasedActions,
 } from './turn';
 import { beginCast, cancelCast, finishCast, playLand, validateTargets } from './cast';
+import { beginMulligans, chooseBottom, decideMulligan, reissueBottom, reissueMulligan } from './mulligan';
 import { computeCharacteristics } from './characteristics';
 
 export interface DeckEntry {
@@ -118,6 +117,8 @@ export function createGame(config: GameConfig): StepResult {
     pending: null,
     reveals: [],
     over: null,
+    mulligan: null,
+    handSize: config.handSize ?? 7,
   };
 
   const addCard = (seat: Seat, oracleId: OracleId, zone: 'library' | 'command', printId?: PrintId): CardId => {
@@ -158,6 +159,7 @@ export function createGame(config: GameConfig): StepResult {
       commanderCasts: {},
       commanderDamage: {},
       drewFromEmpty: false,
+      mulligans: 0,
     };
     const zones: PlayerZones = { library: [], hand: [], graveyard: [], exile: [], command: [] };
     state.players.push(player);
@@ -171,9 +173,7 @@ export function createGame(config: GameConfig): StepResult {
 
   const ctx = new Ctx(state);
   ctx.emit({ type: 'gameStarted', seed: config.seed, players: n, format: config.format });
-  const handSize = config.handSize ?? 7;
-  for (let seat = 0; seat < n; seat++) drawCards(ctx, seat, handSize); // mulligans: M1
-  beginTurn(ctx, startingPlayer);
+  beginMulligans(ctx);
   return { steps: ctx.steps, state: ctx.state, pending: ctx.state.pending };
 }
 
@@ -245,6 +245,12 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
     case 'blockers':
       if (choice.kind !== 'blockers') throw new Error('expected blockers');
       return declareBlockers(ctx, seat, choice.blockers);
+    case 'mulligan':
+      if (choice.kind !== 'mulligan') throw new Error('expected a mulligan decision');
+      return decideMulligan(ctx, seat, choice.keep);
+    case 'bottom':
+      if (choice.kind !== 'bottom') throw new Error('expected a bottom choice');
+      return chooseBottom(ctx, seat, choice.objectIds);
   }
 }
 
@@ -337,6 +343,10 @@ function reissuePending(ctx: Ctx): void {
       askNextBlockers(ctx);
       return;
     }
+    case 'mulligan':
+      return reissueMulligan(ctx, p.seat);
+    case 'bottom':
+      return reissueBottom(ctx, p.seat);
   }
 }
 
