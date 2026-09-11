@@ -72,6 +72,26 @@ export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard }: Omi
   );
 }
 
+/** Top of the pile (most recently buried) + how many are under it — not the full stack of cards. */
+export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+  const pile = view.zones[seat]?.graveyard ?? [];
+  const top = pile[pile.length - 1];
+  if (!top) return <span className="asidezone__empty">vazio</span>;
+  return <CardBox {...cardProps(top, view, interaction, layoutIdFor(top), onHoverCard)} compact badge={pile.length} />;
+}
+
+export function Command({ view, seat, interaction, layoutIdFor, onHoverCard }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+  const cmd = view.zones[seat]?.command ?? [];
+  if (cmd.length === 0) return <span className="asidezone__empty">em jogo</span>;
+  return (
+    <>
+      {cmd.map((c) => (
+        <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard)} compact />
+      ))}
+    </>
+  );
+}
+
 export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard }: ZoneProps) {
   const hand = view.zones[seat]?.hand ?? [];
   return (

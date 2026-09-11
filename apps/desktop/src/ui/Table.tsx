@@ -1,7 +1,8 @@
 /**
- * Layout: opponent on top, you on the bottom, the stack between the two boards.
- * Renders `snapshot.view` and nothing else — the board is always the state of
- * the event currently being animated.
+ * Layout: opponent on top, you on the bottom; stack, graveyards and command
+ * zones live in their own lateral column (`zones-aside`) instead of sitting
+ * in the middle of the board. Renders `snapshot.view` and nothing else — the
+ * board is always the state of the event currently being animated.
  *
  * Zones are labelled and the prompt bar shouts when it is your move: the table
  * should never leave you wondering what it wants from you.
@@ -10,7 +11,7 @@ import { useState, type ReactNode } from 'react';
 import type { ObjectId, ObjectView } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import { BOT_SEAT, HUMAN_SEAT } from '../game/setup';
-import { Battlefield, Hand, Lands, PlayerBar, Stack, type InspectedCard } from './Board';
+import { Battlefield, Command, Graveyard, Hand, Lands, PlayerBar, Stack, type InspectedCard } from './Board';
 import { NO_INTERACTION, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
 import { EventLog } from './EventLog';
@@ -66,13 +67,13 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
       <div className="table__body">
         <section className="seat seat--opponent">
           <PlayerBar view={view} seat={BOT_SEAT} side="top" />
-          <div className="zone zone--lands">
-            <span className="zone__label">terrenos</span>
-            <Lands {...zones} seat={BOT_SEAT} />
-          </div>
           <div className="zone zone--hand">
             <span className="zone__label">mão</span>
             <Hand {...zones} seat={BOT_SEAT} />
+          </div>
+          <div className="zone zone--lands">
+            <span className="zone__label">terrenos</span>
+            <Lands {...zones} seat={BOT_SEAT} />
           </div>
           <div className="zone zone--field">
             <span className="zone__label">campo</span>
@@ -80,27 +81,51 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
           </div>
         </section>
 
-        <section className="middle">
-          <span className="zone__label">pilha</span>
-          <Stack {...zones} />
-        </section>
-
         <section className="seat seat--you">
           <div className="zone zone--field">
             <span className="zone__label">seu campo</span>
             <Battlefield {...zones} seat={HUMAN_SEAT} />
           </div>
-          <div className="zone zone--hand">
-            <span className="zone__label">sua mão</span>
-            <Hand {...zones} seat={HUMAN_SEAT} />
-          </div>
           <div className="zone zone--lands">
             <span className="zone__label">seus terrenos</span>
             <Lands {...zones} seat={HUMAN_SEAT} />
           </div>
+          <div className="zone zone--hand">
+            <span className="zone__label">sua mão</span>
+            <Hand {...zones} seat={HUMAN_SEAT} />
+          </div>
           <PlayerBar view={view} seat={HUMAN_SEAT} side="bottom" you />
         </section>
       </div>
+
+      <aside className="zones-aside">
+        <div className="asidezone-group">
+          <div className="asidezone">
+            <span className="asidezone__label">cemitério</span>
+            <Graveyard {...zones} seat={BOT_SEAT} />
+          </div>
+          <div className="asidezone">
+            <span className="asidezone__label">comando</span>
+            <Command {...zones} seat={BOT_SEAT} />
+          </div>
+        </div>
+
+        <div className="zones-aside__stack">
+          <span className="zone__label">pilha</span>
+          <Stack {...zones} />
+        </div>
+
+        <div className="asidezone-group">
+          <div className="asidezone">
+            <span className="asidezone__label">seu cemitério</span>
+            <Graveyard {...zones} seat={HUMAN_SEAT} />
+          </div>
+          <div className="asidezone">
+            <span className="asidezone__label">seu comando</span>
+            <Command {...zones} seat={HUMAN_SEAT} />
+          </div>
+        </div>
+      </aside>
 
       <aside className="sidebar">
         <CardInspector inspected={inspected} />
