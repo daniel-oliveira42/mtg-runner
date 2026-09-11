@@ -188,19 +188,12 @@ export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: S
       <span className="playerbar__zones">
         <b title="cartas na mão">{p.handSize}</b> mão
         <b title="cartas na biblioteca">{p.librarySize}</b> bib
-        <b title="cartas no cemitério">{z.graveyard.length}</b> cem
         {z.exile.length > 0 && (
           <>
             <b>{z.exile.length}</b> exí
           </>
         )}
       </span>
-
-      {p.commanders.length > 0 && (
-        <span className="playerbar__cmd" title="comandante na zona de comando">
-          {z.command.length > 0 ? '⬢ comandante' : '◇ comandante fora'}
-        </span>
-      )}
 
       {active && <span className="playerbar__turn">turno dele</span>}
       {priority && !active && <span className="playerbar__turn playerbar__turn--prio">prioridade</span>}

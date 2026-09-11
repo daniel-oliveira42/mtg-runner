@@ -1,8 +1,10 @@
 /**
- * Layout: opponent on top, you on the bottom; stack, graveyards and command
- * zones live in their own lateral column (`zones-aside`) instead of sitting
- * in the middle of the board. Renders `snapshot.view` and nothing else — the
- * board is always the state of the event currently being animated.
+ * Layout: opponent on top, you on the bottom. Stack, graveyards and command
+ * zones live inside the sidebar, below the card inspector — no separate
+ * column for them, position (top = oponente, bottom = você) already tells
+ * the zones apart so labels stay unprefixed. The event log is rare enough in
+ * normal play that it hides behind a "histórico" button instead of sitting
+ * on screen all the time; opening it floats a panel over the board.
  *
  * Zones are labelled and the prompt bar shouts when it is your move: the table
  * should never leave you wondering what it wants from you.
@@ -31,6 +33,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
   const { snapshot, cardIdOf, log, error } = table;
   const view = snapshot.view;
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   if (!view) {
     return <main className="boot">{error ? <span className="boot__error">{error}</span> : 'embaralhando…'}</main>;
@@ -83,55 +86,70 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
 
         <section className="seat seat--you">
           <div className="zone zone--field">
-            <span className="zone__label">seu campo</span>
+            <span className="zone__label">campo</span>
             <Battlefield {...zones} seat={HUMAN_SEAT} />
           </div>
           <div className="zone zone--lands">
-            <span className="zone__label">seus terrenos</span>
+            <span className="zone__label">terrenos</span>
             <Lands {...zones} seat={HUMAN_SEAT} />
           </div>
           <div className="zone zone--hand">
-            <span className="zone__label">sua mão</span>
+            <span className="zone__label">mão</span>
             <Hand {...zones} seat={HUMAN_SEAT} />
           </div>
           <PlayerBar view={view} seat={HUMAN_SEAT} side="bottom" you />
         </section>
       </div>
 
-      <aside className="zones-aside">
-        <div className="asidezone-group">
-          <div className="asidezone">
-            <span className="asidezone__label">cemitério</span>
-            <Graveyard {...zones} seat={BOT_SEAT} />
-          </div>
-          <div className="asidezone">
-            <span className="asidezone__label">comando</span>
-            <Command {...zones} seat={BOT_SEAT} />
-          </div>
-        </div>
-
-        <div className="zones-aside__stack">
-          <span className="zone__label">pilha</span>
-          <Stack {...zones} />
-        </div>
-
-        <div className="asidezone-group">
-          <div className="asidezone">
-            <span className="asidezone__label">seu cemitério</span>
-            <Graveyard {...zones} seat={HUMAN_SEAT} />
-          </div>
-          <div className="asidezone">
-            <span className="asidezone__label">seu comando</span>
-            <Command {...zones} seat={HUMAN_SEAT} />
-          </div>
-        </div>
-      </aside>
-
       <aside className="sidebar">
         <CardInspector inspected={inspected} />
         {aside}
-        <EventLog log={log} view={view} />
+
+        <div className="reference-zones">
+          <div className="asidezone-group">
+            <div className="asidezone">
+              <span className="asidezone__label">cemitério</span>
+              <Graveyard {...zones} seat={BOT_SEAT} />
+            </div>
+            <div className="asidezone">
+              <span className="asidezone__label">comando</span>
+              <Command {...zones} seat={BOT_SEAT} />
+            </div>
+          </div>
+
+          <div className="reference-zones__stack">
+            <span className="zone__label">pilha</span>
+            <Stack {...zones} />
+          </div>
+
+          <div className="asidezone-group">
+            <div className="asidezone">
+              <span className="asidezone__label">cemitério</span>
+              <Graveyard {...zones} seat={HUMAN_SEAT} />
+            </div>
+            <div className="asidezone">
+              <span className="asidezone__label">comando</span>
+              <Command {...zones} seat={HUMAN_SEAT} />
+            </div>
+          </div>
+        </div>
+
+        <button className="history-cta" onClick={() => setHistoryOpen(true)}>
+          histórico
+        </button>
       </aside>
+
+      {historyOpen && (
+        <div className="history-overlay" onClick={() => setHistoryOpen(false)}>
+          <div className="history-overlay__panel" onClick={(e) => e.stopPropagation()}>
+            <div className="history-overlay__head">
+              <span>histórico</span>
+              <button onClick={() => setHistoryOpen(false)}>fechar</button>
+            </div>
+            <EventLog log={log} view={view} />
+          </div>
+        </div>
+      )}
 
       <footer className={`promptbar ${yourMove ? 'promptbar--yours' : ''}`}>{prompt}</footer>
     </main>
