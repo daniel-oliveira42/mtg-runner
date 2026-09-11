@@ -226,14 +226,14 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       if (choice.kind === 'cast') {
         const opt = pending.options.find((o) => o.kind === 'cast' && o.objectId === choice.objectId);
         if (!opt || opt.kind !== 'cast') throw new Error('cannot cast that');
-        return beginCast(ctx, seat, opt, choice.payWith);
+        return beginCast(ctx, seat, opt, choice.pay);
       }
       if (choice.kind === 'activate') {
         const opt = pending.options.find(
           (o) => o.kind === 'activate' && o.objectId === choice.objectId && o.abilityIndex === choice.abilityIndex,
         );
         if (!opt || opt.kind !== 'activate') throw new Error('cannot activate that');
-        return beginActivate(ctx, seat, opt);
+        return beginActivate(ctx, seat, opt, choice.pay);
       }
       throw new Error(`choice ${choice.kind} not valid for priority`);
     }
@@ -246,8 +246,19 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         d.pending = null;
       });
       return c.kind === 'cast'
-        ? finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.payWith)
-        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets);
+        ? finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.pay)
+        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets, c.pay);
+    }
+    case 'payment': {
+      if (choice.kind === 'cancel') return cancelCast(ctx);
+      if (choice.kind !== 'payment') throw new Error('expected payment');
+      const c = pending.context;
+      ctx.set((d) => {
+        d.pending = null;
+      });
+      return c.kind === 'cast'
+        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, { exact: choice.sources })
+        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, { exact: choice.sources });
     }
     case 'attackers':
       if (choice.kind !== 'attackers') throw new Error('expected attackers');
@@ -332,7 +343,8 @@ function reissuePending(ctx: Ctx): void {
       requestPriority(ctx);
       return;
     case 'targets':
-      // The cast is still in progress; recompute legality lazily by cancelling back to priority.
+    case 'payment':
+      // The cast/activation is still in progress; recompute legality lazily by cancelling back to priority.
       cancelCast(ctx);
       return;
     case 'attackers': {

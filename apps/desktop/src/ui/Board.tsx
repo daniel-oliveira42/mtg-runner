@@ -8,7 +8,7 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import { BASIC_TYPE_COLOR, type Color, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
+import type { Color, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import type { Interaction } from './interaction';
@@ -23,15 +23,16 @@ interface ZoneProps {
 
 function cardProps(card: ObjectView, view: PlayerView, i: Interaction, layoutId: string) {
   const choosable = i.choosable.has(card.objectId);
+  const reservable = !!i.reservable?.has(card.objectId);
   return {
     card,
     def: view.defs[card.oracleId],
     art: artOf(card.oracleId),
     layoutId,
     choosable,
-    dimmed: !!i.dim && !choosable,
+    dimmed: !!i.dim && !choosable && !reservable,
     selected: i.selected.has(card.objectId),
-    onClick: choosable && i.onCard ? () => i.onCard!(card.objectId) : undefined,
+    onClick: (choosable || reservable) && i.onCard ? () => i.onCard!(card.objectId) : undefined,
   };
 }
 
@@ -98,23 +99,22 @@ export function Stack({ view, interaction, layoutIdFor }: Omit<ZoneProps, 'seat'
 }
 
 /**
- * Untapped mana this seat could tap right now. M0 mana comes only from basic
- * land types (ADR-008), so BASIC_TYPE_COLOR from the engine is the whole rule —
- * this reads it, it does not restate it.
+ * Untapped mana this seat could tap right now: basic lands and mana dorks
+ * alike (ADR-015) — `view.players[seat].manaSources` already applies summoning
+ * sickness and the tapped filter, so this only tallies colors, it does not
+ * restate the rule.
  */
-function availableMana(view: PlayerView, seat: Seat): Record<Color, number> {
-  const pool = { W: 0, U: 0, B: 0, R: 0, G: 0 };
-  for (const o of view.battlefield) {
-    if (o.controller !== seat || o.tapped || !o.types.includes('Land')) continue;
-    for (const sub of o.subtypes) {
-      const color = BASIC_TYPE_COLOR[sub];
-      if (color) {
-        pool[color]++;
-        break;
-      }
-    }
+function availableMana(view: PlayerView, seat: Seat): { pips: Record<Color, number>; lands: number; creatures: number } {
+  const pips = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+  let lands = 0;
+  let creatures = 0;
+  for (const src of view.players[seat]?.manaSources ?? []) {
+    if (src.land) lands++;
+    if (src.creature) creatures++;
+    const color = src.colors[0];
+    if (color) pips[color]++;
   }
-  return pool;
+  return { pips, lands, creatures };
 }
 
 export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: Seat; side: 'top' | 'bottom'; you?: boolean }) {
@@ -123,8 +123,8 @@ export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: S
   if (!p || !z) return null;
   const active = view.turn.active === seat;
   const priority = view.turn.priority === seat;
-  const mana = availableMana(view, seat);
-  const manaTotal = Object.values(mana).reduce((a, b) => a + b, 0);
+  const { pips, lands, creatures } = availableMana(view, seat);
+  const manaTotal = lands + creatures;
 
   return (
     <div className={`playerbar playerbar--${side} ${p.lost ? 'playerbar--lost' : ''} ${active ? 'is-active' : ''}`}>
@@ -136,11 +136,11 @@ export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: S
         {p.life}
       </span>
 
-      <span className="playerbar__mana" title="mana disponível (terrenos básicos destapados)">
+      <span className="playerbar__mana" title={`mana disponível — ${lands} terreno(s) + ${creatures} criatura(s)`}>
         {manaTotal === 0 ? (
           <em className="playerbar__nomana">sem mana</em>
         ) : (
-          (Object.entries(mana) as [Color, number][])
+          (Object.entries(pips) as [Color, number][])
             .filter(([, n]) => n > 0)
             .map(([c, n]) => (
               <b key={c} className={`pip pip--${c}`} title={`${n} de ${c}`}>

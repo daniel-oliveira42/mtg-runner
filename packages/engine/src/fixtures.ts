@@ -257,6 +257,41 @@ export const TEST_TINKERER = card(
   [],
 );
 
+/** A non-creature mana source: {T}: Add {R}. Never summoning sick — it isn't a creature. */
+export const TEST_MANA_ROCK = card(
+  'test-mana-rock',
+  face({
+    name: 'Test Mana Rock',
+    manaCost: '{2}',
+    types: ['Artifact'],
+    oracleText: '{T}: Add {R}.',
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: ['R'] }] },
+  }),
+  [],
+);
+
+/** A mana dork that ALSO has an {N},{T}: activated ability — the shape ADR-015 fixes (it can't tap itself twice). */
+export const TEST_CHANNELER = card(
+  'test-channeler',
+  face({
+    name: 'Test Channeler',
+    manaCost: '{G}',
+    types: ['Creature'],
+    subtypes: ['Elf', 'Shaman'],
+    colors: ['G'],
+    power: 1,
+    toughness: 1,
+    oracleText: '{T}: Add {G}.\n{1}, {T}: Draw a card.',
+    script: {
+      abilities: [
+        { kind: 'mana', cost: { tap: true }, produces: ['G'] },
+        { kind: 'activated', cost: { tap: true, mana: '{1}' }, effect: { op: 'draw', player: 'controller', count: 1 } },
+      ],
+    },
+  }),
+  ['G'],
+);
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -280,6 +315,8 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_PINGER,
   TEST_RECLAIMER,
   TEST_TINKERER,
+  TEST_MANA_ROCK,
+  TEST_CHANNELER,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

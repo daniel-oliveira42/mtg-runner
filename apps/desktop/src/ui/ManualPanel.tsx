@@ -27,8 +27,8 @@ export function ManualPanel({ table, view }: { table: Table; view: PlayerView })
 
   // A manual action makes the engine reissue the pending decision, and a cast in
   // progress is cancelled back to priority (engine.ts reissuePending). So while
-  // targets are being chosen, this panel stays out of the way.
-  const choosingTargets = table.snapshot.pending?.kind === 'targets';
+  // targets or payment are being chosen, this panel stays out of the way.
+  const choosingTargets = table.snapshot.pending?.kind === 'targets' || table.snapshot.pending?.kind === 'payment';
   const act = table.act;
 
   const life = (player: Seat, delta: number) => act({ type: 'manual.adjustLife', seat: HUMAN_SEAT, player, delta });

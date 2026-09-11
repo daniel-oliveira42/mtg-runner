@@ -573,6 +573,20 @@ button:disabled {
   font-size: 10px;
 }
 
+.prompt__reserve {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px dashed var(--ok);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.prompt__reserve .pip {
+  margin-right: 2px;
+}
+
 .prompt .card__cost {
   display: inline-flex;
   vertical-align: middle;

@@ -8,11 +8,14 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
 - ~~habilidades ativadas (custo: mana/tap/sacrifício) — ADR-014~~ ENTREGUE. Fontes de mana ficaram
   restritas a 1 mana por ativação (Llanowar Elves); rochas de mais de um mana (Sol Ring) são extensão
   futura do `autoPay`.
+- ~~pagamento de mana: planejador que evita tapar dork com terreno disponível, `pay.prefer` para
+  reservar fonte, `pay.confirmCreatures` + decisão `payment` para confirmar antes de tapar dork não
+  reservado, `paysCost` com validação de cores — ADR-015~~ ENTREGUE
 - gatilhos com alvo (pending `targets` para gatilhos; `validateScriptForM0` passa a aceitar)
 - ordenação de gatilhos (`kind: 'order'`), descarte no cleanup (`kind: 'discard'`)
 - combate: trample, first/double strike, menace, múltiplos bloqueadores por atacante, planeswalkers como alvo de dano
 - regra das lendas; escolha da zona de comando (supersede ADR-009)
-- custos com X e híbridos no `autoPay`; `payWith` com validação de cores
+- custos com X e híbridos no `autoPay`
 - fast-check: propriedades (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem evento)
 
 ## M2 — dados

@@ -75,9 +75,13 @@ com flying/reach/deathtouch/lifelink/haste/vigilance/defender, SBA, dano e taxa 
 sem alvo, estáticos de P/T, tokens, ações manuais, reveals, view por assento, **mulligan London
 completo** (`kind: 'mulligan'` + `kind: 'bottom'`, sequencial por assento — ADR-013), **habilidades
 ativadas** (custo tap/sacrifício/mana, alvo opcional, pela pilha — `activate.ts`) **e fontes de mana
-simples** (1 mana por `{T}`, tipo Llanowar Elves — direto no `autoPay`/`manaSources`, sem pool, sem
-pilha — ADR-014). Toda partida começa pela decisão de manter ou não a mão; `test/helpers.ts`'s `start()`
-resolve isso por trás para quem não está testando o mulligan em si.
+simples** (1 mana por `{T}`, tipo Llanowar Elves — direto no `planPayment`/`manaSources`, sem pool, sem
+pilha — ADR-014). **Pagamento de mana com planejador** (ADR-015): terreno e artefato antes de criatura,
+menor corpo primeiro; `Choice.cast/activate.pay.prefer` reserva fontes; `pay.confirmCreatures` abre
+`pending: 'payment'` antes de tapar um dork não reservado, validado por `paysCost` (cores exatas). A
+mesa sempre pede confirmação; bots nunca veem a decisão. Toda partida começa pela decisão de manter ou
+não a mão; `test/helpers.ts`'s `start()` resolve isso por trás para quem não está testando o mulligan
+em si.
 
 **Mesa (M3 passo 1)** — `apps/desktop` roda em Tauri 2 e no browser: Worker com a engine,
 `AnimationQueue` animando um evento por vez, prompts sobre as opções enumeradas (mulligan, bottom,
@@ -124,10 +128,6 @@ Pendências conhecidas da mesa:
 - **Renomear um deck deixa o bundle velho para trás.** `setup.ts` pega `BUNDLES[0]` e `BUNDLES[1]`
   em ordem alfabética sobre `apps/desktop/src/decks/*.json`, então um bundle órfão pode virar uma
   mesa de verde contra verde. São derivados gitignorados: apague e rode `pnpm cards:deck` de novo.
-- **Ativada com `{N}, {T}:` numa fonte que também faz mana estoura.** `activateOptionFor` testa o
-  pagamento com a fonte ainda destapada e `finishActivate` tapa antes de pagar, então a opção é
-  oferecida e depois lança `'cannot pay mana cost'` (atômico, mas é um erro duro). Nenhuma carta do
-  pool cai nisso hoje — é para não scriptar uma que caia.
 - **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito.
 - **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é** — a engine emite o
   `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso;

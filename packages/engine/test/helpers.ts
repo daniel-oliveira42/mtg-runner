@@ -77,6 +77,7 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
         choice = { kind: 'blockers', blockers: [] };
         break;
       case 'targets':
+      case 'payment':
         choice = { kind: 'cancel' };
         break;
       case 'mulligan':

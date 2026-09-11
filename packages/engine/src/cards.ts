@@ -84,6 +84,15 @@ export function manaValue(c: ManaCost): number {
   return c.generic + COLORS.reduce((acc, col) => acc + c.pips[col], 0);
 }
 
+/** Renders a `ManaCost` back to `{2}{G}{G}` form — the inverse of `parseManaCost`. */
+export function formatManaCost(c: ManaCost): string {
+  const parts: string[] = [];
+  if (c.generic > 0) parts.push(`{${c.generic}}`);
+  for (const col of COLORS) for (let i = 0; i < c.pips[col]; i++) parts.push(`{${col}}`);
+  for (const u of c.unsupported) parts.push(`{${u}}`);
+  return parts.join('');
+}
+
 export function isScripted(def: CardDefinition): boolean {
   return !!def.faces[0]?.script;
 }

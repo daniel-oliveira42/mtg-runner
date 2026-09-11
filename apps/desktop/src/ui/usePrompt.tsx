@@ -7,6 +7,8 @@
 import { useState, type ReactNode } from 'react';
 import {
   isFullDecision,
+  parseManaCost,
+  paysCost,
   sameTarget,
   type Choice,
   type DecisionRequest,
@@ -31,6 +33,9 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   const [attackers, setAttackers] = useState<Set<ObjectId>>(new Set());
   const [blocks, setBlocks] = useState<Map<ObjectId, ObjectId>>(new Map());
   const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
+  /** mana sources reserved at the priority prompt, in click order (ADR-015) */
+  const [reserved, setReserved] = useState<ObjectId[]>([]);
+  const [paymentPicks, setPaymentPicks] = useState<Set<ObjectId>>(new Set());
 
   // React's "reset state when the input changes" pattern: a new decision id is a
   // new question, so nothing from the previous answer may survive.
@@ -40,6 +45,10 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     setAttackers(new Set());
     setBlocks(new Map());
     setBottomPicks(new Set());
+    // a fresh priority prompt clears the reservation too — it belonged to the
+    // cast/activation that just finished (or was cancelled back to priority)
+    if (pending.kind === 'priority') setReserved([]);
+    setPaymentPicks(isFullDecision(pending) && pending.kind === 'payment' ? new Set(pending.suggested) : new Set());
   }
 
   const decide = (choice: Choice) => {
@@ -68,9 +77,11 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
 
   switch (pending.kind) {
     case 'priority':
-      return { ...priorityPrompt(pending, view, decide), yourMove: true };
+      return { ...priorityPrompt(pending, view, decide, reserved, setReserved), yourMove: true };
     case 'targets':
       return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true };
+    case 'payment':
+      return { ...paymentPrompt(pending, view, decide, paymentPicks, setPaymentPicks), yourMove: true };
     case 'attackers':
       return { ...attackersPrompt(pending, decide, attackers, setAttackers), yourMove: true };
     case 'blockers':
@@ -102,6 +113,8 @@ function priorityPrompt(
   p: Extract<DecisionRequest, { kind: 'priority' }>,
   view: PlayerView,
   decide: (c: Choice) => void,
+  reserved: ObjectId[],
+  setReserved: (ids: ObjectId[]) => void,
 ): { node: ReactNode; interaction: Interaction } {
   const playable = p.options.filter((o) => o.kind !== 'pass');
 
@@ -117,19 +130,57 @@ function priorityPrompt(
   // be worse than one that isn't highlighted at all.
   const clickable = playable.filter((o): o is Exclude<typeof o, { kind: 'activate' }> => o.kind !== 'activate');
 
+  // Untapped mana sources (lands and dorks alike, ADR-015) are clickable too —
+  // not a decision of their own, just a reservation for whatever gets cast or
+  // activated next. The engine still decides whether the reservation is legal;
+  // this is only ever a hint (`pay.prefer`).
+  const sources = view.players[HUMAN_SEAT]?.manaSources ?? [];
+  const reservable = new Set(sources.map((s) => s.objectId));
+  const toggleReserve = (objectId: ObjectId) =>
+    setReserved(reserved.includes(objectId) ? reserved.filter((id) => id !== objectId) : [...reserved, objectId]);
+  const pay = { prefer: reserved, confirmCreatures: true };
+
   return {
     interaction: {
       choosable: new Set(clickable.map((o) => o.objectId)),
-      selected: new Set(),
+      selected: new Set(reserved),
+      reservable,
       dim: true,
       onCard: (objectId) => {
         const o = clickable.find((x) => x.objectId === objectId);
-        if (o) decide(o.kind === 'playLand' ? { kind: 'playLand', objectId } : { kind: 'cast', objectId });
+        if (o) {
+          decide(o.kind === 'playLand' ? { kind: 'playLand', objectId } : { kind: 'cast', objectId, pay });
+          return;
+        }
+        if (reservable.has(objectId)) toggleReserve(objectId);
       },
     },
     node: (
       <div className="prompt">
         <span className="prompt__label">{STEP_LABEL[p.step]} — sua vez</span>
+        {sources.length > 0 && (
+          <div className="prompt__reserve">
+            {reserved.length > 0 ? (
+              <>
+                <span>
+                  reservado:{' '}
+                  {reserved.map((id) => {
+                    const c = sources.find((s) => s.objectId === id)?.colors[0] ?? 'C';
+                    return (
+                      <i key={id} className={`pip pip--${c}`}>
+                        {c}
+                      </i>
+                    );
+                  })}
+                </span>
+                <em className="prompt__hint">clique de novo para soltar</em>
+                <button onClick={() => setReserved([])}>limpar</button>
+              </>
+            ) : (
+              <em className="prompt__hint">clique num terreno ou numa criatura de mana para reservá-lo</em>
+            )}
+          </div>
+        )}
         <div className="prompt__actions">
           {playable.map((o) =>
             o.kind === 'playLand' ? (
@@ -137,7 +188,7 @@ function priorityPrompt(
                 Jogar {o.name}
               </button>
             ) : o.kind === 'cast' ? (
-              <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId })}>
+              <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>
                 Conjurar {o.name} <Cost cost={costOf(o.objectId)} />
                 {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
                 {!o.scripted && <em className="prompt__hint"> (papelão)</em>}
@@ -145,7 +196,7 @@ function priorityPrompt(
             ) : (
               <button
                 key={`a${o.objectId}-${o.abilityIndex}`}
-                onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex })}
+                onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay })}
               >
                 Ativar {o.name} <Cost cost={o.manaCost} />
                 {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
@@ -234,6 +285,66 @@ function targetsPrompt(
             disabled={!complete}
             onClick={() => decide({ kind: 'targets', targets: chosen.filter((t): t is Target => !!t) })}
           >
+            Confirmar
+          </button>
+          <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- payment
+
+/**
+ * The plan (`p.suggested`) would tap a mana source you didn't reserve — asked
+ * only because the priority prompt always sends `confirmCreatures: true`
+ * (ADR-015). `paysCost` is the SAME check the engine runs, so "Confirmar" only
+ * lights up on a set that is actually legal — no rule is restated here.
+ */
+function paymentPrompt(
+  p: Extract<DecisionRequest, { kind: 'payment' }>,
+  view: PlayerView,
+  decide: (c: Choice) => void,
+  picked: Set<ObjectId>,
+  setPicked: (s: Set<ObjectId>) => void,
+): { node: ReactNode; interaction: Interaction } {
+  const toggle = (objectId: ObjectId) => {
+    if (!p.sources.some((s) => s.objectId === objectId)) return;
+    const next = new Set(picked);
+    if (!next.delete(objectId)) next.add(objectId);
+    setPicked(next);
+  };
+  const nameOf = (objectId: ObjectId) => view.battlefield.find((o) => o.objectId === objectId)?.name ?? `#${objectId}`;
+  const chosen = p.sources.filter((s) => picked.has(s.objectId));
+  const complete = paysCost(parseManaCost(p.cost), chosen);
+
+  return {
+    interaction: {
+      choosable: new Set(p.sources.map((s) => s.objectId)),
+      selected: picked,
+      dim: true,
+      onCard: toggle,
+    },
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          {p.context.name}: pagar <Cost cost={p.cost} /> — o automático usaria {p.suggested.map(nameOf).join(', ')}
+        </span>
+        <div className="prompt__slots">
+          {p.sources.map((s) => (
+            <button
+              key={s.objectId}
+              className={picked.has(s.objectId) ? 'btn--picked' : ''}
+              onClick={() => toggle(s.objectId)}
+            >
+              {nameOf(s.objectId)} <Cost cost={s.colors.map((c) => `{${c}}`).join('')} />
+              {s.creature && <em className="prompt__hint"> (criatura)</em>}
+            </button>
+          ))}
+        </div>
+        <div className="prompt__actions">
+          <button className="btn--primary" disabled={!complete} onClick={() => decide({ kind: 'payment', sources: [...picked] })}>
             Confirmar
           </button>
           <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>

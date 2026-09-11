@@ -78,10 +78,6 @@ const hasteGranter = (): ScriptEntry => ({
  *   restrictions on activation, and scripting one without its restriction is a lie.
  * - Skyshroud Archer (-1/-1): `effectPolarity` reads every `pump` as friendly, so
  *   the LinearBot would aim it at its own best creature.
- *
- * Also avoid any card carrying BOTH a mana ability and an `{N}, {T}:` activated
- * one: `activateOptionFor` checks payment with the source untapped while
- * `finishActivate` taps it first, so the option is offered and then throws.
  */
 export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
   'Giant Growth': {

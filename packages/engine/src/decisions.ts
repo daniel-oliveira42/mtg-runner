@@ -7,6 +7,7 @@
 import type { ObjectId, Seat } from './ids';
 import type { Effect, TargetSpec } from './effects';
 import type { Step, Target } from './state';
+import type { ManaSource } from './options';
 
 export type PriorityOption =
   | { kind: 'pass' }
@@ -36,6 +37,18 @@ export type PriorityOption =
       needsTargets: boolean;
     };
 
+/**
+ * How to pay a mana cost, chosen by the controller BEFORE the engine settles
+ * it (ADR-015): `prefer` reserves sources — used first, in this order — and
+ * `confirmCreatures` asks the controller before the plan taps a creature that
+ * wasn't reserved, rather than tapping a mana dork silently out from under a
+ * potential blocker.
+ */
+export interface PaymentPreference {
+  prefer?: ObjectId[];
+  confirmCreatures?: boolean;
+}
+
 export type TargetChoiceContext =
   | {
       kind: 'cast';
@@ -44,7 +57,7 @@ export type TargetChoiceContext =
       name: string;
       /** the spell's effect tree, so a bot can read polarity (hostile/friendly) before choosing */
       effect: Effect | null;
-      payWith?: ObjectId[];
+      pay?: PaymentPreference;
     }
   | {
       kind: 'activate';
@@ -52,7 +65,13 @@ export type TargetChoiceContext =
       abilityIndex: number;
       name: string;
       effect: Effect | null;
+      pay?: PaymentPreference;
     };
+
+/** What `finishCast`/`finishActivate` still needs once targets (if any) are settled. */
+export type PaymentChoiceContext =
+  | { kind: 'cast'; objectId: ObjectId; fromZone: 'hand' | 'command'; name: string; targets: Target[] }
+  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; targets: Target[] };
 
 export type DecisionRequest =
   | { id: number; seat: Seat; kind: 'priority'; step: Step; options: PriorityOption[] }
@@ -81,7 +100,22 @@ export type DecisionRequest =
   /** London mulligan: keep this 7-card hand, or shuffle it back and draw 7 again. */
   | { id: number; seat: Seat; kind: 'mulligan'; mulligans: number }
   /** kept a hand after mulliganing: put `count` cards from it on the bottom, in any order. */
-  | { id: number; seat: Seat; kind: 'bottom'; count: number; candidates: ObjectId[] };
+  | { id: number; seat: Seat; kind: 'bottom'; count: number; candidates: ObjectId[] }
+  /**
+   * The chosen payment (or the plan's default) would tap a creature the
+   * controller did not reserve (ADR-015) — asked only when the controller set
+   * `confirmCreatures`. `suggested` is the plan's own pick: legal to confirm
+   * as-is.
+   */
+  | {
+      id: number;
+      seat: Seat;
+      kind: 'payment';
+      context: PaymentChoiceContext;
+      cost: string;
+      sources: ManaSource[];
+      suggested: ObjectId[];
+    };
 
 /** What another seat is allowed to know about a pending decision. */
 export interface PendingSummary {
@@ -93,12 +127,14 @@ export interface PendingSummary {
 export type Choice =
   | { kind: 'pass' }
   | { kind: 'playLand'; objectId: ObjectId }
-  | { kind: 'cast'; objectId: ObjectId; payWith?: ObjectId[] }
-  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number }
+  | { kind: 'cast'; objectId: ObjectId; pay?: PaymentPreference }
+  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; pay?: PaymentPreference }
   | { kind: 'targets'; targets: Target[] }
-  /** abort a cast or an activation while choosing targets */
+  /** abort a cast or an activation while choosing targets, or while confirming payment */
   | { kind: 'cancel' }
   | { kind: 'attackers'; attackers: { objectId: ObjectId; defender: Seat }[] }
   | { kind: 'blockers'; blockers: { blocker: ObjectId; attacker: ObjectId }[] }
   | { kind: 'mulligan'; keep: boolean }
-  | { kind: 'bottom'; objectIds: ObjectId[] };
+  | { kind: 'bottom'; objectIds: ObjectId[] }
+  /** the exact set of sources to tap, answering a `payment` decision */
+  | { kind: 'payment'; sources: ObjectId[] };

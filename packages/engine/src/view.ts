@@ -13,6 +13,7 @@ import type { CardDefinition, CardType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
 import { computeCharacteristics } from './characteristics';
+import { manaSources, type ManaSource } from './options';
 
 export type Viewer = Seat | 'god';
 
@@ -58,6 +59,8 @@ export interface PlayerPublic {
   commanderDamage: Record<CardId, number>;
   handSize: number;
   librarySize: number;
+  /** untapped mana this seat could tap right now — lands and dorks alike (ADR-015) */
+  manaSources: ManaSource[];
 }
 
 export interface ZoneView {
@@ -161,6 +164,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     commanderDamage: p.commanderDamage,
     handSize: state.zones[p.seat]!.hand.length,
     librarySize: state.zones[p.seat]!.library.length,
+    manaSources: manaSources(state, p.seat),
   }));
 
   let pending: DecisionRequest | PendingSummary | null = null;
@@ -183,7 +187,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
 }
 
 export function isFullDecision(p: PlayerView['pending']): p is DecisionRequest {
-  return !!p && ('options' in p || 'candidates' in p || 'legal' in p || 'mulligans' in p);
+  return !!p && ('options' in p || 'candidates' in p || 'legal' in p || 'mulligans' in p || 'suggested' in p);
 }
 
 export function targetName(view: PlayerView, t: Target): string {

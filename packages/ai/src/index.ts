@@ -19,6 +19,13 @@ import {
   type Target,
 } from '@mtg-runner/engine';
 
+const randomPayPreference = (rng: RngState, view: PlayerView, seat: Seat) => {
+  const sources = view.players[seat]?.manaSources ?? [];
+  if (sources.length === 0 || nextInt(rng, 2) === 0) return undefined;
+  const prefer = sources.filter(() => nextInt(rng, 2) === 1).map((s) => s.objectId);
+  return { prefer, confirmCreatures: nextInt(rng, 2) === 1 };
+};
+
 // ---------------------------------------------------------------------------
 // RandomController — a fuzzer. Any illegal choice it makes is an engine bug.
 // ---------------------------------------------------------------------------
@@ -31,18 +38,22 @@ export class RandomController implements PlayerController {
   private pick<T>(arr: T[]): T {
     return arr[nextInt(this.rng, arr.length)] as T;
   }
-  decide(_view: PlayerView, req: DecisionRequest): Choice {
+  decide(view: PlayerView, req: DecisionRequest): Choice {
     switch (req.kind) {
       case 'priority': {
         const nonPass = req.options.filter((o) => o.kind !== 'pass');
         if (nonPass.length === 0 || nextInt(this.rng, 100) < this.passBias * 100) return { kind: 'pass' };
         const o = this.pick(nonPass);
         if (o.kind === 'playLand') return { kind: 'playLand', objectId: o.objectId };
-        if (o.kind === 'activate') return { kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex };
-        return { kind: 'cast', objectId: o.objectId };
+        const pay = randomPayPreference(this.rng, view, req.seat);
+        if (o.kind === 'activate') return { kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay };
+        return { kind: 'cast', objectId: o.objectId, pay };
       }
       case 'targets':
         return { kind: 'targets', targets: req.legal.map((legal) => this.pick(legal)) };
+      case 'payment':
+        // exercises both the plan's own suggestion and a deliberate abort
+        return nextInt(this.rng, 2) === 1 ? { kind: 'payment', sources: req.suggested } : { kind: 'cancel' };
       case 'attackers':
         return {
           kind: 'attackers',
@@ -87,6 +98,10 @@ export class LinearBot implements PlayerController {
         return this.priority(view, req);
       case 'targets':
         return this.targets(view, req);
+      // LinearBot never sets `confirmCreatures` (below), so this never actually
+      // comes up — kept only so the switch stays exhaustive over DecisionRequest.
+      case 'payment':
+        return { kind: 'payment', sources: req.suggested };
       case 'attackers':
         return this.attackers(view, req);
       case 'blockers':
