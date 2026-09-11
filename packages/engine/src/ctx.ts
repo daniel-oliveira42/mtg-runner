@@ -5,7 +5,7 @@
  * playing steps[i].event — never the final state ahead of the queue.
  */
 import { produce, type Draft } from 'immer';
-import type { GameState, GameObject, Modifier, Target, Zone } from './state';
+import type { GameState, GameObject, Modifier, QueuedTrigger, Target, Zone } from './state';
 import type { GameEvent, MoveReason } from './events';
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Ability, Effect, TargetSpec, Trigger } from './effects';
@@ -365,7 +365,14 @@ function triggerMatches(state: GameState, trig: Trigger, ev: TriggerEvent, holde
   }
 }
 
-/** Collects matching triggered abilities and puts them on the stack in APNAP order (timestamp order within a seat — no ordering choice in M0). */
+/**
+ * Collects matching triggered abilities in APNAP order (timestamp order within
+ * a seat). Same-controller triggers found here are contiguous after that sort,
+ * so they're grouped into one `TriggerBatch`; a batch of >1 needs a `kind:
+ * 'order'` decision (CR 603.3b) before anything in it stacks or queues for a
+ * target — `turn.ts`'s `drainTriggers` (called from `requestPriority`) is
+ * where that actually happens, this only enqueues the batches.
+ */
 export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
   const state = ctx.state;
   const found: { holder: Holder; ability: Triggered }[] = [];
@@ -392,21 +399,28 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
     if (!face.script) continue;
     consider({ objectId: id, cardId: holder.cardId, controller: holder.controller, name: face.name }, face.script.abilities);
   }
+  if (found.length === 0) return;
 
   const n = state.players.length;
   const order = (seat: Seat) => (seat - state.turn.active + n) % n;
   found.sort((a, b) => order(a.holder.controller) - order(b.holder.controller));
-  for (const { holder, ability } of found) {
-    if (ability.targets && ability.targets.length > 0) {
-      // Can't go on the stack yet — the target has to be chosen first
-      // (turn.ts's requestPriority drains this, one at a time: only one
-      // `pending` can exist — ADR-003).
-      ctx.set((d) => {
-        d.triggerQueue.push({ objectId: holder.objectId, cardId: holder.cardId, controller: holder.controller, name: holder.name, ability });
-      });
-    } else {
-      pushTrigger(ctx, holder, ability.effect);
-    }
+
+  let i = 0;
+  while (i < found.length) {
+    let j = i + 1;
+    while (j < found.length && found[j]!.holder.controller === found[i]!.holder.controller) j++;
+    const controller = found[i]!.holder.controller;
+    const items: QueuedTrigger[] = found.slice(i, j).map(({ holder, ability }) => ({
+      objectId: holder.objectId,
+      cardId: holder.cardId,
+      controller: holder.controller,
+      name: holder.name,
+      ability,
+    }));
+    ctx.set((d) => {
+      d.triggerBatches.push({ controller, items, ordered: items.length === 1 });
+    });
+    i = j;
   }
 }
 

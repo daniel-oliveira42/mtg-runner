@@ -83,6 +83,10 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
       case 'payment':
         choice = { kind: 'cancel' };
         break;
+      case 'order':
+        // identity order — same effective order the pre-ADR-018 code used (battlefield/timestamp order)
+        choice = { kind: 'order', order: p.items.map((i) => i.id) };
+        break;
       case 'mulligan':
       case 'bottom':
         throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved mulligans already`);

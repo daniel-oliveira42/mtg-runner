@@ -184,6 +184,20 @@ export interface QueuedTrigger {
   ability: Extract<Ability, { kind: 'triggered' }>;
 }
 
+/**
+ * A run of triggers that fired at the same time, from the same controller
+ * (`fireTriggers` in `ctx.ts` groups them — APNAP already makes same-controller
+ * triggers contiguous). A batch of exactly one item is `ordered` from birth,
+ * matching the pre-ADR-018 behavior; a bigger batch needs a `kind: 'order'`
+ * decision (CR 603.3b: the controller chooses the order) before any item in it
+ * can stack or queue for a target.
+ */
+export interface TriggerBatch {
+  controller: Seat;
+  items: QueuedTrigger[];
+  ordered: boolean;
+}
+
 export interface GameState {
   format: string;
   seed: number;
@@ -207,6 +221,6 @@ export interface GameState {
   mulligan: MulliganState | null;
   /** cards dealt on each mulligan draw (GameConfig.handSize, default 7) */
   handSize: number;
-  /** targeted triggers waiting to ask for their target — see QueuedTrigger */
-  triggerQueue: QueuedTrigger[];
+  /** trigger batches waiting to be ordered (if >1 item) and stacked/queued for a target — see TriggerBatch */
+  triggerBatches: TriggerBatch[];
 }

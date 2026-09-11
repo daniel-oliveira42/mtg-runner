@@ -76,6 +76,15 @@ export class RandomController implements PlayerController {
         for (let i = 0; i < req.count && pool.length > 0; i++) objectIds.push(...pool.splice(nextInt(this.rng, pool.length), 1));
         return { kind: 'bottom', objectIds };
       }
+      case 'order': {
+        // Fisher–Yates over the item ids — exercises the decision's shape in the fuzzer.
+        const order = req.items.map((i) => i.id);
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = nextInt(this.rng, i + 1);
+          [order[i], order[j]] = [order[j]!, order[i]!];
+        }
+        return { kind: 'order', order };
+      }
     }
   }
 }
@@ -110,6 +119,10 @@ export class LinearBot implements PlayerController {
         return this.mulligan(view, req);
       case 'bottom':
         return this.bottom(view, req);
+      // LinearBot has no opinion on trigger order — keeps the order they fired
+      // in (identity), which is the same order the engine used before ADR-018.
+      case 'order':
+        return { kind: 'order', order: req.items.map((i) => i.id) };
     }
   }
 

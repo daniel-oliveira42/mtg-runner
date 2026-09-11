@@ -33,6 +33,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   const [attackers, setAttackers] = useState<Set<ObjectId>>(new Set());
   const [blocks, setBlocks] = useState<Map<ObjectId, ObjectId>>(new Map());
   const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
+  /** trigger order picked so far, in click order (item ids, not objectIds) */
+  const [orderPicks, setOrderPicks] = useState<number[]>([]);
   /** mana sources reserved at the priority prompt, in click order (ADR-015) */
   const [reserved, setReserved] = useState<ObjectId[]>([]);
   const [paymentPicks, setPaymentPicks] = useState<Set<ObjectId>>(new Set());
@@ -45,6 +47,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     setAttackers(new Set());
     setBlocks(new Map());
     setBottomPicks(new Set());
+    setOrderPicks([]);
     // a fresh priority prompt clears the reservation too — it belonged to the
     // cast/activation that just finished (or was cancelled back to priority)
     if (pending.kind === 'priority') setReserved([]);
@@ -90,6 +93,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...mulliganPrompt(pending, decide), yourMove: true };
     case 'bottom':
       return { ...bottomPrompt(pending, view, decide, bottomPicks, setBottomPicks), yourMove: true };
+    case 'order':
+      return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true };
   }
 }
 
@@ -545,6 +550,43 @@ function bottomPrompt(
             disabled={picked.size !== p.count}
             onClick={() => decide({ kind: 'bottom', objectIds: [...picked] })}
           >
+            Confirmar
+          </button>
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- order
+
+/** Two or more of your own triggers fired at once (CR 603.3b) — click them in the order they should resolve. Mandatory: no cancel. */
+function orderPrompt(
+  p: Extract<DecisionRequest, { kind: 'order' }>,
+  decide: (c: Choice) => void,
+  picked: number[],
+  setPicked: (ids: number[]) => void,
+): { node: ReactNode; interaction: Interaction } {
+  const toggle = (id: number) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+  const complete = picked.length === p.items.length;
+
+  return {
+    interaction: NO_INTERACTION,
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">Duas ou mais das suas habilidades dispararam juntas — clique na ordem em que devem resolver</span>
+        <div className="prompt__slots">
+          {p.items.map((it) => {
+            const pos = picked.indexOf(it.id);
+            return (
+              <button key={it.id} className={pos !== -1 ? 'btn--picked' : ''} onClick={() => toggle(it.id)}>
+                {pos !== -1 && <span className="prompt__slotnum">{pos + 1}.</span>} {it.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="prompt__actions">
+          <button className="btn--primary" disabled={!complete} onClick={() => decide({ kind: 'order', order: picked })}>
             Confirmar
           </button>
         </div>

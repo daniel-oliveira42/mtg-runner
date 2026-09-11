@@ -201,6 +201,37 @@ export const TEST_SWEEPER = card(
   ['W'],
 );
 
+/**
+ * Two triggered abilities on the same event (one with a target, one without):
+ * exercises a `TriggerBatch` of size 2 for a single controller — the shape
+ * `kind: 'order'` (ADR-018) needs, without requiring two separate permanents.
+ */
+export const TEST_ORACLE = card(
+  'test-oracle',
+  face({
+    name: 'Test Oracle',
+    manaCost: '{1}{W}',
+    types: ['Creature'],
+    subtypes: ['Human', 'Cleric'],
+    colors: ['W'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'At the beginning of your upkeep, you gain 1 life. At the beginning of your upkeep, Test Oracle deals 1 damage to any target.',
+    script: {
+      abilities: [
+        { kind: 'triggered', trigger: { on: 'beginningOfUpkeep', whose: 'you' }, effect: { op: 'gainLife', player: 'controller', amount: 1 } },
+        {
+          kind: 'triggered',
+          trigger: { on: 'beginningOfUpkeep', whose: 'you' },
+          targets: [{ kind: 'any' }],
+          effect: { op: 'dealDamage', amount: 1, to: { target: 0 } },
+        },
+      ],
+    },
+  }),
+  ['W'],
+);
+
 export const TEST_ARCHER = card(
   'test-archer',
   face({ name: 'Test Archer', manaCost: '{2}{G}', types: ['Creature'], subtypes: ['Human', 'Archer'], colors: ['G'], power: 2, toughness: 3, keywords: ['reach'], script: NO_ABILITIES }),
@@ -383,6 +414,7 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_CLERIC,
   TEST_AVENGER,
   TEST_TRAPPER,
+  TEST_ORACLE,
   TEST_ARCHER,
   TEST_RHINO,
   TEST_DUELIST,

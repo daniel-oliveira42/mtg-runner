@@ -3,6 +3,7 @@ import { STEP_ORDER } from './state';
 import type { CardId, ObjectId, Seat } from './ids';
 import type { DecisionRequest } from './decisions';
 import type { Effect, TargetSpec } from './effects';
+import { describeEffect } from './effects';
 import { computeCharacteristics } from './characteristics';
 import {
   aliveSeats,
@@ -41,20 +42,39 @@ export function priorityTo(ctx: Ctx, seat: Seat): void {
 /**
  * Approximates CR 117.5 (SBAs, then triggers go on the stack, then a player
  * gets priority) without interleaving the two loops: every triggered ability
- * that fired during the SBA/event pass above is queued (`ctx.ts`'s
- * `fireTriggers`), and here — right before priority would otherwise be
- * requested — they're asked for their target one at a time, since only one
- * `pending` can exist (ADR-003). A trigger with no legal target for any of
- * its specs never reaches the stack at all (CR 603.3c).
+ * that fired during the SBA/event pass above is batched by controller
+ * (`ctx.ts`'s `fireTriggers`), and here — right before priority would
+ * otherwise be requested — batches are drained one at a time, since only one
+ * `pending` can exist (ADR-003). A batch of >1 item asks its controller to
+ * order it first (CR 603.3b, ADR-018); a trigger with no legal target for any
+ * of its specs never reaches the stack at all (CR 603.3c).
  */
-function drainTriggerQueue(ctx: Ctx): boolean {
-  while (ctx.state.triggerQueue.length > 0) {
-    const next = ctx.state.triggerQueue[0]!;
-    const specs = next.ability.targets!;
-    const legal = specs.map((spec) => legalTargets(ctx.state, spec, next.controller, next.objectId));
+function drainTriggers(ctx: Ctx): boolean {
+  while (ctx.state.triggerBatches.length > 0) {
+    const batch = ctx.state.triggerBatches[0]!;
+    if (!batch.ordered) {
+      ctx.set((d) => {
+        d.pending = {
+          id: d.counters.decision++,
+          seat: batch.controller,
+          kind: 'order',
+          items: batch.items.map((it, i) => ({ id: i, label: `${it.name} — ${describeEffect(it.ability.effect)}` })),
+        };
+      });
+      return true;
+    }
+    const next = batch.items[0]!;
     ctx.set((d) => {
-      d.triggerQueue.shift();
+      const b = d.triggerBatches[0]!;
+      b.items.shift();
+      if (b.items.length === 0) d.triggerBatches.shift();
     });
+    if (!next.ability.targets || next.ability.targets.length === 0) {
+      pushTrigger(ctx, next, next.ability.effect);
+      continue;
+    }
+    const specs = next.ability.targets;
+    const legal = specs.map((spec) => legalTargets(ctx.state, spec, next.controller, next.objectId));
     if (legal.some((l) => l.length === 0)) continue;
     ctx.set((d) => {
       d.pending = {
@@ -69,6 +89,39 @@ function drainTriggerQueue(ctx: Ctx): boolean {
     return true;
   }
   return false;
+}
+
+/** Answers a pending `kind: 'order'` decision: freezes the batch's item order and lets it drain normally. */
+export function finishOrder(ctx: Ctx, order: number[]): void {
+  const batch = ctx.state.triggerBatches[0];
+  if (!batch) throw new Error('no pending trigger order');
+  const n = batch.items.length;
+  if (order.length !== n || new Set(order).size !== n || order.some((i) => i < 0 || i >= n)) throw new Error('invalid order');
+  ctx.set((d) => {
+    const b = d.triggerBatches[0]!;
+    const items = b.items;
+    b.items = order.map((i) => items[i]!);
+    b.ordered = true;
+    d.pending = null;
+  });
+  requestPriority(ctx);
+}
+
+/** Called by reissuePending if a manual action lands while a trigger order is still pending — the batch is untouched, just re-ask. */
+export function reissueOrder(ctx: Ctx, seat: Seat): void {
+  const batch = ctx.state.triggerBatches[0];
+  if (!batch) {
+    requestPriority(ctx);
+    return;
+  }
+  ctx.set((d) => {
+    d.pending = {
+      id: d.counters.decision++,
+      seat,
+      kind: 'order',
+      items: batch.items.map((it, i) => ({ id: i, label: `${it.name} — ${describeEffect(it.ability.effect)}` })),
+    };
+  });
 }
 
 /** Puts a queued trigger's ability on the stack once its target(s) are chosen, then keeps draining. */
@@ -117,7 +170,7 @@ export function requestPriority(ctx: Ctx): void {
     });
     return;
   }
-  if (drainTriggerQueue(ctx)) return;
+  if (drainTriggers(ctx)) return;
   let seat = ctx.state.turn.priority ?? defaultPriorityHolder(ctx.state);
   if (ctx.state.players[seat]!.lost) seat = nextAliveAfter(ctx.state, seat);
   const options = priorityOptions(ctx.state, seat);

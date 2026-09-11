@@ -31,11 +31,13 @@ import {
   askNextBlockers,
   declareAttackers,
   declareBlockers,
+  finishOrder,
   finishTrigger,
   losePlayer,
   nextStep,
   onPass,
   requestPriority,
+  reissueOrder,
   reissueTriggerTargets,
   attackerCandidates,
   blockerCandidates,
@@ -123,7 +125,7 @@ export function createGame(config: GameConfig): StepResult {
     over: null,
     mulligan: null,
     handSize: config.handSize ?? 7,
-    triggerQueue: [],
+    triggerBatches: [],
   };
 
   const addCard = (seat: Seat, oracleId: OracleId, zone: 'library' | 'command', printId?: PrintId): CardId => {
@@ -281,6 +283,10 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
     case 'bottom':
       if (choice.kind !== 'bottom') throw new Error('expected a bottom choice');
       return chooseBottom(ctx, seat, choice.objectIds);
+    case 'order':
+      if (choice.kind === 'cancel') throw new Error('two or more of your own triggers fired at once — you must order them');
+      if (choice.kind !== 'order') throw new Error('expected an order choice');
+      return finishOrder(ctx, choice.order);
   }
 }
 
@@ -382,6 +388,8 @@ function reissuePending(ctx: Ctx): void {
       return reissueMulligan(ctx, p.seat);
     case 'bottom':
       return reissueBottom(ctx, p.seat);
+    case 'order':
+      return reissueOrder(ctx, p.seat);
   }
 }
 
