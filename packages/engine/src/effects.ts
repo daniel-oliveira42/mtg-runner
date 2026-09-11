@@ -6,7 +6,7 @@
  * Own design, deliberately small. It is sized by the ~200–300 cards that bot
  * decks and Horde decks need, not by "all of Magic". Grow it card by card.
  */
-import type { CardType, TokenSpec } from './cards';
+import type { CardType, Color, TokenSpec } from './cards';
 import type { Zone } from './state';
 
 /** Data-only object filter, evaluated by the engine relative to a seat ("you"). */
@@ -77,7 +77,16 @@ export type Ability =
   /** instants/sorceries: what happens on resolution */
   | { kind: 'spell'; targets?: TargetSpec[]; effect: Effect }
   | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[] }
+  /** goes on the stack like a spell; the source may already be gone by resolution (e.g. sacrificeSelf) */
   | { kind: 'activated'; cost: Cost; targets?: TargetSpec[]; effect: Effect }
+  /**
+   * A mana ability (CR 605): does NOT use the stack, can't be responded to, and
+   * is never a `priority` option — `autoPay`/`manaSources` tap it directly, the
+   * same way a basic land is tapped. M0 restricts this to the common one-mana
+   * dork shape (`{T}: Add {G}.`): `cost` must be exactly `{ tap: true }` and
+   * `produces` exactly one color. Multi-mana rocks (Sol Ring) are M1+.
+   */
+  | { kind: 'mana'; cost: Cost; produces: Color[] }
   /** continuous P/T and keyword grants to matching permanents (no layer system in M0) */
   | { kind: 'static'; applies: Selector; power?: number; toughness?: number; keywords?: string[] };
 
@@ -101,8 +110,11 @@ export const SUPPORTED_KEYWORDS = new Set([
 export function validateScriptForM0(script: FaceScript): string[] {
   const problems: string[] = [];
   for (const ab of script.abilities) {
-    if (ab.kind === 'activated') problems.push('activated abilities are M1');
     if (ab.kind === 'triggered' && ab.targets && ab.targets.length > 0) problems.push('targeted triggers are M1');
+    if (ab.kind === 'mana') {
+      if (ab.cost.mana || ab.cost.sacrificeSelf || !ab.cost.tap) problems.push('mana abilities costing more than {T} are M1+');
+      if (ab.produces.length !== 1) problems.push('mana abilities producing more than one mana per activation are M1+ (e.g. Sol Ring)');
+    }
   }
   return problems;
 }

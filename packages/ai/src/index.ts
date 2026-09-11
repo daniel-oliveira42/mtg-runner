@@ -8,6 +8,7 @@ import {
   seedRng,
   type Choice,
   type DecisionRequest,
+  type Effect,
   type ObjectId,
   type ObjectView,
   type PlayerController,
@@ -35,7 +36,9 @@ export class RandomController implements PlayerController {
         const nonPass = req.options.filter((o) => o.kind !== 'pass');
         if (nonPass.length === 0 || nextInt(this.rng, 100) < this.passBias * 100) return { kind: 'pass' };
         const o = this.pick(nonPass);
-        return o.kind === 'playLand' ? { kind: 'playLand', objectId: o.objectId } : { kind: 'cast', objectId: (o as { objectId: ObjectId }).objectId };
+        if (o.kind === 'playLand') return { kind: 'playLand', objectId: o.objectId };
+        if (o.kind === 'activate') return { kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex };
+        return { kind: 'cast', objectId: o.objectId };
       }
       case 'targets':
         return { kind: 'targets', targets: req.legal.map((legal) => this.pick(legal)) };
@@ -106,32 +109,51 @@ export class LinearBot implements PlayerController {
     if (!ownMain) return { kind: 'pass' };
 
     const casts = req.options.filter((o): o is Extract<typeof o, { kind: 'cast' }> => o.kind === 'cast' && o.scripted);
-    if (casts.length === 0) return { kind: 'pass' };
-    // 1. lethal burn wins the game now
-    const lethal = casts.find((c) => {
-      const e = this.spellEffect(view, c.objectId);
-      return e?.op === 'dealDamage' && typeof e.amount === 'number' && this.opponents(view).some((o) => o.life <= (e.amount as number));
-    });
-    if (lethal) return { kind: 'cast', objectId: lethal.objectId };
+    const activations = req.options.filter((o): o is Extract<typeof o, { kind: 'activate' }> => o.kind === 'activate');
+    if (casts.length === 0 && activations.length === 0) return { kind: 'pass' };
+
+    // 1. lethal burn wins the game now — from a spell or an activated ability
+    const lethalCast = casts.find((c) => this.isLethalBurn(view, this.spellEffect(view, c.objectId)));
+    if (lethalCast) return { kind: 'cast', objectId: lethalCast.objectId };
+    const lethalActivate = activations.find((a) => this.isLethalBurn(view, this.abilityEffect(view, a.objectId, a.abilityIndex)));
+    if (lethalActivate) return { kind: 'activate', objectId: lethalActivate.objectId, abilityIndex: lethalActivate.abilityIndex };
+
     // 2. permanents first (board development), most expensive affordable one
-    casts.sort((a, b) => Number(b.permanent) - Number(a.permanent) || b.manaValue - a.manaValue);
-    const permanent = casts.find((c) => c.permanent);
+    const permanent = [...casts].sort((a, b) => Number(b.permanent) - Number(a.permanent) || b.manaValue - a.manaValue).find((c) => c.permanent);
     if (permanent) return { kind: 'cast', objectId: permanent.objectId };
-    // 3. removal/pump only when there is a worthwhile target; otherwise hold it
-    const spell = casts.find((c) => this.hasGoodTarget(view, c.objectId));
-    return spell ? { kind: 'cast', objectId: spell.objectId } : { kind: 'pass' };
+
+    // 3. a no-target activated ability (draw, gain life, sacrifice-for-value, ...) is free value
+    const freeActivate = activations.find((a) => !a.needsTargets);
+    if (freeActivate) return { kind: 'activate', objectId: freeActivate.objectId, abilityIndex: freeActivate.abilityIndex };
+
+    // 4. removal/pump — spell or activated ability — only with a worthwhile target; otherwise hold it
+    const spell = casts.find((c) => this.hasGoodTarget(view, this.spellEffect(view, c.objectId)));
+    if (spell) return { kind: 'cast', objectId: spell.objectId };
+    const activate = activations.find((a) => this.hasGoodTarget(view, this.abilityEffect(view, a.objectId, a.abilityIndex)));
+    return activate ? { kind: 'activate', objectId: activate.objectId, abilityIndex: activate.abilityIndex } : { kind: 'pass' };
   }
 
-  /** Reads the spell's effect tree from the view (own hand cards carry their definitions). */
-  private spellEffect(view: PlayerView, objectId: ObjectId) {
+  /** Reads a hand spell's effect tree from the view (own hand cards carry their definitions). */
+  private spellEffect(view: PlayerView, objectId: ObjectId): Effect | null {
     const card = view.zones[this.seat]?.hand.find((c) => c.objectId === objectId);
     if (!card || 'hidden' in card) return null;
     const spell = view.defs[card.oracleId]?.faces[0]?.script?.abilities.find((a) => a.kind === 'spell');
     return spell?.kind === 'spell' ? spell.effect : null;
   }
 
-  private hasGoodTarget(view: PlayerView, objectId: ObjectId): boolean {
-    const e = this.spellEffect(view, objectId);
+  /** Reads a battlefield permanent's activated-ability effect tree from the view. */
+  private abilityEffect(view: PlayerView, objectId: ObjectId, abilityIndex: number): Effect | null {
+    const card = view.battlefield.find((o) => o.objectId === objectId);
+    if (!card) return null;
+    const ability = view.defs[card.oracleId]?.faces[0]?.script?.abilities[abilityIndex];
+    return ability?.kind === 'activated' ? ability.effect : null;
+  }
+
+  private isLethalBurn(view: PlayerView, e: Effect | null): boolean {
+    return !!e && e.op === 'dealDamage' && typeof e.amount === 'number' && this.opponents(view).some((o) => o.life <= (e.amount as number));
+  }
+
+  private hasGoodTarget(view: PlayerView, e: Effect | null): boolean {
     const polarity = effectPolarity(e);
     const creatures = view.battlefield.filter((o) => o.types.includes('Creature'));
     if (polarity === 'friendly') return creatures.some((o) => o.controller === this.seat);

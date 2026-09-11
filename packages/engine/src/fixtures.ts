@@ -187,6 +187,76 @@ export const UNSCRIPTED_GOLEM = card(
   [],
 );
 
+// --- Activated abilities (M1) --------------------------------------------
+
+/** A one-mana dork: {T}: Add {G}. Mana abilities never use the stack (CR 605.3a); autoPay taps it directly. */
+export const TEST_DORK = card(
+  'test-dork',
+  face({
+    name: 'Test Dork',
+    manaCost: '{G}',
+    types: ['Creature'],
+    subtypes: ['Elf', 'Druid'],
+    colors: ['G'],
+    power: 1,
+    toughness: 1,
+    oracleText: '{T}: Add {G}.',
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: ['G'] }] },
+  }),
+  ['G'],
+);
+
+/** {T}, no mana: a targeted activated ability, so it exercises the pending 'targets' → stack → fizzle path. */
+export const TEST_PINGER = card(
+  'test-pinger',
+  face({
+    name: 'Test Pinger',
+    manaCost: '{1}{R}',
+    types: ['Creature'],
+    subtypes: ['Goblin'],
+    colors: ['R'],
+    power: 1,
+    toughness: 1,
+    oracleText: '{T}: Test Pinger deals 1 damage to any target.',
+    script: {
+      abilities: [
+        { kind: 'activated', cost: { tap: true }, targets: [{ kind: 'any' }], effect: { op: 'dealDamage', amount: 1, to: { target: 0 } } },
+      ],
+    },
+  }),
+  ['R'],
+);
+
+/** Sacrifice cost, no target: the source is gone by the time the ability resolves. */
+export const TEST_RECLAIMER = card(
+  'test-reclaimer',
+  face({
+    name: 'Test Reclaimer',
+    manaCost: '{1}{B}',
+    types: ['Creature'],
+    subtypes: ['Cleric'],
+    colors: ['B'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'Sacrifice Test Reclaimer: Draw a card.',
+    script: { abilities: [{ kind: 'activated', cost: { sacrificeSelf: true }, effect: { op: 'draw', player: 'controller', count: 1 } }] },
+  }),
+  ['B'],
+);
+
+/** Tap + mana together, and an artifact (not a creature): summoning sickness never applies to it. */
+export const TEST_TINKERER = card(
+  'test-tinkerer',
+  face({
+    name: 'Test Tinkerer',
+    manaCost: '{2}',
+    types: ['Artifact'],
+    oracleText: '{1}, {T}: Draw a card.',
+    script: { abilities: [{ kind: 'activated', cost: { tap: true, mana: '{1}' }, effect: { op: 'draw', player: 'controller', count: 1 } }] },
+  }),
+  [],
+);
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -206,6 +276,10 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_COMMANDER,
   UNSCRIPTED_WRATH,
   UNSCRIPTED_GOLEM,
+  TEST_DORK,
+  TEST_PINGER,
+  TEST_RECLAIMER,
+  TEST_TINKERER,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

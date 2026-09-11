@@ -86,11 +86,15 @@ export type Target = { kind: 'object'; objectId: ObjectId } | { kind: 'player'; 
 
 export interface StackItem {
   stackId: number;
-  kind: 'spell' | 'triggered';
+  kind: 'spell' | 'triggered' | 'activated';
   controller: Seat;
   name: string;
   description: string;
-  /** the spell object on the stack (null for triggered abilities) */
+  /**
+   * The source: the spell object for 'spell' (null once it resolves off the
+   * stack is moot — it's popped first), the permanent for 'activated' (may
+   * already be gone, e.g. a sacrificeSelf cost), null for 'triggered'.
+   */
   objectId: ObjectId | null;
   cardId: CardId;
   /** false = unscripted spell: the engine resolves nothing, the human does it on the table */

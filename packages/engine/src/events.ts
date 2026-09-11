@@ -61,6 +61,8 @@ export type GameEvent =
   | { type: 'spellResolved'; stackId: number; name: string; controller: Seat }
   /** unscripted spell resolved: the engine did nothing, the human executes the effect on the table */
   | { type: 'unscriptedResolved'; stackId: number; name: string; controller: Seat }
+  /** activating a generic ability (CR 602) — never fired for a mana ability, which doesn't use the stack */
+  | { type: 'abilityActivated'; seat: Seat; stackId: number; objectId: ObjectId; cardId: CardId; name: string; targets: Target[] }
   | { type: 'spellFizzled'; stackId: number; name: string }
   | {
       type: 'triggerPushed';

@@ -5,8 +5,10 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
 
 ## M1 — engine completa para o pool dos bots
 - ~~mulligan (`kind: 'mulligan'` + `kind: 'bottom'`, sequencial por assento — ADR-013)~~ ENTREGUE
+- ~~habilidades ativadas (custo: mana/tap/sacrifício) — ADR-014~~ ENTREGUE. Fontes de mana ficaram
+  restritas a 1 mana por ativação (Llanowar Elves); rochas de mais de um mana (Sol Ring) são extensão
+  futura do `autoPay`.
 - gatilhos com alvo (pending `targets` para gatilhos; `validateScriptForM0` passa a aceitar)
-- habilidades ativadas (custo: mana/tap/sacrifício), inclusive habilidades de mana de não-básicos
 - ordenação de gatilhos (`kind: 'order'`), descarte no cleanup (`kind: 'discard'`)
 - combate: trample, first/double strike, menace, múltiplos bloqueadores por atacante, planeswalkers como alvo de dano
 - regra das lendas; escolha da zona de comando (supersede ADR-009)

@@ -111,15 +111,20 @@ function priorityPrompt(
     return view.defs[card.oracleId]?.faces[0]?.manaCost;
   };
 
+  // Only playLand/cast are click-the-card actions: a permanent can carry more
+  // than one activated ability, so those are only offered as their own buttons
+  // below — a card that's merely highlighted but does nothing on click would
+  // be worse than one that isn't highlighted at all.
+  const clickable = playable.filter((o): o is Exclude<typeof o, { kind: 'activate' }> => o.kind !== 'activate');
+
   return {
     interaction: {
-      choosable: new Set(playable.map((o) => o.objectId)),
+      choosable: new Set(clickable.map((o) => o.objectId)),
       selected: new Set(),
       dim: true,
       onCard: (objectId) => {
-        const o = p.options.find((x) => x.kind !== 'pass' && x.objectId === objectId);
-        if (!o || o.kind === 'pass') return;
-        decide(o.kind === 'playLand' ? { kind: 'playLand', objectId } : { kind: 'cast', objectId });
+        const o = clickable.find((x) => x.objectId === objectId);
+        if (o) decide(o.kind === 'playLand' ? { kind: 'playLand', objectId } : { kind: 'cast', objectId });
       },
     },
     node: (
@@ -131,11 +136,19 @@ function priorityPrompt(
               <button key={`l${o.objectId}`} onClick={() => decide({ kind: 'playLand', objectId: o.objectId })}>
                 Jogar {o.name}
               </button>
-            ) : (
+            ) : o.kind === 'cast' ? (
               <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId })}>
                 Conjurar {o.name} <Cost cost={costOf(o.objectId)} />
                 {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
                 {!o.scripted && <em className="prompt__hint"> (papelão)</em>}
+              </button>
+            ) : (
+              <button
+                key={`a${o.objectId}-${o.abilityIndex}`}
+                onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex })}
+              >
+                Ativar {o.name} <Cost cost={o.manaCost} />
+                {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
               </button>
             ),
           )}

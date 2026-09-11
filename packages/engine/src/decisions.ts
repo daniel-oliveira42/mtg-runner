@@ -20,17 +20,39 @@ export type PriorityOption =
       manaValue: number;
       permanent: boolean;
       needsTargets: boolean;
+    }
+  /**
+   * A generic activated ability (CR 602) — not a mana ability, which never
+   * shows up here (it doesn't use priority; see effects.ts `kind: 'mana'`).
+   * `abilityIndex` picks which of the source's script.abilities this is, since
+   * one permanent can have more than one.
+   */
+  | {
+      kind: 'activate';
+      objectId: ObjectId;
+      abilityIndex: number;
+      name: string;
+      manaCost?: string;
+      needsTargets: boolean;
     };
 
-export interface TargetChoiceContext {
-  kind: 'cast';
-  objectId: ObjectId;
-  fromZone: 'hand' | 'command';
-  name: string;
-  /** the spell's effect tree, so a bot can read polarity (hostile/friendly) before choosing */
-  effect: Effect | null;
-  payWith?: ObjectId[];
-}
+export type TargetChoiceContext =
+  | {
+      kind: 'cast';
+      objectId: ObjectId;
+      fromZone: 'hand' | 'command';
+      name: string;
+      /** the spell's effect tree, so a bot can read polarity (hostile/friendly) before choosing */
+      effect: Effect | null;
+      payWith?: ObjectId[];
+    }
+  | {
+      kind: 'activate';
+      objectId: ObjectId;
+      abilityIndex: number;
+      name: string;
+      effect: Effect | null;
+    };
 
 export type DecisionRequest =
   | { id: number; seat: Seat; kind: 'priority'; step: Step; options: PriorityOption[] }
@@ -72,8 +94,9 @@ export type Choice =
   | { kind: 'pass' }
   | { kind: 'playLand'; objectId: ObjectId }
   | { kind: 'cast'; objectId: ObjectId; payWith?: ObjectId[] }
+  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number }
   | { kind: 'targets'; targets: Target[] }
-  /** abort a cast while choosing targets */
+  /** abort a cast or an activation while choosing targets */
   | { kind: 'cancel' }
   | { kind: 'attackers'; attackers: { objectId: ObjectId; defender: Seat }[] }
   | { kind: 'blockers'; blockers: { blocker: ObjectId; attacker: ObjectId }[] }

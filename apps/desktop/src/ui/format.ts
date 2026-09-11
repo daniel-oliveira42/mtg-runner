@@ -58,8 +58,10 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${e.name} é anulada (alvo ilegal)`;
     case 'triggerPushed':
       return `gatilho: ${e.name} — ${e.description}`;
+    case 'abilityActivated':
+      return `${nameOf(e.seat)} ativa ${e.name}${e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : ''}`;
     case 'abilityResolved':
-      return `${e.name} (gatilho) resolve`;
+      return `${e.name} resolve`;
     case 'manaPaid':
       return null;
     case 'tapped':

@@ -8,7 +8,7 @@ export * from './actions';
 export * from './events';
 export * from './characteristics';
 export { effectPolarity, legalTargets, sameTarget } from './interpreter';
-export { autoPay, manaLands, priorityOptions, canCastNow } from './options';
+export { autoPay, manaSources, priorityOptions, canCastNow } from './options';
 export { attackerCandidates, blockerCandidates } from './turn';
 export * from './rules/format';
 export * from './engine';

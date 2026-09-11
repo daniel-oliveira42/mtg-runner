@@ -432,8 +432,19 @@ export function resolveTop(ctx: Ctx): void {
     d.stack.pop();
   });
 
-  if (item.kind === 'triggered') {
-    if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: item.objectId, targets: item.targets });
+  if (item.kind === 'triggered' || item.kind === 'activated') {
+    // Triggered abilities never carry targets in M0 (validateScriptForM0 rejects
+    // that), so targetSpecs is always [] for them and this fizzle check is a
+    // no-op — only an activated ability with a now-illegal target can hit it.
+    const stillLegal = item.targetSpecs.map((spec, i) =>
+      item.targets[i] ? targetStillLegal(ctx.state, spec, item.targets[i]!, item.controller, item.objectId) : false,
+    );
+    if (item.targetSpecs.length > 0 && stillLegal.every((x) => !x)) {
+      ctx.emit({ type: 'spellFizzled', stackId: item.stackId, name: item.name });
+      return;
+    }
+    const targets: Target[] = item.targets.map((t, i) => (stillLegal[i] ? t : { kind: 'object', objectId: -1 }));
+    if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: item.objectId, targets });
     ctx.emit({ type: 'abilityResolved', stackId: item.stackId, name: item.name, controller: item.controller });
     return;
   }

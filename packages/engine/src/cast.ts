@@ -5,7 +5,7 @@ import { parseManaCost } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
 import { moveCard, tapObject, type Ctx } from './ctx';
 import { legalTargets, sameTarget } from './interpreter';
-import { autoPay, manaLands } from './options';
+import { autoPay, manaSources } from './options';
 import { afterPlayerAction, requestPriority } from './turn';
 
 type CastOption = Extract<PriorityOption, { kind: 'cast' }>;
@@ -73,8 +73,8 @@ export function finishCast(
 
   let pay: ObjectId[];
   if (payWith) {
-    const lands = manaLands(ctx.state, seat);
-    for (const id of payWith) if (!lands.some((l) => l.id === id)) throw new Error(`cannot pay with ${id}`);
+    const sources = manaSources(ctx.state, seat);
+    for (const id of payWith) if (!sources.some((l) => l.id === id)) throw new Error(`cannot pay with ${id}`);
     const value = cost.generic + Object.values(cost.pips).reduce((a, b) => a + b, 0);
     if (payWith.length < value) throw new Error('not enough mana');
     pay = payWith; // color correctness of an explicit payment: M1

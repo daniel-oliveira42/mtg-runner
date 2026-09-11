@@ -40,6 +40,7 @@ import {
   checkStateBasedActions,
 } from './turn';
 import { beginCast, cancelCast, finishCast, playLand, validateTargets } from './cast';
+import { beginActivate, finishActivate } from './activate';
 import { beginMulligans, chooseBottom, decideMulligan, reissueBottom, reissueMulligan } from './mulligan';
 import { computeCharacteristics } from './characteristics';
 
@@ -227,6 +228,13 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         if (!opt || opt.kind !== 'cast') throw new Error('cannot cast that');
         return beginCast(ctx, seat, opt, choice.payWith);
       }
+      if (choice.kind === 'activate') {
+        const opt = pending.options.find(
+          (o) => o.kind === 'activate' && o.objectId === choice.objectId && o.abilityIndex === choice.abilityIndex,
+        );
+        if (!opt || opt.kind !== 'activate') throw new Error('cannot activate that');
+        return beginActivate(ctx, seat, opt);
+      }
       throw new Error(`choice ${choice.kind} not valid for priority`);
     }
     case 'targets': {
@@ -237,7 +245,9 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       ctx.set((d) => {
         d.pending = null;
       });
-      return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.payWith);
+      return c.kind === 'cast'
+        ? finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.payWith)
+        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets);
     }
     case 'attackers':
       if (choice.kind !== 'attackers') throw new Error('expected attackers');
