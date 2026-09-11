@@ -26,12 +26,14 @@ src/game/     protocol.ts       contrato UI ⇄ Worker (a UI nunca vê GameState
 src/ui/       Table.tsx         o layout
               Board.tsx         campo, mão, pilha, barra de jogador
               CardBox.tsx       a carta como caixa (nome, custo, P/T, keywords)
+              CombatArrows.tsx  gesto e overlay SVG de bloqueador → atacante
+              blockAssign.ts    decisão visual e geometria pura das setas
               usePrompt.tsx     um prompt por DecisionRequest.kind
               Controls.tsx      god view, segurar prioridade, velocidade, conceder, reiniciar
               ManualPanel.tsx   ações manual.* (papelão)
               format.ts         rótulos e a descrição dos eventos para o log
 src-tauri/    o shell nativo
-test/         AnimationQueue, autoPass e o fluxo da mesa (drive)
+test/         AnimationQueue, autoPass, bloqueios visuais e o fluxo da mesa (drive)
 ```
 
 ## Regras de ouro da mesa
@@ -42,3 +44,9 @@ test/         AnimationQueue, autoPass e o fluxo da mesa (drive)
 4. Prompt de decisão aparece apenas quando `snapshot.pending` é não-nulo.
 5. A UI **não** calcula legalidade: renderiza as opções que a engine enumerou e devolve um `Choice`.
    Se falta uma opção, o conserto é na engine, com teste — nunca uma regra escrita aqui.
+6. Durante `pending: 'blockers'`, o campo desenha setas para as atribuições ainda não confirmadas.
+   O arraste só aceita pares presentes em `candidates[].canBlock`; a engine continua validando o
+   `Choice.blockers` definitivo.
+7. Cartas do campo não são reposicionáveis livremente. Terrenos e não-terrenos usam suas linhas
+   horizontais fixas, evitando conflito entre organização visual, cliques de decisão e o arraste
+   semântico de bloqueadores.

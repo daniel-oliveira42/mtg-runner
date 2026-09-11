@@ -107,3 +107,25 @@ O step `cleanup` (`turn.ts`) foi reordenado: descarte primeiro (CR 514.1, `begin
 Consequências: `losePlayer` ganhou mais um filtro (`discardPending`), simétrico ao de `blockersPending`. `reissueDiscard` recalcula `count` a partir da mão atual sempre que uma ação manual muda algo com a decisão ainda pendente — se um `manual.moveCard` já fechou a diferença, a pendência cai e o cleanup segue sem perguntar nada. `RandomController` ganhou descarte aleatório; `LinearBot`, a mesma heurística de `bottom` (descarta pelo `manaValue` decrescente, guardando terrenos). A mesa ganhou um `discardPrompt`, mesmo molde do `bottomPrompt`. `apps/desktop/test/drive.test.ts`'s "humano preguiçoso" precisou de um `case 'discard'` a mais — é o primeiro teste a *observar* o descarte acontecendo em jogo real, não só construído a dedo: um humano que só passa desde sempre acumula mão e eventualmente é obrigado a descartar antes de perder por decked/dano. `packages/engine/test/discard.test.ts` novo, 9 casos, incluindo um que pina explicitamente "assento não-ativo não é perguntado no cleanup de outro assento" contra regressão futura.
 
 Consequências: `resolveTop` não mudou — o fizzle-check de CR 608.2b (alvo escolhido que virou ilegal até a resolução) já era genérico por `targetSpecs`/`targets`, só o comentário que dizia "gatilho nunca tem alvo" ficou desatualizado. `RandomController`/`LinearBot` não mudaram — ambos já liam `context.effect`/`req.legal` de forma genérica pra `'targets'`, sem olhar `context.kind`, então um gatilho com alvo já entra no fuzzer sem código de IA novo (`packages/ai/test/bots.test.ts` ganhou uma passada de fuzzer dedicada, `TRIGGERED_DECK`). Duas fixtures novas: `TEST_AVENGER` ("dies: deal 2 damage to any target" — "any target" sempre tem jogador como alvo legal, então nunca esbarra em CR 603.3c) e `TEST_TRAPPER` ("dies: destroy target creature" — alvo por seletor, que pode legalmente zerar, usado pra testar CR 603.3c e o `reissueTriggerTargets`).
+
+## ADR-020 — Declaração visual de bloqueadores; campo sem reposicionamento livre
+
+Contexto: o prompt de bloqueadores listava pares em botões na barra inferior, separado das cartas às
+quais se referia. Isso deixava pouco claro quem estava atacando e qual criatura bloqueava qual,
+principalmente com vários atacantes ou múltiplos bloqueadores. Um protótipo posterior tentou também
+reordenar permanentes com uma snap grid, mas passou a competir pelo mesmo gesto de arraste, alterou a
+disposição responsiva das zonas e permitiu estados visuais confusos sem qualquer significado na
+engine.
+
+Decisão: durante `pending: 'blockers'`, a mesa mantém os atacantes destacados, permite arrastar uma
+criatura candidata até um atacante presente em `canBlock` e desenha setas SVG para as atribuições
+provisórias. Clicar primeiro no bloqueador e depois no atacante é uma alternativa ao arraste. As
+atribuições podem ser removidas ou limpas e só atravessam a fronteira do Worker quando o jogador
+confirma o `Choice.blockers` completo. Isso é projeção de UI das opções enumeradas da ADR-003, não
+uma nova regra e nem um novo `DecisionRequest.kind`.
+
+Terrenos e não-terrenos permanecem em suas linhas horizontais derivadas de `PlayerView`, sem posição
+ou ordem manual persistida. Assim, o único arraste sobre cartas do campo tem significado de regra
+durante a decisão de bloqueadores; fora dela, as cartas são imóveis. Se organização manual voltar,
+precisa de um gesto que não concorra com escolhas de jogo e de um protótipo específico para o layout
+de quatro assentos.

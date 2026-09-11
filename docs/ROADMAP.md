@@ -31,9 +31,14 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
   as formas de custo que a álgebra ainda não tem (ver as "próximas tarefas" de `CLAUDE.md`)
 
 ## M3 — app
-- scaffold Tauri 2 + Vite + React (`apps/desktop/README.md`); Worker + `AnimationQueue`
-- mesa para 2 assentos, depois 4 (layout dos 4 tabuleiros é a maior incógnita de UX — prototipar cedo)
-- prompts de decisão em cima das opções enumeradas; god view como painel de depuração
+- ~~scaffold Tauri 2 + Vite + React (`apps/desktop/README.md`); Worker + `AnimationQueue`~~ ENTREGUE
+- ~~mesa para 2 assentos~~ ENTREGUE; mesa para 4 ainda pendente (layout dos 4 tabuleiros é a maior
+  incógnita de UX — prototipar cedo)
+- ~~prompts de decisão em cima das opções enumeradas; god view como painel de depuração~~ ENTREGUE
+- ~~clareza visual do combate: highlight persistente dos atacantes, declaração de bloqueadores por
+  seta e confirmação antes de enviar `Choice.blockers`~~ ENTREGUE
+- organização manual de mão/campo: adiada; o protótipo de snap grid foi removido por conflitar com o
+  layout responsivo e com o gesto semântico de bloqueio
 - deck builder sobre FTS5; import de decklist (texto)
 - undo pelos estados retidos; replay pelo log de ações + seed
 

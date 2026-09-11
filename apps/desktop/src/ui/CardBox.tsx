@@ -24,11 +24,39 @@ export interface CardBoxProps {
   choosable?: boolean;
   /** faded: a decision is open and this is not one of the options */
   dimmed?: boolean;
+  /** incoming attacker (or similar): combat ring even if not a legal choice */
+  spotlight?: boolean;
+  /** declare-blockers: this creature can be dragged onto an attacker */
+  grabbable?: boolean;
+  /** declare-blockers: legal drop target for the creature being dragged / armed */
+  droppable?: boolean;
+  dropHover?: boolean;
+  dragging?: boolean;
+  /** preview the blocking ring before the engine has the assignment */
+  blockingPreview?: boolean;
   badge?: ReactNode;
   compact?: boolean;
 }
 
-export function CardBox({ card, def, layoutId, art, onClick, onHover, selected, choosable, dimmed, badge, compact }: CardBoxProps) {
+export function CardBox({
+  card,
+  def,
+  layoutId,
+  art,
+  onClick,
+  onHover,
+  selected,
+  choosable,
+  dimmed,
+  spotlight,
+  grabbable,
+  droppable,
+  dropHover,
+  dragging,
+  blockingPreview,
+  badge,
+  compact,
+}: CardBoxProps) {
   const cost = manaSymbols(def?.faces[0]?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
   const counters = Object.entries(card.counters).filter(([, n]) => n !== 0);
@@ -41,18 +69,23 @@ export function CardBox({ card, def, layoutId, art, onClick, onHover, selected, 
     selected ? 'card--selected' : '',
     choosable ? 'card--choosable' : '',
     dimmed ? 'card--dimmed' : '',
-    onClick ? 'card--clickable' : '',
-    card.attacking !== null ? 'card--attacking' : '',
-    card.blocking.length ? 'card--blocking' : '',
+    onClick || grabbable ? 'card--clickable' : '',
+    grabbable ? 'card--grabbable' : '',
+    droppable ? 'card--droppable' : '',
+    dropHover ? 'card--drop-hover' : '',
+    dragging ? 'card--dragging' : '',
+    card.attacking !== null || spotlight ? 'card--attacking' : '',
+    card.blocking.length || blockingPreview ? 'card--blocking' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
   return (
     <motion.div
-      layout
+      layout={!dragging}
       layoutId={layoutId}
       className={cls}
+      data-object-id={card.objectId}
       onClick={onClick}
       onMouseEnter={onHover}
       transition={{ duration: 0.22 }}

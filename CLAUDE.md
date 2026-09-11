@@ -105,7 +105,9 @@ assento ativo, sempre antes do resto da limpeza (CR 514.1 antes de 514.2) — `T
 
 **Mesa (M3 passo 1)** — `apps/desktop` roda em Tauri 2 e no browser: Worker com a engine,
 `AnimationQueue` animando um evento por vez, prompts sobre as opções enumeradas (mulligan, bottom,
-ativar habilidade), god view, painel manual, auto-pass das janelas de prioridade vazias.
+ativar habilidade), god view, painel manual, auto-pass das janelas de prioridade vazias. O combate
+mantém atacantes destacados e declara bloqueadores no próprio campo por setas, com confirmação antes
+de enviar `Choice.blockers` (ADR-020).
 
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 365 scripts instalados,
 30 deles escritos à mão, **23 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
@@ -143,6 +145,8 @@ múltiplos bloqueadores, ADR-017) e descarte no cleanup (ADR-019) já ENTREGUES.
 Pendências conhecidas da mesa:
 
 - **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois; falta a UI.
+- **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
+  responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).
 - **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte
   às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte de um set Marvel). Escolher
   impressão é trabalho do deck builder.

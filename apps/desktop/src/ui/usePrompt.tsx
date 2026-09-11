@@ -32,6 +32,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   const [targets, setTargets] = useState<(Target | null)[]>([]);
   const [attackers, setAttackers] = useState<Set<ObjectId>>(new Set());
   const [blocks, setBlocks] = useState<Map<ObjectId, ObjectId>>(new Map());
+  const [armedBlocker, setArmedBlocker] = useState<ObjectId | null>(null);
   const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
   /** trigger order picked so far, in click order (item ids, not objectIds) */
   const [orderPicks, setOrderPicks] = useState<number[]>([]);
@@ -47,6 +48,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     setTargets([]);
     setAttackers(new Set());
     setBlocks(new Map());
+    setArmedBlocker(null);
     setBottomPicks(new Set());
     setOrderPicks([]);
     setDiscardPicks(new Set());
@@ -90,7 +92,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     case 'attackers':
       return { ...attackersPrompt(pending, decide, attackers, setAttackers), yourMove: true };
     case 'blockers':
-      return { ...blockersPrompt(pending, view, decide, blocks, setBlocks), yourMove: true };
+      return { ...blockersPrompt(pending, view, decide, blocks, setBlocks, armedBlocker, setArmedBlocker), yourMove: true };
     case 'mulligan':
       return { ...mulliganPrompt(pending, decide), yourMove: true };
     case 'bottom':
@@ -424,7 +426,9 @@ function blockersPrompt(
   view: PlayerView,
   decide: (c: Choice) => void,
   blocks: Map<ObjectId, ObjectId>,
-  setBlocks: (m: Map<ObjectId, ObjectId>) => void,
+  setBlocks: (s: Map<ObjectId, ObjectId>) => void,
+  armed: ObjectId | null,
+  setArmed: (id: ObjectId | null) => void,
 ): { node: ReactNode; interaction: Interaction } {
   // One blocker blocks at most one attacker (turn.ts refuses a repeat), but
   // several blockers may gang up on the same attacker — the engine assigns damage
@@ -434,37 +438,64 @@ function blockersPrompt(
     if (attacker === null) next.delete(blocker);
     else next.set(blocker, attacker);
     setBlocks(next);
+    setArmed(null);
   };
   const nameOf = (objectId: ObjectId) => view.battlefield.find((o) => o.objectId === objectId)?.name ?? `#${objectId}`;
+  const canBlock = new Map(p.candidates.map((c) => [c.objectId, c.canBlock]));
 
   return {
     interaction: {
       choosable: new Set(p.candidates.map((c) => c.objectId)),
       selected: new Set(blocks.keys()),
+      spotlight: new Set(p.attackers.map((a) => a.objectId)),
       dim: true,
       onCard: undefined,
+      block: {
+        assignments: blocks,
+        canBlock,
+        attackers: new Set(p.attackers.map((a) => a.objectId)),
+        armed,
+        onArm: setArmed,
+        onAssign: assign,
+      },
     },
     node: (
       <div className="prompt">
-        <span className="prompt__label">Bloqueadores — chegando: {p.attackers.map((a) => a.name).join(', ')}</span>
-        <div className="prompt__slots">
-          {p.candidates.map((c) => (
-            <div key={c.objectId} className="prompt__slot">
-              <span className="prompt__slotnum">{c.name}</span>
-              {c.canBlock.map((a) => (
-                <button
-                  key={a}
-                  className={blocks.get(c.objectId) === a ? 'btn--picked' : ''}
-                  onClick={() => assign(c.objectId, blocks.get(c.objectId) === a ? null : a)}
-                >
-                  {nameOf(a)}
-                </button>
-              ))}
-            </div>
-          ))}
-          {p.candidates.length === 0 && <span className="prompt__idle">nenhum bloqueador possível</span>}
-        </div>
+        <span className="prompt__label">
+          {p.candidates.length === 0
+            ? 'Nenhum bloqueador possível'
+            : armed
+              ? `Bloquear com ${nameOf(armed)} — clique ou solte no atacante`
+              : 'Bloqueie — arraste uma criatura até um atacante'}
+        </span>
+        {p.attackers.length > 0 && (
+          <em className="prompt__hint">chegando: {p.attackers.map((a) => a.name).join(', ')}</em>
+        )}
+        {blocks.size > 0 && (
+          <div className="prompt__pairs">
+            {[...blocks.entries()].map(([blocker, attacker]) => (
+              <button
+                key={blocker}
+                className="prompt__pair"
+                title="remover este bloqueio"
+                onClick={() => assign(blocker, null)}
+              >
+                {nameOf(blocker)} → {nameOf(attacker)}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="prompt__actions">
+          {blocks.size > 0 && (
+            <button
+              onClick={() => {
+                setBlocks(new Map());
+                setArmed(null);
+              }}
+            >
+              Limpar
+            </button>
+          )}
           <button
             className="btn--primary"
             onClick={() =>
@@ -474,7 +505,7 @@ function blockersPrompt(
               })
             }
           >
-            {blocks.size ? `Bloquear com ${blocks.size}` : 'Não bloquear'}
+            {blocks.size ? `Confirmar ${blocks.size} bloqueio${blocks.size > 1 ? 's' : ''}` : 'Não bloquear'}
           </button>
         </div>
       </div>

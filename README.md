@@ -57,6 +57,11 @@ pnpm dev             # só o Vite, no browser — o loop de iteração rápido
 pnpm tauri dev       # a janela nativa (precisa de rustup + MSVC C++)
 ```
 
+Na mesa, atacantes permanecem destacados durante todo o combate. Para declarar bloqueadores, arraste
+uma criatura sua até um atacante (ou clique primeiro no bloqueador e depois no atacante), confira as
+setas e confirme a declaração na barra inferior. Terrenos e não-terrenos permanecem em linhas fixas;
+reorganização manual do campo está fora da UI por enquanto.
+
 ## Git flow
 
 `develop` é o ambiente de staging — todo trabalho nasce dela. `main` só recebe snapshots de release.
