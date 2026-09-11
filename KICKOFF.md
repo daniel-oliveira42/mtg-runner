@@ -10,22 +10,26 @@ Prompt inicial (cole inteiro):
 
 ```
 Leia CLAUDE.md, docs/ARCHITECTURE.md, docs/DECISIONS.md e docs/ROADMAP.md antes de qualquer coisa.
+A ADR-021 é a diretriz atual: o produto é uma mesa de Commander para quatro amigos, cada um na sua
+máquina. Bot é ferramenta de teste e preenchimento de assento, não o caso de uso.
 Rode `pnpm typecheck && pnpm test` e confirme que está tudo verde.
 
-Tarefa: M3 passo 1 — scaffold do app desktop.
-1. Em apps/desktop, scaffold Tauri 2 + Vite + React 19 + TypeScript (pnpm), mantendo os arquivos já
-   existentes em apps/desktop/src/game/ (protocol.ts, engine.worker.ts, animationQueue.ts).
-2. Configure o Vite para resolver @mtg-runner/engine e @mtg-runner/ai (aliases iguais aos de
-   vitest.config.ts) e para compilar engine.worker.ts como Web Worker (new Worker(new URL(...), {type:'module'})).
-3. Construa uma mesa mínima para 2 assentos usando os fixtures (packages/engine/src/fixtures.ts):
-   humano (seat 0, RED_AGGRO) vs LinearBot (seat 1, GREEN_STOMPY). Renderize snapshot.view da
-   AnimationQueue; layoutId = cardId; prompts só quando snapshot.pending != null; botão "god view".
-4. Sem arte ainda: cartas são caixas com nome, custo, P/T e keywords. Foco no fluxo: jogar terreno,
-   conjurar, escolher alvos, atacar, bloquear, ver a pilha resolver com a fila animando um evento por vez.
+Tarefa: V1.1 — mesa de 4 assentos (local).
+1. apps/desktop/src/game/setup.ts hoje exporta HUMAN_SEAT/BOT_SEAT e monta uma mesa de dois; troque
+   por uma lista de assentos com controlador por assento, com bots preenchendo quem não tem gente.
+2. apps/desktop/src/ui/Table.tsx desenha exatamente dois campos; desenhe quatro sem perder a leitura
+   do próprio campo (o layout é a maior incógnita de UX do projeto — prototipe antes da rede).
+3. usePrompt.tsx's attackersPrompt usa `defenders[0]` porque com dois assentos só há um defensor;
+   com quatro, escolher QUEM atacar é uma decisão do jogador. `attackerCandidates` já devolve
+   `defenders: Seat[]`.
+4. Múltiplos defensores declarando bloqueadores no mesmo combate: `TurnState.blockersPending` já é
+   fila de assentos; a mesa é que só desenha setas para um campo.
 5. Não toque na engine para fazer a UI funcionar. Se faltar algo na engine, escreva o teste que falha,
-   implemente em packages/engine, rode pnpm test, e registre a decisão em docs/DECISIONS.md se mudar um contrato.
-6. Commits pequenos, em português. Ao final: pnpm typecheck && pnpm test verdes e um resumo do que ficou
-   pendente em CLAUDE.md ("Próximas tarefas").
+   implemente em packages/engine, rode pnpm test, e registre a decisão em docs/DECISIONS.md se mudar
+   um contrato.
+6. Commits pequenos, em português. Ao final: pnpm typecheck && pnpm test verdes e o estado atualizado
+   em CLAUDE.md ("Estado atual" e "Próximas tarefas") e em docs/ROADMAP.md.
 ```
 
-Depois disso, siga o ROADMAP (M1 engine, M2 dados) na ordem que estiver bloqueando a mesa.
+Depois disso, siga o ROADMAP (V1.2 rede, V1.3 mana de EDH real, V1.4 decks dos amigos) na ordem que
+estiver bloqueando a mesa.

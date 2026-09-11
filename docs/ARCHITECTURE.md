@@ -2,21 +2,30 @@
 
 ## Visão macro
 
+O alvo (ADR-021) é uma mesa de quatro amigos, cada um na sua máquina: um deles hospeda a engine, os
+outros entram como clientes.
+
 ```
-┌───────────────────────── Tauri 2 (shell) ─────────────────────────┐
-│  UI thread: React 19 + Motion (layoutId por CardId) + PixiJS (VFX)│
-│      ▲ ViewStep[] + pending            │ Action                  │
-│      │                                 ▼                          │
-│  Web Worker: engine (TS puro, Immer) + bots (LinearBot, Horde)    │
-│      │ SQL (tauri-plugin-sql)                                     │
-│      ▼                                                            │
-│  data/cards.sqlite (Scryfall bulk, FTS5) + data/images/*.jpg      │
-└───────────────────────────────────────────────────────────────────┘
+   Cliente (amigo)                 HOST (um dos amigos)
+┌────────────────────┐      ┌──────────────────────────────────────────┐
+│ UI thread: React…  │      │  UI thread: React 19 + Motion + PixiJS   │
+│   ▲ ViewStep[]     │      │      ▲ ViewStep[] + pending   │ Action   │
+│   │ do SEU assento │      │      │                        ▼          │
+│   │        Action  │◀────▶│  engine (TS puro, Immer) — a autoridade  │
+└────────────────────┘ rede │      │ SQL (tauri-plugin-sql)            │
+                            │      ▼                                   │
+                            │  data/cards.sqlite (FTS5) + images/*.jpg │
+                            └──────────────────────────────────────────┘
 ```
+
+Hoje existe só a coluna do host, e o "transporte" é o `postMessage` do Web Worker
+(`apps/desktop/src/game/protocol.ts`). Isso é intencional: a fronteira do Worker tem a mesma forma
+da fronteira de rede — mensagens serializáveis, uma projeção por assento —, então a rede troca o
+transporte, não a arquitetura.
 
 - A UI **nunca** segura um `GameState`. Recebe `ViewStep[]` (`{event, view}`) e um `pending`, e os consome pela `AnimationQueue`.
 - A engine roda no Worker para a UI nunca travar, e para que a fronteira "mensagens serializáveis" fique estabelecida desde o dia 1 (se um dia houver MCTS em Rust/WASM, a porta está aberta).
-- Bots rodam no Worker também: recebem `project(state, seat)` — a mesma informação que um humano naquele assento teria.
+- Bots rodam no Worker também: recebem `project(state, seat)` — a mesma informação que um humano naquele assento teria. Eles são ferramenta de teste e preenchimento de assento, não o caso de uso (ADR-021).
 
 ## Contrato 1 — Action → Engine → Steps
 
@@ -70,6 +79,8 @@ interface PlayerController { decide(view: PlayerView, request: DecisionRequest):
 
 Humano (UI), `LinearBot`, `RandomController` (fuzzer) e `HordeController` implementam a mesma coisa. `runGame` (headless) e o `engine.worker.ts` (app) usam o mesmo loop.
 
+O retorno é `Promise<Choice>` desde o dia 1, então **um controlador remoto cabe aqui sem mudar a assinatura**: a latência da rede ocupa o mesmo lugar que a latência de um humano pensando. O host não precisa saber se o assento é gente na sala, gente na rede ou bot.
+
 ## Enforcement híbrido por carta
 
 | | carta com `script` | carta sem script ("papelão") |
@@ -80,7 +91,9 @@ Humano (UI), `LinearBot`, `RandomController` (fuzzer) e `HordeController` implem
 | permanentes | entram no campo por tipo | entram no campo por tipo |
 | efeitos contínuos | `static` no script | `manual.addModifier` (P/T, keywords, flags) — visível na view do bot |
 
-Bots (`manualAllowed: false`) só jogam cartas com script. O pool a scriptar é o dos decks de bot + Horda (≈200–300 cartas), não "Magic inteiro".
+Bots (`manualAllowed: false`) só jogam cartas com script. Com humano em todo assento (ADR-021), papelão é o caminho **normal**, não a exceção: script é automação e conforto, não pré-requisito para a carta entrar na mesa, então o pool a scriptar é "o que vale a pena automatizar", nunca "Magic inteiro".
+
+A linha de mana é a exceção dura, e por isso está separada das outras: não existe `manual.addMana` nem pool de mana em `Action`, então pagar custo passa obrigatoriamente por `manaSources`/`planPayment`. Fonte que a engine não enxerga — Sol Ring, Command Tower, terreno sem tipo básico — é permanente morto, e o humano não tem como resolver à mão como faria com um efeito. Ampliar o modelo de mana é pré-requisito para decks reais; ampliar o pool de efeitos não é.
 
 ## Identidade (4 ids)
 
@@ -101,11 +114,21 @@ UUIDs quebrariam o determinismo (replay, fork de bot): os contadores vivem em `s
 - mão: dono + assentos com `Reveal` ativo; demais veem `{hidden: true, objectId}` (a UI anima "uma carta")
 - biblioteca: só contagem; cartas reveladas aparecem com índice (`libraryRevealed`)
 - `pending`: completo só para o assento decisor (as opções de `cast` revelariam a mão)
-- `'god'`: vê tudo; usada para desenvolver bots ("por que ele não atacou?")
+- `'god'`: vê tudo; usada para desenvolver bots ("por que ele não atacou?") — nunca chega a um cliente numa mesa em rede
+
+## Fronteira de rede
+
+Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fronteira de segurança: o que não atravessa `project` é exatamente o que um cliente não consegue trapacear. Três consequências que deixam de ser boas práticas e viram compromissos:
+
+- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`.
+- **`pending` é endereçado.** Mandar o `pending` inteiro para todo mundo entregaria a mão do assento decisor junto com as opções de `cast` dele.
+- **Reconexão é replay, não dump.** Log de ações + seed reconstrói o estado inteiro (é a fonte de verdade da tabela em "Contrato 1"), então quem cair volta pelo mesmo caminho determinístico que o `pnpm sim` usa — sem um segundo formato de save para manter.
+
+Enforcement híbrido (abaixo) só fecha socialmente porque os quatro assentos são amigos: papelão resolvido à mão é confiável entre pessoas que se conhecem. O antídoto técnico disponível é o log — toda ação `manual.*` gera evento e aparece no histórico de todos.
 
 ## Formato como overlay
 
-`rules/format.ts` — `Ruleset { startingLife, usesCommandZone, commanderDamageLoss, skipFirstDraw }`. Commander é uma camada sobre as regras base; Horde (M4) é outra, com as regras do formato descritas no arquivo para virar spec.
+`rules/format.ts` — `Ruleset { startingLife, usesCommandZone, commanderDamageLoss, skipFirstDraw, maxHandSize }`. Commander é uma camada sobre as regras base; Horde (V2) é outra, com as regras do formato descritas no arquivo para virar spec. Os hooks já recebem `playersCount` — `skipFirstDraw: (n) => n === 2` é a regra de 1v1 (CR 103.8a) contra a de multiplayer (CR 103.8c).
 
 ## Dados de cartas
 

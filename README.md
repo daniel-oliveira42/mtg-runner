@@ -1,6 +1,8 @@
 # mtg-runner
 
-Runner local de Magic: The Gathering para Commander, com IA em escopo controlado. Substituto do EDHPlay para playtest solo e contra bots.
+Mesa de Magic: The Gathering para Commander, feita para quatro amigos jogarem juntos — cada um na sua
+máquina, com o banco de cartas local. Substituto do EDHPlay. Bots existem como ferramenta de teste e
+para preencher assento vazio, não como o caso de uso (ver ADR-021 em `docs/DECISIONS.md`).
 
 - `docs/ARCHITECTURE.md` — os contratos
 - `docs/DECISIONS.md` — por que as coisas são assim
@@ -46,8 +48,9 @@ pnpm cards:script                    # instala os scripts (vanilla em massa + os
 pnpm cards:deck decks/<nome>.txt     # bundle do deck + cache de arte para o app
 ```
 
-`apps/desktop` espera dois bundles em `apps/desktop/src/decks/*.json` (`BUNDLES[0]` e `[1]`, em ordem
-alfabética) — sem bundle, a mesa cai nos fixtures de teste em vez de quebrar.
+`apps/desktop` espera hoje dois bundles em `apps/desktop/src/decks/*.json` (`BUNDLES[0]` e `[1]`, em
+ordem alfabética) — sem bundle, a mesa cai nos fixtures de teste em vez de quebrar. Um deck por
+assento numa mesa de quatro é a V1.4 do roadmap; por enquanto a mesa é de dois assentos.
 
 ## Rodando a mesa (apps/desktop)
 

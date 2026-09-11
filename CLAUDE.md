@@ -1,6 +1,8 @@
 # mtg-runner — instruções para o Claude Code
 
-Runner local de Magic: The Gathering focado em Commander (EDH), para substituir o EDHPlay. Três pilares, nesta ordem de prioridade: (1) UI/UX polida estilo Hearthstone, (2) execução local com banco de cartas offline, (3) IA em escopo controlado (bots para decks lineares + Horde Magic).
+Mesa de Magic: The Gathering para Commander (EDH) jogada por **quatro amigos, cada um na sua máquina** — o substituto do EDHPlay. Três pilares, nesta ordem de prioridade: (1) mesa de 4 assentos com regras confiáveis, (2) UI/UX polida estilo Hearthstone, (3) banco de cartas local e offline.
+
+IA **não é pilar** (ADR-021): `packages/ai` é ferramenta de teste. `RandomController` é o fuzzer que prova que a engine nunca aceita ação ilegal; `LinearBot` preenche assento vazio quando não há quatro pessoas. Horde e perfis de bot por deck são V2.
 
 Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mexer na engine. `docs/ROADMAP.md` diz o que vem depois.
 
@@ -41,7 +43,7 @@ Antes de dar uma tarefa por concluída: `pnpm typecheck && pnpm test` verdes. To
 
 ```
 packages/engine   regras puras em TS (sem DOM, sem I/O). Roda em Web Worker.
-packages/ai       controladores: RandomController (fuzzer), LinearBot, HordeController (stub M4)
+packages/ai       controladores de teste: RandomController (fuzzer), LinearBot (preenche assento), HordeController (stub V2)
 packages/cards    Scryfall bulk → SQLite (db.ts, Node-only); scripts de cartas reais em scripts.ts
 apps/desktop      Tauri 2 + Vite + React 19. src/game = Worker + fila; src/ui = a mesa
 scripts/sim.ts    simulação bot × bot
@@ -55,17 +57,20 @@ docs/             arquitetura, ADRs, roadmap
    - `pending` está SEMPRE presente enquanto o jogo corre: a engine está sempre esperando exatamente um assento escolher entre opções enumeradas. Controladores (humano ou bot) escolhem, não calculam legalidade.
    - ação inválida → `error`, estado intacto (atômico).
 2. Quatro identidades: `PrintId` (arte), `OracleId` (regras → script, por face), `CardId` (carta física da partida: `layoutId`, comandante, undo), `ObjectId` (objeto de regras, novo a cada troca de zona, CR 400.7: alvos). Contadores inteiros no estado, nunca UUID.
-3. Enforcement híbrido por carta: pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha; carta sem script é "papelão": a engine paga o mana e a põe na pilha como item opaco (`scripted: false`), emite `unscriptedResolved`, e o humano executa o efeito com ações `manual.*` (que passam PELA engine e geram eventos). Bots só têm `manualAllowed: false` e só jogam cartas com script.
-4. Habilidades são JSON puro (`effects.ts`): sem closures, para bots inspecionarem a árvore (`effectPolarity`). Álgebra própria, pequena, dimensionada pelas cartas dos decks de bot/Horda. Um transpilador Forge → JSON é um adaptador futuro; o schema não se curva ao Forge.
-5. `project(state, seat | 'god')` é a única coisa que cruza a fronteira do Worker. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões dinâmicas com validade.
+3. Enforcement híbrido por carta: pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha; carta sem script é "papelão": a engine paga o mana e a põe na pilha como item opaco (`scripted: false`), emite `unscriptedResolved`, e o humano executa o efeito com ações `manual.*` (que passam PELA engine e geram eventos). Com humano em todo assento, papelão é o mecanismo PRINCIPAL, não a exceção (ADR-021) — script é automação, não pré-requisito para a carta existir na mesa. Bots só têm `manualAllowed: false` e só jogam cartas com script. **Mana é a única exceção dura**: não existe `manual.addMana` nem pool, então fonte que `manaSources` não enxerga é permanente morto, sem contorno manual.
+4. Habilidades são JSON puro (`effects.ts`): sem closures, para bots inspecionarem a árvore (`effectPolarity`) e para a mesa descrever o que vai acontecer. Álgebra própria, pequena, dimensionada pelo que vale a pena automatizar nos decks da mesa. Um transpilador Forge → JSON é um adaptador futuro; o schema não se curva ao Forge.
+5. `project(state, seat | 'god')` é a única coisa que cruza a fronteira do Worker — e, com multiplayer online (ADR-021), a fronteira de SEGURANÇA: é o que impede um cliente de ver o que não é dele. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões dinâmicas com validade.
 
-## Lista negativa do M0/M1 (não implemente sem uma ADR)
+## Lista negativa (não implemente sem uma ADR)
 
 - sistema de camadas (CR 613); estáticos são somados e casados contra características base
-- efeitos de substituição (CR 614), semântica de cópia, modificadores de custo, X no custo, mana híbrido/phyrexiano
-- fontes de mana de mais de um mana por ativação (Sol Ring) — `validateScriptForM0` rejeita (ADR-014)
+- efeitos de substituição (CR 614), semântica de cópia, modificadores de custo, mana phyrexiano
 - planeswalkers como alvo de dano — exige modelar lealdade do zero (contador, SBA, tipo)
-- regra das lendas, escolha "para a zona de comando?" (comandante volta automaticamente)
+
+Saíram desta lista e viraram trabalho planejado (cada um ainda precisa da sua ADR — ver ROADMAP):
+mana de mais de um por ativação, `{C}` incolor e "cor qualquer" (V1.3, hoje `validateScriptForM0`
+rejeita, ADR-014); X no custo e mana híbrido (V1.3); regra das lendas e escolha "para a zona de
+comando?" (V1.5, hoje o comandante volta automaticamente).
 
 ## Convenções
 
@@ -124,25 +129,45 @@ Script escrito à mão só entra travado contra o texto de oracle (ADR-012) — 
 contra `validateScriptForM0`, para script ilegal falhar no instalador e não lá na frente, em
 `createGame`. O cabeçalho de `scripts.ts` lista o que fica de fora do pool e por quê.
 
+**Contra a diretriz da ADR-021, o que existe hoje é uma mesa de 1v1 local.** A ENGINE já é mais
+multiplayer do que a mesa: `attackerCandidates` devolve `defenders: Seat[]`, `TurnState.blockersPending`
+é fila de assentos, `commanderDamage` é `Record<CardId, number>` (por comandante, como manda o
+formato) e `Ruleset.skipFirstDraw` já distingue `n === 2` de multiplayer. O que é 1v1 está na mesa e
+no setup — dois assentos desenhados, `HUMAN_SEAT`/`BOT_SEAT`, `defenders[0]`, dois bundles.
+
 ## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md)
 
 Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/double strike/menace/
 múltiplos bloqueadores, ADR-017) e descarte no cleanup (ADR-019) já ENTREGUES.
 
-1. **Deck builder sobre FTS5** — é a feature que de fato precisa de consulta viva, e é quando
-   `tauri-plugin-sql` entra (ADR-011). Hoje trocar de deck é rodar `pnpm cards:deck`.
-2. **Mesa de 4 assentos** — costura já marcada: `attackersPrompt` usa `defenders[0]` porque com 2
-   assentos só há um defensor.
-3. **Formas de custo que faltam para ampliar mais o pool** — "sacrifique outra criatura" (Tar
-   Pitcher), fonte de mais de um mana (Sol Ring), "add one mana of any color" (Birds of Paradise:
-   `produces` significa "cores" para `manaSources` e "quantidade" para `validateScriptForM0`, e as
-   duas leituras brigam). Cada uma precisa de ADR — ver o cabeçalho de `scripts.ts` para a lista
-   completa do que ficou de fora e por quê.
-4. **M1 remanescente** — regra das lendas + escolha de zona de comando (supersede ADR-009), custos X
-   e híbridos no `autoPay`, fast-check (propriedades: determinismo, "fuzzer nunca ilegal", vida nunca
-   sobe sem evento — dependência nova, não instalada ainda).
+1. **Mesa de 4 assentos, local** (V1.1) — o layout dos quatro tabuleiros é a maior incógnita de UX do
+   projeto, então prototipe antes da rede, com bots preenchendo os assentos sem gente. Costuras já
+   marcadas: `attackersPrompt` (`usePrompt.tsx`) usa `defenders[0]` porque com 2 assentos só há um
+   defensor; `setup.ts` tem `HUMAN_SEAT`/`BOT_SEAT` em vez de uma lista de assentos.
+2. **Rede com host autoritativo** (V1.2) — trocar o transporte, não a arquitetura: `protocol.ts` sai
+   de `postMessage` para uma interface de transporte, o host resolve regras e decks, cada cliente
+   recebe só a própria projeção, reconexão pelo log de ações + seed.
+3. **Mana de EDH real** (V1.3) — é o único buraco de regras que um humano NÃO contorna à mão: sem
+   `manual.addMana` nem pool, fonte que `manaSources` não enxerga é permanente morto. Mais de um mana
+   por ativação (Sol Ring), `{C}` incolor, "cor qualquer" (Command Tower/Birds — `produces` significa
+   "cores" para `manaSources` e "quantidade" para `validateScriptForM0`, e as duas leituras brigam),
+   terreno sem tipo básico. Cada uma precisa de ADR; o cabeçalho de `scripts.ts` lista o resto.
+4. **Decks dos amigos** (V1.4) — import de decklist por texto resolvida contra o banco do host,
+   quatro decks por mesa em vez de dois bundles fixos; deck builder sobre FTS5 depois, que é quando
+   `tauri-plugin-sql` entra (ADR-011).
+5. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
+   (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
+
+Ampliar o pool scriptado deixou de ser caminho crítico (ADR-021): com humano em todo assento, carta
+sem script é papelão jogável. Fast-check (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem
+evento) continua valendo como teste, não como IA — a dependência ainda não foi instalada.
 
 Pendências conhecidas da mesa:
+
+- **Só dois assentos, e um deles é bot por construção.** `setup.ts` exporta `HUMAN_SEAT`/`BOT_SEAT`,
+  `useTable.ts` manda `bots: [{ seat: 1, profile: 'linear' }]` e `Table.tsx` desenha exatamente dois
+  campos. É a costura de V1.1.
+- **Sem rede.** O único transporte é `postMessage` para o Worker (`protocol.ts`, `engine.worker.ts`).
 
 - **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois; falta a UI.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
@@ -153,6 +178,9 @@ Pendências conhecidas da mesa:
 - **Decks são gerados, não montados.** O corpo de `decks/*.txt` saiu de uma consulta ao banco por
   criaturas vanilla; as cartas com habilidade foram escolhidas à mão. São decks legítimos e
   jogáveis, não decks bons.
+- **Fonte de mana que a engine não enxerga é permanente morto.** Sol Ring, Command Tower, Arcane
+  Signet e todo terreno sem tipo básico entram no campo e não pagam nada — e, ao contrário de um
+  efeito não scriptado, o humano não tem como resolver à mão (não há `manual.addMana` nem pool).
 - **Renomear um deck deixa o bundle velho para trás.** `setup.ts` pega `BUNDLES[0]` e `BUNDLES[1]`
   em ordem alfabética sobre `apps/desktop/src/decks/*.json`, então um bundle órfão pode virar uma
   mesa de verde contra verde. São derivados gitignorados: apague e rode `pnpm cards:deck` de novo.
