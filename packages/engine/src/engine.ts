@@ -31,10 +31,12 @@ import {
   askNextBlockers,
   declareAttackers,
   declareBlockers,
+  finishTrigger,
   losePlayer,
   nextStep,
   onPass,
   requestPriority,
+  reissueTriggerTargets,
   attackerCandidates,
   blockerCandidates,
   checkStateBasedActions,
@@ -120,6 +122,7 @@ export function createGame(config: GameConfig): StepResult {
     over: null,
     mulligan: null,
     handSize: config.handSize ?? 7,
+    triggerQueue: [],
   };
 
   const addCard = (seat: Seat, oracleId: OracleId, zone: 'library' | 'command', printId?: PrintId): CardId => {
@@ -238,16 +241,20 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       throw new Error(`choice ${choice.kind} not valid for priority`);
     }
     case 'targets': {
-      if (choice.kind === 'cancel') return cancelCast(ctx);
+      const c = pending.context;
+      if (choice.kind === 'cancel') {
+        if (c.kind === 'trigger') throw new Error('a triggered ability with a legal target must be put on the stack');
+        return cancelCast(ctx);
+      }
       if (choice.kind !== 'targets') throw new Error('expected targets');
       validateTargets(ctx, pending.legal, choice.targets);
-      const c = pending.context;
+      const specs = pending.specs;
       ctx.set((d) => {
         d.pending = null;
       });
-      return c.kind === 'cast'
-        ? finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.pay)
-        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets, c.pay);
+      if (c.kind === 'cast') return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.pay);
+      if (c.kind === 'activate') return finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets, c.pay);
+      return finishTrigger(ctx, c.objectId, c.cardId, c.controller, c.name, c.effect, specs, choice.targets);
     }
     case 'payment': {
       if (choice.kind === 'cancel') return cancelCast(ctx);
@@ -343,6 +350,10 @@ function reissuePending(ctx: Ctx): void {
       requestPriority(ctx);
       return;
     case 'targets':
+      if (p.context.kind === 'trigger') return reissueTriggerTargets(ctx, p);
+      // The cast/activation is still in progress; recompute legality lazily by cancelling back to priority.
+      cancelCast(ctx);
+      return;
     case 'payment':
       // The cast/activation is still in progress; recompute legality lazily by cancelling back to priority.
       cancelCast(ctx);

@@ -8,7 +8,7 @@ import { produce, type Draft } from 'immer';
 import type { GameState, GameObject, Modifier, Target, Zone } from './state';
 import type { GameEvent, MoveReason } from './events';
 import type { CardId, ObjectId, Seat } from './ids';
-import type { Ability, Trigger } from './effects';
+import type { Ability, Effect, TargetSpec, Trigger } from './effects';
 import type { TokenSpec } from './cards';
 import { tokenToDefinition } from './cards';
 import {
@@ -323,7 +323,7 @@ export type TriggerEvent =
   | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; active: Seat }
   | { on: 'attacks'; attackers: ObjectId[] };
 
-interface Holder {
+export interface Holder {
   objectId: ObjectId | null;
   cardId: CardId;
   controller: Seat;
@@ -394,12 +394,23 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
   const n = state.players.length;
   const order = (seat: Seat) => (seat - state.turn.active + n) % n;
   found.sort((a, b) => order(a.holder.controller) - order(b.holder.controller));
-  for (const { holder, ability } of found) pushTrigger(ctx, holder, ability);
+  for (const { holder, ability } of found) {
+    if (ability.targets && ability.targets.length > 0) {
+      // Can't go on the stack yet — the target has to be chosen first
+      // (turn.ts's requestPriority drains this, one at a time: only one
+      // `pending` can exist — ADR-003).
+      ctx.set((d) => {
+        d.triggerQueue.push({ objectId: holder.objectId, cardId: holder.cardId, controller: holder.controller, name: holder.name, ability });
+      });
+    } else {
+      pushTrigger(ctx, holder, ability.effect);
+    }
+  }
 }
 
-export function pushTrigger(ctx: Ctx, holder: Holder, ability: Triggered): void {
+export function pushTrigger(ctx: Ctx, holder: Holder, effect: Effect, targetSpecs: TargetSpec[] = [], targets: Target[] = []): void {
   const stackId = ctx.state.counters.stackItem;
-  const description = describeEffect(ability.effect);
+  const description = describeEffect(effect);
   ctx.emit(
     {
       type: 'triggerPushed',
@@ -409,6 +420,7 @@ export function pushTrigger(ctx: Ctx, holder: Holder, ability: Triggered): void 
       name: holder.name,
       controller: holder.controller,
       description,
+      targets,
     },
     (d) => {
       d.counters.stackItem++;
@@ -422,9 +434,9 @@ export function pushTrigger(ctx: Ctx, holder: Holder, ability: Triggered): void 
         cardId: holder.cardId,
         scripted: true,
         permanent: false,
-        effect: ability.effect,
-        targetSpecs: [],
-        targets: [],
+        effect,
+        targetSpecs,
+        targets,
       });
       d.turn.passed = [];
     },

@@ -24,6 +24,14 @@ const ACTIVATED_DECK = fixtures.deck([
   [fixtures.TEST_TINKERER, 6],
 ]);
 
+/** Both fixtures with a targeted "dies" trigger, plus enough mana to cast them. */
+const TRIGGERED_DECK = fixtures.deck([
+  [fixtures.MOUNTAIN, 10],
+  [fixtures.SWAMP, 10],
+  [fixtures.TEST_AVENGER, 10],
+  [fixtures.TEST_TRAPPER, 10],
+]);
+
 describe('LinearBot', () => {
   it('two linear bots finish a game, and the same seed replays identically', async () => {
     const play = () => runGame(config(2024), [new LinearBot(0), new LinearBot(1)], { maxDecisions: 4000 });
@@ -114,6 +122,15 @@ describe('RandomController (fuzzer)', () => {
     // controller's else-branch and come back as an illegal `cast` choice.
     for (const seed of [20, 21, 22]) {
       const r = await runGame(config(seed, ACTIVATED_DECK, ACTIVATED_DECK), [new RandomController(seed), new RandomController(seed + 100)], {
+        maxDecisions: 3000,
+      });
+      expect(r.decisions).toBeLessThanOrEqual(3000);
+    }
+  });
+
+  it('never produces an illegal choice with targeted triggers queuing up on the board', async () => {
+    for (const seed of [30, 31, 32]) {
+      const r = await runGame(config(seed, TRIGGERED_DECK, TRIGGERED_DECK), [new RandomController(seed), new RandomController(seed + 100)], {
         maxDecisions: 3000,
       });
       expect(r.decisions).toBeLessThanOrEqual(3000);

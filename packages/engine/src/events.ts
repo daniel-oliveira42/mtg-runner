@@ -72,6 +72,7 @@ export type GameEvent =
       name: string;
       controller: Seat;
       description: string;
+      targets: Target[];
     }
   | { type: 'abilityResolved'; stackId: number; name: string; controller: Seat }
   | { type: 'manaPaid'; seat: Seat; tapped: ObjectId[]; cost: string }

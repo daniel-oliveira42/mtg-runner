@@ -11,7 +11,7 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
 - ~~pagamento de mana: planejador que evita tapar dork com terreno disponível, `pay.prefer` para
   reservar fonte, `pay.confirmCreatures` + decisão `payment` para confirmar antes de tapar dork não
   reservado, `paysCost` com validação de cores — ADR-015~~ ENTREGUE
-- gatilhos com alvo (pending `targets` para gatilhos; `validateScriptForM0` passa a aceitar)
+- ~~gatilhos com alvo (`pending: 'targets'` reaproveitado; `GameState.triggerQueue` drena um de cada vez em `requestPriority`, `validateScriptForM0` passa a aceitar — ADR-016)~~ ENTREGUE
 - ordenação de gatilhos (`kind: 'order'`), descarte no cleanup (`kind: 'discard'`)
 - combate: trample, first/double strike, menace, múltiplos bloqueadores por atacante, planeswalkers como alvo de dano
 - regra das lendas; escolha da zona de comando (supersede ADR-009)

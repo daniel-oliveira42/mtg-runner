@@ -4,7 +4,7 @@
  * or bot) chooses among them without knowing the rules. This is the single
  * decision that makes linear bots cheap.
  */
-import type { ObjectId, Seat } from './ids';
+import type { CardId, ObjectId, Seat } from './ids';
 import type { Effect, TargetSpec } from './effects';
 import type { Step, Target } from './state';
 import type { ManaSource } from './options';
@@ -66,6 +66,21 @@ export type TargetChoiceContext =
       name: string;
       effect: Effect | null;
       pay?: PaymentPreference;
+    }
+  /**
+   * A triggered ability (CR 603) that requires a target — unlike cast/activate,
+   * there is no cost to have paid or un-pay: the ability already triggered and
+   * MUST go on the stack if it has a legal target (CR 603.2/603.3b), so this
+   * context never carries a `cancel`-able `pay` and `Choice.cancel` is refused
+   * for it (see engine.ts).
+   */
+  | {
+      kind: 'trigger';
+      objectId: ObjectId | null;
+      cardId: CardId;
+      controller: Seat;
+      name: string;
+      effect: Effect;
     };
 
 /** What `finishCast`/`finishActivate` still needs once targets (if any) are settled. */

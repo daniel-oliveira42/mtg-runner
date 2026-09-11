@@ -130,6 +130,51 @@ export const TEST_CLERIC = card(
   ['W'],
 );
 
+/** A targeted "dies" trigger (M1): exercises the pending 'targets' → triggerQueue → stack → fizzle path. */
+export const TEST_AVENGER = card(
+  'test-avenger',
+  face({
+    name: 'Test Avenger',
+    manaCost: '{1}{R}',
+    types: ['Creature'],
+    subtypes: ['Goblin'],
+    colors: ['R'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'When Test Avenger dies, it deals 2 damage to any target.',
+    script: {
+      abilities: [{ kind: 'triggered', trigger: { on: 'dies', which: 'self' }, targets: [{ kind: 'any' }], effect: { op: 'dealDamage', amount: 2, to: { target: 0 } } }],
+    },
+  }),
+  ['R'],
+);
+
+/** A "dies" trigger targeting only creatures (not "any target"): exercises CR 603.3c — no legal target, never reaches the stack. */
+export const TEST_TRAPPER = card(
+  'test-trapper',
+  face({
+    name: 'Test Trapper',
+    manaCost: '{1}{B}',
+    types: ['Creature'],
+    subtypes: ['Spider'],
+    colors: ['B'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'When Test Trapper dies, destroy target creature.',
+    script: {
+      abilities: [
+        {
+          kind: 'triggered',
+          trigger: { on: 'dies', which: 'self' },
+          targets: [{ kind: 'object', selector: { types: ['Creature'] } }],
+          effect: { op: 'destroy', what: { target: 0 } },
+        },
+      ],
+    },
+  }),
+  ['B'],
+);
+
 export const TEST_ANTHEM = card(
   'test-anthem',
   face({
@@ -306,6 +351,8 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_BOLT,
   TEST_GROWTH,
   TEST_CLERIC,
+  TEST_AVENGER,
+  TEST_TRAPPER,
   TEST_ANTHEM,
   TEST_SWEEPER,
   TEST_COMMANDER,

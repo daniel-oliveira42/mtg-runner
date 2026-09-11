@@ -4,7 +4,7 @@
  */
 import type { CardId, Counters, ObjectId, OracleId, PrintId, Seat } from './ids';
 import type { CardDefinition } from './cards';
-import type { Effect, TargetSpec } from './effects';
+import type { Ability, Effect, TargetSpec } from './effects';
 import type { RngState } from './rng';
 import type { DecisionRequest } from './decisions';
 
@@ -163,6 +163,20 @@ export interface MulliganState {
   phase: 'decide' | 'bottom';
 }
 
+/**
+ * A triggered ability waiting for its target(s) to be chosen (`pending: 'targets'`
+ * can only hold one decision at a time — ADR-003 — so simultaneous targeted
+ * triggers queue up and are asked one at a time, right before priority would
+ * otherwise be requested; see `requestPriority` in turn.ts).
+ */
+export interface QueuedTrigger {
+  objectId: ObjectId | null;
+  cardId: CardId;
+  controller: Seat;
+  name: string;
+  ability: Extract<Ability, { kind: 'triggered' }>;
+}
+
 export interface GameState {
   format: string;
   seed: number;
@@ -186,4 +200,6 @@ export interface GameState {
   mulligan: MulliganState | null;
   /** cards dealt on each mulligan draw (GameConfig.handSize, default 7) */
   handSize: number;
+  /** targeted triggers waiting to ask for their target — see QueuedTrigger */
+  triggerQueue: QueuedTrigger[];
 }

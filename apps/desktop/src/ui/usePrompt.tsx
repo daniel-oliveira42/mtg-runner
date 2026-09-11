@@ -287,7 +287,7 @@ function targetsPrompt(
           >
             Confirmar
           </button>
-          <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>
+          {p.context.kind !== 'trigger' && <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>}
         </div>
       </div>
     ),

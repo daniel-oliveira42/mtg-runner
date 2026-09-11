@@ -77,6 +77,9 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
         choice = { kind: 'blockers', blockers: [] };
         break;
       case 'targets':
+        // a triggered ability's target is mandatory — cancel is refused for it (engine.ts)
+        choice = p.context.kind === 'trigger' ? { kind: 'targets', targets: p.legal.map((legal) => legal[0]!) } : { kind: 'cancel' };
+        break;
       case 'payment':
         choice = { kind: 'cancel' };
         break;

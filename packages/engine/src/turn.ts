@@ -1,7 +1,8 @@
 import type { GameState, Step, Target } from './state';
 import { STEP_ORDER } from './state';
-import type { ObjectId, Seat } from './ids';
+import type { CardId, ObjectId, Seat } from './ids';
 import type { DecisionRequest } from './decisions';
+import type { Effect, TargetSpec } from './effects';
 import { computeCharacteristics } from './characteristics';
 import {
   aliveSeats,
@@ -10,13 +11,14 @@ import {
   fireTriggers,
   moveCard,
   nextAliveAfter,
+  pushTrigger,
   putInGraveyardOrCommandZone,
   removeModifier,
   tapObject,
   type Ctx,
 } from './ctx';
 import { priorityOptions } from './options';
-import { runEffect, targetStillLegal } from './interpreter';
+import { legalTargets, runEffect, targetStillLegal } from './interpreter';
 import { getRuleset } from './rules/format';
 
 // ---------------------------------------------------------------------------
@@ -36,6 +38,75 @@ export function priorityTo(ctx: Ctx, seat: Seat): void {
   requestPriority(ctx);
 }
 
+/**
+ * Approximates CR 117.5 (SBAs, then triggers go on the stack, then a player
+ * gets priority) without interleaving the two loops: every triggered ability
+ * that fired during the SBA/event pass above is queued (`ctx.ts`'s
+ * `fireTriggers`), and here — right before priority would otherwise be
+ * requested — they're asked for their target one at a time, since only one
+ * `pending` can exist (ADR-003). A trigger with no legal target for any of
+ * its specs never reaches the stack at all (CR 603.3c).
+ */
+function drainTriggerQueue(ctx: Ctx): boolean {
+  while (ctx.state.triggerQueue.length > 0) {
+    const next = ctx.state.triggerQueue[0]!;
+    const specs = next.ability.targets!;
+    const legal = specs.map((spec) => legalTargets(ctx.state, spec, next.controller, next.objectId));
+    ctx.set((d) => {
+      d.triggerQueue.shift();
+    });
+    if (legal.some((l) => l.length === 0)) continue;
+    ctx.set((d) => {
+      d.pending = {
+        id: d.counters.decision++,
+        seat: next.controller,
+        kind: 'targets',
+        context: { kind: 'trigger', objectId: next.objectId, cardId: next.cardId, controller: next.controller, name: next.name, effect: next.ability.effect },
+        specs,
+        legal,
+      };
+    });
+    return true;
+  }
+  return false;
+}
+
+/** Puts a queued trigger's ability on the stack once its target(s) are chosen, then keeps draining. */
+export function finishTrigger(
+  ctx: Ctx,
+  objectId: ObjectId | null,
+  cardId: CardId,
+  controller: Seat,
+  name: string,
+  effect: Effect,
+  specs: TargetSpec[],
+  targets: Target[],
+): void {
+  pushTrigger(ctx, { objectId, cardId, controller, name }, effect, specs, targets);
+  requestPriority(ctx);
+}
+
+/**
+ * Called by reissuePending after a manual action lands while a triggered
+ * ability's target is still pending: recomputes legality fresh instead of
+ * cancelling (a mandatory trigger can't be declined — see engine.ts).
+ */
+export function reissueTriggerTargets(ctx: Ctx, pending: Extract<DecisionRequest, { kind: 'targets' }>): void {
+  const c = pending.context;
+  if (c.kind !== 'trigger') throw new Error('reissueTriggerTargets called for a non-trigger context');
+  ctx.set((d) => {
+    d.pending = null;
+  });
+  const legal = pending.specs.map((spec) => legalTargets(ctx.state, spec, c.controller, c.objectId));
+  if (legal.some((l) => l.length === 0)) {
+    requestPriority(ctx);
+    return;
+  }
+  ctx.set((d) => {
+    d.pending = { id: d.counters.decision++, seat: c.controller, kind: 'targets', context: c, specs: pending.specs, legal };
+  });
+}
+
 /** Runs SBAs, then asks the priority holder what to do (with the enumerated options). */
 export function requestPriority(ctx: Ctx): void {
   checkStateBasedActions(ctx);
@@ -46,6 +117,7 @@ export function requestPriority(ctx: Ctx): void {
     });
     return;
   }
+  if (drainTriggerQueue(ctx)) return;
   let seat = ctx.state.turn.priority ?? defaultPriorityHolder(ctx.state);
   if (ctx.state.players[seat]!.lost) seat = nextAliveAfter(ctx.state, seat);
   const options = priorityOptions(ctx.state, seat);
@@ -433,9 +505,10 @@ export function resolveTop(ctx: Ctx): void {
   });
 
   if (item.kind === 'triggered' || item.kind === 'activated') {
-    // Triggered abilities never carry targets in M0 (validateScriptForM0 rejects
-    // that), so targetSpecs is always [] for them and this fizzle check is a
-    // no-op — only an activated ability with a now-illegal target can hit it.
+    // CR 608.2b: a target chosen when the ability was put on the stack may
+    // have become illegal by the time it resolves — fizzles the same way for
+    // a triggered ability (targetSpecs/targets populated by finishTrigger,
+    // turn.ts) as for an activated one.
     const stillLegal = item.targetSpecs.map((spec, i) =>
       item.targets[i] ? targetStillLegal(ctx.state, spec, item.targets[i]!, item.controller, item.objectId) : false,
     );

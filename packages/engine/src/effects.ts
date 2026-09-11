@@ -110,7 +110,6 @@ export const SUPPORTED_KEYWORDS = new Set([
 export function validateScriptForM0(script: FaceScript): string[] {
   const problems: string[] = [];
   for (const ab of script.abilities) {
-    if (ab.kind === 'triggered' && ab.targets && ab.targets.length > 0) problems.push('targeted triggers are M1');
     if (ab.kind === 'mana') {
       if (ab.cost.mana || ab.cost.sacrificeSelf || !ab.cost.tap) problems.push('mana abilities costing more than {T} are M1+');
       if (ab.produces.length !== 1) problems.push('mana abilities producing more than one mana per activation are M1+ (e.g. Sol Ring)');
