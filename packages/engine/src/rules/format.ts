@@ -20,6 +20,10 @@ export interface Ruleset {
   /** null = commander damage never loses */
   commanderDamageLoss: number | null;
   skipFirstDraw(playersCount: number): boolean;
+  /** CR 514.1 hand-size limit checked in the active player's own cleanup — deliberately
+   * separate from GameConfig.handSize (the opening-hand size for mulligans, ADR-013):
+   * same value today, different concept, kept apart to avoid accidental coupling. */
+  maxHandSize(playersCount: number): number;
 }
 
 export const COMMANDER: Ruleset = {
@@ -28,6 +32,7 @@ export const COMMANDER: Ruleset = {
   usesCommandZone: true,
   commanderDamageLoss: 21,
   skipFirstDraw: (n) => n === 2, // CR 103.8a; multiplayer draws (103.8c)
+  maxHandSize: () => 7,
 };
 
 export const FREEFORM: Ruleset = {
@@ -36,6 +41,7 @@ export const FREEFORM: Ruleset = {
   usesCommandZone: false,
   commanderDamageLoss: null,
   skipFirstDraw: (n) => n === 2,
+  maxHandSize: () => 7,
 };
 
 export function getRuleset(id: string): Ruleset {

@@ -65,7 +65,7 @@ docs/             arquitetura, ADRs, roadmap
 - efeitos de substituição (CR 614), semântica de cópia, modificadores de custo, X no custo, mana híbrido/phyrexiano
 - fontes de mana de mais de um mana por ativação (Sol Ring) — `validateScriptForM0` rejeita (ADR-014)
 - planeswalkers como alvo de dano — exige modelar lealdade do zero (contador, SBA, tipo)
-- descarte no cleanup, regra das lendas, escolha "para a zona de comando?" (comandante volta automaticamente)
+- regra das lendas, escolha "para a zona de comando?" (comandante volta automaticamente)
 
 ## Convenções
 
@@ -76,10 +76,10 @@ docs/             arquitetura, ADRs, roadmap
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo + ordenação de gatilhos + combate multi-fase, M3 passo 1, primeira metade do M2)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup, M3 passo 1, primeira metade do M2)
 
-**Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase)** — jogável
-para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
+**Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
+cleanup)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
 tokens, ações manuais, reveals, view por assento, **mulligan London completo** (`kind: 'mulligan'` +
 `kind: 'bottom'`, sequencial por assento — ADR-013), **habilidades ativadas** (custo tap/sacrifício/
 mana, alvo opcional, pela pilha — `activate.ts`) **e fontes de mana simples** (1 mana por `{T}`, tipo
@@ -99,7 +99,9 @@ defensor), **first strike/double strike** (sub-fase `TurnState.combatDamageSubst
 `combatDamage` existente, sem step novo), **menace** (validado em `declareBlockers`: bloqueado exige
 ≥2 criaturas) e **múltiplos bloqueadores por atacante** (já era possível estruturalmente; o que faltava
 era a distribuição de dano entre eles). Planeswalkers como alvo de dano continuam fora — exigem
-modelar lealdade do zero.
+modelar lealdade do zero. **Descarte no cleanup** (ADR-019): `kind: 'discard'` no cleanup do PRÓPRIO
+assento ativo, sempre antes do resto da limpeza (CR 514.1 antes de 514.2) — `TurnState.discardPending`,
+`Ruleset.maxHandSize` (separado do `handSize` de mulligan de propósito).
 
 **Mesa (M3 passo 1)** — `apps/desktop` roda em Tauri 2 e no browser: Worker com a engine,
 `AnimationQueue` animando um evento por vez, prompts sobre as opções enumeradas (mulligan, bottom,
@@ -109,7 +111,7 @@ ativar habilidade), god view, painel manual, auto-pass das janelas de prioridade
 30 deles escritos à mão, **23 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Prodigal Pyromancer, Mogg Fanatic, Goblin Fireslinger); dois decks de Commander de 100 cartas com
 **56/56 não-terrenos scriptados**, jogáveis de ponta a ponta pelo LinearBot, com arte em cache.
-247 testes.
+256 testes.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
@@ -122,18 +124,21 @@ contra `validateScriptForM0`, para script ilegal falhar no instalador e não lá
 
 ## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md)
 
-1. **M1 engine: descarte no cleanup** (`kind: 'discard'`). Ordenação de gatilhos (ADR-018) e combate
-   multi-fase (trample/first strike/double strike/menace/múltiplos bloqueadores, ADR-017) já
-   ENTREGUES.
-2. **Deck builder sobre FTS5** — é a feature que de fato precisa de consulta viva, e é quando
+Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/double strike/menace/
+múltiplos bloqueadores, ADR-017) e descarte no cleanup (ADR-019) já ENTREGUES.
+
+1. **Deck builder sobre FTS5** — é a feature que de fato precisa de consulta viva, e é quando
    `tauri-plugin-sql` entra (ADR-011). Hoje trocar de deck é rodar `pnpm cards:deck`.
-3. **Mesa de 4 assentos** — costura já marcada: `attackersPrompt` usa `defenders[0]` porque com 2
+2. **Mesa de 4 assentos** — costura já marcada: `attackersPrompt` usa `defenders[0]` porque com 2
    assentos só há um defensor.
-4. **Formas de custo que faltam para ampliar mais o pool** — "sacrifique outra criatura" (Tar
+3. **Formas de custo que faltam para ampliar mais o pool** — "sacrifique outra criatura" (Tar
    Pitcher), fonte de mais de um mana (Sol Ring), "add one mana of any color" (Birds of Paradise:
    `produces` significa "cores" para `manaSources` e "quantidade" para `validateScriptForM0`, e as
    duas leituras brigam). Cada uma precisa de ADR — ver o cabeçalho de `scripts.ts` para a lista
    completa do que ficou de fora e por quê.
+4. **M1 remanescente** — regra das lendas + escolha de zona de comando (supersede ADR-009), custos X
+   e híbridos no `autoPay`, fast-check (propriedades: determinismo, "fuzzer nunca ilegal", vida nunca
+   sobe sem evento — dependência nova, não instalada ainda).
 
 Pendências conhecidas da mesa:
 

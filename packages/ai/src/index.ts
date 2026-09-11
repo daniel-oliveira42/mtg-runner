@@ -85,6 +85,12 @@ export class RandomController implements PlayerController {
         }
         return { kind: 'order', order };
       }
+      case 'discard': {
+        const pool = [...req.candidates];
+        const objectIds: ObjectId[] = [];
+        for (let i = 0; i < req.count && pool.length > 0; i++) objectIds.push(...pool.splice(nextInt(this.rng, pool.length), 1));
+        return { kind: 'discard', objectIds };
+      }
     }
   }
 }
@@ -123,6 +129,8 @@ export class LinearBot implements PlayerController {
       // in (identity), which is the same order the engine used before ADR-018.
       case 'order':
         return { kind: 'order', order: req.items.map((i) => i.id) };
+      case 'discard':
+        return this.discard(view, req);
     }
   }
 
@@ -290,6 +298,12 @@ export class LinearBot implements PlayerController {
     const valueOf = (id: ObjectId) => view.battlefield.find((o) => o.objectId === id)?.manaValue ?? this.handValue(view, id);
     const ranked = [...req.candidates].sort((a, b) => valueOf(b) - valueOf(a));
     return { kind: 'bottom', objectIds: ranked.slice(0, req.count) };
+  }
+
+  /** Same heuristic as bottom: discard the costliest cards first, keeping lands. */
+  private discard(view: PlayerView, req: Extract<DecisionRequest, { kind: 'discard' }>): Choice {
+    const ranked = [...req.candidates].sort((a, b) => this.handValue(view, b) - this.handValue(view, a));
+    return { kind: 'discard', objectIds: ranked.slice(0, req.count) };
   }
 
   private handValue(view: PlayerView, objectId: ObjectId): number {

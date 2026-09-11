@@ -31,12 +31,14 @@ import {
   askNextBlockers,
   declareAttackers,
   declareBlockers,
+  declareDiscard,
   finishOrder,
   finishTrigger,
   losePlayer,
   nextStep,
   onPass,
   requestPriority,
+  reissueDiscard,
   reissueOrder,
   reissueTriggerTargets,
   attackerCandidates,
@@ -119,6 +121,7 @@ export function createGame(config: GameConfig): StepResult {
       blockersPending: [],
       attackersDeclared: false,
       combatDamageSubstep: null,
+      discardPending: [],
     },
     pending: null,
     reveals: [],
@@ -287,6 +290,10 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       if (choice.kind === 'cancel') throw new Error('two or more of your own triggers fired at once — you must order them');
       if (choice.kind !== 'order') throw new Error('expected an order choice');
       return finishOrder(ctx, choice.order);
+    case 'discard':
+      if (choice.kind === 'cancel') throw new Error('your hand is over the limit — you must discard');
+      if (choice.kind !== 'discard') throw new Error('expected a discard choice');
+      return declareDiscard(ctx, seat, choice.objectIds);
   }
 }
 
@@ -390,6 +397,8 @@ function reissuePending(ctx: Ctx): void {
       return reissueBottom(ctx, p.seat);
     case 'order':
       return reissueOrder(ctx, p.seat);
+    case 'discard':
+      return reissueDiscard(ctx, p.seat);
   }
 }
 

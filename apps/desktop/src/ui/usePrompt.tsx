@@ -35,6 +35,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
   /** trigger order picked so far, in click order (item ids, not objectIds) */
   const [orderPicks, setOrderPicks] = useState<number[]>([]);
+  const [discardPicks, setDiscardPicks] = useState<Set<ObjectId>>(new Set());
   /** mana sources reserved at the priority prompt, in click order (ADR-015) */
   const [reserved, setReserved] = useState<ObjectId[]>([]);
   const [paymentPicks, setPaymentPicks] = useState<Set<ObjectId>>(new Set());
@@ -48,6 +49,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     setBlocks(new Map());
     setBottomPicks(new Set());
     setOrderPicks([]);
+    setDiscardPicks(new Set());
     // a fresh priority prompt clears the reservation too — it belonged to the
     // cast/activation that just finished (or was cancelled back to priority)
     if (pending.kind === 'priority') setReserved([]);
@@ -95,6 +97,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...bottomPrompt(pending, view, decide, bottomPicks, setBottomPicks), yourMove: true };
     case 'order':
       return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true };
+    case 'discard':
+      return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks), yourMove: true };
   }
 }
 
@@ -587,6 +591,63 @@ function orderPrompt(
         </div>
         <div className="prompt__actions">
           <button className="btn--primary" disabled={!complete} onClick={() => decide({ kind: 'order', order: picked })}>
+            Confirmar
+          </button>
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- discard
+
+/** Cleanup hand-size limit (CR 514.1): pick exactly `p.count` cards to discard. Mandatory: no cancel. */
+function discardPrompt(
+  p: Extract<DecisionRequest, { kind: 'discard' }>,
+  view: PlayerView,
+  decide: (c: Choice) => void,
+  picked: Set<ObjectId>,
+  setPicked: (s: Set<ObjectId>) => void,
+): { node: ReactNode; interaction: Interaction } {
+  const toggle = (objectId: ObjectId) => {
+    if (!p.candidates.includes(objectId)) return;
+    const next = new Set(picked);
+    if (!next.delete(objectId)) {
+      if (next.size >= p.count) return; // already picked enough — clicking a new card does nothing until one is deselected
+      next.add(objectId);
+    }
+    setPicked(next);
+  };
+
+  return {
+    interaction: {
+      choosable: new Set(p.candidates),
+      selected: picked,
+      dim: true,
+      onCard: toggle,
+    },
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          Mão acima do limite — descarte {p.count} carta{p.count > 1 ? 's' : ''} ({picked.size}/{p.count})
+        </span>
+        <div className="prompt__slots">
+          {p.candidates.map((id) => {
+            const card = view.zones[HUMAN_SEAT]?.hand.find((c) => !('hidden' in c) && c.objectId === id);
+            const name = card && !('hidden' in card) ? card.name : `#${id}`;
+            return (
+              <button key={id} className={picked.has(id) ? 'btn--picked' : ''} onClick={() => toggle(id)}>
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <div className="prompt__actions">
+          <button
+            className="btn--primary"
+            disabled={picked.size !== p.count}
+            onClick={() => decide({ kind: 'discard', objectIds: [...picked] })}
+          >
             Confirmar
           </button>
         </div>

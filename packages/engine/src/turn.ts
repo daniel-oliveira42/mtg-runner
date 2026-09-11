@@ -343,21 +343,97 @@ export function enterStep(ctx: Ctx, step: Step): void {
       priorityTo(ctx, active);
       return;
     case 'cleanup': {
-      ctx.set((d) => {
-        for (const o of Object.values(d.objects)) {
-          o.damage = 0;
-          o.deathtouched = false;
-        }
-        d.reveals = d.reveals.filter((r) => r.until !== 'endOfTurn');
-      });
-      for (const o of Object.values(ctx.state.objects)) {
-        for (const m of o.modifiers) if (m.until === 'endOfTurn') removeModifier(ctx, o.objectId, m.id);
-      }
-      // hand-size discard: M1
-      nextStep(ctx);
+      beginCleanupDiscard(ctx);
       return;
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Cleanup hand-size discard (CR 514.1) — runs before the rest of cleanup
+// (CR 514.2: damage/"until end of turn" cleanup, in finishCleanup below).
+// Only the active seat is ever checked here, per CR 514.1 — but discardPending
+// is shaped as a queue, like blockersPending, so a future "each player
+// discards" effect can reuse it without changing its shape.
+// ---------------------------------------------------------------------------
+
+function beginCleanupDiscard(ctx: Ctx): void {
+  const max = getRuleset(ctx.state.format).maxHandSize(ctx.state.players.length);
+  const active = ctx.state.turn.active;
+  const pending = ctx.state.zones[active]!.hand.length > max ? [active] : [];
+  ctx.set((d) => {
+    d.turn.discardPending = pending;
+  });
+  askNextDiscard(ctx);
+}
+
+function askNextDiscard(ctx: Ctx): void {
+  const seat = ctx.state.turn.discardPending[0];
+  if (seat === undefined) {
+    finishCleanup(ctx);
+    return;
+  }
+  const max = getRuleset(ctx.state.format).maxHandSize(ctx.state.players.length);
+  const hand = ctx.state.zones[seat]!.hand;
+  ctx.set((d) => {
+    d.pending = { id: d.counters.decision++, seat, kind: 'discard', count: hand.length - max, candidates: [...hand] };
+  });
+}
+
+export function declareDiscard(ctx: Ctx, seat: Seat, objectIds: ObjectId[]): void {
+  const hand = ctx.state.zones[seat]!.hand;
+  const max = getRuleset(ctx.state.format).maxHandSize(ctx.state.players.length);
+  const expected = hand.length - max;
+  if (objectIds.length !== expected) throw new Error(`must discard exactly ${expected} card(s)`);
+  if (new Set(objectIds).size !== objectIds.length) throw new Error('cannot discard the same card twice');
+  for (const id of objectIds) if (!hand.includes(id)) throw new Error(`card ${id} is not in hand`);
+  for (const id of objectIds) moveCard(ctx, id, 'graveyard', 'discard');
+  ctx.emit({ type: 'discarded', seat, objectIds }, (d) => {
+    d.turn.discardPending = d.turn.discardPending.filter((s) => s !== seat);
+    d.pending = null;
+  });
+  askNextDiscard(ctx);
+}
+
+/** Called by reissuePending after a manual action changes the hand while a discard is still pending. */
+export function reissueDiscard(ctx: Ctx, seat: Seat): void {
+  if (ctx.state.players[seat]!.lost) {
+    ctx.set((d) => {
+      d.turn.discardPending = d.turn.discardPending.filter((s) => s !== seat);
+      d.pending = null;
+    });
+    askNextDiscard(ctx);
+    return;
+  }
+  const max = getRuleset(ctx.state.format).maxHandSize(ctx.state.players.length);
+  const hand = ctx.state.zones[seat]!.hand;
+  const count = hand.length - max;
+  if (count <= 0) {
+    // a manual discard already closed the gap before this reissue
+    ctx.set((d) => {
+      d.turn.discardPending = d.turn.discardPending.filter((s) => s !== seat);
+      d.pending = null;
+    });
+    askNextDiscard(ctx);
+    return;
+  }
+  ctx.set((d) => {
+    d.pending = { id: d.counters.decision++, seat, kind: 'discard', count, candidates: [...hand] };
+  });
+}
+
+function finishCleanup(ctx: Ctx): void {
+  ctx.set((d) => {
+    for (const o of Object.values(d.objects)) {
+      o.damage = 0;
+      o.deathtouched = false;
+    }
+    d.reveals = d.reveals.filter((r) => r.until !== 'endOfTurn');
+  });
+  for (const o of Object.values(ctx.state.objects)) {
+    for (const m of o.modifiers) if (m.until === 'endOfTurn') removeModifier(ctx, o.objectId, m.id);
+  }
+  nextStep(ctx);
 }
 
 // ---------------------------------------------------------------------------
@@ -602,6 +678,7 @@ export function losePlayer(ctx: Ctx, seat: Seat, reason: string): void {
     for (const o of Object.values(d.objects)) o.blocking = o.blocking.filter((x) => !removed.includes(x));
     d.turn.passed = d.turn.passed.filter((s) => s !== seat);
     d.turn.blockersPending = d.turn.blockersPending.filter((s) => s !== seat);
+    d.turn.discardPending = d.turn.discardPending.filter((s) => s !== seat);
     d.reveals = d.reveals.filter((r) => !removed.includes(r.objectId));
   });
 }

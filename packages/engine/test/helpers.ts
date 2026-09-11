@@ -87,6 +87,10 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
         // identity order — same effective order the pre-ADR-018 code used (battlefield/timestamp order)
         choice = { kind: 'order', order: p.items.map((i) => i.id) };
         break;
+      case 'discard':
+        // discards the first `count` candidates — good enough for tests not exercising the discard itself
+        choice = { kind: 'discard', objectIds: p.candidates.slice(0, p.count) };
+        break;
       case 'mulligan':
       case 'bottom':
         throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved mulligans already`);

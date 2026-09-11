@@ -91,7 +91,7 @@ describe('drive (the table loop)', () => {
       const p = out.pending;
       expect(p.seat).toBe(HUMAN_SEAT);
       humanDecisions++;
-      // the laziest possible human: pass, never attack, never block
+      // the laziest possible human: pass, never attack, never block, discard whatever's first
       const choice: Choice =
         p.kind === 'attackers'
           ? { kind: 'attackers', attackers: [] }
@@ -99,7 +99,9 @@ describe('drive (the table loop)', () => {
             ? { kind: 'blockers', blockers: [] }
             : p.kind === 'targets'
               ? { kind: 'cancel' }
-              : { kind: 'pass' };
+              : p.kind === 'discard'
+                ? { kind: 'discard', objectIds: p.candidates.slice(0, p.count) }
+                : { kind: 'pass' };
       const next = apply(out.state, { type: 'decide', seat: p.seat, decisionId: p.id, choice });
       expect(next.error).toBeUndefined();
       cur = next;

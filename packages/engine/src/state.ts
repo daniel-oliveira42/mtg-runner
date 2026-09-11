@@ -157,6 +157,10 @@ export interface TurnState {
   /** only meaningful during the 'combatDamage' step; null outside it, or when no
    * participant has first/double strike (a single damage pass, as before this existed). */
   combatDamageSubstep: 'first' | 'regular' | null;
+  /** seats that still need to discard down to the hand-size limit this cleanup (CR 514.1:
+   * in practice at most the active seat — see Ruleset.maxHandSize — but shaped as a queue,
+   * like blockersPending, so a future "each player discards" effect reuses it as-is) */
+  discardPending: Seat[];
 }
 
 /**

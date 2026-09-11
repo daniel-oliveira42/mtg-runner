@@ -98,5 +98,7 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
         : `${nameOf(e.seat)} dá mulligan`;
     case 'cardsBottomed':
       return `${nameOf(e.seat)} põe ${e.objectIds.length} carta(s) no fundo`;
+    case 'discarded':
+      return `${nameOf(e.seat)} descarta ${e.objectIds.length} carta(s) (limite de mão)`;
   }
 }

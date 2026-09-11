@@ -14,7 +14,7 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
 - ~~gatilhos com alvo (`pending: 'targets'` reaproveitado; `GameState.triggerQueue` drena um de cada vez em `requestPriority`, `validateScriptForM0` passa a aceitar — ADR-016)~~ ENTREGUE
 - ~~ordenação de gatilhos (`kind: 'order'`; `GameState.triggerBatches` — supersede parte da ADR-016 —
   ADR-018)~~ ENTREGUE
-- descarte no cleanup (`kind: 'discard'`)
+- ~~descarte no cleanup (`kind: 'discard'`, só o assento ativo — CR 514.1 — ADR-019)~~ ENTREGUE
 - ~~combate: trample, first/double strike, menace, múltiplos bloqueadores por atacante — ADR-017~~
   ENTREGUE. Planeswalkers como alvo de dano ficou de fora (exige modelar lealdade do zero — ADR
   futura).

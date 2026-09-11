@@ -137,7 +137,9 @@ export type DecisionRequest =
    * stack or queues for a target. `items[i].id` is a plain index into the
    * batch (0..items.length-1), not a global decision id.
    */
-  | { id: number; seat: Seat; kind: 'order'; items: { id: number; label: string }[] };
+  | { id: number; seat: Seat; kind: 'order'; items: { id: number; label: string }[] }
+  /** cleanup hand-size limit (CR 514.1): discard exactly `count` cards from `candidates` (the whole hand). */
+  | { id: number; seat: Seat; kind: 'discard'; count: number; candidates: ObjectId[] };
 
 /** What another seat is allowed to know about a pending decision. */
 export interface PendingSummary {
@@ -161,4 +163,6 @@ export type Choice =
   /** the exact set of sources to tap, answering a `payment` decision */
   | { kind: 'payment'; sources: ObjectId[] }
   /** a permutation of the pending order decision's `items[].id` */
-  | { kind: 'order'; order: number[] };
+  | { kind: 'order'; order: number[] }
+  /** answers a `discard` decision: exactly `count` objectIds from `candidates` */
+  | { kind: 'discard'; objectIds: ObjectId[] };

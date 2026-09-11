@@ -101,4 +101,6 @@ export type GameEvent =
   | { type: 'gameEnded'; winner: Seat | null }
   /** a mulligan decision, whichever way it went: keep === false means the hand was just shuffled back and redrawn */
   | { type: 'mulliganDecided'; seat: Seat; keep: boolean; mulligans: number }
-  | { type: 'cardsBottomed'; seat: Seat; objectIds: ObjectId[] };
+  | { type: 'cardsBottomed'; seat: Seat; objectIds: ObjectId[] }
+  /** cleanup hand-size discard (CR 514.1) — the individual cardMoved(reason:'discard') events already fired */
+  | { type: 'discarded'; seat: Seat; objectIds: ObjectId[] };
