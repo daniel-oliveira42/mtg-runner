@@ -290,3 +290,78 @@ compre`). `installBasicLands` (`scripts/script-cards.ts`) passou a exigir texto 
 lembrete entre parênteses — `({T}: Add {G}.)` — porque Wastes é um Basic Land cujo texto é uma
 habilidade DE VERDADE e a passada de básicos o sobrescreveria com `{ abilities: [] }`, fazendo-o
 tapar para nada.
+
+## ADR-023 — Mesa de quatro assentos: lista de assentos com controlador, oponentes em linha e defensor como parte da declaração de atacantes
+
+Contexto: a engine já era multiplayer e a mesa não. `attackerCandidates` (`turn.ts`) devolve
+`defenders: Seat[]`, `TurnState.blockersPending` é fila de assentos ordenada a partir do ativo,
+`commanderDamage` é `Record<CardId, number>` por comandante e `Ruleset.skipFirstDraw` já distinguia
+`n === 2` de multiplayer. O 1v1 estava todo do lado de fora: `setup.ts` exportava `HUMAN_SEAT = 0` e
+`BOT_SEAT = 1`, `useTable.ts` mandava `bots: [{ seat: 1, profile: 'linear' }]` fixo, `Table.tsx`
+desenhava exatamente duas `<section>` e `attackersPrompt` (`usePrompt.tsx`) usava `defenders[0]`
+porque com dois assentos só existe um defensor. Contra a ADR-021, o layout dos quatro tabuleiros é a
+maior incógnita de UX do projeto, então ele vem ANTES da rede: é melhor descobrir que quatro campos
+não caem na tela com bots preenchendo assento do que com quatro amigos esperando.
+
+Decisão, em quatro partes:
+
+1. **Assento com controlador, não papéis nomeados.** `setup.ts` passa a exportar `SEATS` (quatro),
+   `YOU` (o assento que ESTE cliente joga) e `BOT_SEATS` (`SEATS` menos `YOU`). `useTable.ts` manda
+   `bots: BOT_SEATS.map(…)` — todo assento sem gente ganha um `LinearBot`, e com quatro pessoas a
+   lista fica vazia sem tocar em código. `HUMAN_SEAT`/`BOT_SEAT` foram REMOVIDOS, não deprecados:
+   um nome que afirma "este assento é do bot" é exatamente a suposição que a V1.2 precisa não ter.
+   `drive.ts` não mudou uma linha — ele já dirigia qualquer assento com controlador e parava em
+   qualquer assento sem, que é o que torna a troca barata.
+
+2. **Um deck por assento, ciclando os que existem.** Há menos decks do que assentos em todos os
+   estados que existem hoje (dois bundles exportados, três listas de fixtures, quatro assentos), e
+   `tableSetup` cicla (`BUNDLES[seat % BUNDLES.length]`) em vez de se recusar a começar. O fallback
+   para `fixtures` de um clone sem bundle (ADR-011) continua: bundle é derivado e gitignorado, então
+   a mesa TEM de rodar só com fixtures. Quatro decks escolhidos por quatro pessoas é V1.4.
+
+3. **Oponentes em linha no topo, você embaixo.** `Table.tsx` ganhou `SeatPanel` e desenha
+   `.seats--{n}` com uma coluna por oponente, onde `n` vem da VIEW e não de `SEATS` — uma partida de
+   dois assentos continua desenhando um campo largo. Três tabuleiros na largura de um exigem carta
+   menor (`--w: 74px`) e rótulo de zona mais curto; o seu mantém o tamanho cheio, e a linha de cima
+   recebe a fração menor da altura (`0.8fr` contra `1fr`). Com quatro assentos, posição deixa de
+   dizer de quem é a zona: os grupos de cemitério/comando da sidebar passaram a ser um por assento,
+   rotulados com o nome do jogador, e a `.reference-zones` rola. O `.seat.is-active` marca de quem é
+   o turno no próprio campo. Foi REJEITADO o layout em cruz (um oponente em cada borda, estilo mesa
+   física): com a sidebar ocupando a direita e a barra de prompt a base, sobrariam faixas verticais
+   de menos de 200px para dois dos oponentes — ilegível é o único resultado inaceitável aqui.
+
+4. **O defensor entra na declaração de atacantes, como par.** `attackersPrompt` deixa de guardar
+   `Set<ObjectId>` e guarda `Map<ObjectId, Seat>`: a escolha é o par (atacante, defensor), que é o
+   que CR 508.1a manda e o que `Choice.attackers` já aceitava. O fluxo é "escolha o defensor, depois
+   as criaturas": clicar na barra de um oponente (ou num botão da linha de defensores, que traz o
+   nome e a vida) foca aquele jogador, e cada criatura escolhida em seguida vai nele. Uma criatura
+   barrada do defensor focado cai no primeiro defensor que a engine ofereceu para ela em vez de o
+   clique não fazer nada. Cada par aparece como chip `Criatura → Jogador` e clicar no chip remove o
+   atacante — mesmo idioma do `blockersPrompt` da ADR-020, de propósito; retargetar é remover e
+   escolher de novo. Com um defensor só, a linha e os chips não aparecem, e o prompt fica idêntico ao
+   que a mesa de dois sempre foi. `Interaction` ganhou `players: { choosable, focused, onPlayer }`,
+   o análogo de `choosable`/`onCard` para jogadores — continua sendo projeção das opções enumeradas
+   (ADR-003), sem `DecisionRequest.kind` novo. Foi REJEITADO focar defensor por chip por atacante
+   (um seletor dentro de cada par): com sete atacantes a barra de prompt viraria uma planilha.
+
+Bloqueio não precisou de nada: `pending: 'blockers'` é perguntado a um assento de cada vez e a mesa
+já só renderiza prompt do `pending` que é seu, então "bloqueio do assento defensor da vez" caiu de
+graça. `CombatArrows.tsx` mede por `[data-object-id]` dentro do `.table__body`, que agora contém os
+quatro campos, então as setas continuam ligando as cartas certas sem mudança.
+
+Consequências: `packages/engine/test/multiplayer.test.ts` novo (8 casos) — defensores oferecidos,
+ataque dividido entre dois jogadores, recusa de defensor não oferecido, assento que já perdeu sai da
+lista, fila de bloqueio na ordem a partir do ativo e só para quem foi atacado, defensor sem criatura
+nunca perguntado, e dois comandantes contando separado no mesmo alvo. `helpers.ts` ganhou
+`multiplayerConfig`. A lógica do par virou `apps/desktop/src/ui/attackAssign.ts`, puro e testado
+(`attackAssign.test.ts`, 13 casos), no mesmo espírito do `blockAssign.ts` da ADR-020 — o prompt é
+React e não é testado, o gesto é. `drive.test.ts` mudou de duas formas que valem registro: os bots
+agora são `BOT_SEATS`, e a mão de abertura na main1 passou de 7 para 8 cartas, porque `skipFirstDraw`
+só vale para dois jogadores — a mesa de quatro compra na primeira vez. A barra de jogador passou a
+mostrar o dano de comandante recebido por comandante (`playerbar__cmd`, chip vermelho em 21), que é a
+informação que uma mesa de Commander não pode esconder e que com dois assentos ninguém sentia falta.
+Pendências que a mesa de quatro deixa explícitas: só um assento é humano (o transporte ainda é
+`postMessage`, ADR-021 item 2), os decks dos assentos 2 e 3 repetem os dos assentos 0 e 1 enquanto
+houver dois bundles, e a mão dos oponentes continua desenhada como cartas viradas para baixo, o que
+gasta uma linha de altura por oponente para dizer o que a barra já diz em número.
+

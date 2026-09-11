@@ -6,9 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { apply, createGame, type Choice, type DecisionRequest, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { drive } from '../src/game/drive';
-import { hasRealDecks, tableConfig, tableSetup, BOT_SEAT, HUMAN_SEAT } from '../src/game/setup';
+import { BOT_SEATS, hasRealDecks, SEATS, tableConfig, tableSetup, YOU } from '../src/game/setup';
 
-const botsOnly = () => new Map<Seat, PlayerController>([[BOT_SEAT, new LinearBot(BOT_SEAT)]]);
+/** every seat but yours, the way the table itself fills them (ADR-023) */
+const botsOnly = () => new Map<Seat, PlayerController>(BOT_SEATS.map((s) => [s, new LinearBot(s)]));
 
 /**
  * Keeps every seat's opening hand (no mulligans) so these tests — about the
@@ -33,12 +34,12 @@ describe('drive (the table loop)', () => {
 
     expect(out.error).toBeUndefined();
     expect(out.pending).not.toBeNull();
-    expect(out.pending!.seat).toBe(HUMAN_SEAT);
+    expect(out.pending!.seat).toBe(YOU);
 
     const p = out.pending!;
     if (p.kind === 'priority') {
       // it stopped on a priority window, so it must be one worth stopping at
-      const ownMain = out.state.turn.active === HUMAN_SEAT && (out.state.turn.step === 'main1' || out.state.turn.step === 'main2');
+      const ownMain = out.state.turn.active === YOU && (out.state.turn.step === 'main1' || out.state.turn.step === 'main2');
       expect(p.options.length > 1 && (ownMain || out.state.stack.length > 0)).toBe(true);
     }
   });
@@ -48,8 +49,9 @@ describe('drive (the table loop)', () => {
     expect(out.state.turn.number).toBe(1);
     expect(out.state.turn.step).toBe('main1');
     expect(out.pending!.kind).toBe('priority');
-    // seven cards and a land to play
-    expect(out.state.zones[HUMAN_SEAT]!.hand.length).toBe(7);
+    // A hand to play from — seven cards plus the first draw, which only a
+    // two-player game skips (`Ruleset.skipFirstDraw`, ADR-008).
+    expect(out.state.zones[YOU]!.hand.length).toBe(SEATS.length === 2 ? 7 : 8);
     const p = out.pending as Extract<DecisionRequest, { kind: 'priority' }>;
     expect(p.options.some((o) => o.kind === 'playLand')).toBe(true);
   });
@@ -58,7 +60,7 @@ describe('drive (the table loop)', () => {
     const out = await drive(start(), { bots: botsOnly(), holdPriority: true });
     expect(out.taken).toBe(0);
     expect(out.state.turn.step).toBe('upkeep');
-    expect(out.pending!.seat).toBe(HUMAN_SEAT);
+    expect(out.pending!.seat).toBe(YOU);
   });
 
   it('hands back the whole ordered history, ending in the state it stopped in', async () => {
@@ -73,10 +75,10 @@ describe('drive (the table loop)', () => {
     expect(last.turn.number).toBe(out.state.turn.number);
     expect(last.turn.step).toBe(out.state.turn.step);
     expect(last.battlefield).toEqual(out.state.battlefield);
-    expect(last.zones[HUMAN_SEAT]!.hand).toEqual(out.state.zones[HUMAN_SEAT]!.hand);
+    expect(last.zones[YOU]!.hand).toEqual(out.state.zones[YOU]!.hand);
   });
 
-  it('a human that only ever passes still finishes the game against the bot', async () => {
+  it('a human that only ever passes still finishes the game against the bots', async () => {
     const bots = botsOnly();
     let cur: StepResult = start(7);
     let humanDecisions = 0;
@@ -89,7 +91,7 @@ describe('drive (the table loop)', () => {
         break;
       }
       const p = out.pending;
-      expect(p.seat).toBe(HUMAN_SEAT);
+      expect(p.seat).toBe(YOU);
       humanDecisions++;
       // the laziest possible human: pass, never attack, never block, discard whatever's first
       const choice: Choice =
@@ -108,7 +110,9 @@ describe('drive (the table loop)', () => {
     }
 
     expect(cur.state.over).not.toBeNull();
-    expect(cur.state.over!.winner).toBe(BOT_SEAT); // a player who never acts loses
+    // a player who never acts loses — which bot outlasts the others is their business
+    expect(cur.state.over!.winner).not.toBe(YOU);
+    expect(cur.state.over!.winner).not.toBeNull();
     expect(humanDecisions).toBeGreaterThan(0);
   });
 
@@ -144,7 +148,7 @@ describe('drive (the table loop)', () => {
       const out = await drive(start(), { bots: botsOnly(), holdPriority: false });
       expect(out.error).toBeUndefined();
       expect(out.state.players.every((p) => p.life === 40)).toBe(true);
-      for (const seat of [HUMAN_SEAT, BOT_SEAT]) {
+      for (const seat of SEATS) {
         expect(out.state.players[seat]!.commanders).toHaveLength(1);
         expect(out.state.zones[seat]!.command).toHaveLength(1);
       }
@@ -152,7 +156,7 @@ describe('drive (the table loop)', () => {
 
     it('o bot conjura cartas reais até a partida acabar', async () => {
       const bots = new Map(botsOnly());
-      bots.set(HUMAN_SEAT, new LinearBot(HUMAN_SEAT));
+      bots.set(YOU, new LinearBot(YOU));
       const cast = new Set<string>();
 
       let cur: StepResult = start(1);

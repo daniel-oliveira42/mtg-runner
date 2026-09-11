@@ -2,7 +2,7 @@
  * What the current prompt lets you touch on the board. Lives apart from the
  * components so editing a component keeps Fast Refresh working.
  */
-import type { ObjectId } from '@mtg-runner/engine';
+import type { ObjectId, Seat } from '@mtg-runner/engine';
 
 export interface BlockInteraction {
   /** blocker → attacker */
@@ -37,6 +37,13 @@ export interface Interaction {
   reservable?: Set<ObjectId>;
   /** declare-blockers overlay: arrows + drag from your creature onto an attacker */
   block?: BlockInteraction;
+  /**
+   * Seats the current prompt lets you click, which today means exactly one
+   * thing: picking who an attack goes at, on a table with more than one
+   * opponent (ADR-023). The engine enumerates them in
+   * `attackers.candidates[].defenders`; the bar just renders them.
+   */
+  players?: { choosable: Set<Seat>; focused: Seat | null; onPlayer: (seat: Seat) => void };
 }
 
 export const NO_INTERACTION: Interaction = { choosable: new Set(), selected: new Set(), onCard: undefined };

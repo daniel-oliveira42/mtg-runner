@@ -27,6 +27,20 @@ export function twoPlayerConfig(deckA: DeckList, deckB: DeckList, extra: Partial
 }
 
 /**
+ * A table of more than two seats, which is what the format actually is
+ * (ADR-021): seats are named A, B, C… in order, one deck each.
+ */
+export function multiplayerConfig(decks: DeckList[], extra: Partial<GameConfig> = {}): GameConfig {
+  return {
+    seed: 42,
+    format: 'freeform',
+    defs: fixtures.ALL_FIXTURES,
+    players: decks.map((deck, i) => ({ name: String.fromCharCode(65 + i), deck })),
+    ...extra,
+  };
+}
+
+/**
  * Starts a game and keeps every seat's opening hand (no mulligans) so existing
  * tests can go straight to exercising priority/combat without caring about the
  * pregame decision. Tests of the mulligan flow itself use createGame directly.

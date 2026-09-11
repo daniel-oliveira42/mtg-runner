@@ -1,19 +1,33 @@
 /**
- * Layout: opponent on top, you on the bottom. Stack, graveyards and command
- * zones live inside the sidebar, below the card inspector — no separate
- * column for them, position (top = oponente, bottom = você) already tells
- * the zones apart so labels stay unprefixed. The event log is rare enough in
- * normal play that it hides behind a "histórico" button instead of sitting
- * on screen all the time; opening it floats a panel over the board.
+ * Layout: opponents in a row on top, you on the bottom (ADR-023). The seat row
+ * takes however many opponents the VIEW has, not however many `SEATS` has, so
+ * a two-seat config still draws a table instead of three empty fields.
+ *
+ * Stack, graveyards and command zones live inside the sidebar, below the card
+ * inspector — no separate column for them. With four seats those zones can no
+ * longer be told apart by position, so each group is labelled with the player's
+ * name. The event log is rare enough in normal play that it hides behind a
+ * "histórico" button instead of sitting on screen all the time; opening it
+ * floats a panel over the board.
  *
  * Zones are labelled and the prompt bar shouts when it is your move: the table
  * should never leave you wondering what it wants from you.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ObjectId, ObjectView } from '@mtg-runner/engine';
+import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
-import { BOT_SEAT, HUMAN_SEAT } from '../game/setup';
-import { Battlefield, Command, Graveyard, Hand, Lands, PlayerBar, Stack, type InspectedCard } from './Board';
+import { YOU } from '../game/setup';
+import {
+  Battlefield,
+  Command,
+  Graveyard,
+  Hand,
+  Lands,
+  PlayerBar,
+  Stack,
+  type InspectedCard,
+  type ZoneProps,
+} from './Board';
 import { CombatArrows, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
@@ -56,6 +70,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
   };
   const zones = { interaction, layoutIdFor, hiddenLayoutId, view, onHoverCard: setInspected, blockDrag };
   const active = view.players[view.turn.active]?.name ?? '';
+  const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== YOU);
 
   return (
     <main className="table">
@@ -77,37 +92,13 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
       {error && <div className="banner banner--error">{error}</div>}
 
       <div className="table__body" ref={bodyRef} onPointerDown={onBlockPointerDown}>
-        <section className="seat seat--opponent">
-          <PlayerBar view={view} seat={BOT_SEAT} side="top" />
-          <div className="zone zone--hand">
-            <span className="zone__label">mão</span>
-            <Hand {...zones} seat={BOT_SEAT} />
-          </div>
-          <div className="zone zone--lands">
-            <span className="zone__label">terrenos</span>
-            <Lands {...zones} seat={BOT_SEAT} />
-          </div>
-          <div className="zone zone--field">
-            <span className="zone__label">campo</span>
-            <Battlefield {...zones} seat={BOT_SEAT} />
-          </div>
-        </section>
+        <div className={`seats seats--${opponents.length}`}>
+          {opponents.map((seat) => (
+            <SeatPanel key={seat} zones={zones} view={view} seat={seat} interaction={interaction} />
+          ))}
+        </div>
 
-        <section className="seat seat--you">
-          <div className="zone zone--field">
-            <span className="zone__label">campo</span>
-            <Battlefield {...zones} seat={HUMAN_SEAT} />
-          </div>
-          <div className="zone zone--lands">
-            <span className="zone__label">terrenos</span>
-            <Lands {...zones} seat={HUMAN_SEAT} />
-          </div>
-          <div className="zone zone--hand">
-            <span className="zone__label">mão</span>
-            <Hand {...zones} seat={HUMAN_SEAT} />
-          </div>
-          <PlayerBar view={view} seat={HUMAN_SEAT} side="bottom" you />
-        </section>
+        <SeatPanel zones={zones} view={view} seat={YOU} interaction={interaction} you />
 
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
       </div>
@@ -117,32 +108,24 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
         {aside}
 
         <div className="reference-zones">
-          <div className="asidezone-group">
-            <div className="asidezone">
-              <span className="asidezone__label">cemitério</span>
-              <Graveyard {...zones} seat={BOT_SEAT} />
-            </div>
-            <div className="asidezone">
-              <span className="asidezone__label">comando</span>
-              <Command {...zones} seat={BOT_SEAT} />
-            </div>
-          </div>
-
           <div className="reference-zones__stack">
             <span className="zone__label">pilha</span>
             <Stack {...zones} />
           </div>
 
-          <div className="asidezone-group">
-            <div className="asidezone">
-              <span className="asidezone__label">cemitério</span>
-              <Graveyard {...zones} seat={HUMAN_SEAT} />
+          {[YOU, ...opponents].map((seat) => (
+            <div className="asidezone-group" key={seat}>
+              <span className="asidezone-group__who">{view.players[seat]?.name}</span>
+              <div className="asidezone">
+                <span className="asidezone__label">cemitério</span>
+                <Graveyard {...zones} seat={seat} />
+              </div>
+              <div className="asidezone">
+                <span className="asidezone__label">comando</span>
+                <Command {...zones} seat={seat} />
+              </div>
             </div>
-            <div className="asidezone">
-              <span className="asidezone__label">comando</span>
-              <Command {...zones} seat={HUMAN_SEAT} />
-            </div>
-          </div>
+          ))}
         </div>
 
         <button className="history-cta" onClick={() => setHistoryOpen(true)}>
@@ -164,5 +147,64 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
 
       <footer className={`promptbar ${yourMove ? 'promptbar--yours' : ''}`}>{prompt}</footer>
     </main>
+  );
+}
+
+/**
+ * One seat's board. Zone order mirrors the seat's side of the table: an
+ * opponent's campo sits closest to the middle (where combat happens) and their
+ * hand furthest away; yours is the same, upside down.
+ */
+function SeatPanel({
+  zones,
+  view,
+  seat,
+  interaction,
+  you,
+}: {
+  zones: Omit<ZoneProps, 'seat'>;
+  view: PlayerView;
+  seat: Seat;
+  interaction: Interaction;
+  you?: boolean;
+}) {
+  const bar = <PlayerBar view={view} seat={seat} side={you ? 'bottom' : 'top'} you={you} interaction={interaction} />;
+  const hand = (
+    <div className="zone zone--hand">
+      <span className="zone__label">mão</span>
+      <Hand {...zones} seat={seat} />
+    </div>
+  );
+  const lands = (
+    <div className="zone zone--lands">
+      <span className="zone__label">terrenos</span>
+      <Lands {...zones} seat={seat} />
+    </div>
+  );
+  const field = (
+    <div className="zone zone--field">
+      <span className="zone__label">campo</span>
+      <Battlefield {...zones} seat={seat} />
+    </div>
+  );
+
+  return (
+    <section className={`seat ${you ? 'seat--you' : 'seat--opponent'} ${view.turn.active === seat ? 'is-active' : ''}`}>
+      {you ? (
+        <>
+          {field}
+          {lands}
+          {hand}
+          {bar}
+        </>
+      ) : (
+        <>
+          {bar}
+          {hand}
+          {lands}
+          {field}
+        </>
+      )}
+    </section>
   );
 }

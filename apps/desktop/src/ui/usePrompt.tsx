@@ -14,10 +14,12 @@ import {
   type DecisionRequest,
   type ObjectId,
   type PlayerView,
+  type Seat,
   type Target,
 } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { HUMAN_SEAT } from '../game/setup';
+import { YOU } from '../game/setup';
+import { attackPairs, possibleDefenders, toggleAttacker } from './attackAssign';
 import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
 
@@ -30,7 +32,9 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
 
   const [lastId, setLastId] = useState<number | null>(null);
   const [targets, setTargets] = useState<(Target | null)[]>([]);
-  const [attackers, setAttackers] = useState<Set<ObjectId>>(new Set());
+  /** attacker → defending seat: with more than one opponent the pair is the choice (ADR-023) */
+  const [attackers, setAttackers] = useState<Map<ObjectId, Seat>>(new Map());
+  const [attackFocus, setAttackFocus] = useState<Seat | null>(null);
   const [blocks, setBlocks] = useState<Map<ObjectId, ObjectId>>(new Map());
   const [armedBlocker, setArmedBlocker] = useState<ObjectId | null>(null);
   const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
@@ -46,7 +50,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   if (pending && pending.id !== lastId) {
     setLastId(pending.id);
     setTargets([]);
-    setAttackers(new Set());
+    setAttackers(new Map());
+    setAttackFocus(null);
     setBlocks(new Map());
     setArmedBlocker(null);
     setBottomPicks(new Set());
@@ -60,7 +65,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
 
   const decide = (choice: Choice) => {
     if (!pending) return;
-    act({ type: 'decide', seat: HUMAN_SEAT, decisionId: pending.id, choice });
+    act({ type: 'decide', seat: YOU, decisionId: pending.id, choice });
   };
 
   if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false };
@@ -73,7 +78,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     };
   }
 
-  if (!isFullDecision(pending) || pending.seat !== HUMAN_SEAT) {
+  if (!isFullDecision(pending) || pending.seat !== YOU) {
     const who = view.players[pending.seat]?.name ?? `assento ${pending.seat}`;
     return {
       node: <span className="prompt__idle">aguardando {who} — {pending.kind}</span>,
@@ -90,7 +95,10 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     case 'payment':
       return { ...paymentPrompt(pending, view, decide, paymentPicks, setPaymentPicks), yourMove: true };
     case 'attackers':
-      return { ...attackersPrompt(pending, decide, attackers, setAttackers), yourMove: true };
+      return {
+        ...attackersPrompt(pending, view, decide, attackers, setAttackers, attackFocus, setAttackFocus),
+        yourMove: true,
+      };
     case 'blockers':
       return { ...blockersPrompt(pending, view, decide, blocks, setBlocks, armedBlocker, setArmedBlocker), yourMove: true };
     case 'mulligan':
@@ -133,7 +141,7 @@ function priorityPrompt(
   const playable = p.options.filter((o) => o.kind !== 'pass');
 
   const costOf = (objectId: ObjectId) => {
-    const card = view.zones[HUMAN_SEAT]?.hand.find((c) => !('hidden' in c) && c.objectId === objectId);
+    const card = view.zones[YOU]?.hand.find((c) => !('hidden' in c) && c.objectId === objectId);
     if (!card || 'hidden' in card) return undefined;
     return view.defs[card.oracleId]?.faces[0]?.manaCost;
   };
@@ -148,7 +156,7 @@ function priorityPrompt(
   // not a decision of their own, just a reservation for whatever gets cast or
   // activated next. The engine still decides whether the reservation is legal;
   // this is only ever a hint (`pay.prefer`).
-  const sources = view.players[HUMAN_SEAT]?.manaSources ?? [];
+  const sources = view.players[YOU]?.manaSources ?? [];
   const reservable = new Set(sources.map((s) => s.objectId));
   const toggleReserve = (objectId: ObjectId) =>
     setReserved(reserved.includes(objectId) ? reserved.filter((id) => id !== objectId) : [...reserved, objectId]);
@@ -366,39 +374,72 @@ function paymentPrompt(
 
 // ---------------------------------------------------------------- attackers
 
+/**
+ * Each attacker attacks a player of its own (CR 508.1a), so the pick is a PAIR,
+ * not a set of creatures: `picked` maps attacker → defending seat (ADR-023).
+ *
+ * The defender is chosen first and stays chosen — click an opponent's bar (or a
+ * button here), then click creatures to send them at that player. With a single
+ * possible defender the choice is made for you and the row disappears, which is
+ * what a two-seat table always looked like.
+ */
 function attackersPrompt(
   p: Extract<DecisionRequest, { kind: 'attackers' }>,
+  view: PlayerView,
   decide: (c: Choice) => void,
-  picked: Set<ObjectId>,
-  setPicked: (s: Set<ObjectId>) => void,
+  picked: Map<ObjectId, Seat>,
+  setPicked: (s: Map<ObjectId, Seat>) => void,
+  focus: Seat | null,
+  setFocus: (s: Seat | null) => void,
 ): { node: ReactNode; interaction: Interaction } {
-  const toggle = (objectId: ObjectId) => {
-    const next = new Set(picked);
-    if (!next.delete(objectId)) next.add(objectId);
-    setPicked(next);
-  };
+  const defenders = possibleDefenders(p.candidates);
+  const target = focus ?? defenders[0] ?? null;
 
-  // Two seats: `defenders` always has exactly one entry. Choosing among several
-  // defenders is the 4-seat table (see CLAUDE.md, próximas tarefas).
-  const send = () =>
-    decide({
-      kind: 'attackers',
-      attackers: [...picked].flatMap((objectId) => {
-        const defender = p.candidates.find((c) => c.objectId === objectId)?.defenders[0];
-        return defender === undefined ? [] : [{ objectId, defender }];
-      }),
-    });
+  const toggle = (objectId: ObjectId) => setPicked(toggleAttacker(picked, p.candidates, objectId, target));
+  const nameOf = (objectId: ObjectId) => p.candidates.find((c) => c.objectId === objectId)?.name ?? `#${objectId}`;
+  const whoIs = (seat: Seat) => view.players[seat]?.name ?? `assento ${seat}`;
+  const send = () => decide({ kind: 'attackers', attackers: attackPairs(picked) });
 
   return {
     interaction: {
       choosable: new Set(p.candidates.map((c) => c.objectId)),
-      selected: picked,
+      selected: new Set(picked.keys()),
       dim: true,
       onCard: toggle,
+      ...(defenders.length > 1
+        ? { players: { choosable: new Set(defenders), focused: target, onPlayer: setFocus } }
+        : {}),
     },
     node: (
       <div className="prompt">
-        <span className="prompt__label">Declare atacantes</span>
+        <span className="prompt__label">
+          {defenders.length > 1 && target !== null
+            ? `Declare atacantes — atacando ${whoIs(target)}`
+            : 'Declare atacantes'}
+        </span>
+        {defenders.length > 1 && (
+          <div className="prompt__defenders">
+            {defenders.map((seat) => (
+              <button
+                key={seat}
+                className={seat === target ? 'btn--picked' : ''}
+                title="atacar este jogador"
+                onClick={() => setFocus(seat)}
+              >
+                {whoIs(seat)} · {view.players[seat]?.life ?? '?'}
+              </button>
+            ))}
+          </div>
+        )}
+        {picked.size > 0 && defenders.length > 1 && (
+          <div className="prompt__pairs">
+            {[...picked.entries()].map(([objectId, defender]) => (
+              <button key={objectId} className="prompt__pair" title="remover este atacante" onClick={() => toggle(objectId)}>
+                {nameOf(objectId)} → {whoIs(defender)}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="prompt__actions">
           {p.candidates.map((c) => (
             <button
@@ -569,7 +610,7 @@ function bottomPrompt(
         </span>
         <div className="prompt__slots">
           {p.candidates.map((id) => {
-            const card = view.zones[HUMAN_SEAT]?.hand.find((c) => !('hidden' in c) && c.objectId === id);
+            const card = view.zones[YOU]?.hand.find((c) => !('hidden' in c) && c.objectId === id);
             const name = card && !('hidden' in card) ? card.name : `#${id}`;
             return (
               <button key={id} className={picked.has(id) ? 'btn--picked' : ''} onClick={() => toggle(id)}>
@@ -663,7 +704,7 @@ function discardPrompt(
         </span>
         <div className="prompt__slots">
           {p.candidates.map((id) => {
-            const card = view.zones[HUMAN_SEAT]?.hand.find((c) => !('hidden' in c) && c.objectId === id);
+            const card = view.zones[YOU]?.hand.find((c) => !('hidden' in c) && c.objectId === id);
             const name = card && !('hidden' in card) ? card.name : `#${id}`;
             return (
               <button key={id} className={picked.has(id) ? 'btn--picked' : ''} onClick={() => toggle(id)}>

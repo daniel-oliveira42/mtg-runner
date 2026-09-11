@@ -15,7 +15,7 @@ import {
   fixtures,
   objectView,
   parseManaCost,
-  validateScriptForM0,
+  unsupportedScriptFeatures,
   SUPPORTED_KEYWORDS,
   type CardDefinition,
   type CardType,
@@ -57,7 +57,7 @@ describe('CARD_SCRIPTS invariants', () => {
   });
 
   it.each(entries)('%s is a script the engine accepts', (_name, entry) => {
-    expect(validateScriptForM0(entry.script)).toEqual([]);
+    expect(unsupportedScriptFeatures(entry.script)).toEqual([]);
   });
 
   it.each(entries)('%s carries the oracle text it was written against', (_name, entry) => {

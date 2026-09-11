@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerView } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { HUMAN_SEAT } from '../game/setup';
+import { YOU } from '../game/setup';
 
 const SPEEDS = [0.5, 1, 2, 4];
 
@@ -32,7 +32,7 @@ export function Controls({ table }: { table: Table }) {
         <button
           className={god ? 'btn--picked' : ''}
           title="ver todas as mãos e bibliotecas (project(state, 'god'))"
-          onClick={() => table.setViewer(god ? HUMAN_SEAT : 'god')}
+          onClick={() => table.setViewer(god ? YOU : 'god')}
         >
           god view
         </button>
@@ -51,7 +51,7 @@ export function Controls({ table }: { table: Table }) {
         <button
           className="btn--danger"
           disabled={over}
-          onClick={() => table.act({ type: 'concede', seat: HUMAN_SEAT })}
+          onClick={() => table.act({ type: 'concede', seat: YOU })}
         >
           conceder
         </button>

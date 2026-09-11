@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { Action, CardId, GameEvent, ObjectId, Seat } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import type { FromWorker, ToWorker } from './protocol';
-import { HUMAN_SEAT, tableConfig } from './setup';
+import { BOT_SEATS, tableConfig, YOU } from './setup';
 
 const LOG_LIMIT = 200;
 
@@ -37,7 +37,7 @@ export function useTable(): Table {
   const cardIds = useRef(new Map<ObjectId, CardId>());
 
   const [seed, setSeed] = useState(42);
-  const [viewer, setViewerState] = useState<Seat | 'god'>(HUMAN_SEAT);
+  const [viewer, setViewerState] = useState<Seat | 'god'>(YOU);
   const [holdPriority, setHoldState] = useState(false);
   const [speed, setSpeedState] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -82,9 +82,11 @@ export function useTable(): Table {
     };
 
     const send = (msg: ToWorker) => worker.postMessage(msg);
-    send({ type: 'bots', seats: [{ seat: 1, profile: 'linear' }] });
+    // Every seat without a person in it gets a bot (ADR-023) — with one human
+    // that is three of them, and with four it would be none.
+    send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
     send({ type: 'options', holdPriority });
-    send({ type: 'create', config: tableConfig(seed), viewer: HUMAN_SEAT });
+    send({ type: 'create', config: tableConfig(seed), viewer: YOU });
 
     return () => {
       worker.onmessage = null;

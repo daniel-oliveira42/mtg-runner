@@ -15,20 +15,31 @@ Os marcos M0–M3 e M5 abaixo ficam com a numeração original: comentários no 
 
 ## V1 — jogar Commander a 4 com os amigos
 
-### V1.1 — Mesa de 4 assentos (local)
+### V1.1 — Mesa de 4 assentos (local) — ENTREGUE (ADR-023)
 
-O layout de quatro tabuleiros é a maior incógnita de UX do projeto; vale prototipar antes da rede,
+O layout de quatro tabuleiros era a maior incógnita de UX do projeto; foi prototipado antes da rede,
 com bots preenchendo os assentos que ainda não têm gente.
 
-- layout dos quatro campos, mãos e barras de jogador sem sacrificar a leitura do próprio campo
-- escolher QUEM atacar: `attackerCandidates` já devolve `defenders: Seat[]`, mas `attackersPrompt`
-  (`apps/desktop/src/ui/usePrompt.tsx`) usa `defenders[0]` porque com dois assentos só há um defensor
-- múltiplos defensores declarando bloqueadores no mesmo combate — `TurnState.blockersPending` já é
-  fila de assentos; a mesa é que só desenha setas para um campo
-- `apps/desktop/src/game/setup.ts` deixa de ser `HUMAN_SEAT`/`BOT_SEAT` e passa a uma lista de
-  assentos com controlador por assento
-- indicadores que só existem em mesa cheia: dano de comandante por par (o estado já guarda
-  `Record<CardId, number>`), de quem é a vez, quem ainda tem prioridade
+- ~~layout dos quatro campos, mãos e barras de jogador sem sacrificar a leitura do próprio campo~~
+  ENTREGUE: oponentes em linha no topo (`.seats--{n}`, carta menor), você embaixo em tamanho cheio;
+  a contagem vem da view, então mesa de dois continua desenhando um campo largo
+- ~~escolher QUEM atacar~~ ENTREGUE: `attackersPrompt` guarda `Map<ObjectId, Seat>` e o defensor é
+  escolhido clicando na barra do oponente ou na linha de defensores (`attackAssign.ts`, puro e testado)
+- ~~múltiplos defensores declarando bloqueadores no mesmo combate~~ ENTREGUE de graça: a fila
+  `blockersPending` pergunta um assento por vez e a mesa só renderiza o `pending` que é seu
+- ~~`apps/desktop/src/game/setup.ts` deixa de ser `HUMAN_SEAT`/`BOT_SEAT` e passa a uma lista de
+  assentos com controlador por assento~~ ENTREGUE: `SEATS`/`YOU`/`BOT_SEATS`, um deck por assento
+  ciclando os que existem
+- ~~indicadores que só existem em mesa cheia: dano de comandante por par (o estado já guarda
+  `Record<CardId, number>`), de quem é a vez~~ ENTREGUE: chip por comandante na barra (vermelho em
+  21) e `.seat.is-active` no campo de quem está no turno
+
+Ficou pendente daqui, sem bloquear a rede:
+
+- mão de oponente ainda desenhada como cartas viradas para baixo — gasta uma linha de altura por
+  oponente para dizer o que a barra já diz em número; trocar por um leque compacto exige resolver o
+  `layoutId` da carta que sai da mão para o campo
+- quem tem prioridade aparece só como chip na própria barra; em mesa cheia isso pede indicador mais forte
 
 ### V1.2 — Rede: host autoritativo
 
@@ -44,24 +55,34 @@ fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não 
 - reconexão e ressincronização pelo log de ações + seed, em vez de dump de estado
 - lobby mínimo: criar mesa, entrar, escolher assento, começar
 
-### V1.3 — Mana de EDH real (bloqueio duro para decks de verdade)
+### V1.3 — Mana de EDH real — ENTREGUE, menos X e híbrido (ADR-022)
 
-Sem isso, toda fonte de mana que não é terreno básico é um permanente morto na mão do amigo. Cada
-item precisa de ADR própria.
+Era o bloqueio duro: sem isso, toda fonte de mana que não é terreno básico é um permanente morto na
+mão do amigo, e — ao contrário de um efeito sem script — não há contorno manual (não existe
+`manual.addMana` nem pool).
 
-- mais de um mana por ativação (Sol Ring) — hoje `validateScriptForM0` rejeita, e o nome da função
-  envelhece junto com esta entrada
-- `{C}` incolor: `Color` é W/U/B/R/G, então Sol Ring, Arcane Signet e Boreal Druid não cabem no tipo
-- "uma cor qualquer" (Command Tower, Birds of Paradise): `produces` significa "cores que a fonte
-  pode fazer" para `manaSources` e "quantidade por ativação" para `validateScriptForM0`, e as duas
-  leituras brigam — é mudança de schema, não de heurística
-- terreno sem tipo básico que só produz por habilidade
-- custos com X e mana híbrido no pagamento (também em aberto desde o M1)
+- ~~mais de um mana por ativação (Sol Ring)~~ ENTREGUE: `ManaYield { amount, types }` separa
+  quantidade de opção de tipo, e `validateScriptForM0` virou `unsupportedScriptFeatures`
+- ~~`{C}` incolor~~ ENTREGUE: `ManaType = Color | 'C'`, `ManaCost.pips` indexado por `ManaType`
+- ~~"uma cor qualquer" (Command Tower, Birds of Paradise)~~ ENTREGUE: `ManaSource.mana` é
+  `ManaType[][]` (um item por mana, cada um com as opções daquele mana) e o pagamento emparelha pip
+  contra mana individual; escolher a cor NÃO é decisão do controlador, é o emparelhamento
+- ~~terreno sem tipo básico que só produz por habilidade~~ ENTREGUE: `manaSources` passou a ler
+  habilidade de mana também em terreno, num caminho único (`tapYield`) para terreno e não-terreno
+- ~~"uma fonte, um mana" no trio `manaSources`/`planPayment`/`paysCost`~~ ENTREGUE: `paysCost` troca
+  "tamanho igual ao custo" por MINIMALIDADE do conjunto de fontes, e `planPayment` compara uma ordem
+  cautelosa (terreno antes de criatura) com uma eficiente (fonte grande antes) e escolhe o melhor plano
+- custos com X e mana híbrido no pagamento (em aberto desde o M1; `unsupportedScriptFeatures` recusa)
+- mana filtrado e fonte com custo diferente de `{T}` (Signets, Lotus Petal, filter lands) — o
+  cabeçalho de `packages/cards/src/scripts.ts` lista o que ficou de fora e por quê
+- Command Tower/Arcane Signet dependem de identidade de cor do comandante, que o schema não modela;
+  Fellwar Stone/Exotic Orchard dependem dos terrenos dos outros jogadores
 
 ### V1.4 — Decks dos amigos
 
-Hoje a mesa lê `BUNDLES[0]` e `BUNDLES[1]` em ordem alfabética sobre
-`apps/desktop/src/decks/*.json`, e trocar de deck é rodar `pnpm cards:deck` na linha de comando.
+Hoje `tableSetup` cicla os bundles de `apps/desktop/src/decks/*.json` pelos quatro assentos (com dois
+bundles, os assentos 2 e 3 repetem os decks de 0 e 1), e trocar de deck é rodar `pnpm cards:deck` na
+linha de comando.
 
 - import de decklist por texto, resolvida contra o banco do host (o cliente não precisa ter o
   SQLite; quem valida nomes é quem tem a fonte da verdade)
@@ -102,7 +123,8 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
 ### M1 — engine completa para o pool dos bots
 - ~~mulligan (`kind: 'mulligan'` + `kind: 'bottom'`, sequencial por assento — ADR-013)~~ ENTREGUE
 - ~~habilidades ativadas (custo: mana/tap/sacrifício) — ADR-014~~ ENTREGUE. Fontes de mana ficaram
-  restritas a 1 mana por ativação (Llanowar Elves); rochas de mais de um mana (Sol Ring) são V1.3.
+  restritas a 1 mana por ativação (Llanowar Elves); rochas de mais de um mana (Sol Ring) saíram na
+  V1.3 (ADR-022).
 - ~~pagamento de mana: planejador que evita tapar dork com terreno disponível, `pay.prefer` para
   reservar fonte, `pay.confirmCreatures` + decisão `payment` para confirmar antes de tapar dork não
   reservado, `paysCost` com validação de cores — ADR-015~~ ENTREGUE
@@ -114,7 +136,7 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
   ENTREGUE. Planeswalkers como alvo de dano ficou de fora (exige modelar lealdade do zero — ADR
   futura).
 - regra das lendas; escolha da zona de comando (supersede ADR-009) — movido para V1.5
-- custos com X e híbridos no `autoPay` — movido para V1.3
+- custos com X e híbridos no `autoPay` — movido para V1.3, e é o que sobrou dela
 - fast-check: propriedades (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem evento)
 
 ### M2 — dados
@@ -129,7 +151,7 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
 
 ### M3 — app
 - ~~scaffold Tauri 2 + Vite + React (`apps/desktop/README.md`); Worker + `AnimationQueue`~~ ENTREGUE
-- ~~mesa para 2 assentos~~ ENTREGUE; mesa para 4 virou V1.1
+- ~~mesa para 2 assentos~~ ENTREGUE; ~~mesa para 4 virou V1.1~~ e saiu lá (ADR-023)
 - ~~prompts de decisão em cima das opções enumeradas; god view como painel de depuração~~ ENTREGUE
 - ~~clareza visual do combate: highlight persistente dos atacantes, declaração de bloqueadores por
   seta e confirmação antes de enviar `Choice.blockers`~~ ENTREGUE

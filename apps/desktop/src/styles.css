@@ -161,7 +161,10 @@ button:disabled {
   grid-area: body;
   position: relative;
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  /* Opponents share the top row however many they are, and it gets the smaller
+     share: their cards are drawn smaller, and your own three zones (campo,
+     terrenos, mão) are the ones that must stay readable. */
+  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   background: var(--bg);
@@ -188,7 +191,9 @@ button:disabled {
   flex-direction: column;
   gap: 8px;
   padding: 9px 10px;
-  overflow: hidden;
+  /* four seats' graveyards and command zones do not fit; scroll instead of
+     clipping them silently */
+  overflow-y: auto;
   border-top: 1px solid var(--line);
 }
 
@@ -196,6 +201,15 @@ button:disabled {
   display: flex;
   gap: 8px;
   flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+/* With four seats position no longer says whose zones these are, so say it. */
+.asidezone-group__who {
+  flex: 0 0 100%;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .asidezone {
@@ -222,8 +236,8 @@ button:disabled {
 }
 
 .reference-zones__stack {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  min-height: 96px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -242,6 +256,68 @@ button:disabled {
   color: var(--muted);
 }
 
+/* The opponents' row: one column per opponent, side by side (ADR-023). The
+   count comes from the view, so a 1v1 config still gets a single wide field. */
+.seats {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.seats--1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.seats--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.seats--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seats .seat + .seat {
+  border-left: 1px solid var(--line);
+}
+
+/* Three boards in the width of one: smaller cards and a tighter label column,
+   or nothing fits. Your own board keeps the full size. */
+.seats--3 .card,
+.seats--2 .card {
+  --w: 74px;
+}
+
+.seats--3 .zone__label,
+.seats--2 .zone__label {
+  flex: 0 0 42px;
+  font-size: 8px;
+}
+
+.seats--3 .seat,
+.seats--2 .seat {
+  padding: 7px 9px;
+  gap: 4px;
+}
+
+.seats--3 .playerbar,
+.seats--2 .playerbar {
+  gap: 7px;
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+
+.seats--3 .playerbar__life,
+.seats--2 .playerbar__life {
+  font-size: 17px;
+  min-width: 24px;
+}
+
+.seats--3 .playerbar__name,
+.seats--2 .playerbar__name {
+  font-size: 12px;
+}
+
 .seat {
   display: flex;
   flex-direction: column;
@@ -249,16 +325,28 @@ button:disabled {
   padding: 9px 14px;
   min-width: 0;
   min-height: 0;
+  overflow-y: auto;
 }
 
-.seat--opponent {
-  border-bottom: 1px solid var(--line);
+/* whose turn it is, without having to read the topbar */
+.seat.is-active {
+  background: #ffffff06;
 }
 
 .seat--you {
   border-top: 1px solid var(--line);
-  justify-content: flex-end;
   background: linear-gradient(#0000, #ffffff05);
+}
+
+/* Your zones hug the player bar when there is room to spare. An auto margin
+   does it without `justify-content: flex-end`, which would push the campo
+   out of reach above the scroll when there is NOT room. */
+.seat--you > :first-child {
+  margin-top: auto;
+}
+
+.seat--you.is-active {
+  background: linear-gradient(#0000, #ffffff0a);
 }
 
 /* ---------------------------------------------------------------- zones */
@@ -746,6 +834,18 @@ button:disabled {
   align-items: center;
 }
 
+/* who the next attackers go at — only rendered when there is a choice */
+.prompt__defenders {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.prompt__defenders .btn--picked {
+  border-color: var(--danger);
+}
+
 .prompt__pair {
   font-size: 11px;
   padding: 3px 8px;
@@ -1096,6 +1196,43 @@ button:disabled {
 .playerbar__lost {
   color: var(--danger);
   font-weight: 700;
+}
+
+/* Commander damage is per commander (CR 903.10a), so each source gets its own
+   chip — 21 from one commander kills, 20 from two does not. */
+.playerbar__cmd {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.playerbar__cmd b {
+  font-size: 10px;
+  font-weight: 600;
+  color: #e0c48a;
+  border: 1px solid #6b5426;
+  border-radius: 4px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.playerbar__cmd b.is-lethal {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* a bar you may click is a defender you may attack (ADR-023) */
+.playerbar.is-choosable {
+  cursor: pointer;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--danger);
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.playerbar.is-choosable.is-focused {
+  background: #ff6b6b18;
+  box-shadow: inset 0 0 0 2px var(--danger);
 }
 
 /* ---------------------------------------------------------------- combat arrows */

@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import type { ObjectId, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { BOT_SEAT, HUMAN_SEAT } from '../game/setup';
+import { YOU } from '../game/setup';
 
 const BEAR = {
   name: 'Ficha 2/2',
@@ -22,7 +22,7 @@ const BEAR = {
 
 export function ManualPanel({ table, view }: { table: Table; view: PlayerView }) {
   const [target, setTarget] = useState<ObjectId | ''>('');
-  const mine = view.battlefield.filter((o) => o.controller === HUMAN_SEAT);
+  const mine = view.battlefield.filter((o) => o.controller === YOU);
   const selected = mine.find((o) => o.objectId === target);
 
   // A manual action makes the engine reissue the pending decision, and a cast in
@@ -31,7 +31,7 @@ export function ManualPanel({ table, view }: { table: Table; view: PlayerView })
   const choosingTargets = table.snapshot.pending?.kind === 'targets' || table.snapshot.pending?.kind === 'payment';
   const act = table.act;
 
-  const life = (player: Seat, delta: number) => act({ type: 'manual.adjustLife', seat: HUMAN_SEAT, player, delta });
+  const life = (player: Seat, delta: number) => act({ type: 'manual.adjustLife', seat: YOU, player, delta });
 
   return (
     <div className={`manual ${choosingTargets ? 'manual--blocked' : ''}`}>
@@ -66,14 +66,14 @@ export function ManualPanel({ table, view }: { table: Table; view: PlayerView })
 
         {selected && (
           <div className="manual__row manual__row--wrap">
-            <button onClick={() => act({ type: 'manual.tap', seat: HUMAN_SEAT, objectId: selected.objectId, tapped: !selected.tapped })}>
+            <button onClick={() => act({ type: 'manual.tap', seat: YOU, objectId: selected.objectId, tapped: !selected.tapped })}>
               {selected.tapped ? 'desvirar' : 'virar'}
             </button>
             <button
               onClick={() =>
                 act({
                   type: 'manual.setCounters',
-                  seat: HUMAN_SEAT,
+                  seat: YOU,
                   objectId: selected.objectId,
                   counter: '+1/+1',
                   count: (selected.counters['+1/+1'] ?? 0) + 1,
@@ -86,7 +86,7 @@ export function ManualPanel({ table, view }: { table: Table; view: PlayerView })
               onClick={() =>
                 act({
                   type: 'manual.addModifier',
-                  seat: HUMAN_SEAT,
+                  seat: YOU,
                   objectId: selected.objectId,
                   modifier: { power: 2, toughness: 2, until: 'endOfTurn', note: 'manual +2/+2' },
                 })
@@ -94,24 +94,25 @@ export function ManualPanel({ table, view }: { table: Table; view: PlayerView })
             >
               +2/+2 (turno)
             </button>
-            <button onClick={() => act({ type: 'manual.moveCard', seat: HUMAN_SEAT, objectId: selected.objectId, to: 'graveyard' })}>
+            <button onClick={() => act({ type: 'manual.moveCard', seat: YOU, objectId: selected.objectId, to: 'graveyard' })}>
               → cemitério
             </button>
-            <button onClick={() => act({ type: 'manual.moveCard', seat: HUMAN_SEAT, objectId: selected.objectId, to: 'hand' })}>
+            <button onClick={() => act({ type: 'manual.moveCard', seat: YOU, objectId: selected.objectId, to: 'hand' })}>
               → mão
             </button>
           </div>
         )}
 
         <div className="manual__row">
-          <button onClick={() => act({ type: 'manual.createToken', seat: HUMAN_SEAT, token: BEAR })}>criar ficha 2/2</button>
+          <button onClick={() => act({ type: 'manual.createToken', seat: YOU, token: BEAR })}>criar ficha 2/2</button>
           <button
             onClick={() =>
               act({
                 type: 'manual.reveal',
-                seat: HUMAN_SEAT,
-                objectIds: (view.zones[HUMAN_SEAT]?.hand ?? []).flatMap((c) => ('hidden' in c ? [] : [c.objectId])),
-                to: [BOT_SEAT],
+                seat: YOU,
+                objectIds: (view.zones[YOU]?.hand ?? []).flatMap((c) => ('hidden' in c ? [] : [c.objectId])),
+                // showing your hand shows it to the whole table, not to one opponent
+                to: view.players.flatMap((p) => (p.seat === YOU ? [] : [p.seat])),
                 until: 'endOfTurn',
               })
             }

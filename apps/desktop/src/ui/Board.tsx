@@ -8,7 +8,7 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import type { CardDefinition, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import type { CardDefinition, CardId, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { ANY_MANA, manaSourceSymbols, pipClass } from './format';
@@ -21,7 +21,7 @@ export interface InspectedCard {
   art?: string;
 }
 
-interface ZoneProps {
+export interface ZoneProps {
   view: PlayerView;
   seat: Seat;
   interaction: Interaction;
@@ -183,16 +183,62 @@ function availableMana(view: PlayerView, seat: Seat): { pips: [string, number][]
   return { pips: [...bySymbol], lands, creatures, total };
 }
 
-export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: Seat; side: 'top' | 'bottom'; you?: boolean }) {
+/**
+ * Commander damage is per COMMANDER, not per player (CR 903.10a), so the bar
+ * names the commander that dealt it. A `CardId` outlives every zone change, so
+ * the name is looked up wherever that card is right now.
+ */
+function commanderDamage(view: PlayerView, seat: Seat): { cardId: CardId; name: string; damage: number }[] {
+  const p = view.players[seat];
+  if (!p) return [];
+  const named = (cardId: CardId) => {
+    const everywhere = [...view.battlefield, ...view.zones.flatMap((z) => [...z.command, ...z.graveyard, ...z.exile])];
+    return everywhere.find((o) => o.cardId === cardId)?.name ?? `#${cardId}`;
+  };
+  return Object.entries(p.commanderDamage)
+    .map(([cardId, damage]) => ({ cardId: Number(cardId), name: named(Number(cardId)), damage }))
+    .filter((e) => e.damage > 0)
+    .sort((a, b) => b.damage - a.damage);
+}
+
+export function PlayerBar({
+  view,
+  seat,
+  side,
+  you,
+  interaction,
+}: {
+  view: PlayerView;
+  seat: Seat;
+  side: 'top' | 'bottom';
+  you?: boolean;
+  interaction?: Interaction;
+}) {
   const p = view.players[seat];
   const z = view.zones[seat];
   if (!p || !z) return null;
   const active = view.turn.active === seat;
   const priority = view.turn.priority === seat;
   const { pips, lands, creatures, total } = availableMana(view, seat);
+  const cmdDamage = commanderDamage(view, seat);
+  const players = interaction?.players;
+  const clickable = players?.choosable.has(seat) ?? false;
 
   return (
-    <div className={`playerbar playerbar--${side} ${p.lost ? 'playerbar--lost' : ''} ${active ? 'is-active' : ''}`}>
+    <div
+      className={[
+        'playerbar',
+        `playerbar--${side}`,
+        p.lost ? 'playerbar--lost' : '',
+        active ? 'is-active' : '',
+        clickable ? 'is-choosable' : '',
+        players?.focused === seat ? 'is-focused' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onClick={clickable ? () => players!.onPlayer(seat) : undefined}
+      title={clickable ? 'atacar este jogador' : undefined}
+    >
       <span className="playerbar__name">
         {p.name}
         {you && <em className="playerbar__you">você</em>}
@@ -212,6 +258,16 @@ export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: S
           ))
         )}
       </span>
+
+      {cmdDamage.length > 0 && (
+        <span className="playerbar__cmd" title="dano de comandante recebido (21 é letal — CR 903.10a)">
+          {cmdDamage.map((c) => (
+            <b key={c.cardId} className={c.damage >= 21 ? 'is-lethal' : ''} title={`${c.damage} de ${c.name}`}>
+              {c.name.split(/[ ,]/)[0]} {c.damage}
+            </b>
+          ))}
+        </span>
+      )}
 
       <span className="playerbar__zones">
         <b title="cartas na mão">{p.handSize}</b> mão
