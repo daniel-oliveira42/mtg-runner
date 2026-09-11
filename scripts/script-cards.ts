@@ -11,7 +11,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateScriptForM0 } from '@mtg-runner/engine';
+import { unsupportedScriptFeatures } from '@mtg-runner/engine';
 import { CARD_SCRIPTS, VANILLA } from '../packages/cards/src/scripts';
 import { getCardByName, openDatabase, putScript, type Db } from '../packages/cards/src/db';
 
@@ -37,13 +37,23 @@ function installVanilla(db: Db): number {
   return rows.length;
 }
 
-/** Basic lands tap for mana through their basic land type (ADR-008), not a script. */
+/**
+ * A basic land taps for mana through its basic land type (CR 305.6), not a
+ * script, and its whole oracle text is the reminder in parentheses —
+ * `({T}: Add {G}.)` — so `{ abilities: [] }` is correct by construction, the
+ * same argument `installVanilla` makes for an empty text.
+ *
+ * Wastes is the exception this condition exists for: a Basic Land with no basic
+ * land type, whose text is a REAL ability (`{T}: Add {C}.`, no parentheses). It
+ * has a hand-written entry, and this pass must not overwrite it with
+ * `{ abilities: [] }` — that would make it tap for nothing (ADR-022).
+ */
 function installBasicLands(db: Db): number {
   const rows = db
     .prepare(
       `SELECT c.oracle_id FROM cards c
        JOIN faces f ON f.oracle_id = c.oracle_id AND f.face_index = 0
-       WHERE f.type_line LIKE 'Basic Land%'`,
+       WHERE f.type_line LIKE 'Basic Land%' AND (f.oracle_text = '' OR f.oracle_text LIKE '(%)')`,
     )
     .all() as unknown as { oracle_id: string }[];
   for (const r of rows) putScript(db, r.oracle_id, 0, VANILLA, 'manual', true);
@@ -67,7 +77,7 @@ function installHandWritten(db: Db): { installed: number; refused: string[] } {
     }
     // Without this the engine only complains at createGame, a whole pipeline away
     // from the entry that is actually wrong.
-    const problems = validateScriptForM0(entry.script);
+    const problems = unsupportedScriptFeatures(entry.script);
     if (problems.length) {
       refused.push(`${name}: a engine não aceita esse script — ${problems.join(', ')}`);
       continue;

@@ -28,13 +28,33 @@ export interface ScriptEntry {
 export const VANILLA: FaceScript = { abilities: [] };
 
 /**
- * `{T}: Add {C}.` — the whole shape ADR-014 allows: one mana, per tap, no other
- * cost. `produces` holds the colors the source can make, and M0 wants exactly
- * one, so this covers Llanowar Elves and stops short of Birds of Paradise.
+ * `{T}: Add {G}.` — one mana of one color, per tap, no other cost. Since
+ * ADR-022, `produces` says quantity and color options separately, so this is
+ * the plain Llanowar Elves shape and no longer the ceiling of what the engine
+ * takes: `[{ amount: 2, types: ['C'] }]` (Sol Ring) and
+ * `[{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }]` (Command Tower) are
+ * equally valid — they are missing here for want of a verified oracle text,
+ * not for want of engine support.
  */
 const manaDork = (color: Color): ScriptEntry => ({
   oracleText: `{T}: Add {${color}}.`,
-  script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [color] }] },
+  script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: [color] }] }] },
+});
+
+/**
+ * `{T}: Add {C}.`, `{T}: Add {C}{C}.`, `{T}: Add {C}{C}{C}.` — the colorless
+ * rocks ADR-022 unlocked, where quantity is `amount` and `{C}` is a mana type
+ * of its own. The oracle text is built from `amount` so the entry cannot drift
+ * from the shape it installs.
+ */
+const colorlessRock = (amount: number): ScriptEntry => ({
+  oracleText: `{T}: Add ${'{C}'.repeat(amount)}.`,
+  script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount, types: ['C'] }] }] },
+});
+
+/** "{T}: Add one mana of any color." — one mana, five options; NOT the same thing as five mana (ADR-022). */
+const anyColorSource = (): ScriptEntry['script'] => ({
+  abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }] }],
 });
 
 /** Prodigal Sorcerer's ability, reprinted onto a lot of bodies. */
@@ -67,10 +87,6 @@ const hasteGranter = (): ScriptEntry => ({
  * the algebra cannot say is left unscripted — papelão beats a script that lies.
  * What is deliberately NOT here, and why:
  *
- * - Birds of Paradise ("add one mana of any color"): `produces` means "colors it
- *   can make" to `manaSources` but "mana per activation" to `validateScriptForM0`,
- *   so all five colors would be rejected as if it were a Sol Ring. Schema change.
- * - Boreal Druid, Manakin ({C}): `Color` is W/U/B/R/G — colorless is not a color.
  * - Tar Pitcher, Skirk Prospector ("sacrifice a Goblin"): `Cost` only knows
  *   `mana`/`tap`/`sacrificeSelf`, never "sacrifice something else".
  * - Ghitu Fire-Eater ("damage equal to its power"): `Amount` has no "power of".
@@ -78,6 +94,26 @@ const hasteGranter = (): ScriptEntry => ({
  *   restrictions on activation, and scripting one without its restriction is a lie.
  * - Skyshroud Archer (-1/-1): `effectPolarity` reads every `pump` as friendly, so
  *   the LinearBot would aim it at its own best creature.
+ *
+ * Still out after ADR-022 opened up mana, each for a reason of its own:
+ *
+ * - Command Tower, Arcane Signet ("any color in your commander's color
+ *   identity"): `ManaYield.types` is a fixed list, not a reference to the
+ *   command zone. Writing them as plain "any color" would be wrong in the
+ *   controller's favor on any deck that isn't five-color.
+ * - Gilded Lotus ("three mana of any one color"): `amount: 3` with five types
+ *   lets the three mana differ, which the card does not. `ManaYield` has no way
+ *   to tie several mana to a single choice.
+ * - Ancient Tomb, Elves of Deep Shadow ("Add {C}{C}. It deals 2 damage to
+ *   you."): a mana ability carries no effect besides the mana, so the cost
+ *   would silently vanish.
+ * - Worn Powerstone, Guardian Idol, Star Compass ("enters tapped"): nothing in
+ *   the algebra delays a permanent's first untap.
+ * - Lotus Petal, Springleaf Drum, Simic Signet and every `{1},{T}:` filter
+ *   land: a mana ability's cost has to be exactly `{T}`, or paying a cost would
+ *   nest inside paying a cost.
+ * - Fellwar Stone, Exotic Orchard, Reflecting Pool: the types depend on other
+ *   players' lands, and `manaSources` reads one permanent at a time.
  */
 export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
   'Giant Growth': {
@@ -150,7 +186,7 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
     },
   },
 
-  // --- Mana abilities (ADR-014) -------------------------------------------
+  // --- Mana abilities (ADR-014, ADR-022) ----------------------------------
   // Never on the stack, never a priority option: `manaSources` taps these the
   // same way it taps a Forest.
 
@@ -166,10 +202,82 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
   'Goobbue Gardener': manaDork('G'),
   'Skyshroud Troopers': manaDork('G'),
   'Sisters of the Flame': manaDork('R'),
-  // An artifact creature, so summoning sickness still applies to its {T}.
+  // Artifact creatures, so summoning sickness still applies to their {T}.
   'Iron Myr': manaDork('R'),
+  'Gold Myr': manaDork('W'),
+  'Silver Myr': manaDork('U'),
+  'Leaden Myr': manaDork('B'),
+  'Copper Myr': manaDork('G'),
+
+  // Colorless: `{C}` is a mana type, not a color, so these needed ADR-022 to
+  // exist at all — `Color` had nowhere to put them.
+  'Boreal Druid': colorlessRock(1),
+  Manakin: colorlessRock(1),
+  'Palladium Myr': colorlessRock(2),
+
+  // More than one mana per tap — the Sol Ring shape, which is what `amount`
+  // separated out of `produces`.
+  'Sol Ring': colorlessRock(2),
+  "Ur-Golem's Eye": colorlessRock(2),
+  'Thran Dynamo': colorlessRock(3),
+
+  // A Basic Land with no basic land type: it taps for mana only through this
+  // script. `installBasicLands` leaves it alone precisely because its oracle
+  // text is not empty.
+  Wastes: colorlessRock(1),
+
+  'Birds of Paradise': {
+    oracleText: 'Flying\n{T}: Add one mana of any color.',
+    note: 'flying is carried by the import as a keyword, so the script only has to say the mana ability',
+    script: anyColorSource(),
+  },
 
   // --- Activated abilities (ADR-014) --------------------------------------
+
+  // A mana ability and a {N},{T},Sacrifice ability on the same card: the mana
+  // half never uses the stack, the draw half does, and neither can tap the
+  // other's source twice (ADR-015's `exclude`).
+  'Mind Stone': {
+    oracleText: '{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card.',
+    script: {
+      abilities: [
+        { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['C'] }] },
+        {
+          kind: 'activated',
+          cost: { mana: '{1}', tap: true, sacrificeSelf: true },
+          effect: { op: 'draw', player: 'controller', count: 1 },
+        },
+      ],
+    },
+  },
+
+  'Hedron Archive': {
+    oracleText: '{T}: Add {C}{C}.\n{2}, {T}, Sacrifice this artifact: Draw two cards.',
+    script: {
+      abilities: [
+        { kind: 'mana', cost: { tap: true }, produces: [{ amount: 2, types: ['C'] }] },
+        {
+          kind: 'activated',
+          cost: { mana: '{2}', tap: true, sacrificeSelf: true },
+          effect: { op: 'draw', player: 'controller', count: 2 },
+        },
+      ],
+    },
+  },
+
+  'Dreamstone Hedron': {
+    oracleText: '{T}: Add {C}{C}{C}.\n{3}, {T}, Sacrifice this artifact: Draw three cards.',
+    script: {
+      abilities: [
+        { kind: 'mana', cost: { tap: true }, produces: [{ amount: 3, types: ['C'] }] },
+        {
+          kind: 'activated',
+          cost: { mana: '{3}', tap: true, sacrificeSelf: true },
+          effect: { op: 'draw', player: 'controller', count: 3 },
+        },
+      ],
+    },
+  },
 
   'Prodigal Pyromancer': tapPinger(),
   'Viashino Fangtail': tapPinger(),
