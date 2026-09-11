@@ -7,15 +7,15 @@
  * legally run out).
  */
 import { describe, expect, it } from 'vitest';
-import { apply, fixtures, objectView, validateScriptForM0, type DecisionRequest } from '@mtg-runner/engine';
+import { apply, fixtures, objectView, unsupportedScriptFeatures, type DecisionRequest } from '@mtg-runner/engine';
 import { act, decide, passUntil, place, start, twoPlayerConfig } from './helpers';
 
 const { deck, FOREST, TEST_AVENGER, TEST_TRAPPER, TEST_BEAR, TEST_ORACLE } = fixtures;
 
-describe('validateScriptForM0 — targeted triggers', () => {
+describe('unsupportedScriptFeatures — targeted triggers', () => {
   it('no longer rejects a triggered ability with targets', () => {
     expect(
-      validateScriptForM0({
+      unsupportedScriptFeatures({
         abilities: [
           { kind: 'triggered', trigger: { on: 'dies', which: 'self' }, targets: [{ kind: 'any' }], effect: { op: 'dealDamage', amount: 1, to: { target: 0 } } },
         ],

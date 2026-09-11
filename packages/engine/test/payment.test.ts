@@ -130,17 +130,17 @@ describe('paysCost — exact payment (color-correct, no slack)', () => {
     const r = start(twoPlayerConfig(deck([[MOUNTAIN, 1], [FOREST, 39]]), mono(FOREST)));
     const s = board(r.state, 0, ['Mountain', 'Forest']);
     const sources: ManaSource[] = [
-      { objectId: byName(s, 'Mountain')[0]!, colors: ['R'], land: true, creature: false },
-      { objectId: byName(s, 'Forest')[0]!, colors: ['G'], land: true, creature: false },
+      { objectId: byName(s, 'Mountain')[0]!, mana: [['R']], land: true, creature: false },
+      { objectId: byName(s, 'Forest')[0]!, mana: [['G']], land: true, creature: false },
     ];
     expect(paysCost(parseManaCost('{1}{G}'), sources)).toBe(true);
   });
 
-  it('rejects a set of the wrong size', () => {
+  it('rejects a set that cannot cover the cost', () => {
     const r = start(twoPlayerConfig(mono(FOREST), mono(FOREST)));
     const s = board(r.state, 0, ['Forest']);
     const forest = byName(s, 'Forest')[0]!;
-    expect(paysCost(parseManaCost('{1}{G}'), [{ objectId: forest, colors: ['G'], land: true, creature: false }])).toBe(false);
+    expect(paysCost(parseManaCost('{1}{G}'), [{ objectId: forest, mana: [['G']], land: true, creature: false }])).toBe(false);
   });
 
   it('rejects a set of the right size but the wrong colors', () => {
@@ -149,8 +149,8 @@ describe('paysCost — exact payment (color-correct, no slack)', () => {
     const [m1, m2] = byName(s, 'Mountain');
     expect(
       paysCost(parseManaCost('{G}{G}'), [
-        { objectId: m1!, colors: ['R'], land: true, creature: false },
-        { objectId: m2!, colors: ['R'], land: true, creature: false },
+        { objectId: m1!, mana: [['R']], land: true, creature: false },
+        { objectId: m2!, mana: [['R']], land: true, creature: false },
       ]),
     ).toBe(false);
   });

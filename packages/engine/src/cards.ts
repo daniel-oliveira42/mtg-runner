@@ -4,6 +4,14 @@ import type { FaceScript } from './effects';
 export type Color = 'W' | 'U' | 'B' | 'R' | 'G';
 export const COLORS: readonly Color[] = ['W', 'U', 'B', 'R', 'G'];
 
+/**
+ * A mana the engine can produce and pay with: the five colors plus colorless
+ * `{C}` (ADR-022). Colorless is NOT a color — it is a mana type of its own, so
+ * a `{C}` pip is unpayable by colored mana while generic takes anything.
+ */
+export type ManaType = Color | 'C';
+export const MANA_TYPES: readonly ManaType[] = ['W', 'U', 'B', 'R', 'G', 'C'];
+
 export type CardType =
   | 'Creature'
   | 'Land'
@@ -61,33 +69,35 @@ export interface TokenSpec {
 
 export interface ManaCost {
   generic: number;
-  pips: Record<Color, number>;
-  /** Symbols M0 cannot pay automatically (X, hybrid, phyrexian, {C}, snow). Card must be cast manually. */
+  /** one entry per mana type, `{C}` included — `pips.C` is payable only by colorless mana (ADR-022) */
+  pips: Record<ManaType, number>;
+  /** Symbols the engine cannot pay automatically (X, hybrid, phyrexian, snow). Card must be cast manually. */
   unsupported: string[];
 }
 
 export function parseManaCost(s: string | undefined): ManaCost {
-  const cost: ManaCost = { generic: 0, pips: { W: 0, U: 0, B: 0, R: 0, G: 0 }, unsupported: [] };
+  const cost: ManaCost = { generic: 0, pips: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 }, unsupported: [] };
   if (!s) return cost;
   const re = /\{([^}]+)\}/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
     const sym = m[1] as string;
     if (/^\d+$/.test(sym)) cost.generic += Number(sym);
-    else if ((COLORS as readonly string[]).includes(sym)) cost.pips[sym as Color]++;
+    else if ((MANA_TYPES as readonly string[]).includes(sym)) cost.pips[sym as ManaType]++;
     else cost.unsupported.push(sym);
   }
   return cost;
 }
 
 export function manaValue(c: ManaCost): number {
-  return c.generic + COLORS.reduce((acc, col) => acc + c.pips[col], 0);
+  return c.generic + MANA_TYPES.reduce((acc, t) => acc + c.pips[t], 0);
 }
 
-/** Renders a `ManaCost` back to `{2}{G}{G}` form — the inverse of `parseManaCost`. */
+/** Renders a `ManaCost` back to `{2}{C}{G}` form — the inverse of `parseManaCost`. */
 export function formatManaCost(c: ManaCost): string {
   const parts: string[] = [];
   if (c.generic > 0) parts.push(`{${c.generic}}`);
+  for (let i = 0; i < c.pips.C; i++) parts.push('{C}');
   for (const col of COLORS) for (let i = 0; i < c.pips[col]; i++) parts.push(`{${col}}`);
   for (const u of c.unsupported) parts.push(`{${u}}`);
   return parts.join('');
@@ -97,7 +107,11 @@ export function isScripted(def: CardDefinition): boolean {
   return !!def.faces[0]?.script;
 }
 
-/** M0 mana model: only basic land types produce mana. Everything else is a M1 task (mana abilities). */
+/**
+ * The intrinsic mana ability a basic land type carries (CR 305.6). A land with
+ * no basic type — Command Tower, Wastes — produces mana only through a
+ * scripted `kind: 'mana'` ability, which `manaSources` reads too (ADR-022).
+ */
 export const BASIC_TYPE_COLOR: Record<string, Color> = {
   Plains: 'W',
   Island: 'U',

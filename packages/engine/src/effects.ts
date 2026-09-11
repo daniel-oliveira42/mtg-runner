@@ -6,7 +6,7 @@
  * Own design, deliberately small. It is sized by the ~200–300 cards that bot
  * decks and Horde decks need, not by "all of Magic". Grow it card by card.
  */
-import type { CardType, Color, TokenSpec } from './cards';
+import { MANA_TYPES, type CardType, type ManaType, type TokenSpec } from './cards';
 import type { Zone } from './state';
 
 /** Data-only object filter, evaluated by the engine relative to a seat ("you"). */
@@ -73,6 +73,26 @@ export interface Cost {
   sacrificeSelf?: boolean;
 }
 
+/**
+ * One clause of a mana ability's yield: `amount` mana, each of which may be any
+ * single entry of `types`. Quantity and type options are separate axes on
+ * purpose (ADR-022) — `[{ amount: 2, types: ['C'] }]` is Sol Ring's
+ * `Add {C}{C}`, while `[{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }]` is
+ * Command Tower's "one mana of any color". Reading a single list as both at
+ * once is what the old `produces: Color[]` could not do.
+ */
+export interface ManaYield {
+  amount: number;
+  types: ManaType[];
+}
+
+/** Expands `produces` into one entry per mana, each listing the types that one mana may be. */
+export function manaUnits(produces: ManaYield[]): ManaType[][] {
+  const units: ManaType[][] = [];
+  for (const y of produces) for (let i = 0; i < y.amount; i++) units.push([...new Set(y.types)]);
+  return units;
+}
+
 export type Ability =
   /** instants/sorceries: what happens on resolution */
   | { kind: 'spell'; targets?: TargetSpec[]; effect: Effect }
@@ -81,12 +101,12 @@ export type Ability =
   | { kind: 'activated'; cost: Cost; targets?: TargetSpec[]; effect: Effect }
   /**
    * A mana ability (CR 605): does NOT use the stack, can't be responded to, and
-   * is never a `priority` option — `autoPay`/`manaSources` tap it directly, the
-   * same way a basic land is tapped. M0 restricts this to the common one-mana
-   * dork shape (`{T}: Add {G}.`): `cost` must be exactly `{ tap: true }` and
-   * `produces` exactly one color. Multi-mana rocks (Sol Ring) are M1+.
+   * is never a `priority` option — `manaSources`/`planPayment` tap it directly,
+   * the same way a basic land is tapped. `cost` must still be exactly
+   * `{ tap: true }`: paying mana or sacrificing for mana would nest a payment
+   * inside a payment, and there is no mana pool to hold the result (ADR-022).
    */
-  | { kind: 'mana'; cost: Cost; produces: Color[] }
+  | { kind: 'mana'; cost: Cost; produces: ManaYield[] }
   /** continuous P/T and keyword grants to matching permanents (no layer system in M0) */
   | { kind: 'static'; applies: Selector; power?: number; toughness?: number; keywords?: string[] };
 
@@ -110,15 +130,34 @@ export const SUPPORTED_KEYWORDS = new Set([
   'menace',
 ]);
 
-/** Returns a list of reasons a script cannot run on the M0 engine. Empty = fine. */
-export function validateScriptForM0(script: FaceScript): string[] {
+/**
+ * Reasons this script cannot run on the engine as it stands. Empty = fine.
+ *
+ * Called by `createGame` (so a bad script fails when the game is built, not
+ * mid-turn) and by `pnpm cards:script` (so it fails in the installer instead,
+ * before it reaches a game at all). Named for what it reports after the M0
+ * negative list stopped being the boundary — it is the engine's own limits.
+ */
+export function unsupportedScriptFeatures(script: FaceScript): string[] {
   const problems: string[] = [];
-  for (const ab of script.abilities) {
-    if (ab.kind === 'mana') {
-      if (ab.cost.mana || ab.cost.sacrificeSelf || !ab.cost.tap) problems.push('mana abilities costing more than {T} are M1+');
-      if (ab.produces.length !== 1) problems.push('mana abilities producing more than one mana per activation are M1+ (e.g. Sol Ring)');
+  const manaAbilities = script.abilities.filter((a): a is Extract<Ability, { kind: 'mana' }> => a.kind === 'mana');
+
+  for (const ab of manaAbilities) {
+    if (ab.cost.mana || ab.cost.sacrificeSelf || !ab.cost.tap) problems.push('a mana ability costing anything other than {T} is not supported');
+    if (!ab.produces.length) problems.push('a mana ability must produce at least one mana');
+    for (const y of ab.produces) {
+      if (!Number.isInteger(y.amount) || y.amount < 1) problems.push(`mana yield amount must be a positive integer, got ${y.amount}`);
+      if (!y.types.length) problems.push('mana yield must list at least one mana type');
+      for (const t of y.types) if (!(MANA_TYPES as readonly string[]).includes(t)) problems.push(`unknown mana type ${t}`);
     }
   }
+
+  // Tapping for mana never asks WHICH mana ability to use (ADR-022): two of
+  // them collapse into a choice of TYPE, which is only faithful while each one
+  // makes a single mana.
+  if (manaAbilities.length > 1 && manaAbilities.some((a) => manaUnits(a.produces).length !== 1))
+    problems.push('more than one mana ability on a face is only supported while each produces exactly one mana');
+
   return problems;
 }
 

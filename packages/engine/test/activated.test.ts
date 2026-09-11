@@ -12,7 +12,7 @@ import {
   fixtures,
   objectView,
   parseManaCost,
-  validateScriptForM0,
+  unsupportedScriptFeatures,
   type Choice,
   type DecisionRequest,
   type GameState,
@@ -51,18 +51,19 @@ function nextOwnMain(state: GameState, seat: Seat): GameState {
 const priorityOf = (s: GameState) => s.pending as Extract<DecisionRequest, { kind: 'priority' }>;
 const activateOptions = (s: GameState) => priorityOf(s).options.filter((o) => o.kind === 'activate');
 
-describe('validateScriptForM0 — mana ability boundary', () => {
+describe('unsupportedScriptFeatures — mana ability boundary', () => {
   it('accepts the one-mana, tap-only shape', () => {
-    expect(validateScriptForM0({ abilities: [{ kind: 'mana', cost: { tap: true }, produces: ['G'] }] })).toEqual([]);
+    expect(unsupportedScriptFeatures({ abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['G'] }] }] })).toEqual([]);
   });
   it('rejects a mana ability costing more than {T}', () => {
-    expect(validateScriptForM0({ abilities: [{ kind: 'mana', cost: { tap: true, mana: '{1}' }, produces: ['G'] }] })).not.toEqual([]);
-  });
-  it('rejects a mana ability producing more than one mana per activation (Sol Ring-style rocks are M1+)', () => {
-    expect(validateScriptForM0({ abilities: [{ kind: 'mana', cost: { tap: true }, produces: ['G', 'G'] }] })).not.toEqual([]);
+    expect(
+      unsupportedScriptFeatures({ abilities: [{ kind: 'mana', cost: { tap: true, mana: '{1}' }, produces: [{ amount: 1, types: ['G'] }] }] }),
+    ).not.toEqual([]);
   });
   it('no longer rejects generic activated abilities', () => {
-    expect(validateScriptForM0({ abilities: [{ kind: 'activated', cost: { tap: true }, effect: { op: 'draw', player: 'controller', count: 1 } }] })).toEqual([]);
+    expect(
+      unsupportedScriptFeatures({ abilities: [{ kind: 'activated', cost: { tap: true }, effect: { op: 'draw', player: 'controller', count: 1 } }] }),
+    ).toEqual([]);
   });
 });
 

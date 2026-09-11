@@ -59,7 +59,7 @@ export interface PlayerPublic {
   commanderDamage: Record<CardId, number>;
   handSize: number;
   librarySize: number;
-  /** untapped mana this seat could tap right now — lands and dorks alike (ADR-015) */
+  /** untapped mana this seat could tap right now — lands and dorks alike, one source worth one or more mana (ADR-015, ADR-022) */
   manaSources: ManaSource[];
 }
 

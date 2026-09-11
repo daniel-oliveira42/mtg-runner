@@ -24,6 +24,21 @@ const ACTIVATED_DECK = fixtures.deck([
   [fixtures.TEST_TINKERER, 6],
 ]);
 
+/**
+ * Every mana shape ADR-022 added, so the fuzzer plans payments where a source
+ * is worth two mana, a pip is colorless and a mana's type is only decided at
+ * payment time.
+ */
+const MANA_DECK = fixtures.deck([
+  [fixtures.MOUNTAIN, 8],
+  [fixtures.TEST_NEXUS, 8],
+  [fixtures.TEST_OBELISK, 6],
+  [fixtures.TEST_GROVE, 4],
+  [fixtures.TEST_PLUMAGE, 6],
+  [fixtures.TEST_SENTINEL, 4],
+  [fixtures.TEST_TINKERER, 4],
+]);
+
 /** Both fixtures with a targeted "dies" trigger, plus enough mana to cast them. */
 const TRIGGERED_DECK = fixtures.deck([
   [fixtures.MOUNTAIN, 10],
@@ -131,6 +146,15 @@ describe('RandomController (fuzzer)', () => {
   it('never produces an illegal choice with targeted triggers queuing up on the board', async () => {
     for (const seed of [30, 31, 32]) {
       const r = await runGame(config(seed, TRIGGERED_DECK, TRIGGERED_DECK), [new RandomController(seed), new RandomController(seed + 100)], {
+        maxDecisions: 3000,
+      });
+      expect(r.decisions).toBeLessThanOrEqual(3000);
+    }
+  });
+
+  it('never produces an illegal choice paying with multi-mana, colorless and any-color sources', async () => {
+    for (const seed of [40, 41, 42] as const) {
+      const r = await runGame(config(seed, MANA_DECK, MANA_DECK), [new RandomController(seed), new RandomController(seed + 100)], {
         maxDecisions: 3000,
       });
       expect(r.decisions).toBeLessThanOrEqual(3000);

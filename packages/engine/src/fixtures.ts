@@ -307,7 +307,7 @@ export const TEST_DORK = card(
     power: 1,
     toughness: 1,
     oracleText: '{T}: Add {G}.',
-    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: ['G'] }] },
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['G'] }] }] },
   }),
   ['G'],
 );
@@ -371,7 +371,7 @@ export const TEST_MANA_ROCK = card(
     manaCost: '{2}',
     types: ['Artifact'],
     oracleText: '{T}: Add {R}.',
-    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: ['R'] }] },
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['R'] }] }] },
   }),
   [],
 );
@@ -390,12 +390,90 @@ export const TEST_CHANNELER = card(
     oracleText: '{T}: Add {G}.\n{1}, {T}: Draw a card.',
     script: {
       abilities: [
-        { kind: 'mana', cost: { tap: true }, produces: ['G'] },
+        { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['G'] }] },
         { kind: 'activated', cost: { tap: true, mana: '{1}' }, effect: { op: 'draw', player: 'controller', count: 1 } },
       ],
     },
   }),
   ['G'],
+);
+
+// --- Real-deck mana shapes (ADR-022) ------------------------------------
+
+/** Two colorless mana off one tap — the Sol Ring shape, which quantity-vs-colors could not express before. */
+export const TEST_OBELISK = card(
+  'test-obelisk',
+  face({
+    name: 'Test Obelisk',
+    manaCost: '{1}',
+    types: ['Artifact'],
+    oracleText: '{T}: Add {C}{C}.',
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 2, types: ['C'] }] }] },
+  }),
+  [],
+);
+
+/** A land with no basic type: it produces only through its script, and the mana's color is picked at payment. */
+export const TEST_NEXUS = card(
+  'test-nexus',
+  face({
+    name: 'Test Nexus',
+    types: ['Land'],
+    typeLine: 'Land',
+    oracleText: '{T}: Add one mana of any color.',
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }] }] },
+  }),
+  [],
+);
+
+/** The same "any color" yield on a creature body — summoning sickness and `confirmCreatures` still apply. */
+export const TEST_PLUMAGE = card(
+  'test-plumage',
+  face({
+    name: 'Test Plumage',
+    manaCost: '{G}',
+    types: ['Creature'],
+    subtypes: ['Bird'],
+    colors: ['G'],
+    power: 0,
+    toughness: 1,
+    keywords: ['flying'],
+    oracleText: '{T}: Add one mana of any color.',
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }] }] },
+  }),
+  ['G'],
+);
+
+/**
+ * A basic land type AND a scripted mana ability: one tap is one mana either
+ * way, so the two collapse into a single mana of either type (ADR-022).
+ */
+export const TEST_GROVE = card(
+  'test-grove',
+  face({
+    name: 'Test Grove',
+    types: ['Land'],
+    subtypes: ['Forest'],
+    typeLine: 'Land — Forest',
+    oracleText: '{T}: Add {C}.',
+    script: { abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['C'] }] }] },
+  }),
+  ['G'],
+);
+
+/** A `{C}` pip in the COST, which only colorless mana pays — the other half of `{C}` support. */
+export const TEST_SENTINEL = card(
+  'test-sentinel',
+  face({
+    name: 'Test Sentinel',
+    manaCost: '{1}{C}',
+    types: ['Artifact', 'Creature'],
+    subtypes: ['Construct'],
+    power: 2,
+    toughness: 2,
+    script: NO_ABILITIES,
+  }),
+  [],
 );
 
 export const ALL_FIXTURES: CardDefinition[] = [
@@ -431,6 +509,11 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_TINKERER,
   TEST_MANA_ROCK,
   TEST_CHANNELER,
+  TEST_OBELISK,
+  TEST_NEXUS,
+  TEST_PLUMAGE,
+  TEST_GROVE,
+  TEST_SENTINEL,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

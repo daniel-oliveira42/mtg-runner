@@ -11,7 +11,7 @@ import type { Action } from './actions';
 import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition } from './cards';
 import { isScripted } from './cards';
-import { validateScriptForM0 } from './effects';
+import { unsupportedScriptFeatures } from './effects';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
 import { initialCounters } from './ids';
 import { seedRng, shuffleInPlace } from './rng';
@@ -91,7 +91,7 @@ export function createGame(config: GameConfig): StepResult {
   for (const d of config.defs) {
     defs[d.oracleId] = d;
     if (config.strictScripts !== false && isScripted(d)) {
-      const problems = validateScriptForM0(d.faces[0]!.script!);
+      const problems = unsupportedScriptFeatures(d.faces[0]!.script!);
       if (problems.length) throw new Error(`${d.name}: ${problems.join(', ')}`);
     }
   }

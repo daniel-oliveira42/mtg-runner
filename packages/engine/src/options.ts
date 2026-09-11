@@ -1,32 +1,35 @@
-import type { GameState } from './state';
+import type { GameObject, GameState } from './state';
 import type { PriorityOption } from './decisions';
-import type { Ability } from './effects';
 import type { ObjectId, Seat } from './ids';
-import { BASIC_TYPE_COLOR, COLORS, manaValue, parseManaCost, type Color, type ManaCost } from './cards';
+import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, type Color, type ManaCost, type ManaType } from './cards';
+import { manaUnits } from './effects';
 import { computeCharacteristics, faceOf, type Characteristics } from './characteristics';
 import { legalTargets } from './interpreter';
 
 export interface ManaSource {
   objectId: ObjectId;
-  colors: Color[];
+  /**
+   * One entry per mana this source adds when tapped; each entry lists the mana
+   * types that single mana may be (ADR-022). A Forest is `[['G']]`, Sol Ring is
+   * `[['C'], ['C']]`, Command Tower is `[['W', 'U', 'B', 'R', 'G']]`.
+   */
+  mana: ManaType[][];
   land: boolean;
   creature: boolean;
 }
 
 /**
- * Untapped mana the seat controls: basic land types (ADR-008), plus permanents
- * with a simple `{T}: Add <color>.` ability (ADR-013/ADR-015) — Llanowar Elves,
- * Elvish Mystic and the like. A mana-dork creature respects summoning sickness
- * like any other `{T}` ability (CR 302.6); a mana artifact does not, since it
- * isn't a creature.
+ * Untapped mana the seat controls: basic land types (CR 305.6) plus permanents
+ * with a `{T}: Add …` ability, land or not (ADR-022, widening ADR-008/ADR-014).
+ * Summoning sickness gates every `{T}` ability (CR 302.6), so a creature
+ * without haste is out — including a land that happens to be a creature; an
+ * artifact never is, because it never is a creature.
  *
  * `exclude` leaves one object out of the list entirely — the source paying a
  * `{T}` cost of its OWN activation can't also tap itself for the mana part of
  * that same cost (ADR-015).
  *
- * Multi-mana rocks (Sol Ring) are excluded by `validateScriptForM0` before a
- * game with one can even start — this function only ever sees sources that
- * produce exactly one mana per tap, so "one source, one mana" stays true.
+ * "One source, one mana" is NOT true anymore: read `mana`, not the list length.
  */
 export function manaSources(state: GameState, seat: Seat, exclude?: ObjectId): ManaSource[] {
   const out: ManaSource[] = [];
@@ -35,50 +38,80 @@ export function manaSources(state: GameState, seat: Seat, exclude?: ObjectId): M
     const o = state.objects[id];
     if (!o || o.controller !== seat || o.tapped) continue;
     const ch = computeCharacteristics(state, o);
-    if (ch.isLand) {
-      const colors = ch.subtypes.map((s) => BASIC_TYPE_COLOR[s]).filter((c): c is Color => !!c);
-      if (colors.length) out.push({ objectId: id, colors: [...new Set(colors)], land: true, creature: false });
-      continue;
-    }
     if (ch.isCreature && o.summoningSick && !ch.keywords.includes('haste')) continue;
-    const mana = faceOf(state, o).script?.abilities.find(
-      (a): a is Extract<Ability, { kind: 'mana' }> => a.kind === 'mana' && a.cost.tap === true,
-    );
-    if (mana) out.push({ objectId: id, colors: [...new Set(mana.produces)], land: false, creature: ch.isCreature });
+    const mana = tapYield(state, o, ch);
+    if (mana) out.push({ objectId: id, mana, land: ch.isLand, creature: ch.isCreature });
   }
   return out;
 }
 
 /**
- * Does `sources` pay `cost` exactly — one mana per source, nothing left over
- * and nothing missing? Colored pips are matched against sources by bipartite
- * matching (Kuhn's algorithm; the source list is small — tens of nodes at
- * most), so a source that can produce more than one color (none exist in the
- * M0 pool today, but the algorithm doesn't assume otherwise) is handled
- * correctly rather than by a first-color guess.
+ * What one tap of this permanent adds. A source carries at most one yield here
+ * because the engine never asks "which mana ability?" — that would be a
+ * decision, and a mana ability is not allowed to open one (CR 605.3a, ADR-022).
+ * Modes that each make a single mana therefore collapse into ONE mana with the
+ * union of their types, which is exactly right (one tap, one mana, either way);
+ * when a mode makes more than one, the largest wins, and
+ * `unsupportedScriptFeatures` refuses the script that would make that choice
+ * matter.
+ */
+function tapYield(state: GameState, o: GameObject, ch: Characteristics): ManaType[][] | null {
+  const modes: ManaType[][][] = [];
+  if (ch.isLand) {
+    const colors = ch.subtypes.map((s) => BASIC_TYPE_COLOR[s]).filter((c): c is Color => !!c);
+    if (colors.length) modes.push([[...new Set<ManaType>(colors)]]);
+  }
+  for (const ab of faceOf(state, o).script?.abilities ?? []) {
+    if (ab.kind !== 'mana') continue;
+    if (!ab.cost.tap || ab.cost.mana || ab.cost.sacrificeSelf) continue;
+    modes.push(manaUnits(ab.produces));
+  }
+  if (!modes.length) return null;
+  if (modes.every((m) => m.length === 1)) return [[...new Set(modes.flatMap((m) => m[0]!))]];
+  return modes.reduce((best, m) => (m.length > best.length ? m : best), modes[0]!);
+}
+
+/** Every individual mana `sources` can add, in source order. */
+function manaPool(sources: ManaSource[]): ManaType[][] {
+  return sources.flatMap((s) => s.mana);
+}
+
+/**
+ * Does `sources` pay `cost` with nothing missing and nothing superfluous?
+ *
+ * Pips are matched against individual mana by bipartite matching (Kuhn's
+ * algorithm; tens of nodes at most), so a mana that could be several types —
+ * Command Tower — lands on the pip that needs it instead of being guessed at
+ * by its first type. Generic takes whatever is left, colorless included.
+ *
+ * "Nothing superfluous" is minimality of the SOURCE set — no source can be
+ * dropped and still pay — not equal size, which is what it meant while every
+ * source made exactly one mana (ADR-015). Sol Ring pays a `{1}` cost by
+ * itself and wastes the second mana; that is a legal way to pay, and there is
+ * no pool to hold the leftover (ADR-022).
  */
 export function paysCost(cost: ManaCost, sources: ManaSource[]): boolean {
   if (cost.unsupported.length) return false;
-  if (sources.length !== manaValue(cost)) return false;
-  return coverable(cost, sources);
+  if (!coverable(cost, sources)) return false;
+  return sources.every((_, i) => !coverable(cost, sources.filter((_, j) => j !== i)));
 }
 
-/** Same matching as `paysCost`, but `sources` may outnumber the cost — the extra pay the generic part. */
+/** Same matching as `paysCost`, but the mana may outnumber the cost — the surplus is simply wasted. */
 function coverable(cost: ManaCost, sources: ManaSource[]): boolean {
-  const need = manaValue(cost);
-  if (sources.length < need) return false;
-  const requirements: Color[] = [];
-  for (const c of COLORS) for (let i = 0; i < cost.pips[c]; i++) requirements.push(c);
-  if (requirements.length === 0) return sources.length >= cost.generic;
+  const pool = manaPool(sources);
+  if (pool.length < manaValue(cost)) return false;
+  const requirements: ManaType[] = [];
+  for (const t of MANA_TYPES) for (let i = 0; i < cost.pips[t]; i++) requirements.push(t);
+  if (requirements.length === 0) return true; // the length check above already covers the generic part
 
-  const matchedSource = new Array<number>(sources.length).fill(-1); // source index -> requirement index
+  const matchedMana = new Array<number>(pool.length).fill(-1); // mana index -> requirement index
   const tryAugment = (reqIdx: number, visited: boolean[]): boolean => {
-    for (let si = 0; si < sources.length; si++) {
-      if (visited[si]) continue;
-      if (!sources[si]!.colors.includes(requirements[reqIdx]!)) continue;
-      visited[si] = true;
-      if (matchedSource[si] === -1 || tryAugment(matchedSource[si], visited)) {
-        matchedSource[si] = reqIdx;
+    for (let mi = 0; mi < pool.length; mi++) {
+      if (visited[mi]) continue;
+      if (!pool[mi]!.includes(requirements[reqIdx]!)) continue;
+      visited[mi] = true;
+      if (matchedMana[mi] === -1 || tryAugment(matchedMana[mi]!, visited)) {
+        matchedMana[mi] = reqIdx;
         return true;
       }
     }
@@ -87,10 +120,10 @@ function coverable(cost: ManaCost, sources: ManaSource[]): boolean {
 
   let matched = 0;
   for (let r = 0; r < requirements.length; r++) {
-    if (tryAugment(r, new Array<boolean>(sources.length).fill(false))) matched++;
+    if (tryAugment(r, new Array<boolean>(pool.length).fill(false))) matched++;
   }
   if (matched !== requirements.length) return false;
-  return sources.length - matched >= cost.generic;
+  return pool.length - matched >= cost.generic;
 }
 
 /** Land, then non-creature (artifact), then creature (weakest body first) — the order `planPayment` trims from the back. */
@@ -98,6 +131,59 @@ function tier(s: ManaSource): number {
   if (s.land) return 0;
   if (!s.creature) return 1;
   return 2;
+}
+
+/** How much one tap yields — the smaller source goes first, so a Sol Ring isn't spent on a one-drop. */
+function yieldSize(s: ManaSource): number {
+  return s.mana.length;
+}
+
+/** How many mana types the source could make — the scarcer source goes first (ADR-008's "scarce colors first"). */
+function flexibility(s: ManaSource): number {
+  return s.mana.reduce((n, unit) => n + unit.length, 0);
+}
+
+/** Lands and artifacts before creatures, small yields first: spends the cheapest mana and wastes none. */
+function cautiously(state: GameState, a: ManaSource, b: ManaSource): number {
+  return (
+    tier(a) - tier(b) ||
+    yieldSize(a) - yieldSize(b) ||
+    flexibility(a) - flexibility(b) ||
+    ptOf(state, a.objectId) - ptOf(state, b.objectId)
+  );
+}
+
+/** Biggest yield first (creatures still last): closes a cost with as few permanents as possible. */
+function efficiently(state: GameState, a: ManaSource, b: ManaSource): number {
+  return (
+    Number(a.creature) - Number(b.creature) ||
+    yieldSize(b) - yieldSize(a) ||
+    flexibility(a) - flexibility(b) ||
+    ptOf(state, a.objectId) - ptOf(state, b.objectId)
+  );
+}
+
+/**
+ * Drops every source the others can do without, from the least-preferred end
+ * forward — coverage is monotonic in the source set, so one backward pass
+ * leaves a set `paysCost` accepts as minimal. Dropping index `i` never shifts
+ * anything below it, so the walk stays aligned with `order`.
+ */
+function trimToMinimal(cost: ManaCost, order: ManaSource[]): ManaSource[] | null {
+  if (!coverable(cost, order)) return null;
+  let candidate = order;
+  for (let i = order.length - 1; i >= 0; i--) {
+    const test = candidate.filter((_, idx) => idx !== i);
+    if (coverable(cost, test)) candidate = test;
+  }
+  return candidate;
+}
+
+const creaturesIn = (plan: ManaSource[]) => plan.filter((s) => s.creature).length;
+
+/** Fewer creatures tapped, then fewer permanents tapped — the two things a player actually regrets. */
+function comparePlans(a: ManaSource[], b: ManaSource[]): number {
+  return creaturesIn(a) - creaturesIn(b) || a.length - b.length;
 }
 
 function ptOf(state: GameState, objectId: ObjectId): number {
@@ -121,12 +207,18 @@ export interface PlanPaymentOptions {
  * (ADR-015; supersedes the ADR-008/ADR-014 greedy-by-color-count sort, which
  * could tap a dork with an untapped land still on the battlefield).
  *
+ * With a source worth more than one mana, "cheapest mana first" and "fewest
+ * permanents tapped" stop agreeing: a Forest is the cheaper mana to spend on
+ * `{1}`, while Sol Ring is the better way to pay `{2}` with two Forests on the
+ * board. So both orders are planned and the better plan wins, in this order
+ * (ADR-022): fewer creatures tapped, then fewer permanents tapped, then the
+ * cautious plan, which is the one that respects `prefer`'s own ordering.
+ *
  * Returns `null` when no combination of available sources pays the cost.
  */
 export function planPayment(state: GameState, seat: Seat, cost: ManaCost, opts: PlanPaymentOptions = {}): ObjectId[] | null {
   if (cost.unsupported.length) return null;
-  const need = manaValue(cost);
-  if (need === 0) return [];
+  if (manaValue(cost) === 0) return [];
 
   const all = manaSources(state, seat, opts.exclude);
   const bySource = new Map(all.map((s) => [s.objectId, s]));
@@ -140,21 +232,14 @@ export function planPayment(state: GameState, seat: Seat, cost: ManaCost, opts: 
     preferred.push(s);
     seen.add(id);
   }
-  const rest = all
-    .filter((s) => !seen.has(s.objectId))
-    .sort((a, b) => tier(a) - tier(b) || a.colors.length - b.colors.length || ptOf(state, a.objectId) - ptOf(state, b.objectId));
+  const rest = all.filter((s) => !seen.has(s.objectId));
 
-  const order = [...preferred, ...rest];
-  if (!coverable(cost, order)) return null;
+  const cautious = trimToMinimal(cost, [...preferred, ...[...rest].sort((a, b) => cautiously(state, a, b))]);
+  if (!cautious) return null; // no order covers it if this one doesn't
+  const efficient = trimToMinimal(cost, [...preferred, ...[...rest].sort((a, b) => efficiently(state, a, b))]);
 
-  // Trim from the least-preferred end until exactly `need` sources remain —
-  // coverage is monotonic in the source set, so one backward pass suffices.
-  let candidate = order;
-  for (let i = candidate.length - 1; i >= 0 && candidate.length > need; i--) {
-    const test = candidate.filter((_, idx) => idx !== i);
-    if (coverable(cost, test)) candidate = test;
-  }
-  return candidate.map((s) => s.objectId);
+  const plan = efficient && comparePlans(efficient, cautious) < 0 ? efficient : cautious;
+  return plan.map((s) => s.objectId);
 }
 
 /** `planPayment` with no preference — the plain "does something pay this?" check. */
