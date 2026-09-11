@@ -1,9 +1,26 @@
 /** Presentation helpers: no rules here, only how things read on screen. */
-import type { GameEvent, Seat, Step, Target } from '@mtg-runner/engine';
+import type { GameEvent, ManaSource, Seat, Step, Target } from '@mtg-runner/engine';
 
 export function manaSymbols(cost: string | undefined): string[] {
   if (!cost) return [];
   return [...cost.matchAll(/\{([^}]+)\}/g)].map((m) => m[1] as string);
+}
+
+/** The symbol a mana source's own list of types is drawn with — `*` when the payment picks (ADR-022). */
+export const ANY_MANA = '*';
+
+/** One symbol per mana the source adds when tapped, so a two-mana rock reads as two pips. */
+export function manaSourceSymbols(source: ManaSource): string[] {
+  return source.mana.map((unit) => (unit.length === 1 ? unit[0]! : ANY_MANA));
+}
+
+/** `*` is not a CSS-safe modifier and has no letter to print, so it gets a name and a glyph of its own. */
+export function pipClass(symbol: string): string {
+  return `pip pip--${symbol === ANY_MANA ? 'any' : symbol}`;
+}
+
+export function pipGlyph(symbol: string): string {
+  return symbol === ANY_MANA ? '✳' : symbol;
 }
 
 export const STEP_LABEL: Record<Step, string> = {

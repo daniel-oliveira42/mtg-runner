@@ -8,9 +8,10 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import type { CardDefinition, Color, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import type { CardDefinition, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
+import { ANY_MANA, manaSourceSymbols, pipClass } from './format';
 import type { BlockDrag, Interaction } from './interaction';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
@@ -162,20 +163,24 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag }
 /**
  * Untapped mana this seat could tap right now: basic lands and mana dorks
  * alike (ADR-015) — `view.players[seat].manaSources` already applies summoning
- * sickness and the tapped filter, so this only tallies colors, it does not
- * restate the rule.
+ * sickness and the tapped filter, so this only tallies symbols, it does not
+ * restate the rule. One source can be worth more than one mana (ADR-022), so
+ * the total counts MANA, not permanents.
  */
-function availableMana(view: PlayerView, seat: Seat): { pips: Record<Color, number>; lands: number; creatures: number } {
-  const pips = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+function availableMana(view: PlayerView, seat: Seat): { pips: [string, number][]; lands: number; creatures: number; total: number } {
+  const bySymbol = new Map<string, number>();
   let lands = 0;
   let creatures = 0;
+  let total = 0;
   for (const src of view.players[seat]?.manaSources ?? []) {
     if (src.land) lands++;
     if (src.creature) creatures++;
-    const color = src.colors[0];
-    if (color) pips[color]++;
+    for (const symbol of manaSourceSymbols(src)) {
+      bySymbol.set(symbol, (bySymbol.get(symbol) ?? 0) + 1);
+      total++;
+    }
   }
-  return { pips, lands, creatures };
+  return { pips: [...bySymbol], lands, creatures, total };
 }
 
 export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: Seat; side: 'top' | 'bottom'; you?: boolean }) {
@@ -184,8 +189,7 @@ export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: S
   if (!p || !z) return null;
   const active = view.turn.active === seat;
   const priority = view.turn.priority === seat;
-  const { pips, lands, creatures } = availableMana(view, seat);
-  const manaTotal = lands + creatures;
+  const { pips, lands, creatures, total } = availableMana(view, seat);
 
   return (
     <div className={`playerbar playerbar--${side} ${p.lost ? 'playerbar--lost' : ''} ${active ? 'is-active' : ''}`}>
@@ -197,17 +201,15 @@ export function PlayerBar({ view, seat, side, you }: { view: PlayerView; seat: S
         {p.life}
       </span>
 
-      <span className="playerbar__mana" title={`mana disponível — ${lands} terreno(s) + ${creatures} criatura(s)`}>
-        {manaTotal === 0 ? (
+      <span className="playerbar__mana" title={`${total} mana disponível — ${lands} terreno(s) + ${creatures} criatura(s)`}>
+        {total === 0 ? (
           <em className="playerbar__nomana">sem mana</em>
         ) : (
-          (Object.entries(pips) as [Color, number][])
-            .filter(([, n]) => n > 0)
-            .map(([c, n]) => (
-              <b key={c} className={`pip pip--${c}`} title={`${n} de ${c}`}>
-                {n}
-              </b>
-            ))
+          pips.map(([symbol, n]) => (
+            <b key={symbol} className={pipClass(symbol)} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol}`}>
+              {n}
+            </b>
+          ))
         )}
       </span>
 

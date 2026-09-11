@@ -19,7 +19,7 @@ import {
 import type { Table } from '../game/useTable';
 import { HUMAN_SEAT } from '../game/setup';
 import { NO_INTERACTION, type Interaction } from './interaction';
-import { manaSymbols, STEP_LABEL } from './format';
+import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
@@ -106,18 +106,21 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
 
 // ---------------------------------------------------------------- priority
 
-function Cost({ cost }: { cost: string | undefined }) {
-  const pips = manaSymbols(cost);
-  if (!pips.length) return null;
+function Pips({ symbols }: { symbols: string[] }) {
+  if (!symbols.length) return null;
   return (
     <span className="card__cost">
-      {pips.map((s, i) => (
-        <i key={i} className={`pip pip--${s}`}>
-          {s}
+      {symbols.map((s, i) => (
+        <i key={i} className={pipClass(s)}>
+          {pipGlyph(s)}
         </i>
       ))}
     </span>
   );
+}
+
+function Cost({ cost }: { cost: string | undefined }) {
+  return <Pips symbols={manaSymbols(cost)} />;
 }
 
 function priorityPrompt(
@@ -176,12 +179,8 @@ function priorityPrompt(
                 <span>
                   reservado:{' '}
                   {reserved.map((id) => {
-                    const c = sources.find((s) => s.objectId === id)?.colors[0] ?? 'C';
-                    return (
-                      <i key={id} className={`pip pip--${c}`}>
-                        {c}
-                      </i>
-                    );
+                    const src = sources.find((s) => s.objectId === id);
+                    return <Pips key={id} symbols={src ? manaSourceSymbols(src) : []} />;
                   })}
                 </span>
                 <em className="prompt__hint">clique de novo para soltar</em>
@@ -349,7 +348,7 @@ function paymentPrompt(
               className={picked.has(s.objectId) ? 'btn--picked' : ''}
               onClick={() => toggle(s.objectId)}
             >
-              {nameOf(s.objectId)} <Cost cost={s.colors.map((c) => `{${c}}`).join('')} />
+              {nameOf(s.objectId)} <Pips symbols={manaSourceSymbols(s)} />
               {s.creature && <em className="prompt__hint"> (criatura)</em>}
             </button>
           ))}
