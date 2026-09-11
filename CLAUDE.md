@@ -17,6 +17,15 @@ pnpm dev             # só o Vite, no browser — o loop de iteração rápido
 pnpm tauri dev       # a janela nativa (precisa de rustup + MSVC C++)
 ```
 
+## Git flow
+
+`develop` é o ambiente de staging — todo trabalho nasce dela. `main` só recebe snapshots de release.
+
+1. Feature branch a partir de `develop` (nunca a partir de `main`).
+2. Valida local: `pnpm typecheck && pnpm test` verdes antes de abrir PR.
+3. PR da feature branch para `develop`. CI/CD publica `develop` em staging a cada merge.
+4. Quando `develop` está estável o suficiente para release, corta-se um snapshot dela para `main`.
+
 Banco de cartas (nesta ordem; tudo em `data/` é derivado e gitignorado):
 
 ```bash
