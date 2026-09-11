@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fixtures, runGame, type GameConfig, type GameEvent } from '@mtg-runner/engine';
+import { fixtures, objectView, project, runGame, type GameConfig, type GameEvent, type GameState, type Seat } from '@mtg-runner/engine';
 import { LinearBot, RandomController } from '@mtg-runner/ai';
+import { act, passUntil, start, twoPlayerConfig } from '../../engine/test/helpers';
 
 const config = (seed: number, a = fixtures.RED_AGGRO, b = fixtures.GREEN_STOMPY): GameConfig => ({
   seed,
@@ -56,6 +57,44 @@ describe('LinearBot', () => {
     // no target and no board state to be worth firing — a linear bot with either
     // in play should use it rather than let it sit inert.
     expect(activated.length).toBeGreaterThan(0);
+  });
+
+  describe('a repeatable {T} ability with nothing worth killing', () => {
+    /** Pinger for seat 0, a 2/2 for seat 1 — 1 damage never kills it, so hasGoodTarget says no. */
+    const boardedPinger = () => {
+      const r = start(twoPlayerConfig(fixtures.deck([[fixtures.TEST_PINGER, 40]]), fixtures.deck([[fixtures.TEST_BEAR, 40]])));
+      let s = r.state;
+      const put = (seat: Seat, name: string) => {
+        const z = s.zones[seat]!;
+        const id = [...z.hand, ...z.library].find((o) => objectView(s, o).name === name)!;
+        s = act(s, { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
+      };
+      put(0, 'Test Pinger');
+      put(1, 'Test Bear');
+      return s;
+    };
+
+    /** Seat 0's own priority on a later turn, so summoning sickness has cleared. */
+    const at = (s: GameState, step: 'main1' | 'main2') => {
+      const from = s.turn.number;
+      return passUntil(
+        s,
+        (x) =>
+          x.turn.active === 0 && x.turn.number > from && x.turn.step === step && x.pending?.kind === 'priority' && x.pending.seat === 0 && x.stack.length === 0,
+      );
+    };
+
+    it('holds it before combat, when the source could still attack', async () => {
+      const s = at(boardedPinger(), 'main1');
+      const choice = await new LinearBot(0).decide(project(s, 0), s.pending!);
+      expect(choice.kind).toBe('pass');
+    });
+
+    it('fires it after combat, where tapping costs nothing — even if all it can hit is a face', async () => {
+      const s = at(boardedPinger(), 'main2');
+      const choice = await new LinearBot(0).decide(project(s, 0), s.pending!);
+      expect(choice.kind).toBe('activate');
+    });
   });
 });
 

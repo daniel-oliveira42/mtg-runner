@@ -6,6 +6,7 @@ import {
   effectPolarity,
   nextInt,
   seedRng,
+  type Ability,
   type Choice,
   type DecisionRequest,
   type Effect,
@@ -126,7 +127,19 @@ export class LinearBot implements PlayerController {
     const freeActivate = activations.find((a) => !a.needsTargets);
     if (freeActivate) return { kind: 'activate', objectId: freeActivate.objectId, abilityIndex: freeActivate.abilityIndex };
 
-    // 4. removal/pump — spell or activated ability — only with a worthwhile target; otherwise hold it
+    // 4. after combat, an ability whose whole cost is {T} costs nothing: its
+    //    source is done attacking this turn either way. A card in hand is held
+    //    back for a target worth spending it on, but a repeatable ability has
+    //    nothing to save — so fire it, even if all it can hit is a face.
+    if (view.turn.step === 'main2') {
+      const freeTap = activations.find((a) => {
+        const ab = this.activatedAbility(view, a.objectId, a.abilityIndex);
+        return !!ab && ab.cost.tap === true && !ab.cost.sacrificeSelf && !ab.cost.mana && effectPolarity(ab.effect) === 'hostile';
+      });
+      if (freeTap) return { kind: 'activate', objectId: freeTap.objectId, abilityIndex: freeTap.abilityIndex };
+    }
+
+    // 5. removal/pump — spell or activated ability — only with a worthwhile target; otherwise hold it
     const spell = casts.find((c) => this.hasGoodTarget(view, this.spellEffect(view, c.objectId)));
     if (spell) return { kind: 'cast', objectId: spell.objectId };
     const activate = activations.find((a) => this.hasGoodTarget(view, this.abilityEffect(view, a.objectId, a.abilityIndex)));
@@ -141,12 +154,16 @@ export class LinearBot implements PlayerController {
     return spell?.kind === 'spell' ? spell.effect : null;
   }
 
-  /** Reads a battlefield permanent's activated-ability effect tree from the view. */
-  private abilityEffect(view: PlayerView, objectId: ObjectId, abilityIndex: number): Effect | null {
+  /** Reads a battlefield permanent's activated ability from the view. */
+  private activatedAbility(view: PlayerView, objectId: ObjectId, abilityIndex: number): Extract<Ability, { kind: 'activated' }> | null {
     const card = view.battlefield.find((o) => o.objectId === objectId);
     if (!card) return null;
     const ability = view.defs[card.oracleId]?.faces[0]?.script?.abilities[abilityIndex];
-    return ability?.kind === 'activated' ? ability.effect : null;
+    return ability?.kind === 'activated' ? ability : null;
+  }
+
+  private abilityEffect(view: PlayerView, objectId: ObjectId, abilityIndex: number): Effect | null {
+    return this.activatedAbility(view, objectId, abilityIndex)?.effect ?? null;
   }
 
   private isLethalBurn(view: PlayerView, e: Effect | null): boolean {
