@@ -104,6 +104,11 @@ emparelhamento dentro do pagamento (habilidade de mana não pode abrir `pending`
 "uma fonte, um mana": `paysCost` cobra MINIMALIDADE do conjunto de fontes em vez de tamanho igual ao
 custo, e `planPayment` compara uma ordem cautelosa com uma eficiente e escolhe o melhor plano.
 `validateScriptForM0` virou `unsupportedScriptFeatures`.
+**Fontes de mana computadas** (ADR-024): `ManaYield.types` também aceita `ComputedManaTypes`, resolvido
+contra `GameState` em vez de fixo no script — identidade de cor do comandante (Command Tower, Arcane
+Signet) e o que os terrenos de outro jogador (ou os próprios, Reflecting Pool) poderiam produzir
+(Fellwar Stone, Exotic Orchard); uma unidade que resolve para zero cores (comandante incolor) some da
+fonte em vez de pagar genérico de graça — bug que existia em `coverable` antes desse cuidado.
 **Gatilhos com alvo e ordenados** (ADR-016 + ADR-018): `GameState.triggerBatches` agrupa gatilhos que
 dispararam juntos por controlador — lote de 1 empilha/enfileira direto como antes; lote maior abre
 `kind: 'order'` primeiro (CR 603.3b), com ou sem alvo dentro do lote —, drenado em `requestPriority`;
@@ -128,12 +133,13 @@ da view) e você embaixo em tamanho cheio; declarar atacante é escolher o PAR (
 clique na barra do oponente ou na linha de defensores, chip `Criatura → Jogador` para remover
 (`attackAssign.ts`); dano de comandante por comandante na barra.
 
-**Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 379 scripts instalados,
-45 deles escritos à mão, **38 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
-Sol Ring, Thran Dynamo, Birds of Paradise, o ciclo de Myr, Mind Stone e cia., Prodigal Pyromancer,
-Mogg Fanatic, Goblin Fireslinger); dois decks de Commander de 100 cartas com
+**Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 384 scripts instalados,
+50 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
+Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
+Orchard, Reflecting Pool, o ciclo de Myr, Mind Stone e cia., Prodigal Pyromancer, Mogg Fanatic,
+Goblin Fireslinger); dois decks de Commander de 100 cartas com
 **56/56 não-terrenos scriptados**, jogáveis de ponta a ponta pelo LinearBot, com arte em cache.
-360 testes.
+390 testes.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
@@ -154,8 +160,9 @@ abertura na main1 da mesa de quatro tem 8 cartas, não 7).
 ## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md)
 
 Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/double strike/menace/
-múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022) e mesa de
-4 assentos local (ADR-023) já ENTREGUES.
+múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
+4 assentos local (ADR-023) e fontes de mana computadas por identidade de cor do comandante e terreno
+alheio (ADR-024) já ENTREGUES.
 
 1. **Rede com host autoritativo** (V1.2) — trocar o transporte, não a arquitetura: `protocol.ts` sai
    de `postMessage` para uma interface de transporte, o host resolve regras e decks, cada cliente
@@ -167,10 +174,11 @@ múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH re
 3. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
 4. **O que sobrou do mana** (resto da V1.3) — X no custo e mana híbrido (ainda recusados por
-   `unsupportedScriptFeatures`), fonte cujo custo não é exatamente `{T}` (Signets, Lotus Petal), mana
-   filtrado, e as que dependem de contexto não modelado: identidade de cor do comandante (Command
-   Tower, Arcane Signet) e terreno alheio (Fellwar Stone, Exotic Orchard). Cada uma precisa de ADR;
-   o cabeçalho de `scripts.ts` lista o resto.
+   `unsupportedScriptFeatures`), e fonte cujo custo não é exatamente `{T}` (Signets, Lotus Petal),
+   mana filtrado. Fontes computadas por identidade de cor do comandante (Command Tower, Arcane
+   Signet) e por terreno alheio (Fellwar Stone, Exotic Orchard, Reflecting Pool) já ENTREGARAM
+   (ADR-024). Cada uma das que restam precisa da própria ADR; o cabeçalho de `scripts.ts` lista o
+   resto.
 
 Ampliar o pool scriptado deixou de ser caminho crítico (ADR-021): com humano em todo assento, carta
 sem script é papelão jogável. Fast-check (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem
@@ -194,11 +202,12 @@ Pendências conhecidas da mesa:
 - **Decks são gerados, não montados.** O corpo de `decks/*.txt` saiu de uma consulta ao banco por
   criaturas vanilla; as cartas com habilidade foram escolhidas à mão. São decks legítimos e
   jogáveis, não decks bons.
-- **Fonte de mana que a engine não enxerga continua permanente morto — mas a lista encurtou.** Sol
-  Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico já pagam custo (ADR-022). Ficam de
-  fora fonte com custo diferente de `{T}` (Signets, Lotus Petal), mana filtrado, e o que depende de
-  contexto não modelado (Command Tower/Arcane Signet pela identidade de cor; Fellwar Stone pelos
-  terrenos alheios). Como antes, não há `manual.addMana` nem pool, então não há contorno manual.
+- **Fonte de mana que a engine não enxerga continua permanente morto — mas a lista encurtou de novo.**
+  Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico já pagam custo (ADR-022); Command
+  Tower, Arcane Signet, Fellwar Stone, Exotic Orchard e Reflecting Pool também, com a cor resolvida
+  contra o estado do jogo em vez de fixa no script (ADR-024). Fica de fora fonte com custo diferente de
+  `{T}` (Signets, Lotus Petal) e mana filtrado. Como antes, não há `manual.addMana` nem pool, então não
+  há contorno manual.
 - **Dois bundles para quatro assentos.** `tableSetup` cicla `BUNDLES[seat % BUNDLES.length]`, então
   os assentos 2 e 3 repetem os decks de 0 e 1, e um bundle órfão (deck renomeado) pode virar uma mesa
   de verde contra verde. São derivados gitignorados: apague e rode `pnpm cards:deck` de novo.

@@ -74,22 +74,40 @@ export interface Cost {
 }
 
 /**
+ * Where a mana ability's color OPTIONS come from, when they are not a fixed
+ * list (ADR-024). `commanderIdentity` is the union of colorIdentity across
+ * every commander the controlling seat has (Command Tower, Arcane Signet);
+ * `lands` is the union of colors that some OTHER set of permanents could
+ * themselves produce — the controller's own other lands for Reflecting Pool,
+ * every opponent's lands for Fellwar Stone/Exotic Orchard. Resolving either
+ * one needs `GameState` and a seat, which this file does not have — that
+ * happens in `options.ts`, next to `tapYield`; this file only validates shape.
+ */
+export type ComputedManaTypes = { kind: 'commanderIdentity' } | { kind: 'lands'; controller: 'self' | 'opponents' };
+
+/**
  * One clause of a mana ability's yield: `amount` mana, each of which may be any
  * single entry of `types`. Quantity and type options are separate axes on
  * purpose (ADR-022) — `[{ amount: 2, types: ['C'] }]` is Sol Ring's
  * `Add {C}{C}`, while `[{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }]` is
  * Command Tower's "one mana of any color". Reading a single list as both at
- * once is what the old `produces: Color[]` could not do.
+ * once is what the old `produces: Color[]` could not do. `types` may also be
+ * computed from state instead of fixed (ADR-024) — see `ComputedManaTypes`.
  */
 export interface ManaYield {
   amount: number;
-  types: ManaType[];
+  types: ManaType[] | ComputedManaTypes;
 }
 
-/** Expands `produces` into one entry per mana, each listing the types that one mana may be. */
-export function manaUnits(produces: ManaYield[]): ManaType[][] {
-  const units: ManaType[][] = [];
-  for (const y of produces) for (let i = 0; i < y.amount; i++) units.push([...new Set(y.types)]);
+/**
+ * Expands `produces` into one entry per mana, quantity only — each entry is
+ * that yield's `types` untouched, static list or computed source alike.
+ * Resolving a computed entry into concrete `ManaType[]` happens in
+ * `options.ts`, which has the `state`/seat this file does not (ADR-024).
+ */
+export function manaUnits(produces: ManaYield[]): (ManaType[] | ComputedManaTypes)[] {
+  const units: (ManaType[] | ComputedManaTypes)[] = [];
+  for (const y of produces) for (let i = 0; i < y.amount; i++) units.push(y.types);
   return units;
 }
 
@@ -147,8 +165,15 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
     if (!ab.produces.length) problems.push('a mana ability must produce at least one mana');
     for (const y of ab.produces) {
       if (!Number.isInteger(y.amount) || y.amount < 1) problems.push(`mana yield amount must be a positive integer, got ${y.amount}`);
-      if (!y.types.length) problems.push('mana yield must list at least one mana type');
-      for (const t of y.types) if (!(MANA_TYPES as readonly string[]).includes(t)) problems.push(`unknown mana type ${t}`);
+      if (Array.isArray(y.types)) {
+        // A static list is only ever empty by author mistake — a computed
+        // source's emptiness is a fact about the game, not the script
+        // (ADR-024), so that check lives at resolution time, not here.
+        if (!y.types.length) problems.push('mana yield must list at least one mana type');
+        for (const t of y.types) if (!(MANA_TYPES as readonly string[]).includes(t)) problems.push(`unknown mana type ${t}`);
+      } else if (y.types.kind !== 'commanderIdentity' && !(y.types.kind === 'lands' && (y.types.controller === 'self' || y.types.controller === 'opponents'))) {
+        problems.push(`unknown computed mana type source ${JSON.stringify(y.types)}`);
+      }
     }
   }
 
