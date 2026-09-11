@@ -31,10 +31,9 @@ export const VANILLA: FaceScript = { abilities: [] };
  * `{T}: Add {G}.` — one mana of one color, per tap, no other cost. Since
  * ADR-022, `produces` says quantity and color options separately, so this is
  * the plain Llanowar Elves shape and no longer the ceiling of what the engine
- * takes: `[{ amount: 2, types: ['C'] }]` (Sol Ring) and
- * `[{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }]` (Command Tower) are
- * equally valid — they are missing here for want of a verified oracle text,
- * not for want of engine support.
+ * takes: `[{ amount: 2, types: ['C'] }]` (Sol Ring) and a five-color "any
+ * color" source are equally valid — they are missing here for want of a
+ * verified oracle text, not for want of engine support.
  */
 const manaDork = (color: Color): ScriptEntry => ({
   oracleText: `{T}: Add {${color}}.`,
@@ -55,6 +54,20 @@ const colorlessRock = (amount: number): ScriptEntry => ({
 /** "{T}: Add one mana of any color." — one mana, five options; NOT the same thing as five mana (ADR-022). */
 const anyColorSource = (): ScriptEntry['script'] => ({
   abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }] }],
+});
+
+/** "{T}: Add one mana of any color in your commander's color identity." — Command Tower, Arcane Signet (ADR-024). */
+const commanderIdentitySource = (): ScriptEntry['script'] => ({
+  abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'commanderIdentity' } }] }],
+});
+
+/**
+ * "Add one mana of any color/type that a land CONTROLLER controls could
+ * produce." Fellwar Stone/Exotic Orchard read opponents; Reflecting Pool reads
+ * the caster's own lands (ADR-024).
+ */
+const landColorSource = (controller: 'self' | 'opponents'): ScriptEntry['script'] => ({
+  abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: { kind: 'lands', controller } }] }],
 });
 
 /** Prodigal Sorcerer's ability, reprinted onto a lot of bodies. */
@@ -97,10 +110,6 @@ const hasteGranter = (): ScriptEntry => ({
  *
  * Still out after ADR-022 opened up mana, each for a reason of its own:
  *
- * - Command Tower, Arcane Signet ("any color in your commander's color
- *   identity"): `ManaYield.types` is a fixed list, not a reference to the
- *   command zone. Writing them as plain "any color" would be wrong in the
- *   controller's favor on any deck that isn't five-color.
  * - Gilded Lotus ("three mana of any one color"): `amount: 3` with five types
  *   lets the three mana differ, which the card does not. `ManaYield` has no way
  *   to tie several mana to a single choice.
@@ -112,8 +121,12 @@ const hasteGranter = (): ScriptEntry => ({
  * - Lotus Petal, Springleaf Drum, Simic Signet and every `{1},{T}:` filter
  *   land: a mana ability's cost has to be exactly `{T}`, or paying a cost would
  *   nest inside paying a cost.
- * - Fellwar Stone, Exotic Orchard, Reflecting Pool: the types depend on other
- *   players' lands, and `manaSources` reads one permanent at a time.
+ *
+ * Command Tower, Arcane Signet, Fellwar Stone, Exotic Orchard and Reflecting
+ * Pool used to be on this list too — `ManaYield.types` was a fixed list, with
+ * no way to say "your commander's color identity" or "what an opponent's land
+ * could produce". ADR-024 added `ComputedManaTypes` to resolve those against
+ * `GameState` at payment time instead of at script-authoring time.
  */
 export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
   'Giant Growth': {
@@ -230,6 +243,29 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
     oracleText: 'Flying\n{T}: Add one mana of any color.',
     note: 'flying is carried by the import as a keyword, so the script only has to say the mana ability',
     script: anyColorSource(),
+  },
+
+  // Color options resolved from GameState at payment time, not fixed at
+  // authoring time (ADR-024).
+  'Command Tower': {
+    oracleText: "{T}: Add one mana of any color in your commander's color identity.",
+    script: commanderIdentitySource(),
+  },
+  'Arcane Signet': {
+    oracleText: "{T}: Add one mana of any color in your commander's color identity.",
+    script: commanderIdentitySource(),
+  },
+  'Fellwar Stone': {
+    oracleText: '{T}: Add one mana of any color that a land an opponent controls could produce.',
+    script: landColorSource('opponents'),
+  },
+  'Exotic Orchard': {
+    oracleText: '{T}: Add one mana of any color that a land an opponent controls could produce.',
+    script: landColorSource('opponents'),
+  },
+  'Reflecting Pool': {
+    oracleText: '{T}: Add one mana of any type that a land you control could produce.',
+    script: landColorSource('self'),
   },
 
   // --- Activated abilities (ADR-014) --------------------------------------
