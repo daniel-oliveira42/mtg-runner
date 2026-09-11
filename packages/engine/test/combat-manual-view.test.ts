@@ -1,23 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fixtures, objectView, project, type DecisionRequest, type GameState } from '@mtg-runner/engine';
-import { act, decide, passUntil, start, twoPlayerConfig } from './helpers';
+import { fixtures, objectView, project, type DecisionRequest } from '@mtg-runner/engine';
+import { act, board, decide, passUntil, start, toAttackers, twoPlayerConfig } from './helpers';
 
 const { deck, MOUNTAIN, FOREST, SWAMP, PLAINS, TEST_BEAR, TEST_ASSASSIN, TEST_VAMPIRE, TEST_ANGEL, TEST_RAIDER } = fixtures;
-
-/** Manually sets up a board: each seat gets the given creatures directly on the battlefield (via manual moves from hand). */
-function board(state: GameState, seat: number, names: string[]): GameState {
-  let s = state;
-  for (const name of names) {
-    const id = s.zones[seat]!.hand.find((o) => objectView(s, o).name === name);
-    if (!id) throw new Error(`${name} not in hand of seat ${seat}`);
-    s = act(s, { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
-  }
-  return s;
-}
-
-function toAttackers(state: GameState, seat: number): GameState {
-  return passUntil(state, (x) => x.turn.active === seat && x.pending?.kind === 'attackers');
-}
 
 describe('combat', () => {
   it('deathtouch kills a blocker with one damage; lifelink gains life', () => {

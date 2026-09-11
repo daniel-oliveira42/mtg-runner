@@ -104,6 +104,10 @@ export const SUPPORTED_KEYWORDS = new Set([
   'vigilance',
   'defender',
   'flash',
+  'trample',
+  'first strike',
+  'double strike',
+  'menace',
 ]);
 
 /** Returns a list of reasons a script cannot run on the M0 engine. Empty = fine. */

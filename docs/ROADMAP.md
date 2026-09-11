@@ -13,7 +13,9 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
   reservado, `paysCost` com validação de cores — ADR-015~~ ENTREGUE
 - ~~gatilhos com alvo (`pending: 'targets'` reaproveitado; `GameState.triggerQueue` drena um de cada vez em `requestPriority`, `validateScriptForM0` passa a aceitar — ADR-016)~~ ENTREGUE
 - ordenação de gatilhos (`kind: 'order'`), descarte no cleanup (`kind: 'discard'`)
-- combate: trample, first/double strike, menace, múltiplos bloqueadores por atacante, planeswalkers como alvo de dano
+- ~~combate: trample, first/double strike, menace, múltiplos bloqueadores por atacante — ADR-017~~
+  ENTREGUE. Planeswalkers como alvo de dano ficou de fora (exige modelar lealdade do zero — ADR
+  futura).
 - regra das lendas; escolha da zona de comando (supersede ADR-009)
 - custos com X e híbridos no `autoPay`
 - fast-check: propriedades (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem evento)

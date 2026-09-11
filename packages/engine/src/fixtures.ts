@@ -201,6 +201,36 @@ export const TEST_SWEEPER = card(
   ['W'],
 );
 
+export const TEST_ARCHER = card(
+  'test-archer',
+  face({ name: 'Test Archer', manaCost: '{2}{G}', types: ['Creature'], subtypes: ['Human', 'Archer'], colors: ['G'], power: 2, toughness: 3, keywords: ['reach'], script: NO_ABILITIES }),
+  ['G'],
+);
+
+export const TEST_RHINO = card(
+  'test-rhino',
+  face({ name: 'Test Rhino', manaCost: '{3}{G}{G}', types: ['Creature'], subtypes: ['Rhino'], colors: ['G'], power: 4, toughness: 4, keywords: ['trample'], script: NO_ABILITIES }),
+  ['G'],
+);
+
+export const TEST_DUELIST = card(
+  'test-duelist',
+  face({ name: 'Test Duelist', manaCost: '{1}{W}', types: ['Creature'], subtypes: ['Human', 'Soldier'], colors: ['W'], power: 2, toughness: 1, keywords: ['first strike'], script: NO_ABILITIES }),
+  ['W'],
+);
+
+export const TEST_CHAMPION = card(
+  'test-champion',
+  face({ name: 'Test Champion', manaCost: '{2}{W}{W}', types: ['Creature'], subtypes: ['Human', 'Knight'], colors: ['W'], power: 2, toughness: 2, keywords: ['double strike'], script: NO_ABILITIES }),
+  ['W'],
+);
+
+export const TEST_MARAUDER = card(
+  'test-marauder',
+  face({ name: 'Test Marauder', manaCost: '{2}{R}', types: ['Creature'], subtypes: ['Orc', 'Warrior'], colors: ['R'], power: 3, toughness: 2, keywords: ['menace'], script: NO_ABILITIES }),
+  ['R'],
+);
+
 export const TEST_COMMANDER = card(
   'test-commander',
   face({
@@ -353,6 +383,11 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_CLERIC,
   TEST_AVENGER,
   TEST_TRAPPER,
+  TEST_ARCHER,
+  TEST_RHINO,
+  TEST_DUELIST,
+  TEST_CHAMPION,
+  TEST_MARAUDER,
   TEST_ANTHEM,
   TEST_SWEEPER,
   TEST_COMMANDER,

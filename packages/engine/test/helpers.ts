@@ -108,3 +108,19 @@ export function place(state: GameState, seat: Seat, name: string): GameState {
   if (id === undefined) throw new Error(`${name} not found for seat ${seat}`);
   return act(state, { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
 }
+
+/** Manually sets up a board: each seat gets the given creatures directly on the battlefield (via manual moves from hand). */
+export function board(state: GameState, seat: Seat, names: string[]): GameState {
+  let s = state;
+  for (const name of names) {
+    const id = s.zones[seat]!.hand.find((o) => objectView(s, o).name === name);
+    if (!id) throw new Error(`${name} not in hand of seat ${seat}`);
+    s = act(s, { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
+  }
+  return s;
+}
+
+/** Passes priority until `seat` is asked to declare attackers. */
+export function toAttackers(state: GameState, seat: Seat): GameState {
+  return passUntil(state, (x) => x.turn.active === seat && x.pending?.kind === 'attackers');
+}

@@ -116,6 +116,7 @@ export function createGame(config: GameConfig): StepResult {
       startingPlayer,
       blockersPending: [],
       attackersDeclared: false,
+      combatDamageSubstep: null,
     },
     pending: null,
     reveals: [],
@@ -143,6 +144,7 @@ export function createGame(config: GameConfig): StepResult {
       counters: {},
       modifiers: [],
       attacking: null,
+      blocked: false,
       blocking: [],
       enteredTurn: 0,
     };

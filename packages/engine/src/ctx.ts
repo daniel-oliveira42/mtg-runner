@@ -146,6 +146,7 @@ export function moveCard(
           counters: {},
           modifiers: [],
           attacking: null,
+          blocked: false,
           blocking: [],
           enteredTurn: d.turn.number,
         };
@@ -288,6 +289,7 @@ export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec): Object
         counters: {},
         modifiers: [],
         attacking: null,
+        blocked: false,
         blocking: [],
         enteredTurn: d.turn.number,
       };

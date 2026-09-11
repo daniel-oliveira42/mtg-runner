@@ -139,6 +139,12 @@ export function onPass(ctx: Ctx, seat: Seat): void {
       resolveTop(ctx);
       if (ctx.state.over) return;
       priorityTo(ctx, defaultPriorityHolder(ctx.state));
+    } else if (ctx.state.turn.step === 'combatDamage' && ctx.state.turn.combatDamageSubstep === 'first') {
+      dealCombatDamage(ctx, 'regular');
+      ctx.set((d) => {
+        d.turn.combatDamageSubstep = 'regular';
+      });
+      priorityTo(ctx, defaultPriorityHolder(ctx.state));
     } else {
       nextStep(ctx);
     }
@@ -260,16 +266,26 @@ export function enterStep(ctx: Ctx, step: Step): void {
       askNextBlockers(ctx);
       return;
     }
-    case 'combatDamage':
-      dealCombatDamage(ctx);
+    case 'combatDamage': {
+      const hasFirstStrikers = combatParticipants(ctx.state).some((o) => {
+        const kw = computeCharacteristics(ctx.state, o).keywords;
+        return kw.includes('first strike') || kw.includes('double strike');
+      });
+      dealCombatDamage(ctx, hasFirstStrikers ? 'first' : 'regular');
+      ctx.set((d) => {
+        d.turn.combatDamageSubstep = hasFirstStrikers ? 'first' : null;
+      });
       priorityTo(ctx, active);
       return;
+    }
     case 'endCombat':
       ctx.emit({ type: 'combatEnded' }, (d) => {
         for (const o of Object.values(d.objects)) {
           o.attacking = null;
+          o.blocked = false;
           o.blocking = [];
         }
+        d.turn.combatDamageSubstep = null;
       });
       priorityTo(ctx, active);
       return;
@@ -330,7 +346,7 @@ export function blockerCandidates(state: GameState, seat: Seat): { objectId: Obj
       .filter((a) => {
         const ach = computeCharacteristics(state, a);
         if (ach.keywords.includes('flying') && !ch.keywords.includes('flying') && !ch.keywords.includes('reach')) return false;
-        return true; // menace / "can't be blocked" / protection: M1
+        return true; // "can't be blocked" / protection: M1 (menace is enforced as a blocker-count check in declareBlockers)
       })
       .map((a) => a.objectId);
     if (canBlock.length) out.push({ objectId: id, name: ch.name, canBlock });
@@ -381,44 +397,88 @@ export function declareBlockers(ctx: Ctx, seat: Seat, declared: { blocker: Objec
     const c = candidates.find((x) => x.objectId === b.blocker);
     if (!c) throw new Error(`cannot block with ${b.blocker}`);
     if (!c.canBlock.includes(b.attacker)) throw new Error(`${b.blocker} cannot block ${b.attacker}`);
-    if (used.has(b.blocker)) throw new Error(`${b.blocker} declared twice`); // one blocker per attacker in M0
+    if (used.has(b.blocker)) throw new Error(`${b.blocker} declared twice`); // a blocker can only block one attacker
     used.add(b.blocker);
   }
+  const byAttacker = new Map<ObjectId, number>();
+  for (const b of declared) byAttacker.set(b.attacker, (byAttacker.get(b.attacker) ?? 0) + 1);
+  for (const [attackerId, count] of byAttacker) {
+    const atk = ctx.obj(attackerId);
+    if (atk && computeCharacteristics(ctx.state, atk).keywords.includes('menace') && count < 2) {
+      throw new Error(`${attackerId} has menace and must be blocked by two or more creatures`);
+    }
+  }
   ctx.emit({ type: 'blockersDeclared', seat, blockers: declared }, (d) => {
-    for (const b of declared) d.objects[b.blocker]!.blocking = [b.attacker];
+    for (const b of declared) {
+      d.objects[b.blocker]!.blocking = [b.attacker];
+      const atk = d.objects[b.attacker];
+      if (atk) atk.blocked = true;
+    }
     d.turn.blockersPending = d.turn.blockersPending.filter((s) => s !== seat);
     d.pending = null;
   });
   askNextBlockers(ctx);
 }
 
-function dealCombatDamage(ctx: Ctx): void {
+/** Attackers and blockers currently in combat — used to decide whether a first-strike sub-phase is needed. */
+function combatParticipants(state: GameState) {
+  return state.battlefield.map((id) => state.objects[id]!).filter((o) => o && (o.attacking !== null || o.blocking.length > 0));
+}
+
+function dealsDamageInPhase(keywords: string[], phase: 'first' | 'regular'): boolean {
+  const firstStrike = keywords.includes('first strike');
+  const doubleStrike = keywords.includes('double strike');
+  return phase === 'first' ? firstStrike || doubleStrike : !firstStrike || doubleStrike;
+}
+
+/**
+ * Damage assignment order among an attacker's blockers = declaration order (the order
+ * `blockers` is collected in, i.e. battlefield/timestamp order) — a M1 simplification kept
+ * from before trample existed, rather than a `DecisionRequest.kind` letting the attacking
+ * player choose (CR 509.2). Documented in ADR-017.
+ */
+function dealCombatDamage(ctx: Ctx, phase: 'first' | 'regular'): void {
   const state = ctx.state;
   const plan: { source: ObjectId; target: Target; amount: number }[] = [];
   for (const a of attackers(state)) {
     const ach = computeCharacteristics(state, a);
-    const power = Math.max(0, ach.power ?? 0);
     const blockers = state.battlefield
       .map((id) => state.objects[id]!)
       .filter((o) => o && o.blocking.includes(a.objectId));
-    if (blockers.length === 0) {
-      if (a.attacking !== null && !state.players[a.attacking]!.lost) {
-        plan.push({ source: a.objectId, target: { kind: 'player', seat: a.attacking }, amount: power });
+
+    if (dealsDamageInPhase(ach.keywords, phase)) {
+      const power = Math.max(0, ach.power ?? 0);
+      const trample = ach.keywords.includes('trample');
+      if (!a.blocked) {
+        if (a.attacking !== null && !state.players[a.attacking]!.lost) {
+          plan.push({ source: a.objectId, target: { kind: 'player', seat: a.attacking }, amount: power });
+        }
+      } else if (blockers.length === 0) {
+        // Blocked, but every blocker is already gone (e.g. first strike killed them) — CR
+        // 510.1c: without trample the damage is simply lost; with trample it all tramples over.
+        if (trample && a.attacking !== null && !state.players[a.attacking]!.lost) {
+          plan.push({ source: a.objectId, target: { kind: 'player', seat: a.attacking }, amount: power });
+        }
+      } else {
+        let remaining = power;
+        blockers.forEach((b, i) => {
+          const bch = computeCharacteristics(state, b);
+          const lethal = ach.keywords.includes('deathtouch') ? 1 : Math.max(1, (bch.toughness ?? 0) - b.damage);
+          const isLast = i === blockers.length - 1;
+          const amount = trample ? Math.min(remaining, lethal) : isLast ? remaining : Math.min(remaining, lethal);
+          remaining -= amount;
+          plan.push({ source: a.objectId, target: { kind: 'object', objectId: b.objectId }, amount });
+        });
+        if (trample && remaining > 0 && a.attacking !== null && !state.players[a.attacking]!.lost) {
+          plan.push({ source: a.objectId, target: { kind: 'player', seat: a.attacking }, amount: remaining });
+        }
       }
-    } else {
-      // Damage assignment order = declaration order; lethal to each in turn; leftover to the last (trample: M1).
-      let remaining = power;
-      blockers.forEach((b, i) => {
-        const bch = computeCharacteristics(state, b);
-        const lethal = ach.keywords.includes('deathtouch') ? 1 : Math.max(1, (bch.toughness ?? 0) - b.damage);
-        const amount = i === blockers.length - 1 ? remaining : Math.min(remaining, lethal);
-        remaining -= amount;
-        plan.push({ source: a.objectId, target: { kind: 'object', objectId: b.objectId }, amount });
-      });
     }
     for (const b of blockers) {
       const bch = computeCharacteristics(state, b);
-      plan.push({ source: b.objectId, target: { kind: 'object', objectId: a.objectId }, amount: Math.max(0, bch.power ?? 0) });
+      if (dealsDamageInPhase(bch.keywords, phase)) {
+        plan.push({ source: b.objectId, target: { kind: 'object', objectId: a.objectId }, amount: Math.max(0, bch.power ?? 0) });
+      }
     }
   }
   for (const p of plan) dealDamage(ctx, p.source, p.target, p.amount, true);

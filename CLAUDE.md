@@ -64,7 +64,7 @@ docs/             arquitetura, ADRs, roadmap
 - sistema de camadas (CR 613); estáticos são somados e casados contra características base
 - efeitos de substituição (CR 614), semântica de cópia, modificadores de custo, X no custo, mana híbrido/phyrexiano
 - fontes de mana de mais de um mana por ativação (Sol Ring) — `validateScriptForM0` rejeita (ADR-014)
-- um bloqueador por atacante; sem trample/first strike/double strike/menace (M1)
+- planeswalkers como alvo de dano — exige modelar lealdade do zero (contador, SBA, tipo)
 - descarte no cleanup, regra das lendas, escolha "para a zona de comando?" (comandante volta automaticamente)
 
 ## Convenções
@@ -76,23 +76,29 @@ docs/             arquitetura, ADRs, roadmap
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo, M3 passo 1, primeira metade do M2)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo + combate multi-fase, M3 passo 1, primeira metade do M2)
 
-**Engine (M0 + mulligan + ativadas + gatilhos com alvo)** — jogável para decks lineares: turnos,
-prioridade, pilha, combate com flying/reach/deathtouch/lifelink/haste/vigilance/defender, SBA, dano e
-taxa de comandante, estáticos de P/T, tokens, ações manuais, reveals, view por assento, **mulligan
-London completo** (`kind: 'mulligan'` + `kind: 'bottom'`, sequencial por assento — ADR-013),
-**habilidades ativadas** (custo tap/sacrifício/mana, alvo opcional, pela pilha — `activate.ts`) **e
-fontes de mana simples** (1 mana por `{T}`, tipo Llanowar Elves — direto no `planPayment`/`manaSources`,
-sem pool, sem pilha — ADR-014). **Pagamento de mana com planejador** (ADR-015): terreno e artefato antes
-de criatura, menor corpo primeiro; `Choice.cast/activate.pay.prefer` reserva fontes;
-`pay.confirmCreatures` abre `pending: 'payment'` antes de tapar um dork não reservado, validado por
-`paysCost` (cores exatas). A mesa sempre pede confirmação; bots nunca veem a decisão. Toda partida
-começa pela decisão de manter ou não a mão; `test/helpers.ts`'s `start()` resolve isso por trás para
-quem não está testando o mulligan em si. **Gatilhos com alvo** (ADR-016): `GameState.triggerQueue`
-enfileira gatilhos com alvo quando mais de um dispara ao mesmo tempo — só pode haver um `pending` por
-vez —, drenado um de cada vez em `requestPriority`; gatilho sem alvo legal nunca chega a empilhar (CR
-603.3c) e `Choice.cancel` é recusado para um que tem (é obrigatório ir pra pilha, CR 603.2/603.3b).
+**Engine (M0 + mulligan + ativadas + gatilhos com alvo + combate multi-fase)** — jogável para decks
+lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T, tokens, ações
+manuais, reveals, view por assento, **mulligan London completo** (`kind: 'mulligan'` + `kind:
+'bottom'`, sequencial por assento — ADR-013), **habilidades ativadas** (custo tap/sacrifício/mana,
+alvo opcional, pela pilha — `activate.ts`) **e fontes de mana simples** (1 mana por `{T}`, tipo
+Llanowar Elves — direto no `planPayment`/`manaSources`, sem pool, sem pilha — ADR-014). **Pagamento de
+mana com planejador** (ADR-015): terreno e artefato antes de criatura, menor corpo primeiro;
+`Choice.cast/activate.pay.prefer` reserva fontes; `pay.confirmCreatures` abre `pending: 'payment'`
+antes de tapar um dork não reservado, validado por `paysCost` (cores exatas). A mesa sempre pede
+confirmação; bots nunca veem a decisão. Toda partida começa pela decisão de manter ou não a mão;
+`test/helpers.ts`'s `start()` resolve isso por trás para quem não está testando o mulligan em si.
+**Gatilhos com alvo** (ADR-016): `GameState.triggerQueue` enfileira gatilhos com alvo quando mais de
+um dispara ao mesmo tempo — só pode haver um `pending` por vez —, drenado um de cada vez em
+`requestPriority`; gatilho sem alvo legal nunca chega a empilhar (CR 603.3c) e `Choice.cancel` é
+recusado para um que tem (é obrigatório ir pra pilha, CR 603.2/603.3b). **Combate multi-fase** (ADR-017):
+flying/reach/deathtouch/lifelink/haste/vigilance/defender, mais **trample** (excedente vaza pro jogador
+defensor), **first strike/double strike** (sub-fase `TurnState.combatDamageSubstep` dentro do step
+`combatDamage` existente, sem step novo), **menace** (validado em `declareBlockers`: bloqueado exige
+≥2 criaturas) e **múltiplos bloqueadores por atacante** (já era possível estruturalmente; o que faltava
+era a distribuição de dano entre eles). Planeswalkers como alvo de dano continuam fora — exigem
+modelar lealdade do zero.
 
 **Mesa (M3 passo 1)** — `apps/desktop` roda em Tauri 2 e no browser: Worker com a engine,
 `AnimationQueue` animando um evento por vez, prompts sobre as opções enumeradas (mulligan, bottom,
@@ -102,7 +108,7 @@ ativar habilidade), god view, painel manual, auto-pass das janelas de prioridade
 30 deles escritos à mão, **23 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Prodigal Pyromancer, Mogg Fanatic, Goblin Fireslinger); dois decks de Commander de 100 cartas com
 **56/56 não-terrenos scriptados**, jogáveis de ponta a ponta pelo LinearBot, com arte em cache.
-201 testes.
+242 testes.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
@@ -116,8 +122,9 @@ contra `validateScriptForM0`, para script ilegal falhar no instalador e não lá
 ## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md)
 
 1. **M1 engine: ordenação de gatilhos** (`kind: 'order'`, para quando o mesmo controlador tem mais de
-   um gatilho simultâneo — hoje continua fixo por timestamp/APNAP), descarte no cleanup,
-   trample/first strike/menace/múltiplos bloqueadores.
+   um gatilho simultâneo — hoje continua fixo por timestamp/APNAP) e **descarte no cleanup**
+   (`kind: 'discard'`). Combate multi-fase (trample/first strike/double strike/menace/múltiplos
+   bloqueadores) já ENTREGUE — ADR-017.
 2. **Deck builder sobre FTS5** — é a feature que de fato precisa de consulta viva, e é quando
    `tauri-plugin-sql` entra (ADR-011). Hoje trocar de deck é rodar `pnpm cards:deck`.
 3. **Mesa de 4 assentos** — costura já marcada: `attackersPrompt` usa `defenders[0]` porque com 2

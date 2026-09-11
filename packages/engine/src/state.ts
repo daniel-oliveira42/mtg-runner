@@ -77,6 +77,10 @@ export interface GameObject {
   modifiers: Modifier[];
   /** seat being attacked, while attacking */
   attacking: Seat | null;
+  /** true once this attacker has been legally blocked by at least one creature this combat
+   * (kept even if every blocker dies before damage — CR 510.1c: a blocked attacker with no
+   * blockers left deals no damage, unlike one that was simply never blocked) */
+  blocked: boolean;
   /** attackers this object is blocking */
   blocking: ObjectId[];
   enteredTurn: number;
@@ -150,6 +154,9 @@ export interface TurnState {
   /** defending seats still to declare blockers this combat */
   blockersPending: Seat[];
   attackersDeclared: boolean;
+  /** only meaningful during the 'combatDamage' step; null outside it, or when no
+   * participant has first/double strike (a single damage pass, as before this existed). */
+  combatDamageSubstep: 'first' | 'regular' | null;
 }
 
 /**
