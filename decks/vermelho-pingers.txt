@@ -1,12 +1,36 @@
-// Commander mono-vermelho: criaturas sem texto, do 1 ao 6 de custo.
-// Toda carta aqui tem texto de oracle vazio, entao o script e { abilities: [] }
-// e o bot consegue jogar o deck inteiro. Gerado a partir de data/cards.sqlite.
+// Mono-vermelho de Commander: pingers e sacrificio + corpos sem texto.
+// Duas metades, as duas scriptadas de ponta a ponta, entao o bot joga a lista
+// inteira: as ativadas e as fontes de mana sao kind: 'activated'/'mana'
+// (ADR-014), escritas a mao em packages/cards/src/scripts.ts, e o resto tem
+// texto de oracle vazio, onde { abilities: [] } e correto por construcao.
+// Gerado a partir de data/cards.sqlite; nao e um deck bom, e um deck legitimo.
 
 // comandante
 1 Tyrox, Saurid Tyrant
 
 // deck
 44 Mountain
+
+// fontes de mana ({T}: Add {R}.)
+1 Sisters of the Flame
+1 Iron Myr
+
+// dano repetivel
+1 Goblin Fireslinger
+1 Fireslinger
+1 Prodigal Pyromancer
+1 Viashino Fangtail
+
+// dano por sacrificio
+1 Mogg Fanatic
+1 Frostling
+
+// haste
+1 Bloodlust Inciter
+1 Goblin Motivator
+1 Axgard Cavalry
+
+// corpos (texto de oracle vazio)
 1 Warship Scout
 1 Dwarven Trader
 1 Mons's Goblin Raiders
@@ -51,14 +75,3 @@
 1 Lagac Lizard
 1 Ogre Warrior
 1 Orazca Raptor
-1 Russet Wolves
-1 Tor Giant
-1 Wild Jhovall
-1 Raging Poltergeist
-1 Scoria Elemental
-1 Fire Elemental
-1 Frost Ogre
-1 Lathnu Sailback
-1 Bonebreaker Giant
-1 Earth Elemental
-1 Fomori Nomad

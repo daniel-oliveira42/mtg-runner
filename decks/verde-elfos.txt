@@ -1,12 +1,33 @@
-// Commander mono-verde: criaturas sem texto, do 1 ao 6 de custo.
-// Toda carta aqui tem texto de oracle vazio, entao o script e { abilities: [] }
-// e o bot consegue jogar o deck inteiro. Gerado a partir de data/cards.sqlite.
+// Mono-verde de Commander: rampa de elfos + corpos sem texto.
+// Duas metades, as duas scriptadas de ponta a ponta, entao o bot joga a lista
+// inteira: as fontes de mana sao kind: 'mana' (ADR-014), escritas a mao em
+// packages/cards/src/scripts.ts, e o resto tem texto de oracle vazio, onde
+// { abilities: [] } e correto por construcao.
+// Gerado a partir de data/cards.sqlite; nao e um deck bom, e um deck legitimo.
 
 // comandante
 1 Terrian, World Tyrant
 
 // deck
 44 Forest
+
+// fontes de mana ({T}: Add {G}.)
+1 Llanowar Elves
+1 Elvish Mystic
+1 Fyndhorn Elves
+1 Druid of the Cowl
+1 Golden Hind
+1 Leaf Gilder
+1 Orochi Sustainer
+1 Wirewood Elf
+1 Woodland Mystic
+1 Goobbue Gardener
+1 Skyshroud Troopers
+
+// ativada
+1 Scattershot Archer
+
+// corpos (texto de oracle vazio)
 1 Norwood Ranger
 1 Trained Jackal
 1 Willow Elf
@@ -50,15 +71,3 @@
 1 Colossapede
 1 Feral Krushok
 1 Grizzled Outrider
-1 Hollowhenge Beast
-1 Silverback Ape
-1 Blanchwood Treefolk
-1 Durkwood Boars
-1 Plated Wurm
-1 Thornhide Wolves
-1 Ironroot Treefolk
-1 Moss Monster
-1 Nema Siltlurker
-1 Pheres-Band Centaurs
-1 Redwood Treefolk
-1 Rotted Hystrix
