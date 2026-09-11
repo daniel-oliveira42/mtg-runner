@@ -18,8 +18,10 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
 ## M2 — dados
 - `packages/cards/src/import.ts` real: stream-json + node:sqlite (ou better-sqlite3), transações em lote
 - cache de imagens sob demanda com respeito ao rate limit do Scryfall (User-Agent, ≤10 req/s)
-- carregar scripts do banco (`scripts` table) e anexar em `CardDefinition.faces[i].script`
-- primeiras ~50 cartas reais scriptadas (decks de bot mono/bicolor), cada uma com teste
+- ~~carregar scripts do banco (`scripts` table) e anexar em `CardDefinition.faces[i].script`~~ ENTREGUE
+- primeiras ~50 cartas reais scriptadas (decks de bot mono/bicolor), cada uma com teste — 30 escritas
+  à mão, 23 delas com `kind: 'mana'`/`kind: 'activated'`, mais 328 vanilla em massa. O que falta são
+  as formas de custo que a álgebra ainda não tem (ver as "próximas tarefas" de `CLAUDE.md`)
 
 ## M3 — app
 - scaffold Tauri 2 + Vite + React (`apps/desktop/README.md`); Worker + `AnimationQueue`

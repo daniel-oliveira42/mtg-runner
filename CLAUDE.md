@@ -21,7 +21,8 @@ Banco de cartas (nesta ordem; tudo em `data/` é derivado e gitignorado):
 
 ```bash
 pnpm cards:import                    # bulk do Scryfall → data/cards.sqlite (~30s, 32k cartas)
-pnpm cards:script                    # instala os scripts (vanilla em massa + os escritos à mão)
+pnpm cards:script                    # instala os scripts (vanilla em massa + os escritos à mão);
+                                     # recusa script cujo texto de oracle mudou ou que a engine não aceita
 pnpm cards:deck decks/<nome>.txt     # bundle do deck + cache de arte para o app
 ```
 
@@ -82,31 +83,34 @@ resolve isso por trás para quem não está testando o mulligan em si.
 `AnimationQueue` animando um evento por vez, prompts sobre as opções enumeradas (mulligan, bottom,
 ativar habilidade), god view, painel manual, auto-pass das janelas de prioridade vazias.
 
-**Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 342 scripts instalados
-(nenhum ainda usando `kind: 'activated'`/`kind: 'mana'` — os quatro fixtures novos, `TEST_DORK`/
-`TEST_PINGER`/`TEST_RECLAIMER`/`TEST_TINKERER`, são só de teste); dois decks de Commander de 100 cartas
-com **56/56 não-terrenos scriptados**, jogáveis de ponta a ponta pelo LinearBot, com arte em cache.
-103 testes.
+**Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 365 scripts instalados,
+30 deles escritos à mão, **23 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
+Prodigal Pyromancer, Mogg Fanatic, Goblin Fireslinger); dois decks de Commander de 100 cartas com
+**56/56 não-terrenos scriptados**, jogáveis de ponta a ponta pelo LinearBot, com arte em cache.
+201 testes.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
 
 **Criatura vanilla é a chave do pool scriptado**: texto de oracle vazio = nenhuma habilidade, então
-`{ abilities: [] }` é correto por construção. São 328 no banco. Script escrito à mão só entra travado
-contra o texto de oracle (ADR-012).
+`{ abilities: [] }` é correto por construção. São 328 no banco, e ainda são o corpo dos dois decks.
+Script escrito à mão só entra travado contra o texto de oracle (ADR-012) — e, desde agora, também
+contra `validateScriptForM0`, para script ilegal falhar no instalador e não lá na frente, em
+`createGame`. O cabeçalho de `scripts.ts` lista o que fica de fora do pool e por quê.
 
 ## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md)
 
-1. **Ampliar o pool scriptado com elfos de mana e ativadas de verdade** — agora que a engine aguenta.
-   `packages/cards/src/scripts.ts` é a fonte da verdade, `pnpm cards:script` instala e trava contra o
-   texto de oracle (ADR-012); depois `pnpm cards:deck` reconstrói os bundles. Candidatos óbvios:
-   Llanowar Elves/Elvish Mystic (`kind: 'mana'`), "{T}: sacrifice/draw"-style creatures.
-2. **M1 engine: gatilhos com alvo**, descarte no cleanup, ordenação de gatilhos (`kind: 'order'`),
+1. **M1 engine: gatilhos com alvo**, descarte no cleanup, ordenação de gatilhos (`kind: 'order'`),
    trample/first strike/menace/múltiplos bloqueadores.
-3. **Deck builder sobre FTS5** — é a feature que de fato precisa de consulta viva, e é quando
+2. **Deck builder sobre FTS5** — é a feature que de fato precisa de consulta viva, e é quando
    `tauri-plugin-sql` entra (ADR-011). Hoje trocar de deck é rodar `pnpm cards:deck`.
-4. **Mesa de 4 assentos** — costura já marcada: `attackersPrompt` usa `defenders[0]` porque com 2
+3. **Mesa de 4 assentos** — costura já marcada: `attackersPrompt` usa `defenders[0]` porque com 2
    assentos só há um defensor.
+4. **Formas de custo que faltam para ampliar mais o pool** — "sacrifique outra criatura" (Tar
+   Pitcher), fonte de mais de um mana (Sol Ring), "add one mana of any color" (Birds of Paradise:
+   `produces` significa "cores" para `manaSources` e "quantidade" para `validateScriptForM0`, e as
+   duas leituras brigam). Cada uma precisa de ADR — ver o cabeçalho de `scripts.ts` para a lista
+   completa do que ficou de fora e por quê.
 
 Pendências conhecidas da mesa:
 
@@ -114,8 +118,16 @@ Pendências conhecidas da mesa:
 - **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte
   às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte de um set Marvel). Escolher
   impressão é trabalho do deck builder.
-- **Decks são gerados, não montados.** `decks/*.txt` saiu de uma consulta ao banco por criaturas
-  vanilla. São decks legítimos e jogáveis, não decks bons.
+- **Decks são gerados, não montados.** O corpo de `decks/*.txt` saiu de uma consulta ao banco por
+  criaturas vanilla; as cartas com habilidade foram escolhidas à mão. São decks legítimos e
+  jogáveis, não decks bons.
+- **Renomear um deck deixa o bundle velho para trás.** `setup.ts` pega `BUNDLES[0]` e `BUNDLES[1]`
+  em ordem alfabética sobre `apps/desktop/src/decks/*.json`, então um bundle órfão pode virar uma
+  mesa de verde contra verde. São derivados gitignorados: apague e rode `pnpm cards:deck` de novo.
+- **Ativada com `{N}, {T}:` numa fonte que também faz mana estoura.** `activateOptionFor` testa o
+  pagamento com a fonte ainda destapada e `finishActivate` tapa antes de pagar, então a opção é
+  oferecida e depois lança `'cannot pay mana cost'` (atômico, mas é um erro duro). Nenhuma carta do
+  pool cai nisso hoje — é para não scriptar uma que caia.
 - **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito.
 - **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é** — a engine emite o
   `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso;
