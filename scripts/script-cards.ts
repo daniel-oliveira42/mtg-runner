@@ -11,6 +11,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateScriptForM0 } from '@mtg-runner/engine';
 import { CARD_SCRIPTS, VANILLA } from '../packages/cards/src/scripts';
 import { getCardByName, openDatabase, putScript, type Db } from '../packages/cards/src/db';
 
@@ -62,6 +63,13 @@ function installHandWritten(db: Db): { installed: number; refused: string[] } {
       refused.push(
         `${name}: o texto mudou\n     script escrito para: ${JSON.stringify(entry.oracleText)}\n     carta no banco diz:  ${JSON.stringify(row.oracleText)}`,
       );
+      continue;
+    }
+    // Without this the engine only complains at createGame, a whole pipeline away
+    // from the entry that is actually wrong.
+    const problems = validateScriptForM0(entry.script);
+    if (problems.length) {
+      refused.push(`${name}: a engine não aceita esse script — ${problems.join(', ')}`);
       continue;
     }
     putScript(db, row.oracleId, 0, entry.script, 'manual', true);

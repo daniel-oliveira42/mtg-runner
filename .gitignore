@@ -4,6 +4,8 @@ dist/
 *.log
 apps/desktop/src-tauri/target/
 data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
 data/images/
 data/bulk/
 
