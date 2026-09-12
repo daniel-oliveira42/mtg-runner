@@ -55,6 +55,49 @@ button:disabled {
   color: var(--muted);
 }
 
+.deckpicker {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.deckpicker__panel {
+  width: min(640px, 92vw);
+}
+
+.deckpicker__title {
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 14px;
+  text-align: center;
+  text-transform: lowercase;
+  font-size: 15px;
+}
+
+.deckpicker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.deckpicker__card {
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.deckpicker__name {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.deckpicker__stats {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 /* ---------------------------------------------------------------- layout */
 
 .table {
@@ -972,11 +1015,33 @@ button:disabled {
   font-size: 11px;
 }
 
-.godpanel__seat {
-  margin-bottom: 5px;
+.godpanel__search {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
 }
 
-.godpanel__hand {
+.godpanel__seat {
+  margin-bottom: 8px;
+}
+
+.godpanel__zone {
+  margin-bottom: 3px;
+}
+
+.godpanel__zonelabel {
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.godpanel__list {
   color: var(--muted);
   line-height: 1.4;
 }

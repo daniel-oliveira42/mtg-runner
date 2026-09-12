@@ -28,7 +28,7 @@ export interface Table {
   restart(): void;
 }
 
-export function useTable(): Table {
+export function useTable(yourDeckIndex: number | null): Table {
   const queueRef = useRef<AnimationQueue | null>(null);
   if (!queueRef.current) queueRef.current = new AnimationQueue();
   const queue = queueRef.current;
@@ -48,7 +48,9 @@ export function useTable(): Table {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
 
   // One Worker per game. `seed` in the deps is what makes restart() a new game.
+  // No deck chosen yet (the lobby is still up) means no game to create.
   useEffect(() => {
+    if (yourDeckIndex === null) return;
     const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
     workerRef.current = worker;
     cardIds.current = new Map();
@@ -86,7 +88,7 @@ export function useTable(): Table {
     // that is three of them, and with four it would be none.
     send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
     send({ type: 'options', holdPriority });
-    send({ type: 'create', config: tableConfig(seed), viewer: YOU });
+    send({ type: 'create', config: tableConfig(seed, yourDeckIndex), viewer: YOU });
 
     return () => {
       worker.onmessage = null;
@@ -95,7 +97,7 @@ export function useTable(): Table {
     };
     // holdPriority is pushed by its own effect; re-creating the game on it would be wrong
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, queue]);
+  }, [seed, yourDeckIndex, queue]);
 
   // The log follows the ANIMATION, not the arrival of the steps: a line must not
   // appear before the board shows it (same reason the queue exists at all).

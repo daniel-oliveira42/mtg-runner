@@ -26,7 +26,7 @@ function keepAllHands(r: StepResult): StepResult {
   }
   return { ...cur, steps };
 }
-const start = (seed = 42) => keepAllHands(createGame(tableConfig(seed)));
+const start = (seed = 42) => keepAllHands(createGame(tableConfig(seed, 0)));
 
 describe('drive (the table loop)', () => {
   it('stops only where the human really has to choose', async () => {
@@ -135,7 +135,7 @@ describe('drive (the table loop)', () => {
    */
   describe.skipIf(!hasRealDecks)('com os bundles de Commander exportados', () => {
     it('joga Commander: 40 de vida, comandante na zona de comando, 100 cartas', async () => {
-      const setup = tableSetup(42);
+      const setup = tableSetup(42, 0);
       expect(setup.real).toBe(true);
       expect(setup.config.format).toBe('commander');
 
