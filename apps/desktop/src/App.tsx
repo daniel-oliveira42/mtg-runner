@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { useTable, type TableSource } from './game/useTable';
-import { deckOptions } from './game/setup';
 import { Table } from './ui/Table';
 import { usePrompt } from './ui/usePrompt';
 import { Controls } from './ui/Controls';
 import { GodPanel } from './ui/Inspector';
-import { DeckPicker } from './ui/DeckPicker';
+import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
 
 export function App() {
@@ -16,7 +15,7 @@ export function App() {
   const view = table.snapshot.view;
 
   if (source === null) {
-    return <DeckPicker options={deckOptions()} onPick={(yourDeckIndex) => setSource({ mode: 'solo', yourDeckIndex })} />;
+    return <Lobby onSource={setSource} />;
   }
 
   return (
