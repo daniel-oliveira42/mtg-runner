@@ -15,6 +15,11 @@ Os marcos M0–M3 e M5 abaixo ficam com a numeração original: comentários no 
 
 ## V1 — jogar Commander a 4 com os amigos
 
+**Ordem executada, não numérica**: conteúdo interativo (spells reais nos decks jogados) → resto da
+V1.3 (X, híbrido, fontes ≠ `{T}`) → V1.4 → V1.5 → V1.2 por último. Rede não bloqueia validar regra
+nenhuma — dá pra jogar contra bot — e a arquitetura (Worker/`postMessage`, ADR-021) já foi desenhada
+pra trocar de transporte sem redesenhar nada, então adiar não custa retrabalho.
+
 ### V1.1 — Mesa de 4 assentos (local) — ENTREGUE (ADR-023)
 
 O layout de quatro tabuleiros era a maior incógnita de UX do projeto; foi prototipado antes da rede,
