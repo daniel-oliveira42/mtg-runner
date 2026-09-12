@@ -54,6 +54,22 @@ const FIXTURE_DECKS: { name: string; list: DeckList }[] = [
   { name: 'WHITE_WEENIE (fixtures)', list: fixtures.WHITE_WEENIE },
 ];
 
+/** The pool a `yourDeckIndex` from `deckOptions()` indexes into — same source, same order. */
+const POOL: { name: string; list: DeckList }[] = hasRealDecks ? BUNDLES : FIXTURE_DECKS;
+
+export interface DeckOption {
+  index: number;
+  name: string;
+  stats?: DeckBundle['stats'];
+}
+
+/** What the deck-picker lobby lists — one entry per `POOL` index, real stats when we have them. */
+export function deckOptions(): DeckOption[] {
+  return hasRealDecks
+    ? BUNDLES.map((b, index) => ({ index, name: b.name, stats: b.stats }))
+    : FIXTURE_DECKS.map((d, index) => ({ index, name: d.name }));
+}
+
 const nameOf = (seat: Seat) => (seat === YOU ? 'Você' : `LinearBot ${seat}`);
 
 /**
@@ -70,9 +86,22 @@ function shuffledDecks<T>(seed: number, source: readonly T[]): T[] {
   return shuffled;
 }
 
-export function tableSetup(seed: number): TableSetup {
-  const decks = hasRealDecks ? shuffledDecks(seed, BUNDLES) : shuffledDecks(seed, FIXTURE_DECKS);
-  const picks = SEATS.map((seat) => decks[seat % decks.length]!);
+/**
+ * Bot seats split whatever is left of `pool` once `yourIndex` is taken out —
+ * seed-shuffled, so no `Math.random` and the same seed always deals the same
+ * bots. Fewer remaining decks than bot seats (three fixtures minus your pick)
+ * degrades the same way `shuffledDecks` always has: the post-shuffle cycle
+ * repeats instead of failing.
+ */
+export function assignBotDecks<T>(seed: number, pool: readonly T[], yourIndex: number, botSeats: readonly Seat[]): Map<Seat, T> {
+  const rest = pool.filter((_, i) => i !== yourIndex);
+  const shuffled = shuffledDecks(seed, rest);
+  return new Map(botSeats.map((seat, i) => [seat, shuffled[i % shuffled.length]!]));
+}
+
+export function tableSetup(seed: number, yourDeckIndex: number): TableSetup {
+  const botDecks = assignBotDecks(seed, POOL, yourDeckIndex, BOT_SEATS);
+  const picks = new Map<Seat, { name: string; list: DeckList }>([[YOU, POOL[yourDeckIndex]!], ...botDecks]);
 
   const defs = new Map<OracleId, CardDefinition>();
   if (hasRealDecks) for (const bundle of BUNDLES) for (const d of bundle.defs) defs.set(d.oracleId, d);
@@ -80,18 +109,18 @@ export function tableSetup(seed: number): TableSetup {
 
   return {
     real: hasRealDecks,
-    labels: picks.map((p) => p.name),
+    labels: SEATS.map((seat) => picks.get(seat)!.name),
     config: {
       seed,
       format: hasRealDecks ? 'commander' : 'freeform',
       defs: [...defs.values()],
       players: SEATS.map((seat) => ({
         name: nameOf(seat),
-        deck: picks[seat]!.list,
+        deck: picks.get(seat)!.list,
         ...(seat === YOU ? {} : { manualAllowed: false }),
       })),
     },
   };
 }
 
-export const tableConfig = (seed: number): GameConfig => tableSetup(seed).config;
+export const tableConfig = (seed: number, yourDeckIndex: number): GameConfig => tableSetup(seed, yourDeckIndex).config;
