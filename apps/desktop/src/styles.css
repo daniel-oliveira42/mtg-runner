@@ -98,6 +98,42 @@ button:disabled {
   font-size: 11px;
 }
 
+.lobby__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lobby__option {
+  padding: 14px;
+  text-align: left;
+}
+
+.networkjoin__field {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.networkjoin__input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.networkjoin__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 /* ---------------------------------------------------------------- layout */
 
 .table {

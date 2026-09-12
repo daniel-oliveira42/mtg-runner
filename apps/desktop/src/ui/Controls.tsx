@@ -13,9 +13,10 @@ import type { Table } from '../game/useTable';
 const SPEEDS = [0.5, 1, 2, 4];
 
 export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: () => void }) {
-  const { viewer, holdPriority, speed, snapshot, youSeat } = table;
+  const { viewer, holdPriority, speed, snapshot, youSeat, mode } = table;
   const god = viewer === 'god';
   const over = !!snapshot.view?.over;
+  const isNetwork = mode === 'network';
 
   return (
     <>
@@ -27,13 +28,18 @@ export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: 
         segurar prioridade
       </button>
       <TopMenu>
-        <button
-          className={god ? 'btn--picked' : ''}
-          title="ver todas as mãos e bibliotecas (project(state, 'god'))"
-          onClick={() => table.setViewer(god ? youSeat : 'god')}
-        >
-          god view
-        </button>
+        {/* god view is project(state, 'god') — a real network host never sends
+            that to a client seat at all (it's the security boundary, ADR-021),
+            so there is nothing for this to switch to over the wire. */}
+        {!isNetwork && (
+          <button
+            className={god ? 'btn--picked' : ''}
+            title="ver todas as mãos e bibliotecas (project(state, 'god'))"
+            onClick={() => table.setViewer(god ? youSeat : 'god')}
+          >
+            god view
+          </button>
+        )}
         <button disabled={snapshot.queued === 0} title="pular as animações enfileiradas" onClick={table.flush}>
           {snapshot.queued > 0 ? `pular ${snapshot.queued}` : 'pular'}
         </button>
@@ -53,8 +59,9 @@ export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: 
         >
           conceder
         </button>
-        <button onClick={table.restart}>reiniciar</button>
-        <button onClick={onChangeDeck}>trocar deck</button>
+        {/* restart just rerolls a local seed — meaningless for a game a host owns */}
+        {!isNetwork && <button onClick={table.restart}>reiniciar</button>}
+        <button onClick={onChangeDeck}>{isNetwork ? 'sair da partida' : 'trocar deck'}</button>
       </TopMenu>
     </>
   );
