@@ -11,7 +11,15 @@ export type ToWorker =
   /** bots run inside the Worker: which seats are bots and with which profile */
   | { type: 'bots'; seats: { seat: Seat; profile: 'linear' | 'random' | 'horde'; seed?: number }[] }
   /** client-side policy knobs (see autoPass.ts) */
-  | { type: 'options'; holdPriority: boolean };
+  | { type: 'options'; holdPriority: boolean }
+  /**
+   * network.worker.ts only (V1.2 passo 3a): dial a real host over WebSocket
+   * instead of running a local game. The URL already carries the seat
+   * (`?seat=<n>`, see hostServer.ts) — the host decides everything else
+   * (config, bots, what this seat may see), so `create`/`setViewer`/`bots`/
+   * `options` are meaningless here and network.worker.ts ignores them.
+   */
+  | { type: 'connect'; url: string };
 
 export interface ViewStep {
   event: GameEvent;
