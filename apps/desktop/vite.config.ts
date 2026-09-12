@@ -26,5 +26,8 @@ export default defineConfig({
     strictPort: true,
     // the aliases above point outside apps/desktop
     fs: { allow: ['../..'] },
+    // Cargo writes locked .exe under src-tauri/target; watching them on
+    // Windows kills the Vite beforeDevCommand with EBUSY (Tauri docs).
+    watch: { ignored: ['**/src-tauri/**'] },
   },
 });
