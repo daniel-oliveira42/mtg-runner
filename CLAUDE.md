@@ -70,11 +70,13 @@ docs/             arquitetura, ADRs, roadmap
 - planeswalkers como alvo de dano — exige modelar lealdade do zero (contador, SBA, tipo)
 
 Já saíram desta lista e ENTREGARAM: mana de mais de um por ativação, `{C}` incolor, "cor qualquer" e
-terreno sem tipo básico (ADR-022).
+terreno sem tipo básico (ADR-022); X no custo de mágica e de habilidade ativada (ADR-025) — mana
+híbrido/phyrexiano/snow em custo de conjurar CONTINUAM fora (mesmo `ManaCost.unsupported`; nunca foi
+`unsupportedScriptFeatures` quem recusava X, correção de texto que a ADR-025 documenta).
 
-Ainda fora, mas como trabalho planejado (cada um precisa da sua ADR — ver ROADMAP): X no custo e mana
-híbrido (resto da V1.3, hoje `unsupportedScriptFeatures` rejeita); regra das lendas e escolha "para a
-zona de comando?" (V1.5, hoje o comandante volta automaticamente).
+Ainda fora, mas como trabalho planejado (cada um precisa da sua ADR — ver ROADMAP): mana
+híbrido/phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de comando?"
+(V1.5, hoje o comandante volta automaticamente).
 
 ## Convenções
 
@@ -111,6 +113,12 @@ contra `GameState` em vez de fixo no script — identidade de cor do comandante 
 Signet) e o que os terrenos de outro jogador (ou os próprios, Reflecting Pool) poderiam produzir
 (Fellwar Stone, Exotic Orchard); uma unidade que resolve para zero cores (comandante incolor) some da
 fonte em vez de pagar genérico de graça — bug que existia em `coverable` antes desse cuidado.
+**X no custo de mana** (ADR-025): `ManaCost.x` separa `{X}` de `unsupported` (híbrido/phyrexiano/snow
+continuam recusados); `kind: 'chooseX'` enumera antes do alvo (CR 601.2b/602.2b — a engine sempre
+enumera, ADR-003), e `withX` dobra o valor escolhido em `generic` no mesmo ponto onde a taxa de
+comandante já mexe no custo, nunca um modificador de custo genérico. `Amount` ganha a variante `'x'`,
+lida por `dealDamage`/`draw`/`loseLife`/`createToken`/`Condition.compare` de graça. Mágica e habilidade
+ativada, incluindo a combinação `{X}`+tap+sacrifício (Cinder Elemental).
 **Gatilhos com alvo e ordenados** (ADR-016 + ADR-018): `GameState.triggerBatches` agrupa gatilhos que
 dispararam juntos por controlador — lote de 1 empilha/enfileira direto como antes; lote maior abre
 `kind: 'order'` primeiro (CR 603.3b), com ou sem alvo dentro do lote —, drenado em `requestPriority`;
@@ -135,13 +143,17 @@ da view) e você embaixo em tamanho cheio; declarar atacante é escolher o PAR (
 clique na barra do oponente ou na linha de defensores, chip `Criatura → Jogador` para remover
 (`attackAssign.ts`); dano de comandante por comandante na barra.
 
-**Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 384 scripts instalados,
-50 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
+**Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
+54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
 Orchard, Reflecting Pool, o ciclo de Myr, Mind Stone e cia., Prodigal Pyromancer, Mogg Fanatic,
-Goblin Fireslinger); dois decks de Commander de 100 cartas com
-**56/56 não-terrenos scriptados**, jogáveis de ponta a ponta pelo LinearBot, com arte em cache.
-390 testes.
+Goblin Fireslinger) **e 4 usando X no custo (ADR-025)** — Blaze, Secure the Wastes, Damnable Pact,
+Cinder Elemental; cinco decks de Commander de 100 cartas — verde-elfos, vermelho-pingers,
+branco-legiao, preto-zumbis e o kitchen-sink feature-kitchen — mono-cor os quatro primeiros (menos o
+kitchen, 5 cores), quase todos 100% scriptados nos não-terrenos, jogáveis de ponta a ponta pelo
+LinearBot, com arte em cache; `apps/desktop/src/game/setup.ts` sorteia entre os cinco pela seed
+(`shuffleInPlace`) em vez de ciclar por módulo, então mesa de quatro não repete deck enquanto houver
+cinco bundles. 427 testes.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
@@ -163,8 +175,8 @@ abertura na main1 da mesa de quatro tem 8 cartas, não 7).
 
 Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/double strike/menace/
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
-4 assentos local (ADR-023) e fontes de mana computadas por identidade de cor do comandante e terreno
-alheio (ADR-024) já ENTREGUES.
+4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
+alheio (ADR-024) e X no custo de mana (ADR-025) já ENTREGUES.
 
 1. **Rede com host autoritativo** (V1.2) — trocar o transporte, não a arquitetura: `protocol.ts` sai
    de `postMessage` para uma interface de transporte, o host resolve regras e decks, cada cliente
@@ -175,12 +187,12 @@ alheio (ADR-024) já ENTREGUES.
    FTS5 depois, que é quando `tauri-plugin-sql` entra (ADR-011).
 3. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
-4. **O que sobrou do mana** (resto da V1.3) — X no custo e mana híbrido (ainda recusados por
-   `unsupportedScriptFeatures`), e fonte cujo custo não é exatamente `{T}` (Signets, Lotus Petal),
-   mana filtrado. Fontes computadas por identidade de cor do comandante (Command Tower, Arcane
-   Signet) e por terreno alheio (Fellwar Stone, Exotic Orchard, Reflecting Pool) já ENTREGARAM
-   (ADR-024). Cada uma das que restam precisa da própria ADR; o cabeçalho de `scripts.ts` lista o
-   resto.
+4. **O que sobrou do mana** (resto da V1.3) — mana híbrido/phyrexiano/snow em custo de conjurar
+   (`ManaCost.unsupported` continua recusando), e fonte cujo custo não é exatamente `{T}` (Signets,
+   Lotus Petal), mana filtrado. X no custo já ENTREGOU (ADR-025), assim como fontes computadas por
+   identidade de cor do comandante (Command Tower, Arcane Signet) e por terreno alheio (Fellwar Stone,
+   Exotic Orchard, Reflecting Pool — ADR-024). Cada uma das que restam precisa da própria ADR; o
+   cabeçalho de `scripts.ts` lista o resto.
 
 Ampliar o pool scriptado deixou de ser caminho crítico (ADR-021): com humano em todo assento, carta
 sem script é papelão jogável. Fast-check (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem
@@ -210,9 +222,10 @@ Pendências conhecidas da mesa:
   contra o estado do jogo em vez de fixa no script (ADR-024). Fica de fora fonte com custo diferente de
   `{T}` (Signets, Lotus Petal) e mana filtrado. Como antes, não há `manual.addMana` nem pool, então não
   há contorno manual.
-- **Dois bundles para quatro assentos.** `tableSetup` cicla `BUNDLES[seat % BUNDLES.length]`, então
-  os assentos 2 e 3 repetem os decks de 0 e 1, e um bundle órfão (deck renomeado) pode virar uma mesa
-  de verde contra verde. São derivados gitignorados: apague e rode `pnpm cards:deck` de novo.
+- **Cinco bundles para quatro assentos.** `tableSetup` embaralha `BUNDLES` pela seed e distribui sem
+  repetir enquanto houver bundles suficientes (ADR-025) — sobra um bundle não usado no turno, e um
+  bundle órfão (deck renomeado) ainda pode aparecer se `pnpm cards:deck` não rodar de novo depois. São
+  derivados gitignorados: apague `apps/desktop/src/decks/*.json` e rode `pnpm cards:deck` de novo.
 - **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito.
 - **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é** — a engine emite o
   `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso;

@@ -428,3 +428,95 @@ X no custo e mana híbrido, e fonte com custo de ativação diferente de `{T}` (
 filter lands) — esta última a mais arriscada das três que sobraram da V1.3, por exigir algum
 encadeamento de fontes sem virar pool manual exposto.
 
+## ADR-025 — X no custo de mana: enumerado antes do alvo, dobrado em `generic` antes do pagamento
+
+Contexto: `parseManaCost` jogava `X` no mesmo balde `unsupported` que híbrido, phyrexiano e snow
+(ADR-015), e `paysCost`/`planPayment` recusam qualquer custo com `unsupported` não vazio —
+consequência: `castOptionFor` nunca oferecia a carta. Diferente de um efeito sem script (papelão,
+ADR-004), mana é a única exceção dura do enforcement híbrido (CLAUDE.md): não existe `manual.addMana`
+nem pool, então uma carta com `{X}` era permanente morto, ponto. Das lacunas que sobraram da V1.3, é a
+que exige uma decisão nova — as outras duas (fonte com custo ≠ `{T}`, mana filtrado) continuam de fora,
+cada uma esperando a própria ADR.
+
+Decisão, em seis partes:
+
+1. **`ManaCost` ganha campo `x: number`** (`cards.ts`), contando quantos símbolos `{X}` o custo
+   impresso tem — `{X}{X}{R}` é `x: 2`, uma escolha paga duas vezes. `unsupported` fica só com o que
+   continua impagável (híbrido/phyrexiano/snow). `manaValue` continua ignorando `x` (CR 202.3b: X vale
+   0 fora da pilha) — não mudou uma linha.
+
+2. **Invariante de segurança, porque a anterior criava uma armadilha**: um custo `{X}` cru tem
+   `manaValue() === 0`, e `planPayment` trata custo zero como "pago sozinho" (`return []`) — sem
+   guarda, X pagaria de graça. `paysCost` (`options.ts`) e `planPayment` passam a testar
+   `cost.unsupported.length || cost.x > 0`; nenhuma delas jamais vê um custo com X não dobrado.
+
+3. **`withX(cost, x)` (`cards.ts`)** dobra o valor escolhido em `generic` e devolve `x: 0` — a única
+   forma que `paysCost`/`planPayment` aceitam. Roda nos MESMOS dois pontos onde a taxa de comandante já
+   muta `cost.generic` (`finishCast`/`castOptionFor`, e os equivalentes de ativada) — precedente restrito
+   de propósito: X aqui é o conjurador escolhendo o próprio custo, nunca um objeto alheio alterando o
+   custo de outro (CR 601.2e, modificador de custo, continua na lista negativa do CLAUDE.md). Não existe
+   `CostModifier`, nem registro de hooks, nem lista de modificadores no estado — se aparecer qualquer
+   uma dessas coisas num diff futuro citando esta ADR como precedente, o escopo vazou.
+
+4. **`DecisionRequest.kind: 'chooseX'` novo** (ADR-003: enumerado, nunca callback, nunca número livre).
+   `options: number[]` vem de `affordableX(state, seat, base)` (`options.ts`): dobra `x` candidato a
+   candidato, ascendente a partir de 0, e pergunta ao MESMO `planPayment` que o pagamento de verdade vai
+   usar — não existe caminho de pagamento paralelo, então "oferecido" e "pagável" nunca divergem. A
+   enumeração termina sozinha (dobrar X só aumenta `generic`, e o corte de `coverable` — `pool.length <
+   manaValue(cost)` — aperta a cada passo) e X=0 é sempre a primeira opção.
+
+   Ordem no cast/ativação (CR 601.2b/602.2b antes de 601.2c/602.2c, antes de determinar e pagar o
+   custo): `beginCast`/`beginActivate` (`cast.ts`/`activate.ts`) se partem em duas — a metade que abre
+   `chooseX` quando `option.x > 0`, e `chooseCastTargets`/`chooseActivateTargets` (o corpo antigo,
+   agora recebendo o X escolhido) para quando não há X ou ele já foi respondido. `Choice.cancel` é
+   aceito em `chooseX`, como em `targets`/`payment` — nada foi tapado ainda.
+
+   Para ativada com `cost.tap`, `affordableX` exclui a própria fonte (mesmo `exclude` da ADR-015: não
+   dá pra tapar por `{T}` e pela parte de mana ao mesmo tempo) — sem isso, uma criatura como Cinder
+   Elemental ofereceria um X que ela mesma não paga.
+
+5. **O X escolhido viaja pelo mesmo caminho que `targets` já percorre**: `TargetChoiceContext` e
+   `PaymentChoiceContext` (`decisions.ts`) ganham `x: number` nas variantes `cast`/`activate` (não em
+   `trigger` — gatilho não tem custo); `StackItem.x` (`state.ts`) e `Env.x` (`interpreter.ts`) são
+   obrigatórios, então o compilador aponta os três sítios de construção de `StackItem`
+   (`cast.ts`/`activate.ts`/`ctx.ts`, este último com `x: 0`) e os dois `runEffect` em `turn.ts`.
+   `Amount` (`effects.ts`) ganha a variante `'x'` — literal de string, não objeto, pra continuar JSON
+   puro e não colidir com `{ count: Selector }` — e `resolveAmount` lê `env.x`. Cobre `dealDamage`,
+   `draw`, `loseLife`, `createToken` e `Condition.compare` de graça, todos por já usarem `Amount`.
+   `pump.power`/`toughness` são `number` puro e ficam de fora — nenhuma carta desta ADR pede "+X/+X".
+
+6. **Achado durante o design, não durante a implementação**: `unsupportedScriptFeatures`
+   (`effects.ts`) nunca recusou X em ativada — ela só inspeciona habilidades `kind: 'mana'`, nunca lê
+   `activated.cost.mana`. O texto antigo do CLAUDE.md e do ROADMAP dizendo o contrário estava errado, e
+   esta ADR corrige os dois. O que de fato faltava era o oposto: nada barrava uma ativada com custo
+   híbrido de instalar e ficar inerte no campo (nunca oferecida, porque `planPayment` recusa). Ganhou
+   uma checagem nova: para toda `kind: 'activated'` com `cost.mana`, os símbolos que sobrarem em
+   `parseManaCost(...).unsupported` viram erro de instalação — híbrido continua barrado, agora falhando
+   alto (`pnpm cards:script`) em vez de flutuar até o jogo.
+
+Quatro cartas reais em `scripts.ts`, texto de oracle conferido contra `data/cards.sqlite` (ADR-012):
+`Blaze` (`{X}{R}`, dano), `Secure the Wastes` (`{X}{W}`, tokens), `Damnable Pact` (`{X}{B}{B}`, compra
++ perda de vida do mesmo X) e `Cinder Elemental` (`{X}{R}, {T}, Sacrifice`, a mais afiada: `exclude` +
+X + `sacrificeSelf` interagindo). Descartadas de propósito por pedirem álgebra que não existe:
+`Fireball`/`Consume Spirit`/`Crypt Rats` (alvo dividido, ou "spend only R mana on X" — restrição de cor
+no pagamento) e `Chimeric Staff` (vira criatura X/X). Seis fixtures novas em `fixtures.ts`
+(`TEST_BLAZE`, `TEST_PACT`, `TEST_WASTES_CALL`, `TEST_CINDER`, `TEST_DOUBLE_X` para `{X}{X}{R}`,
+`TEST_COMMANDER_X` para taxa de comandante empilhando com X) e `packages/engine/test/x-cost.test.ts`
+(25 casos: parse/fold, a invariante de segurança, enumeração batendo com pagamento real, ordem
+CR/cancelamento/X ilegal, os quatro efeitos lendo X, taxa de comandante + X, e a ativada com
+`exclude`). Dois decks novos para as cartas pretas/brancas que ficavam órfãs por serem mono-cor
+incompatíveis com os dois decks existentes — `decks/branco-legiao.txt` (Isamaru + Glorious Anthem +
+Secure the Wastes) e `decks/preto-zumbis.txt` (Yargle + Murder + Damnable Pact) — e
+`decks/feature-kitchen.txt` finalmente virou bundle. `apps/desktop/src/game/setup.ts` trocou o ciclo
+`BUNDLES[seat % length]` por um embaralhamento pela seed (`shuffleInPlace`, nunca `Math.random`) para
+os cinco bundles não repetirem em mesa de quatro enquanto houver decks suficientes.
+
+Consequências: `usePrompt.tsx` ganha `chooseXPrompt` (um botão por valor enumerado, nunca
+`<input type="number">` — validado ou não, seria a UI afirmando uma legalidade que não calculou);
+`ManualPanel.tsx` trata `chooseX` como `targets`/`payment` (bloqueia o painel manual enquanto uma
+conjuração está em voo); `RandomController` responde ao kind novo (cancela 1 em 4, escolhe entre as
+opções o resto do tempo — exercita pagamento de verdade na maioria); `LinearBot` sempre pede o maior X
+oferecido (sem pool, mana sobrando é mana perdida). Fica de fora, cada uma esperando a própria ADR:
+mana híbrido/phyrexiano/snow em custo de conjurar (continuam em `unsupported`), fonte de mana com custo
+de ativação diferente de `{T}` (Signets, Lotus Petal, filter lands) e mana filtrado.
+

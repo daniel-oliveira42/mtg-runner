@@ -78,9 +78,12 @@ Formato da lista — comentários (`//` ou `#`) marcam seção; o resto é `quan
 - Aceita `1 Grizzly Bears`, `4x Lightning Bolt` ou só o nome (quantidade 1). `(SET)` no fim da linha é descartado.
 - Nome que o banco não acha aborta o comando com a lista do que faltou.
 
-A mesa carrega todo `apps/desktop/src/decks/*.json` em ordem alfabética e cicla pelos quatro
-assentos (`BUNDLES[seat % BUNDLES.length]`). Com os dois decks de exemplo, os assentos 2 e 3
-repetem os de 0 e 1. Um deck por assento, escolhido na mesa, é a V1.4.
+A mesa carrega todo `apps/desktop/src/decks/*.json` e sorteia entre eles pela seed da partida
+(`shuffleInPlace`, determinístico — nunca `Math.random`), sem repetir enquanto houver bundles
+suficientes para os quatro assentos. Com os cinco decks de exemplo (`verde-elfos`,
+`vermelho-pingers`, `branco-legiao`, `preto-zumbis`, `feature-kitchen`), cada assento recebe um
+deck distinto na maioria das seeds e um deck fica de fora naquela partida. Um deck por assento
+escolhido por cada amigo é a V1.4.
 
 O bot só conjura não-terreno com script. Carta sem script entra como papelão e o humano resolve à
 mão (`manual.*`); fonte de mana que a engine não enxerga continua permanente morto — não existe

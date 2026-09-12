@@ -15,10 +15,10 @@ Os marcos M0–M3 e M5 abaixo ficam com a numeração original: comentários no 
 
 ## V1 — jogar Commander a 4 com os amigos
 
-**Ordem executada, não numérica**: conteúdo interativo (spells reais nos decks jogados) → resto da
-V1.3 (X, híbrido, fontes ≠ `{T}`) → V1.4 → V1.5 → V1.2 por último. Rede não bloqueia validar regra
-nenhuma — dá pra jogar contra bot — e a arquitetura (Worker/`postMessage`, ADR-021) já foi desenhada
-pra trocar de transporte sem redesenhar nada, então adiar não custa retrabalho.
+**Ordem executada, não numérica**: conteúdo interativo (spells reais nos decks jogados) → X no custo →
+resto da V1.3 (híbrido, fontes ≠ `{T}`) → V1.4 → V1.5 → V1.2 por último. Rede não bloqueia validar
+regra nenhuma — dá pra jogar contra bot — e a arquitetura (Worker/`postMessage`, ADR-021) já foi
+desenhada pra trocar de transporte sem redesenhar nada, então adiar não custa retrabalho.
 
 ### Conteúdo interativo: spells reais nos decks jogados — ENTREGUE
 
@@ -29,6 +29,23 @@ dorks — nunca havia nada pra responder numa partida real. ~~`Giant Growth`/`Ti
 mono-verde, `Lightning Bolt`/`Shock`/`Lava Spike` no mono-vermelho~~ ENTREGUE: sete spells já
 scriptados (`packages/cards/src/scripts.ts`) agora entram nos decks reais, e o prompt de prioridade
 (`usePrompt.tsx`) nomeia o topo da pilha em vez de só dizer "sua vez" quando há algo pra responder.
+Duas cartas scriptadas ficaram órfãs nessa entrega — `Murder` e `Glorious Anthem` são preta/branca,
+fora das duas cores dos únicos decks buildados — o que motivou o item seguinte.
+
+### X no custo de mana — ENTREGUE (ADR-025)
+
+Sem isso, `Fireball` e companhia eram permanente morto: `parseManaCost` jogava `{X}` no mesmo balde
+`unsupported` que híbrido, e mana é a única exceção dura do enforcement híbrido (sem `manual.addMana`
+nem pool, não existe contorno manual como existe para efeito sem script). ~~X em custo de mágica e de
+habilidade ativada~~ ENTREGUE: `ManaCost.x` separado de `unsupported`, decisão `chooseX` enumerada
+antes do alvo (CR 601.2b/602.2b), `withX` dobra o valor escolhido em `generic` no mesmo ponto onde a
+taxa de comandante já mexe no custo. Quatro cartas reais (`Blaze`, `Secure the Wastes`, `Damnable
+Pact`, `Cinder Elemental`) e dois decks novos para as órfãs da entrega anterior —
+`decks/branco-legiao.txt` (Isamaru + Glorious Anthem + Secure the Wastes) e `decks/preto-zumbis.txt`
+(Yargle + Murder + Damnable Pact) — mais `decks/feature-kitchen.txt`, que finalmente virou bundle.
+Mesa de quatro passou a sortear entre os cinco bundles pela seed em vez de ciclar por módulo
+(`apps/desktop/src/game/setup.ts`), então "dois bundles pra quatro assentos" saiu da lista de
+pendências conhecidas.
 
 ### V1.1 — Mesa de 4 assentos (local) — ENTREGUE (ADR-023)
 
@@ -70,7 +87,7 @@ fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não 
 - reconexão e ressincronização pelo log de ações + seed, em vez de dump de estado
 - lobby mínimo: criar mesa, entrar, escolher assento, começar
 
-### V1.3 — Mana de EDH real — ENTREGUE, menos X e híbrido (ADR-022)
+### V1.3 — Mana de EDH real — ENTREGUE, menos híbrido (ADR-022, ADR-025)
 
 Era o bloqueio duro: sem isso, toda fonte de mana que não é terreno básico é um permanente morto na
 mão do amigo, e — ao contrário de um efeito sem script — não há contorno manual (não existe
@@ -87,7 +104,11 @@ mão do amigo, e — ao contrário de um efeito sem script — não há contorno
 - ~~"uma fonte, um mana" no trio `manaSources`/`planPayment`/`paysCost`~~ ENTREGUE: `paysCost` troca
   "tamanho igual ao custo" por MINIMALIDADE do conjunto de fontes, e `planPayment` compara uma ordem
   cautelosa (terreno antes de criatura) com uma eficiente (fonte grande antes) e escolhe o melhor plano
-- custos com X e mana híbrido no pagamento (em aberto desde o M1; `unsupportedScriptFeatures` recusa)
+- ~~custos com X no pagamento (em aberto desde o M1)~~ ENTREGUE (ADR-025): `ManaCost.x` separado de
+  `unsupported`, decisão `chooseX` enumerada antes do alvo (CR 601.2b/602.2b), `withX` dobra em
+  `generic` nos mesmos pontos onde a taxa de comandante já mexe no custo. Mana híbrido/phyrexiano/snow
+  em custo de conjurar continuam recusados (`unsupported`) — nunca foi `unsupportedScriptFeatures` quem
+  recusava X, correção de texto que a própria ADR-025 documenta.
 - mana filtrado e fonte com custo diferente de `{T}` (Signets, Lotus Petal, filter lands) — o
   cabeçalho de `packages/cards/src/scripts.ts` lista o que ficou de fora e por quê
 - Command Tower/Arcane Signet dependem de identidade de cor do comandante, que o schema não modela;
