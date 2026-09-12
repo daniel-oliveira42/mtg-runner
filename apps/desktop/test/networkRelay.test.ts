@@ -1,0 +1,94 @@
+/**
+ * NetworkRelay proves the browser side of the transport end to end: a real
+ * WebSocket client (Node's built-in one stands in for the browser's) talking
+ * to a real hostServer, wrapping a real Host — the same round trip
+ * network.worker.ts drives in production, minus the Worker plumbing itself
+ * (untestable outside a browser, and trivial: see network.worker.ts).
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { apply, createGame, isFullDecision, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
+import { LinearBot } from '@mtg-runner/ai';
+import { Host } from '../src/game/host';
+import { createHostServer, type HostServerHandle } from '../src/server/hostServer';
+import { NetworkRelay } from '../src/game/networkRelay';
+import type { FromWorker } from '../src/game/protocol';
+import { BOT_SEATS, SEATS, tableConfig, YOU } from '../src/game/setup';
+
+function keepAllHands(r: StepResult): StepResult {
+  const steps = [...r.steps];
+  let cur = r;
+  while (cur.pending?.kind === 'mulligan') {
+    cur = apply(cur.state, { type: 'decide', seat: cur.pending.seat, decisionId: cur.pending.id, choice: { kind: 'mulligan', keep: true } });
+    steps.push(...cur.steps);
+  }
+  return { ...cur, steps };
+}
+
+function botsOnly(): Map<Seat, PlayerController> {
+  return new Map(BOT_SEATS.map((s) => [s, new LinearBot(s)]));
+}
+
+async function waitFor(check: () => boolean, timeoutMs = 2000): Promise<void> {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > timeoutMs) throw new Error('timed out waiting for condition');
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
+describe('NetworkRelay (browser-side client for hostServer)', () => {
+  let handle: HostServerHandle | undefined;
+  let relay: NetworkRelay | undefined;
+
+  afterEach(async () => {
+    relay?.close();
+    relay = undefined;
+    await handle?.close();
+    handle = undefined;
+  });
+
+  async function startServer(): Promise<string> {
+    const host = new Host({ bots: botsOnly() });
+    await host.start(keepAllHands(createGame(tableConfig(42, 0))));
+    handle = await createHostServer(host, { port: 0, seatCount: SEATS.length });
+    return `ws://127.0.0.1:${handle.port}`;
+  }
+
+  it('relays the initial catch-up view for the connected seat', async () => {
+    const url = await startServer();
+    const received: FromWorker[] = [];
+    relay = new NetworkRelay({ post: (m) => received.push(m) });
+
+    relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
+    await waitFor(() => received.length >= 1);
+
+    const first = received[0]!;
+    if (first.type !== 'view') throw new Error(`expected 'view', got ${first.type}`);
+    expect(first.pending!.seat).toBe(YOU);
+    expect(isFullDecision(first.pending)).toBe(true);
+  });
+
+  it('forwards an applied action over the socket and relays the reply back', async () => {
+    const url = await startServer();
+    const received: FromWorker[] = [];
+    relay = new NetworkRelay({ post: (m) => received.push(m) });
+
+    relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
+    await waitFor(() => received.length >= 1);
+    const view = received[0]!;
+    if (view.type !== 'view' || !view.pending) throw new Error('expected an initial view with a pending decision');
+
+    relay.handle({ type: 'apply', action: { type: 'decide', seat: YOU, decisionId: view.pending.id, choice: { kind: 'pass' } } });
+    await waitFor(() => received.length >= 2);
+
+    const reply = received[1]!;
+    expect(reply.type).toBe('steps');
+  });
+
+  it('ignores create/setViewer/bots/options instead of throwing', () => {
+    relay = new NetworkRelay({ post: () => {} });
+    expect(() => relay!.handle({ type: 'setViewer', viewer: 'god' })).not.toThrow();
+    expect(() => relay!.handle({ type: 'bots', seats: [] })).not.toThrow();
+    expect(() => relay!.handle({ type: 'options', holdPriority: true })).not.toThrow();
+  });
+});
