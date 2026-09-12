@@ -107,6 +107,8 @@ export interface StackItem {
   effect: Effect | null;
   targetSpecs: TargetSpec[];
   targets: Target[];
+  /** the value chosen for X when this went on the stack (CR 601.2b/602.2b); 0 when the cost had no {X} (ADR-025) */
+  x: number;
 }
 
 export interface PlayerState {

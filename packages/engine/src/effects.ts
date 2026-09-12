@@ -6,7 +6,7 @@
  * Own design, deliberately small. It is sized by the ~200–300 cards that bot
  * decks and Horde decks need, not by "all of Magic". Grow it card by card.
  */
-import { MANA_TYPES, type CardType, type ManaType, type TokenSpec } from './cards';
+import { MANA_TYPES, parseManaCost, type CardType, type ManaType, type TokenSpec } from './cards';
 import type { Zone } from './state';
 
 /** Data-only object filter, evaluated by the engine relative to a seat ("you"). */
@@ -31,7 +31,12 @@ export type ObjectRef = 'self' | { target: number } | { each: Selector };
 /** For effects that accept "any target" (creature or player). */
 export type AnyRef = 'self' | 'controller' | 'opponents' | 'each' | { target: number } | { each: Selector };
 
-export type Amount = number | { count: Selector };
+/**
+ * `'x'` is the value chosen for X when this spell/ability was put on the
+ * stack (CR 601.2b/107.3), read from `Env.x` at resolution — 0 for anything
+ * whose cost had no `{X}` (ADR-025).
+ */
+export type Amount = number | { count: Selector } | 'x';
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -182,6 +187,16 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   // makes a single mana.
   if (manaAbilities.length > 1 && manaAbilities.some((a) => manaUnits(a.produces).length !== 1))
     problems.push('more than one mana ability on a face is only supported while each produces exactly one mana');
+
+  // An activated ability's mana cost goes through the same payment path a
+  // spell does, so it is bound by the same symbols (ADR-025): {X} is
+  // supported now, but hybrid/phyrexian/snow are not, and an ability the
+  // engine can never offer should fail in the installer, not sit inert on
+  // the battlefield.
+  for (const ab of script.abilities) {
+    if (ab.kind !== 'activated' || !ab.cost.mana) continue;
+    for (const sym of parseManaCost(ab.cost.mana).unsupported) problems.push(`unsupported mana symbol {${sym}} in an activated ability cost`);
+  }
 
   return problems;
 }

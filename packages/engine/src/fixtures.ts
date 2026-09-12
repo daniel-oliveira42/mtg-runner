@@ -533,6 +533,135 @@ export const TEST_COMMANDER_COLORLESS = card(
   [],
 );
 
+/** {X}{R}: deals X damage to any target (ADR-025) — the plain X-cost spell. */
+export const TEST_BLAZE = card(
+  'test-blaze',
+  face({
+    name: 'Test Blaze',
+    manaCost: '{X}{R}',
+    types: ['Instant'],
+    colors: ['R'],
+    oracleText: 'Test Blaze deals X damage to any target.',
+    script: { abilities: [{ kind: 'spell', targets: [{ kind: 'any' }], effect: { op: 'dealDamage', amount: 'x', to: { target: 0 } } }] },
+  }),
+  ['R'],
+);
+
+/** {X}{B}{B}: draws X cards and loses X life — two effects reading the same X. */
+export const TEST_PACT = card(
+  'test-pact',
+  face({
+    name: 'Test Pact',
+    manaCost: '{X}{B}{B}',
+    types: ['Sorcery'],
+    colors: ['B'],
+    oracleText: 'Target player draws X cards and loses X life.',
+    script: {
+      abilities: [
+        {
+          kind: 'spell',
+          targets: [{ kind: 'player', who: 'any' }],
+          effect: {
+            op: 'sequence',
+            effects: [
+              { op: 'draw', player: { target: 0 }, count: 'x' },
+              { op: 'loseLife', player: { target: 0 }, amount: 'x' },
+            ],
+          },
+        },
+      ],
+    },
+  }),
+  ['B'],
+);
+
+/** {X}{W}: creates X 1/1 tokens — exercises `createToken.count` reading X. */
+export const TEST_WASTES_CALL = card(
+  'test-wastes-call',
+  face({
+    name: 'Test Wastes Call',
+    manaCost: '{X}{W}',
+    types: ['Sorcery'],
+    colors: ['W'],
+    oracleText: 'Create X 1/1 white Warrior creature tokens.',
+    script: {
+      abilities: [
+        {
+          kind: 'spell',
+          effect: {
+            op: 'createToken',
+            player: 'controller',
+            count: 'x',
+            token: { name: 'Test Warrior', colors: ['W'], types: ['Creature'], subtypes: ['Warrior'], power: 1, toughness: 1, keywords: [] },
+          },
+        },
+      ],
+    },
+  }),
+  ['W'],
+);
+
+/**
+ * {X}{R}, {T}, Sacrifice: deals X damage to any target (ADR-025) — the sharpest
+ * test of the set: `exclude` (can't tap itself for the mana part), X, and
+ * sacrificeSelf all interact.
+ */
+export const TEST_CINDER = card(
+  'test-cinder',
+  face({
+    name: 'Test Cinder',
+    manaCost: '{3}{R}',
+    types: ['Creature'],
+    subtypes: ['Elemental'],
+    colors: ['R'],
+    power: 3,
+    toughness: 3,
+    oracleText: '{X}{R}, {T}, Sacrifice this creature: It deals X damage to any target.',
+    script: {
+      abilities: [
+        {
+          kind: 'activated',
+          cost: { mana: '{X}{R}', tap: true, sacrificeSelf: true },
+          targets: [{ kind: 'any' }],
+          effect: { op: 'dealDamage', amount: 'x', to: { target: 0 } },
+        },
+      ],
+    },
+  }),
+  ['R'],
+);
+
+/** {X}{X}{R}: two {X} symbols — each point of X costs two generic, not one. */
+export const TEST_DOUBLE_X = card(
+  'test-double-x',
+  face({
+    name: 'Test Double X',
+    manaCost: '{X}{X}{R}',
+    types: ['Instant'],
+    colors: ['R'],
+    oracleText: 'Test Double X deals X damage to any target.',
+    script: { abilities: [{ kind: 'spell', targets: [{ kind: 'any' }], effect: { op: 'dealDamage', amount: 'x', to: { target: 0 } } }] },
+  }),
+  ['R'],
+);
+
+/** A commander with {X} in its cost, to test the commander tax stacking with X. Vanilla body — only the cost matters here. */
+export const TEST_COMMANDER_X = card(
+  'test-commander-x',
+  face({
+    name: 'Test X Commander',
+    manaCost: '{X}{G}',
+    types: ['Creature'],
+    supertypes: ['Legendary'],
+    subtypes: ['Elemental'],
+    colors: ['G'],
+    power: 1,
+    toughness: 1,
+    script: NO_ABILITIES,
+  }),
+  ['G'],
+);
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -575,6 +704,12 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_FELLWAR_STONE,
   TEST_REFLECTING_POOL,
   TEST_COMMANDER_COLORLESS,
+  TEST_BLAZE,
+  TEST_PACT,
+  TEST_WASTES_CALL,
+  TEST_CINDER,
+  TEST_DOUBLE_X,
+  TEST_COMMANDER_X,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

@@ -11,28 +11,62 @@ import type { Target } from './state';
 import type { ObjectId, Seat } from './ids';
 import type { PaymentPreference, PriorityOption } from './decisions';
 import { describeEffect } from './effects';
-import { formatManaCost, parseManaCost } from './cards';
+import { formatManaCost, parseManaCost, withX } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
 import { putInGraveyardOrCommandZone, tapObject, type Ctx } from './ctx';
 import { legalTargets } from './interpreter';
-import { manaSources } from './options';
+import { affordableX, manaSources } from './options';
 import { settlePayment, type PaymentInstruction } from './payment';
 import { afterPlayerAction } from './turn';
 
 type ActivateOption = Extract<PriorityOption, { kind: 'activate' }>;
 
-/** Either asks for targets (pending 'targets') or activates immediately. */
+/** CR 602.2b: X first (if the cost has one), then targets, then the cost. */
 export function beginActivate(ctx: Ctx, seat: Seat, option: ActivateOption, pay?: PaymentPreference): void {
+  if (option.x === 0) {
+    chooseActivateTargets(ctx, seat, option.objectId, option.abilityIndex, 0, pay);
+    return;
+  }
   const o = ctx.obj(option.objectId);
   if (!o) throw new Error('permanent vanished');
   const ability = faceOf(ctx.state, o).script?.abilities[option.abilityIndex];
+  if (!ability || ability.kind !== 'activated' || !ability.cost.mana) throw new Error('no such ability');
+  const base = parseManaCost(ability.cost.mana);
+  // The source can't tap itself for its own {T} cost AND for the mana part (ADR-015) —
+  // exclude it here too, or Cinder Elemental would offer an X it can't itself pay.
+  const exclude = ability.cost.tap ? option.objectId : undefined;
+  ctx.set((d) => {
+    d.pending = {
+      id: d.counters.decision++,
+      seat,
+      kind: 'chooseX',
+      context: { kind: 'activate', objectId: option.objectId, abilityIndex: option.abilityIndex, name: option.name, ...(pay ? { pay } : {}) },
+      cost: formatManaCost(base),
+      xCount: base.x,
+      options: affordableX(ctx.state, seat, base, { exclude }),
+    };
+  });
+}
+
+/** The old body of `beginActivate` — reached once X (if any) is settled. */
+export function chooseActivateTargets(
+  ctx: Ctx,
+  seat: Seat,
+  objectId: ObjectId,
+  abilityIndex: number,
+  x: number,
+  pay?: PaymentPreference,
+): void {
+  const o = ctx.obj(objectId);
+  if (!o) throw new Error('permanent vanished');
+  const ability = faceOf(ctx.state, o).script?.abilities[abilityIndex];
   if (!ability || ability.kind !== 'activated') throw new Error('no such ability');
   const specs = ability.targets ?? [];
   if (specs.length === 0) {
-    finishActivate(ctx, seat, option.objectId, option.abilityIndex, [], pay);
+    finishActivate(ctx, seat, objectId, abilityIndex, [], x, pay);
     return;
   }
-  const legal = specs.map((spec) => legalTargets(ctx.state, spec, seat, option.objectId));
+  const legal = specs.map((spec) => legalTargets(ctx.state, spec, seat, objectId));
   ctx.set((d) => {
     d.pending = {
       id: d.counters.decision++,
@@ -40,10 +74,11 @@ export function beginActivate(ctx: Ctx, seat: Seat, option: ActivateOption, pay?
       kind: 'targets',
       context: {
         kind: 'activate',
-        objectId: option.objectId,
-        abilityIndex: option.abilityIndex,
-        name: option.name,
+        objectId,
+        abilityIndex,
+        name: faceOf(ctx.state, o).name,
         effect: ability.effect,
+        x,
         ...(pay ? { pay } : {}),
       },
       specs,
@@ -58,6 +93,7 @@ export function finishActivate(
   objectId: ObjectId,
   abilityIndex: number,
   targets: Target[],
+  x: number,
   pay?: PaymentInstruction,
 ): void {
   const o = ctx.obj(objectId);
@@ -76,8 +112,10 @@ export function finishActivate(
   // `payment` decision leaves the source untapped while it waits (ADR-015).
   // The source can't tap itself for its own {T} cost AND for the mana part.
   let manaTapped: ObjectId[] = [];
+  let manaCostStr: string | undefined;
   if (ability.cost.mana) {
-    const cost = parseManaCost(ability.cost.mana);
+    const cost = withX(parseManaCost(ability.cost.mana), x);
+    manaCostStr = formatManaCost(cost);
     const exclude = ability.cost.tap ? objectId : undefined;
     const result = settlePayment(ctx.state, seat, cost, pay ?? {}, exclude);
     if ('ask' in result) {
@@ -86,8 +124,8 @@ export function finishActivate(
           id: d.counters.decision++,
           seat,
           kind: 'payment',
-          context: { kind: 'activate', objectId, abilityIndex, name: ch.name, targets },
-          cost: formatManaCost(cost),
+          context: { kind: 'activate', objectId, abilityIndex, name: ch.name, targets, x },
+          cost: manaCostStr!,
           sources: manaSources(ctx.state, seat, exclude),
           suggested: result.ask,
         };
@@ -99,12 +137,12 @@ export function finishActivate(
 
   if (ability.cost.tap) tapObject(ctx, objectId, true);
   for (const id of manaTapped) tapObject(ctx, id, true);
-  if (manaTapped.length) ctx.emit({ type: 'manaPaid', seat, tapped: manaTapped, cost: ability.cost.mana! });
+  if (manaTapped.length) ctx.emit({ type: 'manaPaid', seat, tapped: manaTapped, cost: manaCostStr! });
 
   const stackId = ctx.state.counters.stackItem;
   const name = ch.name;
   const cardId = o.cardId;
-  ctx.emit({ type: 'abilityActivated', seat, stackId, objectId, cardId, name, targets }, (d) => {
+  ctx.emit({ type: 'abilityActivated', seat, stackId, objectId, cardId, name, targets, x }, (d) => {
     d.counters.stackItem++;
     d.stack.push({
       stackId,
@@ -119,6 +157,7 @@ export function finishActivate(
       effect: ability.effect,
       targetSpecs: ability.targets ?? [],
       targets,
+      x,
     });
   });
 

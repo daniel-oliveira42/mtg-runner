@@ -707,7 +707,7 @@ export function resolveTop(ctx: Ctx): void {
       return;
     }
     const targets: Target[] = item.targets.map((t, i) => (stillLegal[i] ? t : { kind: 'object', objectId: -1 }));
-    if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: item.objectId, targets });
+    if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: item.objectId, targets, x: item.x });
     ctx.emit({ type: 'abilityResolved', stackId: item.stackId, name: item.name, controller: item.controller });
     return;
   }
@@ -734,7 +734,7 @@ export function resolveTop(ctx: Ctx): void {
   // Illegal targets keep their slot (so {target: i} refs stay aligned) but point at nothing the
   // interpreter will find: a vanished object, or a lost player, both already ignored downstream.
   const targets: Target[] = item.targets.map((t, i) => (stillLegal[i] ? t : { kind: 'object', objectId: -1 }));
-  if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: objectId, targets });
+  if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: objectId, targets, x: item.x });
   if (ctx.obj(objectId)) moveCard(ctx, objectId, 'graveyard', 'resolve');
   ctx.emit({ type: 'spellResolved', stackId: item.stackId, name: item.name, controller: item.controller });
 }

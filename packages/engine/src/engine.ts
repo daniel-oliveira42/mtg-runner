@@ -45,8 +45,8 @@ import {
   blockerCandidates,
   checkStateBasedActions,
 } from './turn';
-import { beginCast, cancelCast, finishCast, playLand, validateTargets } from './cast';
-import { beginActivate, finishActivate } from './activate';
+import { beginCast, cancelCast, chooseCastTargets, finishCast, playLand, validateTargets } from './cast';
+import { beginActivate, chooseActivateTargets, finishActivate } from './activate';
 import { beginMulligans, chooseBottom, decideMulligan, reissueBottom, reissueMulligan } from './mulligan';
 import { computeCharacteristics } from './characteristics';
 
@@ -259,8 +259,8 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       ctx.set((d) => {
         d.pending = null;
       });
-      if (c.kind === 'cast') return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.pay);
-      if (c.kind === 'activate') return finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets, c.pay);
+      if (c.kind === 'cast') return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.x, c.pay);
+      if (c.kind === 'activate') return finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets, c.x, c.pay);
       return finishTrigger(ctx, c.objectId, c.cardId, c.controller, c.name, c.effect, specs, choice.targets);
     }
     case 'payment': {
@@ -271,8 +271,21 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         d.pending = null;
       });
       return c.kind === 'cast'
-        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, { exact: choice.sources })
-        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, { exact: choice.sources });
+        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, { exact: choice.sources })
+        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, c.x, { exact: choice.sources });
+    }
+    case 'chooseX': {
+      if (choice.kind === 'cancel') return cancelCast(ctx);
+      if (choice.kind !== 'chooseX') throw new Error('expected an X choice');
+      // ADR-003: the engine enumerated every payable value; anything outside it is illegal.
+      if (!pending.options.includes(choice.x)) throw new Error(`cannot pay ${choice.x} for X`);
+      const c = pending.context;
+      ctx.set((d) => {
+        d.pending = null;
+      });
+      return c.kind === 'cast'
+        ? chooseCastTargets(ctx, seat, c.objectId, c.fromZone, choice.x, c.pay)
+        : chooseActivateTargets(ctx, seat, c.objectId, c.abilityIndex, choice.x, c.pay);
     }
     case 'attackers':
       if (choice.kind !== 'attackers') throw new Error('expected attackers');
@@ -371,6 +384,10 @@ function reissuePending(ctx: Ctx): void {
       return;
     case 'payment':
       // The cast/activation is still in progress; recompute legality lazily by cancelling back to priority.
+      cancelCast(ctx);
+      return;
+    case 'chooseX':
+      // Same as 'targets'/'payment': still in progress, recompute lazily by cancelling back to priority.
       cancelCast(ctx);
       return;
     case 'attackers': {
