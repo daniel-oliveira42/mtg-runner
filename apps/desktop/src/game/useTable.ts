@@ -11,7 +11,16 @@ import { BOT_SEATS, tableConfig, YOU } from './setup';
 
 const LOG_LIMIT = 200;
 
+/**
+ * Where the game comes from: a local Worker running the engine itself, or a
+ * network Worker relaying a real host over WebSocket (V1.2 passo 3c). The
+ * lobby UI (passo 3c-ii) is what actually offers 'network' — until then only
+ * 'solo' is ever constructed, and this hook behaves exactly as before.
+ */
+export type TableSource = { mode: 'solo'; yourDeckIndex: number } | { mode: 'network'; url: string; seat: Seat };
+
 export interface Table {
+  mode: TableSource['mode'];
   /** the seat this client plays — a session value (V1.2 passo 3b), not a global constant */
   youSeat: Seat;
   snapshot: QueueSnapshot;
@@ -30,7 +39,7 @@ export interface Table {
   restart(): void;
 }
 
-export function useTable(yourDeckIndex: number | null): Table {
+export function useTable(source: TableSource | null): Table {
   const queueRef = useRef<AnimationQueue | null>(null);
   if (!queueRef.current) queueRef.current = new AnimationQueue();
   const queue = queueRef.current;
@@ -39,6 +48,7 @@ export function useTable(yourDeckIndex: number | null): Table {
   const cardIds = useRef(new Map<ObjectId, CardId>());
 
   const [seed, setSeed] = useState(42);
+  const [youSeat, setYouSeat] = useState<Seat>(YOU);
   const [viewer, setViewerState] = useState<Seat | 'god'>(YOU);
   const [holdPriority, setHoldState] = useState(false);
   const [speed, setSpeedState] = useState(1);
@@ -49,16 +59,26 @@ export function useTable(yourDeckIndex: number | null): Table {
   const getSnapshot = useCallback(() => queue.getSnapshot(), [queue]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
 
-  // One Worker per game. `seed` in the deps is what makes restart() a new game.
-  // No deck chosen yet (the lobby is still up) means no game to create.
+  // One Worker per game. `seed` in the deps is what makes restart() a new solo
+  // game (meaningless for 'network' — the host owns the seed — but nothing
+  // calls restart() there yet). No source chosen yet (the lobby is still up)
+  // means no game to create.
   useEffect(() => {
-    if (yourDeckIndex === null) return;
-    const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
+    if (source === null) return;
+    // Vite statically detects `new Worker(new URL('literal', import.meta.url))` to split
+    // a worker into its own chunk — the `new URL(...)` must be inlined right here, not
+    // hoisted into a variable first, or the build silently stops code-splitting it.
+    const worker =
+      source.mode === 'solo'
+        ? new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' })
+        : new Worker(new URL('./network.worker.ts', import.meta.url), { type: 'module' });
     workerRef.current = worker;
     cardIds.current = new Map();
     queue.replace(null, null);
     setLog([]);
     setError(null);
+    setYouSeat(source.mode === 'solo' ? YOU : source.seat);
+    setViewerState(source.mode === 'solo' ? YOU : source.seat);
 
     worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       const m = ev.data;
@@ -86,11 +106,16 @@ export function useTable(yourDeckIndex: number | null): Table {
     };
 
     const send = (msg: ToWorker) => worker.postMessage(msg);
-    // Every seat without a person in it gets a bot (ADR-023) — with one human
-    // that is three of them, and with four it would be none.
-    send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
-    send({ type: 'options', holdPriority });
-    send({ type: 'create', config: tableConfig(seed, yourDeckIndex), viewer: YOU });
+    if (source.mode === 'solo') {
+      // Every seat without a person in it gets a bot (ADR-023) — with one human
+      // that is three of them, and with four it would be none.
+      send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
+      send({ type: 'options', holdPriority });
+      send({ type: 'create', config: tableConfig(seed, source.yourDeckIndex), viewer: YOU });
+    } else {
+      // The host decides bots, options and the config — this Worker only relays.
+      send({ type: 'connect', url: source.url });
+    }
 
     return () => {
       worker.onmessage = null;
@@ -99,7 +124,7 @@ export function useTable(yourDeckIndex: number | null): Table {
     };
     // holdPriority is pushed by its own effect; re-creating the game on it would be wrong
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, yourDeckIndex, queue]);
+  }, [seed, source, queue]);
 
   // The log follows the ANIMATION, not the arrival of the steps: a line must not
   // appear before the board shows it (same reason the queue exists at all).
@@ -133,7 +158,8 @@ export function useTable(yourDeckIndex: number | null): Table {
   const cardIdOf = useCallback((objectId: ObjectId) => cardIds.current.get(objectId), []);
 
   return {
-    youSeat: YOU,
+    mode: source?.mode ?? 'solo',
+    youSeat,
     snapshot,
     viewer,
     holdPriority,
