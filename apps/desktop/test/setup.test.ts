@@ -1,7 +1,7 @@
 /**
  * Bot-seat deck assignment once YOU picked one (the lobby, ADR-023-adjacent):
  * pure and seeded, so it's tested directly against small synthetic pools
- * instead of the gitignored real bundles (`assignBotDecks` doesn't care what
+ * instead of the committed example bundles (`assignBotDecks` doesn't care what
  * `T` is).
  */
 import { describe, expect, it } from 'vitest';

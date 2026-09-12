@@ -1,13 +1,12 @@
 /**
- * Decklist → deck bundle.   `pnpm cards:deck decks/<name>.txt`
+ * Decklist → deck bundle.   `pnpm cards:deck [decks/<name>.txt ...]`
  *
  * Reads data/cards.sqlite, resolves every card by name, writes
- * apps/desktop/src/decks/<name>.json and caches each printing's art into
- * apps/desktop/public/cards/<print_id>.jpg.
+ * apps/desktop/src/decks/<name>.json. `art` is the Scryfall CDN URL already
+ * stored on the printing — the browser lazy-loads it. No local JPEG cache:
+ * WotC art does not belong in the repo or the Cloudflare dist (ADR-011).
  *
- * Images are fetched at most ~8/s with a real User-Agent, and a file already on
- * disk is never fetched again — that is the whole point of a local cache
- * (Scryfall asks for <=10 req/s; being a good citizen is what lets this exist).
+ * With no args, exports every decks/*.txt.
  *
  * Decklist format (comments double as section markers):
  *   // commander
@@ -16,19 +15,16 @@
  *   37 Forest
  *   1 Grizzly Bears
  */
-import { mkdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CardDefinition, DeckEntry, OracleId } from '@mtg-runner/engine';
 import { getCardByName, getDefinition, openDatabase, type Db } from '../packages/cards/src/db';
 
-const UA = 'mtg-runner/0.0.1 (local playtest tool; contact via github)';
-const IMAGE_GAP_MS = 125; // ~8 req/s
-
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
 const BUNDLE_DIR = resolve(ROOT, 'apps/desktop/src/decks');
-const IMAGE_DIR = resolve(ROOT, 'apps/desktop/public/cards');
+const LIST_DIR = resolve(ROOT, 'decks');
 
 interface ParsedLine {
   count: number;
@@ -57,36 +53,22 @@ export function parseDecklist(text: string): ParsedLine[] {
   return out;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function cacheImage(url: string, printId: string): Promise<string | null> {
-  const ext = extname(new URL(url).pathname) || '.jpg';
-  const file = `${printId}${ext}`;
-  const path = resolve(IMAGE_DIR, file);
-  if (existsSync(path) && statSync(path).size > 0) return file; // already cached
-  const res = await fetch(url, { headers: { 'User-Agent': UA } });
-  if (!res.ok) {
-    console.warn(`  arte ${printId}: HTTP ${res.status}`);
-    return null;
-  }
-  writeFileSync(path, Buffer.from(await res.arrayBuffer()));
-  await sleep(IMAGE_GAP_MS);
-  return file;
+function decklistPaths(argv: string[]): string[] {
+  if (argv.length) return argv.map((p) => resolve(ROOT, p));
+  return readdirSync(LIST_DIR)
+    .filter((f) => f.endsWith('.txt'))
+    .sort()
+    .map((f) => resolve(LIST_DIR, f));
 }
 
-async function main(): Promise<void> {
-  const listPath = process.argv[2];
-  if (!listPath) throw new Error('uso: pnpm cards:deck decks/<nome>.txt');
-  if (!existsSync(DB_PATH)) throw new Error(`${DB_PATH} não existe — rode pnpm cards:import antes`);
-
+function exportDeck(db: Db, listPath: string): void {
   const deckName = basename(listPath, extname(listPath));
-  const entries = parseDecklist(readFileSync(resolve(ROOT, listPath), 'utf8'));
-  const db: Db = openDatabase(DB_PATH);
+  const entries = parseDecklist(readFileSync(listPath, 'utf8'));
 
   const cards: DeckEntry[] = [];
   const commanders: OracleId[] = [];
   const defs = new Map<OracleId, CardDefinition>();
-  const printOf = new Map<OracleId, { printId: string; imageUrl: string | null }>();
+  const art: Record<OracleId, string> = {};
   const missing: string[] = [];
 
   for (const e of entries) {
@@ -101,32 +83,15 @@ async function main(): Promise<void> {
       continue;
     }
     defs.set(row.oracleId, def);
-    if (row.printId) printOf.set(row.oracleId, { printId: row.printId, imageUrl: row.imageUrl });
+    if (row.imageUrl) art[row.oracleId] = row.imageUrl;
     if (e.commander) commanders.push(row.oracleId);
     else cards.push({ oracleId: row.oracleId, count: e.count, ...(row.printId ? { printId: row.printId } : {}) });
   }
 
   if (missing.length) {
-    console.error(`cartas não encontradas no banco:\n  ${missing.join('\n  ')}`);
+    console.error(`${deckName}: cartas não encontradas no banco:\n  ${missing.join('\n  ')}`);
     process.exit(1);
   }
-
-  mkdirSync(IMAGE_DIR, { recursive: true });
-  mkdirSync(BUNDLE_DIR, { recursive: true });
-
-  const art: Record<OracleId, string> = {};
-  let fetched = 0;
-  for (const [oracleId, p] of printOf) {
-    if (!p.imageUrl) continue;
-    const before = existsSync(resolve(IMAGE_DIR, `${p.printId}.jpg`));
-    const file = await cacheImage(p.imageUrl, p.printId);
-    if (file) {
-      art[oracleId] = file;
-      if (!before) fetched++;
-    }
-    process.stdout.write(`\r  arte: ${Object.keys(art).length}/${printOf.size} (${fetched} baixadas agora)`);
-  }
-  process.stdout.write('\n');
 
   const isLand = (d: CardDefinition) => d.faces[0]?.types.includes('Land') ?? false;
   const nonland = [...defs.values()].filter((d) => !isLand(d));
@@ -141,16 +106,26 @@ async function main(): Promise<void> {
     stats: { total, distinct: defs.size, scripted: scripted.length, unscripted: nonland.length - scripted.length },
   };
 
+  mkdirSync(BUNDLE_DIR, { recursive: true });
   const out = resolve(BUNDLE_DIR, `${deckName}.json`);
   writeFileSync(out, `${JSON.stringify(bundle, null, 2)}\n`);
-  db.close();
 
   console.log(`${deckName}: ${total} cartas (${defs.size} distintas), comandante: ${commanders.length}`);
   console.log(`  não-terrenos scriptados: ${scripted.length}/${nonland.length}  (o bot só conjura os scriptados)`);
   console.log(`  bundle: ${out}`);
 }
 
-main().catch((e) => {
-  console.error(e instanceof Error ? e.message : e);
-  process.exit(1);
-});
+function main(): void {
+  if (!existsSync(DB_PATH)) throw new Error(`${DB_PATH} não existe — rode pnpm cards:import antes`);
+  const paths = decklistPaths(process.argv.slice(2));
+  if (!paths.length) throw new Error('nenhuma decklist em decks/*.txt');
+
+  const db: Db = openDatabase(DB_PATH);
+  try {
+    for (const listPath of paths) exportDeck(db, listPath);
+  } finally {
+    db.close();
+  }
+}
+
+main();

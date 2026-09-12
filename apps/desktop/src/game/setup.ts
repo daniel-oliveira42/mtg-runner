@@ -6,14 +6,14 @@
  * That is the shape the network needs (ADR-021) — a seat does not know whether
  * its controller is in the room, on the wire or a bot.
  *
- * Real decks come from bundles exported by `pnpm cards:deck` (ADR-011). They are
- * gitignored — regenerable from decks/*.txt plus data/cards.sqlite — so a fresh
- * clone has none, and the table falls back to the engine fixtures instead of
- * failing to build. `import.meta.glob` is what makes a missing bundle a normal
- * state rather than a broken import.
+ * Real decks come from bundles exported by `pnpm cards:deck` (ADR-011). The
+ * five example decks live in git so Cloudflare and a fresh clone see Commander
+ * lists, not fixtures. `import.meta.glob` still treats a missing folder as a
+ * normal state: fewer than two bundles falls back to the engine fixtures
+ * instead of failing to build.
  */
 import { fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat } from '@mtg-runner/engine';
-import type { DeckBundle } from './deck';
+import { resolveArtSrc, type DeckBundle } from './deck';
 
 /** Seats at the table. Four is the format (ADR-021); the engine takes any number ≥ 2. */
 export const SEATS: Seat[] = [0, 1, 2, 3];
@@ -32,13 +32,12 @@ export const BUNDLES: DeckBundle[] = Object.entries(modules)
 
 export const hasRealDecks = BUNDLES.length >= 2;
 
-/** oracleId → cached art file, across every loaded bundle. */
+/** oracleId → Scryfall URL (or leftover local filename), across every loaded bundle. */
 const ART: Record<OracleId, string> = {};
 for (const b of BUNDLES) Object.assign(ART, b.art);
 
 export function artOf(oracleId: OracleId): string | undefined {
-  const file = ART[oracleId];
-  return file ? `${import.meta.env.BASE_URL}cards/${file}` : undefined;
+  return resolveArtSrc(ART[oracleId]);
 }
 
 export interface TableSetup {

@@ -1,0 +1,2412 @@
+{
+  "name": "branco-legiao",
+  "list": {
+    "cards": [
+      {
+        "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "count": 40,
+        "printId": "8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c"
+      },
+      {
+        "oracleId": "bd6af7b3-b30f-4a65-a18f-8655f778e76a",
+        "count": 1,
+        "printId": "12331b1d-a561-4a8c-8e85-ed3a607ce508"
+      },
+      {
+        "oracleId": "e3886fe8-9b76-4613-8891-4ec74657c087",
+        "count": 1,
+        "printId": "17d154d3-7ae5-43ff-9978-d974285e2c89"
+      },
+      {
+        "oracleId": "b2347910-d6c6-4681-8316-7ef27056485c",
+        "count": 1,
+        "printId": "bca35012-ecfa-475f-b405-d3143ce99eef"
+      },
+      {
+        "oracleId": "fff6f2d0-22b5-41d0-99dc-bc817c3bd166",
+        "count": 1,
+        "printId": "c0cdbd28-958a-4955-badd-4848eef3f0fa"
+      },
+      {
+        "oracleId": "39780477-01ba-40c6-8fe6-2178efb10b92",
+        "count": 1,
+        "printId": "0732d372-1000-435e-905b-4a6c852ba427"
+      },
+      {
+        "oracleId": "b3b9a87d-cb95-435c-90b6-037406cab32e",
+        "count": 1,
+        "printId": "28a5c350-2ed1-4a25-9626-0f8da5d1aef7"
+      },
+      {
+        "oracleId": "8bc7c769-33e0-4482-95fc-b344b772e174",
+        "count": 1,
+        "printId": "41193ef1-1619-4448-9905-26b05079c79a"
+      },
+      {
+        "oracleId": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+        "count": 1,
+        "printId": "9c9ac1bc-cdf3-4fa6-8319-a7ea164e9e47"
+      },
+      {
+        "oracleId": "0a1a0911-dcd5-4a2f-8deb-abb5b273b0fb",
+        "count": 1,
+        "printId": "db17f25a-32d1-469b-bb5f-f1761e227990"
+      },
+      {
+        "oracleId": "3121eecd-5f8a-408f-8b2d-75e13aa8a1ea",
+        "count": 1,
+        "printId": "9cef3bf2-55cf-4f42-9ec0-fa921ef22311"
+      },
+      {
+        "oracleId": "9b00b4c2-d5c4-4cf7-bdcf-cd96297c4350",
+        "count": 1,
+        "printId": "83ec1486-900b-4763-9b5b-390cb00aff02"
+      },
+      {
+        "oracleId": "4f598459-b776-4ac1-bc69-8fde21674451",
+        "count": 1,
+        "printId": "0af243f6-ef28-49d1-afeb-ac03d568ed6a"
+      },
+      {
+        "oracleId": "19b4cf0b-e1e4-4e50-80bc-673bc6ef8bb8",
+        "count": 1,
+        "printId": "a73f186b-c897-4a98-bc25-8e4aa348d8c9"
+      },
+      {
+        "oracleId": "468658bc-19d8-464a-ab8e-d36281680273",
+        "count": 1,
+        "printId": "4a5ff6af-402f-4bf6-a75b-dc1e0e40aff6"
+      },
+      {
+        "oracleId": "29233aa4-3fa0-4074-ad0f-c8e7101052f3",
+        "count": 1,
+        "printId": "52daf505-d436-4ea6-a157-4268af2ff7a8"
+      },
+      {
+        "oracleId": "b7894010-fdba-498e-97de-22bd70332439",
+        "count": 1,
+        "printId": "d8b1b493-2dec-4816-a427-4813a00ca3e9"
+      },
+      {
+        "oracleId": "5f0c8c60-96f1-4b26-a9f6-386e1cec517d",
+        "count": 1,
+        "printId": "7f334767-4353-4379-a934-fa67075db439"
+      },
+      {
+        "oracleId": "8f80a7be-3da3-4e84-82a8-dd5d4b2c3f32",
+        "count": 1,
+        "printId": "57bea4c2-7a15-4f31-938d-c4c906e4ebe7"
+      },
+      {
+        "oracleId": "f62998a7-898f-494f-89a1-624f6236033b",
+        "count": 1,
+        "printId": "13ae001b-556f-4576-8cf4-0b8902997bb1"
+      },
+      {
+        "oracleId": "bd0031c3-ff88-4bc5-82a0-2187c60a7d33",
+        "count": 1,
+        "printId": "e070ea4a-c417-405f-b788-78fb7ca2eaa5"
+      },
+      {
+        "oracleId": "55c60b29-52c5-428c-9229-11ed0e26bd71",
+        "count": 1,
+        "printId": "2bd51dd3-ce49-41cf-85ef-a5a1428bc71b"
+      },
+      {
+        "oracleId": "920cc1a7-ac6b-44c0-ade7-347f05bba0f2",
+        "count": 1,
+        "printId": "d8d1d55b-6be0-4bb5-b452-ba4994b21774"
+      },
+      {
+        "oracleId": "75f28e54-17ce-49f9-85b2-9f9a04e1d86f",
+        "count": 1,
+        "printId": "88c50c4b-a2c8-4cdc-a171-aa3ff9ef107f"
+      },
+      {
+        "oracleId": "18fe834f-4417-4df8-a49c-98e9bf2f87d2",
+        "count": 1,
+        "printId": "7a2acb28-c0e2-492b-a227-ef49e905e0fb"
+      },
+      {
+        "oracleId": "014d00fc-434a-4b06-84b2-afd930677d61",
+        "count": 1,
+        "printId": "0ea1dfb4-1983-41f7-956c-f2a1d1489b54"
+      },
+      {
+        "oracleId": "0eabe5e9-cb03-4481-9360-5e79eccd0631",
+        "count": 1,
+        "printId": "1e689e4a-fc54-46f4-b0c5-c0e65d88340e"
+      },
+      {
+        "oracleId": "20e65887-c68c-4dc0-b74b-9ce093f40b06",
+        "count": 1,
+        "printId": "45385c8e-fff9-46e7-97e8-f946306b5147"
+      },
+      {
+        "oracleId": "24f2cf61-22db-4e34-898f-6baa2957d3ae",
+        "count": 1,
+        "printId": "d46702b0-7e10-462a-9aac-7564efe91804"
+      },
+      {
+        "oracleId": "e3c0b11e-7340-4e0a-98b7-91b38439d4f9",
+        "count": 1,
+        "printId": "9d33e866-cfd8-44e6-8070-df8df1ce965d"
+      },
+      {
+        "oracleId": "aa6cdcc7-f5ea-47bf-9448-1c63e36b18d1",
+        "count": 1,
+        "printId": "96c9c4d1-dd43-4156-b25f-0e707b6c4b23"
+      },
+      {
+        "oracleId": "1adc4691-20cf-4f55-af85-3132fe1ff2a8",
+        "count": 1,
+        "printId": "edad0276-45d1-45e5-a6b1-1cd2a99b4f2c"
+      },
+      {
+        "oracleId": "87449f64-9500-4967-a073-cde19824e087",
+        "count": 1,
+        "printId": "7cbf17a0-2dbc-4e79-9cfa-ea49b1605105"
+      },
+      {
+        "oracleId": "1ef5003c-f540-4cdc-913f-7d5280ad9f62",
+        "count": 1,
+        "printId": "43cc74c6-f0e5-443d-a2b3-4dcbf5858034"
+      },
+      {
+        "oracleId": "18710b5e-5403-48cd-9541-8154ba0a0b30",
+        "count": 1,
+        "printId": "60192ded-689b-4cc5-9293-bff52924089b"
+      },
+      {
+        "oracleId": "6ddc1256-a166-464f-8136-bd111cba6327",
+        "count": 1,
+        "printId": "a3d1ad50-c60c-46a9-b2dc-5cd2680d7263"
+      },
+      {
+        "oracleId": "ab1d04ef-5f39-4a95-969e-b0872e6db0d6",
+        "count": 1,
+        "printId": "0d49653d-cd4e-40a7-99de-fc531b5d8594"
+      },
+      {
+        "oracleId": "57f0f55d-4cf9-4a35-96dd-05c24c2a9a4f",
+        "count": 1,
+        "printId": "928d4250-c379-4134-a263-7811c80a8760"
+      },
+      {
+        "oracleId": "cd990c63-ba29-46f8-afa5-4cd5fe0b0166",
+        "count": 1,
+        "printId": "356c5e6a-c0bd-43f7-bc84-a6ae8718a7a2"
+      },
+      {
+        "oracleId": "a9b345ea-3e34-48cf-8ab8-887c2b67df9c",
+        "count": 1,
+        "printId": "0fd32240-c003-4e18-adf1-e2e992c702b1"
+      },
+      {
+        "oracleId": "c071be90-0531-40cc-af46-0cbe80c4ddd4",
+        "count": 1,
+        "printId": "ce33ef5b-a0ff-459c-a9d4-a0a00ac66b31"
+      },
+      {
+        "oracleId": "2b856a43-ca6b-4f08-b610-9794ee6d7fcf",
+        "count": 1,
+        "printId": "54ca9b1c-fead-4bb6-800f-8b762a82fda7"
+      },
+      {
+        "oracleId": "4d7ff9d5-dc06-4a70-a9c8-d6f88f02fd67",
+        "count": 1,
+        "printId": "cd4268d5-f27b-44a5-91f6-6c90521825fd"
+      },
+      {
+        "oracleId": "0ee088dc-c7c7-4f7f-9d1f-be3d79550d95",
+        "count": 1,
+        "printId": "b4f27dd9-7ee4-4cdc-8f65-a4349b6aa47f"
+      },
+      {
+        "oracleId": "5837b3d9-b3cb-4333-b0db-ed38e49c997f",
+        "count": 1,
+        "printId": "7684db4c-6eff-4da1-a410-48d707fb5bf1"
+      },
+      {
+        "oracleId": "a768ba13-4d1c-4dce-a4a6-86a39c069c3f",
+        "count": 1,
+        "printId": "baff03f3-a8ca-4c35-ae71-43b5d237b519"
+      },
+      {
+        "oracleId": "694afc0a-bb32-4f24-9347-66665117ac9f",
+        "count": 1,
+        "printId": "70cd7d2b-e9c4-4900-89a0-f6eb0c6cb22b"
+      },
+      {
+        "oracleId": "76cd10a0-36af-4f56-87c1-f72dee07b27c",
+        "count": 1,
+        "printId": "0dd3aca5-516f-4500-9d7f-95630401d3ae"
+      },
+      {
+        "oracleId": "2764741c-1f3e-459a-a487-54cbac2c84a6",
+        "count": 1,
+        "printId": "a4e20d78-8c01-40ed-bc69-89d4d5028552"
+      },
+      {
+        "oracleId": "bd1c9b5f-3b70-457c-8dd8-2420ce1c0d7c",
+        "count": 1,
+        "printId": "e5d57e98-e05a-4a89-900e-20fe675a62ef"
+      },
+      {
+        "oracleId": "575d08b2-3150-47d2-8f83-e8bb1f184c0f",
+        "count": 1,
+        "printId": "422fe3bd-d92e-4c91-8c30-3b5aec00201a"
+      },
+      {
+        "oracleId": "af5302d3-782b-4d92-bc97-dccbfc76ac95",
+        "count": 1,
+        "printId": "cfcff1c6-0db6-4ff6-b4af-d7048b426368"
+      },
+      {
+        "oracleId": "d0a80814-c69c-457c-ba19-4e1ba3fbd485",
+        "count": 1,
+        "printId": "00c050c3-4f50-4bb6-8477-6737887ca10d"
+      },
+      {
+        "oracleId": "0f7c70c4-9795-4c76-8b27-043942a963c6",
+        "count": 1,
+        "printId": "53a5c7bd-7d08-421d-ad43-70bc0c2db4d4"
+      },
+      {
+        "oracleId": "806b4f0c-f577-4d7f-b826-09e4479c314e",
+        "count": 1,
+        "printId": "36bcd751-1142-4e72-9d87-7a25c74c038b"
+      },
+      {
+        "oracleId": "51af8662-07e6-4771-8ff2-c54364987698",
+        "count": 1,
+        "printId": "9c2b9302-fca6-43ca-a01c-03aec51acd0d"
+      },
+      {
+        "oracleId": "b193a6df-da22-4e3c-a086-5b02c604089e",
+        "count": 1,
+        "printId": "122e08cb-407b-4b3d-8af0-077ff96bf160"
+      },
+      {
+        "oracleId": "b4c404d8-9f2d-4429-ac36-449ae319abb7",
+        "count": 1,
+        "printId": "71fd27a8-2de6-454f-8174-a60918bfe60e"
+      },
+      {
+        "oracleId": "2298eb28-425d-4e87-990b-6bc0ef9bcfda",
+        "count": 1,
+        "printId": "dce5647d-1546-4eff-a2a2-9e9ef26db533"
+      },
+      {
+        "oracleId": "cf8aef54-3f43-413c-9f3f-d4a1b2090904",
+        "count": 1,
+        "printId": "16db28f4-3d96-42f5-a264-592fdc2d4196"
+      }
+    ],
+    "commanders": [
+      "cfb756dd-6fe1-430a-8f04-8b10cac62a86"
+    ]
+  },
+  "defs": [
+    {
+      "oracleId": "cfb756dd-6fe1-430a-8f04-8b10cac62a86",
+      "name": "Isamaru, Hound of Konda",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Isamaru, Hound of Konda",
+          "manaCost": "{W}",
+          "typeLine": "Legendary Creature — Dog",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dog"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+      "name": "Plains",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plains",
+          "typeLine": "Basic Land — Plains",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Plains"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {W}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "bd6af7b3-b30f-4a65-a18f-8655f778e76a",
+      "name": "Gold Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Gold Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Myr",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Myr"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {W}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "e3886fe8-9b76-4613-8891-4ec74657c087",
+      "name": "Glorious Anthem",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glorious Anthem",
+          "manaCost": "{1}{W}{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Creatures you control get +1/+1.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "types": [
+                    "Creature"
+                  ],
+                  "controller": "you"
+                },
+                "power": 1,
+                "toughness": 1
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b2347910-d6c6-4681-8316-7ef27056485c",
+      "name": "Secure the Wastes",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Secure the Wastes",
+          "manaCost": "{X}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Create X 1/1 white Warrior creature tokens.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": "x",
+                  "token": {
+                    "name": "Warrior",
+                    "colors": [
+                      "W"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Warrior"
+                    ],
+                    "power": 1,
+                    "toughness": 1,
+                    "keywords": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "fff6f2d0-22b5-41d0-99dc-bc817c3bd166",
+      "name": "Devoted Hero",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Devoted Hero",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Elf Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "39780477-01ba-40c6-8fe6-2178efb10b92",
+      "name": "Eager Cadet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Eager Cadet",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b3b9a87d-cb95-435c-90b6-037406cab32e",
+      "name": "Elite Vanguard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Elite Vanguard",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "8bc7c769-33e0-4482-95fc-b344b772e174",
+      "name": "Expedition Envoy",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Expedition Envoy",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Human Scout Ally",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Scout",
+            "Ally"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+      "name": "Savannah Lions",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Savannah Lions",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Cat",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Cat"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0a1a0911-dcd5-4a2f-8deb-abb5b273b0fb",
+      "name": "Staunch Shieldmate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Staunch Shieldmate",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Dwarf Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dwarf",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "3121eecd-5f8a-408f-8b2d-75e13aa8a1ea",
+      "name": "Tasseled Dromedary",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tasseled Dromedary",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Camel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Camel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 0,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "9b00b4c2-d5c4-4cf7-bdcf-cd96297c4350",
+      "name": "Valiant Guard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Valiant Guard",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 0,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4f598459-b776-4ac1-bc69-8fde21674451",
+      "name": "Volunteer Militia",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Volunteer Militia",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "19b4cf0b-e1e4-4e50-80bc-673bc6ef8bb8",
+      "name": "Yoked Ox",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Yoked Ox",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Ox",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Ox"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 0,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "468658bc-19d8-464a-ab8e-d36281680273",
+      "name": "Ageless Guardian",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ageless Guardian",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Spirit Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Spirit",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "29233aa4-3fa0-4074-ad0f-c8e7101052f3",
+      "name": "Armored Warhorse",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Armored Warhorse",
+          "manaCost": "{W}{W}",
+          "typeLine": "Creature — Horse",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Horse"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b7894010-fdba-498e-97de-22bd70332439",
+      "name": "Blade of the Sixth Pride",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blade of the Sixth Pride",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Cat Rebel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Cat",
+            "Rebel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "5f0c8c60-96f1-4b26-a9f6-386e1cec517d",
+      "name": "Cliffhaven Sell-Sword",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cliffhaven Sell-Sword",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Kor Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Kor",
+            "Warrior"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "8f80a7be-3da3-4e84-82a8-dd5d4b2c3f32",
+      "name": "Devilthorn Fox",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Devilthorn Fox",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Fox",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Fox"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "f62998a7-898f-494f-89a1-624f6236033b",
+      "name": "Dromoka Warrior",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dromoka Warrior",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Warrior"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "bd0031c3-ff88-4bc5-82a0-2187c60a7d33",
+      "name": "Fresh Volunteers",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fresh Volunteers",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Rebel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Rebel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "55c60b29-52c5-428c-9229-11ed0e26bd71",
+      "name": "Glory Seeker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glory Seeker",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "920cc1a7-ac6b-44c0-ade7-347f05bba0f2",
+      "name": "Knight Errant",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Knight Errant",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "75f28e54-17ce-49f9-85b2-9f9a04e1d86f",
+      "name": "Knight of New Benalia",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Knight of New Benalia",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "18fe834f-4417-4df8-a49c-98e9bf2f87d2",
+      "name": "Kyoshi Warrior Guard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kyoshi Warrior Guard",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Warrior Ally",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Warrior",
+            "Ally"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "014d00fc-434a-4b06-84b2-afd930677d61",
+      "name": "Oreskos Swiftclaw",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Oreskos Swiftclaw",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Cat Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Cat",
+            "Warrior"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0eabe5e9-cb03-4481-9360-5e79eccd0631",
+      "name": "Prowling Caracal",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Prowling Caracal",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Cat",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Cat"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "20e65887-c68c-4dc0-b74b-9ce093f40b06",
+      "name": "Raptor Companion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Raptor Companion",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Dinosaur",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dinosaur"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "24f2cf61-22db-4e34-898f-6baa2957d3ae",
+      "name": "Savai Sabertooth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Savai Sabertooth",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Cat",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Cat"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "e3c0b11e-7340-4e0a-98b7-91b38439d4f9",
+      "name": "Silvercoat Lion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Silvercoat Lion",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Cat",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Cat"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "aa6cdcc7-f5ea-47bf-9448-1c63e36b18d1",
+      "name": "Squire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Squire",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "1adc4691-20cf-4f55-af85-3132fe1ff2a8",
+      "name": "Traveling Philosopher",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Traveling Philosopher",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Advisor",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Advisor"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "87449f64-9500-4967-a073-cde19824e087",
+      "name": "Bastion Enforcer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bastion Enforcer",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Dwarf Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dwarf",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "1ef5003c-f540-4cdc-913f-7d5280ad9f62",
+      "name": "Border Guard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Border Guard",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "18710b5e-5403-48cd-9541-8154ba0a0b30",
+      "name": "Femeref Scouts",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Femeref Scouts",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Scout",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Scout"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "6ddc1256-a166-464f-8136-bd111cba6327",
+      "name": "Keepers of the Faith",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Keepers of the Faith",
+          "manaCost": "{1}{W}{W}",
+          "typeLine": "Creature — Human Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "ab1d04ef-5f39-4a95-969e-b0872e6db0d6",
+      "name": "Knight of the Keep",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Knight of the Keep",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "57f0f55d-4cf9-4a35-96dd-05c24c2a9a4f",
+      "name": "Loxodon Line Breaker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Loxodon Line Breaker",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Elephant Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elephant",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "cd990c63-ba29-46f8-afa5-4cd5fe0b0166",
+      "name": "Loxodon Wayfarer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Loxodon Wayfarer",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Elephant Monk",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elephant",
+            "Monk"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "a9b345ea-3e34-48cf-8ab8-887c2b67df9c",
+      "name": "Nyxborn Courser",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nyxborn Courser",
+          "manaCost": "{1}{W}{W}",
+          "typeLine": "Enchantment Creature — Centaur Scout",
+          "supertypes": [],
+          "types": [
+            "Enchantment",
+            "Creature"
+          ],
+          "subtypes": [
+            "Centaur",
+            "Scout"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "c071be90-0531-40cc-af46-0cbe80c4ddd4",
+      "name": "Pearled Unicorn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Pearled Unicorn",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Unicorn",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Unicorn"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "2b856a43-ca6b-4f08-b610-9794ee6d7fcf",
+      "name": "Regal Unicorn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Regal Unicorn",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Unicorn",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Unicorn"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4d7ff9d5-dc06-4a70-a9c8-d6f88f02fd67",
+      "name": "Shu Foot Soldiers",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shu Foot Soldiers",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0ee088dc-c7c7-4f7f-9d1f-be3d79550d95",
+      "name": "Those Who Serve",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Those Who Serve",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Zombie",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "5837b3d9-b3cb-4333-b0db-ed38e49c997f",
+      "name": "Dutiful Servants",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dutiful Servants",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Zombie",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "a768ba13-4d1c-4dce-a4a6-86a39c069c3f",
+      "name": "Foot Soldiers",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Foot Soldiers",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "694afc0a-bb32-4f24-9347-66665117ac9f",
+      "name": "Great Hart",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Great Hart",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Elk",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elk"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "76cd10a0-36af-4f56-87c1-f72dee07b27c",
+      "name": "Imperial Outrider",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Imperial Outrider",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Human Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "2764741c-1f3e-459a-a487-54cbac2c84a6",
+      "name": "Indomitable Ancients",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Indomitable Ancients",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Creature — Treefolk Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Treefolk",
+            "Warrior"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 10,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "bd1c9b5f-3b70-457c-8dd8-2420ce1c0d7c",
+      "name": "Ironclad Krovod",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ironclad Krovod",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Beast",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Beast"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "575d08b2-3150-47d2-8f83-e8bb1f184c0f",
+      "name": "Kami of Old Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kami of Old Stone",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Spirit",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Spirit"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 7,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "af5302d3-782b-4d92-bc97-dccbfc76ac95",
+      "name": "Looming Altisaur",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Looming Altisaur",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Dinosaur",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dinosaur"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 7,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "d0a80814-c69c-457c-ba19-4e1ba3fbd485",
+      "name": "Loxodon Convert",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Loxodon Convert",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Phyrexian Elephant Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Phyrexian",
+            "Elephant",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 4,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0f7c70c4-9795-4c76-8b27-043942a963c6",
+      "name": "Pillarfield Ox",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Pillarfield Ox",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Ox",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Ox"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "806b4f0c-f577-4d7f-b826-09e4479c314e",
+      "name": "Shu Elite Infantry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shu Elite Infantry",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "51af8662-07e6-4771-8ff2-c54364987698",
+      "name": "Trokin High Guard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Trokin High Guard",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Human Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b193a6df-da22-4e3c-a086-5b02c604089e",
+      "name": "Great-Horn Krushok",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Great-Horn Krushok",
+          "manaCost": "{4}{W}",
+          "typeLine": "Creature — Beast",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Beast"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b4c404d8-9f2d-4429-ac36-449ae319abb7",
+      "name": "Siege Mastodon",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Siege Mastodon",
+          "manaCost": "{4}{W}",
+          "typeLine": "Creature — Elephant",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elephant"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "2298eb28-425d-4e87-990b-6bc0ef9bcfda",
+      "name": "Silent Artisan",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Silent Artisan",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Creature — Giant",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Giant"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "cf8aef54-3f43-413c-9f3f-d4a1b2090904",
+      "name": "Thraben Purebloods",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thraben Purebloods",
+          "manaCost": "{4}{W}",
+          "typeLine": "Creature — Dog",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dog"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    }
+  ],
+  "art": {
+    "cfb756dd-6fe1-430a-8f04-8b10cac62a86": "https://cards.scryfall.io/normal/front/6/a/6afead32-3542-44c4-82d6-b6a81beb9f90.jpg?1783930470",
+    "bc71ebf6-2056-41f7-be35-b2e5c34afa99": "https://cards.scryfall.io/normal/front/8/a/8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c.jpg?1785981632",
+    "bd6af7b3-b30f-4a65-a18f-8655f778e76a": "https://cards.scryfall.io/normal/front/1/2/12331b1d-a561-4a8c-8e85-ed3a607ce508.jpg?1783923939",
+    "e3886fe8-9b76-4613-8891-4ec74657c087": "https://cards.scryfall.io/normal/front/1/7/17d154d3-7ae5-43ff-9978-d974285e2c89.jpg?1783930741",
+    "b2347910-d6c6-4681-8316-7ef27056485c": "https://cards.scryfall.io/normal/front/b/c/bca35012-ecfa-475f-b405-d3143ce99eef.jpg?1783917179",
+    "fff6f2d0-22b5-41d0-99dc-bc817c3bd166": "https://cards.scryfall.io/normal/front/c/0/c0cdbd28-958a-4955-badd-4848eef3f0fa.jpg?1783946049",
+    "39780477-01ba-40c6-8fe6-2178efb10b92": "https://cards.scryfall.io/normal/front/0/7/0732d372-1000-435e-905b-4a6c852ba427.jpg?1783944127",
+    "b3b9a87d-cb95-435c-90b6-037406cab32e": "https://cards.scryfall.io/normal/front/2/8/28a5c350-2ed1-4a25-9626-0f8da5d1aef7.jpg?1783937635",
+    "8bc7c769-33e0-4482-95fc-b344b772e174": "https://cards.scryfall.io/normal/front/4/1/41193ef1-1619-4448-9905-26b05079c79a.jpg?1783938221",
+    "60ba93eb-39e6-4af2-9c66-cd38f72daff2": "https://cards.scryfall.io/normal/front/9/c/9c9ac1bc-cdf3-4fa6-8319-a7ea164e9e47.jpg?1783909083",
+    "0a1a0911-dcd5-4a2f-8deb-abb5b273b0fb": "https://cards.scryfall.io/normal/front/d/b/db17f25a-32d1-469b-bb5f-f1761e227990.jpg?1783930733",
+    "3121eecd-5f8a-408f-8b2d-75e13aa8a1ea": "https://cards.scryfall.io/normal/front/9/c/9cef3bf2-55cf-4f42-9ec0-fa921ef22311.jpg?1783937227",
+    "9b00b4c2-d5c4-4cf7-bdcf-cd96297c4350": "https://cards.scryfall.io/normal/front/8/3/83ec1486-900b-4763-9b5b-390cb00aff02.jpg?1783942490",
+    "4f598459-b776-4ac1-bc69-8fde21674451": "https://cards.scryfall.io/normal/front/0/a/0af243f6-ef28-49d1-afeb-ac03d568ed6a.jpg?1783946126",
+    "19b4cf0b-e1e4-4e50-80bc-673bc6ef8bb8": "https://cards.scryfall.io/normal/front/a/7/a73f186b-c897-4a98-bc25-8e4aa348d8c9.jpg?1783933018",
+    "468658bc-19d8-464a-ab8e-d36281680273": "https://cards.scryfall.io/normal/front/4/a/4a5ff6af-402f-4bf6-a75b-dc1e0e40aff6.jpg?1783927397",
+    "29233aa4-3fa0-4074-ad0f-c8e7101052f3": "https://cards.scryfall.io/normal/front/5/2/52daf505-d436-4ea6-a157-4268af2ff7a8.jpg?1783941106",
+    "b7894010-fdba-498e-97de-22bd70332439": "https://cards.scryfall.io/normal/front/d/8/d8b1b493-2dec-4816-a427-4813a00ca3e9.jpg?1783927883",
+    "5f0c8c60-96f1-4b26-a9f6-386e1cec517d": "https://cards.scryfall.io/normal/front/7/f/7f334767-4353-4379-a934-fa67075db439.jpg?1783929421",
+    "8f80a7be-3da3-4e84-82a8-dd5d4b2c3f32": "https://cards.scryfall.io/normal/front/5/7/57bea4c2-7a15-4f31-938d-c4c906e4ebe7.jpg?1783937821",
+    "f62998a7-898f-494f-89a1-624f6236033b": "https://cards.scryfall.io/normal/front/1/3/13ae001b-556f-4576-8cf4-0b8902997bb1.jpg?1783938618",
+    "bd0031c3-ff88-4bc5-82a0-2187c60a7d33": "https://cards.scryfall.io/normal/front/e/0/e070ea4a-c417-405f-b788-78fb7ca2eaa5.jpg?1783945981",
+    "55c60b29-52c5-428c-9229-11ed0e26bd71": "https://cards.scryfall.io/normal/front/2/b/2bd51dd3-ce49-41cf-85ef-a5a1428bc71b.jpg?1783936550",
+    "920cc1a7-ac6b-44c0-ade7-347f05bba0f2": "https://cards.scryfall.io/normal/front/d/8/d8d1d55b-6be0-4bb5-b452-ba4994b21774.jpg?1783945581",
+    "75f28e54-17ce-49f9-85b2-9f9a04e1d86f": "https://cards.scryfall.io/normal/front/8/8/88c50c4b-a2c8-4cdc-a171-aa3ff9ef107f.jpg?1783935042",
+    "18fe834f-4417-4df8-a49c-98e9bf2f87d2": "https://cards.scryfall.io/normal/front/7/a/7a2acb28-c0e2-492b-a227-ef49e905e0fb.jpg?1783904787",
+    "014d00fc-434a-4b06-84b2-afd930677d61": "https://cards.scryfall.io/normal/front/0/e/0ea1dfb4-1983-41f7-956c-f2a1d1489b54.jpg?1783934600",
+    "0eabe5e9-cb03-4481-9360-5e79eccd0631": "https://cards.scryfall.io/normal/front/1/e/1e689e4a-fc54-46f4-b0c5-c0e65d88340e.jpg?1783932912",
+    "20e65887-c68c-4dc0-b74b-9ce093f40b06": "https://cards.scryfall.io/normal/front/4/5/45385c8e-fff9-46e7-97e8-f946306b5147.jpg?1783934840",
+    "24f2cf61-22db-4e34-898f-6baa2957d3ae": "https://cards.scryfall.io/normal/front/d/4/d46702b0-7e10-462a-9aac-7564efe91804.jpg?1783931085",
+    "e3c0b11e-7340-4e0a-98b7-91b38439d4f9": "https://cards.scryfall.io/normal/front/9/d/9d33e866-cfd8-44e6-8070-df8df1ce965d.jpg?1783940511",
+    "aa6cdcc7-f5ea-47bf-9448-1c63e36b18d1": "https://cards.scryfall.io/normal/front/9/6/96c9c4d1-dd43-4156-b25f-0e707b6c4b23.jpg?1783943282",
+    "1adc4691-20cf-4f55-af85-3132fe1ff2a8": "https://cards.scryfall.io/normal/front/e/d/edad0276-45d1-45e5-a6b1-1cd2a99b4f2c.jpg?1783939808",
+    "87449f64-9500-4967-a073-cde19824e087": "https://cards.scryfall.io/normal/front/7/c/7cbf17a0-2dbc-4e79-9cfa-ea49b1605105.jpg?1783932914",
+    "1ef5003c-f540-4cdc-913f-7d5280ad9f62": "https://cards.scryfall.io/normal/front/4/3/43cc74c6-f0e5-443d-a2b3-4dcbf5858034.jpg?1783946052",
+    "18710b5e-5403-48cd-9541-8154ba0a0b30": "https://cards.scryfall.io/normal/front/6/0/60192ded-689b-4cc5-9293-bff52924089b.jpg?1783947122",
+    "6ddc1256-a166-464f-8136-bd111cba6327": "https://cards.scryfall.io/normal/front/a/3/a3d1ad50-c60c-46a9-b2dc-5cd2680d7263.jpg?1783947376",
+    "ab1d04ef-5f39-4a95-969e-b0872e6db0d6": "https://cards.scryfall.io/normal/front/0/d/0d49653d-cd4e-40a7-99de-fc531b5d8594.jpg?1783932670",
+    "57f0f55d-4cf9-4a35-96dd-05c24c2a9a4f": "https://cards.scryfall.io/normal/front/9/2/928d4250-c379-4134-a263-7811c80a8760.jpg?1783934603",
+    "cd990c63-ba29-46f8-afa5-4cd5fe0b0166": "https://cards.scryfall.io/normal/front/3/5/356c5e6a-c0bd-43f7-bc84-a6ae8718a7a2.jpg?1783941744",
+    "a9b345ea-3e34-48cf-8ab8-887c2b67df9c": "https://cards.scryfall.io/normal/front/0/f/0fd32240-c003-4e18-adf1-e2e992c702b1.jpg?1783931593",
+    "c071be90-0531-40cc-af46-0cbe80c4ddd4": "https://cards.scryfall.io/normal/front/c/e/ce33ef5b-a0ff-459c-a9d4-a0a00ac66b31.jpg?1783946958",
+    "2b856a43-ca6b-4f08-b610-9794ee6d7fcf": "https://cards.scryfall.io/normal/front/5/4/54ca9b1c-fead-4bb6-800f-8b762a82fda7.jpg?1783946208",
+    "4d7ff9d5-dc06-4a70-a9c8-d6f88f02fd67": "https://cards.scryfall.io/normal/front/c/d/cd4268d5-f27b-44a5-91f6-6c90521825fd.jpg?1783946127",
+    "0ee088dc-c7c7-4f7f-9d1f-be3d79550d95": "https://cards.scryfall.io/normal/front/b/4/b4f27dd9-7ee4-4cdc-8f65-a4349b6aa47f.jpg?1783936530",
+    "5837b3d9-b3cb-4333-b0db-ed38e49c997f": "https://cards.scryfall.io/normal/front/7/6/7684db4c-6eff-4da1-a410-48d707fb5bf1.jpg?1783936063",
+    "a768ba13-4d1c-4dce-a4a6-86a39c069c3f": "https://cards.scryfall.io/normal/front/b/a/baff03f3-a8ca-4c35-ae71-43b5d237b519.jpg?1783944109",
+    "694afc0a-bb32-4f24-9347-66665117ac9f": "https://cards.scryfall.io/normal/front/7/0/70cd7d2b-e9c4-4900-89a0-f6eb0c6cb22b.jpg?1783939581",
+    "76cd10a0-36af-4f56-87c1-f72dee07b27c": "https://cards.scryfall.io/normal/front/0/d/0dd3aca5-516f-4500-9d7f-95630401d3ae.jpg?1783932913",
+    "2764741c-1f3e-459a-a487-54cbac2c84a6": "https://cards.scryfall.io/normal/front/a/4/a4e20d78-8c01-40ed-bc69-89d4d5028552.jpg?1783907123",
+    "bd1c9b5f-3b70-457c-8dd8-2420ce1c0d7c": "https://cards.scryfall.io/normal/front/e/5/e5d57e98-e05a-4a89-900e-20fe675a62ef.jpg?1783932912",
+    "575d08b2-3150-47d2-8f83-e8bb1f184c0f": "https://cards.scryfall.io/normal/front/4/2/422fe3bd-d92e-4c91-8c30-3b5aec00201a.jpg?1783944103",
+    "af5302d3-782b-4d92-bc97-dccbfc76ac95": "https://cards.scryfall.io/normal/front/c/f/cfcff1c6-0db6-4ff6-b4af-d7048b426368.jpg?1783935797",
+    "d0a80814-c69c-457c-ba19-4e1ba3fbd485": "https://cards.scryfall.io/normal/front/0/0/00c050c3-4f50-4bb6-8477-6737887ca10d.jpg?1783941325",
+    "0f7c70c4-9795-4c76-8b27-043942a963c6": "https://cards.scryfall.io/normal/front/5/3/53a5c7bd-7d08-421d-ad43-70bc0c2db4d4.jpg?1783939365",
+    "806b4f0c-f577-4d7f-b826-09e4479c314e": "https://cards.scryfall.io/normal/front/3/6/36bcd751-1142-4e72-9d87-7a25c74c038b.jpg?1783946128",
+    "51af8662-07e6-4771-8ff2-c54364987698": "https://cards.scryfall.io/normal/front/9/c/9c2b9302-fca6-43ca-a01c-03aec51acd0d.jpg?1783946490",
+    "b193a6df-da22-4e3c-a086-5b02c604089e": "https://cards.scryfall.io/normal/front/1/2/122e08cb-407b-4b3d-8af0-077ff96bf160.jpg?1783938713",
+    "b4c404d8-9f2d-4429-ac36-449ae319abb7": "https://cards.scryfall.io/normal/front/7/1/71fd27a8-2de6-454f-8174-a60918bfe60e.jpg?1783932912",
+    "2298eb28-425d-4e87-990b-6bc0ef9bcfda": "https://cards.scryfall.io/normal/front/d/c/dce5647d-1546-4eff-a2a2-9e9ef26db533.jpg?1783939806",
+    "cf8aef54-3f43-413c-9f3f-d4a1b2090904": "https://cards.scryfall.io/normal/front/1/6/16db28f4-3d96-42f5-a264-592fdc2d4196.jpg?1783940983"
+  },
+  "stats": {
+    "total": 100,
+    "distinct": 61,
+    "scripted": 60,
+    "unscripted": 0
+  }
+}

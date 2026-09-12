@@ -1,0 +1,1918 @@
+{
+  "name": "preto-zumbis",
+  "list": {
+    "cards": [
+      {
+        "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "count": 53,
+        "printId": "b7387103-1df1-4fd0-9e91-1544509792c7"
+      },
+      {
+        "oracleId": "f62cabf0-df0d-4c4f-a93a-9340967d1775",
+        "count": 1,
+        "printId": "3a709559-fec3-44f4-a2bf-3396989b9189"
+      },
+      {
+        "oracleId": "938b4e2c-88d9-4637-bc00-e228920c9a78",
+        "count": 1,
+        "printId": "2c249609-9cf7-46f1-b94c-9329add966bb"
+      },
+      {
+        "oracleId": "28dd0ae4-fc56-4abf-af24-6c6c8d0a10cd",
+        "count": 1,
+        "printId": "17fa6dc2-5a2e-4758-9ca4-e020eb032d74"
+      },
+      {
+        "oracleId": "bca13a12-6723-4a5e-8f1b-21646a8b3e7e",
+        "count": 1,
+        "printId": "cf2018ec-94e4-4e29-8b4b-ce30fb0d4a99"
+      },
+      {
+        "oracleId": "1134eea5-e931-4cb2-9e30-64c227386d43",
+        "count": 1,
+        "printId": "15fcad03-4567-4f96-976e-01a07d8ab050"
+      },
+      {
+        "oracleId": "a4fed66f-ef3c-4547-8612-46e65d63ef1f",
+        "count": 1,
+        "printId": "d218d2a2-bb5d-4ea8-a131-341c574410b2"
+      },
+      {
+        "oracleId": "008290c2-499d-425b-9a6c-c4aeb47c33ff",
+        "count": 1,
+        "printId": "6ed84268-92f7-4790-99b2-f2982b6e0893"
+      },
+      {
+        "oracleId": "3f79603a-3173-404e-8c69-b2254c1270dc",
+        "count": 1,
+        "printId": "923cb904-c725-4d57-bc17-7aa87a7cd8e0"
+      },
+      {
+        "oracleId": "1e775053-ab50-4cf7-8eef-e19a6eb79e1b",
+        "count": 1,
+        "printId": "830c7c77-20c4-429f-88c7-b85ab7a0e38b"
+      },
+      {
+        "oracleId": "44c437ca-5d36-4bb3-9450-baf0c93ff4ce",
+        "count": 1,
+        "printId": "bd9f046c-b416-4d80-8998-047b98361352"
+      },
+      {
+        "oracleId": "b288c863-5377-473d-a628-bb199993a29c",
+        "count": 1,
+        "printId": "ce2ca2e6-f920-4529-88d2-d984bdb7490a"
+      },
+      {
+        "oracleId": "7af786a0-0851-4f87-ad0d-36b40527700c",
+        "count": 1,
+        "printId": "42bd4896-4191-4479-be57-070753f8725c"
+      },
+      {
+        "oracleId": "fea95888-e16a-4209-9cd4-623f7f4d2f67",
+        "count": 1,
+        "printId": "053b59b4-a22c-4228-aadc-ae9da6bb465e"
+      },
+      {
+        "oracleId": "e886756a-298d-4f79-8699-8bfc9345352e",
+        "count": 1,
+        "printId": "b0130d04-05f2-44f5-bd6c-8b11f798b69e"
+      },
+      {
+        "oracleId": "10871545-1c44-4e31-a49a-5b16c3b5cac5",
+        "count": 1,
+        "printId": "b4e424de-81be-4f90-a7a2-4102c8ba8989"
+      },
+      {
+        "oracleId": "bcbdeccc-2baa-4158-bf87-8b88e7a19248",
+        "count": 1,
+        "printId": "3f135dd7-2a4f-4c83-9a90-76bcab3cc33d"
+      },
+      {
+        "oracleId": "5bb4961f-0a24-40f8-bfba-8618a9375c93",
+        "count": 1,
+        "printId": "d1aa37c8-98fa-4984-b09b-cf65ad84e97b"
+      },
+      {
+        "oracleId": "9bd62fa0-b99c-4b64-a6f6-608cf01f8ef3",
+        "count": 1,
+        "printId": "e2a0410f-95c5-49bf-856d-dea796c96e3b"
+      },
+      {
+        "oracleId": "d8a0c3ff-7042-4b52-a216-15e170c8094f",
+        "count": 1,
+        "printId": "84fbe194-1d9b-4d3f-b7a0-aa058945aca1"
+      },
+      {
+        "oracleId": "e0fefaf0-da20-4d58-8db7-019dba16c780",
+        "count": 1,
+        "printId": "037cbf71-1199-4457-9b09-f66e7cb294d5"
+      },
+      {
+        "oracleId": "19b25d09-563f-4159-9ce0-c0343564bd3b",
+        "count": 1,
+        "printId": "5e5ae910-ee1d-4958-92d9-0b06872913c6"
+      },
+      {
+        "oracleId": "e85d957b-35a8-48a9-8d63-90e3c680e0dd",
+        "count": 1,
+        "printId": "b2435f17-0378-4480-8d56-d256245c7ced"
+      },
+      {
+        "oracleId": "17ae652c-b1c7-4dde-ae9e-50b9e286776c",
+        "count": 1,
+        "printId": "94785274-fa79-47cc-9896-0f5f695abb21"
+      },
+      {
+        "oracleId": "abe06b4d-e7f0-4125-8cfc-e36296e8bacd",
+        "count": 1,
+        "printId": "8c9f3b3b-de16-4ae5-844e-1373e0f84469"
+      },
+      {
+        "oracleId": "028fa430-722d-45aa-b415-3f84076091a9",
+        "count": 1,
+        "printId": "efd5c07e-4ece-4c8b-93c8-6abd7dd3a39a"
+      },
+      {
+        "oracleId": "c8b49b28-d364-4cf0-a2a5-56f6f7dc1b22",
+        "count": 1,
+        "printId": "25ca0c01-2e9f-4f1c-9078-f7a68559296d"
+      },
+      {
+        "oracleId": "1adcf587-9035-4299-a2bd-62f805fdd897",
+        "count": 1,
+        "printId": "24c40082-516e-4381-a4cc-e61c5a9a6cac"
+      },
+      {
+        "oracleId": "d4647f16-b287-46a2-9c38-93881c290f76",
+        "count": 1,
+        "printId": "c217b672-c724-4fc2-936c-b3f0feaf6ea0"
+      },
+      {
+        "oracleId": "1552c6d1-f20a-4303-acf2-2fdd432a98e4",
+        "count": 1,
+        "printId": "fd2a923a-1f9c-4a29-9c6b-344ae4d5ae8f"
+      },
+      {
+        "oracleId": "9c5f130d-5972-449e-83db-41fb8cf76004",
+        "count": 1,
+        "printId": "c46da57d-bcb9-4303-aa1c-72d08bb2b5a8"
+      },
+      {
+        "oracleId": "44fd00d5-84e4-48ec-bd6a-d53afbc2dd62",
+        "count": 1,
+        "printId": "1066644a-ac62-4809-805c-607c645613c5"
+      },
+      {
+        "oracleId": "be22faba-07e0-4036-b700-82769989250b",
+        "count": 1,
+        "printId": "c21cbb10-9157-4887-a752-29b9e94fc77a"
+      },
+      {
+        "oracleId": "90f9440a-0bf8-46eb-9cfa-16fb88a217d8",
+        "count": 1,
+        "printId": "ebcbbd6f-2915-4b4c-85d3-1d9b55d36c11"
+      },
+      {
+        "oracleId": "768c78f3-f09c-4b77-974d-514925e8df5e",
+        "count": 1,
+        "printId": "e66e1d97-d676-471a-a140-deb39600a7a9"
+      },
+      {
+        "oracleId": "9dadeecc-1d4b-4799-9ac9-4ca492006e46",
+        "count": 1,
+        "printId": "78226edc-87dd-4c38-987c-52aefe0f9531"
+      },
+      {
+        "oracleId": "edc52483-19c7-4d3a-8915-6b1f41b2d6e5",
+        "count": 1,
+        "printId": "440c53f0-7922-4e14-802d-d7a22f8fed85"
+      },
+      {
+        "oracleId": "1b0b5264-2810-4ac5-8b2e-8abbf4016287",
+        "count": 1,
+        "printId": "d30d6df7-6199-4b06-9d45-785ee1e2ed3b"
+      },
+      {
+        "oracleId": "1e53032e-fe14-4424-86ee-f69336f049fe",
+        "count": 1,
+        "printId": "7c554be7-6fd4-4642-aaa0-2781d9c388e4"
+      },
+      {
+        "oracleId": "ecc5467d-d327-4a9c-b935-09afbea111dc",
+        "count": 1,
+        "printId": "e7771eba-bc2d-40f2-bab4-5e9cc4fe8f34"
+      },
+      {
+        "oracleId": "db145875-2a40-4fe3-b8ee-bf10ae8f7cd7",
+        "count": 1,
+        "printId": "b4be6f22-e9e8-462a-956b-e1c78bbadacc"
+      },
+      {
+        "oracleId": "29646827-7b69-48c5-8273-4e66076e2384",
+        "count": 1,
+        "printId": "cd816d37-7a9e-485e-9ed9-20c1c15a26dd"
+      },
+      {
+        "oracleId": "5f444efc-3bc2-4ca8-986c-f804f9e1a95e",
+        "count": 1,
+        "printId": "bbd61cbe-92b8-4141-b11c-04046e35578a"
+      },
+      {
+        "oracleId": "d6e90e75-ef12-49d0-8dd8-0c6cb718ce28",
+        "count": 1,
+        "printId": "1564a20a-0e57-4ced-9eda-7acff74274e7"
+      },
+      {
+        "oracleId": "eadd88b6-e75a-4482-8382-561718121772",
+        "count": 1,
+        "printId": "a4897302-7726-4827-9fa7-66ac0c264bd4"
+      },
+      {
+        "oracleId": "7c2f1915-8d91-47c6-bab4-be325348673a",
+        "count": 1,
+        "printId": "ad005eef-d4e4-4f46-81a5-9bbce87014ce"
+      },
+      {
+        "oracleId": "017568ea-613f-4057-9a8d-61b087d6dc92",
+        "count": 1,
+        "printId": "9dca75a1-443d-4f8e-b12b-2aada3a8e3e4"
+      }
+    ],
+    "commanders": [
+      "ed66cd31-958f-4b28-82a3-e04acc819afc"
+    ]
+  },
+  "defs": [
+    {
+      "oracleId": "ed66cd31-958f-4b28-82a3-e04acc819afc",
+      "name": "Yargle, Glutton of Urborg",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Yargle, Glutton of Urborg",
+          "manaCost": "{4}{B}",
+          "typeLine": "Legendary Creature — Frog Spirit",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Frog",
+            "Spirit"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 9,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "name": "Swamp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swamp",
+          "typeLine": "Basic Land — Swamp",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {B}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "f62cabf0-df0d-4c4f-a93a-9340967d1775",
+      "name": "Leaden Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Leaden Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Myr",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Myr"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "938b4e2c-88d9-4637-bc00-e228920c9a78",
+      "name": "Murder",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Murder",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target creature.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "28dd0ae4-fc56-4abf-af24-6c6c8d0a10cd",
+      "name": "Damnable Pact",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Damnable Pact",
+          "manaCost": "{X}{B}{B}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "Target player draws X cards and loses X life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "player",
+                    "who": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "player": {
+                        "target": 0
+                      },
+                      "count": "x"
+                    },
+                    {
+                      "op": "loseLife",
+                      "player": {
+                        "target": 0
+                      },
+                      "amount": "x"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "bca13a12-6723-4a5e-8f1b-21646a8b3e7e",
+      "name": "Muck Rats",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Muck Rats",
+          "manaCost": "{B}",
+          "typeLine": "Creature — Rat",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Rat"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "1134eea5-e931-4cb2-9e30-64c227386d43",
+      "name": "Bane Alley Blackguard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bane Alley Blackguard",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Human Rogue",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Rogue"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "a4fed66f-ef3c-4547-8612-46e65d63ef1f",
+      "name": "Cabal Evangel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cabal Evangel",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Human Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Cleric"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "008290c2-499d-425b-9a6c-c4aeb47c33ff",
+      "name": "Dakmor Scorpion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dakmor Scorpion",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Scorpion",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Scorpion"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "3f79603a-3173-404e-8c69-b2254c1270dc",
+      "name": "Dune Beetle",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dune Beetle",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Insect",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "1e775053-ab50-4cf7-8eef-e19a6eb79e1b",
+      "name": "Gutter Skulk",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Gutter Skulk",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Zombie Rat",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Rat"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "44c437ca-5d36-4bb3-9450-baf0c93ff4ce",
+      "name": "Krovikan Scoundrel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Krovikan Scoundrel",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Human Rogue",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Rogue"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "b288c863-5377-473d-a628-bb199993a29c",
+      "name": "Queen's Bay Soldier",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Queen's Bay Soldier",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Vampire Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Vampire",
+            "Soldier"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "7af786a0-0851-4f87-ad0d-36b40527700c",
+      "name": "Skeletal Snake",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Skeletal Snake",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Snake Skeleton",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Snake",
+            "Skeleton"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "fea95888-e16a-4209-9cd4-623f7f4d2f67",
+      "name": "Walking Corpse",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Walking Corpse",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Zombie",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "e886756a-298d-4f79-8699-8bfc9345352e",
+      "name": "Barony Vampire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Barony Vampire",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Vampire",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Vampire"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "10871545-1c44-4e31-a49a-5b16c3b5cac5",
+      "name": "Felhide Minotaur",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Felhide Minotaur",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Minotaur",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Minotaur"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "bcbdeccc-2baa-4158-bf87-8b88e7a19248",
+      "name": "Gloom Pangolin",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Gloom Pangolin",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Nightmare Pangolin",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Nightmare",
+            "Pangolin"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "5bb4961f-0a24-40f8-bfba-8618a9375c93",
+      "name": "Headless Horseman",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Headless Horseman",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Zombie Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Knight"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "9bd62fa0-b99c-4b64-a6f6-608cf01f8ef3",
+      "name": "Moriok Reaver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Moriok Reaver",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Human Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Warrior"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "d8a0c3ff-7042-4b52-a216-15e170c8094f",
+      "name": "Python",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Python",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Creature — Snake",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Snake"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "e0fefaf0-da20-4d58-8db7-019dba16c780",
+      "name": "Scathe Zombies",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scathe Zombies",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Zombie",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "19b25d09-563f-4159-9ce0-c0343564bd3b",
+      "name": "Undead Minotaur",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Undead Minotaur",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Zombie Minotaur",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Minotaur"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "e85d957b-35a8-48a9-8d63-90e3c680e0dd",
+      "name": "Vampire Noble",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vampire Noble",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Vampire Noble",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Vampire",
+            "Noble"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "17ae652c-b1c7-4dde-ae9e-50b9e286776c",
+      "name": "Warpath Ghoul",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Warpath Ghoul",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Zombie",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "abe06b4d-e7f0-4125-8cfc-e36296e8bacd",
+      "name": "Witch's Familiar",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Witch's Familiar",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Frog",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Frog"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "028fa430-722d-45aa-b415-3f84076091a9",
+      "name": "Dross Crocodile",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dross Crocodile",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Zombie Crocodile",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Crocodile"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 5,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "c8b49b28-d364-4cf0-a2a5-56f6f7dc1b22",
+      "name": "Giant Cockroach",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Giant Cockroach",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Insect",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 4,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "1adcf587-9035-4299-a2bd-62f805fdd897",
+      "name": "Highborn Vampire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Highborn Vampire",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Vampire Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Vampire",
+            "Warrior"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 4,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "d4647f16-b287-46a2-9c38-93881c290f76",
+      "name": "Nether Horror",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nether Horror",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Horror",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Horror"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 4,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "1552c6d1-f20a-4303-acf2-2fdd432a98e4",
+      "name": "Nyxborn Marauder",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nyxborn Marauder",
+          "manaCost": "{2}{B}{B}",
+          "typeLine": "Enchantment Creature — Minotaur",
+          "supertypes": [],
+          "types": [
+            "Enchantment",
+            "Creature"
+          ],
+          "subtypes": [
+            "Minotaur"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 4,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "9c5f130d-5972-449e-83db-41fb8cf76004",
+      "name": "Prakhata Club Security",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Prakhata Club Security",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Aetherborn Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Aetherborn",
+            "Warrior"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "44fd00d5-84e4-48ec-bd6a-d53afbc2dd62",
+      "name": "Rotted Hulk",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rotted Hulk",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Elemental",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elemental"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "be22faba-07e0-4036-b700-82769989250b",
+      "name": "Rotting Fensnake",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rotting Fensnake",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Zombie Snake",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Snake"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 5,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "90f9440a-0bf8-46eb-9cfa-16fb88a217d8",
+      "name": "Skeletal Crocodile",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Skeletal Crocodile",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Crocodile Skeleton",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Crocodile",
+            "Skeleton"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 5,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "768c78f3-f09c-4b77-974d-514925e8df5e",
+      "name": "Wandering Tombshell",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wandering Tombshell",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Zombie Turtle",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Turtle"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 6,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "9dadeecc-1d4b-4799-9ac9-4ca492006e46",
+      "name": "Canal Monitor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Canal Monitor",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Lizard",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Lizard"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 5,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "edc52483-19c7-4d3a-8915-6b1f41b2d6e5",
+      "name": "Catacomb Crocodile",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Catacomb Crocodile",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Crocodile",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Crocodile"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 7,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "1b0b5264-2810-4ac5-8b2e-8abbf4016287",
+      "name": "Catacomb Slug",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Catacomb Slug",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Slug",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Slug"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 6,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "1e53032e-fe14-4424-86ee-f69336f049fe",
+      "name": "Douser of Lights",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Douser of Lights",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Horror",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Horror"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 4,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "ecc5467d-d327-4a9c-b935-09afbea111dc",
+      "name": "Dreg Reaver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dreg Reaver",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Zombie Beast",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Beast"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 4,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "db145875-2a40-4fe3-b8ee-bf10ae8f7cd7",
+      "name": "Lazotep Behemoth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lazotep Behemoth",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Zombie Hippo",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Hippo"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 5,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "29646827-7b69-48c5-8273-4e66076e2384",
+      "name": "Mass of Ghouls",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mass of Ghouls",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Creature — Zombie Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Warrior"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 5,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "5f444efc-3bc2-4ca8-986c-f804f9e1a95e",
+      "name": "Renegade Demon",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Renegade Demon",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Creature — Demon",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Demon"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 5,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "d6e90e75-ef12-49d0-8dd8-0c6cb718ce28",
+      "name": "Rotting Mastodon",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rotting Mastodon",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Zombie Elephant",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Elephant"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 8,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "eadd88b6-e75a-4482-8382-561718121772",
+      "name": "Zombie Goliath",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Zombie Goliath",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Zombie Giant",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Giant"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 4,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "7c2f1915-8d91-47c6-bab4-be325348673a",
+      "name": "Bogstomper",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bogstomper",
+          "manaCost": "{4}{B}{B}",
+          "typeLine": "Creature — Beast",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Beast"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 6,
+          "toughness": 5,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "017568ea-613f-4057-9a8d-61b087d6dc92",
+      "name": "Minotaur Abomination",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Minotaur Abomination",
+          "manaCost": "{4}{B}{B}",
+          "typeLine": "Creature — Zombie Minotaur",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "Minotaur"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 4,
+          "toughness": 6,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    }
+  ],
+  "art": {
+    "ed66cd31-958f-4b28-82a3-e04acc819afc": "https://cards.scryfall.io/normal/front/0/4/04c816fb-5951-4db1-8834-ed3f0b36bfe1.jpg?1789127722",
+    "56719f6a-1a6c-4c0a-8d21-18f7d7350b68": "https://cards.scryfall.io/normal/front/b/7/b7387103-1df1-4fd0-9e91-1544509792c7.jpg?1785981659",
+    "f62cabf0-df0d-4c4f-a93a-9340967d1775": "https://cards.scryfall.io/normal/front/3/a/3a709559-fec3-44f4-a2bf-3396989b9189.jpg?1783941705",
+    "938b4e2c-88d9-4637-bc00-e228920c9a78": "https://cards.scryfall.io/normal/front/2/c/2c249609-9cf7-46f1-b94c-9329add966bb.jpg?1783909477",
+    "28dd0ae4-fc56-4abf-af24-6c6c8d0a10cd": "https://cards.scryfall.io/normal/front/1/7/17fa6dc2-5a2e-4758-9ca4-e020eb032d74.jpg?1783923269",
+    "bca13a12-6723-4a5e-8f1b-21646a8b3e7e": "https://cards.scryfall.io/normal/front/c/f/cf2018ec-94e4-4e29-8b4b-ce30fb0d4a99.jpg?1783946034",
+    "1134eea5-e931-4cb2-9e30-64c227386d43": "https://cards.scryfall.io/normal/front/1/5/15fcad03-4567-4f96-976e-01a07d8ab050.jpg?1783940040",
+    "a4fed66f-ef3c-4547-8612-46e65d63ef1f": "https://cards.scryfall.io/normal/front/d/2/d218d2a2-bb5d-4ea8-a131-341c574410b2.jpg?1783935013",
+    "008290c2-499d-425b-9a6c-c4aeb47c33ff": "https://cards.scryfall.io/normal/front/6/e/6ed84268-92f7-4790-99b2-f2982b6e0893.jpg?1783946035",
+    "3f79603a-3173-404e-8c69-b2254c1270dc": "https://cards.scryfall.io/normal/front/9/2/923cb904-c725-4d57-bc17-7aa87a7cd8e0.jpg?1783936506",
+    "1e775053-ab50-4cf7-8eef-e19a6eb79e1b": "https://cards.scryfall.io/normal/front/8/3/830c7c77-20c4-429f-88c7-b85ab7a0e38b.jpg?1783940131",
+    "44c437ca-5d36-4bb3-9450-baf0c93ff4ce": "https://cards.scryfall.io/normal/front/b/d/bd9f046c-b416-4d80-8998-047b98361352.jpg?1783943348",
+    "b288c863-5377-473d-a628-bb199993a29c": "https://cards.scryfall.io/normal/front/c/e/ce2ca2e6-f920-4529-88d2-d984bdb7490a.jpg?1783935757",
+    "7af786a0-0851-4f87-ad0d-36b40527700c": "https://cards.scryfall.io/normal/front/4/2/42bd4896-4191-4479-be57-070753f8725c.jpg?1783946822",
+    "fea95888-e16a-4209-9cd4-623f7f4d2f67": "https://cards.scryfall.io/normal/front/0/5/053b59b4-a22c-4228-aadc-ae9da6bb465e.jpg?1783930696",
+    "e886756a-298d-4f79-8699-8bfc9345352e": "https://cards.scryfall.io/normal/front/b/0/b0130d04-05f2-44f5-bd6c-8b11f798b69e.jpg?1783933000",
+    "10871545-1c44-4e31-a49a-5b16c3b5cac5": "https://cards.scryfall.io/normal/front/b/4/b4e424de-81be-4f90-a7a2-4102c8ba8989.jpg?1783939779",
+    "bcbdeccc-2baa-4158-bf87-8b88e7a19248": "https://cards.scryfall.io/normal/front/3/f/3f135dd7-2a4f-4c83-9a90-76bcab3cc33d.jpg?1783931061",
+    "5bb4961f-0a24-40f8-bfba-8618a9375c93": "https://cards.scryfall.io/normal/front/d/1/d1aa37c8-98fa-4984-b09b-cf65ad84e97b.jpg?1783948066",
+    "9bd62fa0-b99c-4b64-a6f6-608cf01f8ef3": "https://cards.scryfall.io/normal/front/e/2/e2a0410f-95c5-49bf-856d-dea796c96e3b.jpg?1783941730",
+    "d8a0c3ff-7042-4b52-a216-15e170c8094f": "https://cards.scryfall.io/normal/front/8/4/84fbe194-1d9b-4d3f-b7a0-aa058945aca1.jpg?1783946180",
+    "e0fefaf0-da20-4d58-8db7-019dba16c780": "https://cards.scryfall.io/normal/front/0/3/037cbf71-1199-4457-9b09-f66e7cb294d5.jpg?1783943028",
+    "19b25d09-563f-4159-9ce0-c0343564bd3b": "https://cards.scryfall.io/normal/front/5/e/5e5ae910-ee1d-4958-92d9-0b06872913c6.jpg?1783939918",
+    "e85d957b-35a8-48a9-8d63-90e3c680e0dd": "https://cards.scryfall.io/normal/front/b/2/b2435f17-0378-4480-8d56-d256245c7ced.jpg?1783937761",
+    "17ae652c-b1c7-4dde-ae9e-50b9e286776c": "https://cards.scryfall.io/normal/front/9/4/94785274-fa79-47cc-9896-0f5f695abb21.jpg?1783941076",
+    "abe06b4d-e7f0-4125-8cfc-e36296e8bacd": "https://cards.scryfall.io/normal/front/8/c/8c9f3b3b-de16-4ae5-844e-1373e0f84469.jpg?1783939178",
+    "028fa430-722d-45aa-b415-3f84076091a9": "https://cards.scryfall.io/normal/front/e/f/efd5c07e-4ece-4c8b-93c8-6abd7dd3a39a.jpg?1783943039",
+    "c8b49b28-d364-4cf0-a2a5-56f6f7dc1b22": "https://cards.scryfall.io/normal/front/2/5/25ca0c01-2e9f-4f1c-9078-f7a68559296d.jpg?1783944003",
+    "1adcf587-9035-4299-a2bd-62f805fdd897": "https://cards.scryfall.io/normal/front/2/4/24c40082-516e-4381-a4cc-e61c5a9a6cac.jpg?1783929374",
+    "d4647f16-b287-46a2-9c38-93881c290f76": "https://cards.scryfall.io/normal/front/c/2/c217b672-c724-4fc2-936c-b3f0feaf6ea0.jpg?1783941813",
+    "1552c6d1-f20a-4303-acf2-2fdd432a98e4": "https://cards.scryfall.io/normal/front/f/d/fd2a923a-1f9c-4a29-9c6b-344ae4d5ae8f.jpg?1783931562",
+    "9c5f130d-5972-449e-83db-41fb8cf76004": "https://cards.scryfall.io/normal/front/c/4/c46da57d-bcb9-4303-aa1c-72d08bb2b5a8.jpg?1783934820",
+    "44fd00d5-84e4-48ec-bd6a-d53afbc2dd62": "https://cards.scryfall.io/normal/front/1/0/1066644a-ac62-4809-805c-607c645613c5.jpg?1783939431",
+    "be22faba-07e0-4036-b700-82769989250b": "https://cards.scryfall.io/normal/front/c/2/c21cbb10-9157-4887-a752-29b9e94fc77a.jpg?1783940950",
+    "90f9440a-0bf8-46eb-9cfa-16fb88a217d8": "https://cards.scryfall.io/normal/front/e/b/ebcbbd6f-2915-4b4c-85d3-1d9b55d36c11.jpg?1783946823",
+    "768c78f3-f09c-4b77-974d-514925e8df5e": "https://cards.scryfall.io/normal/front/e/6/e66e1d97-d676-471a-a140-deb39600a7a9.jpg?1783938592",
+    "9dadeecc-1d4b-4799-9ac9-4ca492006e46": "https://cards.scryfall.io/normal/front/7/8/78226edc-87dd-4c38-987c-52aefe0f9531.jpg?1783935316",
+    "edc52483-19c7-4d3a-8915-6b1f41b2d6e5": "https://cards.scryfall.io/normal/front/4/4/440c53f0-7922-4e14-802d-d7a22f8fed85.jpg?1783933696",
+    "1b0b5264-2810-4ac5-8b2e-8abbf4016287": "https://cards.scryfall.io/normal/front/d/3/d30d6df7-6199-4b06-9d45-785ee1e2ed3b.jpg?1783938344",
+    "1e53032e-fe14-4424-86ee-f69336f049fe": "https://cards.scryfall.io/normal/front/7/c/7c554be7-6fd4-4642-aaa0-2781d9c388e4.jpg?1783934175",
+    "ecc5467d-d327-4a9c-b935-09afbea111dc": "https://cards.scryfall.io/normal/front/e/7/e7771eba-bc2d-40f2-bab4-5e9cc4fe8f34.jpg?1783942567",
+    "db145875-2a40-4fe3-b8ee-bf10ae8f7cd7": "https://cards.scryfall.io/normal/front/b/4/b4be6f22-e9e8-462a-956b-e1c78bbadacc.jpg?1783933444",
+    "29646827-7b69-48c5-8273-4e66076e2384": "https://cards.scryfall.io/normal/front/c/d/cd816d37-7a9e-485e-9ed9-20c1c15a26dd.jpg?1783927819",
+    "5f444efc-3bc2-4ca8-986c-f804f9e1a95e": "https://cards.scryfall.io/normal/front/b/b/bbd61cbe-92b8-4141-b11c-04046e35578a.jpg?1783937259",
+    "d6e90e75-ef12-49d0-8dd8-0c6cb718ce28": "https://cards.scryfall.io/normal/front/1/5/1564a20a-0e57-4ced-9eda-7acff74274e7.jpg?1783939078",
+    "eadd88b6-e75a-4482-8382-561718121772": "https://cards.scryfall.io/normal/front/a/4/a4897302-7726-4827-9fa7-66ac0c264bd4.jpg?1783939352",
+    "7c2f1915-8d91-47c6-bab4-be325348673a": "https://cards.scryfall.io/normal/front/a/d/ad005eef-d4e4-4f46-81a5-9bbce87014ce.jpg?1783932908",
+    "017568ea-613f-4057-9a8d-61b087d6dc92": "https://cards.scryfall.io/normal/front/9/d/9dca75a1-443d-4f8e-b12b-2aada3a8e3e4.jpg?1783939921"
+  },
+  "stats": {
+    "total": 100,
+    "distinct": 48,
+    "scripted": 47,
+    "unscripted": 0
+  }
+}

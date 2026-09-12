@@ -36,7 +36,8 @@ Banco de cartas (nesta ordem; tudo em `data/` é derivado e gitignorado):
 pnpm cards:import                    # bulk do Scryfall → data/cards.sqlite (~30s, 32k cartas)
 pnpm cards:script                    # instala os scripts (vanilla em massa + os escritos à mão);
                                      # recusa script cujo texto de oracle mudou ou que a engine não aceita
-pnpm cards:deck decks/<nome>.txt     # bundle do deck + cache de arte para o app
+pnpm cards:deck                      # bundles dos decks/*.txt (arte = URL do Scryfall)
+pnpm cards:deck decks/<nome>.txt     # um deck só
 ```
 
 Antes de dar uma tarefa por concluída: `pnpm typecheck && pnpm test` verdes. Toda regra nova entra com teste em `packages/engine/test/`.
@@ -151,9 +152,9 @@ Goblin Fireslinger) **e 4 usando X no custo (ADR-025)** — Blaze, Secure the Wa
 Cinder Elemental; cinco decks de Commander de 100 cartas — verde-elfos, vermelho-pingers,
 branco-legiao, preto-zumbis e o kitchen-sink feature-kitchen — mono-cor os quatro primeiros (menos o
 kitchen, 5 cores), quase todos 100% scriptados nos não-terrenos, jogáveis de ponta a ponta pelo
-LinearBot, com arte em cache; `apps/desktop/src/game/setup.ts` sorteia entre os cinco pela seed
+LinearBot, com arte por URL do Scryfall; `apps/desktop/src/game/setup.ts` sorteia entre os cinco pela seed
 (`shuffleInPlace`) em vez de ciclar por módulo, então mesa de quatro não repete deck enquanto houver
-cinco bundles. 427 testes.
+cinco bundles. 440 testes.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
@@ -224,8 +225,8 @@ Pendências conhecidas da mesa:
   há contorno manual.
 - **Cinco bundles para quatro assentos.** `tableSetup` embaralha `BUNDLES` pela seed e distribui sem
   repetir enquanto houver bundles suficientes (ADR-025) — sobra um bundle não usado no turno, e um
-  bundle órfão (deck renomeado) ainda pode aparecer se `pnpm cards:deck` não rodar de novo depois. São
-  derivados gitignorados: apague `apps/desktop/src/decks/*.json` e rode `pnpm cards:deck` de novo.
+  bundle órfão (deck renomeado) ainda pode aparecer se `pnpm cards:deck` não rodar de novo depois.
+  Os JSON de exemplo entram no git; arte é URL do Scryfall, não JPEG no `dist`.
 - **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito.
 - **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é** — a engine emite o
   `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso;

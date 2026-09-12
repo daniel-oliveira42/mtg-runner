@@ -134,4 +134,4 @@ Enforcement híbrido (abaixo) só fecha socialmente porque os quatro assentos s�
 
 ## Dados de cartas
 
-`packages/cards/schema.sql`: `cards` (por oracle id, com o `CardDefinition` serializado), `faces` (FTS5), `printings` (por impressão, URL da imagem), `scripts` (JSON da álgebra, `source: manual | forge-transpiled`, `verified`), `decks`. Bulk do Scryfall é um download; imagens são cacheadas sob demanda em `data/images/<print_id>.jpg`. É isso que elimina o rate limit do EDHPlay.
+`packages/cards/schema.sql`: `cards` (por oracle id, com o `CardDefinition` serializado), `faces` (FTS5), `printings` (por impressão, URL da imagem), `scripts` (JSON da álgebra, `source: manual | forge-transpiled`, `verified`), `decks`. Bulk do Scryfall é um download. A mesa não hospeda JPEG: o bundle leva a URL da impressão e o browser lazy-loada do CDN (ADR-011). Cache local em `data/images/<print_id>.jpg` fica para o deck builder / Tauri offline, quando existir.

@@ -45,7 +45,8 @@ Tudo em `data/` é derivado e gitignorado; rode nesta ordem depois de um clone n
 pnpm cards:import                    # bulk do Scryfall → data/cards.sqlite (~30s, 32k cartas)
 pnpm cards:script                    # instala os scripts (vanilla em massa + os escritos à mão);
                                       # recusa script cujo texto de oracle mudou ou que a engine não aceita
-pnpm cards:deck decks/<nome>.txt     # bundle do deck + cache de arte para o app
+pnpm cards:deck                      # bundles dos decks/*.txt (arte = URL do Scryfall)
+pnpm cards:deck decks/<nome>.txt     # um deck só
 ```
 
 ### Importar um deck
@@ -57,10 +58,11 @@ bundle. Precisa do banco já importado (`pnpm cards:import` + `pnpm cards:script
 2. Rode `pnpm cards:deck decks/<nome>.txt`.
 3. Reinicie `pnpm dev` / `pnpm tauri dev` para a mesa recarregar os bundles.
 
-O exportador resolve cada nome contra `data/cards.sqlite`, grava
-`apps/desktop/src/decks/<nome>.json` e cacheia a arte em `apps/desktop/public/cards/`. Bundles e
-imagens são gitignorados (derivados; arte é copyright da WotC). Sem pelo menos dois bundles, a mesa
-cai nos fixtures de teste em vez de quebrar.
+O exportador resolve cada nome contra `data/cards.sqlite` e grava
+`apps/desktop/src/decks/<nome>.json` com a `DeckList`, os `CardDefinition` e a URL de arte no CDN
+do Scryfall — o browser baixa o JPEG só quando a carta aparece (`<img loading="lazy">`). Os cinco
+decks de exemplo entram no git; arte de carta (copyright WotC) não. Sem pelo menos dois bundles, a
+mesa cai nos fixtures de teste em vez de quebrar.
 
 Formato da lista — comentários (`//` ou `#`) marcam seção; o resto é `quantidade nome`:
 

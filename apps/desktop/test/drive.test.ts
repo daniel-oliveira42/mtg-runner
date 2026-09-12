@@ -129,8 +129,8 @@ describe('drive (the table loop)', () => {
   });
 
   /*
-   * The suite runs against whatever decks exist: the exported Commander bundles
-   * when they are built, the engine fixtures on a fresh clone. Every assertion
+   * The suite runs against whatever decks exist: the committed Commander
+   * bundles, or the engine fixtures if someone deleted them. Every assertion
    * above holds either way; these pin the Commander specifics when they apply.
    */
   describe.skipIf(!hasRealDecks)('com os bundles de Commander exportados', () => {

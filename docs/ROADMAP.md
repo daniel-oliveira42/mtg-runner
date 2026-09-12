@@ -116,9 +116,9 @@ mão do amigo, e — ao contrário de um efeito sem script — não há contorno
 
 ### V1.4 — Decks dos amigos
 
-Hoje `tableSetup` cicla os bundles de `apps/desktop/src/decks/*.json` pelos quatro assentos (com dois
-bundles, os assentos 2 e 3 repetem os decks de 0 e 1), e trocar de deck é rodar `pnpm cards:deck` na
-linha de comando.
+Hoje `tableSetup` embaralha os cinco bundles de exemplo em `apps/desktop/src/decks/*.json` pela seed
+e distribui sem repetir enquanto houver decks suficientes. Trocar de deck ainda é rodar
+`pnpm cards:deck` na linha de comando.
 
 - import de decklist por texto, resolvida contra o banco do host (o cliente não precisa ter o
   SQLite; quem valida nomes é quem tem a fonte da verdade)
@@ -177,7 +177,8 @@ Monorepo, contratos, engine para decks lineares, bots, fuzzer, conversor Scryfal
 
 ### M2 — dados
 - `packages/cards/src/import.ts` real: stream-json + node:sqlite (ou better-sqlite3), transações em lote
-- cache de imagens sob demanda com respeito ao rate limit do Scryfall (User-Agent, ≤10 req/s)
+- ~~cache de imagens sob demanda com respeito ao rate limit do Scryfall~~ ENTREGUE como URL no
+  bundle + `<img loading="lazy">` no CDN (ADR-011); o exportador não baixa JPEG.
 - ~~carregar scripts do banco (`scripts` table) e anexar em `CardDefinition.faces[i].script`~~ ENTREGUE
 - primeiras ~50 cartas reais scriptadas, cada uma com teste — 30 escritas à mão, 23 delas com
   `kind: 'mana'`/`kind: 'activated'`, mais 328 vanilla em massa. **Rebaixado pela ADR-021**: ampliar

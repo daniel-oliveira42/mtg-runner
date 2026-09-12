@@ -109,7 +109,7 @@ export function toCardDefinition(card: ScryfallCard): CardDefinition {
   };
 }
 
-/** Which image URL to cache for a printing (or face). */
+/** Which image URL the printing uses (Scryfall CDN; the client lazy-loads it). */
 export function imageUrl(card: ScryfallCard, faceIndex = 0): string | undefined {
   const face = card.card_faces?.[faceIndex];
   return face?.image_uris?.normal ?? card.image_uris?.normal;

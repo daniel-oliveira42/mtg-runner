@@ -1,0 +1,3810 @@
+{
+  "name": "feature-kitchen",
+  "list": {
+    "cards": [
+      {
+        "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "count": 4,
+        "printId": "8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c"
+      },
+      {
+        "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+        "count": 5,
+        "printId": "f3cc07cd-cc79-4745-b0b7-eade60175cc3"
+      },
+      {
+        "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "count": 4,
+        "printId": "b7387103-1df1-4fd0-9e91-1544509792c7"
+      },
+      {
+        "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "count": 4,
+        "printId": "2a844b96-6616-4c39-8f4f-5d14a3b2bd55"
+      },
+      {
+        "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+        "count": 5,
+        "printId": "dce15387-4114-4b3e-91aa-5b42b45c44ac"
+      },
+      {
+        "oracleId": "05d24b0c-904a-46b6-b42a-96a4d91a0dd4",
+        "count": 2,
+        "printId": "baf8f4f2-9f25-4cd2-8d78-1041e134aeac"
+      },
+      {
+        "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+        "count": 1,
+        "printId": "91fdb56b-54d5-4272-8319-505ff987fe9b"
+      },
+      {
+        "oracleId": "a699c663-8131-4045-9265-a83e86609374",
+        "count": 1,
+        "printId": "7ce5f12e-fc02-42f8-a5ca-b523050d4650"
+      },
+      {
+        "oracleId": "fb34fc00-e60d-41fc-9393-ca4248ec0a1c",
+        "count": 1,
+        "printId": "7a2ea921-8ef9-4a31-b484-73375e828d34"
+      },
+      {
+        "oracleId": "7b0767b8-b504-456e-93bd-218502f73b3d",
+        "count": 1,
+        "printId": "f7c6aba3-38c3-45d1-83e1-40829eb07862"
+      },
+      {
+        "oracleId": "d2343af0-468b-42bc-8a0c-347c10f7e2f3",
+        "count": 1,
+        "printId": "9f91e78e-9297-4ae3-b55f-d73e79d0d21a"
+      },
+      {
+        "oracleId": "2fcc69ff-8ab5-4e14-afe3-db892049a872",
+        "count": 1,
+        "printId": "473d3633-6dc7-4026-a50e-3ea76b9e8c20"
+      },
+      {
+        "oracleId": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
+        "count": 1,
+        "printId": "492c2f9a-51e7-4e0f-9899-23bf43ea988b"
+      },
+      {
+        "oracleId": "c97361b5-af16-4a7b-af85-a429dbaf4ad2",
+        "count": 1,
+        "printId": "b30a8f92-ce42-4b27-a893-bcf97fde228d"
+      },
+      {
+        "oracleId": "32263baa-d3f0-463f-92b3-4e9938476add",
+        "count": 1,
+        "printId": "535b9ac6-dba2-4162-86ed-df3e9fad0306"
+      },
+      {
+        "oracleId": "0e2575be-c596-4c8c-bf07-7941ca065721",
+        "count": 1,
+        "printId": "d0a27816-7ee9-4fa1-aa01-78796ad62337"
+      },
+      {
+        "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+        "count": 1,
+        "printId": "1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd"
+      },
+      {
+        "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+        "count": 1,
+        "printId": "0548fb60-c843-4f8f-a029-6f10efc63a41"
+      },
+      {
+        "oracleId": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+        "count": 1,
+        "printId": "3ef87948-0ad9-4757-a692-2262c8e24367"
+      },
+      {
+        "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+        "count": 1,
+        "printId": "d11c5fe0-1528-4c94-a8cc-42bcab9d7487"
+      },
+      {
+        "oracleId": "67f43ac6-2a58-4b53-b5d7-0330e2a252e2",
+        "count": 1,
+        "printId": "18a1b3f5-473d-45ca-be0d-e67e77ba30ce"
+      },
+      {
+        "oracleId": "bd6af7b3-b30f-4a65-a18f-8655f778e76a",
+        "count": 1,
+        "printId": "12331b1d-a561-4a8c-8e85-ed3a607ce508"
+      },
+      {
+        "oracleId": "66e8f7f8-3a6d-46ba-837c-b9713ddf7f40",
+        "count": 1,
+        "printId": "3ebcc053-21c6-4708-b9fc-532e3749962f"
+      },
+      {
+        "oracleId": "f62cabf0-df0d-4c4f-a93a-9340967d1775",
+        "count": 1,
+        "printId": "3a709559-fec3-44f4-a2bf-3396989b9189"
+      },
+      {
+        "oracleId": "6c5cbab6-ee27-46f5-97a7-df85698d1e9f",
+        "count": 1,
+        "printId": "5bd0a588-b695-4060-b5d5-c6a74710ff0f"
+      },
+      {
+        "oracleId": "8b52f30c-5e38-4333-88ab-901b37105b36",
+        "count": 1,
+        "printId": "323efe27-da58-4207-9c0c-dba5031bfa04"
+      },
+      {
+        "oracleId": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+        "count": 1,
+        "printId": "6a0b230b-d391-4998-a3f7-7b158a0ec2cd"
+      },
+      {
+        "oracleId": "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+        "count": 1,
+        "printId": "08b9a296-3b76-4f8f-9d71-7c9af92bb3b4"
+      },
+      {
+        "oracleId": "389a9d46-d3fb-47f0-91cd-f6d487636916",
+        "count": 1,
+        "printId": "a39ab53c-133a-4211-8499-aea00ed3ee1d"
+      },
+      {
+        "oracleId": "5748ebf1-24e3-499d-ab7c-c2cebd462a24",
+        "count": 1,
+        "printId": "fd1f95bf-48ea-455a-8a6c-0249b11c8900"
+      },
+      {
+        "oracleId": "61e09dd9-7870-48c2-9177-d6abc3162692",
+        "count": 1,
+        "printId": "46917de3-5e98-4dd6-8950-fc10338515df"
+      },
+      {
+        "oracleId": "4457ed35-7c10-48c8-9776-456485fdf070",
+        "count": 1,
+        "printId": "7673784e-db4b-43a1-8d55-1bb9fc1e284f"
+      },
+      {
+        "oracleId": "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d",
+        "count": 1,
+        "printId": "b23900fb-efe9-43ab-9f67-4545dd01fb9c"
+      },
+      {
+        "oracleId": "2837888c-bfa8-4955-9334-0605ad409f7e",
+        "count": 1,
+        "printId": "79c21c1f-eaa4-454d-a1c7-b41466d0a428"
+      },
+      {
+        "oracleId": "938b4e2c-88d9-4637-bc00-e228920c9a78",
+        "count": 1,
+        "printId": "2c249609-9cf7-46f1-b94c-9329add966bb"
+      },
+      {
+        "oracleId": "e3886fe8-9b76-4613-8891-4ec74657c087",
+        "count": 1,
+        "printId": "17d154d3-7ae5-43ff-9978-d974285e2c89"
+      },
+      {
+        "oracleId": "0596920f-9946-42f4-a03b-24aab67f9f1b",
+        "count": 1,
+        "printId": "b16d0422-61ea-4039-b1c1-e590ace9156e"
+      },
+      {
+        "oracleId": "28dd0ae4-fc56-4abf-af24-6c6c8d0a10cd",
+        "count": 1,
+        "printId": "17fa6dc2-5a2e-4758-9ca4-e020eb032d74"
+      },
+      {
+        "oracleId": "b2347910-d6c6-4681-8316-7ef27056485c",
+        "count": 1,
+        "printId": "bca35012-ecfa-475f-b405-d3143ce99eef"
+      },
+      {
+        "oracleId": "01805d0d-3a72-4d26-9475-3e68c278b7fe",
+        "count": 1,
+        "printId": "78c3c616-1f95-41b1-a624-79d6362d4f16"
+      },
+      {
+        "oracleId": "29b3cb3e-aeb1-43eb-8095-9f7881aa34bd",
+        "count": 1,
+        "printId": "cf16600a-c2a5-49e4-89e2-260cfaf58b52"
+      },
+      {
+        "oracleId": "5140cd2f-af30-4405-b5e4-996ef6349f59",
+        "count": 1,
+        "printId": "2616dac9-bbcf-453a-9205-8e433a1c62aa"
+      },
+      {
+        "oracleId": "396564be-3747-49dd-98dc-afb81a375f18",
+        "count": 1,
+        "printId": "e6c043b7-1eec-4d11-986c-8fb3823fc3b1"
+      },
+      {
+        "oracleId": "0e5a5cee-d068-42cf-bf58-8e1360720be0",
+        "count": 1,
+        "printId": "87f8a822-5f41-4742-81e1-c78dc437b3d0"
+      },
+      {
+        "oracleId": "7efd5d62-6da2-428a-98e3-5b842f668656",
+        "count": 1,
+        "printId": "d479ca28-bdc2-4b87-abf7-5aeb229a3f1e"
+      },
+      {
+        "oracleId": "6f6ac768-4c97-44db-933a-f2d442e7f665",
+        "count": 1,
+        "printId": "53bb08f9-355d-443e-8f08-a20ef7322e78"
+      },
+      {
+        "oracleId": "826b83ba-0fe5-4f1d-91c8-799a1100d1e6",
+        "count": 1,
+        "printId": "b1cd0757-1b06-4e1b-a236-31271bd0d9a3"
+      },
+      {
+        "oracleId": "df67597f-42a8-4fa7-b426-d7db8b384445",
+        "count": 1,
+        "printId": "94b3a4fb-9024-45ef-a54b-cf3a9fa5b9c2"
+      },
+      {
+        "oracleId": "6a92b011-fd01-4b6a-a17c-73ac1967ff98",
+        "count": 1,
+        "printId": "fe3cc41a-adae-4c9b-b4d3-03f3ca862fed"
+      },
+      {
+        "oracleId": "a38ef622-d793-4867-a818-5c27982608b7",
+        "count": 1,
+        "printId": "d74d6cdb-a087-4b3d-bf25-509200ed6d93"
+      },
+      {
+        "oracleId": "b5666c68-059d-4e32-9b04-548b3058430d",
+        "count": 1,
+        "printId": "0656ed76-4c8e-4094-8edd-9b49780cadf7"
+      },
+      {
+        "oracleId": "a3a98bc9-caa0-49b7-951c-fe4e4f54e4ba",
+        "count": 1,
+        "printId": "305078a5-ac18-4721-bba2-3434eba5b1cf"
+      },
+      {
+        "oracleId": "e9b5d4f3-b98a-463a-b628-289c2df81204",
+        "count": 1,
+        "printId": "7bc33252-145f-45c0-bb70-23183c698f66"
+      },
+      {
+        "oracleId": "0ed811b7-6ead-4906-9e40-9096b735e271",
+        "count": 1,
+        "printId": "5c8b2f2b-6f19-47f7-bb65-00665989bc30"
+      },
+      {
+        "oracleId": "04be1e69-2d5c-4931-8906-a6807b5b08ca",
+        "count": 1,
+        "printId": "5d88ad54-43fc-45e0-8e00-db6be0c021ea"
+      },
+      {
+        "oracleId": "6ea0d274-564b-4785-801d-b3272a7b6bfa",
+        "count": 1,
+        "printId": "fabccddd-c0ea-45a5-bebc-d8f858242a2a"
+      },
+      {
+        "oracleId": "fb9af562-7384-4575-93bb-34f1ada23735",
+        "count": 1,
+        "printId": "a131d558-5f6b-448b-a378-1882e2d02bd2"
+      },
+      {
+        "oracleId": "124cf15a-587a-4f1f-a943-f462072f2098",
+        "count": 1,
+        "printId": "db01e574-7a96-472c-8e5a-bbd503280c71"
+      },
+      {
+        "oracleId": "989a7353-8d3d-4ea2-ab5e-8535d95dddae",
+        "count": 1,
+        "printId": "0b311542-599f-4d2f-a871-18d5b0b7bbe5"
+      },
+      {
+        "oracleId": "c991d1b8-3adb-4854-9fd3-83f06aeb3941",
+        "count": 1,
+        "printId": "f7654d8a-7013-4311-b29e-b55aaa1bf502"
+      },
+      {
+        "oracleId": "a2f867cd-410d-4524-8660-38ad142f6b1f",
+        "count": 1,
+        "printId": "87193af5-4b6b-48d0-9b75-8171bb1d6e53"
+      },
+      {
+        "oracleId": "142d2063-d692-42a6-b828-42d998914589",
+        "count": 1,
+        "printId": "0535b69f-247d-49c9-97e1-d988700578ab"
+      },
+      {
+        "oracleId": "7d6f6ee4-77c2-4986-91c7-7dee962fc1a7",
+        "count": 1,
+        "printId": "a4d35ec4-0e0d-4611-8ad9-39d2c8a2ad6e"
+      },
+      {
+        "oracleId": "a7a6cdfd-10ac-49d0-a0a6-8ad37e326511",
+        "count": 1,
+        "printId": "bf97e572-90d6-46fc-81c3-956a7ef88983"
+      },
+      {
+        "oracleId": "c650a7bc-e350-44a0-a698-d4a233d66156",
+        "count": 1,
+        "printId": "3887af00-a87d-4396-b82b-38b88c084e8e"
+      },
+      {
+        "oracleId": "63d846e2-4bef-4911-9508-273c75a4a040",
+        "count": 1,
+        "printId": "b9e03567-c95a-40b8-a75a-971076093f57"
+      },
+      {
+        "oracleId": "0c6a6587-2b3f-40d1-a5f2-06128da0d52e",
+        "count": 1,
+        "printId": "8644d4d1-8499-40a8-a01f-68172c82bf58"
+      },
+      {
+        "oracleId": "e3638c54-e494-47d2-b614-94c9d9add85a",
+        "count": 1,
+        "printId": "34fd541d-9956-4595-9527-a83db4c5f74f"
+      },
+      {
+        "oracleId": "69c4429e-a8a4-49c3-bb43-9dce4cc6b90a",
+        "count": 1,
+        "printId": "153b7197-57a7-4e38-bd4a-4550b9d22dd8"
+      },
+      {
+        "oracleId": "aa5e6894-8c97-46f8-a0fd-07c6db51e9a7",
+        "count": 1,
+        "printId": "1864e25e-f940-47e5-9439-ab721049c690"
+      },
+      {
+        "oracleId": "a55202a9-bddb-40df-b93f-06678ae1e0ea",
+        "count": 1,
+        "printId": "5095e2ab-a7f5-45bc-8b2f-31198ea27bba"
+      },
+      {
+        "oracleId": "661b23fc-78cd-44f7-ba53-0cb89ccca41f",
+        "count": 1,
+        "printId": "750880cd-59bf-4b67-a2d5-9b66e4d05665"
+      },
+      {
+        "oracleId": "27e9db49-7af7-4bef-ad4c-bf5dfb92030d",
+        "count": 1,
+        "printId": "bbc3152e-7b3b-4ac6-8b33-abfebde216aa"
+      },
+      {
+        "oracleId": "0ff78353-a26e-4b5a-948d-1c3b41d2dd1f",
+        "count": 1,
+        "printId": "1349969e-1cbe-4541-b3ed-154f5a39f1f0"
+      },
+      {
+        "oracleId": "0140cf53-71ef-4d37-9197-48aab35ca4a2",
+        "count": 1,
+        "printId": "9ed55a4d-d99c-44ae-a5b9-fd9d1b8477f9"
+      },
+      {
+        "oracleId": "1ab592fa-adfb-4879-af6c-0204eab323fb",
+        "count": 1,
+        "printId": "d1cbd617-9f2e-4882-b8f0-dfc2fced2281"
+      },
+      {
+        "oracleId": "30062dd0-c049-4872-8011-8b4810a3fa26",
+        "count": 1,
+        "printId": "e7ed250e-12d0-4ebc-9410-5711e71c6d1f"
+      },
+      {
+        "oracleId": "e62ec170-c588-41ff-8be8-b05a125693a1",
+        "count": 1,
+        "printId": "4ebf3a7c-e065-468b-a73c-6f986cde3a3d"
+      },
+      {
+        "oracleId": "14c8f55d-d177-4c25-a931-ebeb9e6062a0",
+        "count": 1,
+        "printId": "409f9b88-f03e-40b6-9883-68c14c37c0de"
+      },
+      {
+        "oracleId": "ed206651-3d9b-4546-8d45-0682817192fd",
+        "count": 1,
+        "printId": "d8662ebb-068b-41d2-b504-4b5854e4d4aa"
+      },
+      {
+        "oracleId": "f07e6ba7-42e8-4b4d-9831-00a856059060",
+        "count": 1,
+        "printId": "b1a95982-be16-465a-9c1b-1f4d875c0c40"
+      }
+    ],
+    "commanders": [
+      "a7656948-4d7d-47f7-b8a1-fc9716155e37"
+    ]
+  },
+  "defs": [
+    {
+      "oracleId": "a7656948-4d7d-47f7-b8a1-fc9716155e37",
+      "name": "Horde of Notions",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Horde of Notions",
+          "manaCost": "{W}{U}{B}{R}{G}",
+          "typeLine": "Legendary Creature — Elemental",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elemental"
+          ],
+          "colors": [
+            "B",
+            "G",
+            "R",
+            "U",
+            "W"
+          ],
+          "power": 5,
+          "toughness": 5,
+          "keywords": [
+            "vigilance",
+            "haste",
+            "trample"
+          ],
+          "oracleText": "Vigilance, trample, haste\n{W}{U}{B}{R}{G}: You may play target Elemental card from your graveyard without paying its mana cost."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+      "name": "Plains",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plains",
+          "typeLine": "Basic Land — Plains",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Plains"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {W}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+      "name": "Island",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Island",
+          "typeLine": "Basic Land — Island",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Island"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {U}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "name": "Swamp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swamp",
+          "typeLine": "Basic Land — Swamp",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {B}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+      "name": "Mountain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mountain",
+          "typeLine": "Basic Land — Mountain",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {R}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+      "name": "Forest",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Forest",
+          "typeLine": "Basic Land — Forest",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Forest"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {G}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "05d24b0c-904a-46b6-b42a-96a4d91a0dd4",
+      "name": "Wastes",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wastes",
+          "typeLine": "Basic Land",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 2,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "a699c663-8131-4045-9265-a83e86609374",
+      "name": "Thran Dynamo",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thran Dynamo",
+          "manaCost": "{4}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}{C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 3,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "fb34fc00-e60d-41fc-9393-ca4248ec0a1c",
+      "name": "Ur-Golem's Eye",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ur-Golem's Eye",
+          "manaCost": "{4}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 2,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "7b0767b8-b504-456e-93bd-218502f73b3d",
+      "name": "Palladium Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Palladium Myr",
+          "manaCost": "{3}",
+          "typeLine": "Artifact Creature — Myr",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Myr"
+          ],
+          "colors": [],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 2,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "d2343af0-468b-42bc-8a0c-347c10f7e2f3",
+      "name": "Manakin",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Manakin",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Construct",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Construct"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "2fcc69ff-8ab5-4e14-afe3-db892049a872",
+      "name": "Boreal Druid",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Boreal Druid",
+          "manaCost": "{G}",
+          "typeLine": "Snow Creature — Elf Druid",
+          "supertypes": [
+            "Snow"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Druid"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
+      "name": "Birds of Paradise",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Birds of Paradise",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Bird",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Bird"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 0,
+          "toughness": 1,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\n{T}: Add one mana of any color.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W",
+                      "U",
+                      "B",
+                      "R",
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "c97361b5-af16-4a7b-af85-a429dbaf4ad2",
+      "name": "Mind Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mind Stone",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}",
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 1
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "32263baa-d3f0-463f-92b3-4e9938476add",
+      "name": "Hedron Archive",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hedron Archive",
+          "manaCost": "{4}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}.\n{2}, {T}, Sacrifice this artifact: Draw two cards.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 2,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{2}",
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 2
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "0e2575be-c596-4c8c-bf07-7941ca065721",
+      "name": "Dreamstone Hedron",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dreamstone Hedron",
+          "manaCost": "{6}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}{C}.\n{3}, {T}, Sacrifice this artifact: Draw three cards.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 3,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{3}",
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 3
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+      "name": "Fellwar Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fellwar Stone",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "lands",
+                      "controller": "opponents"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "name": "Exotic Orchard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exotic Orchard",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "lands",
+                      "controller": "opponents"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "67f43ac6-2a58-4b53-b5d7-0330e2a252e2",
+      "name": "Reflecting Pool",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reflecting Pool",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any type that a land you control could produce.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "lands",
+                      "controller": "self"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "bd6af7b3-b30f-4a65-a18f-8655f778e76a",
+      "name": "Gold Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Gold Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Myr",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Myr"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {W}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "66e8f7f8-3a6d-46ba-837c-b9713ddf7f40",
+      "name": "Silver Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Silver Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Myr",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Myr"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {U}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "U"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "f62cabf0-df0d-4c4f-a93a-9340967d1775",
+      "name": "Leaden Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Leaden Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Myr",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Myr"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "6c5cbab6-ee27-46f5-97a7-df85698d1e9f",
+      "name": "Iron Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Iron Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Myr",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Myr"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {R}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "R"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "8b52f30c-5e38-4333-88ab-901b37105b36",
+      "name": "Copper Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Copper Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Myr",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Myr"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+      "name": "Llanowar Elves",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Llanowar Elves",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Elf Druid",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Druid"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+      "name": "Elvish Mystic",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Elvish Mystic",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Elf Druid",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Druid"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Add {G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "389a9d46-d3fb-47f0-91cd-f6d487636916",
+      "name": "Sisters of the Flame",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sisters of the Flame",
+          "manaCost": "{1}{R}{R}",
+          "typeLine": "Creature — Human Shaman",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Shaman"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "{T}: Add {R}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "R"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "5748ebf1-24e3-499d-ab7c-c2cebd462a24",
+      "name": "Giant Growth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Giant Growth",
+          "manaCost": "{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Target creature gets +3/+3 until end of turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 3,
+                  "toughness": 3
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "61e09dd9-7870-48c2-9177-d6abc3162692",
+      "name": "Titanic Growth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Titanic Growth",
+          "manaCost": "{1}{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Target creature gets +4/+4 until end of turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 4,
+                  "toughness": 4
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "4457ed35-7c10-48c8-9776-456485fdf070",
+      "name": "Lightning Bolt",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lightning Bolt",
+          "manaCost": "{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Lightning Bolt deals 3 damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 3,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d",
+      "name": "Shock",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shock",
+          "manaCost": "{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Shock deals 2 damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 2,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "2837888c-bfa8-4955-9334-0605ad409f7e",
+      "name": "Lava Spike",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lava Spike",
+          "manaCost": "{R}",
+          "typeLine": "Sorcery — Arcane",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [
+            "Arcane"
+          ],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Lava Spike deals 3 damage to target player or planeswalker.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "player",
+                    "who": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 3,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "938b4e2c-88d9-4637-bc00-e228920c9a78",
+      "name": "Murder",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Murder",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target creature.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "e3886fe8-9b76-4613-8891-4ec74657c087",
+      "name": "Glorious Anthem",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glorious Anthem",
+          "manaCost": "{1}{W}{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Creatures you control get +1/+1.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "types": [
+                    "Creature"
+                  ],
+                  "controller": "you"
+                },
+                "power": 1,
+                "toughness": 1
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0596920f-9946-42f4-a03b-24aab67f9f1b",
+      "name": "Blaze",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blaze",
+          "manaCost": "{X}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Blaze deals X damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": "x",
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "28dd0ae4-fc56-4abf-af24-6c6c8d0a10cd",
+      "name": "Damnable Pact",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Damnable Pact",
+          "manaCost": "{X}{B}{B}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "Target player draws X cards and loses X life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "targets": [
+                  {
+                    "kind": "player",
+                    "who": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "player": {
+                        "target": 0
+                      },
+                      "count": "x"
+                    },
+                    {
+                      "op": "loseLife",
+                      "player": {
+                        "target": 0
+                      },
+                      "amount": "x"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "b2347910-d6c6-4681-8316-7ef27056485c",
+      "name": "Secure the Wastes",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Secure the Wastes",
+          "manaCost": "{X}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Create X 1/1 white Warrior creature tokens.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": "x",
+                  "token": {
+                    "name": "Warrior",
+                    "colors": [
+                      "W"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Warrior"
+                    ],
+                    "power": 1,
+                    "toughness": 1,
+                    "keywords": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "01805d0d-3a72-4d26-9475-3e68c278b7fe",
+      "name": "Cinder Elemental",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cinder Elemental",
+          "manaCost": "{3}{R}",
+          "typeLine": "Creature — Elemental",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elemental"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "{X}{R}, {T}, Sacrifice this creature: It deals X damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{X}{R}",
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": "x",
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "29b3cb3e-aeb1-43eb-8095-9f7881aa34bd",
+      "name": "Prodigal Pyromancer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Prodigal Pyromancer",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Human Wizard",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Wizard"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: This creature deals 1 damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "5140cd2f-af30-4405-b5e4-996ef6349f59",
+      "name": "Viashino Fangtail",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Viashino Fangtail",
+          "manaCost": "{2}{R}{R}",
+          "typeLine": "Creature — Lizard Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Lizard",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "{T}: This creature deals 1 damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "396564be-3747-49dd-98dc-afb81a375f18",
+      "name": "Goblin Fireslinger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Goblin Fireslinger",
+          "manaCost": "{R}",
+          "typeLine": "Creature — Goblin Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Goblin",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: This creature deals 1 damage to target player or planeswalker.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "player",
+                    "who": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "0e5a5cee-d068-42cf-bf58-8e1360720be0",
+      "name": "Fireslinger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fireslinger",
+          "manaCost": "{1}{R}",
+          "typeLine": "Creature — Human Wizard",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Wizard"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: This creature deals 1 damage to any target and 1 damage to you.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "dealDamage",
+                      "amount": 1,
+                      "to": {
+                        "target": 0
+                      }
+                    },
+                    {
+                      "op": "dealDamage",
+                      "amount": 1,
+                      "to": "controller"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "7efd5d62-6da2-428a-98e3-5b842f668656",
+      "name": "Mogg Fanatic",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mogg Fanatic",
+          "manaCost": "{R}",
+          "typeLine": "Creature — Goblin",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Goblin"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "Sacrifice this creature: It deals 1 damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "sacrificeSelf": true
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "6f6ac768-4c97-44db-933a-f2d442e7f665",
+      "name": "Frostling",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Frostling",
+          "manaCost": "{R}",
+          "typeLine": "Creature — Spirit",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Spirit"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "Sacrifice this creature: It deals 1 damage to target creature.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "sacrificeSelf": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "826b83ba-0fe5-4f1d-91c8-799a1100d1e6",
+      "name": "Bloodlust Inciter",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bloodlust Inciter",
+          "manaCost": "{R}",
+          "typeLine": "Creature — Human Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Target creature gains haste until end of turn. (It can attack and {T} this turn.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 0,
+                  "toughness": 0,
+                  "keywords": [
+                    "haste"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "df67597f-42a8-4fa7-b426-d7db8b384445",
+      "name": "Goblin Motivator",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Goblin Motivator",
+          "manaCost": "{R}",
+          "typeLine": "Creature — Goblin Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Goblin",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{T}: Target creature gains haste until end of turn. (It can attack and {T} this turn.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 0,
+                  "toughness": 0,
+                  "keywords": [
+                    "haste"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "6a92b011-fd01-4b6a-a17c-73ac1967ff98",
+      "name": "Axgard Cavalry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Axgard Cavalry",
+          "manaCost": "{1}{R}",
+          "typeLine": "Creature — Dwarf Berserker",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dwarf",
+            "Berserker"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "{T}: Target creature gains haste until end of turn. (It can attack and {T} this turn.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 0,
+                  "toughness": 0,
+                  "keywords": [
+                    "haste"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "a38ef622-d793-4867-a818-5c27982608b7",
+      "name": "Scattershot Archer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scattershot Archer",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Elf Archer",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Archer"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "{T}: This creature deals 1 damage to each creature with flying.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": {
+                    "each": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "keyword": "flying"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "b5666c68-059d-4e32-9b04-548b3058430d",
+      "name": "Flying Men",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Flying Men",
+          "manaCost": "{U}",
+          "typeLine": "Creature — Human",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human"
+          ],
+          "colors": [
+            "U"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying"
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "a3a98bc9-caa0-49b7-951c-fe4e4f54e4ba",
+      "name": "Ornithopter",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ornithopter",
+          "manaCost": "{0}",
+          "typeLine": "Artifact Creature — Thopter",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Thopter"
+          ],
+          "colors": [],
+          "power": 0,
+          "toughness": 2,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "e9b5d4f3-b98a-463a-b628-289c2df81204",
+      "name": "Sporecap Spider",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sporecap Spider",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Spider",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Spider"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 5,
+          "keywords": [
+            "reach"
+          ],
+          "oracleText": "Reach"
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "0ed811b7-6ead-4906-9e40-9096b735e271",
+      "name": "Roc Hunter",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Roc Hunter",
+          "manaCost": "{1}{R}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [
+            "reach"
+          ],
+          "oracleText": "Reach"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "04be1e69-2d5c-4931-8906-a6807b5b08ca",
+      "name": "Charging Badger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Charging Badger",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Badger",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Badger"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "trample"
+          ],
+          "oracleText": "Trample"
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "6ea0d274-564b-4785-801d-b3272a7b6bfa",
+      "name": "Satyr Rambler",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Satyr Rambler",
+          "manaCost": "{1}{R}",
+          "typeLine": "Creature — Satyr",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Satyr"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [
+            "trample"
+          ],
+          "oracleText": "Trample"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "fb9af562-7384-4575-93bb-34f1ada23735",
+      "name": "Alley Strangler",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Alley Strangler",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Aetherborn Rogue",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Aetherborn",
+            "Rogue"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "menace"
+          ],
+          "oracleText": "Menace"
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "124cf15a-587a-4f1f-a943-f462072f2098",
+      "name": "Wayward Giant",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wayward Giant",
+          "manaCost": "{4}{R}",
+          "typeLine": "Creature — Giant",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Giant"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 4,
+          "toughness": 5,
+          "keywords": [
+            "menace"
+          ],
+          "oracleText": "Menace"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "989a7353-8d3d-4ea2-ab5e-8535d95dddae",
+      "name": "Serra Zealot",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Serra Zealot",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "first strike"
+          ],
+          "oracleText": "First strike"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "c991d1b8-3adb-4854-9fd3-83f06aeb3941",
+      "name": "Goblin Striker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Goblin Striker",
+          "manaCost": "{1}{R}",
+          "typeLine": "Creature — Goblin Berserker",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Goblin",
+            "Berserker"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "first strike",
+            "haste"
+          ],
+          "oracleText": "First strike, haste"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "a2f867cd-410d-4524-8660-38ad142f6b1f",
+      "name": "Twinscroll Shaman",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Twinscroll Shaman",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Dwarf Shaman",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dwarf",
+            "Shaman"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 2,
+          "keywords": [
+            "double strike"
+          ],
+          "oracleText": "Double strike"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "142d2063-d692-42a6-b828-42d998914589",
+      "name": "Kithkin Billyrider",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kithkin Billyrider",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Kithkin Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Kithkin",
+            "Knight"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [
+            "double strike"
+          ],
+          "oracleText": "Double strike"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "7d6f6ee4-77c2-4986-91c7-7dee962fc1a7",
+      "name": "Moss Viper",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Moss Viper",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Snake",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Snake"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "deathtouch"
+          ],
+          "oracleText": "Deathtouch"
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "a7a6cdfd-10ac-49d0-a0a6-8ad37e326511",
+      "name": "Hired Poisoner",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hired Poisoner",
+          "manaCost": "{B}",
+          "typeLine": "Creature — Human Assassin",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Assassin"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "deathtouch"
+          ],
+          "oracleText": "Deathtouch"
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "c650a7bc-e350-44a0-a698-d4a233d66156",
+      "name": "Child of Night",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Child of Night",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Vampire",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Vampire"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [
+            "lifelink"
+          ],
+          "oracleText": "Lifelink"
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "63d846e2-4bef-4911-9508-273c75a4a040",
+      "name": "Banehound",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Banehound",
+          "manaCost": "{B}",
+          "typeLine": "Creature — Nightmare Dog",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Nightmare",
+            "Dog"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "lifelink",
+            "haste"
+          ],
+          "oracleText": "Lifelink, haste"
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "0c6a6587-2b3f-40d1-a5f2-06128da0d52e",
+      "name": "Gifted Aetherborn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Gifted Aetherborn",
+          "manaCost": "{B}{B}",
+          "typeLine": "Creature — Aetherborn Vampire",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Aetherborn",
+            "Vampire"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "lifelink",
+            "deathtouch"
+          ],
+          "oracleText": "Deathtouch, lifelink"
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "e3638c54-e494-47d2-b614-94c9d9add85a",
+      "name": "Mountain Bandit",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mountain Bandit",
+          "manaCost": "{R}",
+          "typeLine": "Creature — Human Soldier Rogue",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier",
+            "Rogue"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "haste"
+          ],
+          "oracleText": "Haste"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "69c4429e-a8a4-49c3-bb43-9dce4cc6b90a",
+      "name": "Alaborn Grenadier",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Alaborn Grenadier",
+          "manaCost": "{W}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [
+            "vigilance"
+          ],
+          "oracleText": "Vigilance"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "aa5e6894-8c97-46f8-a0fd-07c6db51e9a7",
+      "name": "Wall of Wood",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wall of Wood",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Wall",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Wall"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 0,
+          "toughness": 3,
+          "keywords": [
+            "defender"
+          ],
+          "oracleText": "Defender (This creature can't attack.)"
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "a55202a9-bddb-40df-b93f-06678ae1e0ea",
+      "name": "Fortified Rampart",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fortified Rampart",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Wall",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Wall"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 0,
+          "toughness": 6,
+          "keywords": [
+            "defender"
+          ],
+          "oracleText": "Defender"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "661b23fc-78cd-44f7-ba53-0cb89ccca41f",
+      "name": "Dragon's Eye Sentry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dragon's Eye Sentry",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Human Monk",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Monk"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [
+            "first strike",
+            "defender"
+          ],
+          "oracleText": "Defender, first strike"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "27e9db49-7af7-4bef-ad4c-bf5dfb92030d",
+      "name": "Fog",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fog",
+          "manaCost": "{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Prevent all combat damage that would be dealt this turn."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "0ff78353-a26e-4b5a-948d-1c3b41d2dd1f",
+      "name": "Oxidize",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Oxidize",
+          "manaCost": "{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target artifact. It can't be regenerated."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "0140cf53-71ef-4d37-9197-48aab35ca4a2",
+      "name": "Bull Rush",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bull Rush",
+          "manaCost": "{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Target creature gets +2/+0 until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "1ab592fa-adfb-4879-af6c-0204eab323fb",
+      "name": "Burst of Strength",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Burst of Strength",
+          "manaCost": "{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Put a +1/+1 counter on target creature and untap it."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "30062dd0-c049-4872-8011-8b4810a3fa26",
+      "name": "Envelop",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Envelop",
+          "manaCost": "{U}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "U"
+          ],
+          "keywords": [],
+          "oracleText": "Counter target sorcery spell."
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "e62ec170-c588-41ff-8be8-b05a125693a1",
+      "name": "Norwood Ranger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Norwood Ranger",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Elf Scout Ranger",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Scout",
+            "Ranger"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "14c8f55d-d177-4c25-a931-ebeb9e6062a0",
+      "name": "Grizzly Bears",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Grizzly Bears",
+          "manaCost": "{1}{G}",
+          "typeLine": "Creature — Bear",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Bear"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "ed206651-3d9b-4546-8d45-0682817192fd",
+      "name": "Bear Cub",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bear Cub",
+          "manaCost": "{1}{G}",
+          "typeLine": "Creature — Bear",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Bear"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "f07e6ba7-42e8-4b4d-9831-00a856059060",
+      "name": "Warship Scout",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Warship Scout",
+          "manaCost": "{R}",
+          "typeLine": "Creature — Human Scout",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Scout"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    }
+  ],
+  "art": {
+    "a7656948-4d7d-47f7-b8a1-fc9716155e37": "https://cards.scryfall.io/normal/front/e/7/e7d3e472-5589-4655-b246-6f2d7ccf029e.jpg?1783904538",
+    "bc71ebf6-2056-41f7-be35-b2e5c34afa99": "https://cards.scryfall.io/normal/front/8/a/8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c.jpg?1785981632",
+    "b2c6aa39-2d2a-459c-a555-fb48ba993373": "https://cards.scryfall.io/normal/front/f/3/f3cc07cd-cc79-4745-b0b7-eade60175cc3.jpg?1785981645",
+    "56719f6a-1a6c-4c0a-8d21-18f7d7350b68": "https://cards.scryfall.io/normal/front/b/7/b7387103-1df1-4fd0-9e91-1544509792c7.jpg?1785981659",
+    "a3fb7228-e76b-4e96-a40e-20b5fed75685": "https://cards.scryfall.io/normal/front/2/a/2a844b96-6616-4c39-8f4f-5d14a3b2bd55.jpg?1785981666",
+    "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6": "https://cards.scryfall.io/normal/front/d/c/dce15387-4114-4b3e-91aa-5b42b45c44ac.jpg?1785981675",
+    "05d24b0c-904a-46b6-b42a-96a4d91a0dd4": "https://cards.scryfall.io/normal/front/b/a/baf8f4f2-9f25-4cd2-8d78-1041e134aeac.jpg?1783906001",
+    "6ad8011d-3471-4369-9d68-b264cc027487": "https://cards.scryfall.io/normal/front/9/1/91fdb56b-54d5-4272-8319-505ff987fe9b.jpg?1783903215",
+    "a699c663-8131-4045-9265-a83e86609374": "https://cards.scryfall.io/normal/front/7/c/7ce5f12e-fc02-42f8-a5ca-b523050d4650.jpg?1783915588",
+    "fb34fc00-e60d-41fc-9393-ca4248ec0a1c": "https://cards.scryfall.io/normal/front/7/a/7a2ea921-8ef9-4a31-b484-73375e828d34.jpg?1783938814",
+    "7b0767b8-b504-456e-93bd-218502f73b3d": "https://cards.scryfall.io/normal/front/f/7/f7c6aba3-38c3-45d1-83e1-40829eb07862.jpg?1783915400",
+    "d2343af0-468b-42bc-8a0c-347c10f7e2f3": "https://cards.scryfall.io/normal/front/9/f/9f91e78e-9297-4ae3-b55f-d73e79d0d21a.jpg?1783935507",
+    "2fcc69ff-8ab5-4e14-afe3-db892049a872": "https://cards.scryfall.io/normal/front/4/7/473d3633-6dc7-4026-a50e-3ea76b9e8c20.jpg?1783943332",
+    "d3a0b660-358c-41bd-9cd2-41fbf3491b1a": "https://cards.scryfall.io/normal/front/4/9/492c2f9a-51e7-4e0f-9899-23bf43ea988b.jpg?1783903230",
+    "c97361b5-af16-4a7b-af85-a429dbaf4ad2": "https://cards.scryfall.io/normal/front/b/3/b30a8f92-ce42-4b27-a893-bcf97fde228d.jpg?1785759375",
+    "32263baa-d3f0-463f-92b3-4e9938476add": "https://cards.scryfall.io/normal/front/5/3/535b9ac6-dba2-4162-86ed-df3e9fad0306.jpg?1783908888",
+    "0e2575be-c596-4c8c-bf07-7941ca065721": "https://cards.scryfall.io/normal/front/d/0/d0a27816-7ee9-4fa1-aa01-78796ad62337.jpg?1783915408",
+    "0bc7f093-bef0-4f1a-852c-4b75ebf54838": "https://cards.scryfall.io/normal/front/1/c/1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd.jpg?1783903222",
+    "0895c9b7-ae7d-4bb3-af17-3b75deb50a25": "https://cards.scryfall.io/normal/front/0/5/0548fb60-c843-4f8f-a029-6f10efc63a41.jpg?1783903206",
+    "95560508-7ac9-4be9-8a3f-3c7d5b52807b": "https://cards.scryfall.io/normal/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354",
+    "27b047e3-0d41-45e2-98e9-9391d7923a1e": "https://cards.scryfall.io/normal/front/d/1/d11c5fe0-1528-4c94-a8cc-42bcab9d7487.jpg?1787743263",
+    "67f43ac6-2a58-4b53-b5d7-0330e2a252e2": "https://cards.scryfall.io/normal/front/1/8/18a1b3f5-473d-45ca-be0d-e67e77ba30ce.jpg?1783922656",
+    "bd6af7b3-b30f-4a65-a18f-8655f778e76a": "https://cards.scryfall.io/normal/front/1/2/12331b1d-a561-4a8c-8e85-ed3a607ce508.jpg?1783923939",
+    "66e8f7f8-3a6d-46ba-837c-b9713ddf7f40": "https://cards.scryfall.io/normal/front/3/e/3ebcc053-21c6-4708-b9fc-532e3749962f.jpg?1783923938",
+    "f62cabf0-df0d-4c4f-a93a-9340967d1775": "https://cards.scryfall.io/normal/front/3/a/3a709559-fec3-44f4-a2bf-3396989b9189.jpg?1783941705",
+    "6c5cbab6-ee27-46f5-97a7-df85698d1e9f": "https://cards.scryfall.io/normal/front/5/b/5bd0a588-b695-4060-b5d5-c6a74710ff0f.jpg?1783941706",
+    "8b52f30c-5e38-4333-88ab-901b37105b36": "https://cards.scryfall.io/normal/front/3/2/323efe27-da58-4207-9c0c-dba5031bfa04.jpg?1783941712",
+    "68954295-54e3-4303-a6bc-fc4547a4e3a3": "https://cards.scryfall.io/normal/front/6/a/6a0b230b-d391-4998-a3f7-7b158a0ec2cd.jpg?1783909057",
+    "3f3b2c10-21f8-4e13-be83-4ef3fa36e123": "https://cards.scryfall.io/normal/front/0/8/08b9a296-3b76-4f8f-9d71-7c9af92bb3b4.jpg?1785647413",
+    "389a9d46-d3fb-47f0-91cd-f6d487636916": "https://cards.scryfall.io/normal/front/a/3/a39ab53c-133a-4211-8499-aea00ed3ee1d.jpg?1783947824",
+    "5748ebf1-24e3-499d-ab7c-c2cebd462a24": "https://cards.scryfall.io/normal/front/f/d/fd1f95bf-48ea-455a-8a6c-0249b11c8900.jpg?1783902918",
+    "61e09dd9-7870-48c2-9177-d6abc3162692": "https://cards.scryfall.io/normal/front/4/6/46917de3-5e98-4dd6-8950-fc10338515df.jpg?1783915076",
+    "4457ed35-7c10-48c8-9776-456485fdf070": "https://cards.scryfall.io/normal/front/7/6/7673784e-db4b-43a1-8d55-1bb9fc1e284f.jpg?1783903008",
+    "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d": "https://cards.scryfall.io/normal/front/b/2/b23900fb-efe9-43ab-9f67-4545dd01fb9c.jpg?1783903007",
+    "2837888c-bfa8-4955-9334-0605ad409f7e": "https://cards.scryfall.io/normal/front/7/9/79c21c1f-eaa4-454d-a1c7-b41466d0a428.jpg?1783933803",
+    "938b4e2c-88d9-4637-bc00-e228920c9a78": "https://cards.scryfall.io/normal/front/2/c/2c249609-9cf7-46f1-b94c-9329add966bb.jpg?1783909477",
+    "e3886fe8-9b76-4613-8891-4ec74657c087": "https://cards.scryfall.io/normal/front/1/7/17d154d3-7ae5-43ff-9978-d974285e2c89.jpg?1783930741",
+    "0596920f-9946-42f4-a03b-24aab67f9f1b": "https://cards.scryfall.io/normal/front/b/1/b16d0422-61ea-4039-b1c1-e590ace9156e.jpg?1783934816",
+    "28dd0ae4-fc56-4abf-af24-6c6c8d0a10cd": "https://cards.scryfall.io/normal/front/1/7/17fa6dc2-5a2e-4758-9ca4-e020eb032d74.jpg?1783923269",
+    "b2347910-d6c6-4681-8316-7ef27056485c": "https://cards.scryfall.io/normal/front/b/c/bca35012-ecfa-475f-b405-d3143ce99eef.jpg?1783917179",
+    "01805d0d-3a72-4d26-9475-3e68c278b7fe": "https://cards.scryfall.io/normal/front/7/8/78c3c616-1f95-41b1-a624-79d6362d4f16.jpg?1783930398",
+    "29b3cb3e-aeb1-43eb-8095-9f7881aa34bd": "https://cards.scryfall.io/normal/front/c/f/cf16600a-c2a5-49e4-89e2-260cfaf58b52.jpg?1783927792",
+    "5140cd2f-af30-4405-b5e4-996ef6349f59": "https://cards.scryfall.io/normal/front/2/6/2616dac9-bbcf-453a-9205-8e433a1c62aa.jpg?1783943644",
+    "396564be-3747-49dd-98dc-afb81a375f18": "https://cards.scryfall.io/normal/front/e/6/e6c043b7-1eec-4d11-986c-8fb3823fc3b1.jpg?1783938405",
+    "0e5a5cee-d068-42cf-bf58-8e1360720be0": "https://cards.scryfall.io/normal/front/8/7/87f8a822-5f41-4742-81e1-c78dc437b3d0.jpg?1783938740",
+    "7efd5d62-6da2-428a-98e3-5b842f668656": "https://cards.scryfall.io/normal/front/d/4/d479ca28-bdc2-4b87-abf7-5aeb229a3f1e.jpg?1783937579",
+    "6f6ac768-4c97-44db-933a-f2d442e7f665": "https://cards.scryfall.io/normal/front/5/3/53bb08f9-355d-443e-8f08-a20ef7322e78.jpg?1783944190",
+    "826b83ba-0fe5-4f1d-91c8-799a1100d1e6": "https://cards.scryfall.io/normal/front/b/1/b1cd0757-1b06-4e1b-a236-31271bd0d9a3.jpg?1783936494",
+    "df67597f-42a8-4fa7-b426-d7db8b384445": "https://cards.scryfall.io/normal/front/9/4/94b3a4fb-9024-45ef-a54b-cf3a9fa5b9c2.jpg?1783934551",
+    "6a92b011-fd01-4b6a-a17c-73ac1967ff98": "https://cards.scryfall.io/normal/front/f/e/fe3cc41a-adae-4c9b-b4d3-03f3ca862fed.jpg?1783909068",
+    "a38ef622-d793-4867-a818-5c27982608b7": "https://cards.scryfall.io/normal/front/d/7/d74d6cdb-a087-4b3d-bf25-509200ed6d93.jpg?1783942473",
+    "b5666c68-059d-4e32-9b04-548b3058430d": "https://cards.scryfall.io/normal/front/0/6/0656ed76-4c8e-4094-8edd-9b49780cadf7.jpg?1783943281",
+    "a3a98bc9-caa0-49b7-951c-fe4e4f54e4ba": "https://cards.scryfall.io/normal/front/3/0/305078a5-ac18-4721-bba2-3434eba5b1cf.jpg?1783918410",
+    "e9b5d4f3-b98a-463a-b628-289c2df81204": "https://cards.scryfall.io/normal/front/7/b/7bc33252-145f-45c0-bb70-23183c698f66.jpg?1783932603",
+    "0ed811b7-6ead-4906-9e40-9096b735e271": "https://cards.scryfall.io/normal/front/5/c/5c8b2f2b-6f19-47f7-bb65-00665989bc30.jpg?1783920060",
+    "04be1e69-2d5c-4931-8906-a6807b5b08ca": "https://cards.scryfall.io/normal/front/5/d/5d88ad54-43fc-45e0-8e00-db6be0c021ea.jpg?1783939538",
+    "6ea0d274-564b-4785-801d-b3272a7b6bfa": "https://cards.scryfall.io/normal/front/f/a/fabccddd-c0ea-45a5-bebc-d8f858242a2a.jpg?1783939755",
+    "fb9af562-7384-4575-93bb-34f1ada23735": "https://cards.scryfall.io/normal/front/a/1/a131d558-5f6b-448b-a378-1882e2d02bd2.jpg?1783936767",
+    "124cf15a-587a-4f1f-a943-f462072f2098": "https://cards.scryfall.io/normal/front/d/b/db01e574-7a96-472c-8e5a-bbd503280c71.jpg?1783937185",
+    "989a7353-8d3d-4ea2-ab5e-8535d95dddae": "https://cards.scryfall.io/normal/front/0/b/0b311542-599f-4d2f-a871-18d5b0b7bbe5.jpg?1783946367",
+    "c991d1b8-3adb-4854-9fd3-83f06aeb3941": "https://cards.scryfall.io/normal/front/f/7/f7654d8a-7013-4311-b29e-b55aaa1bf502.jpg?1783944540",
+    "a2f867cd-410d-4524-8660-38ad142f6b1f": "https://cards.scryfall.io/normal/front/8/7/87193af5-4b6b-48d0-9b75-8171bb1d6e53.jpg?1783927350",
+    "142d2063-d692-42a6-b828-42d998914589": "https://cards.scryfall.io/normal/front/0/5/0535b69f-247d-49c9-97e1-d988700578ab.jpg?1783917058",
+    "7d6f6ee4-77c2-4986-91c7-7dee962fc1a7": "https://cards.scryfall.io/normal/front/a/4/a4d35ec4-0e0d-4611-8ad9-39d2c8a2ad6e.jpg?1783931537",
+    "a7a6cdfd-10ac-49d0-a0a6-8ad37e326511": "https://cards.scryfall.io/normal/front/b/f/bf97e572-90d6-46fc-81c3-956a7ef88983.jpg?1783934175",
+    "c650a7bc-e350-44a0-a698-d4a233d66156": "https://cards.scryfall.io/normal/front/3/8/3887af00-a87d-4396-b82b-38b88c084e8e.jpg?1783930429",
+    "63d846e2-4bef-4911-9508-273c75a4a040": "https://cards.scryfall.io/normal/front/b/9/b9e03567-c95a-40b8-a75a-971076093f57.jpg?1783933451",
+    "0c6a6587-2b3f-40d1-a5f2-06128da0d52e": "https://cards.scryfall.io/normal/front/8/6/8644d4d1-8499-40a8-a01f-68172c82bf58.jpg?1783930423",
+    "e3638c54-e494-47d2-b614-94c9d9add85a": "https://cards.scryfall.io/normal/front/3/4/34fd541d-9956-4595-9527-a83db4c5f74f.jpg?1783946105",
+    "69c4429e-a8a4-49c3-bb43-9dce4cc6b90a": "https://cards.scryfall.io/normal/front/1/5/153b7197-57a7-4e38-bd4a-4550b9d22dd8.jpg?1783946497",
+    "aa5e6894-8c97-46f8-a0fd-07c6db51e9a7": "https://cards.scryfall.io/normal/front/1/8/1864e25e-f940-47e5-9439-ab721049c690.jpg?1783942988",
+    "a55202a9-bddb-40df-b93f-06678ae1e0ea": "https://cards.scryfall.io/normal/front/5/0/5095e2ab-a7f5-45bc-8b2f-31198ea27bba.jpg?1783938220",
+    "661b23fc-78cd-44f7-ba53-0cb89ccca41f": "https://cards.scryfall.io/normal/front/7/5/750880cd-59bf-4b67-a2d5-9b66e4d05665.jpg?1783938619",
+    "27e9db49-7af7-4bef-ad4c-bf5dfb92030d": "https://cards.scryfall.io/normal/front/b/b/bbc3152e-7b3b-4ac6-8b33-abfebde216aa.jpg?1783937566",
+    "0ff78353-a26e-4b5a-948d-1c3b41d2dd1f": "https://cards.scryfall.io/normal/front/1/3/1349969e-1cbe-4541-b3ed-154f5a39f1f0.jpg?1783944434",
+    "0140cf53-71ef-4d37-9197-48aab35ca4a2": "https://cards.scryfall.io/normal/front/9/e/9ed55a4d-d99c-44ae-a5b9-fd9d1b8477f9.jpg?1783942051",
+    "1ab592fa-adfb-4879-af6c-0204eab323fb": "https://cards.scryfall.io/normal/front/d/1/d1cbd617-9f2e-4882-b8f0-dfc2fced2281.jpg?1783940120",
+    "30062dd0-c049-4872-8011-8b4810a3fa26": "https://cards.scryfall.io/normal/front/e/7/e7ed250e-12d0-4ebc-9410-5711e71c6d1f.jpg?1783945129",
+    "e62ec170-c588-41ff-8be8-b05a125693a1": "https://cards.scryfall.io/normal/front/4/e/4ebf3a7c-e065-468b-a73c-6f986cde3a3d.jpg?1783943922",
+    "14c8f55d-d177-4c25-a931-ebeb9e6062a0": "https://cards.scryfall.io/normal/front/4/0/409f9b88-f03e-40b6-9883-68c14c37c0de.jpg?1783943001",
+    "ed206651-3d9b-4546-8d45-0682817192fd": "https://cards.scryfall.io/normal/front/d/8/d8662ebb-068b-41d2-b504-4b5854e4d4aa.jpg?1783908951",
+    "f07e6ba7-42e8-4b4d-9831-00a856059060": "https://cards.scryfall.io/normal/front/b/1/b1a95982-be16-465a-9c1b-1f4d875c0c40.jpg?1783904777"
+  },
+  "stats": {
+    "total": 100,
+    "distinct": 82,
+    "scripted": 45,
+    "unscripted": 28
+  }
+}
