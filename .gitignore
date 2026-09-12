@@ -15,3 +15,8 @@ data/bulk/
 # As imagens são arte de carta (copyright WotC) e nunca entram no repositório.
 apps/desktop/public/cards/
 apps/desktop/src/decks/*.json
+
+# Worktrees locais do Claude Code (EnterWorktree): cada um tem seu próprio .git,
+# então sem esta linha um `git add -A` na raiz os grava como gitlink (submódulo)
+# em vez de ignorá-los — foi o que aconteceu com dois deles antes desta linha.
+.claude/worktrees/
