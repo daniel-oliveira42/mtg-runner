@@ -16,7 +16,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
-import { YOU } from '../game/setup';
 import {
   Battlefield,
   Command,
@@ -45,7 +44,7 @@ export interface TableProps {
 }
 
 export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, controls, aside }: TableProps) {
-  const { snapshot, cardIdOf, log, error } = table;
+  const { snapshot, cardIdOf, log, error, youSeat } = table;
   const view = snapshot.view;
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -70,7 +69,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
   };
   const zones = { interaction, layoutIdFor, hiddenLayoutId, view, onHoverCard: setInspected, blockDrag };
   const active = view.players[view.turn.active]?.name ?? '';
-  const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== YOU);
+  const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
 
   return (
     <main className="table">
@@ -98,7 +97,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
           ))}
         </div>
 
-        <SeatPanel zones={zones} view={view} seat={YOU} interaction={interaction} you />
+        <SeatPanel zones={zones} view={view} seat={youSeat} interaction={interaction} you />
 
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
       </div>
@@ -113,7 +112,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
             <Stack {...zones} />
           </div>
 
-          {[YOU, ...opponents].map((seat) => (
+          {[youSeat, ...opponents].map((seat) => (
             <div className="asidezone-group" key={seat}>
               <span className="asidezone-group__who">{view.players[seat]?.name}</span>
               <div className="asidezone">

@@ -9,12 +9,11 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Table } from '../game/useTable';
-import { YOU } from '../game/setup';
 
 const SPEEDS = [0.5, 1, 2, 4];
 
 export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: () => void }) {
-  const { viewer, holdPriority, speed, snapshot } = table;
+  const { viewer, holdPriority, speed, snapshot, youSeat } = table;
   const god = viewer === 'god';
   const over = !!snapshot.view?.over;
 
@@ -31,7 +30,7 @@ export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: 
         <button
           className={god ? 'btn--picked' : ''}
           title="ver todas as mãos e bibliotecas (project(state, 'god'))"
-          onClick={() => table.setViewer(god ? YOU : 'god')}
+          onClick={() => table.setViewer(god ? youSeat : 'god')}
         >
           god view
         </button>
@@ -50,7 +49,7 @@ export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: 
         <button
           className="btn--danger"
           disabled={over}
-          onClick={() => table.act({ type: 'concede', seat: YOU })}
+          onClick={() => table.act({ type: 'concede', seat: youSeat })}
         >
           conceder
         </button>

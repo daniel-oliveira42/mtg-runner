@@ -12,6 +12,8 @@ import { BOT_SEATS, tableConfig, YOU } from './setup';
 const LOG_LIMIT = 200;
 
 export interface Table {
+  /** the seat this client plays — a session value (V1.2 passo 3b), not a global constant */
+  youSeat: Seat;
   snapshot: QueueSnapshot;
   viewer: Seat | 'god';
   holdPriority: boolean;
@@ -131,6 +133,7 @@ export function useTable(yourDeckIndex: number | null): Table {
   const cardIdOf = useCallback((objectId: ObjectId) => cardIds.current.get(objectId), []);
 
   return {
+    youSeat: YOU,
     snapshot,
     viewer,
     holdPriority,
