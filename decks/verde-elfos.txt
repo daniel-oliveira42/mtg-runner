@@ -9,7 +9,7 @@
 1 Terrian, World Tyrant
 
 // deck
-44 Forest
+42 Forest
 
 // fontes de mana ({T}: Add {G}.)
 1 Llanowar Elves
@@ -26,6 +26,10 @@
 
 // ativada
 1 Scattershot Archer
+
+// spells scriptados (instant speed — da o que responder na pilha)
+1 Giant Growth
+1 Titanic Growth
 
 // corpos (texto de oracle vazio)
 1 Norwood Ranger

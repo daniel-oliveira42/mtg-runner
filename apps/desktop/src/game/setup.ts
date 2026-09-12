@@ -12,7 +12,7 @@
  * failing to build. `import.meta.glob` is what makes a missing bundle a normal
  * state rather than a broken import.
  */
-import { fixtures, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat } from '@mtg-runner/engine';
+import { fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat } from '@mtg-runner/engine';
 import type { DeckBundle } from './deck';
 
 /** Seats at the table. Four is the format (ADR-021); the engine takes any number ≥ 2. */
@@ -57,17 +57,22 @@ const FIXTURE_DECKS: { name: string; list: DeckList }[] = [
 const nameOf = (seat: Seat) => (seat === YOU ? 'Você' : `LinearBot ${seat}`);
 
 /**
- * One deck per seat. There are fewer decks than seats in every state that
- * exists today — two exported bundles, three fixture lists, four seats — so
- * decks cycle rather than the table refusing to start. Four decks chosen by
- * four people is V1.4.
+ * `source` in seed-shuffled order, so with at least as many decks as seats
+ * every seat gets a distinct one — no `Math.random` (convention), and the
+ * same seed always deals the same table. With fewer decks than seats (today:
+ * three fixture lists for four seats) the cycle after the shuffle is what
+ * repeats, so which pair mirrors which is randomized too instead of always
+ * being "seat 2 mirrors seat 0". Four decks chosen by four people is V1.4.
  */
+function shuffledDecks<T>(seed: number, source: readonly T[]): T[] {
+  const shuffled = [...source];
+  shuffleInPlace(seedRng(seed), shuffled);
+  return shuffled;
+}
+
 export function tableSetup(seed: number): TableSetup {
-  const picks = SEATS.map((seat) =>
-    hasRealDecks
-      ? { name: BUNDLES[seat % BUNDLES.length]!.name, list: BUNDLES[seat % BUNDLES.length]!.list }
-      : FIXTURE_DECKS[seat % FIXTURE_DECKS.length]!,
-  );
+  const decks = hasRealDecks ? shuffledDecks(seed, BUNDLES) : shuffledDecks(seed, FIXTURE_DECKS);
+  const picks = SEATS.map((seat) => decks[seat % decks.length]!);
 
   const defs = new Map<OracleId, CardDefinition>();
   if (hasRealDecks) for (const bundle of BUNDLES) for (const d of bundle.defs) defs.set(d.oracleId, d);

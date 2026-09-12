@@ -92,6 +92,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...priorityPrompt(pending, view, decide, reserved, setReserved), yourMove: true };
     case 'targets':
       return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true };
+    case 'chooseX':
+      return { ...chooseXPrompt(pending, decide), yourMove: true };
     case 'payment':
       return { ...paymentPrompt(pending, view, decide, paymentPicks, setPaymentPicks), yourMove: true };
     case 'attackers':
@@ -162,6 +164,15 @@ function priorityPrompt(
     setReserved(reserved.includes(objectId) ? reserved.filter((id) => id !== objectId) : [...reserved, objectId]);
   const pay = { prefer: reserved, confirmCreatures: true };
 
+  // Priority is asked at every step (upkeep, combat, end...), but the client
+  // only ever surfaces it as a real decision when there is something to react
+  // to on the stack or it's your own main phase (autoPass.ts). Naming what's on
+  // top of the stack here is what turns "sua vez" into an actual "responder?".
+  const top = view.stack.at(-1);
+  const label = top
+    ? `Responder — ${top.name} de ${view.players[top.controller]?.name ?? `assento ${top.controller}`}`
+    : `${STEP_LABEL[p.step]} — sua vez`;
+
   return {
     interaction: {
       choosable: new Set(clickable.map((o) => o.objectId)),
@@ -179,7 +190,7 @@ function priorityPrompt(
     },
     node: (
       <div className="prompt">
-        <span className="prompt__label">{STEP_LABEL[p.step]} — sua vez</span>
+        <span className="prompt__label">{label}</span>
         {sources.length > 0 && (
           <div className="prompt__reserve">
             {reserved.length > 0 ? (
@@ -306,6 +317,39 @@ function targetsPrompt(
             Confirmar
           </button>
           {p.context.kind !== 'trigger' && <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>}
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- chooseX
+
+/**
+ * CR 601.2b/602.2b: X is announced before targets and before the cost is
+ * paid. `p.options` is every value the engine already confirmed payable
+ * (ADR-025) — this renders one button per value and never a free-form number
+ * input (ADR-003): even validated against the engine, a number field would be
+ * the UI asserting a legality it never computed.
+ */
+function chooseXPrompt(
+  p: Extract<DecisionRequest, { kind: 'chooseX' }>,
+  decide: (c: Choice) => void,
+): { node: ReactNode; interaction: Interaction } {
+  return {
+    interaction: NO_INTERACTION,
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          {p.context.name}: escolha X — <Cost cost={p.cost} />
+        </span>
+        <div className="prompt__actions">
+          {p.options.map((x) => (
+            <button key={x} onClick={() => decide({ kind: 'chooseX', x })}>
+              X = {x}
+            </button>
+          ))}
+          <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>
         </div>
       </div>
     ),

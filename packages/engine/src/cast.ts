@@ -1,11 +1,11 @@
 import type { Target } from './state';
 import type { ObjectId, Seat } from './ids';
 import type { PaymentPreference, PriorityOption } from './decisions';
-import { formatManaCost, parseManaCost } from './cards';
+import { formatManaCost, withX } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
 import { moveCard, tapObject, type Ctx } from './ctx';
 import { legalTargets, sameTarget } from './interpreter';
-import { manaSources } from './options';
+import { affordableX, castCost, manaSources } from './options';
 import { settlePayment, type PaymentInstruction } from './payment';
 import { afterPlayerAction, requestPriority } from './turn';
 
@@ -19,18 +19,48 @@ export function playLand(ctx: Ctx, seat: Seat, objectId: ObjectId): void {
   afterPlayerAction(ctx, seat);
 }
 
-/** Either asks for targets (pending 'targets') or casts immediately. */
+/** CR 601.2b: X first (if the cost has one), then targets, then the cost. */
 export function beginCast(ctx: Ctx, seat: Seat, option: CastOption, pay?: PaymentPreference): void {
+  if (option.x === 0) {
+    chooseCastTargets(ctx, seat, option.objectId, option.fromZone, 0, pay);
+    return;
+  }
   const o = ctx.obj(option.objectId);
+  if (!o) throw new Error('spell object vanished');
+  const face = faceOf(ctx.state, o);
+  const base = castCost(ctx.state, seat, o.cardId, option.fromZone, face.manaCost);
+  ctx.set((d) => {
+    d.pending = {
+      id: d.counters.decision++,
+      seat,
+      kind: 'chooseX',
+      context: { kind: 'cast', objectId: option.objectId, fromZone: option.fromZone, name: face.name, ...(pay ? { pay } : {}) },
+      cost: formatManaCost(base),
+      xCount: base.x,
+      options: affordableX(ctx.state, seat, base),
+    };
+  });
+}
+
+/** The old body of `beginCast` — reached once X (if any) is settled. */
+export function chooseCastTargets(
+  ctx: Ctx,
+  seat: Seat,
+  objectId: ObjectId,
+  fromZone: 'hand' | 'command',
+  x: number,
+  pay?: PaymentPreference,
+): void {
+  const o = ctx.obj(objectId);
   if (!o) throw new Error('spell object vanished');
   const face = faceOf(ctx.state, o);
   const spell = face.script?.abilities.find((a) => a.kind === 'spell');
   const specs = spell?.kind === 'spell' ? (spell.targets ?? []) : [];
   if (specs.length === 0) {
-    finishCast(ctx, seat, option.objectId, option.fromZone, [], pay);
+    finishCast(ctx, seat, objectId, fromZone, [], x, pay);
     return;
   }
-  const legal = specs.map((spec) => legalTargets(ctx.state, spec, seat, option.objectId));
+  const legal = specs.map((spec) => legalTargets(ctx.state, spec, seat, objectId));
   ctx.set((d) => {
     d.pending = {
       id: d.counters.decision++,
@@ -38,10 +68,11 @@ export function beginCast(ctx: Ctx, seat: Seat, option: CastOption, pay?: Paymen
       kind: 'targets',
       context: {
         kind: 'cast',
-        objectId: option.objectId,
-        fromZone: option.fromZone,
+        objectId,
+        fromZone,
         name: face.name,
         effect: spell?.kind === 'spell' ? spell.effect : null,
+        x,
         ...(pay ? { pay } : {}),
       },
       specs,
@@ -63,14 +94,14 @@ export function finishCast(
   objectId: ObjectId,
   fromZone: 'hand' | 'command',
   targets: Target[],
+  x: number,
   pay?: PaymentInstruction,
 ): void {
   const o = ctx.obj(objectId);
   if (!o) throw new Error('spell object vanished');
   const face = faceOf(ctx.state, o);
   const ch = computeCharacteristics(ctx.state, o);
-  const cost = parseManaCost(face.manaCost);
-  if (fromZone === 'command') cost.generic += 2 * (ctx.state.players[seat]!.commanderCasts[o.cardId] ?? 0);
+  const cost = withX(castCost(ctx.state, seat, o.cardId, fromZone, face.manaCost), x);
 
   const result = settlePayment(ctx.state, seat, cost, pay ?? {});
   if ('ask' in result) {
@@ -79,7 +110,7 @@ export function finishCast(
         id: d.counters.decision++,
         seat,
         kind: 'payment',
-        context: { kind: 'cast', objectId, fromZone, name: face.name, targets },
+        context: { kind: 'cast', objectId, fromZone, name: face.name, targets, x },
         cost: formatManaCost(cost),
         sources: manaSources(ctx.state, seat),
         suggested: result.ask,
@@ -98,7 +129,7 @@ export function finishCast(
   const stackId = ctx.state.counters.stackItem;
   const specs = spell?.kind === 'spell' ? (spell.targets ?? []) : [];
   ctx.emit(
-    { type: 'spellCast', seat, stackId, objectId: newId, cardId: o.cardId, name: face.name, scripted, fromZone, targets },
+    { type: 'spellCast', seat, stackId, objectId: newId, cardId: o.cardId, name: face.name, scripted, fromZone, targets, x },
     (d) => {
       d.counters.stackItem++;
       d.stack.push({
@@ -114,6 +145,7 @@ export function finishCast(
         effect: spell?.kind === 'spell' ? spell.effect : null,
         targetSpecs: specs,
         targets,
+        x,
       });
       if (fromZone === 'command') {
         const p = d.players[seat]!;

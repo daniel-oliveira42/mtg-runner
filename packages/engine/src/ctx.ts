@@ -453,6 +453,7 @@ export function pushTrigger(ctx: Ctx, holder: Holder, effect: Effect, targetSpec
         effect,
         targetSpecs,
         targets,
+        x: 0, // a trigger has no cost, so no X (ADR-025)
       });
       d.turn.passed = [];
     },

@@ -21,10 +21,13 @@ export interface Env {
   /** the source object (spell on the stack or the permanent whose ability this is); may be gone */
   self: ObjectId | null;
   targets: Target[];
+  /** X as paid for this spell/ability (CR 107.3); 0 when there was no {X} (ADR-025) */
+  x: number;
 }
 
 export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if (typeof a === 'number') return a;
+  if (a === 'x') return env.x;
   return countMatching(state, a.count, env);
 }
 

@@ -561,6 +561,8 @@ button:disabled {
 /* colorless {C} and "any color" (ADR-022): neither is one of the five colors */
 .pip--C { background: #9aa3b5; color: #23262c; }
 .pip--any { background: conic-gradient(#e8e2d0, #4f8ec4, #35323c, #c4573f, #4f8f5c, #e8e2d0); color: #23262c; }
+/* {X} in a printed cost (ADR-025) — a value chosen at cast time, not a color */
+.pip--X { background: #6f7787; }
 
 .card__types,
 .card__keywords {

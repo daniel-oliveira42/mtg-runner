@@ -19,6 +19,8 @@ export type PriorityOption =
       scripted: boolean;
       fromZone: 'hand' | 'command';
       manaValue: number;
+      /** how many `{X}` symbols the printed cost has (ADR-025); 0 for a cost with no X */
+      x: number;
       permanent: boolean;
       needsTargets: boolean;
     }
@@ -34,6 +36,8 @@ export type PriorityOption =
       abilityIndex: number;
       name: string;
       manaCost?: string;
+      /** how many `{X}` symbols `manaCost` has (ADR-025); 0 for a cost with no X */
+      x: number;
       needsTargets: boolean;
     };
 
@@ -57,6 +61,8 @@ export type TargetChoiceContext =
       name: string;
       /** the spell's effect tree, so a bot can read polarity (hostile/friendly) before choosing */
       effect: Effect | null;
+      /** X as already chosen (CR 601.2b comes before 601.2c); 0 when the cost had no X (ADR-025) */
+      x: number;
       pay?: PaymentPreference;
     }
   | {
@@ -65,6 +71,8 @@ export type TargetChoiceContext =
       abilityIndex: number;
       name: string;
       effect: Effect | null;
+      /** X as already chosen (CR 602.2b comes before 602.2c); 0 when the cost had no X (ADR-025) */
+      x: number;
       pay?: PaymentPreference;
     }
   /**
@@ -85,11 +93,24 @@ export type TargetChoiceContext =
 
 /** What `finishCast`/`finishActivate` still needs once targets (if any) are settled. */
 export type PaymentChoiceContext =
-  | { kind: 'cast'; objectId: ObjectId; fromZone: 'hand' | 'command'; name: string; targets: Target[] }
-  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; targets: Target[] };
+  | { kind: 'cast'; objectId: ObjectId; fromZone: 'hand' | 'command'; name: string; targets: Target[]; x: number }
+  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; targets: Target[]; x: number };
+
+/** What a cast/activation still needs once X (if any) is chosen — CR 601.2b/602.2b comes first. */
+export type XChoiceContext =
+  | { kind: 'cast'; objectId: ObjectId; fromZone: 'hand' | 'command'; name: string; pay?: PaymentPreference }
+  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; pay?: PaymentPreference };
 
 export type DecisionRequest =
   | { id: number; seat: Seat; kind: 'priority'; step: Step; options: PriorityOption[] }
+  /**
+   * CR 601.2b/602.2b: the caster/activator announces a value for X before
+   * targets are chosen and before the cost is determined or paid. `options` is
+   * every value the seat's available mana can actually cover right now,
+   * ascending, always starting at 0 (ADR-003: the engine enumerates, never a
+   * free-form number; ADR-025).
+   */
+  | { id: number; seat: Seat; kind: 'chooseX'; context: XChoiceContext; cost: string; xCount: number; options: number[] }
   | {
       id: number;
       seat: Seat;
@@ -154,7 +175,9 @@ export type Choice =
   | { kind: 'cast'; objectId: ObjectId; pay?: PaymentPreference }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; pay?: PaymentPreference }
   | { kind: 'targets'; targets: Target[] }
-  /** abort a cast or an activation while choosing targets, or while confirming payment */
+  /** answers a `chooseX` decision: one of the enumerated `options` (ADR-025) */
+  | { kind: 'chooseX'; x: number }
+  /** abort a cast or an activation while choosing X, choosing targets, or confirming payment */
   | { kind: 'cancel' }
   | { kind: 'attackers'; attackers: { objectId: ObjectId; defender: Seat }[] }
   | { kind: 'blockers'; blockers: { blocker: ObjectId; attacker: ObjectId }[] }

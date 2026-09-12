@@ -51,6 +51,9 @@ export class RandomController implements PlayerController {
       }
       case 'targets':
         return { kind: 'targets', targets: req.legal.map((legal) => this.pick(legal)) };
+      case 'chooseX':
+        // mostly picks a real value — a fuzzer that always cancels never exercises payment with X
+        return nextInt(this.rng, 4) === 0 ? { kind: 'cancel' } : { kind: 'chooseX', x: this.pick(req.options) };
       case 'payment':
         // exercises both the plan's own suggestion and a deliberate abort
         return nextInt(this.rng, 2) === 1 ? { kind: 'payment', sources: req.suggested } : { kind: 'cancel' };
@@ -113,6 +116,10 @@ export class LinearBot implements PlayerController {
         return this.priority(view, req);
       case 'targets':
         return this.targets(view, req);
+      // Always wants the biggest number it can pay — a linear deck has no
+      // reason to hold mana back, and there is no pool to save it in anyway.
+      case 'chooseX':
+        return { kind: 'chooseX', x: req.options.at(-1) ?? 0 };
       // LinearBot never sets `confirmCreatures` (below), so this never actually
       // comes up — kept only so the switch stays exhaustive over DecisionRequest.
       case 'payment':

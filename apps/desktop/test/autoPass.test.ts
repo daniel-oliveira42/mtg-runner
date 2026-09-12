@@ -10,6 +10,7 @@ const CAST: PriorityOption = {
   scripted: true,
   fromZone: 'hand',
   manaValue: 1,
+  x: 0,
   permanent: false,
   needsTargets: true,
 };

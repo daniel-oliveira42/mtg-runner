@@ -80,8 +80,10 @@ describe('parseManaCost — {C} is a mana type, not an unsupported symbol', () =
     expect(cost.unsupported).toEqual([]);
   });
 
-  it('still refuses X and hybrid', () => {
-    expect(parseManaCost('{X}{R}').unsupported).toEqual(['X']);
+  it('still refuses hybrid, and X is its own field now (ADR-025)', () => {
+    const x = parseManaCost('{X}{R}');
+    expect(x.x).toBe(1);
+    expect(x.unsupported).toEqual([]);
     expect(parseManaCost('{2/W}').unsupported).toEqual(['2/W']);
   });
 });

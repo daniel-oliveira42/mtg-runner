@@ -1,7 +1,7 @@
 import type { GameObject, GameState } from './state';
 import type { PriorityOption } from './decisions';
-import type { ObjectId, Seat } from './ids';
-import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, type Color, type ManaCost, type ManaType } from './cards';
+import type { CardId, ObjectId, Seat } from './ids';
+import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, withX, type Color, type ManaCost, type ManaType } from './cards';
 import { manaUnits, type ComputedManaTypes, type ManaYield } from './effects';
 import { computeCharacteristics, faceOf, type Characteristics } from './characteristics';
 import { legalTargets } from './interpreter';
@@ -164,7 +164,9 @@ function manaPool(sources: ManaSource[]): ManaType[][] {
  * no pool to hold the leftover (ADR-022).
  */
 export function paysCost(cost: ManaCost, sources: ManaSource[]): boolean {
-  if (cost.unsupported.length) return false;
+  // {X} must be folded into `generic` by `withX` first (ADR-025) — a raw `x > 0`
+  // cost has `manaValue() === 0` and would otherwise look free to pay.
+  if (cost.unsupported.length || cost.x > 0) return false;
   if (!coverable(cost, sources)) return false;
   return sources.every((_, i) => !coverable(cost, sources.filter((_, j) => j !== i)));
 }
@@ -290,7 +292,8 @@ export interface PlanPaymentOptions {
  * Returns `null` when no combination of available sources pays the cost.
  */
 export function planPayment(state: GameState, seat: Seat, cost: ManaCost, opts: PlanPaymentOptions = {}): ObjectId[] | null {
-  if (cost.unsupported.length) return null;
+  // Same invariant as `paysCost` (ADR-025): a raw `x > 0` cost must never reach here.
+  if (cost.unsupported.length || cost.x > 0) return null;
   if (manaValue(cost) === 0) return [];
 
   const all = manaSources(state, seat, opts.exclude);
@@ -334,9 +337,11 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
   if (ch.isLand) return null;
   if (!canCastNow(state, seat, ch)) return null;
   const face = faceOf(state, o);
-  const cost = parseManaCost(face.manaCost);
-  if (fromZone === 'command') cost.generic += 2 * (state.players[seat]!.commanderCasts[o.cardId] ?? 0);
-  if (!autoPay(state, seat, cost)) return null;
+  const cost = castCost(state, seat, o.cardId, fromZone, face.manaCost);
+  // A cost with {X} always has SOME payable value (X=0), even when the base
+  // cost alone can't be — checked against X folded to 0 (ADR-025); the actual
+  // enumeration for the chooseX decision happens in beginCast via affordableX.
+  if (!autoPay(state, seat, withX(cost, 0))) return null;
   const spell = face.script?.abilities.find((a) => a.kind === 'spell');
   const specs = spell?.kind === 'spell' ? (spell.targets ?? []) : [];
   if (specs.some((spec) => legalTargets(state, spec, seat, objectId).length === 0)) return null;
@@ -347,9 +352,17 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
     scripted: ch.scripted,
     fromZone,
     manaValue: manaValue(cost),
+    x: cost.x,
     permanent: ch.isPermanent,
     needsTargets: specs.length > 0,
   };
+}
+
+/** Parses a face's mana cost and adds the commander tax (ADR-025: extracted so callers share it). */
+export function castCost(state: GameState, seat: Seat, cardId: CardId, fromZone: 'hand' | 'command', manaCost: string | undefined): ManaCost {
+  const cost = parseManaCost(manaCost);
+  if (fromZone === 'command') cost.generic += 2 * (state.players[seat]!.commanderCasts[cardId] ?? 0);
+  return cost;
 }
 
 /**
@@ -376,7 +389,8 @@ export function activateOptionFor(state: GameState, seat: Seat, objectId: Object
     // The source can't tap itself for its own {T} cost AND for the mana part
     // (ADR-015) — exclude it from consideration before deciding this option exists.
     const exclude = ability.cost.tap ? objectId : undefined;
-    if (!planPayment(state, seat, cost, { exclude })) return null;
+    // Checked with X folded to 0 (ADR-025) — same reasoning as castOptionFor.
+    if (!planPayment(state, seat, withX(cost, 0), { exclude })) return null;
   }
   const specs = ability.targets ?? [];
   if (specs.some((spec) => legalTargets(state, spec, seat, objectId).length === 0)) return null;
@@ -387,8 +401,30 @@ export function activateOptionFor(state: GameState, seat: Seat, objectId: Object
     abilityIndex,
     name: ch.name,
     ...(ability.cost.mana ? { manaCost: ability.cost.mana } : {}),
+    x: cost?.x ?? 0,
     needsTargets: specs.length > 0,
   };
+}
+
+/**
+ * Every value of X the seat can actually pay for `base` right now — ascending,
+ * always starting at 0 (CR 601.2b/602.2b allow X = 0). `base` still has its
+ * `{X}` symbols; each candidate is folded with `withX` and asked of the SAME
+ * `planPayment` the real payment will use, so "offered" and "payable" can
+ * never drift apart — there is no parallel payment path (ADR-025).
+ *
+ * Affordability is monotone in X — folding X only grows `cost.generic`, and
+ * `coverable`'s generic test only tightens as it grows, with the pips
+ * untouched — so the first failure is the last legal value and one ascending
+ * pass is exact and terminates on its own (once generic exceeds the seat's
+ * total mana, `coverable`'s early-out fails every time after).
+ */
+export function affordableX(state: GameState, seat: Seat, base: ManaCost, opts: PlanPaymentOptions = {}): number[] {
+  const out: number[] = [];
+  for (let x = 0; ; x++) {
+    if (!planPayment(state, seat, withX(base, x), opts)) return out;
+    out.push(x);
+  }
 }
 
 export function priorityOptions(state: GameState, seat: Seat): PriorityOption[] {

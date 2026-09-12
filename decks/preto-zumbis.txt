@@ -1,0 +1,66 @@
+// Mono-preto de Commander: remocao + drenagem com X + corpos sem texto.
+// Duas metades, as duas scriptadas de ponta a ponta, entao o bot joga a lista
+// inteira: a fonte de mana e kind: 'mana' (ADR-014), os spells sao kind:
+// 'spell' (Damnable Pact usa X, ADR-025), escritos a mao em
+// packages/cards/src/scripts.ts, e o resto tem texto de oracle vazio, onde
+// { abilities: [] } e correto por construcao. So 43 corpos vanilla pretos no
+// banco (contra 56+ de outras cores) — mais terreno cobre as 100 cartas.
+// Gerado a partir de data/cards.sqlite; nao e um deck bom, e um deck legitimo.
+
+// comandante
+1 Yargle, Glutton of Urborg
+
+// deck
+53 Swamp
+
+// fonte de mana ({T}: Add {B}.)
+1 Leaden Myr
+
+// spells scriptados
+1 Murder
+1 Damnable Pact
+
+// corpos (texto de oracle vazio)
+1 Muck Rats
+1 Bane Alley Blackguard
+1 Cabal Evangel
+1 Dakmor Scorpion
+1 Dune Beetle
+1 Gutter Skulk
+1 Krovikan Scoundrel
+1 Queen's Bay Soldier
+1 Skeletal Snake
+1 Walking Corpse
+1 Barony Vampire
+1 Felhide Minotaur
+1 Gloom Pangolin
+1 Headless Horseman
+1 Moriok Reaver
+1 Python
+1 Scathe Zombies
+1 Undead Minotaur
+1 Vampire Noble
+1 Warpath Ghoul
+1 Witch's Familiar
+1 Dross Crocodile
+1 Giant Cockroach
+1 Highborn Vampire
+1 Nether Horror
+1 Nyxborn Marauder
+1 Prakhata Club Security
+1 Rotted Hulk
+1 Rotting Fensnake
+1 Skeletal Crocodile
+1 Wandering Tombshell
+1 Canal Monitor
+1 Catacomb Crocodile
+1 Catacomb Slug
+1 Douser of Lights
+1 Dreg Reaver
+1 Lazotep Behemoth
+1 Mass of Ghouls
+1 Renegade Demon
+1 Rotting Mastodon
+1 Zombie Goliath
+1 Bogstomper
+1 Minotaur Abomination

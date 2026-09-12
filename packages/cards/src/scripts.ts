@@ -399,4 +399,67 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
       ],
     },
   },
+
+  // --- X in the cost (ADR-025) ---------------------------------------------
+  // `amount: 'x'`/`count: 'x'` reads the value chosen when the spell or
+  // ability was put on the stack (CR 601.2b/602.2b). Fireball-style "divided
+  // as you choose among any number of targets" and "spend only R mana on X"
+  // still don't fit the algebra — see the header for what stays out and why.
+
+  Blaze: {
+    oracleText: 'Blaze deals X damage to any target.',
+    script: {
+      abilities: [{ kind: 'spell', targets: [{ kind: 'any' }], effect: { op: 'dealDamage', amount: 'x', to: { target: 0 } } }],
+    },
+  },
+
+  'Secure the Wastes': {
+    oracleText: 'Create X 1/1 white Warrior creature tokens.',
+    script: {
+      abilities: [
+        {
+          kind: 'spell',
+          effect: {
+            op: 'createToken',
+            player: 'controller',
+            count: 'x',
+            token: { name: 'Warrior', colors: ['W'], types: ['Creature'], subtypes: ['Warrior'], power: 1, toughness: 1, keywords: [] },
+          },
+        },
+      ],
+    },
+  },
+
+  'Damnable Pact': {
+    oracleText: 'Target player draws X cards and loses X life.',
+    script: {
+      abilities: [
+        {
+          kind: 'spell',
+          targets: [{ kind: 'player', who: 'any' }],
+          effect: {
+            op: 'sequence',
+            effects: [
+              { op: 'draw', player: { target: 0 }, count: 'x' },
+              { op: 'loseLife', player: { target: 0 }, amount: 'x' },
+            ],
+          },
+        },
+      ],
+    },
+  },
+
+  'Cinder Elemental': {
+    oracleText: '{X}{R}, {T}, Sacrifice this creature: It deals X damage to any target.',
+    script: {
+      abilities: [
+        {
+          kind: 'activated',
+          cost: { mana: '{X}{R}', tap: true, sacrificeSelf: true },
+          targets: [{ kind: 'any' }],
+          effect: { op: 'dealDamage', amount: 'x', to: { target: 0 } },
+        },
+      ],
+    },
+  },
 };

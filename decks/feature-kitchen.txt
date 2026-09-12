@@ -2,7 +2,8 @@
 // e um checklist jogavel. Comandante 5c para identidade WUBRG.
 // Scriptados: packages/cards/src/scripts.ts. Keywords de combate:
 // papelão com oracle so-keyword (a engine le keywords do import).
-// Evita hibrido/X (parseManaCost.unsupported — nao paga sozinho).
+// X no custo (ADR-025): mágica e ativada, spend-only-color e X dividido
+// entre alvos continuam de fora — ver o cabeçalho de scripts.ts.
 // Depois: pnpm cards:deck decks/feature-kitchen.txt
 
 // commander
@@ -11,12 +12,12 @@
 // deck
 
 // --- terrenos (basicos + Wastes scriptado ADR-022) ---
-5 Plains
+4 Plains
 5 Island
-5 Swamp
-5 Mountain
+4 Swamp
+4 Mountain
 5 Forest
-3 Wastes
+2 Wastes
 
 // --- mana ADR-022: multi, {C}, any-color, rocks com sac/draw ---
 1 Sol Ring
@@ -55,6 +56,12 @@
 1 Lava Spike
 1 Murder
 1 Glorious Anthem
+
+// --- X no custo (ADR-025) ---
+1 Blaze
+1 Damnable Pact
+1 Secure the Wastes
+1 Cinder Elemental
 
 // --- ativadas (ping, sac, haste grant, each-flying) ---
 1 Prodigal Pyromancer
