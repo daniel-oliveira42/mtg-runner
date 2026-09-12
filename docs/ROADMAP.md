@@ -20,6 +20,16 @@ V1.3 (X, híbrido, fontes ≠ `{T}`) → V1.4 → V1.5 → V1.2 por último. Red
 nenhuma — dá pra jogar contra bot — e a arquitetura (Worker/`postMessage`, ADR-021) já foi desenhada
 pra trocar de transporte sem redesenhar nada, então adiar não custa retrabalho.
 
+### Conteúdo interativo: spells reais nos decks jogados — ENTREGUE
+
+A engine e a UI já sabiam lidar com "responder à pilha" (prioridade rigorosa desde o M0, o client já
+não auto-passa com a pilha não-vazia — `apps/desktop/src/game/autoPass.ts`), mas os dois decks que os
+bots realmente jogam (`decks/verde-elfos.txt`, `decks/vermelho-pingers.txt`) eram só criaturas e mana
+dorks — nunca havia nada pra responder numa partida real. ~~`Giant Growth`/`Titanic Growth` no
+mono-verde, `Lightning Bolt`/`Shock`/`Lava Spike` no mono-vermelho~~ ENTREGUE: sete spells já
+scriptados (`packages/cards/src/scripts.ts`) agora entram nos decks reais, e o prompt de prioridade
+(`usePrompt.tsx`) nomeia o topo da pilha em vez de só dizer "sua vez" quando há algo pra responder.
+
 ### V1.1 — Mesa de 4 assentos (local) — ENTREGUE (ADR-023)
 
 O layout de quatro tabuleiros era a maior incógnita de UX do projeto; foi prototipado antes da rede,

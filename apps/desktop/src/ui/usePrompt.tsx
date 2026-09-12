@@ -162,6 +162,15 @@ function priorityPrompt(
     setReserved(reserved.includes(objectId) ? reserved.filter((id) => id !== objectId) : [...reserved, objectId]);
   const pay = { prefer: reserved, confirmCreatures: true };
 
+  // Priority is asked at every step (upkeep, combat, end...), but the client
+  // only ever surfaces it as a real decision when there is something to react
+  // to on the stack or it's your own main phase (autoPass.ts). Naming what's on
+  // top of the stack here is what turns "sua vez" into an actual "responder?".
+  const top = view.stack.at(-1);
+  const label = top
+    ? `Responder — ${top.name} de ${view.players[top.controller]?.name ?? `assento ${top.controller}`}`
+    : `${STEP_LABEL[p.step]} — sua vez`;
+
   return {
     interaction: {
       choosable: new Set(clickable.map((o) => o.objectId)),
@@ -179,7 +188,7 @@ function priorityPrompt(
     },
     node: (
       <div className="prompt">
-        <span className="prompt__label">{STEP_LABEL[p.step]} — sua vez</span>
+        <span className="prompt__label">{label}</span>
         {sources.length > 0 && (
           <div className="prompt__reserve">
             {reserved.length > 0 ? (

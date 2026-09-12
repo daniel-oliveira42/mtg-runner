@@ -9,7 +9,7 @@
 1 Tyrox, Saurid Tyrant
 
 // deck
-44 Mountain
+41 Mountain
 
 // fontes de mana ({T}: Add {R}.)
 1 Sisters of the Flame
@@ -29,6 +29,11 @@
 1 Bloodlust Inciter
 1 Goblin Motivator
 1 Axgard Cavalry
+
+// spells scriptados (instant/sorcery speed — da o que responder na pilha)
+1 Lightning Bolt
+1 Shock
+1 Lava Spike
 
 // corpos (texto de oracle vazio)
 1 Warship Scout
