@@ -9,7 +9,7 @@
 1 Tyrox, Saurid Tyrant
 
 // deck
-41 Mountain
+39 Mountain
 
 // fontes de mana ({T}: Add {R}.)
 1 Sisters of the Flame
@@ -34,6 +34,10 @@
 1 Lightning Bolt
 1 Shock
 1 Lava Spike
+1 Blaze
+
+// ativada com X (ADR-025): custo mana+tap+sacrifice, os tres ja suportados
+1 Cinder Elemental
 
 // corpos (texto de oracle vazio)
 1 Warship Scout

@@ -1,0 +1,80 @@
+// Mono-branco de Commander: tokens + anthem + corpos sem texto.
+// Duas metades, as duas scriptadas de ponta a ponta, entao o bot joga a lista
+// inteira: a fonte de mana e kind: 'mana' (ADR-014), os spells sao kind:
+// 'spell' (Secure the Wastes usa X, ADR-025), escritos a mao em
+// packages/cards/src/scripts.ts, e o resto tem texto de oracle vazio, onde
+// { abilities: [] } e correto por construcao.
+// Gerado a partir de data/cards.sqlite; nao e um deck bom, e um deck legitimo.
+
+// comandante
+1 Isamaru, Hound of Konda
+
+// deck
+40 Plains
+
+// fonte de mana ({T}: Add {W}.)
+1 Gold Myr
+
+// spells scriptados
+1 Glorious Anthem
+1 Secure the Wastes
+
+// corpos (texto de oracle vazio) — exclui adventure (Cheeky House-Mouse e
+// companhia): o nome cadastrado no banco é "Frente // Verso" e o importador
+// de deck busca só o nome exato.
+1 Devoted Hero
+1 Eager Cadet
+1 Elite Vanguard
+1 Expedition Envoy
+1 Savannah Lions
+1 Staunch Shieldmate
+1 Tasseled Dromedary
+1 Valiant Guard
+1 Volunteer Militia
+1 Yoked Ox
+1 Ageless Guardian
+1 Armored Warhorse
+1 Blade of the Sixth Pride
+1 Cliffhaven Sell-Sword
+1 Devilthorn Fox
+1 Dromoka Warrior
+1 Fresh Volunteers
+1 Glory Seeker
+1 Knight Errant
+1 Knight of New Benalia
+1 Kyoshi Warrior Guard
+1 Oreskos Swiftclaw
+1 Prowling Caracal
+1 Raptor Companion
+1 Savai Sabertooth
+1 Silvercoat Lion
+1 Squire
+1 Traveling Philosopher
+1 Bastion Enforcer
+1 Border Guard
+1 Femeref Scouts
+1 Keepers of the Faith
+1 Knight of the Keep
+1 Loxodon Line Breaker
+1 Loxodon Wayfarer
+1 Nyxborn Courser
+1 Pearled Unicorn
+1 Regal Unicorn
+1 Shu Foot Soldiers
+1 Those Who Serve
+1 Dutiful Servants
+1 Foot Soldiers
+1 Great Hart
+1 Imperial Outrider
+1 Indomitable Ancients
+1 Ironclad Krovod
+1 Kami of Old Stone
+1 Looming Altisaur
+1 Loxodon Convert
+1 Pillarfield Ox
+1 Shu Elite Infantry
+1 Trokin High Guard
+1 Great-Horn Krushok
+1 Siege Mastodon
+1 Silent Artisan
+1 Thraben Purebloods
