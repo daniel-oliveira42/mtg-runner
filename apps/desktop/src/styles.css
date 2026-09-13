@@ -2032,6 +2032,11 @@ button:disabled {
   background: #8a2f3f;
 }
 
+.card-actions__assists .assist {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .inspector__flip {
   margin-left: auto;
   padding: 1px 6px;

@@ -16,4 +16,5 @@ export * from './engine';
 export * from './view';
 export * from './runner';
 export * from './tokens';
+export * from './assists';
 export * as fixtures from './fixtures';

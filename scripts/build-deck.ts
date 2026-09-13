@@ -97,7 +97,7 @@ function exportDeck(db: Db, listPath: string): void {
 
   const isLand = (d: CardDefinition) => d.faces[0]?.types.includes('Land') ?? false;
   const nonland = [...defs.values()].filter((d) => !isLand(d));
-  const scripted = nonland.filter((d) => !!d.faces[0]?.script);
+  const scripted = nonland.filter((d) => !!d.faces[0]?.script && !d.faces[0]?.script.manualOnly);
   const total = cards.reduce((n, c) => n + c.count, 0) + commanders.length;
 
   const commanderDef = commanders[0] ? defs.get(commanders[0]) : undefined;

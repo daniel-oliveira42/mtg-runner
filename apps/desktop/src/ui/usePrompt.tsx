@@ -27,6 +27,7 @@ import { attackPairs, possibleDefenders, toggleAttacker } from './attackAssign';
 import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
 import { ArrangeTopOverlay, LibrarySearchOverlay } from './LibraryOverlays';
+import { AssistButtons } from './CardActions';
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
@@ -186,7 +187,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
         yourMove: true,
       };
     case 'resolveUnscripted':
-      return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat), yourMove: true };
+      return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat, table), yourMove: true };
   }
 }
 
@@ -1002,9 +1003,17 @@ function resolveUnscriptedPrompt(
   decide: (c: Choice) => void,
   act: (a: Action) => void,
   youSeat: Seat,
+  table: Table,
 ): { node: ReactNode; interaction: Interaction } {
   const opponents = view.players.filter((pl) => !pl.lost && pl.seat !== youSeat);
   const top = view.stack.at(-1);
+  // the card's own shortcuts right where its text is being resolved (ADR-034)
+  const resolvedCard =
+    p.objectId === null
+      ? undefined
+      : [...view.battlefield, ...view.zones.flatMap((z) => [...z.graveyard, ...z.exile.filter((c): c is ObjectView => !('hidden' in c))])].find(
+          (c) => c.objectId === p.objectId,
+        );
   return {
     interaction: NO_INTERACTION,
     node: (
@@ -1014,6 +1023,7 @@ function resolveUnscriptedPrompt(
           {p.permanent ? ' entrou no campo' : ''}
         </span>
         {p.oracleText && <em className="prompt__hint">{p.oracleText}</em>}
+        {resolvedCard && <AssistButtons card={resolvedCard} view={view} table={table} />}
         <div className="prompt__actions">
           {top && (
             <button onClick={() => act({ type: 'manual.counter', seat: youSeat, stackId: top.stackId })}>

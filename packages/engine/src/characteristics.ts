@@ -70,7 +70,7 @@ export function baseCharacteristics(state: GameState, obj: GameObject): Characte
     isCreature: types.includes('Creature'),
     isLand: types.includes('Land'),
     isPermanent: types.some((t) => PERMANENT_TYPES.includes(t)),
-    scripted: !!f.script,
+    scripted: !!f.script && !f.script.manualOnly,
   };
 }
 
