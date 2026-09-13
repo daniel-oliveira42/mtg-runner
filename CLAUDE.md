@@ -144,6 +144,14 @@ da view) e você embaixo em tamanho cheio; declarar atacante é escolher o PAR (
 clique na barra do oponente ou na linha de defensores, chip `Criatura → Jogador` para remover
 (`attackAssign.ts`); dano de comandante por comandante na barra.
 
+**Kit manual estilo EDHPlay (ADR-029)** — buscar no grimório e olhar o topo (`librarySearch`/
+`arrangeTop`, decisões enumeradas cujas cartas só o decisor recebe em `libraryRevealed`; a decisão
+anterior fica em `GameState.suspended`), embaralhar, revelar topo/mão (só o dono revela a própria),
+marcadores de jogador (veneno 10 perde), monarca/iniciativa, dado/moeda pelo RNG, ficha cópia com
+`overrides`, exílio face para baixo, `mayPlay` para carta alheia, desvirar tudo, combate extra e emblemas.
+Terrenos dos decks (ADR-028): `entersTapped`/`enterUntapped`, mana com `sideEffect`/`requires`/dívida
+genérica e `manualText`.
+
 **Rede com host autoritativo, código completo (V1.2, ADR-026)** — `Host` (`apps/desktop/src/game/
 host.ts`) projeta uma view por assento conectado em vez de uma só, transporte-agnóstico; o listener
 real é um processo Node à parte (`pnpm host [seed] [port] [botSeats]`, `scripts/host.ts` +

@@ -12,7 +12,7 @@
  * as a normal state: fewer than two bundles falls back to the engine fixtures
  * instead of failing to build.
  */
-import { fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat } from '@mtg-runner/engine';
+import { copiedOracleId, fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat } from '@mtg-runner/engine';
 import { resolveArtSrc, type DeckBundle } from './deck';
 
 /** Seats at the table. Four is the format (ADR-021); the engine takes any number ≥ 2. */

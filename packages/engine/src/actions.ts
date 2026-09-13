@@ -6,15 +6,18 @@
  */
 import type { ObjectId, Seat } from './ids';
 import type { Choice } from './decisions';
-import type { Modifier, Zone } from './state';
+import type { Modifier, PlayPermission, Zone } from './state';
 import type { TokenSpec } from './cards';
 
 export type ManualZone = Exclude<Zone, 'stack'>;
 
+/** What a copy token may change about the card it copies ("except it's a 1/1 black and green Insect"). */
+export type TokenOverrides = Partial<Pick<TokenSpec, 'name' | 'power' | 'toughness' | 'colors' | 'types' | 'subtypes'>>;
+
 export type Action =
   | { type: 'decide'; seat: Seat; decisionId: number; choice: Choice }
   | { type: 'concede'; seat: Seat }
-  | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: ManualZone; position?: 'top' | 'bottom' }
+  | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }
   | { type: 'manual.adjustLife'; seat: Seat; player: Seat; delta: number }
   | { type: 'manual.setCounters'; seat: Seat; objectId: ObjectId; counter: string; count: number }
   | { type: 'manual.tap'; seat: Seat; objectId: ObjectId; tapped: boolean }
@@ -27,4 +30,25 @@ export type Action =
   | { type: 'manual.attach'; seat: Seat; objectId: ObjectId; to: ObjectId | null }
   | { type: 'manual.setController'; seat: Seat; objectId: ObjectId; controller: Seat }
   | { type: 'manual.mill'; seat: Seat; player: Seat; count: number }
-  | { type: 'manual.draw'; seat: Seat; player: Seat; count: number };
+  | { type: 'manual.draw'; seat: Seat; player: Seat; count: number }
+  // --- the EDHPlay kit (ADR-029) --------------------------------------------
+  | { type: 'manual.shuffle'; seat: Seat; player: Seat }
+  /** opens `librarySearch` over your own library; the decision on hold resumes after */
+  | { type: 'manual.searchLibrary'; seat: Seat }
+  /** opens `arrangeTop` over the top `count` cards of your own library (look / scry / surveil) */
+  | { type: 'manual.lookTop'; seat: Seat; count: number }
+  /** reveals the top `count` cards of your own library to everyone until end of turn */
+  | { type: 'manual.revealTop'; seat: Seat; count: number }
+  /** reveals your whole hand — only the owner of a hand can reveal it */
+  | { type: 'manual.revealHand'; seat: Seat; to: Seat[] | 'all' }
+  | { type: 'manual.setPlayerCounter'; seat: Seat; player: Seat; counter: string; count: number }
+  | { type: 'manual.setDesignation'; seat: Seat; designation: 'monarch' | 'initiative'; player: Seat | null }
+  /** a die with `sides` faces (2 = a coin), rolled with the game's RNG */
+  | { type: 'manual.roll'; seat: Seat; sides: number }
+  | { type: 'manual.copyToken'; seat: Seat; objectId: ObjectId; count?: number; overrides?: TokenOverrides; controller?: Seat }
+  /** `to: null` revokes */
+  | { type: 'manual.grantPlay'; seat: Seat; objectId: ObjectId; to: Seat | null; until: PlayPermission['until'] }
+  | { type: 'manual.untapAll'; seat: Seat; player: Seat }
+  | { type: 'manual.addCombat'; seat: Seat }
+  | { type: 'manual.createEmblem'; seat: Seat; name: string; text: string }
+  | { type: 'manual.removeEmblem'; seat: Seat; emblemId: number };

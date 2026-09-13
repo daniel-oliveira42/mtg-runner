@@ -6,11 +6,14 @@
  *   waiting for exactly one seat to choose among enumerated options.
  * - Any invalid action returns `error` and leaves the state untouched (atomic).
  */
-import type { GameState, PlayerState, PlayerZones } from './state';
-import type { Action } from './actions';
+import type { GameObject, GameState, PlayerState, PlayerZones } from './state';
+import type { Action, TokenOverrides } from './actions';
 import type { DecisionRequest, Choice } from './decisions';
-import type { CardDefinition } from './cards';
-import { isScripted } from './cards';
+import type { CardDefinition, TokenSpec } from './cards';
+import { copiedOracleId, isScripted } from './cards';
+import { finishArrange, finishSearch, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
+import { nextInt } from './rng';
+import { faceOf } from './characteristics';
 import { unsupportedScriptFeatures } from './effects';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
 import { initialCounters } from './ids';
@@ -129,6 +132,7 @@ export function createGame(config: GameConfig): StepResult {
       attackersDeclared: false,
       combatDamageSubstep: null,
       discardPending: [],
+      extraCombats: 0,
     },
     pending: null,
     reveals: [],
@@ -137,6 +141,9 @@ export function createGame(config: GameConfig): StepResult {
     handSize: config.handSize ?? 7,
     triggerBatches: [],
     entryChoices: [],
+    designations: { monarch: null, initiative: null },
+    emblems: [],
+    suspended: null,
   };
 
   const addCard = (seat: Seat, oracleId: OracleId, zone: 'library' | 'command', printId?: PrintId): CardId => {
@@ -180,6 +187,7 @@ export function createGame(config: GameConfig): StepResult {
       commanderDamage: {},
       drewFromEmpty: false,
       mulligans: 0,
+      counters: {},
     };
     const zones: PlayerZones = { library: [], hand: [], graveyard: [], exile: [], command: [] };
     state.players.push(player);
@@ -319,6 +327,14 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
     case 'enterUntapped':
       if (choice.kind !== 'enterUntapped') throw new Error('expected an enterUntapped choice');
       return finishEnterUntapped(ctx, pending, choice);
+    case 'librarySearch':
+      if (choice.kind !== 'librarySearch') throw new Error('expected a librarySearch choice');
+      finishSearch(ctx, pending, choice);
+      return resumeSuspended(ctx);
+    case 'arrangeTop':
+      if (choice.kind !== 'arrangeTop') throw new Error('expected an arrangeTop choice');
+      finishArrange(ctx, pending, choice);
+      return resumeSuspended(ctx);
     case 'resolveUnscripted':
       if (choice.kind === 'cancel') throw new Error('the spell already resolved — finish executing its effect');
       if (choice.kind !== 'done') throw new Error('expected done');
@@ -336,10 +352,12 @@ function handleManual(ctx: Ctx, action: Action): void {
       if (!o) throw new Error('no such object');
       if (o.zone === 'stack') throw new Error('cannot move a spell off the stack manually');
       const owner = ctx.state.cards[o.cardId]!.owner;
+      if (action.faceDown && action.to !== 'exile') throw new Error('only exile can hold a face-down card');
       moveCard(ctx, action.objectId, action.to, 'manual', {
         controller: action.to === 'battlefield' ? action.seat : owner,
         position: action.position,
         manual: true,
+        ...(action.faceDown ? { faceDown: true } : {}),
       });
       return;
     }
@@ -364,12 +382,7 @@ function handleManual(ctx: Ctx, action: Action): void {
       return;
     case 'manual.reveal': {
       for (const id of action.objectIds) if (!ctx.obj(id)) throw new Error(`no such object ${id}`);
-      ctx.emit({ type: 'revealed', objectIds: action.objectIds, to: action.to, until: action.until }, (d) => {
-        for (const objectId of action.objectIds) {
-          d.reveals = d.reveals.filter((r) => r.objectId !== objectId);
-          d.reveals.push({ objectId, to: action.to, until: action.until });
-        }
-      });
+      grantReveal(ctx, action.objectIds, action.to, action.until);
       return;
     }
     case 'manual.createToken':
@@ -422,9 +435,154 @@ function handleManual(ctx: Ctx, action: Action): void {
       if (action.count < 1) throw new Error('draw count must be at least 1');
       drawCards(ctx, action.player, action.count);
       return;
+    case 'manual.shuffle':
+      if (!ctx.state.players[action.player]) throw new Error('no such player');
+      shuffleLibrary(ctx, action.player);
+      return;
+    case 'manual.searchLibrary':
+      openManualSearch(ctx, action.seat);
+      return;
+    case 'manual.lookTop':
+      openManualLookTop(ctx, action.seat, action.count);
+      return;
+    case 'manual.revealTop': {
+      if (!Number.isInteger(action.count) || action.count < 1) throw new Error('reveal one card or more');
+      const ids = ctx.state.zones[action.seat]!.library.slice(0, action.count);
+      if (ids.length) grantReveal(ctx, ids, 'all');
+      return;
+    }
+    case 'manual.revealHand': {
+      const ids = ctx.state.zones[action.seat]!.hand;
+      if (ids.length) grantReveal(ctx, [...ids], action.to);
+      return;
+    }
+    case 'manual.setPlayerCounter': {
+      const p = ctx.state.players[action.player];
+      if (!p) throw new Error('no such player');
+      if (!Number.isInteger(action.count) || action.count < 0) throw new Error('a counter count is a non-negative integer');
+      const before = p.counters[action.counter] ?? 0;
+      if (before === action.count) return;
+      ctx.emit(
+        { type: 'playerCounterChanged', seat: action.player, counter: action.counter, delta: action.count - before, total: action.count },
+        (d) => {
+          const c = d.players[action.player]!.counters;
+          if (action.count === 0) delete c[action.counter];
+          else c[action.counter] = action.count;
+        },
+      );
+      return;
+    }
+    case 'manual.setDesignation': {
+      if (action.player !== null && (!ctx.state.players[action.player] || ctx.state.players[action.player]!.lost)) throw new Error('no such player');
+      if (ctx.state.designations[action.designation] === action.player) return;
+      ctx.emit({ type: 'designationChanged', designation: action.designation, seat: action.player }, (d) => {
+        d.designations[action.designation] = action.player;
+      });
+      return;
+    }
+    case 'manual.roll': {
+      if (!Number.isInteger(action.sides) || action.sides < 2 || action.sides > 1000) throw new Error('a die has 2 to 1000 sides');
+      let result = 0;
+      ctx.set((d) => {
+        result = 1 + nextInt(d.rng, action.sides);
+      });
+      ctx.emit({ type: 'dieRolled', seat: action.seat, sides: action.sides, result });
+      return;
+    }
+    case 'manual.copyToken': {
+      const o = ctx.obj(action.objectId);
+      if (!o || o.zone === 'library' || o.zone === 'stack') throw new Error('can only copy a card you can see');
+      const count = action.count ?? 1;
+      if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error('copy 1 to 20 times');
+      const spec = copySpec(ctx.state, o, action.overrides ?? {});
+      for (let i = 0; i < count; i++) createToken(ctx, action.controller ?? action.seat, spec);
+      return;
+    }
+    case 'manual.grantPlay': {
+      const o = ctx.obj(action.objectId);
+      if (!o || (o.zone !== 'exile' && o.zone !== 'graveyard')) throw new Error('only a card in exile or a graveyard can be granted to play');
+      if (action.to !== null && !ctx.state.players[action.to]) throw new Error('no such player');
+      const turn = ctx.state.turn.number;
+      ctx.emit({ type: 'playPermissionChanged', objectId: action.objectId, seat: action.to, until: action.until }, (d) => {
+        const obj = d.objects[action.objectId]!;
+        if (action.to === null) delete obj.mayPlay;
+        else obj.mayPlay = { seat: action.to, until: action.until, grantedTurn: turn };
+      });
+      return;
+    }
+    case 'manual.untapAll':
+      for (const id of [...ctx.state.battlefield]) {
+        const o = ctx.obj(id);
+        if (o && o.controller === action.player && o.tapped) tapObject(ctx, id, false, true);
+      }
+      return;
+    case 'manual.addCombat':
+      ctx.emit({ type: 'combatAdded', seat: action.seat, extraCombats: ctx.state.turn.extraCombats + 1 }, (d) => {
+        d.turn.extraCombats++;
+      });
+      return;
+    case 'manual.createEmblem': {
+      const name = action.name.trim();
+      if (!name) throw new Error('an emblem needs a name');
+      const emblem = { id: ctx.state.counters.emblem, controller: action.seat, name, text: action.text.trim() };
+      ctx.emit({ type: 'emblemCreated', emblem }, (d) => {
+        d.counters.emblem++;
+        d.emblems.push(emblem);
+      });
+      return;
+    }
+    case 'manual.removeEmblem':
+      if (!ctx.state.emblems.some((e) => e.id === action.emblemId)) throw new Error('no such emblem');
+      ctx.emit({ type: 'emblemRemoved', emblemId: action.emblemId }, (d) => {
+        d.emblems = d.emblems.filter((e) => e.id !== action.emblemId);
+      });
+      return;
     default:
       throw new Error(`unknown action ${(action as Action).type}`);
   }
+}
+
+function grantReveal(ctx: Ctx, objectIds: ObjectId[], to: Seat[] | 'all', until: 'endOfTurn' | null = 'endOfTurn'): void {
+  ctx.emit({ type: 'revealed', objectIds, to, until }, (d) => {
+    for (const objectId of objectIds) {
+      d.reveals = d.reveals.filter((r) => r.objectId !== objectId);
+      d.reveals.push({ objectId, to, until });
+    }
+  });
+}
+
+/**
+ * The printed card as a token (ADR-029): name, types, P/T, keywords and the
+ * script — copiable values read once, at creation, so no layer system is
+ * involved. `overrides` is the "except it's a 1/1 Insect" part.
+ */
+function copySpec(state: GameState, o: GameObject, overrides: TokenOverrides): TokenSpec {
+  const face = faceOf(state, o);
+  const oracleId = state.cards[o.cardId]!.oracleId;
+  const source = copiedOracleId(oracleId) ?? oracleId;
+  return {
+    name: face.name,
+    colors: [...face.colors],
+    types: [...face.types],
+    subtypes: [...face.subtypes],
+    supertypes: [...face.supertypes],
+    ...(face.power !== undefined ? { power: face.power } : {}),
+    ...(face.toughness !== undefined ? { toughness: face.toughness } : {}),
+    keywords: [...face.keywords],
+    ...(face.script ? { script: face.script } : {}),
+    copyOf: source,
+    ...overrides,
+  };
+}
+
+/** Ends a library session: the decision it put on hold comes back, re-asked with a fresh id. */
+function resumeSuspended(ctx: Ctx): void {
+  const prev = ctx.state.suspended;
+  ctx.set((d) => {
+    d.suspended = null;
+    d.pending = prev;
+  });
+  reissuePending(ctx);
 }
 
 /**
@@ -484,6 +642,15 @@ function reissuePending(ctx: Ctx): void {
       return reissueDiscard(ctx, p.seat);
     case 'enterUntapped':
       return reissueEnterUntapped(ctx);
+    case 'librarySearch':
+    case 'arrangeTop': {
+      const next = refreshSession(ctx, p);
+      ctx.set((d) => {
+        d.counters.decision++;
+        d.pending = next;
+      });
+      return;
+    }
     case 'resolveUnscripted':
       return reissueResolveUnscripted(ctx, p);
   }

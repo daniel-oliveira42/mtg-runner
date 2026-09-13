@@ -65,6 +65,9 @@ export interface TokenSpec {
   toughness?: number;
   keywords: string[];
   script?: FaceScript;
+  supertypes?: Supertype[];
+  /** a copy of a real card: the art (and the token's identity) come from that card (ADR-029) */
+  copyOf?: OracleId;
 }
 
 export interface ManaCost {
@@ -145,7 +148,15 @@ export const BASIC_TYPE_COLOR: Record<string, Color> = {
 
 export function tokenOracleId(spec: TokenSpec): OracleId {
   const pt = spec.power !== undefined ? `-${spec.power}-${spec.toughness}` : '';
-  return `token:${spec.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${pt}`;
+  const slug = spec.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const shape = `${spec.types.join('-')}-${spec.subtypes.join('-')}-${spec.colors.join('')}`.toLowerCase();
+  return spec.copyOf ? `token:copy:${spec.copyOf}:${slug}${pt}:${shape}` : `token:${slug}${pt}`;
+}
+
+/** The real card a copy token was made from, read back out of its oracle id — for its art. */
+export function copiedOracleId(oracleId: OracleId): OracleId | null {
+  if (!oracleId.startsWith('token:copy:')) return null;
+  return oracleId.slice('token:copy:'.length).split(':')[0] ?? null;
 }
 
 export function tokenToDefinition(spec: TokenSpec): CardDefinition {
@@ -158,7 +169,7 @@ export function tokenToDefinition(spec: TokenSpec): CardDefinition {
       {
         name: spec.name,
         typeLine: `Token ${spec.types.join(' ')}${spec.subtypes.length ? ' — ' + spec.subtypes.join(' ') : ''}`,
-        supertypes: [],
+        supertypes: [...(spec.supertypes ?? [])],
         types: [...spec.types],
         subtypes: [...spec.subtypes],
         colors: [...spec.colors],

@@ -1,6 +1,6 @@
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { CardBox } from './CardBox';
+import { CardBox, HiddenBox } from './CardBox';
 import { CardActions, choosingTargets } from './CardActions';
 import { artOf } from '../game/setup';
 
@@ -37,7 +37,13 @@ export function ZoneOverlay({
           <p className="zone-overlay__empty">vazio</p>
         ) : (
           <div className="zone-overlay__list">
-            {[...pile].reverse().map((card) => (
+            {[...pile].reverse().map((card) =>
+              'hidden' in card ? (
+                <div key={card.objectId} className="zone-overlay__item">
+                  <HiddenBox layoutId={`overlay-hidden-${card.objectId}`} />
+                  <em className="zone-overlay__facedown">exilada virada para baixo</em>
+                </div>
+              ) : (
               <div key={card.objectId} className="zone-overlay__item">
                 <CardBox
                   card={card}
@@ -47,9 +53,16 @@ export function ZoneOverlay({
                   compact
                   onHover={onHover ? () => onHover(card) : undefined}
                 />
-                <CardActions card={card} view={view} table={table} locked={locked} />
+                <div className="zone-overlay__side">
+                  {card.faceDown && <em className="zone-overlay__facedown">virada para baixo — só você vê</em>}
+                  {card.mayPlay && (
+                    <em className="zone-overlay__facedown">pode ser jogada por {view.players[card.mayPlay.seat]?.name}</em>
+                  )}
+                  <CardActions card={card} view={view} table={table} locked={locked} />
+                </div>
               </div>
-            ))}
+              ),
+            )}
           </div>
         )}
       </div>

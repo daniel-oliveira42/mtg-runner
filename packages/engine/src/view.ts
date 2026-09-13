@@ -8,7 +8,7 @@
  *   - pending: full options only for the deciding seat (options leak hand contents)
  * The god view (seat 'god') sees everything — use it to develop bots.
  */
-import type { GameState, Modifier, StackItem, Step, Target } from './state';
+import type { Emblem, GameState, Modifier, PlayPermission, StackItem, Step, Target } from './state';
 import type { CardDefinition, CardType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
@@ -42,6 +42,8 @@ export interface ObjectView {
   attacking: Seat | null;
   blocking: ObjectId[];
   attachedTo: ObjectId | null;
+  faceDown?: boolean;
+  mayPlay?: PlayPermission;
 }
 
 export interface HiddenCard {
@@ -62,6 +64,8 @@ export interface PlayerPublic {
   librarySize: number;
   /** untapped mana this seat could tap right now — lands and dorks alike, one source worth one or more mana (ADR-015, ADR-022) */
   manaSources: ManaSource[];
+  /** poison, energy, experience, … (ADR-029) */
+  counters: Record<string, number>;
 }
 
 export interface ZoneView {
@@ -70,7 +74,8 @@ export interface ZoneView {
   /** revealed library cards with their position from the top */
   libraryRevealed: { index: number; card: ObjectView }[];
   graveyard: ObjectView[];
-  exile: ObjectView[];
+  /** a face-down card is a placeholder for everyone but its owner (ADR-029) */
+  exile: (ObjectView | HiddenCard)[];
   command: ObjectView[];
 }
 
@@ -86,6 +91,8 @@ export interface PlayerView {
   defs: Record<OracleId, CardDefinition>;
   pending: DecisionRequest | PendingSummary | null;
   over: { winner: Seat | null } | null;
+  designations: { monarch: Seat | null; initiative: Seat | null };
+  emblems: Emblem[];
 }
 
 export function objectView(state: GameState, objectId: ObjectId): ObjectView {
@@ -118,6 +125,8 @@ export function objectView(state: GameState, objectId: ObjectId): ObjectView {
     attacking: o.attacking,
     blocking: o.blocking,
     attachedTo: o.attachedTo,
+    ...(o.faceDown ? { faceDown: true } : {}),
+    ...(o.mayPlay ? { mayPlay: o.mayPlay } : {}),
   };
 }
 
@@ -133,18 +142,25 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     return v;
   };
 
+  // A library session's cards are shown to the seat deciding it and nobody else (ADR-029).
+  const p = state.pending;
+  const peek = new Set(p && (p.kind === 'librarySearch' || p.kind === 'arrangeTop') && (god || p.seat === viewer) ? p.cards : []);
+
   const zones: ZoneView[] = state.zones.map((z, seat) => {
-    const ownHand = god || seat === viewer;
+    const owns = god || seat === viewer;
+    const visible = (id: ObjectId) => owns || revealedTo(state, id, viewer as Seat);
     return {
-      hand: z.hand.map((id) =>
-        ownHand || revealedTo(state, id, viewer as Seat) ? seen(objectView(state, id)) : { hidden: true as const, objectId: id },
-      ),
+      hand: z.hand.map((id) => (visible(id) ? seen(objectView(state, id)) : { hidden: true as const, objectId: id })),
       librarySize: z.library.length,
       libraryRevealed: z.library.flatMap((id, index) =>
-        god || revealedTo(state, id, viewer as Seat) ? [{ index, card: seen(objectView(state, id)) }] : [],
+        god || peek.has(id) || revealedTo(state, id, viewer as Seat) ? [{ index, card: seen(objectView(state, id)) }] : [],
       ),
       graveyard: z.graveyard.map((id) => seen(objectView(state, id))),
-      exile: z.exile.map((id) => seen(objectView(state, id))),
+      exile: z.exile.map((id) => {
+        const o = state.objects[id]!;
+        const seenBy = visible(id) || (viewer !== 'god' && o.mayPlay?.seat === viewer);
+        return !o.faceDown || seenBy ? seen(objectView(state, id)) : { hidden: true as const, objectId: id };
+      }),
       command: z.command.map((id) => seen(objectView(state, id))),
     };
   });
@@ -167,6 +183,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     handSize: state.zones[p.seat]!.hand.length,
     librarySize: state.zones[p.seat]!.library.length,
     manaSources: manaSources(state, p.seat),
+    counters: { ...p.counters },
   }));
 
   let pending: DecisionRequest | PendingSummary | null = null;
@@ -185,6 +202,8 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     defs,
     pending,
     over: state.over,
+    designations: { ...state.designations },
+    emblems: state.emblems,
   };
 }
 

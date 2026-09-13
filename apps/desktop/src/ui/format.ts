@@ -125,5 +125,37 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `controle → ${nameOf(e.controller)}`;
     case 'milled':
       return `${nameOf(e.seat)} moe ${e.objectIds.length}`;
+    case 'libraryOpened':
+      return e.look === 'search'
+        ? `${nameOf(e.seat)} abre a biblioteca${e.player !== e.seat ? ` de ${nameOf(e.player)}` : ''}`
+        : `${nameOf(e.seat)} olha as ${e.count} carta(s) do topo`;
+    case 'libraryShuffled':
+      return `${nameOf(e.seat)} embaralha a biblioteca`;
+    case 'librarySearched':
+      return `${nameOf(e.seat)} procura na biblioteca${e.player !== e.seat ? ` de ${nameOf(e.player)}` : ''} e tira ${e.found} carta(s)`;
+    case 'libraryArranged':
+      return `${nameOf(e.seat)} olha o topo: ${e.top} no topo, ${e.bottom} no fundo`;
+    case 'playerCounterChanged':
+      return `${nameOf(e.seat)}: ${COUNTER_LABEL[e.counter] ?? e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (${e.total})`;
+    case 'designationChanged':
+      return e.seat === null
+        ? `ninguém mais tem ${e.designation === 'monarch' ? 'a coroa' : 'a iniciativa'}`
+        : `${nameOf(e.seat)} ${e.designation === 'monarch' ? 'se torna o monarca' : 'toma a iniciativa'}`;
+    case 'dieRolled':
+      return `${nameOf(e.seat)} ${e.sides === 2 ? `joga a moeda: ${e.result === 1 ? 'cara' : 'coroa'}` : `rola d${e.sides}: ${e.result}`}`;
+    case 'playPermissionChanged':
+      return e.seat === null ? 'permissão de jogar a carta removida' : `${nameOf(e.seat)} pode jogar uma carta de outra zona`;
+    case 'combatAdded':
+      return `${nameOf(e.seat)} adiciona uma fase de combate`;
+    case 'emblemCreated':
+      return `${nameOf(e.emblem.controller)} ganha o emblema ${e.emblem.name}`;
+    case 'emblemRemoved':
+      return 'emblema removido';
   }
 }
+
+export const COUNTER_LABEL: Record<string, string> = {
+  poison: 'veneno',
+  energy: 'energia',
+  experience: 'experiência',
+};

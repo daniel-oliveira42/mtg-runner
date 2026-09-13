@@ -537,6 +537,13 @@ export function priorityOptions(state: GameState, seat: Seat): PriorityOption[] 
   offerZone(zones.command, 'command');
   offerZone(zones.exile, 'exile');
   offerZone(zones.graveyard, 'graveyard');
+  // Another player's card this seat was allowed to play (ADR-029: Gonti, Hurl Through Hell).
+  state.zones.forEach((z, owner) => {
+    if (owner === seat) return;
+    const granted = (ids: ObjectId[]) => ids.filter((id) => state.objects[id]?.mayPlay?.seat === seat);
+    offerZone(granted(z.exile), 'exile');
+    offerZone(granted(z.graveyard), 'graveyard');
+  });
   for (const id of state.battlefield) {
     const o = state.objects[id];
     if (!o || o.controller !== seat) continue;

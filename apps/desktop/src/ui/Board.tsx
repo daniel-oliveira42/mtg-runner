@@ -12,7 +12,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import type { CardDefinition, CardId, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
-import { ANY_MANA, manaSourceSymbols, pipClass } from './format';
+import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
 import type { BlockDrag, Interaction } from './interaction';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
@@ -230,7 +230,10 @@ function commanderDamage(view: PlayerView, seat: Seat): { cardId: CardId; name: 
   const p = view.players[seat];
   if (!p) return [];
   const named = (cardId: CardId) => {
-    const everywhere = [...view.battlefield, ...view.zones.flatMap((z) => [...z.command, ...z.graveyard, ...z.exile])];
+    const everywhere = [
+      ...view.battlefield,
+      ...view.zones.flatMap((z) => [...z.command, ...z.graveyard, ...z.exile.filter((c): c is ObjectView => !('hidden' in c))]),
+    ];
     return everywhere.find((o) => o.cardId === cardId)?.name ?? `#${cardId}`;
   };
   return Object.entries(p.commanderDamage)
@@ -247,6 +250,8 @@ export function PlayerBar({
   interaction,
   lifeControls,
   onOpenExile,
+  onRemoveEmblem,
+  shuffling,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -255,6 +260,9 @@ export function PlayerBar({
   interaction?: Interaction;
   lifeControls?: ReactNode;
   onOpenExile?: () => void;
+  onRemoveEmblem?: (emblemId: number) => void;
+  /** the library is being shuffled right now: the event being animated */
+  shuffling?: boolean;
 }) {
   const p = view.players[seat];
   const z = view.zones[seat];
@@ -263,6 +271,10 @@ export function PlayerBar({
   const priority = view.turn.priority === seat;
   const { pips, lands, creatures, total } = availableMana(view, seat);
   const cmdDamage = commanderDamage(view, seat);
+  const monarch = view.designations.monarch === seat;
+  const initiative = view.designations.initiative === seat;
+  const counters = Object.entries(p.counters).filter(([, v]) => v > 0);
+  const emblems = view.emblems.filter((e) => e.controller === seat);
   const players = interaction?.players;
   const clickable = players?.choosable.has(seat) ?? false;
 
@@ -302,6 +314,36 @@ export function PlayerBar({
         )}
       </span>
 
+      {(monarch || initiative || counters.length > 0 || emblems.length > 0) && (
+        <span className="playerbar__marks">
+          {monarch && (
+            <b className="playerbar__crown" title="monarca: compra um card no começo da própria etapa final">
+              ♛
+            </b>
+          )}
+          {initiative && (
+            <b className="playerbar__initiative" title="tem a iniciativa">
+              iniciativa
+            </b>
+          )}
+          {counters.map(([c, v]) => (
+            <b key={c} className={`playerbar__counter playerbar__counter--${c}`} title={COUNTER_LABEL[c] ?? c}>
+              {COUNTER_LABEL[c] ?? c} {v}
+            </b>
+          ))}
+          {emblems.map((e) => (
+            <b key={e.id} className="playerbar__emblem" title={e.text || e.name}>
+              emblema {e.name}
+              {onRemoveEmblem && (
+                <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title="remover emblema">
+                  ×
+                </button>
+              )}
+            </b>
+          ))}
+        </span>
+      )}
+
       {cmdDamage.length > 0 && (
         <span className="playerbar__cmd" title="dano de comandante recebido (21 é letal — CR 903.10a)">
           {cmdDamage.map((c) => (
@@ -314,7 +356,10 @@ export function PlayerBar({
 
       <span className="playerbar__zones">
         <b title="cartas na mão">{p.handSize}</b> mão
-        <b title="cartas na biblioteca">{p.librarySize}</b> bib
+        <b title="cartas na biblioteca" className={shuffling ? 'is-shuffling' : undefined}>
+          {p.librarySize}
+        </b>{' '}
+        bib
         {z.exile.length > 0 && (
           <button type="button" className="playerbar__exile" onClick={onOpenExile}>
             <b>{z.exile.length}</b> exí

@@ -25,6 +25,7 @@ import type { Table } from '../game/useTable';
 import { attackPairs, possibleDefenders, toggleAttacker } from './attackAssign';
 import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
+import { ArrangeTopOverlay, LibrarySearchOverlay } from './LibraryOverlays';
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
@@ -133,6 +134,28 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks, youSeat), yourMove: true };
     case 'enterUntapped':
       return { ...enterUntappedPrompt(pending, view, decide, youSeat), yourMove: true };
+    case 'librarySearch':
+      return {
+        node: (
+          <>
+            <span className="prompt__label">procurando na biblioteca…</span>
+            <LibrarySearchOverlay p={pending} view={view} decide={decide} />
+          </>
+        ),
+        interaction: NO_INTERACTION,
+        yourMove: true,
+      };
+    case 'arrangeTop':
+      return {
+        node: (
+          <>
+            <span className="prompt__label">olhando o topo da biblioteca…</span>
+            <ArrangeTopOverlay p={pending} view={view} decide={decide} />
+          </>
+        ),
+        interaction: NO_INTERACTION,
+        yourMove: true,
+      };
     case 'resolveUnscripted':
       return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat), yourMove: true };
   }

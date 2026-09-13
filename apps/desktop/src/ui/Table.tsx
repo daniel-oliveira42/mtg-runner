@@ -192,6 +192,15 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
           <CardActions card={menu.card} view={view} table={table} locked={choosingTargets(table)} />
         </div>
       )}
+      {snapshot.event?.type === 'dieRolled' && (
+        <div className="dice-toast" key={`${snapshot.event.seat}-${log.length}`}>
+          <span className="dice-toast__who">{view.players[snapshot.event.seat]?.name}</span>
+          <span className="dice-toast__die">{snapshot.event.sides === 2 ? 'moeda' : `d${snapshot.event.sides}`}</span>
+          <b className="dice-toast__result">
+            {snapshot.event.sides === 2 ? (snapshot.event.result === 1 ? 'cara' : 'coroa') : snapshot.event.result}
+          </b>
+        </div>
+      )}
       <footer className={`promptbar ${yourMove ? 'promptbar--yours' : ''}`}>{prompt}</footer>
     </main>
   );
@@ -226,6 +235,12 @@ function SeatPanel({
       interaction={interaction}
       lifeControls={view.players[table.youSeat]?.manualAllowed ? lifeButtons(table, view, seat) : undefined}
       onOpenExile={() => zones.onOpenZone?.(seat, 'exile')}
+      onRemoveEmblem={
+        view.players[table.youSeat]?.manualAllowed
+          ? (emblemId) => table.act({ type: 'manual.removeEmblem', seat: table.youSeat, emblemId })
+          : undefined
+      }
+      shuffling={table.snapshot.event?.type === 'libraryShuffled' && table.snapshot.event.seat === seat}
     />
   );
   const hand = (

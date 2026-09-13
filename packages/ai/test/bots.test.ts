@@ -185,6 +185,22 @@ describe('RandomController (fuzzer)', () => {
     expect(asked).toBeGreaterThan(0); // the shock lands and snarls really did ask
   });
 
+  it('answers library sessions (ADR-029) with legal choices, from both controllers', () => {
+    for (const seed of [60, 61, 62, 63, 64]) {
+      for (const open of [{ type: 'manual.searchLibrary' } as const, { type: 'manual.lookTop', count: 5 } as const]) {
+        const r = start(twoPlayerConfig(fixtures.GREEN_STOMPY, fixtures.RED_AGGRO, { seed }));
+        let s = act(r.state, { ...open, seat: 0 }).state;
+        for (const bot of [new RandomController(seed), new LinearBot(0)]) {
+          const req = s.pending!;
+          const choice = bot.decide(project(s, 0), req as never);
+          const next = act(s, { type: 'decide', seat: 0, decisionId: req.id, choice });
+          expect(next.state.pending?.kind).toBe('priority');
+          s = act(next.state, { ...open, seat: 0 }).state;
+        }
+      }
+    }
+  });
+
   it('never produces an illegal choice paying with multi-mana, colorless and any-color sources', async () => {
     for (const seed of [40, 41, 42] as const) {
       const r = await runGame(config(seed, MANA_DECK, MANA_DECK), [new RandomController(seed), new RandomController(seed + 100)], {

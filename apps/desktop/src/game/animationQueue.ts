@@ -34,6 +34,13 @@ export function defaultDuration(e: GameEvent): number {
       return 300;
     case 'gameEnded':
       return 800;
+    case 'dieRolled':
+      return 1100;
+    case 'libraryShuffled':
+      return 450;
+    case 'designationChanged':
+    case 'emblemCreated':
+      return 400;
     case 'priorityPassed':
     case 'stepBegan':
       return 0; // no visual, just state
