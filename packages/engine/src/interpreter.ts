@@ -369,6 +369,12 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
         d.turn.extraCombats++;
       });
       break;
+    case 'extraLandThisTurn':
+      ctx.set((d) => {
+        const p = d.players[env.controller]!;
+        p.extraLandsThisTurn = (p.extraLandsThisTurn ?? 0) + effect.count;
+      });
+      break;
     case 'exileTop': {
       const n = resolveAmount(s(), effect.count, env);
       const exiled: ObjectId[] = [];
@@ -377,8 +383,8 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
         for (const id of s().zones[seat]!.library.slice(0, Math.max(0, n))) exiled.push(moveCard(ctx, id, 'exile', 'exile'));
         if (exiled.length > before) fireTriggers(ctx, { on: 'exiledFromLibrary', owner: seat });
       }
-      const until = effect.mayPlay;
-      if (until) {
+      const until = effect.mayPlay === 'always' ? null : (effect.mayPlay ?? null);
+      if (effect.mayPlay) {
         const turn = s().turn.number;
         for (const id of exiled) {
           ctx.emit({ type: 'playPermissionChanged', objectId: id, seat: env.controller, until }, (d) => {
@@ -435,7 +441,7 @@ function askSearch(ctx: Ctx, effect: Extract<Effect, { op: 'searchLibrary' }>, e
       player: seat,
       cards,
       candidates,
-      max: Math.min(effect.count, candidates.length),
+      max: Math.min(resolveAmount(ctx.state, effect.count, env), candidates.length),
       destinations: [effect.to],
       mustShuffle: effect.fromTop === undefined,
       origin: 'effect',
@@ -728,6 +734,7 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'addPlayerCounters':
     case 'copyToken':
     case 'extraCombat':
+    case 'extraLandThisTurn':
       return 'friendly';
     case 'exileTop':
       return 'neutral';

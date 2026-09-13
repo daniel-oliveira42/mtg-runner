@@ -471,7 +471,113 @@
           "keywords": [
             "station"
           ],
-          "oracleText": "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n2+ | {1}, {T}, Sacrifice a land: Draw two cards. You may play an additional land this turn.\n8+ | Flying, vigilance, haste\nWhenever you sacrifice a land, each opponent loses 2 life."
+          "oracleText": "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n2+ | {1}, {T}, Sacrifice a land: Draw two cards. You may play an additional land this turn.\n8+ | Flying, vigilance, haste\nWhenever you sacrifice a land, each opponent loses 2 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tapOther": {
+                    "what": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  }
+                },
+                "timing": "sorcery",
+                "effect": {
+                  "op": "addCounters",
+                  "what": "self",
+                  "counter": "charge",
+                  "count": {
+                    "powerOf": "chosen"
+                  }
+                }
+              },
+              {
+                "kind": "static",
+                "applies": {
+                  "isSelf": true
+                },
+                "addTypes": [
+                  "Creature"
+                ],
+                "keywords": [
+                  "flying",
+                  "vigilance",
+                  "haste"
+                ],
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "countersOn": "self",
+                    "counter": "charge"
+                  },
+                  "op": ">=",
+                  "right": 8
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}",
+                  "tap": true,
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  }
+                },
+                "requires": {
+                  "kind": "compare",
+                  "left": {
+                    "countersOn": "self",
+                    "counter": "charge"
+                  },
+                  "op": ">=",
+                  "right": 2
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "player": "controller",
+                      "count": 2
+                    },
+                    {
+                      "op": "extraLandThisTurn",
+                      "count": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "loseLife",
+                  "player": "opponents",
+                  "amount": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -575,7 +681,71 @@
           "keywords": [
             "station"
           ],
-          "oracleText": "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n3+ | You may play an additional land on each of your turns.\n8+ | Flying\nOnce during each of your turns, you may cast a permanent spell from your graveyard by sacrificing a land in addition to paying its other costs."
+          "oracleText": "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n3+ | You may play an additional land on each of your turns.\n8+ | Flying\nOnce during each of your turns, you may cast a permanent spell from your graveyard by sacrificing a land in addition to paying its other costs.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tapOther": {
+                    "what": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  }
+                },
+                "timing": "sorcery",
+                "effect": {
+                  "op": "addCounters",
+                  "what": "self",
+                  "counter": "charge",
+                  "count": {
+                    "powerOf": "chosen"
+                  }
+                }
+              },
+              {
+                "kind": "extraLandDrop",
+                "count": 1,
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "countersOn": "self",
+                    "counter": "charge"
+                  },
+                  "op": ">=",
+                  "right": 3
+                }
+              },
+              {
+                "kind": "static",
+                "applies": {
+                  "isSelf": true
+                },
+                "addTypes": [
+                  "Creature"
+                ],
+                "keywords": [
+                  "flying"
+                ],
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "countersOn": "self",
+                    "counter": "charge"
+                  },
+                  "op": ">=",
+                  "right": 8
+                }
+              }
+            ],
+            "manualText": [
+              "Com 8+: uma vez em cada turno seu, conjure uma mágica de permanente do cemitério sacrificando um terreno além dos outros custos (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -637,7 +807,30 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "Sacrifice a land: You gain 2 life."
+          "oracleText": "Sacrifice a land: You gain 2 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  }
+                },
+                "effect": {
+                  "op": "gainLife",
+                  "player": "controller",
+                  "amount": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -703,7 +896,55 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle and you gain 1 life."
+          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle and you gain 1 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "sacrifice",
+                      "player": "controller",
+                      "what": {
+                        "isSelf": true
+                      },
+                      "count": 1
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ],
+                        "subtypes": [
+                          "Mountain",
+                          "Forest",
+                          "Plains"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "battlefield",
+                      "tapped": true
+                    },
+                    {
+                      "op": "gainLife",
+                      "player": "controller",
+                      "amount": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1308,7 +1549,55 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle and you gain 1 life."
+          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle and you gain 1 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "sacrifice",
+                      "player": "controller",
+                      "what": {
+                        "isSelf": true
+                      },
+                      "count": 1
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ],
+                        "subtypes": [
+                          "Island",
+                          "Swamp",
+                          "Mountain"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "battlefield",
+                      "tapped": true
+                    },
+                    {
+                      "op": "gainLife",
+                      "player": "controller",
+                      "amount": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1449,7 +1738,55 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 life."
+          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "sacrifice",
+                      "player": "controller",
+                      "what": {
+                        "isSelf": true
+                      },
+                      "count": 1
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ],
+                        "subtypes": [
+                          "Swamp",
+                          "Mountain",
+                          "Forest"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "battlefield",
+                      "tapped": true
+                    },
+                    {
+                      "op": "gainLife",
+                      "player": "controller",
+                      "amount": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1991,7 +2328,29 @@
           "keywords": [
             "coven"
           ],
-          "oracleText": "You may look at the top card of your library any time.\nYou may play lands from the top of your library.\nCoven — As long as you control three or more creatures with different powers, you may cast creature spells from the top of your library."
+          "oracleText": "You may look at the top card of your library any time.\nYou may play lands from the top of your library.\nCoven — As long as you control three or more creatures with different powers, you may cast creature spells from the top of your library.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "playLandsFromTop"
+              }
+            ],
+            "manualText": [
+              "Olhe o topo do grimório a qualquer momento (manual).",
+              "Coven: com três criaturas de poderes diferentes, conjure criaturas do topo (manual)."
+            ],
+            "assists": [
+              {
+                "label": "olhar o topo",
+                "steps": [
+                  {
+                    "do": "lookTop",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2023,7 +2382,15 @@
           "power": 1,
           "toughness": 2,
           "keywords": [],
-          "oracleText": "You may play two additional lands on each of your turns."
+          "oracleText": "You may play two additional lands on each of your turns.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "extraLandDrop",
+                "count": 2
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2052,7 +2419,84 @@
           "power": 10,
           "toughness": 10,
           "keywords": [],
-          "oracleText": "This creature enters tapped with six stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nWhenever you sacrifice a land, create a tapped 4/4 green Beast creature token and untap this creature.\n{4}, Sacrifice a land: You gain 2 life."
+          "oracleText": "This creature enters tapped with six stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nWhenever you sacrifice a land, create a tapped 4/4 green Beast creature token and untap this creature.\n{4}, Sacrifice a land: You gain 2 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "entersWithCounters",
+                "counter": "stun",
+                "count": 6
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "createToken",
+                      "player": "controller",
+                      "count": 1,
+                      "token": {
+                        "name": "Beast",
+                        "colors": [
+                          "G"
+                        ],
+                        "types": [
+                          "Creature"
+                        ],
+                        "subtypes": [
+                          "Beast"
+                        ],
+                        "keywords": [],
+                        "power": 4,
+                        "toughness": 4
+                      }
+                    },
+                    {
+                      "op": "tap",
+                      "what": "chosen"
+                    },
+                    {
+                      "op": "untap",
+                      "what": "self"
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{4}",
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  }
+                },
+                "effect": {
+                  "op": "gainLife",
+                  "player": "controller",
+                  "amount": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2119,7 +2563,30 @@
           "power": 2,
           "toughness": 2,
           "keywords": [],
-          "oracleText": "Whenever you sacrifice a nontoken permanent, exile the top card of your library.\nDuring your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with this creature.\n{T}, Sacrifice a land: Add {R}{R}."
+          "oracleText": "Whenever you sacrifice a nontoken permanent, exile the top card of your library.\nDuring your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with this creature.\n{T}, Sacrifice a land: Add {R}{R}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {
+                    "controller": "you",
+                    "token": false
+                  }
+                },
+                "effect": {
+                  "op": "exileTop",
+                  "player": "controller",
+                  "count": 1
+                }
+              }
+            ],
+            "manualText": [
+              "No seu turno, tendo sacrificado um permanente não-ficha, jogue os cards exilados com esta criatura (manual).",
+              "{T}, sacrifique um terreno: adicione {R}{R} — a mesa não tem reserva de mana (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2151,7 +2618,27 @@
             "ward",
             "devour"
           ],
-          "oracleText": "Ward {3}\nDevour land 3 (As this creature enters, you may sacrifice any number of lands. It enters with three times that many +1/+1 counters on it.)\nWhen this creature enters, look at the top X cards of your library, where X is this creature's power. Put any number of land cards from among them onto the battlefield tapped, then shuffle."
+          "oracleText": "Ward {3}\nDevour land 3 (As this creature enters, you may sacrifice any number of lands. It enters with three times that many +1/+1 counters on it.)\nWhen this creature enters, look at the top X cards of your library, where X is this creature's power. Put any number of land cards from among them onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Guarda {3}.",
+              "Devorar terreno 3: ao entrar, sacrifique quantos terrenos quiser; entra com três marcadores +1/+1 por terreno.",
+              "Ao entrar: olhe os X do topo (X = poder), ponha quantos terrenos quiser no campo virados e embaralhe."
+            ],
+            "assists": [
+              {
+                "label": "olhar o topo",
+                "steps": [
+                  {
+                    "do": "lookTop",
+                    "count": 10
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2185,7 +2672,41 @@
           "keywords": [
             "menace"
           ],
-          "oracleText": "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put it into its owner's library third from the top."
+          "oracleText": "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put it into its owner's library third from the top.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "sacrifice",
+                      "player": "controller",
+                      "what": {
+                        "controller": "you",
+                        "excludeSelf": true
+                      },
+                      "count": 99,
+                      "upTo": true
+                    },
+                    {
+                      "op": "draw",
+                      "player": "controller",
+                      "count": "chosenCount"
+                    }
+                  ]
+                }
+              }
+            ],
+            "manualText": [
+              "Morrendo ou exilada do campo: pode voltar ao grimório do dono como terceiro card do topo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2215,7 +2736,70 @@
           "power": 2,
           "toughness": 4,
           "keywords": [],
-          "oracleText": "Lands you control enter untapped.\nWhenever you attack a player, create a Lander token. (It's an artifact with \"{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\")"
+          "oracleText": "Lands you control enter untapped.\nWhenever you attack a player, create a Lander token. (It's an artifact with \"{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\")",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "attacks",
+                  "which": {
+                    "oneOrMore": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    }
+                  }
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": 1,
+                  "token": {
+                    "name": "Lander",
+                    "colors": [],
+                    "types": [
+                      "Artifact"
+                    ],
+                    "subtypes": [
+                      "Lander"
+                    ],
+                    "keywords": [],
+                    "script": {
+                      "abilities": [
+                        {
+                          "kind": "activated",
+                          "cost": {
+                            "mana": "{2}",
+                            "tap": true,
+                            "sacrificeSelf": true
+                          },
+                          "effect": {
+                            "op": "searchLibrary",
+                            "filter": {
+                              "types": [
+                                "Land"
+                              ],
+                              "supertypes": [
+                                "Basic"
+                              ]
+                            },
+                            "count": 1,
+                            "to": "battlefield",
+                            "tapped": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Seus terrenos entram desvirados (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2306,7 +2890,45 @@
           "power": 1,
           "toughness": 1,
           "keywords": [],
-          "oracleText": "Whenever you sacrifice a permanent, put a +1/+1 counter on Juri.\nWhen Juri dies, it deals damage equal to its power to any target."
+          "oracleText": "Whenever you sacrifice a permanent, put a +1/+1 counter on Juri.\nWhen Juri dies, it deals damage equal to its power to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "addCounters",
+                  "what": "self",
+                  "counter": "+1/+1",
+                  "count": 1
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": "self"
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": "eventAmount",
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2343,7 +2965,68 @@
           "keywords": [
             "flying"
           ],
-          "oracleText": "Flying\nWhenever Korvold enters or attacks, sacrifice another permanent.\nWhenever you sacrifice a permanent, put a +1/+1 counter on Korvold and draw a card."
+          "oracleText": "Flying\nWhenever Korvold enters or attacks, sacrifice another permanent.\nWhenever you sacrifice a permanent, put a +1/+1 counter on Korvold and draw a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sacrifice",
+                  "player": "controller",
+                  "what": {
+                    "controller": "you",
+                    "excludeSelf": true
+                  },
+                  "count": 1
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "attacks",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sacrifice",
+                  "player": "controller",
+                  "what": {
+                    "controller": "you",
+                    "excludeSelf": true
+                  },
+                  "count": 1
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "addCounters",
+                      "what": "self",
+                      "counter": "+1/+1",
+                      "count": 1
+                    },
+                    {
+                      "op": "draw",
+                      "player": "controller",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2376,7 +3059,13 @@
           "keywords": [
             "landfall"
           ],
-          "oracleText": "Landfall — Whenever a land you control enters, add one mana of any color."
+          "oracleText": "Landfall — Whenever a land you control enters, add one mana of any color.",
+          "script": {
+            "abilities": [],
+            "manualText": [
+              "Terreno entrando: adicione um mana de qualquer cor — a mesa não tem reserva de mana (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2465,7 +3154,31 @@
           "keywords": [
             "flying"
           ],
-          "oracleText": "Flying\nWhenever a player sacrifices another permanent, put a +1/+1 counter on each creature you control."
+          "oracleText": "Flying\nWhenever a player sacrifices another permanent, put a +1/+1 counter on each creature you control.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {}
+                },
+                "effect": {
+                  "op": "addCounters",
+                  "what": {
+                    "each": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    }
+                  },
+                  "counter": "+1/+1",
+                  "count": 1
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2500,7 +3213,43 @@
           "keywords": [
             "landfall"
           ],
-          "oracleText": "Each creature you control gets +1/+0 for each time it has attacked this turn.\nLandfall — Whenever a land you control enters, if it's your main phase, there's an additional combat phase after this phase. At the beginning of that combat, untap all creatures you control."
+          "oracleText": "Each creature you control gets +1/+0 for each time it has attacked this turn.\nLandfall — Whenever a land you control enters, if it's your main phase, there's an additional combat phase after this phase. At the beginning of that combat, untap all creatures you control.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "extraCombat"
+                },
+                "condition": {
+                  "kind": "yourMainPhase"
+                }
+              }
+            ],
+            "manualText": [
+              "Cada criatura sua recebe +1/+0 por vez que atacou neste turno (manual).",
+              "No começo desse combate adicional, desvire suas criaturas (use o atalho)."
+            ],
+            "assists": [
+              {
+                "label": "desvirar tudo",
+                "steps": [
+                  {
+                    "do": "untapAll"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2534,7 +3283,90 @@
           "keywords": [
             "landfall"
           ],
-          "oracleText": "Landfall — Whenever a land you control enters, create a 5/5 red and green Elemental creature token.\nWhenever Omnath or another Elemental you control dies, Omnath deals 3 damage to any target."
+          "oracleText": "Landfall — Whenever a land you control enters, create a 5/5 red and green Elemental creature token.\nWhenever Omnath or another Elemental you control dies, Omnath deals 3 damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": 1,
+                  "token": {
+                    "name": "Elemental",
+                    "colors": [
+                      "R",
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Elemental"
+                    ],
+                    "keywords": [],
+                    "power": 5,
+                    "toughness": 5
+                  }
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": "self"
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 3,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "types": [
+                      "Creature"
+                    ],
+                    "controller": "you",
+                    "subtypes": [
+                      "Elemental"
+                    ]
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 3,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2565,7 +3397,32 @@
           "power": 2,
           "toughness": 2,
           "keywords": [],
-          "oracleText": "You may play an additional land on each of your turns.\nPlay with the top card of your library revealed.\nYou may play lands from the top of your library."
+          "oracleText": "You may play an additional land on each of your turns.\nPlay with the top card of your library revealed.\nYou may play lands from the top of your library.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "extraLandDrop",
+                "count": 1
+              },
+              {
+                "kind": "playLandsFromTop"
+              }
+            ],
+            "manualText": [
+              "Jogue com o card do topo do grimório revelado (manual)."
+            ],
+            "assists": [
+              {
+                "label": "revelar o topo",
+                "steps": [
+                  {
+                    "do": "revealTop",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2597,7 +3454,43 @@
             "trample",
             "landfall"
           ],
-          "oracleText": "Trample\nLandfall — Whenever a land you control enters, create a 4/4 green Beast creature token."
+          "oracleText": "Trample\nLandfall — Whenever a land you control enters, create a 4/4 green Beast creature token.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": 1,
+                  "token": {
+                    "name": "Beast",
+                    "colors": [
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Beast"
+                    ],
+                    "keywords": [],
+                    "power": 4,
+                    "toughness": 4
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2627,7 +3520,10 @@
           "power": 2,
           "toughness": 3,
           "keywords": [],
-          "oracleText": "You may play lands from your graveyard."
+          "oracleText": "You may play lands from your graveyard.",
+          "script": {
+            "abilities": []
+          }
         }
       ],
       "colorIdentity": [
@@ -2659,7 +3555,75 @@
           "keywords": [
             "flying"
           ],
-          "oracleText": "Flying\nWhenever you sacrifice a land, create a tapped token that's a copy of this creature if seven or more land cards are in your graveyard. Otherwise, create a tapped 1/1 black Insect creature token with flying."
+          "oracleText": "Flying\nWhenever you sacrifice a land, create a tapped token that's a copy of this creature if seven or more land cards are in your graveyard. Otherwise, create a tapped 1/1 black Insect creature token with flying.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "compare",
+                        "left": {
+                          "count": {
+                            "zone": "graveyard",
+                            "controller": "you",
+                            "types": [
+                              "Land"
+                            ]
+                          }
+                        },
+                        "op": ">=",
+                        "right": 7
+                      },
+                      "then": {
+                        "op": "copyToken",
+                        "what": "self"
+                      },
+                      "else": {
+                        "op": "createToken",
+                        "player": "controller",
+                        "count": 1,
+                        "token": {
+                          "name": "Insect",
+                          "colors": [
+                            "B"
+                          ],
+                          "types": [
+                            "Creature"
+                          ],
+                          "subtypes": [
+                            "Insect"
+                          ],
+                          "keywords": [
+                            "flying"
+                          ],
+                          "power": 1,
+                          "toughness": 1
+                        }
+                      }
+                    },
+                    {
+                      "op": "tap",
+                      "what": "chosen"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2790,7 +3754,80 @@
           "power": 5,
           "toughness": 4,
           "keywords": [],
-          "oracleText": "Whenever Soul of Windgrace enters or attacks, you may put a land card from a graveyard onto the battlefield tapped under your control.\n{G}, Discard a land card: You gain 3 life.\n{1}{R}, Discard a land card: Draw a card.\n{2}{B}, Discard a land card: Soul of Windgrace gains indestructible until end of turn. Tap it."
+          "oracleText": "Whenever Soul of Windgrace enters or attacks, you may put a land card from a graveyard onto the battlefield tapped under your control.\n{G}, Discard a land card: You gain 3 life.\n{1}{R}, Discard a land card: Draw a card.\n{2}{B}, Discard a land card: Soul of Windgrace gains indestructible until end of turn. Tap it.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "choose",
+                      "from": {
+                        "inZone": "graveyard",
+                        "of": "each"
+                      },
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ]
+                      },
+                      "min": 0,
+                      "max": 1,
+                      "to": "battlefield",
+                      "prompt": "pôr um terreno de um cemitério no campo"
+                    },
+                    {
+                      "op": "tap",
+                      "what": "chosen"
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "attacks",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "choose",
+                      "from": {
+                        "inZone": "graveyard",
+                        "of": "each"
+                      },
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ]
+                      },
+                      "min": 0,
+                      "max": 1,
+                      "to": "battlefield",
+                      "prompt": "pôr um terreno de um cemitério no campo"
+                    },
+                    {
+                      "op": "tap",
+                      "what": "chosen"
+                    }
+                  ]
+                }
+              }
+            ],
+            "manualText": [
+              "{G}, descarte um card de terreno: ganhe 3 de vida (manual).",
+              "{1}{R}, descarte um card de terreno: compre um card (manual).",
+              "{2}{B}, descarte um card de terreno: ganha indestrutível até o fim do turno; vire-a (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2822,7 +3859,65 @@
           "power": 1,
           "toughness": 1,
           "keywords": [],
-          "oracleText": "When this creature enters, you may sacrifice a land. If you do, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle."
+          "oracleText": "When this creature enters, you may sacrifice a land. If you do, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Sacrificar um terreno para buscar dois básicos?",
+                  "requires": {
+                    "kind": "compare",
+                    "left": {
+                      "count": {
+                        "types": [
+                          "Land"
+                        ],
+                        "controller": "you"
+                      }
+                    },
+                    "op": ">=",
+                    "right": 1
+                  },
+                  "then": {
+                    "op": "sequence",
+                    "effects": [
+                      {
+                        "op": "sacrifice",
+                        "player": "controller",
+                        "what": {
+                          "types": [
+                            "Land"
+                          ],
+                          "controller": "you"
+                        },
+                        "count": 1
+                      },
+                      {
+                        "op": "searchLibrary",
+                        "filter": {
+                          "types": [
+                            "Land"
+                          ],
+                          "supertypes": [
+                            "Basic"
+                          ]
+                        },
+                        "count": 2,
+                        "to": "battlefield",
+                        "tapped": true
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2852,7 +3947,47 @@
           "power": 1,
           "toughness": 1,
           "keywords": [],
-          "oracleText": "Sacrifice a land: Target creature you control gains shroud until end of turn. (It can't be the target of spells or abilities.)"
+          "oracleText": "Sacrifice a land: Target creature you control gains shroud until end of turn. (It can't be the target of spells or abilities.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 0,
+                  "toughness": 0,
+                  "keywords": [
+                    "shroud"
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2888,7 +4023,45 @@
           "keywords": [
             "flying"
           ],
-          "oracleText": "Flying\nYou may play lands from your graveyard.\nWhenever you sacrifice another nontoken permanent during your turn, put a number of +1/+1 counters equal to Szarel's power on up to one other target creature."
+          "oracleText": "Flying\nYou may play lands from your graveyard.\nWhenever you sacrifice another nontoken permanent during your turn, put a number of +1/+1 counters equal to Szarel's power on up to one other target creature.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {
+                    "controller": "you",
+                    "token": false
+                  }
+                },
+                "condition": {
+                  "kind": "yourTurn"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "excludeSelf": true
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "addCounters",
+                  "what": {
+                    "target": 0
+                  },
+                  "counter": "+1/+1",
+                  "count": {
+                    "powerOf": "self"
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2925,7 +4098,47 @@
           "keywords": [
             "landfall"
           ],
-          "oracleText": "Landfall — Whenever a land you control enters, Tannuk deals 1 damage to each opponent. If this is the second time this ability has resolved this turn, draw a card."
+          "oracleText": "Landfall — Whenever a land you control enters, Tannuk deals 1 damage to each opponent. If this is the second time this ability has resolved this turn, draw a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "dealDamage",
+                      "amount": 1,
+                      "to": "opponents"
+                    },
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "compare",
+                        "left": "resolvedThisTurn",
+                        "op": "==",
+                        "right": 2
+                      },
+                      "then": {
+                        "op": "draw",
+                        "player": "controller",
+                        "count": 1
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2961,7 +4174,75 @@
           "keywords": [
             "deathtouch"
           ],
-          "oracleText": "Deathtouch\nAt the beginning of your upkeep, sacrifice The Gitrog Monster unless you sacrifice a land.\nYou may play an additional land on each of your turns.\nWhenever one or more land cards are put into your graveyard from anywhere, draw a card."
+          "oracleText": "Deathtouch\nAt the beginning of your upkeep, sacrifice The Gitrog Monster unless you sacrifice a land.\nYou may play an additional land on each of your turns.\nWhenever one or more land cards are put into your graveyard from anywhere, draw a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Sacrificar um terreno? (Não = sacrificar The Gitrog Monster)",
+                  "requires": {
+                    "kind": "compare",
+                    "left": {
+                      "count": {
+                        "types": [
+                          "Land"
+                        ],
+                        "controller": "you"
+                      }
+                    },
+                    "op": ">=",
+                    "right": 1
+                  },
+                  "then": {
+                    "op": "sacrifice",
+                    "player": "controller",
+                    "what": {
+                      "types": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  },
+                  "else": {
+                    "op": "sacrifice",
+                    "player": "controller",
+                    "what": {
+                      "isSelf": true
+                    },
+                    "count": 1
+                  }
+                }
+              },
+              {
+                "kind": "extraLandDrop",
+                "count": 1
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "putIntoGraveyard",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 1
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2996,7 +4277,99 @@
             "food",
             "landfall"
           ],
-          "oracleText": "Landfall — Whenever a land you control enters, create a Food token or a Treasure token. (Food is an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\" Treasure is an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
+          "oracleText": "Landfall — Whenever a land you control enters, create a Food token or a Treasure token. (Food is an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\" Treasure is an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Criar um Tesouro? (Não = Comida)",
+                  "then": {
+                    "op": "createToken",
+                    "player": "controller",
+                    "count": 1,
+                    "token": {
+                      "name": "Treasure",
+                      "colors": [],
+                      "types": [
+                        "Artifact"
+                      ],
+                      "subtypes": [
+                        "Treasure"
+                      ],
+                      "keywords": [],
+                      "script": {
+                        "abilities": [
+                          {
+                            "kind": "mana",
+                            "cost": {
+                              "tap": true,
+                              "sacrificeSelf": true
+                            },
+                            "produces": [
+                              {
+                                "amount": 1,
+                                "types": [
+                                  "W",
+                                  "U",
+                                  "B",
+                                  "R",
+                                  "G"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "op": "createToken",
+                    "player": "controller",
+                    "count": 1,
+                    "token": {
+                      "name": "Food",
+                      "colors": [],
+                      "types": [
+                        "Artifact"
+                      ],
+                      "subtypes": [
+                        "Food"
+                      ],
+                      "keywords": [],
+                      "script": {
+                        "abilities": [
+                          {
+                            "kind": "activated",
+                            "cost": {
+                              "mana": "{2}",
+                              "tap": true,
+                              "sacrificeSelf": true
+                            },
+                            "effect": {
+                              "op": "gainLife",
+                              "player": "controller",
+                              "amount": 3
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3027,7 +4400,69 @@
           "power": 5,
           "toughness": 3,
           "keywords": [],
-          "oracleText": "When Titania enters, return target land card from your graveyard to the battlefield.\nWhenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token."
+          "oracleText": "When Titania enters, return target land card from your graveyard to the battlefield.\nWhenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "target": 0
+                  },
+                  "to": "battlefield"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Land"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": 1,
+                  "token": {
+                    "name": "Elemental",
+                    "colors": [
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Elemental"
+                    ],
+                    "keywords": [],
+                    "power": 5,
+                    "toughness": 3
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3052,7 +4487,15 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "You may play an additional land on each of your turns."
+          "oracleText": "You may play an additional land on each of your turns.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "extraLandDrop",
+                "count": 1
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3077,7 +4520,63 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield. If you put a Cave onto the battlefield this way, you gain 4 life.\nLands you control enter untapped."
+          "oracleText": "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield. If you put a Cave onto the battlefield this way, you gain 4 life.\nLands you control enter untapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "player": "controller",
+                      "count": 1
+                    },
+                    {
+                      "op": "choose",
+                      "from": {
+                        "inZone": "hand",
+                        "of": "controller"
+                      },
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ]
+                      },
+                      "min": 0,
+                      "max": 1,
+                      "to": "battlefield",
+                      "prompt": "pôr um terreno da mão no campo"
+                    },
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "chosenIs",
+                        "selector": {
+                          "subtypes": [
+                            "Cave"
+                          ]
+                        }
+                      },
+                      "then": {
+                        "op": "gainLife",
+                        "player": "controller",
+                        "amount": 4
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "manualText": [
+              "Seus terrenos entram desvirados (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3104,7 +4603,32 @@
           "keywords": [
             "landfall"
           ],
-          "oracleText": "Landfall — Whenever a land you control enters, exile the top card of your library. You may play that card for as long as it remains exiled.\nAt the beginning of your end step, if there are cards exiled with this enchantment, put them into their owner's graveyard, then this enchantment deals that much damage to each opponent."
+          "oracleText": "Landfall — Whenever a land you control enters, exile the top card of your library. You may play that card for as long as it remains exiled.\nAt the beginning of your end step, if there are cards exiled with this enchantment, put them into their owner's graveyard, then this enchantment deals that much damage to each opponent.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "exileTop",
+                  "player": "controller",
+                  "count": 1,
+                  "mayPlay": "always"
+                }
+              }
+            ],
+            "manualText": [
+              "No seu passo final: os cards exilados com este encantamento vão para o cemitério e ele causa esse tanto de dano a cada oponente (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3129,7 +4653,25 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "You may play lands from your graveyard.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)"
+          "oracleText": "You may play lands from your graveyard.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)",
+          "script": {
+            "abilities": [],
+            "manualText": [
+              "Porta Forgotten Cellar {3}{G}{G}: ao destrancar, conjure mágicas do cemitério neste turno, e o que iria para o cemitério é exilado (manual)."
+            ],
+            "assists": [
+              {
+                "label": "destrancar porta",
+                "steps": [
+                  {
+                    "do": "counters",
+                    "counter": "unlocked",
+                    "delta": 1
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
           "name": "Forgotten Cellar",
@@ -3144,7 +4686,13 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "When you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)"
+          "oracleText": "When you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)",
+          "script": {
+            "abilities": [],
+            "manualText": [
+              "Ao destrancar: conjure mágicas do cemitério neste turno; o que iria para o seu cemitério é exilado (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3240,7 +4788,35 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for a land card, put that card onto the battlefield, then shuffle."
+          "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for a land card, put that card onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield"
+                },
+                "cost": {
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3265,7 +4841,38 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle."
+          "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "supertypes": [
+                      "Basic"
+                    ]
+                  },
+                  "count": 2,
+                  "to": "battlefield"
+                },
+                "cost": {
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 1
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3290,7 +4897,40 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Destroy target creature. You lose 2 life."
+          "oracleText": "Destroy target creature. You lose 2 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "destroy",
+                      "what": {
+                        "target": 0
+                      }
+                    },
+                    {
+                      "op": "loseLife",
+                      "player": "controller",
+                      "amount": 2
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3400,7 +5040,44 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle."
+          "oracleText": "Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "sacrifice",
+                      "player": "controller",
+                      "what": {
+                        "types": [
+                          "Land"
+                        ],
+                        "controller": "you"
+                      },
+                      "count": 1
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ]
+                      },
+                      "count": 2,
+                      "to": "battlefield",
+                      "tapped": true
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3427,7 +5104,34 @@
           "keywords": [
             "kicker"
           ],
-          "oracleText": "Kicker {1}{B} (You may pay an additional {1}{B} as you cast this spell.)\nExile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead."
+          "oracleText": "Kicker {1}{B} (You may pay an additional {1}{B} as you cast this spell.)\nExile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "exile",
+                  "what": {
+                    "target": 0
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Artifact",
+                        "Enchantment"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Reforço {1}{B}: pagando o reforço, exile qualquer permanente não-terreno alvo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3563,7 +5267,31 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle."
+          "oracleText": "Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "subtypes": [
+                      "Plains",
+                      "Island",
+                      "Swamp",
+                      "Mountain"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3630,7 +5358,29 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "You draw two cards and lose 2 life."
+          "oracleText": "You draw two cards and lose 2 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "player": "controller",
+                      "count": 2
+                    },
+                    {
+                      "op": "loseLife",
+                      "player": "controller",
+                      "amount": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3655,7 +5405,59 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Destroy up to X target artifacts and/or enchantments. Create twice X 1/1 black and green Pest creature tokens with \"When this token dies, you gain 1 life.\""
+          "oracleText": "Destroy up to X target artifacts and/or enchantments. Create twice X 1/1 black and green Pest creature tokens with \"When this token dies, you gain 1 life.\"",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": {
+                    "product": [
+                      "x",
+                      2
+                    ]
+                  },
+                  "token": {
+                    "name": "Pest",
+                    "colors": [
+                      "B",
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Pest"
+                    ],
+                    "keywords": [],
+                    "power": 1,
+                    "toughness": 1,
+                    "script": {
+                      "abilities": [
+                        {
+                          "kind": "triggered",
+                          "trigger": {
+                            "on": "dies",
+                            "which": "self"
+                          },
+                          "effect": {
+                            "op": "gainLife",
+                            "player": "controller",
+                            "amount": 1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Destrua até X artefatos e/ou encantamentos alvo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3680,7 +5482,28 @@
             "R"
           ],
           "keywords": [],
-          "oracleText": "Each player chooses six lands they control, then sacrifices the rest. Planetary Annihilation deals 6 damage to each creature."
+          "oracleText": "Each player chooses six lands they control, then sacrifices the rest. Planetary Annihilation deals 6 damage to each creature.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 6,
+                  "to": {
+                    "each": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Antes do dano: cada jogador escolhe seis terrenos que controla e sacrifica o resto (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3705,7 +5528,42 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Sacrifice any number of lands. Search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle."
+          "oracleText": "Sacrifice any number of lands. Search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "sacrifice",
+                      "player": "controller",
+                      "what": {
+                        "types": [
+                          "Land"
+                        ],
+                        "controller": "you"
+                      },
+                      "count": 99,
+                      "upTo": true
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ]
+                      },
+                      "count": "chosenCount",
+                      "to": "battlefield",
+                      "tapped": true
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3730,7 +5588,24 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Search your library for up to two Forest cards, put them onto the battlefield, then shuffle."
+          "oracleText": "Search your library for up to two Forest cards, put them onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "subtypes": [
+                      "Forest"
+                    ]
+                  },
+                  "count": 2,
+                  "to": "battlefield"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3755,7 +5630,28 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Return all land cards from your graveyard to the battlefield tapped."
+          "oracleText": "Return all land cards from your graveyard to the battlefield tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "inZone": "graveyard",
+                    "of": "controller",
+                    "filter": {
+                      "types": [
+                        "Land"
+                      ]
+                    }
+                  },
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3781,7 +5677,29 @@
             "R"
           ],
           "keywords": [],
-          "oracleText": "Worldsoul's Rage deals X damage to any target. Put up to X land cards from your hand and/or graveyard onto the battlefield tapped."
+          "oracleText": "Worldsoul's Rage deals X damage to any target. Put up to X land cards from your hand and/or graveyard onto the battlefield tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": "x",
+                  "to": {
+                    "target": 0
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Ponha até X cards de terreno da mão e/ou do cemitério no campo virados (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3886,7 +5804,7 @@
   "stats": {
     "total": 100,
     "distinct": 88,
-    "scripted": 12,
-    "unscripted": 47
+    "scripted": 56,
+    "unscripted": 3
   }
 }

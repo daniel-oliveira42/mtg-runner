@@ -104,6 +104,7 @@ export function computeCharacteristics(state: GameState, obj: GameObject): Chara
       t += ab.toughness ?? 0;
       ab.keywords?.forEach((k) => kw.add(k.toLowerCase()));
       for (const s of ab.subtypes ?? []) if (!ch.subtypes.includes(s)) ch.subtypes.push(s);
+      for (const type of ab.addTypes ?? []) if (!ch.types.includes(type)) ch.types.push(type);
     }
   }
 
@@ -124,6 +125,7 @@ export function computeCharacteristics(state: GameState, obj: GameObject): Chara
   if (loses) kw.clear();
 
   ch.keywords = [...kw];
+  ch.isCreature = ch.types.includes('Creature');
   if (ch.isCreature) {
     ch.power = p;
     ch.toughness = t;

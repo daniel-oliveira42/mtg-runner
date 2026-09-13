@@ -186,6 +186,7 @@ export function moveCard(
   if (from === 'battlefield' && lastKnown) {
     fireTriggers(ctx, { on: 'leavesBattlefield', cardId: obj.cardId, controller: obj.controller, lastKnown, token: card.isToken });
   }
+  if (to === 'graveyard' && !ceased) fireTriggers(ctx, { on: 'putIntoGraveyard', objectId: newId });
   if (from === 'battlefield' && to === 'graveyard' && lastKnown) {
     fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown, attached, ...(ceased ? {} : { newObjectId: newId }) });
   }
@@ -329,6 +330,11 @@ export function dealDamage(ctx: Ctx, source: ObjectId | null, target: Target, am
 export function tapObject(ctx: Ctx, objectId: ObjectId, tapped: boolean, manual = false): void {
   const o = ctx.obj(objectId);
   if (!o || o.tapped === tapped) return;
+  // CR 122.1d: a stun counter is removed instead of untapping (ADR-041); the table's own gesture still untaps
+  if (!tapped && !manual && (o.counters.stun ?? 0) > 0) {
+    addCounters(ctx, objectId, 'stun', -1);
+    return;
+  }
   ctx.emit({ type: 'tapped', objectId, tapped, ...(manual ? { manual: true } : {}) }, (d) => {
     d.objects[objectId]!.tapped = tapped;
   });
@@ -456,7 +462,8 @@ export type TriggerEvent =
   | { on: 'leavesBattlefield'; cardId: CardId; controller: Seat; lastKnown: Characteristics; token: boolean }
   | { on: 'exiledFromLibrary'; owner: Seat }
   // --- ADR-040 ------------------------------------------------------------
-  | { on: 'lifeGained'; player: Seat; amount: number };
+  | { on: 'lifeGained'; player: Seat; amount: number }
+  | { on: 'putIntoGraveyard'; objectId: ObjectId };
 
 export interface Holder {
   objectId: ObjectId | null;
@@ -506,13 +513,15 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
     }
     case 'dies': {
       const t = trig as Extract<Trigger, { on: 'dies' }>;
-      // subject: the card where it went (graveyard); subjectPlayer: who controlled it (ADR-035)
+      // subject: the card where it went (graveyard); subjectPlayer: who controlled it (ADR-035);
+      // eventAmount: its last known power, "damage equal to its power" (ADR-041)
       const subject = ev.newObjectId ?? null;
-      if (t.which === 'self') return holder.selfDying === true ? once(subject, ev.controller) : [];
+      const died = [{ subject, subjectPlayer: ev.controller, amount: Math.max(0, ev.lastKnown.power ?? 0) }];
+      if (t.which === 'self') return holder.selfDying === true ? died : [];
       if (holder.selfDying) return [];
       // "Whenever equipped creature dies": the dying object carried this permanent (ADR-035)
-      if (t.which.hostOfSelf) return holder.objectId !== null && (ev.attached ?? []).includes(holder.objectId) ? once(subject, ev.controller) : [];
-      return byLastKnown(ev, t.which, holder) ? once(subject, ev.controller) : [];
+      if (t.which.hostOfSelf) return holder.objectId !== null && (ev.attached ?? []).includes(holder.objectId) ? died : [];
+      return byLastKnown(ev, t.which, holder) ? died : [];
     }
     case 'beginningOfUpkeep':
     case 'beginningOfCombat':
@@ -565,6 +574,10 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
       return ev.owner === holder.controller ? once(null, ev.owner) : [];
     case 'lifeGained':
       return ev.player === holder.controller ? [{ subject: null, subjectPlayer: ev.player, amount: ev.amount }] : [];
+    case 'putIntoGraveyard': {
+      const t = trig as Extract<Trigger, { on: 'putIntoGraveyard' }>;
+      return matchesSelector(state, ev.objectId, { ...t.which, zone: 'graveyard' }, holder.controller, holder.objectId) ? once(ev.objectId, state.objects[ev.objectId]?.controller ?? null) : [];
+    }
     case 'leavesGraveyard': {
       const t = trig as Extract<Trigger, { on: 'leavesGraveyard' }>;
       const o = state.objects[ev.objectId];

@@ -342,6 +342,7 @@ export function beginTurn(ctx: Ctx, active: Seat): void {
     for (const p of d.players) {
       p.lifeGainedThisTurn = 0;
       p.lifeLostThisTurn = 0;
+      p.extraLandsThisTurn = 0;
     }
   });
   enterStep(ctx, 'untap');
@@ -932,6 +933,7 @@ export function resolveTop(ctx: Ctx): void {
       subjectPlayer: item.subjectPlayer ?? null,
       ...(item.abilityIndex !== undefined ? { abilityIndex: item.abilityIndex } : {}),
       ...(item.amount !== undefined ? { amount: item.amount } : {}),
+      ...(item.chosen ? { chosen: item.chosen } : {}),
     };
     // "If this is the fourth time this ability has resolved this turn" counts this time too (ADR-032).
     if (item.abilityIndex !== undefined && item.objectId !== null && ctx.obj(item.objectId)) {

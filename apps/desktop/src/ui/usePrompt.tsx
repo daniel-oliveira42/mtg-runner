@@ -935,7 +935,7 @@ function chooseObjectsPrompt(
     node: (
       <div className="prompt">
         <span className="prompt__label">
-          {p.purpose === 'sacrifice' ? 'Sacrifique' : 'Descarte'} — {p.label} ({picked.size}/{p.max})
+          {p.purpose === 'sacrifice' ? 'Sacrifique' : p.purpose === 'tap' ? 'Vire' : p.purpose === 'move' ? 'Escolha' : 'Descarte'} — {p.label} ({picked.size}/{p.max})
         </span>
         <div className="prompt__slots">
           {p.candidates.map((id) => (

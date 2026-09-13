@@ -11,11 +11,21 @@ import type { ObjectId, Seat } from './ids';
 import { matchesSelector } from './characteristics';
 
 /** The non-mana parts of a cost that need choices or life. */
-export type ExtraCost = Pick<Cost, 'sacrifice' | 'life' | 'discard'>;
+export type ExtraCost = Pick<Cost, 'sacrifice' | 'life' | 'discard' | 'tapOther'>;
 
 export interface CostPicks {
   sacrifice?: ObjectId[];
   discard?: ObjectId[];
+  /** permanents tapped to pay (ADR-041) */
+  tap?: ObjectId[];
+}
+
+/** Untapped other permanents the payer controls that could be tapped for the cost (ADR-041). */
+export function tapCandidates(state: GameState, seat: Seat, what: Selector, self: ObjectId | null): ObjectId[] {
+  return state.battlefield.filter((id) => {
+    const o = state.objects[id];
+    return !!o && o.controller === seat && !o.tapped && id !== self && matchesSelector(state, id, { ...what, zone: 'battlefield' }, seat, self);
+  });
 }
 
 export function sacrificeCandidates(state: GameState, seat: Seat, what: Selector, self: ObjectId | null): ObjectId[] {
@@ -31,12 +41,13 @@ export function canPayExtra(state: GameState, seat: Seat, cost: ExtraCost, self:
   if (cost.life !== undefined && state.players[seat]!.life < cost.life) return false;
   if (cost.sacrifice && sacrificeCandidates(state, seat, cost.sacrifice.what, self).length < cost.sacrifice.count) return false;
   if (cost.discard && discardCandidates(state, seat, casting).length < cost.discard) return false;
+  if (cost.tapOther && tapCandidates(state, seat, cost.tapOther.what, self).length < cost.tapOther.count) return false;
   return true;
 }
 
 export type PickStep =
   | { done: CostPicks }
-  | { ask: { purpose: 'sacrifice' | 'discard'; candidates: ObjectId[]; count: number } };
+  | { ask: { purpose: 'sacrifice' | 'discard' | 'tap'; candidates: ObjectId[]; count: number } };
 
 /**
  * Fills in the picks the payer hasn't made yet, asking only when there's a
@@ -44,7 +55,8 @@ export type PickStep =
  */
 export function nextPick(state: GameState, seat: Seat, cost: ExtraCost, picks: CostPicks, self: ObjectId | null, casting: ObjectId | null): PickStep {
   const out: CostPicks = { ...picks };
-  const parts: { purpose: 'sacrifice' | 'discard'; candidates: ObjectId[]; count: number }[] = [];
+  const parts: { purpose: 'sacrifice' | 'discard' | 'tap'; candidates: ObjectId[]; count: number }[] = [];
+  if (cost.tapOther) parts.push({ purpose: 'tap', candidates: tapCandidates(state, seat, cost.tapOther.what, self), count: cost.tapOther.count });
   if (cost.sacrifice) parts.push({ purpose: 'sacrifice', candidates: sacrificeCandidates(state, seat, cost.sacrifice.what, self), count: cost.sacrifice.count });
   if (cost.discard) parts.push({ purpose: 'discard', candidates: discardCandidates(state, seat, casting), count: cost.discard });
   for (const part of parts) {

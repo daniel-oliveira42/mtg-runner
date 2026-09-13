@@ -209,7 +209,7 @@ export type Effect =
   | {
       op: 'searchLibrary';
       filter: Selector;
-      count: number;
+      count: Amount;
       to: SearchTo;
       tapped?: boolean;
       /** whose library, and who searches it — "its controller may search their library" (ADR-036); default the controller */
@@ -250,7 +250,10 @@ export type Effect =
   /** "there is an additional combat phase after this phase" */
   | { op: 'extraCombat' }
   /** exile the top `count` cards of each player's library face up; the controller may play them until `until` */
-  | { op: 'exileTop'; player: PlayerRef; count: Amount; mayPlay?: 'endOfTurn' | 'yourNextTurn' }
+  /** `mayPlay: 'always'`: for as long as it remains exiled (ADR-041) */
+  | { op: 'exileTop'; player: PlayerRef; count: Amount; mayPlay?: 'endOfTurn' | 'yourNextTurn' | 'always' }
+  /** "You may play an additional land this turn." (ADR-041) */
+  | { op: 'extraLandThisTurn'; count: number }
   // --- ADR-038 ------------------------------------------------------------
   // --- ADR-039 ------------------------------------------------------------
   /** counter each referenced spell on the stack */
@@ -290,7 +293,10 @@ export type Trigger =
   | { on: 'exiledFromLibrary'; whose: 'you' }
   // --- ADR-040 ------------------------------------------------------------
   /** you gain life (eventAmount = how much) — once per life-gain event */
-  | { on: 'lifeGained'; whose: 'you' };
+  | { on: 'lifeGained'; whose: 'you' }
+  // --- ADR-041 ------------------------------------------------------------
+  /** a card matching `which` is put into a graveyard from anywhere (subject = the card there) */
+  | { on: 'putIntoGraveyard'; which: Selector };
 
 export interface Cost {
   mana?: string;
@@ -304,6 +310,11 @@ export interface Cost {
   exileSelf?: boolean;
   /** discard `count` cards (chosen as the cost is paid) */
   discard?: number;
+  /**
+   * tap `count` other untapped permanents you control matching `what` — Station, crew (ADR-041).
+   * Summoning sickness doesn't matter (no {T} symbol). The resolving ability sees them as `chosen`.
+   */
+  tapOther?: { what: Selector; count: number };
   /**
    * a loyalty ability's cost: `+1`, `-2`, `0` (ADR-033). Implies "only as a
    * sorcery" and "only once each turn" for that permanent (CR 606.3).
@@ -391,13 +402,17 @@ export type Ability =
       plus?: Amount;
       /** `plus` adds to power only: "+1/+0 for each artifact you control" (ADR-038) */
       plusTo?: 'power';
+      /** card types added: "It's an artifact creature at 8+" (ADR-041) */
+      addTypes?: CardType[];
       flags?: ModifierFlag[];
       condition?: Condition;
     }
   /** "This enters with N +1/+1 counters on it" — applied as it enters, like `entersTapped` (ADR-035) */
   | { kind: 'entersWithCounters'; counter: string; count: Amount; applies?: Selector }
   /** "You may play an additional land on each of your turns." (ADR-035) */
-  | { kind: 'extraLandDrop'; count: number }
+  | { kind: 'extraLandDrop'; count: number; condition?: Condition }
+  /** "You may play lands from the top of your library." (ADR-041) */
+  | { kind: 'playLandsFromTop' }
   /**
    * "This land enters tapped [unless …]" (ADR-028), applied as the object is
    * put onto the battlefield — a deliberately narrow exception to the negative
@@ -582,7 +597,7 @@ export function describeEffect(e: Effect): string {
     case 'move':
       return `put into ${e.to}`;
     case 'searchLibrary':
-      return e.count === 1 ? 'search the library for a card' : `search the library for up to ${e.count} cards`;
+      return e.count === 1 ? 'search the library for a card' : `search the library for up to ${amountStr(e.count)} cards`;
     case 'shuffle':
       return 'shuffle';
     case 'mill':
@@ -615,6 +630,8 @@ export function describeEffect(e: Effect): string {
       return 'an additional combat phase';
     case 'exileTop':
       return `exile the top ${amountStr(e.count)} card(s)`;
+    case 'extraLandThisTurn':
+      return 'play an additional land this turn';
     case 'arrange':
       return `look at the top ${amountStr(e.count)} and put them back in any order`;
     case 'counterSpell':

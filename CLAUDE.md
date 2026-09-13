@@ -186,7 +186,8 @@ Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar
 Orchard, Reflecting Pool, o ciclo de Myr, Mind Stone e cia., Prodigal Pyromancer, Mogg Fanatic,
 Goblin Fireslinger) **e 4 usando X no custo (ADR-025)** — Blaze, Secure the Wastes, Damnable Pact,
 Cinder Elemental; sete decks dos amigos (Aragorn, Giada, Prosper, Cloud, Hearthhull, Sephiroth,
-Grist) — listas reais, quase todo não-terreno é papelão (ADR-027), com arte por URL do Scryfall;
+Grist) — listas reais, **todas as cartas com script ou atalhos (F6, ADR-035 a ADR-041;
+`pnpm cards:coverage` mostra papelão 0 em cada deck)**, scripts por deck em `packages/cards/src/decks/`, com arte por URL do Scryfall;
 `apps/desktop/src/game/setup.ts` sorteia o restante pela seed (`shuffleInPlace`) para os bots.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
@@ -255,7 +256,8 @@ Pendências conhecidas da mesa:
   às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte de um set Marvel). Escolher
   impressão é trabalho do deck builder.
 - **Decks são os dos amigos.** Aragorn, Giada, Prosper, Cloud, Hearthhull, Sephiroth e Grist —
-  listas reais, quase todo não-terreno é papelão.
+  listas reais, todas scriptadas ou com atalhos; o que o script não faz aparece em `manualText` na carta.
+  Um deck novo começa papelão: `pnpm cards:coverage <deck>` lista o que falta.
 - **Fonte de mana que a engine não enxerga continua permanente morto — mas a lista encurtou de novo.**
   Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico já pagam custo (ADR-022); Command
   Tower, Arcane Signet, Fellwar Stone, Exotic Orchard e Reflecting Pool também, com a cor resolvida
