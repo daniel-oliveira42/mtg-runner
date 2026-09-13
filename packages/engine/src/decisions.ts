@@ -169,6 +169,21 @@ export type DecisionRequest =
    * The engine already moved the card; the controller now executes the oracle
    * text with `manual.*` and answers `done` (ADR-027). Cancel is refused.
    */
+  /**
+   * A permanent entered tapped but the controller could have had it enter
+   * untapped (ADR-028): pay `payLife` life (shock lands), or reveal one of
+   * `reveal` from hand (snarls). Either list may be absent when that way out
+   * isn't available right now; declining leaves it tapped. Cancel is refused.
+   */
+  | {
+      id: number;
+      seat: Seat;
+      kind: 'enterUntapped';
+      objectId: ObjectId;
+      name: string;
+      payLife?: number;
+      reveal?: ObjectId[];
+    }
   | {
       id: number;
       seat: Seat;
@@ -208,4 +223,6 @@ export type Choice =
   /** answers a `discard` decision: exactly `count` objectIds from `candidates` */
   | { kind: 'discard'; objectIds: ObjectId[] }
   /** answers `resolveUnscripted`: the cardboard effect has been applied (or declined socially) */
-  | { kind: 'done' };
+  | { kind: 'done' }
+  /** answers `enterUntapped`: stay tapped, pay the life, or reveal one of the offered cards */
+  | { kind: 'enterUntapped'; with: 'decline' | 'payLife' | { reveal: ObjectId } };

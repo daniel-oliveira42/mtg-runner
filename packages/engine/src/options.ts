@@ -2,8 +2,9 @@ import type { GameObject, GameState } from './state';
 import type { CastFromZone, PriorityOption } from './decisions';
 import type { CardId, ObjectId, Seat } from './ids';
 import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, withX, type Color, type ManaCost, type ManaType } from './cards';
-import { manaUnits, type ComputedManaTypes, type ManaYield } from './effects';
+import { manaUnits, type Ability, type ComputedManaTypes, type Effect, type ManaYield } from './effects';
 import { computeCharacteristics, faceOf, type Characteristics } from './characteristics';
+import { evalCondition, envFor } from './conditions';
 import { legalTargets } from './interpreter';
 
 export interface ManaSource {
@@ -18,6 +19,18 @@ export interface ManaSource {
   mana: ManaType[][];
   land: boolean;
   creature: boolean;
+  /**
+   * Generic mana this source's own ability costs (`{1}, {T}: Add {R}{G}`),
+   * covered by the rest of the same payment — never a nested payment (ADR-028).
+   */
+  debt?: number;
+  /**
+   * Using this source can fire a mana ability's `sideEffect` (painlands, Spire
+   * of Industry). `free` is what the source yields through its OTHER mana
+   * abilities, the ones without one — null when there are none, so the side
+   * effect always happens (ADR-028).
+   */
+  drawback?: { free: ManaType[][] | null };
 }
 
 /**
@@ -41,8 +54,16 @@ export function manaSources(state: GameState, seat: Seat, exclude?: ObjectId): M
     if (!o || o.controller !== seat || o.tapped) continue;
     const ch = computeCharacteristics(state, o);
     if (ch.isCreature && o.summoningSick && !ch.keywords.includes('haste')) continue;
-    const mana = tapYield(state, o, ch);
-    if (mana) out.push({ objectId: id, mana, land: ch.isLand, creature: ch.isCreature });
+    const y = tapYield(state, o, ch);
+    if (y)
+      out.push({
+        objectId: id,
+        mana: y.mana,
+        land: ch.isLand,
+        creature: ch.isCreature,
+        ...(y.debt ? { debt: y.debt } : {}),
+        ...(y.drawback ? { drawback: y.drawback } : {}),
+      });
   }
   return out;
 }
@@ -72,7 +93,7 @@ function staticLandColors(state: GameState, land: GameObject): ManaType[] {
   const colors = new Set<ManaType>();
   for (const c of ch.subtypes.map((s) => BASIC_TYPE_COLOR[s]).filter((c): c is Color => !!c)) colors.add(c);
   for (const ab of faceOf(state, land).script?.abilities ?? []) {
-    if (ab.kind !== 'mana' || !ab.cost.tap || ab.cost.mana || ab.cost.sacrificeSelf) continue;
+    if (!usableManaAbility(state, land, ab)) continue;
     for (const y of ab.produces) if (Array.isArray(y.types)) for (const t of y.types) colors.add(t);
   }
   return [...colors];
@@ -127,21 +148,79 @@ function resolveManaUnits(state: GameState, source: GameObject, produces: ManaYi
  * `unsupportedScriptFeatures` refuses the script that would make that choice
  * matter.
  */
-function tapYield(state: GameState, o: GameObject, ch: Characteristics): ManaType[][] | null {
-  const modes: ManaType[][][] = [];
+function tapYield(
+  state: GameState,
+  o: GameObject,
+  ch: Characteristics,
+): { mana: ManaType[][]; debt: number; drawback: ManaSource['drawback'] | null } | null {
+  const free: ManaType[][][] = [];
+  const painful: ManaType[][][] = [];
   if (ch.isLand) {
     const colors = ch.subtypes.map((s) => BASIC_TYPE_COLOR[s]).filter((c): c is Color => !!c);
-    if (colors.length) modes.push([[...new Set<ManaType>(colors)]]);
+    if (colors.length) free.push([[...new Set<ManaType>(colors)]]);
   }
+  let debt = 0;
   for (const ab of faceOf(state, o).script?.abilities ?? []) {
-    if (ab.kind !== 'mana') continue;
-    if (!ab.cost.tap || ab.cost.mana || ab.cost.sacrificeSelf) continue;
+    if (!usableManaAbility(state, o, ab)) continue;
     const resolved = resolveManaUnits(state, o, ab.produces);
-    if (resolved.length) modes.push(resolved);
+    if (!resolved.length) continue;
+    // A mana-costed ability is the face's only mana ability (unsupportedScriptFeatures).
+    if (ab.cost.mana) debt = parseManaCost(ab.cost.mana).generic;
+    (ab.sideEffect ? painful : free).push(resolved);
   }
-  if (!modes.length) return null;
+  const all = [...free, ...painful];
+  if (!all.length) return null;
+  const mana = mergeModes(all);
+  const drawback = painful.length ? { free: free.length ? mergeModes(free) : null } : null;
+  return { mana, debt, drawback };
+}
+
+function mergeModes(modes: ManaType[][][]): ManaType[][] {
   if (modes.every((m) => m.length === 1)) return [[...new Set(modes.flatMap((m) => m[0]!))]];
   return modes.reduce((best, m) => (m.length > best.length ? m : best), modes[0]!);
+}
+
+type ManaAbility = Extract<Ability, { kind: 'mana' }>;
+
+/** A `kind: 'mana'` ability this permanent can use right now: `{T}` (+ generic), and its `requires` holds. */
+function usableManaAbility(state: GameState, o: GameObject, ab: Ability): ab is ManaAbility {
+  if (ab.kind !== 'mana' || !ab.cost.tap || ab.cost.sacrificeSelf) return false;
+  return !ab.requires || evalCondition(state, ab.requires, envFor(o.controller, o.objectId));
+}
+
+/**
+ * Of the sources a payment is about to tap, the ones whose mana ability's
+ * `sideEffect` actually happens (ADR-028). A source whose other, side-effect
+ * free abilities still cover the cost is spent through those — a painland paying
+ * generic mana taps for `{C}` and deals no damage. Decided greedily in tap
+ * order, which is exact whenever at most one such source is needed (all of the
+ * table's cases) and never charges a side effect the cost couldn't avoid alone.
+ */
+export function manaSideEffects(state: GameState, seat: Seat, cost: ManaCost, tapped: ObjectId[], exclude?: ObjectId): ObjectId[] {
+  let current = manaSources(state, seat, exclude).filter((s) => tapped.includes(s.objectId));
+  const fire: ObjectId[] = [];
+  for (let i = 0; i < current.length; i++) {
+    const s = current[i]!;
+    if (!s.drawback) continue;
+    const free = s.drawback.free;
+    if (free) {
+      const trial = current.map((x, j) => (j === i ? { ...x, mana: free, drawback: undefined } : x));
+      if (coverable(cost, trial)) {
+        current = trial;
+        continue;
+      }
+    }
+    fire.push(s.objectId);
+  }
+  return fire;
+}
+
+/** The side effect `manaSideEffects` said fires for this source. */
+export function manaSideEffectOf(state: GameState, objectId: ObjectId): Effect | null {
+  const o = state.objects[objectId];
+  if (!o) return null;
+  const ab = faceOf(state, o).script?.abilities.find((a): a is ManaAbility => a.kind === 'mana' && !!a.sideEffect);
+  return ab?.sideEffect ?? null;
 }
 
 /** Every individual mana `sources` can add, in source order. */
@@ -172,7 +251,13 @@ export function paysCost(cost: ManaCost, sources: ManaSource[]): boolean {
 }
 
 /** Same matching as `paysCost`, but the mana may outnumber the cost — the surplus is simply wasted. */
-function coverable(cost: ManaCost, sources: ManaSource[]): boolean {
+function coverable(baseCost: ManaCost, sources: ManaSource[]): boolean {
+  // A source's own generic cost is paid out of the same pool (ADR-028). It can
+  // be chained — one filter land's output pays the next one's `{1}` — but the
+  // first activation needs mana from somewhere that isn't itself in debt.
+  const debt = sources.reduce((n, s) => n + (s.debt ?? 0), 0);
+  if (debt > 0 && !sources.some((s) => !s.debt)) return false;
+  const cost = debt > 0 ? { ...baseCost, generic: baseCost.generic + debt } : baseCost;
   const pool = manaPool(sources);
   if (pool.length < manaValue(cost)) return false;
   const requirements: ManaType[] = [];
@@ -210,7 +295,7 @@ function tier(s: ManaSource): number {
 
 /** How much one tap yields — the smaller source goes first, so a Sol Ring isn't spent on a one-drop. */
 function yieldSize(s: ManaSource): number {
-  return s.mana.length;
+  return s.mana.length - (s.debt ?? 0);
 }
 
 /** How many mana types the source could make — the scarcer source goes first (ADR-008's "scarce colors first"). */
@@ -222,6 +307,7 @@ function flexibility(s: ManaSource): number {
 function cautiously(state: GameState, a: ManaSource, b: ManaSource): number {
   return (
     tier(a) - tier(b) ||
+    Number(!!a.drawback) - Number(!!b.drawback) ||
     yieldSize(a) - yieldSize(b) ||
     flexibility(a) - flexibility(b) ||
     ptOf(state, a.objectId) - ptOf(state, b.objectId)

@@ -188,8 +188,9 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
   };
 }
 
+/** A `PendingSummary` is exactly `{ id, seat, kind }`; every `DecisionRequest` carries something more. */
 export function isFullDecision(p: PlayerView['pending']): p is DecisionRequest {
-  return !!p && ('options' in p || 'candidates' in p || 'legal' in p || 'mulligans' in p || 'suggested' in p || 'items' in p || 'oracleText' in p);
+  return !!p && Object.keys(p).some((k) => k !== 'id' && k !== 'seat' && k !== 'kind');
 }
 
 export function targetName(view: PlayerView, t: Target): string {

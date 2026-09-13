@@ -1,12 +1,13 @@
 import type { GameState, StackItem, Step, Target } from './state';
 import { STEP_ORDER } from './state';
 import type { CardId, ObjectId, Seat } from './ids';
-import type { DecisionRequest } from './decisions';
+import type { Choice, DecisionRequest } from './decisions';
 import type { Effect, TargetSpec } from './effects';
 import { describeEffect } from './effects';
-import { computeCharacteristics, faceOf } from './characteristics';
+import { computeCharacteristics, faceOf, matchesSelector } from './characteristics';
 import {
   aliveSeats,
+  changeLife,
   dealDamage,
   drawCards,
   fireTriggers,
@@ -160,6 +161,90 @@ export function reissueTriggerTargets(ctx: Ctx, pending: Extract<DecisionRequest
   });
 }
 
+// ---------------------------------------------------------------------------
+// Entering untapped (ADR-028): shock lands and snarls
+// ---------------------------------------------------------------------------
+
+function entryAbility(ctx: Ctx, objectId: ObjectId) {
+  const o = ctx.obj(objectId);
+  if (!o || o.zone !== 'battlefield' || !o.tapped) return null;
+  const ab = faceOf(ctx.state, o).script?.abilities.find((a) => a.kind === 'entersTapped');
+  return ab && ab.kind === 'entersTapped' ? { o, ab } : null;
+}
+
+/** The `enterUntapped` decision for the head of `entryChoices`, or null when there is nothing to offer. */
+function entryDecision(ctx: Ctx): DecisionRequest | null {
+  const head = ctx.state.entryChoices[0];
+  if (!head) return null;
+  const found = entryAbility(ctx, head.objectId);
+  const player = ctx.state.players[head.controller]!;
+  if (!found || player.lost) return null;
+  const { o, ab } = found;
+  const payLife = ab.orPayLife !== undefined && player.life >= ab.orPayLife ? ab.orPayLife : undefined;
+  const reveal = ab.orReveal
+    ? ctx.state.zones[head.controller]!.hand.filter((id) => matchesSelector(ctx.state, id, { ...ab.orReveal!, zone: 'hand' }, head.controller, null))
+    : [];
+  if (payLife === undefined && reveal.length === 0) return null;
+  return {
+    id: ctx.state.counters.decision,
+    seat: head.controller,
+    kind: 'enterUntapped',
+    objectId: o.objectId,
+    name: faceOf(ctx.state, o).name,
+    ...(payLife !== undefined ? { payLife } : {}),
+    ...(reveal.length ? { reveal } : {}),
+  };
+}
+
+function drainEntryChoices(ctx: Ctx): boolean {
+  while (ctx.state.entryChoices.length > 0) {
+    const decision = entryDecision(ctx);
+    if (decision) {
+      ctx.set((d) => {
+        d.counters.decision++;
+        d.pending = decision;
+      });
+      return true;
+    }
+    ctx.set((d) => {
+      d.entryChoices.shift();
+    });
+  }
+  return false;
+}
+
+export function finishEnterUntapped(ctx: Ctx, pending: Extract<DecisionRequest, { kind: 'enterUntapped' }>, choice: Extract<Choice, { kind: 'enterUntapped' }>): void {
+  const how = choice.with;
+  if (how === 'payLife') {
+    if (pending.payLife === undefined) throw new Error('paying life is not an option here');
+  } else if (how !== 'decline') {
+    if (!pending.reveal?.includes(how.reveal)) throw new Error('cannot reveal that card');
+  }
+  ctx.set((d) => {
+    d.entryChoices.shift();
+    d.pending = null;
+  });
+  if (how === 'payLife') {
+    changeLife(ctx, pending.seat, -pending.payLife!, 'loss');
+    tapObject(ctx, pending.objectId, false);
+  } else if (how !== 'decline') {
+    ctx.emit({ type: 'revealed', objectIds: [how.reveal], to: 'all', until: 'endOfTurn' }, (d) => {
+      d.reveals = d.reveals.filter((r) => r.objectId !== how.reveal);
+      d.reveals.push({ objectId: how.reveal, to: 'all', until: 'endOfTurn' });
+    });
+    tapObject(ctx, pending.objectId, false);
+  }
+  requestPriority(ctx);
+}
+
+/** After a manual action lands mid-choice: re-offer with fresh options (the hand or life may have changed). */
+export function reissueEnterUntapped(ctx: Ctx): void {
+  ctx.set((d) => {
+    d.pending = null;
+  });
+  requestPriority(ctx);
+}
+
 /** Runs SBAs, then asks the priority holder what to do (with the enumerated options). */
 export function requestPriority(ctx: Ctx): void {
   checkStateBasedActions(ctx);
@@ -170,6 +255,7 @@ export function requestPriority(ctx: Ctx): void {
     });
     return;
   }
+  if (drainEntryChoices(ctx)) return;
   if (drainTriggers(ctx)) return;
   let seat = ctx.state.turn.priority ?? defaultPriorityHolder(ctx.state);
   if (ctx.state.players[seat]!.lost) seat = nextAliveAfter(ctx.state, seat);
@@ -359,9 +445,18 @@ export function enterStep(ctx: Ctx, step: Step): void {
 // discards" effect can reuse it without changing its shape.
 // ---------------------------------------------------------------------------
 
+/** The ruleset's limit, unless the seat controls something saying "You have no maximum hand size." */
+function maxHandSizeFor(state: GameState, seat: Seat): number {
+  const unlimited = state.battlefield.some((id) => {
+    const o = state.objects[id];
+    return !!o && o.controller === seat && !!faceOf(state, o).script?.abilities.some((a) => a.kind === 'noMaxHandSize');
+  });
+  return unlimited ? Infinity : getRuleset(state.format).maxHandSize(state.players.length);
+}
+
 function beginCleanupDiscard(ctx: Ctx): void {
-  const max = getRuleset(ctx.state.format).maxHandSize(ctx.state.players.length);
   const active = ctx.state.turn.active;
+  const max = maxHandSizeFor(ctx.state, active);
   const pending = ctx.state.zones[active]!.hand.length > max ? [active] : [];
   ctx.set((d) => {
     d.turn.discardPending = pending;
@@ -375,7 +470,7 @@ function askNextDiscard(ctx: Ctx): void {
     finishCleanup(ctx);
     return;
   }
-  const max = getRuleset(ctx.state.format).maxHandSize(ctx.state.players.length);
+  const max = maxHandSizeFor(ctx.state, seat);
   const hand = ctx.state.zones[seat]!.hand;
   ctx.set((d) => {
     d.pending = { id: d.counters.decision++, seat, kind: 'discard', count: hand.length - max, candidates: [...hand] };
@@ -384,7 +479,7 @@ function askNextDiscard(ctx: Ctx): void {
 
 export function declareDiscard(ctx: Ctx, seat: Seat, objectIds: ObjectId[]): void {
   const hand = ctx.state.zones[seat]!.hand;
-  const max = getRuleset(ctx.state.format).maxHandSize(ctx.state.players.length);
+  const max = maxHandSizeFor(ctx.state, seat);
   const expected = hand.length - max;
   if (objectIds.length !== expected) throw new Error(`must discard exactly ${expected} card(s)`);
   if (new Set(objectIds).size !== objectIds.length) throw new Error('cannot discard the same card twice');
@@ -407,7 +502,7 @@ export function reissueDiscard(ctx: Ctx, seat: Seat): void {
     askNextDiscard(ctx);
     return;
   }
-  const max = getRuleset(ctx.state.format).maxHandSize(ctx.state.players.length);
+  const max = maxHandSizeFor(ctx.state, seat);
   const hand = ctx.state.zones[seat]!.hand;
   const count = hand.length - max;
   if (count <= 0) {

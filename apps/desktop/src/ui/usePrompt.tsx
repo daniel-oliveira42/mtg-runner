@@ -131,6 +131,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true };
     case 'discard':
       return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks, youSeat), yourMove: true };
+    case 'enterUntapped':
+      return { ...enterUntappedPrompt(pending, view, decide, youSeat), yourMove: true };
     case 'resolveUnscripted':
       return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat), yourMove: true };
   }
@@ -799,6 +801,52 @@ function discardPrompt(
           >
             Confirmar
           </button>
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- enter untapped
+
+/** Shock land / snarl (ADR-028): it entered tapped; pay life or reveal a card (click it in hand) to untap it. */
+function enterUntappedPrompt(
+  p: Extract<DecisionRequest, { kind: 'enterUntapped' }>,
+  view: PlayerView,
+  decide: (c: Choice) => void,
+  youSeat: Seat,
+): { node: ReactNode; interaction: Interaction } {
+  const reveal = p.reveal ?? [];
+  const nameOf = (id: ObjectId) => {
+    const card = view.zones[youSeat]?.hand.find((c) => !('hidden' in c) && c.objectId === id);
+    return card && !('hidden' in card) ? card.name : `#${id}`;
+  };
+  return {
+    interaction: {
+      choosable: new Set(reveal),
+      selected: new Set(),
+      dim: reveal.length > 0,
+      onCard: (id) => {
+        if (reveal.includes(id)) decide({ kind: 'enterUntapped', with: { reveal: id } });
+      },
+    },
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">{p.name} entrou virado — quer que ele entre desvirado?</span>
+        <div className="prompt__slots">
+          {reveal.map((id) => (
+            <button key={id} onClick={() => decide({ kind: 'enterUntapped', with: { reveal: id } })}>
+              revelar {nameOf(id)}
+            </button>
+          ))}
+        </div>
+        <div className="prompt__actions">
+          {p.payLife !== undefined && (
+            <button className="btn--primary" onClick={() => decide({ kind: 'enterUntapped', with: 'payLife' })}>
+              pagar {p.payLife} de vida
+            </button>
+          )}
+          <button onClick={() => decide({ kind: 'enterUntapped', with: 'decline' })}>deixar virado</button>
         </div>
       </div>
     ),

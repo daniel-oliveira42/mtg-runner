@@ -19,6 +19,8 @@ export interface Selector {
   types?: CardType[];
   /** matches if the object has ANY of these subtypes */
   subtypes?: string[];
+  /** matches if the object has ANY of these supertypes ('Basic', 'Legendary', …) */
+  supertypes?: string[];
   keyword?: string;
   tapped?: boolean;
   token?: boolean;
@@ -34,9 +36,11 @@ export type AnyRef = 'self' | 'controller' | 'opponents' | 'each' | { target: nu
 /**
  * `'x'` is the value chosen for X when this spell/ability was put on the
  * stack (CR 601.2b/107.3), read from `Env.x` at resolution — 0 for anything
- * whose cost had no `{X}` (ADR-025).
+ * whose cost had no `{X}` (ADR-025). `'opponents'` is how many opponents are
+ * still in the game (CR 800.4a: a player who left is no longer one) — Luxury
+ * Suite's "two or more opponents" (ADR-028).
  */
-export type Amount = number | { count: Selector } | 'x';
+export type Amount = number | { count: Selector } | 'x' | 'opponents';
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -125,16 +129,41 @@ export type Ability =
   /**
    * A mana ability (CR 605): does NOT use the stack, can't be responded to, and
    * is never a `priority` option — `manaSources`/`planPayment` tap it directly,
-   * the same way a basic land is tapped. `cost` must still be exactly
-   * `{ tap: true }`: paying mana or sacrificing for mana would nest a payment
-   * inside a payment, and there is no mana pool to hold the result (ADR-022).
+   * the same way a basic land is tapped. `cost` is `{ tap: true }`, optionally
+   * with a GENERIC-only `mana` part (Mossfire Valley's `{1}, {T}: Add {R}{G}`):
+   * that part is a debt the rest of the same payment covers, never a nested
+   * payment (ADR-028). Sacrificing for mana is still out.
+   *
+   * `requires` is "Activate only if …" (Tainted Wood). `sideEffect` happens
+   * whenever the ability is used, off the stack and without targets — the
+   * painland's "This land deals 1 damage to you", Spire of Industry's
+   * "Pay 1 life" (ADR-028). When the face has another mana ability without a
+   * side effect, the payment only fires it if that mana was actually needed.
    */
-  | { kind: 'mana'; cost: Cost; produces: ManaYield[] }
-  /** continuous P/T and keyword grants to matching permanents (no layer system in M0) */
-  | { kind: 'static'; applies: Selector; power?: number; toughness?: number; keywords?: string[] };
+  | { kind: 'mana'; cost: Cost; produces: ManaYield[]; requires?: Condition; sideEffect?: Effect }
+  /** continuous P/T, keyword and subtype grants to matching permanents (no layer system; subtypes are added, never replaced) */
+  | { kind: 'static'; applies: Selector; power?: number; toughness?: number; keywords?: string[]; subtypes?: string[] }
+  /**
+   * "This land enters tapped [unless …]" (ADR-028), applied as the object is
+   * put onto the battlefield — a deliberately narrow exception to the negative
+   * list's replacement effects (CR 614.1c). `unless` is checked against the
+   * battlefield before the permanent arrives. `orPayLife` (shock lands) and
+   * `orReveal` (a card from hand matching the selector: the snarls) enter
+   * tapped and then ask the controller, through `kind: 'enterUntapped'`,
+   * before anyone gets priority.
+   */
+  | { kind: 'entersTapped'; unless?: Condition; orPayLife?: number; orReveal?: Selector }
+  /** "You have no maximum hand size." (Reliquary Tower) */
+  | { kind: 'noMaxHandSize' };
 
 export interface FaceScript {
   abilities: Ability[];
+  /**
+   * Clauses of the oracle text this script does NOT automate, in the table's
+   * words — they stay with the players (ADR-028). A partial script is honest
+   * only when what it leaves out is said out loud here and shown on the card.
+   */
+  manualText?: string[];
 }
 
 /** Keywords the M0 engine actually implements. Others are carried as data but have no rules effect yet. */
@@ -166,7 +195,15 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   const manaAbilities = script.abilities.filter((a): a is Extract<Ability, { kind: 'mana' }> => a.kind === 'mana');
 
   for (const ab of manaAbilities) {
-    if (ab.cost.mana || ab.cost.sacrificeSelf || !ab.cost.tap) problems.push('a mana ability costing anything other than {T} is not supported');
+    if (ab.cost.sacrificeSelf || !ab.cost.tap) problems.push('a mana ability costing anything other than {T} (plus generic mana) is not supported');
+    if (ab.cost.mana) {
+      const debt = parseManaCost(ab.cost.mana);
+      const colored = MANA_TYPES.some((t) => debt.pips[t] > 0);
+      if (colored || debt.x > 0 || debt.unsupported.length) problems.push('a mana ability may only cost generic mana besides {T}');
+      if (manaAbilities.length > 1) problems.push('a mana ability with a mana cost must be the only mana ability on its face');
+      if (manaUnits(ab.produces).length <= debt.generic) problems.push('a mana ability must produce more mana than it costs');
+    }
+    if (ab.sideEffect && effectUsesTargets(ab.sideEffect)) problems.push('a mana ability side effect cannot use targets');
     if (!ab.produces.length) problems.push('a mana ability must produce at least one mana');
     for (const y of ab.produces) {
       if (!Number.isInteger(y.amount) || y.amount < 1) problems.push(`mana yield amount must be a positive integer, got ${y.amount}`);
@@ -187,6 +224,17 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   // makes a single mana.
   if (manaAbilities.length > 1 && manaAbilities.some((a) => manaUnits(a.produces).length !== 1))
     problems.push('more than one mana ability on a face is only supported while each produces exactly one mana');
+  // Which side effect a tap fires is decided by elimination (was the mana
+  // without a side effect enough?) — that only has one answer with one candidate.
+  if (manaAbilities.filter((a) => a.sideEffect).length > 1) problems.push('at most one mana ability per face may have a side effect');
+
+  const entry = script.abilities.filter((a) => a.kind === 'entersTapped');
+  if (entry.length > 1) problems.push('at most one entersTapped ability per face');
+  for (const ab of entry) {
+    if (ab.kind !== 'entersTapped') continue;
+    if (ab.orReveal && (ab.orReveal.zone ?? 'hand') !== 'hand') problems.push('entersTapped orReveal reveals a card from hand');
+    if (ab.orPayLife !== undefined && (!Number.isInteger(ab.orPayLife) || ab.orPayLife < 1)) problems.push('entersTapped orPayLife must be a positive integer');
+  }
 
   // An activated ability's mana cost goes through the same payment path a
   // spell does, so it is bound by the same symbols (ADR-025): {X} is
@@ -199,6 +247,11 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   }
 
   return problems;
+}
+
+/** `{ target: i }` refs and `targetIs` conditions both serialize a `"target"` key; nothing else does. */
+function effectUsesTargets(e: Effect): boolean {
+  return JSON.stringify(e).includes('"target"');
 }
 
 export function describeEffect(e: Effect): string {
@@ -235,7 +288,9 @@ export function describeEffect(e: Effect): string {
 }
 
 function amountStr(a: Amount): string {
-  return typeof a === 'number' ? String(a) : 'X';
+  if (typeof a === 'number') return String(a);
+  if (a === 'opponents') return 'one per opponent';
+  return 'X';
 }
 function sign(n: number): string {
   return n >= 0 ? `+${n}` : String(n);

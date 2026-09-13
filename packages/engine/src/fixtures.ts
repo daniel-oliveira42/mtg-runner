@@ -669,6 +669,104 @@ export const TEST_COMMANDER_X = card(
   ['G'],
 );
 
+// --- Lands of a real Commander deck (ADR-028) --------------------------------
+
+const land = (id: string, name: string, script: FaceScript, extra: Partial<CardFace> = {}, identity: Color[] = []) =>
+  card(id, face({ name, types: ['Land'], script, ...extra }), identity);
+
+/** Painland: `{C}` for free, a color for 1 damage. */
+export const TEST_PAINLAND = land('test-painland', 'Test Scorched Flats', {
+  abilities: [
+    { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['C'] }] },
+    {
+      kind: 'mana',
+      cost: { tap: true },
+      produces: [{ amount: 1, types: ['R', 'W'] }],
+      sideEffect: { op: 'dealDamage', amount: 1, to: 'controller' },
+    },
+  ],
+});
+
+/** Checkland: enters tapped unless you control a Mountain or a Plains. */
+export const TEST_CHECKLAND = land('test-checkland', 'Test Ridge Keep', {
+  abilities: [
+    { kind: 'entersTapped', unless: { kind: 'compare', left: { count: { controller: 'you', subtypes: ['Mountain', 'Plains'] } }, op: '>=', right: 1 } },
+    { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['R', 'W'] }] },
+  ],
+});
+
+/** Battleland: has basic types, enters tapped unless you control two or more basic lands. */
+export const TEST_BATTLELAND = land(
+  'test-battleland',
+  'Test Cinder Meadow',
+  {
+    abilities: [
+      {
+        kind: 'entersTapped',
+        unless: { kind: 'compare', left: { count: { controller: 'you', types: ['Land'], supertypes: ['Basic'] } }, op: '>=', right: 2 },
+      },
+    ],
+  },
+  { subtypes: ['Mountain', 'Forest'] },
+);
+
+/** Slowland: enters tapped unless you control two or more other lands. */
+export const TEST_SLOWLAND = land('test-slowland', 'Test Dusk Glade', {
+  abilities: [
+    { kind: 'entersTapped', unless: { kind: 'compare', left: { count: { controller: 'you', types: ['Land'] } }, op: '>=', right: 2 } },
+    { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['B', 'G'] }] },
+  ],
+});
+
+/** Enters tapped unless you have two or more opponents. */
+export const TEST_CROWD_LAND = land('test-crowd-land', 'Test Crowded Stadium', {
+  abilities: [
+    { kind: 'entersTapped', unless: { kind: 'compare', left: 'opponents', op: '>=', right: 2 } },
+    { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['B', 'R'] }] },
+  ],
+});
+
+/** Shock land: basic types; pay 2 life or it enters tapped. */
+export const TEST_SHOCKLAND = land('test-shockland', 'Test Steam Gate', { abilities: [{ kind: 'entersTapped', orPayLife: 2 }] }, { subtypes: ['Island', 'Mountain'] });
+
+/** Snarl: reveal a Mountain or Forest card from hand or it enters tapped. */
+export const TEST_SNARL = land('test-snarl', 'Test Bramble Snarl', {
+  abilities: [
+    { kind: 'entersTapped', orReveal: { subtypes: ['Mountain', 'Forest'] } },
+    { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['R', 'G'] }] },
+  ],
+});
+
+/** `{1}, {T}: Add {R}{G}.` — the generic-cost filter land. */
+export const TEST_FILTER_LAND = land('test-filter-land', 'Test Mossy Vale', {
+  abilities: [{ kind: 'mana', cost: { tap: true, mana: '{1}' }, produces: [{ amount: 1, types: ['R'] }, { amount: 1, types: ['G'] }] }],
+});
+
+/** `{T}: Add {C}.` / `{T}: Add {B} or {G}. Activate only if you control a Swamp.` */
+export const TEST_TAINTED_LAND = land('test-tainted-land', 'Test Tainted Copse', {
+  abilities: [
+    { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['C'] }] },
+    {
+      kind: 'mana',
+      cost: { tap: true },
+      produces: [{ amount: 1, types: ['B', 'G'] }],
+      requires: { kind: 'compare', left: { count: { controller: 'you', subtypes: ['Swamp'] } }, op: '>=', right: 1 },
+    },
+  ],
+});
+
+export const TEST_TOWER = land('test-tower', 'Test Endless Tower', {
+  abilities: [{ kind: 'noMaxHandSize' }, { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['C'] }] }],
+});
+
+/** "Each land is a Swamp in addition to its other land types." */
+export const TEST_SWAMPIFIER = land(
+  'test-swampifier',
+  'Test Tomb of Mire',
+  { abilities: [{ kind: 'static', applies: { types: ['Land'] }, subtypes: ['Swamp'] }] },
+  { supertypes: ['Legendary'] },
+);
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -718,6 +816,17 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_CINDER,
   TEST_DOUBLE_X,
   TEST_COMMANDER_X,
+  TEST_PAINLAND,
+  TEST_CHECKLAND,
+  TEST_BATTLELAND,
+  TEST_SLOWLAND,
+  TEST_CROWD_LAND,
+  TEST_SHOCKLAND,
+  TEST_SNARL,
+  TEST_FILTER_LAND,
+  TEST_TAINTED_LAND,
+  TEST_TOWER,
+  TEST_SWAMPIFIER,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

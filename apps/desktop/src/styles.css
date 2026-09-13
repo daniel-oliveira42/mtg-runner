@@ -1204,6 +1204,12 @@ button:disabled {
   font-size: 10px;
 }
 
+.inspector__manual {
+  margin: 2px 0 0;
+  padding-left: 14px;
+  color: var(--text);
+}
+
 
 /* ---------------------------------------------------------------- clareza */
 

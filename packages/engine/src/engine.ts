@@ -36,8 +36,10 @@ import {
   declareAttackers,
   declareBlockers,
   declareDiscard,
+  finishEnterUntapped,
   finishOrder,
   finishTrigger,
+  reissueEnterUntapped,
   losePlayer,
   nextStep,
   onPass,
@@ -134,6 +136,7 @@ export function createGame(config: GameConfig): StepResult {
     mulligan: null,
     handSize: config.handSize ?? 7,
     triggerBatches: [],
+    entryChoices: [],
   };
 
   const addCard = (seat: Seat, oracleId: OracleId, zone: 'library' | 'command', printId?: PrintId): CardId => {
@@ -313,6 +316,9 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       if (choice.kind === 'cancel') throw new Error('your hand is over the limit — you must discard');
       if (choice.kind !== 'discard') throw new Error('expected a discard choice');
       return declareDiscard(ctx, seat, choice.objectIds);
+    case 'enterUntapped':
+      if (choice.kind !== 'enterUntapped') throw new Error('expected an enterUntapped choice');
+      return finishEnterUntapped(ctx, pending, choice);
     case 'resolveUnscripted':
       if (choice.kind === 'cancel') throw new Error('the spell already resolved — finish executing its effect');
       if (choice.kind !== 'done') throw new Error('expected done');
@@ -476,6 +482,8 @@ function reissuePending(ctx: Ctx): void {
       return reissueOrder(ctx, p.seat);
     case 'discard':
       return reissueDiscard(ctx, p.seat);
+    case 'enterUntapped':
+      return reissueEnterUntapped(ctx);
     case 'resolveUnscripted':
       return reissueResolveUnscripted(ctx, p);
   }

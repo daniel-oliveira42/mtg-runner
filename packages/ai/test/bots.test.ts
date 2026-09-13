@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixtures, objectView, project, runGame, type GameConfig, type GameEvent, type GameState, type Seat } from '@mtg-runner/engine';
+import { fixtures, objectView, project, runGame, type GameConfig, type GameEvent, type GameState, type PlayerController, type Seat } from '@mtg-runner/engine';
 import { LinearBot, RandomController } from '@mtg-runner/ai';
 import { act, passUntil, start, twoPlayerConfig } from '../../engine/test/helpers';
 
@@ -37,6 +37,22 @@ const MANA_DECK = fixtures.deck([
   [fixtures.TEST_PLUMAGE, 6],
   [fixtures.TEST_SENTINEL, 4],
   [fixtures.TEST_TINKERER, 4],
+]);
+
+/** Every land shape ADR-028 added: entering tapped with and without a choice, painful, filtering, restricted. */
+const LAND_DECK = fixtures.deck([
+  [fixtures.MOUNTAIN, 6],
+  [fixtures.FOREST, 6],
+  [fixtures.TEST_PAINLAND, 3],
+  [fixtures.TEST_CHECKLAND, 3],
+  [fixtures.TEST_BATTLELAND, 3],
+  [fixtures.TEST_SLOWLAND, 2],
+  [fixtures.TEST_SHOCKLAND, 3],
+  [fixtures.TEST_SNARL, 3],
+  [fixtures.TEST_FILTER_LAND, 2],
+  [fixtures.TEST_TAINTED_LAND, 2],
+  [fixtures.TEST_RAIDER, 6],
+  [fixtures.TEST_BEAR, 6],
 ]);
 
 /** Both fixtures with a targeted "dies" trigger, plus enough mana to cast them. */
@@ -150,6 +166,23 @@ describe('RandomController (fuzzer)', () => {
       });
       expect(r.decisions).toBeLessThanOrEqual(3000);
     }
+  });
+
+  it('never produces an illegal choice with the lands of a real Commander deck (ADR-028)', async () => {
+    let asked = 0;
+    const counting = (inner: RandomController): PlayerController => ({
+      decide: (view, req) => {
+        if (req.kind === 'enterUntapped') asked++;
+        return inner.decide(view, req);
+      },
+    });
+    for (const seed of [50, 51, 52] as const) {
+      const r = await runGame(config(seed, LAND_DECK, LAND_DECK), [counting(new RandomController(seed)), counting(new RandomController(seed + 100))], {
+        maxDecisions: 3000,
+      });
+      expect(r.decisions).toBeLessThanOrEqual(3000);
+    }
+    expect(asked).toBeGreaterThan(0); // the shock lands and snarls really did ask
   });
 
   it('never produces an illegal choice paying with multi-mana, colorless and any-color sources', async () => {

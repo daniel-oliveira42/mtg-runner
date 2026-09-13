@@ -743,7 +743,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered."
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "A mana colorida restrita ao tipo escolhido não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -763,7 +784,31 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\nAt the beginning of your upkeep, if you control seven or more Plains, you may return target creature card from your graveyard to the battlefield.\n{T}: Add {W}."
+          "oracleText": "This land enters tapped.\nAt the beginning of your upkeep, if you control seven or more Plains, you may return target creature card from your graveyard to the battlefield.\n{T}: Add {W}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Na manutenção, com sete ou mais Planícies: pode voltar uma criatura do seu cemitério para o campo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -787,7 +832,47 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "Minas Tirith enters tapped unless you control a legendary creature.\n{T}: Add {W}.\n{1}{W}, {T}: Draw a card. Activate only if you attacked with two or more creatures this turn."
+          "oracleText": "Minas Tirith enters tapped unless you control a legendary creature.\n{T}: Add {W}.\n{1}{W}, {T}: Draw a card. Activate only if you attacked with two or more creatures this turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ],
+                      "supertypes": [
+                        "Legendary"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "{1}{W}, {T}: comprar um card se você atacou com duas ou mais criaturas neste turno (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -809,7 +894,31 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle."
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "{2}, {T}, sacrificar: buscar até dois terrenos básicos do mesmo tipo, virados (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -831,7 +940,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)"
+          "oracleText": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "A mana por devoção não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -853,7 +983,31 @@
           "keywords": [
             "scry"
           ],
-          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)"
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Vidência 1 ao gastar essa mana numa criatura que compartilha tipo com o comandante (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -902,7 +1056,54 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "When this land enters, you gain 1 life.\nWhenever an Angel you control enters, you gain 1 life.\n{T}: Add {C}."
+          "oracleText": "When this land enters, you gain 1 life.\nWhenever an Angel you control enters, you gain 1 life.\n{T}: Add {C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "gainLife",
+                  "player": "controller",
+                  "amount": 1
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "subtypes": [
+                      "Angel"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "gainLife",
+                  "player": "controller",
+                  "amount": 1
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -922,7 +1123,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card."
+          "oracleText": "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "{3}, {T}, pagar vida igual ao número de cores da identidade do comandante: comprar um card (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []

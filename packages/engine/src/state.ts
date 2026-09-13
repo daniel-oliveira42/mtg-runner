@@ -231,4 +231,15 @@ export interface GameState {
   handSize: number;
   /** trigger batches waiting to be ordered (if >1 item) and stacked/queued for a target — see TriggerBatch */
   triggerBatches: TriggerBatch[];
+  /**
+   * Permanents that entered tapped with a way to have entered untapped (shock
+   * lands pay life, snarls reveal a card): asked as `kind: 'enterUntapped'`
+   * before triggers and priority (ADR-028).
+   */
+  entryChoices: EntryChoice[];
+}
+
+export interface EntryChoice {
+  objectId: ObjectId;
+  controller: Seat;
 }

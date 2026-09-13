@@ -30,6 +30,8 @@ class AutoClient {
   /** A 'steps' message can carry zero events (a decision that yielded none) alongside a fresh
    *  `pending` — fall back to the last view actually seen rather than skipping the decision. */
   private lastView: PlayerView | undefined;
+  /** objectIds some `revealed` event granted to this seat */
+  private readonly granted = new Set<number>();
   over = false;
 
   constructor(
@@ -58,7 +60,11 @@ class AutoClient {
       return;
     }
     if (m.type === 'steps') {
-      for (const step of m.steps) this.checkView(step.view);
+      for (const step of m.steps) {
+        const e = step.event;
+        if (e.type === 'revealed' && (e.to === 'all' || e.to.includes(this.seat))) for (const id of e.objectIds) this.granted.add(id);
+        this.checkView(step.view);
+      }
       this.checkPending(m.pending);
       await this.maybeDecide(m.pending, m.steps.at(-1)?.view ?? this.lastView);
     } else if (m.type === 'view') {
@@ -69,7 +75,10 @@ class AutoClient {
     // 'error'/'disconnected' carry nothing isolation-relevant for this test.
   }
 
-  /** Own hand always fully visible; every other seat's hand always a hidden placeholder. */
+  /**
+   * Own hand always fully visible; every other seat's hand a hidden placeholder, except a card
+   * a `revealed` event this seat actually received granted to it (a snarl's reveal, ADR-028).
+   */
   private checkView(view: PlayerView): void {
     this.lastView = view;
     const own = view.zones[this.seat];
@@ -79,7 +88,7 @@ class AutoClient {
     for (const other of SEATS) {
       if (other === this.seat) continue;
       const z = view.zones[other];
-      if (z && !z.hand.every((c) => 'hidden' in c)) {
+      if (z && !z.hand.every((c) => 'hidden' in c || this.granted.has(c.objectId))) {
         this.violations.push(`seat ${this.seat}: saw seat ${other}'s hand contents`);
       }
     }

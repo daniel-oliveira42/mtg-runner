@@ -618,3 +618,56 @@ Decisão:
 
 Fora: camadas, substituição, lealdade de planeswalker, attach de regra, mana que não é `{T}`.
 
+
+## ADR-028 — Terrenos de deck real: entra virado, mana com efeito colateral, dívida genérica
+
+Contexto: os sete decks dos amigos têm 89 terrenos não-básicos distintos, e 92 cópias deles não
+produziam mana — `tapYield` só enxerga tipo básico de terreno ou `kind: 'mana'` com custo exatamente
+`{T}`. Mana é a exceção dura do enforcement híbrido (sem `manual.addMana`, sem pool): terreno que a
+engine não vira é carta morta, sem contorno. Ao mesmo tempo, os shocks e battlelands que TÊM tipo
+básico entravam desvirados de graça — a engine mentia a favor do jogador. Cinco formas cobrem quase
+todos: checkland/slowland/battleland (entra virado a menos que…), shock/snarl (pague vida ou revele,
+senão entra virado), painland/Spire (a mana colorida custa dano/vida), tainted (ative só se…) e filter
+genérico (`{1}, {T}: Add {R}{G}`).
+
+Decisão:
+
+1. **`Ability` `kind: 'entersTapped' { unless?, orPayLife?, orReveal? }`**, aplicado dentro de
+   `moveCard` quando o objeto vai para o campo — exceção estreita e nomeada à lista negativa de
+   substituição (CR 614.1c), no mesmo espírito do `doesntUntap` da ADR-027. `unless` é avaliado contra
+   o campo ANTES do permanente chegar ("two or more other lands" nunca conta a si mesmo). Não vira
+   framework de substituição: nenhum outro efeito pode interceptar a entrada.
+2. **`kind: 'enterUntapped'` novo** para shock e snarl: o terreno entra virado e vai para
+   `GameState.entryChoices`, drenada em `requestPriority` ANTES dos gatilhos e da prioridade. Opções
+   enumeradas: `payLife` (só se a vida cobre) e `reveal` (as cartas da mão que casam o seletor); sem
+   opção disponível, nem pergunta. Escolher paga/revela e desvira; recusar deixa virado. Revelar é
+   concessão a todos até o fim do turno (a mesa viu a carta). Entrar virado e desvirar, em vez de
+   segurar a entrada, porque o padrão seguro é o virado se a fila se perder.
+3. **`kind: 'mana'` ganha `requires?: Condition` e `sideEffect?: Effect`.** `requires` filtra a
+   habilidade em `tapYield` ("Activate only if you control a Swamp"). O efeito colateral roda fora da
+   pilha, sem alvo, logo depois de `manaPaid` (`runManaSideEffects`) — e só quando a mana dele foi de
+   fato necessária: `manaSideEffects` tenta pagar o mesmo custo trocando a produção da fonte pelo que as
+   OUTRAS habilidades de mana dela (sem efeito) produzem, e só cobra se não fecha. Painland pagando
+   genérico sai por `{C}` sem dano. No máximo uma habilidade com efeito por face — com duas, "qual
+   disparou" deixa de ter resposta única. `ManaSource.drawback` expõe isso para a mesa.
+4. **Custo de mana genérico em habilidade de mana é dívida, não pagamento aninhado.** `ManaSource.debt`
+   soma ao `generic` do mesmo custo em `coverable`, com uma única regra extra: com dívida, o conjunto
+   precisa de ao menos uma fonte sem dívida (a primeira ativação precisa de mana de fora; as seguintes
+   se encadeiam). Só genérico, só como única habilidade de mana da face, e produzindo mais do que custa.
+   Custo colorido/híbrido (Fire-Lit Thicket, Signets de filtro híbrido) e sacrifício (Treasure, Lotus
+   Petal) continuam fora.
+5. **Pequenos acessórios que os terrenos pediram:** `Selector.supertypes` (Basic, Legendary),
+   `Amount 'opponents'` (Luxury Suite), `static.subtypes` somando tipos (Urborg: não substitui, soma —
+   sem camadas), `kind: 'noMaxHandSize'` (Reliquary Tower) lido no cleanup.
+6. **Script parcial honesto: `FaceScript.manualText`.** Um terreno cujo resto do texto a álgebra não
+   diz (hideaway, "exile target player's graveyard", dredge) ainda vale o script da mana e da entrada,
+   porque mana ninguém faz à mão. O que fica de fora é dito em `manualText` e mostrado no inspector.
+   Terreno que só geraria mana que a engine não sabe contar (Cavern of Souls, Nykthos, Phyrexian
+   Tower) ganha só o `{C}`, com o aviso.
+7. **`isFullDecision` passa a ser "tem campo além de id/seat/kind"**, em vez de adivinhar por chaves
+   conhecidas — `enterUntapped` não tinha nenhuma delas, e a mesa e os clientes de rede nunca
+   respondiam. Todo kind novo daqui em diante é reconhecido sem tocar nessa função.
+
+Fora (listado em `packages/cards/src/lands.ts`): quantidade computada de mana (Cabal Coffers, devoção),
+filtro de custo híbrido, mana restrita a um tipo de mágica, e buscar no grimório (Evolving Wilds,
+fetches, courtyards) — este último é da ADR-030.

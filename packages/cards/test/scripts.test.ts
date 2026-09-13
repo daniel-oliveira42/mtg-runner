@@ -46,7 +46,7 @@ function grantedKeywords(script: FaceScript): string[] {
   };
   for (const ab of script.abilities) {
     if (ab.kind === 'static') out.push(...(ab.keywords ?? []));
-    else if (ab.kind !== 'mana') walk(ab.effect);
+    else if ('effect' in ab) walk(ab.effect);
   }
   return out;
 }

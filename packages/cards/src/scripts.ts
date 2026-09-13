@@ -11,6 +11,7 @@
  * teaching the bot a lie.
  */
 import type { Color, FaceScript } from '@mtg-runner/engine';
+import { LAND_SCRIPTS } from './lands';
 
 export interface ScriptEntry {
   /** the card's oracle text at the time the script was written; checked before installing */
@@ -113,14 +114,15 @@ const hasteGranter = (): ScriptEntry => ({
  * - Gilded Lotus ("three mana of any one color"): `amount: 3` with five types
  *   lets the three mana differ, which the card does not. `ManaYield` has no way
  *   to tie several mana to a single choice.
- * - Ancient Tomb, Elves of Deep Shadow ("Add {C}{C}. It deals 2 damage to
- *   you."): a mana ability carries no effect besides the mana, so the cost
- *   would silently vanish.
- * - Worn Powerstone, Guardian Idol, Star Compass ("enters tapped"): nothing in
- *   the algebra delays a permanent's first untap.
- * - Lotus Petal, Springleaf Drum, Simic Signet and every `{1},{T}:` filter
- *   land: a mana ability's cost has to be exactly `{T}`, or paying a cost would
- *   nest inside paying a cost.
+ * - Lotus Petal, Springleaf Drum, Treasure's own ability: a mana ability's
+ *   cost may be `{T}` plus GENERIC mana (ADR-028), never a sacrifice or a tap
+ *   of something else.
+ *
+ * ADR-028 took three out of this list: a mana ability may now carry a
+ * `sideEffect` (Ancient Tomb's damage, a painland's), "enters tapped" is an
+ * ability of its own (Worn Powerstone), and `{1}, {T}: Add {W}{U}` is a debt
+ * paid out of the same payment (Signets, Mossfire Valley) — not yet written
+ * for want of a verified oracle text, not engine support.
  *
  * Command Tower, Arcane Signet, Fellwar Stone, Exotic Orchard and Reflecting
  * Pool used to be on this list too — `ManaYield.types` was a fixed list, with
@@ -462,4 +464,7 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
       ],
     },
   },
+
+  // --- Nonbasic lands of the friends' decks (ADR-028) — see lands.ts ------
+  ...LAND_SCRIPTS,
 };

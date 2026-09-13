@@ -15,9 +15,10 @@ import { formatManaCost, parseManaCost, withX } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
 import { putInGraveyardOrCommandZone, tapObject, type Ctx } from './ctx';
 import { legalTargets } from './interpreter';
-import { affordableX, manaSources } from './options';
+import { affordableX, manaSideEffects, manaSources } from './options';
 import { settlePayment, type PaymentInstruction } from './payment';
 import { afterPlayerAction } from './turn';
+import { runManaSideEffects } from './cast';
 
 type ActivateOption = Extract<PriorityOption, { kind: 'activate' }>;
 
@@ -112,12 +113,14 @@ export function finishActivate(
   // `payment` decision leaves the source untapped while it waits (ADR-015).
   // The source can't tap itself for its own {T} cost AND for the mana part.
   let manaTapped: ObjectId[] = [];
+  let sideEffects: ObjectId[] = [];
   let manaCostStr: string | undefined;
   if (ability.cost.mana) {
     const cost = withX(parseManaCost(ability.cost.mana), x);
     manaCostStr = formatManaCost(cost);
     const exclude = ability.cost.tap ? objectId : undefined;
     const result = settlePayment(ctx.state, seat, cost, pay ?? {}, exclude);
+    if (!('ask' in result)) sideEffects = manaSideEffects(ctx.state, seat, cost, result.tap, exclude);
     if ('ask' in result) {
       ctx.set((d) => {
         d.pending = {
@@ -138,6 +141,7 @@ export function finishActivate(
   if (ability.cost.tap) tapObject(ctx, objectId, true);
   for (const id of manaTapped) tapObject(ctx, id, true);
   if (manaTapped.length) ctx.emit({ type: 'manaPaid', seat, tapped: manaTapped, cost: manaCostStr! });
+  runManaSideEffects(ctx, seat, sideEffects);
 
   const stackId = ctx.state.counters.stackItem;
   const name = ch.name;

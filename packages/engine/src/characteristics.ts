@@ -82,6 +82,7 @@ export function computeCharacteristics(state: GameState, obj: GameObject): Chara
       p += ab.power ?? 0;
       t += ab.toughness ?? 0;
       ab.keywords?.forEach((k) => kw.add(k.toLowerCase()));
+      for (const s of ab.subtypes ?? []) if (!ch.subtypes.includes(s)) ch.subtypes.push(s);
     }
   }
 
@@ -129,6 +130,7 @@ export function matchesSelector(
 export function matchesCharacteristics(ch: Characteristics, sel: Selector, tapped: boolean, isToken: boolean): boolean {
   if (sel.types && !sel.types.some((t) => ch.types.includes(t))) return false;
   if (sel.subtypes && !sel.subtypes.some((t) => ch.subtypes.includes(t))) return false;
+  if (sel.supertypes && !sel.supertypes.some((t) => ch.supertypes.includes(t))) return false;
   if (sel.keyword && !ch.keywords.includes(sel.keyword.toLowerCase())) return false;
   if (sel.tapped !== undefined && tapped !== sel.tapped) return false;
   if (sel.token !== undefined && isToken !== sel.token) return false;
