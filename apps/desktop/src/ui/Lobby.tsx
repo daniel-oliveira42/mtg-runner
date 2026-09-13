@@ -4,6 +4,7 @@
  * TableSource for useTable.ts, which doesn't care which one got it there.
  */
 import { useState } from 'react';
+import type { Seat } from '@mtg-runner/engine';
 import { deckOptions } from '../game/setup';
 import type { TableSource } from '../game/useTable';
 import { DeckPicker } from './DeckPicker';
@@ -11,14 +12,21 @@ import { NetworkJoin } from './NetworkJoin';
 
 type Screen = 'choose' | 'solo' | 'network';
 
-export function Lobby({ onSource }: { onSource: (source: TableSource) => void }) {
+export function Lobby({
+  onSource,
+  initialNetwork,
+}: {
+  onSource: (source: TableSource) => void;
+  /** last host+seat this client used (V1.2 passo 4) — lets a rejoin skip retyping the address */
+  initialNetwork?: { address: string; seat: Seat };
+}) {
   const [screen, setScreen] = useState<Screen>('choose');
 
   if (screen === 'solo') {
     return <DeckPicker options={deckOptions()} onPick={(yourDeckIndex) => onSource({ mode: 'solo', yourDeckIndex })} />;
   }
   if (screen === 'network') {
-    return <NetworkJoin onJoin={onSource} onBack={() => setScreen('choose')} />;
+    return <NetworkJoin onJoin={onSource} onBack={() => setScreen('choose')} initial={initialNetwork} />;
   }
   return (
     <main className="deckpicker">

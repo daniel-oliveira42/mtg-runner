@@ -17,7 +17,11 @@ const LOG_LIMIT = 200;
  * lobby UI (passo 3c-ii) is what actually offers 'network' — until then only
  * 'solo' is ever constructed, and this hook behaves exactly as before.
  */
-export type TableSource = { mode: 'solo'; yourDeckIndex: number } | { mode: 'network'; url: string; seat: Seat };
+export type TableSource =
+  | { mode: 'solo'; yourDeckIndex: number }
+  /** `address` is the raw host:port the user typed — kept alongside the derived `url` so a
+   *  dropped connection can pre-fill NetworkJoin with where it came from (V1.2 passo 4). */
+  | { mode: 'network'; url: string; seat: Seat; address: string };
 
 export interface Table {
   mode: TableSource['mode'];
@@ -28,6 +32,9 @@ export interface Table {
   holdPriority: boolean;
   speed: number;
   error: string | null;
+  /** network mode only (V1.2 passo 4) — always true for 'solo' */
+  connected: boolean;
+  disconnectReason: string | null;
   log: GameEvent[];
   /** CardId of an object we have seen move — lets hidden cards keep a stable layoutId */
   cardIdOf(objectId: ObjectId): CardId | undefined;
@@ -53,6 +60,8 @@ export function useTable(source: TableSource | null): Table {
   const [holdPriority, setHoldState] = useState(false);
   const [speed, setSpeedState] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  const [connected, setConnected] = useState(true);
+  const [disconnectReason, setDisconnectReason] = useState<string | null>(null);
   const [log, setLog] = useState<GameEvent[]>([]);
 
   const subscribe = useCallback((fn: () => void) => queue.subscribe(fn), [queue]);
@@ -77,6 +86,8 @@ export function useTable(source: TableSource | null): Table {
     queue.replace(null, null);
     setLog([]);
     setError(null);
+    setConnected(true);
+    setDisconnectReason(null);
     setYouSeat(source.mode === 'solo' ? YOU : source.seat);
     setViewerState(source.mode === 'solo' ? YOU : source.seat);
 
@@ -84,6 +95,11 @@ export function useTable(source: TableSource | null): Table {
       const m = ev.data;
       switch (m.type) {
         case 'steps':
+          // Any real data from the host means the link is up — covers the first
+          // connect and a manual rejoin alike, without reading a stale `connected`
+          // from this closure.
+          setConnected(true);
+          setDisconnectReason(null);
           for (const s of m.steps) {
             // cardMoved always carries both ids and never a card name, so this
             // mapping is public information: it only buys a stable layoutId.
@@ -95,10 +111,16 @@ export function useTable(source: TableSource | null): Table {
           queue.push(m.steps, m.pending);
           return;
         case 'view':
+          setConnected(true);
+          setDisconnectReason(null);
           queue.replace(m.view, m.pending);
           return;
         case 'error':
           setError(m.message);
+          return;
+        case 'disconnected':
+          setConnected(false);
+          setDisconnectReason(m.reason);
           return;
         case 'over':
           return;
@@ -165,6 +187,8 @@ export function useTable(source: TableSource | null): Table {
     holdPriority,
     speed,
     error,
+    connected,
+    disconnectReason,
     log,
     cardIdOf,
     act,

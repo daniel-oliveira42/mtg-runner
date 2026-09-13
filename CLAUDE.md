@@ -88,7 +88,7 @@ híbrido/phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para 
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede com host autoritativo V1.2 passos 1-4)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
@@ -144,6 +144,23 @@ da view) e você embaixo em tamanho cheio; declarar atacante é escolher o PAR (
 clique na barra do oponente ou na linha de defensores, chip `Criatura → Jogador` para remover
 (`attackAssign.ts`); dano de comandante por comandante na barra.
 
+**Rede com host autoritativo, passos 1-4/5 (V1.2, ADR-026)** — `Host` (`apps/desktop/src/game/
+host.ts`) projeta uma view por assento conectado em vez de uma só, transporte-agnóstico; o listener
+real é um processo Node à parte (`pnpm host [seed] [port] [botSeats]`, `scripts/host.ts` +
+`apps/desktop/src/server/hostServer.ts`, WebSocket via `ws`) porque um WebView só é cliente, nunca
+servidor. LAN apenas: `?seat=<n>` na URL de conexão decide o assento (burro de propósito), toda
+mensagem é validada contra o assento que a conexão reivindicou (`action.seat !== seat` → erro).
+Assento sem gente vira bot decidido estaticamente na subida do host, nunca por promoção dinâmica.
+`Lobby.tsx`/`NetworkJoin.tsx` (browser) escolhem entre `jogar sozinho` (100% offline, LinearBots,
+zero setup — continua intocado) e `conectar numa rede` (endereço + assento vira uma URL de
+WebSocket). **Reconexão** (passo 4) reusa a projeção ao vivo, não é replay do log de ações: o
+processo do host mantém `GameState` em memória, e um assento que reconecta com o mesmo `?seat=`
+recebe `project(state, seat)` de novo — dump do agora, não do histórico. Sempre manual (o jogador
+reabre `NetworkJoin`, que lembra o último host+assento usado), nunca retry automático; a UI mostra um
+aviso de "desconectado" (`Table.tsx`, `table.connected`/`disconnectReason`) distinto do banner de
+erro genérico. Falta o passo 5 (playtest real em 2+ máquinas) e todo o resto listado em "Pendências
+conhecidas".
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
@@ -154,7 +171,7 @@ branco-legiao, preto-zumbis e o kitchen-sink feature-kitchen — mono-cor os qua
 kitchen, 5 cores), quase todos 100% scriptados nos não-terrenos, jogáveis de ponta a ponta pelo
 LinearBot, com arte por URL do Scryfall; `apps/desktop/src/game/setup.ts` sorteia entre os cinco pela seed
 (`shuffleInPlace`) em vez de ciclar por módulo, então mesa de quatro não repete deck enquanto houver
-cinco bundles. 440 testes.
+cinco bundles. 449 testes.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
@@ -165,24 +182,26 @@ Script escrito à mão só entra travado contra o texto de oracle (ADR-012) — 
 contra `unsupportedScriptFeatures`, para script ilegal falhar no instalador e não lá na frente, em
 `createGame`. O cabeçalho de `scripts.ts` lista o que fica de fora do pool e por quê.
 
-**A mesa é de quatro assentos, e o que falta para a ADR-021 é a rede, não o formato.** Os quatro
-assentos são jogados por um humano (`YOU`) e três `LinearBot`, porque o único transporte continua
-sendo `postMessage` para o Worker: trocar bot por pessoa é registrar outro controlador naquele
-assento, não redesenhar a mesa. A engine nunca soube de 1v1 — `defenders` é lista, `blockersPending`
-é fila, `commanderDamage` é por comandante e `skipFirstDraw` distingue `n === 2` (por isso a mão de
-abertura na main1 da mesa de quatro tem 8 cartas, não 7).
+**A mesa é de quatro assentos, e a rede já troca o transporte sem redesenhar nada.** No modo solo os
+quatro assentos continuam sendo um humano (`YOU`) e três `LinearBot` via `postMessage` local; no modo
+rede, `network.worker.ts`/`networkRelay.ts` falam o mesmo `protocol.ts` com um `Host` de verdade do
+outro lado de um WebSocket — trocar bot por pessoa continua sendo só registrar outro `Sink`/assento,
+não redesenhar a mesa. A engine nunca soube de 1v1 — `defenders` é lista, `blockersPending` é fila,
+`commanderDamage` é por comandante e `skipFirstDraw` distingue `n === 2` (por isso a mão de abertura
+na main1 da mesa de quatro tem 8 cartas, não 7).
 
 ## Próximas tarefas (ordem sugerida — ver docs/ROADMAP.md)
 
 Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/double strike/menace/
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
-alheio (ADR-024) e X no custo de mana (ADR-025) já ENTREGUES.
+alheio (ADR-024), X no custo de mana (ADR-025) e rede com host autoritativo passos 1-4/5 (V1.2,
+ADR-026) já ENTREGUES.
 
-1. **Rede com host autoritativo** (V1.2) — trocar o transporte, não a arquitetura: `protocol.ts` sai
-   de `postMessage` para uma interface de transporte, o host resolve regras e decks, cada cliente
-   recebe só a própria projeção, reconexão pelo log de ações + seed. `YOU` em `setup.ts` é o único
-   lugar que presume qual assento é o desta máquina; `drive.ts` já não presume nada.
+1. **Rede: passo 5/5 — hardening + playtest real** (V1.2) — teste de isolamento multi-cliente pelo
+   transporte de verdade (não só `host.ts`/in-memory) e uma partida real em 2+ máquinas na mesma LAN.
+   Passos 1-4 (extração de `Host`, servidor WebSocket real, cliente de rede no browser, lobby,
+   bot-fill estático, reconexão por projeção ao vivo) já ENTREGUES — ver ADR-026.
 2. **Decks dos amigos** (V1.4) — import de decklist por texto resolvida contra o banco do host,
    quatro decks de verdade em vez de dois bundles ciclados pelos quatro assentos; deck builder sobre
    FTS5 depois, que é quando `tauri-plugin-sql` entra (ADR-011).
@@ -201,9 +220,14 @@ evento) continua valendo como teste, não como IA — a dependência ainda não 
 
 Pendências conhecidas da mesa:
 
-- **Quatro assentos, um humano.** `BOT_SEATS` põe `LinearBot` em todo assento que não é `YOU`;
-  assento com gente de verdade depende da rede (V1.2), não da mesa.
-- **Sem rede.** O único transporte é `postMessage` para o Worker (`protocol.ts`, `engine.worker.ts`).
+- **Modo solo continua um humano só.** `BOT_SEATS` põe `LinearBot` em todo assento que não é `YOU`
+  quando `mode: 'solo'`; uma mesa com mais de um humano de verdade precisa do modo rede.
+- **Rede é LAN, seat estático, reconexão manual.** Sem NAT traversal/sinalização (WebRTC fica para
+  quando a mesa precisar de internet de verdade); assento sem gente vira bot decidido na subida do
+  `pnpm host`, nunca por promoção dinâmica em tempo real; um cliente que cai não reconecta sozinho —
+  o jogador reabre `NetworkJoin` (que pelo menos lembra o último host+assento). Sem log de ações
+  persistido: se o PRÓPRIO processo do host cair, a partida se perde — reconexão hoje só cobre o
+  cliente caindo, não o host (ver ADR-026).
 - **Mão de oponente ainda é uma linha de cartas viradas.** Com três oponentes isso gasta altura para
   dizer o que a barra já diz em número; um leque compacto precisa resolver o `layoutId` da carta que
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).
