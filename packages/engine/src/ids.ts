@@ -23,6 +23,7 @@ export interface Counters {
   decision: number;
   stackItem: number;
   modifier: number;
+  emblem: number;
 }
 
 export const initialCounters = (): Counters => ({
@@ -31,4 +32,5 @@ export const initialCounters = (): Counters => ({
   decision: 1,
   stackItem: 1,
   modifier: 1,
+  emblem: 1,
 });

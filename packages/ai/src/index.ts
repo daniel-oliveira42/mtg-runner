@@ -100,6 +100,24 @@ export class RandomController implements PlayerController {
         for (const id of req.reveal ?? []) ways.push({ reveal: id });
         return { kind: 'enterUntapped', with: this.pick(ways) };
       }
+      case 'librarySearch': {
+        const pool = [...req.candidates];
+        const picks: Extract<Choice, { kind: 'librarySearch' }>['picks'] = [];
+        const n = nextInt(this.rng, Math.min(req.max, pool.length) + 1);
+        for (let i = 0; i < n; i++) {
+          const [objectId] = pool.splice(nextInt(this.rng, pool.length), 1);
+          picks.push({ objectId: objectId!, to: this.pick(req.destinations), tapped: nextInt(this.rng, 2) === 1 });
+        }
+        return { kind: 'librarySearch', picks, shuffle: nextInt(this.rng, 2) === 1 };
+      }
+      case 'arrangeTop': {
+        const order = [...req.cards];
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = nextInt(this.rng, i + 1);
+          [order[i], order[j]] = [order[j]!, order[i]!];
+        }
+        return { kind: 'arrangeTop', placements: order.map((objectId) => ({ objectId, to: this.pick(req.destinations) })) };
+      }
       case 'resolveUnscripted':
         return { kind: 'done' };
     }
@@ -151,6 +169,17 @@ export class LinearBot implements PlayerController {
         if (req.reveal?.length) return { kind: 'enterUntapped', with: { reveal: req.reveal[0]! } };
         const life = view.players[this.seat]?.life ?? 0;
         return { kind: 'enterUntapped', with: req.payLife !== undefined && life > 10 ? 'payLife' : 'decline' };
+      }
+      // Takes what it may, to the first place offered; keeps a looked-at top as it was.
+      case 'librarySearch':
+        return {
+          kind: 'librarySearch',
+          picks: req.candidates.slice(0, req.max).map((objectId) => ({ objectId, to: req.destinations[0]! })),
+          shuffle: true,
+        };
+      case 'arrangeTop': {
+        const to = req.destinations.includes('top') ? 'top' : req.destinations[0]!;
+        return { kind: 'arrangeTop', placements: req.cards.map((objectId) => ({ objectId, to })) };
       }
       case 'resolveUnscripted':
         return { kind: 'done' };

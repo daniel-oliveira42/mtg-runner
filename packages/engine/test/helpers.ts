@@ -114,6 +114,12 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
       case 'enterUntapped':
         choice = { kind: 'enterUntapped', with: 'decline' };
         break;
+      case 'librarySearch':
+        choice = { kind: 'librarySearch', picks: [], shuffle: false };
+        break;
+      case 'arrangeTop':
+        choice = { kind: 'arrangeTop', placements: p.cards.map((objectId) => ({ objectId, to: 'top' as const })) };
+        break;
       case 'mulligan':
       case 'bottom':
         throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved mulligans already`);

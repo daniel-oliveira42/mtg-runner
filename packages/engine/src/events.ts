@@ -5,7 +5,7 @@
  * the action log + seed is the replay format.
  */
 import type { CardId, ObjectId, Seat } from './ids';
-import type { Modifier, Step, Target, Zone } from './state';
+import type { Emblem, Modifier, PlayPermission, Step, Target, Zone } from './state';
 import type { CastFromZone } from './decisions';
 
 export type MoveReason =
@@ -26,7 +26,9 @@ export type MoveReason =
   | 'counter'
   | 'fizzle'
   /** shuffled back into the library (mulligan) or put on the bottom after keeping a mulliganed hand */
-  | 'mulligan';
+  | 'mulligan'
+  /** taken out of a library by a search, or out of a looked-at top (ADR-029) */
+  | 'search';
 
 export type GameEvent =
   | { type: 'gameStarted'; seed: number; players: number; format: string }
@@ -121,4 +123,19 @@ export type GameEvent =
   | { type: 'spellCountered'; stackId: number; name: string; controller: Seat; to: 'graveyard' | 'exile' }
   | { type: 'attached'; objectId: ObjectId; to: ObjectId | null }
   | { type: 'controllerChanged'; objectId: ObjectId; controller: Seat }
-  | { type: 'milled'; seat: Seat; objectIds: ObjectId[] };
+  | { type: 'milled'; seat: Seat; objectIds: ObjectId[] }
+  // --- the EDHPlay kit (ADR-029) --------------------------------------------
+  | { type: 'libraryShuffled'; seat: Seat }
+  /** `seat` starts looking through `player`'s library (`search`) or its top `count` cards (`top`) */
+  | { type: 'libraryOpened'; seat: Seat; player: Seat; look: 'search' | 'top'; count: number }
+  /** `seat` looked through `player`'s library and took `found` card(s) out of it */
+  | { type: 'librarySearched'; seat: Seat; player: Seat; found: number }
+  /** the top of `player`'s library was looked at and put back: counts only, the order is hidden */
+  | { type: 'libraryArranged'; seat: Seat; player: Seat; top: number; bottom: number }
+  | { type: 'playerCounterChanged'; seat: Seat; counter: string; delta: number; total: number }
+  | { type: 'designationChanged'; designation: 'monarch' | 'initiative'; seat: Seat | null }
+  | { type: 'dieRolled'; seat: Seat; sides: number; result: number }
+  | { type: 'playPermissionChanged'; objectId: ObjectId; seat: Seat | null; until: PlayPermission['until'] }
+  | { type: 'combatAdded'; seat: Seat; extraCombats: number }
+  | { type: 'emblemCreated'; emblem: Emblem }
+  | { type: 'emblemRemoved'; emblemId: number };

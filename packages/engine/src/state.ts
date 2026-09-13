@@ -86,6 +86,25 @@ export interface GameObject {
   /** host this permanent is attached to (aura/equipment cardboard); null if free */
   attachedTo: ObjectId | null;
   enteredTurn: number;
+  /** exiled face down: only its owner (and seats it's revealed to) may see it (ADR-029) */
+  faceDown?: boolean;
+  /** a seat other than the usual one may play this card from its zone (ADR-029) */
+  mayPlay?: PlayPermission;
+}
+
+export interface PlayPermission {
+  seat: Seat;
+  /** 'endOfTurn' ends in this turn's cleanup; 'yourNextTurn' ends in the cleanup of `seat`'s next turn */
+  until: 'endOfTurn' | 'yourNextTurn' | null;
+  grantedTurn: number;
+}
+
+/** An emblem in a player's command zone: not a card, never leaves (ADR-029). */
+export interface Emblem {
+  id: number;
+  controller: Seat;
+  name: string;
+  text: string;
 }
 
 export type Target = { kind: 'object'; objectId: ObjectId } | { kind: 'player'; seat: Seat };
@@ -129,6 +148,8 @@ export interface PlayerState {
   drewFromEmpty: boolean;
   /** times this seat has shuffled its hand back and redrawn (London mulligan) */
   mulligans: number;
+  /** player counters: 'poison' (10 loses, CR 704.5c), 'energy', 'experience', … (ADR-029) */
+  counters: Record<string, number>;
 }
 
 export interface PlayerZones {
@@ -165,6 +186,8 @@ export interface TurnState {
    * in practice at most the active seat — see Ruleset.maxHandSize — but shaped as a queue,
    * like blockersPending, so a future "each player discards" effect reuses it as-is) */
   discardPending: Seat[];
+  /** additional combat phases still to come this turn (ADR-029: added by hand, e.g. Combat Celebrant) */
+  extraCombats: number;
 }
 
 /**
@@ -237,6 +260,14 @@ export interface GameState {
    * before triggers and priority (ADR-028).
    */
   entryChoices: EntryChoice[];
+  /** the monarch and who has the initiative, if anyone (ADR-029) */
+  designations: { monarch: Seat | null; initiative: Seat | null };
+  emblems: Emblem[];
+  /**
+   * The decision a manual library session (`librarySearch`/`arrangeTop`
+   * opened by `manual.*`) put on hold; restored and re-asked when it ends (ADR-029).
+   */
+  suspended: DecisionRequest | null;
 }
 
 export interface EntryChoice {

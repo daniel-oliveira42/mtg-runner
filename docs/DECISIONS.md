@@ -671,3 +671,47 @@ Decisão:
 Fora (listado em `packages/cards/src/lands.ts`): quantidade computada de mana (Cabal Coffers, devoção),
 filtro de custo híbrido, mana restrita a um tipo de mágica, e buscar no grimório (Evolving Wilds,
 fetches, courtyards) — este último é da ADR-030.
+
+## ADR-029 — Kit manual estilo EDHPlay: biblioteca, marcadores, dado, cópia, face para baixo, emblemas
+
+Contexto: com humano em todo assento, papelão é o caminho normal (ADR-021), e a mesa só é confortável
+se tudo o que o EDHPlay deixa fazer à mão passar pela engine. Faltavam: embaralhar, procurar no
+grimório e olhar o topo (a view só mandava a contagem da biblioteca, então nem havia como escolher uma
+carta dela), revelar topo/mão, marcadores de jogador (veneno, energia, experiência), monarca e
+iniciativa, dado/moeda, ficha cópia, exilar face para baixo, "pode jogar esta carta" para outro jogador,
+desvirar tudo, combate extra e emblemas.
+
+Decisão:
+
+1. **Sessões de biblioteca são decisões enumeradas, não um painel livre.** `manual.searchLibrary` abre
+   `kind: 'librarySearch'` (a biblioteca inteira em `cards`, `candidates`, `max`, `destinations`,
+   `mustShuffle`) e `manual.lookTop` abre `kind: 'arrangeTop'` (as N do topo; cada carta vai para
+   topo/fundo/cemitério/exílio/mão, na ordem dada). A decisão que estava pendente vai para
+   `GameState.suspended` e é re-perguntada, com id novo, quando a sessão fecha — o mesmo caminho de
+   `reissuePending`. Uma sessão por vez. Os mesmos kinds servem aos efeitos scriptados da ADR-030.
+2. **A fronteira de informação continua sendo `project`.** As cartas da sessão aparecem em
+   `libraryRevealed` só para o assento que decide (e para o god view); os outros recebem o
+   `PendingSummary`. A sessão abre com um EVENTO (`libraryOpened`), não com `ctx.set`: a mesa renderiza
+   o estado do último evento, e só uma projeção de um estado que já contém a decisão carrega as cartas
+   liberadas — com `ctx.set` a busca abria com zero cartas.
+3. **"Buscar" na busca manual é olhar**: `mustShuffle: false` e a UI oferece "embaralhar depois"
+   marcado. Picks para `top` entram depois do embaralhamento. Mover para o campo aceita `tapped`
+   (`moveCard` ganhou `opts.tapped`).
+4. **Revelar a mão só pelo dono** (`manual.revealHand`). Olhar a mão alheia é o dono revelando, nunca o
+   curioso pedindo: é informação oculta, e a checagem de assento da ADR-026 só vale se nenhuma ação
+   deixar um assento conceder a si mesmo o que é de outro.
+5. **Estado novo, todo JSON:** `PlayerState.counters` (veneno ≥ 10 perde, CR 704.5c, como SBA),
+   `GameState.designations { monarch, initiative }` (quem sai passa para o ativo, CR 724.4/725.4 — a
+   regra automática do monarca é da ADR-030), `GameState.emblems` (saem com o jogador),
+   `GameObject.faceDown` (só no exílio; `ZoneView.exile` passa a aceitar `HiddenCard`) e
+   `GameObject.mayPlay { seat, until: 'endOfTurn' | 'yourNextTurn' | null }`, que `priorityOptions`
+   honra para cartas no exílio/cemitério de OUTRO jogador (as próprias já eram jogáveis, ADR-027) e que
+   expira no cleanup. `TurnState.extraCombats` volta de `endCombat` para `beginCombat`.
+6. **Dado pelo RNG da partida** (`manual.roll`, 2 lados = moeda): a mesma seed e o mesmo log reproduzem
+   o resultado; nunca `Math.random`.
+7. **Ficha cópia lê os valores impressos uma vez, na criação** (`manual.copyToken` com `overrides`
+   para "exceto que é um Inseto 1/1 preto e verde") — sem sistema de camadas. `TokenSpec.copyOf` guarda a
+   carta de origem no oracle id da ficha (`token:copy:<oracleId>:…`), de onde a UI tira a arte.
+
+Fora: buscar na biblioteca de OUTRO jogador (nenhuma carta da mesa pede à mão hoje), regra automática
+do monarca e da iniciativa (ADR-030), emblemas com habilidade scriptada (ADR-032).

@@ -170,6 +170,30 @@ export type DecisionRequest =
    * text with `manual.*` and answers `done` (ADR-027). Cancel is refused.
    */
   /**
+   * Looking through a library (ADR-029): `cards` is the whole library, in
+   * order, shown only to the decider (`project` grants it); `candidates` are
+   * the ones that may be picked, up to `max`, each sent to one of
+   * `destinations`. The library is shuffled afterwards when `mustShuffle` —
+   * a manual look may leave it as it is.
+   */
+  | {
+      id: number;
+      seat: Seat;
+      kind: 'librarySearch';
+      player: Seat;
+      cards: ObjectId[];
+      candidates: ObjectId[];
+      max: number;
+      destinations: SearchDestination[];
+      mustShuffle: boolean;
+    }
+  /**
+   * The top `cards` of a library, top first, seen only by the decider: each
+   * one goes to one of `destinations` (scry = top/bottom, surveil =
+   * top/graveyard) and the ones kept on top or bottom are in the order given (ADR-029).
+   */
+  | { id: number; seat: Seat; kind: 'arrangeTop'; player: Seat; cards: ObjectId[]; destinations: ArrangeDestination[] }
+  /**
    * A permanent entered tapped but the controller could have had it enter
    * untapped (ADR-028): pay `payLife` life (shock lands), or reveal one of
    * `reveal` from hand (snarls). Either list may be absent when that way out
@@ -194,6 +218,9 @@ export type DecisionRequest =
       permanent: boolean;
       oracleText: string;
     };
+
+export type SearchDestination = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
+export type ArrangeDestination = 'top' | 'bottom' | 'graveyard' | 'exile' | 'hand';
 
 /** What another seat is allowed to know about a pending decision. */
 export interface PendingSummary {
@@ -225,4 +252,8 @@ export type Choice =
   /** answers `resolveUnscripted`: the cardboard effect has been applied (or declined socially) */
   | { kind: 'done' }
   /** answers `enterUntapped`: stay tapped, pay the life, or reveal one of the offered cards */
-  | { kind: 'enterUntapped'; with: 'decline' | 'payLife' | { reveal: ObjectId } };
+  | { kind: 'enterUntapped'; with: 'decline' | 'payLife' | { reveal: ObjectId } }
+  /** answers `librarySearch`: up to `max` candidates, each to an offered destination; `shuffle` is forced when `mustShuffle` */
+  | { kind: 'librarySearch'; picks: { objectId: ObjectId; to: SearchDestination; tapped?: boolean }[]; shuffle: boolean }
+  /** answers `arrangeTop`: every card exactly once; top/bottom keep the order given (first = nearest the top) */
+  | { kind: 'arrangeTop'; placements: { objectId: ObjectId; to: ArrangeDestination }[] };

@@ -126,8 +126,69 @@ export function CardActions({
           {card.zone !== 'hand' && <button onClick={() => move('hand')}>→ mão</button>}
           {card.zone !== 'graveyard' && <button onClick={() => move('graveyard')}>→ cemitério</button>}
           {card.zone !== 'exile' && <button onClick={() => move('exile')}>→ exílio</button>}
+          {card.zone !== 'exile' && (
+            <button onClick={() => act({ type: 'manual.moveCard', seat: you, objectId: id, to: 'exile', faceDown: true })}>
+              → exílio virada
+            </button>
+          )}
           {card.zone !== 'command' && <button onClick={() => move('command')}>→ comando</button>}
+          {card.zone !== 'library' && (
+            <>
+              <button onClick={() => act({ type: 'manual.moveCard', seat: you, objectId: id, to: 'library', position: 'top' })}>
+                → topo do grimório
+              </button>
+              <button onClick={() => act({ type: 'manual.moveCard', seat: you, objectId: id, to: 'library', position: 'bottom' })}>
+                → fundo do grimório
+              </button>
+            </>
+          )}
         </div>
+        {card.zone !== 'hand' && (
+          <div className="card-actions__row">
+            <span className="card-actions__label">cópia</span>
+            <button onClick={() => act({ type: 'manual.copyToken', seat: you, objectId: id })}>ficha cópia</button>
+            {card.types.includes('Creature') && (
+              <button
+                title="uma cópia que é 1/1 Inseto preto e verde (Grist)"
+                onClick={() =>
+                  act({
+                    type: 'manual.copyToken',
+                    seat: you,
+                    objectId: id,
+                    overrides: { power: 1, toughness: 1, colors: ['B', 'G'], subtypes: ['Insect'] },
+                  })
+                }
+              >
+                cópia 1/1 Inseto
+              </button>
+            )}
+          </div>
+        )}
+        {(card.zone === 'exile' || card.zone === 'graveyard') && view.players.length > 1 && (
+          <div className="card-actions__row">
+            <span className="card-actions__label">pode jogar</span>
+            {view.players
+              .filter((p) => !p.lost)
+              .map((p) => (
+                <button
+                  key={p.seat}
+                  className={card.mayPlay?.seat === p.seat ? 'btn--picked' : ''}
+                  title="até o fim do próximo turno desse jogador"
+                  onClick={() =>
+                    act({
+                      type: 'manual.grantPlay',
+                      seat: you,
+                      objectId: id,
+                      to: card.mayPlay?.seat === p.seat ? null : p.seat,
+                      until: 'yourNextTurn',
+                    })
+                  }
+                >
+                  {p.name.slice(0, 8)}
+                </button>
+              ))}
+          </div>
+        )}
       </fieldset>
     </div>
   );

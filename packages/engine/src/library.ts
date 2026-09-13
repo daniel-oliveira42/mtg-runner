@@ -1,0 +1,132 @@
+/**
+ * Libraries as the table handles them (ADR-029): shuffle, look through, put
+ * the top back in a chosen order. The decisions here (`librarySearch`,
+ * `arrangeTop`) show hidden cards, so `project` grants them only to the
+ * deciding seat, and every move out of the library is an ordinary `cardMoved`.
+ */
+import type { DecisionRequest, Choice, ArrangeDestination, SearchDestination } from './decisions';
+import type { ObjectId, Seat } from './ids';
+import { moveCard, type Ctx } from './ctx';
+import { shuffleInPlace } from './rng';
+
+const ALL_SEARCH: SearchDestination[] = ['hand', 'battlefield', 'graveyard', 'exile', 'top'];
+const ALL_ARRANGE: ArrangeDestination[] = ['top', 'bottom', 'graveyard', 'exile', 'hand'];
+
+export function shuffleLibrary(ctx: Ctx, seat: Seat): void {
+  ctx.emit({ type: 'libraryShuffled', seat }, (d) => {
+    const lib = d.zones[seat]!.library;
+    shuffleInPlace(d.rng, lib);
+    const moved = new Set(lib);
+    // a card whose position was known is somewhere else now
+    d.reveals = d.reveals.filter((r) => !moved.has(r.objectId));
+  });
+}
+
+type SearchRequest = Extract<DecisionRequest, { kind: 'librarySearch' }>;
+type ArrangeRequest = Extract<DecisionRequest, { kind: 'arrangeTop' }>;
+
+/**
+ * Parks whatever was pending and asks `seat` a library decision. Only one
+ * library session at a time: its cards are hidden information and the
+ * decision on hold must come back exactly once.
+ */
+function openSession(ctx: Ctx, request: Omit<SearchRequest, 'id'> | Omit<ArrangeRequest, 'id'>): void {
+  const current = ctx.state.pending;
+  if (current?.kind === 'librarySearch' || current?.kind === 'arrangeTop') throw new Error('a library is already being looked at');
+  // An event, not `ctx.set`: the table renders the state of the last EVENT, and the
+  // granted cards only exist in a projection of a state that holds this decision.
+  const look = request.kind === 'librarySearch' ? 'search' : 'top';
+  ctx.emit({ type: 'libraryOpened', seat: request.seat, player: request.player, look, count: request.cards.length }, (d) => {
+    d.suspended = current;
+    d.pending = { ...request, id: d.counters.decision++ } as DecisionRequest;
+  });
+}
+
+export function openManualSearch(ctx: Ctx, seat: Seat): void {
+  const cards = [...ctx.state.zones[seat]!.library];
+  openSession(ctx, {
+    seat,
+    kind: 'librarySearch',
+    player: seat,
+    cards,
+    candidates: cards,
+    max: cards.length,
+    destinations: ALL_SEARCH,
+    mustShuffle: false,
+  });
+}
+
+export function openManualLookTop(ctx: Ctx, seat: Seat, count: number): void {
+  if (!Number.isInteger(count) || count < 1) throw new Error('look at one card or more');
+  const cards = ctx.state.zones[seat]!.library.slice(0, count);
+  if (cards.length === 0) throw new Error('the library is empty');
+  openSession(ctx, { seat, kind: 'arrangeTop', player: seat, cards, destinations: ALL_ARRANGE });
+}
+
+/** The pending library session, with anything that left the library meanwhile dropped. */
+export function refreshSession(ctx: Ctx, p: SearchRequest | ArrangeRequest): DecisionRequest {
+  const lib = new Set(ctx.state.zones[p.player]!.library);
+  const cards = p.cards.filter((id) => lib.has(id));
+  if (p.kind === 'arrangeTop') return { ...p, id: ctx.state.counters.decision, cards };
+  return { ...p, id: ctx.state.counters.decision, cards, candidates: p.candidates.filter((id) => lib.has(id)), max: Math.min(p.max, cards.length) };
+}
+
+function unique(ids: ObjectId[]): boolean {
+  return new Set(ids).size === ids.length;
+}
+
+/** Applies a `librarySearch` answer. Returns so the caller can resume what was on hold. */
+export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice, { kind: 'librarySearch' }>): void {
+  const ids = choice.picks.map((x) => x.objectId);
+  if (!unique(ids)) throw new Error('picked the same card twice');
+  if (ids.length > p.max) throw new Error(`pick at most ${p.max}`);
+  for (const pick of choice.picks) {
+    if (!p.candidates.includes(pick.objectId)) throw new Error('that card cannot be picked');
+    if (!p.destinations.includes(pick.to)) throw new Error(`cannot put it into ${pick.to}`);
+  }
+  const shuffle = p.mustShuffle || choice.shuffle;
+  const out = choice.picks.filter((x) => x.to !== 'top');
+  const toTop = choice.picks.filter((x) => x.to === 'top').map((x) => x.objectId);
+
+  ctx.set((d) => {
+    d.pending = null;
+  });
+  ctx.emit({ type: 'librarySearched', seat: p.seat, player: p.player, found: out.length });
+  for (const pick of out) {
+    moveCard(ctx, pick.objectId, pick.to as Exclude<SearchDestination, 'top'>, 'search', {
+      controller: p.seat,
+      ...(pick.tapped ? { tapped: true } : {}),
+    });
+  }
+  if (shuffle) shuffleLibrary(ctx, p.player);
+  if (toTop.length) {
+    ctx.emit({ type: 'libraryArranged', seat: p.seat, player: p.player, top: toTop.length, bottom: 0 }, (d) => {
+      const z = d.zones[p.player]!;
+      z.library = [...toTop, ...z.library.filter((id) => !toTop.includes(id))];
+    });
+  }
+}
+
+export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choice, { kind: 'arrangeTop' }>): void {
+  const ids = choice.placements.map((x) => x.objectId);
+  if (!unique(ids) || ids.length !== p.cards.length || !p.cards.every((id) => ids.includes(id))) {
+    throw new Error('place every looked-at card exactly once');
+  }
+  for (const x of choice.placements) if (!p.destinations.includes(x.to)) throw new Error(`cannot put it into ${x.to}`);
+
+  const top = choice.placements.filter((x) => x.to === 'top').map((x) => x.objectId);
+  const bottom = choice.placements.filter((x) => x.to === 'bottom').map((x) => x.objectId);
+  const away = choice.placements.filter((x) => x.to !== 'top' && x.to !== 'bottom');
+
+  ctx.set((d) => {
+    d.pending = null;
+  });
+  ctx.emit({ type: 'libraryArranged', seat: p.seat, player: p.player, top: top.length, bottom: bottom.length }, (d) => {
+    const z = d.zones[p.player]!;
+    const looked = new Set(p.cards);
+    const rest = z.library.filter((id) => !looked.has(id));
+    z.library = [...top, ...away.map((x) => x.objectId), ...rest, ...bottom];
+    d.reveals = d.reveals.filter((r) => !looked.has(r.objectId));
+  });
+  for (const x of away) moveCard(ctx, x.objectId, x.to as 'graveyard' | 'exile' | 'hand', 'search');
+}

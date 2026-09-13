@@ -37,7 +37,7 @@ function SeatZones({ name, zone, matches }: { name: string; zone: ZoneView; matc
   const hand = zone.hand.flatMap((c) => (!('hidden' in c) && matches(c.name) ? [c.name] : []));
   const library = zone.libraryRevealed.filter((r) => matches(r.card.name)).map((r) => `[${r.index}] ${r.card.name}`);
   const graveyard = zone.graveyard.filter((c) => matches(c.name)).map((c) => c.name);
-  const exile = zone.exile.filter((c) => matches(c.name)).map((c) => c.name);
+  const exile = zone.exile.flatMap((c) => (!('hidden' in c) && matches(c.name) ? [c.name] : []));
 
   if (hand.length === 0 && library.length === 0 && graveyard.length === 0 && exile.length === 0) return null;
 

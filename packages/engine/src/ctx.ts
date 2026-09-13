@@ -99,7 +99,7 @@ export function moveCard(
   objectId: ObjectId,
   to: Zone,
   reason: MoveReason,
-  opts: { position?: 'top' | 'bottom'; controller?: Seat; manual?: boolean } = {},
+  opts: { position?: 'top' | 'bottom'; controller?: Seat; manual?: boolean; tapped?: boolean; faceDown?: boolean } = {},
 ): ObjectId {
   const obj = ctx.obj(objectId);
   if (!obj) throw new Error(`no object ${objectId}`);
@@ -142,7 +142,8 @@ export function moveCard(
           zone: to,
           controller,
           faceIndex: 0,
-          tapped: entry.tapped,
+          tapped: entry.tapped || (to === 'battlefield' && !!opts.tapped),
+          ...(to === 'exile' && opts.faceDown ? { faceDown: true } : {}),
           summoningSick: enteringIsCreature,
           damage: 0,
           deathtouched: false,

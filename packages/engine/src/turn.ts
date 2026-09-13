@@ -317,6 +317,7 @@ export function beginTurn(ctx: Ctx, active: Seat): void {
     d.turn.active = active;
     d.turn.attackersDeclared = false;
     d.turn.blockersPending = [];
+    d.turn.extraCombats = 0;
     d.players[active]!.landsPlayedThisTurn = 0;
   });
   enterStep(ctx, 'untap');
@@ -326,6 +327,16 @@ export function nextStep(ctx: Ctx): void {
   const step = ctx.state.turn.step;
   if (step === 'cleanup') {
     beginTurn(ctx, nextAliveAfter(ctx.state, ctx.state.turn.active));
+    return;
+  }
+  // An additional combat phase (ADR-029) runs right after the one that just ended.
+  if (step === 'endCombat' && ctx.state.turn.extraCombats > 0) {
+    ctx.set((d) => {
+      d.turn.extraCombats--;
+      d.turn.attackersDeclared = false;
+      d.turn.blockersPending = [];
+    });
+    enterStep(ctx, 'beginCombat');
     return;
   }
   if (step === 'declareAttackers' && !ctx.state.turn.attackersDeclared) {
@@ -526,6 +537,12 @@ function finishCleanup(ctx: Ctx): void {
       o.deathtouched = false;
     }
     d.reveals = d.reveals.filter((r) => r.until !== 'endOfTurn');
+    const { active, number } = d.turn;
+    for (const o of Object.values(d.objects)) {
+      const grant = o.mayPlay;
+      if (!grant) continue;
+      if (grant.until === 'endOfTurn' || (grant.until === 'yourNextTurn' && active === grant.seat && number > grant.grantedTurn)) delete o.mayPlay;
+    }
   });
   for (const o of Object.values(ctx.state.objects)) {
     for (const m of o.modifiers) if (m.until === 'endOfTurn') removeModifier(ctx, o.objectId, m.id);
@@ -738,6 +755,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
       let reason: string | null = null;
       if (p.life <= 0) reason = 'life';
       else if (p.drewFromEmpty) reason = 'drewFromEmptyLibrary';
+      else if ((p.counters.poison ?? 0) >= 10) reason = 'poison';
       else if (ruleset.commanderDamageLoss !== null && Object.values(p.commanderDamage).some((v) => v >= ruleset.commanderDamageLoss!))
         reason = 'commanderDamage';
       if (reason) {
@@ -777,6 +795,13 @@ export function losePlayer(ctx: Ctx, seat: Seat, reason: string): void {
     d.turn.blockersPending = d.turn.blockersPending.filter((s) => s !== seat);
     d.turn.discardPending = d.turn.discardPending.filter((s) => s !== seat);
     d.reveals = d.reveals.filter((r) => !removed.includes(r.objectId));
+    d.emblems = d.emblems.filter((e) => e.controller !== seat);
+    d.entryChoices = d.entryChoices.filter((e) => e.controller !== seat);
+    // CR 724.4 / 725.4: the active player takes the monarchy or the initiative
+    // over, or the next player in turn order when the one leaving is active.
+    const heir = d.turn.active !== seat ? d.turn.active : nextAliveAfter(d, seat);
+    if (d.designations.monarch === seat) d.designations.monarch = heir === seat ? null : heir;
+    if (d.designations.initiative === seat) d.designations.initiative = heir === seat ? null : heir;
   });
 }
 

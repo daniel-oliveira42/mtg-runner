@@ -173,6 +173,10 @@ Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Tr
   untap; attach visual; `fromZone: 'exile'|'graveyard'`; mill/draw; paleta Treasure/Inseto/Zumbi;
   auto-pass estilo Arena (paradas de fase / passar o turno / controle total — não Instant na mão). Treasure é ficha scriptada (`{T}` any
   color) — sacrifício continua papelão. Sem attach de regra (SBA de aura) e sem lealdade de PW.
+- ~~kit manual estilo EDHPlay~~ ENTREGUE (ADR-029): buscar no grimório e olhar o topo como decisões
+  enumeradas (`librarySearch`/`arrangeTop`, cartas só para quem decide), embaralhar, revelar topo/mão,
+  veneno/energia/experiência, monarca/iniciativa, dado pelo RNG, ficha cópia, exílio face para baixo,
+  "pode jogar" para outro jogador, desvirar tudo, combate extra, emblemas
 - log de partida legível por todos — é o que torna o enforcement híbrido auditável entre amigos
 - undo pelos estados retidos; replay pelo log de ações + seed
 
