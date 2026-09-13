@@ -79,7 +79,7 @@ export function LibrarySearchOverlay({
       <div className="libview__panel">
         <div className="libview__head">
           <span className="libview__title">
-            biblioteca de {who} <em>({cards.length} cartas)</em>
+            {p.fromTop ? `topo da biblioteca de ${who}` : `biblioteca de ${who}`} <em>({cards.length} cartas)</em>
           </span>
           <input className="libview__search" autoFocus placeholder="filtrar por nome ou tipo…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
@@ -126,10 +126,12 @@ export function LibrarySearchOverlay({
           <span>
             {livePicks.length}/{p.max === cards.length ? 'qualquer' : p.max} escolhida(s)
           </span>
-          <label className="libview__check">
-            <input type="checkbox" checked={p.mustShuffle || shuffle} disabled={p.mustShuffle} onChange={(e) => setShuffle(e.target.checked)} />{' '}
-            embaralhar depois
-          </label>
+          {!p.fromTop && (
+            <label className="libview__check">
+              <input type="checkbox" checked={p.mustShuffle || shuffle} disabled={p.mustShuffle} onChange={(e) => setShuffle(e.target.checked)} />{' '}
+              embaralhar depois
+            </label>
+          )}
           <button className="btn--primary" onClick={confirm}>
             {livePicks.length ? 'Confirmar' : 'Não pegar nada'}
           </button>

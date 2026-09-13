@@ -202,6 +202,7 @@ export function matchesSelector(
     if (equipped !== sel.equipped) return false;
   }
   if (sel.commander !== undefined && state.players.some((p) => p.commanders.includes(obj.cardId)) !== sel.commander) return false;
+  if (sel.enteredThisTurn !== undefined && (obj.zone === 'battlefield' && obj.enteredTurn === state.turn.number) !== sel.enteredThisTurn) return false;
   if (sel.modified !== undefined) {
     // CR 700.9: counters, or an Equipment / an Aura its controller controls attached (ADR-036)
     const modified =
@@ -226,6 +227,9 @@ export function matchesCharacteristics(ch: Characteristics, sel: Selector, tappe
   if (sel.notTypes && sel.notTypes.some((t) => ch.types.includes(t))) return false;
   if (sel.colors && !sel.colors.some((c) => ch.colors.includes(c))) return false;
   if (sel.maxManaValue !== undefined && ch.manaValue > sel.maxManaValue) return false;
+  if (sel.minManaValue !== undefined && ch.manaValue < sel.minManaValue) return false;
+  if (sel.anyOf && !sel.anyOf.some((alt) => matchesCharacteristics(ch, alt, tapped, isToken))) return false;
+  if (sel.notSupertypes && sel.notSupertypes.some((t) => ch.supertypes.includes(t))) return false;
   if (sel.keyword && !ch.keywords.includes(sel.keyword.toLowerCase())) return false;
   if (sel.tapped !== undefined && tapped !== sel.tapped) return false;
   if (sel.token !== undefined && isToken !== sel.token) return false;

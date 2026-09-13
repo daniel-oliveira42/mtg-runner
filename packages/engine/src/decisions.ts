@@ -201,6 +201,8 @@ export type DecisionRequest =
       origin?: 'manual' | 'effect';
       /** found cards put onto the battlefield enter tapped */
       tapped?: boolean;
+      /** a look at the top of the library, not a search: no shuffle afterwards (ADR-039) */
+      fromTop?: boolean;
     }
   /**
    * The top `cards` of a library, top first, seen only by the decider: each

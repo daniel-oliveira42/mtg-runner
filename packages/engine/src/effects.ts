@@ -46,6 +46,15 @@ export interface Selector {
   commander?: boolean;
   /** modified (CR 700.9): has counters, or an Equipment/Aura its controller controls attached */
   modified?: boolean;
+  // --- ADR-039 ------------------------------------------------------------
+  /** mana value at least this */
+  minManaValue?: number;
+  /** matches only if the object has NONE of these supertypes — "nonlegendary" */
+  notSupertypes?: string[];
+  /** entered the battlefield this turn */
+  enteredThisTurn?: boolean;
+  /** matches if the card's characteristics match ANY of these — "a Human or artifact card" */
+  anyOf?: Selector[];
 }
 
 /**
@@ -76,7 +85,9 @@ export type ObjectRef =
   | 'chosen'
   | { target: number }
   | { each: Selector }
-  | { inZone: 'graveyard' | 'exile' | 'hand' | 'library'; of: PlayerRef; filter?: Selector };
+  | { inZone: 'graveyard' | 'exile' | 'hand' | 'library'; of: PlayerRef; filter?: Selector }
+  /** these exact objects — written by the interpreter when it expands an effect, never by a card (ADR-039) */
+  | { ids: number[] };
 /** For effects that accept "any target" (creature or player). */
 export type AnyRef = 'self' | 'controller' | 'opponents' | 'each' | 'subjectPlayer' | 'otherOpponents' | { target: number } | { each: Selector };
 
@@ -114,7 +125,10 @@ export type Amount =
   /** the number the trigger's event carried: the combat damage dealt ("create that many Treasure tokens") */
   | 'eventAmount'
   /** life the controller gained this turn */
-  | 'lifeGainedThisTurn';
+  | 'lifeGainedThisTurn'
+  // --- ADR-039 ------------------------------------------------------------
+  /** the most objects matching the selector any one opponent controls — "an opponent controls more lands than you" */
+  | { mostAmongOpponents: Selector };
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -128,7 +142,12 @@ export type Condition =
   | { kind: 'subjectIs'; selector: Selector }
   /** where the object came from before it entered the battlefield — the zone a spell was cast from, not the stack (ADR-030) */
   | { kind: 'enteredFrom'; what: 'self' | 'subject'; zone: Zone }
-  | { kind: 'isMonarch' }
+  /** `who: 'subjectPlayer'` asks about the trigger's player — "the monarch's end step" (ADR-039) */
+  | { kind: 'isMonarch'; who?: 'subjectPlayer' }
+  /** there is no monarch (ADR-039) */
+  | { kind: 'noMonarch' }
+  /** during your main phase — addendum (ADR-039) */
+  | { kind: 'yourMainPhase' }
   | { kind: 'not'; condition: Condition }
   /** at least one of what the last decision picked matches (ADR-035: "if a land card was milled this way") */
   | { kind: 'chosenIs'; selector: Selector }
@@ -151,7 +170,8 @@ export type Effect =
   | { op: 'gainLife'; player: PlayerRef; amount: Amount }
   | { op: 'loseLife'; player: PlayerRef; amount: Amount }
   | { op: 'draw'; player: PlayerRef; count: Amount }
-  | { op: 'createToken'; player: PlayerRef; token: TokenSpec; count: Amount }
+  /** `attacking: 'eachOpponent'`: `count` tokens per opponent, each tapped and attacking that player (ADR-039) */
+  | { op: 'createToken'; player: PlayerRef; token: TokenSpec; count: Amount; attacking?: 'eachOpponent' }
   /** until end of turn; `flags` like `cantBlock`/`unblockable` ride along (ADR-030) */
   /** `scale` multiplies power and toughness by an amount: "-X/-X" is `power: -1, toughness: -1, scale: 'x'` (ADR-037) */
   | { op: 'pump'; what: ObjectRef; power: number; toughness: number; keywords?: string[]; flags?: ModifierFlag[]; scale?: Amount }
@@ -180,6 +200,8 @@ export type Effect =
       tapped?: boolean;
       /** whose library, and who searches it — "its controller may search their library" (ADR-036); default the controller */
       player?: PlayerRef;
+      /** only the top N cards, and no shuffle after — `dig` expands into this (ADR-039) */
+      fromTop?: number;
     }
   | { op: 'shuffle'; player: PlayerRef }
   | { op: 'mill'; player: PlayerRef; count: Amount }
@@ -216,6 +238,14 @@ export type Effect =
   /** exile the top `count` cards of each player's library face up; the controller may play them until `until` */
   | { op: 'exileTop'; player: PlayerRef; count: Amount; mayPlay?: 'endOfTurn' | 'yourNextTurn' }
   // --- ADR-038 ------------------------------------------------------------
+  // --- ADR-039 ------------------------------------------------------------
+  /** counter each referenced spell on the stack */
+  | { op: 'counterSpell'; what: ObjectRef }
+  /**
+   * Look at the top `count` cards of your library, put up to `max` matching `filter` into `to`, and
+   * the rest on the bottom — "look at the top six … put the rest on the bottom" (ADR-039)
+   */
+  | { op: 'dig'; count: number; filter: Selector; max: number; to: 'hand' | 'battlefield' | 'graveyard'; rest: 'bottom' | 'graveyard' }
   /** look at the top `count` cards of your library and put them back in any order (Sensei's Divining Top) */
   | { op: 'arrange'; count: Amount }
   /** the controller may play these cards (in exile or a graveyard) until `until` — "you may cast that card" */
@@ -314,7 +344,7 @@ export type Ability =
    * goes on the stack like a spell; the source may already be gone by resolution (e.g. sacrificeSelf).
    * `timing: 'sorcery'` = "activate only as a sorcery"; `zone: 'graveyard'` = activated from the graveyard (Reassembling Skeleton)
    */
-  | { kind: 'activated'; cost: Cost; targets?: TargetSpec[]; effect: Effect; timing?: 'sorcery'; zone?: 'graveyard' }
+  | { kind: 'activated'; cost: Cost; targets?: TargetSpec[]; effect: Effect; timing?: 'sorcery'; zone?: 'graveyard'; requires?: Condition }
   /**
    * A mana ability (CR 605): does NOT use the stack, can't be responded to, and
    * is never a `priority` option — `manaSources`/`planPayment` tap it directly,
@@ -488,7 +518,7 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   return problems;
 }
 
-const ASKING_OPS = new Set<Effect['op']>(['searchLibrary', 'scry', 'surveil', 'arrange', 'discard', 'sacrifice', 'optional', 'choose']);
+const ASKING_OPS = new Set<Effect['op']>(['searchLibrary', 'scry', 'surveil', 'arrange', 'discard', 'sacrifice', 'optional', 'choose', 'dig']);
 
 /** Does this effect (or anything inside it) stop resolution for a decision? (ADR-030) */
 export function effectAsks(e: Effect): boolean {
@@ -570,6 +600,10 @@ export function describeEffect(e: Effect): string {
       return `exile the top ${amountStr(e.count)} card(s)`;
     case 'arrange':
       return `look at the top ${amountStr(e.count)} and put them back in any order`;
+    case 'counterSpell':
+      return 'counter';
+    case 'dig':
+      return `look at the top ${e.count} cards`;
     case 'grantPlay':
       return 'you may play it';
   }
@@ -584,6 +618,7 @@ function amountStr(a: Amount): string {
   if (a === 'cardTypesInGraveyard') return 'the card types in your graveyard';
   if (a === 'eventAmount') return 'that much';
   if (a === 'lifeGainedThisTurn') return 'the life you gained this turn';
+  if ('mostAmongOpponents' in a) return 'the most an opponent controls';
   if ('powerOf' in a) return 'its power';
   if ('countersOn' in a) return `its ${a.counter} counters`;
   if ('manaValueOf' in a) return 'its mana value';

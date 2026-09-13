@@ -483,6 +483,8 @@ export function activateOptionFor(state: GameState, seat: Seat, objectId: Object
     if (t.active !== seat || state.stack.length > 0 || (t.step !== 'main1' && t.step !== 'main2')) return null;
   }
   if (!canPayExtra(state, seat, ability.cost, objectId, null)) return null;
+  // "Activate only if …" (ADR-039)
+  if (ability.requires && !evalCondition(state, ability.requires, envFor(seat, objectId))) return null;
   if (ability.cost.loyalty !== undefined) {
     // CR 606.3: once per turn per permanent, at sorcery speed, and never below zero loyalty.
     const t = state.turn;
