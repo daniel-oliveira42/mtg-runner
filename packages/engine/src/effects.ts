@@ -28,6 +28,10 @@ export interface Selector {
   minPower?: number;
   /** currently attacking (combat) */
   attacking?: boolean;
+  /** has at least one Equipment attached (ADR-031) */
+  equipped?: boolean;
+  /** the permanent this ability's source is attached to — "equipped creature" / "enchanted creature" (ADR-031) */
+  hostOfSelf?: boolean;
 }
 
 /**
@@ -120,7 +124,9 @@ export type Effect =
   | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount }
   /** "you may [pay {G}]. If you do, …" — asked of the controller; offered only when `requires` holds and the mana can be paid */
   | { op: 'optional'; prompt: string; cost?: string; requires?: Condition; then: Effect; else?: Effect }
-  | { op: 'designate'; designation: 'monarch' | 'initiative'; player: PlayerRef };
+  | { op: 'designate'; designation: 'monarch' | 'initiative'; player: PlayerRef }
+  /** attach `what` (an Equipment) to the first creature of `to` — equip, "attach it to" (ADR-031) */
+  | { op: 'attach'; what: ObjectRef; to: ObjectRef };
 
 export type Trigger =
   | { on: 'entersBattlefield'; which: 'self' | Selector }
@@ -385,6 +391,8 @@ export function describeEffect(e: Effect): string {
       return `you may: ${describeEffect(e.then)}`;
     case 'designate':
       return e.designation === 'monarch' ? 'become the monarch' : 'take the initiative';
+    case 'attach':
+      return 'attach';
   }
 }
 

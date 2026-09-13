@@ -123,6 +123,14 @@ export function matchesSelector(
   if (sel.controller === 'opponent' && obj.controller === you) return false;
   if (sel.excludeSelf && objectId === self) return false;
   if (sel.attacking !== undefined && (obj.attacking !== null) !== sel.attacking) return false;
+  if (sel.hostOfSelf && (self === null || state.objects[self]?.attachedTo !== objectId)) return false;
+  if (sel.equipped !== undefined) {
+    const equipped = state.battlefield.some((id) => {
+      const a = state.objects[id];
+      return a?.attachedTo === objectId && baseCharacteristics(state, a).subtypes.includes('Equipment');
+    });
+    if (equipped !== sel.equipped) return false;
+  }
   const ch = useBase ? baseCharacteristics(state, obj) : computeCharacteristics(state, obj);
   return matchesCharacteristics(ch, sel, obj.tapped, state.cards[obj.cardId]?.isToken ?? false);
 }
