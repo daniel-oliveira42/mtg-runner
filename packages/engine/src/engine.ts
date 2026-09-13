@@ -20,7 +20,11 @@ import {
   addModifier,
   changeLife,
   createToken,
+  drawCards,
+  isCommanderCard,
+  millCards,
   moveCard,
+  putInGraveyardOrCommandZone,
   removeModifier,
   tapObject,
   Ctx,
@@ -40,6 +44,7 @@ import {
   requestPriority,
   reissueDiscard,
   reissueOrder,
+  reissueResolveUnscripted,
   reissueTriggerTargets,
   attackerCandidates,
   blockerCandidates,
@@ -151,6 +156,7 @@ export function createGame(config: GameConfig): StepResult {
       attacking: null,
       blocked: false,
       blocking: [],
+      attachedTo: null,
       enteredTurn: 0,
     };
     state.zones[seat]![zone].push(objectId);
@@ -307,6 +313,13 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       if (choice.kind === 'cancel') throw new Error('your hand is over the limit — you must discard');
       if (choice.kind !== 'discard') throw new Error('expected a discard choice');
       return declareDiscard(ctx, seat, choice.objectIds);
+    case 'resolveUnscripted':
+      if (choice.kind === 'cancel') throw new Error('the spell already resolved — finish executing its effect');
+      if (choice.kind !== 'done') throw new Error('expected done');
+      ctx.set((d) => {
+        d.pending = null;
+      });
+      return requestPriority(ctx);
   }
 }
 
@@ -355,6 +368,53 @@ function handleManual(ctx: Ctx, action: Action): void {
     }
     case 'manual.createToken':
       createToken(ctx, action.controller ?? action.seat, action.token);
+      return;
+    case 'manual.counter': {
+      const item = ctx.state.stack.find((s) => s.stackId === action.stackId);
+      if (!item) throw new Error('no such stack item');
+      const to = action.to ?? 'graveyard';
+      ctx.emit({ type: 'spellCountered', stackId: item.stackId, name: item.name, controller: item.controller, to }, (d) => {
+        d.stack = d.stack.filter((s) => s.stackId !== action.stackId);
+        d.turn.passed = [];
+      });
+      if (item.kind === 'spell' && item.objectId !== null && ctx.obj(item.objectId)) {
+        if (isCommanderCard(ctx.state, item.cardId)) putInGraveyardOrCommandZone(ctx, item.objectId, 'counter');
+        else moveCard(ctx, item.objectId, to, 'counter');
+      }
+      return;
+    }
+    case 'manual.attach': {
+      const o = ctx.obj(action.objectId);
+      if (!o) throw new Error('no such object');
+      if (o.zone !== 'battlefield') throw new Error('only a battlefield permanent can attach');
+      if (action.to !== null) {
+        if (action.to === action.objectId) throw new Error('cannot attach to itself');
+        const host = ctx.obj(action.to);
+        if (!host || host.zone !== 'battlefield') throw new Error('attach host must be on the battlefield');
+      }
+      ctx.emit({ type: 'attached', objectId: action.objectId, to: action.to }, (d) => {
+        d.objects[action.objectId]!.attachedTo = action.to;
+      });
+      return;
+    }
+    case 'manual.setController': {
+      const o = ctx.obj(action.objectId);
+      if (!o) throw new Error('no such object');
+      if (o.zone !== 'battlefield') throw new Error('only a battlefield permanent can change controller');
+      if (!ctx.state.players[action.controller] || ctx.state.players[action.controller]!.lost) throw new Error('no such player');
+      if (o.controller === action.controller) return;
+      ctx.emit({ type: 'controllerChanged', objectId: action.objectId, controller: action.controller }, (d) => {
+        d.objects[action.objectId]!.controller = action.controller;
+      });
+      return;
+    }
+    case 'manual.mill':
+      if (action.count < 1) throw new Error('mill count must be at least 1');
+      millCards(ctx, action.player, action.count);
+      return;
+    case 'manual.draw':
+      if (action.count < 1) throw new Error('draw count must be at least 1');
+      drawCards(ctx, action.player, action.count);
       return;
     default:
       throw new Error(`unknown action ${(action as Action).type}`);
@@ -416,6 +476,8 @@ function reissuePending(ctx: Ctx): void {
       return reissueOrder(ctx, p.seat);
     case 'discard':
       return reissueDiscard(ctx, p.seat);
+    case 'resolveUnscripted':
+      return reissueResolveUnscripted(ctx, p);
   }
 }
 

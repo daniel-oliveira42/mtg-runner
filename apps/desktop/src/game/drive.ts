@@ -16,11 +16,19 @@ import {
   type Seat,
   type StepResult,
 } from '@mtg-runner/engine';
-import { shouldAutoPass } from './autoPass';
+import { DEFAULT_YIELD, shouldAutoPass, type YieldPolicy } from './autoPass';
 
 export interface DriveDeps {
   bots: Map<Seat, PlayerController>;
-  holdPriority: boolean;
+  /**
+   * Per-seat yield. When omitted, `holdPriority` is treated as fullControl for
+   * every human seat (the old global knob — drive tests still use it).
+   */
+  policyFor?: (seat: Seat) => YieldPolicy;
+  /** @deprecated use policyFor — fullControl for every human seat */
+  holdPriority?: boolean;
+  /** F6 expires when this seat's own empty-stack main 1 arrives */
+  clearPassTurn?: (seat: Seat) => void;
   /** safety valve: a decision that never advances would otherwise spin forever */
   maxDecisions?: number;
 }
@@ -49,10 +57,24 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
     let choice;
     if (bot) {
       choice = await bot.decide(project(cur.state, req.seat), req);
-    } else if (shouldAutoPass(cur.state.turn, cur.state.stack.length, req, { holdPriority: deps.holdPriority })) {
-      choice = { kind: 'pass' as const };
     } else {
-      break; // a human has a real decision to take
+      if (
+        req.kind === 'priority' &&
+        cur.state.stack.length === 0 &&
+        cur.state.turn.step === 'main1' &&
+        cur.state.turn.active === req.seat
+      ) {
+        deps.clearPassTurn?.(req.seat);
+      }
+      const policy = deps.policyFor?.(req.seat) ?? {
+        ...DEFAULT_YIELD,
+        fullControl: deps.holdPriority ?? false,
+      };
+      if (shouldAutoPass(cur.state.turn, cur.state.stack.length, req, policy)) {
+        choice = { kind: 'pass' as const };
+      } else {
+        break; // a human has a real decision to take
+      }
     }
 
     if (taken++ >= max) {

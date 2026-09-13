@@ -293,6 +293,13 @@ export const UNSCRIPTED_GOLEM = card(
   [],
 );
 
+/** Instant with no script — the cardboard Counterspell stand-in (ADR-027). */
+export const UNSCRIPTED_COUNTER = card(
+  'unscripted-counter',
+  face({ name: 'Unscripted Counter', manaCost: '{U}', types: ['Instant'], colors: ['U'], oracleText: 'Counter target spell. (no script)' }),
+  ['U'],
+);
+
 // --- Activated abilities (M1) --------------------------------------------
 
 /** A one-mana dork: {T}: Add {G}. Mana abilities never use the stack (CR 605.3a); autoPay taps it directly. */
@@ -689,6 +696,7 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_COMMANDER,
   UNSCRIPTED_WRATH,
   UNSCRIPTED_GOLEM,
+  UNSCRIPTED_COUNTER,
   TEST_DORK,
   TEST_PINGER,
   TEST_RECLAIMER,

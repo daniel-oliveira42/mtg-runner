@@ -85,11 +85,13 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
     expect(reply.type).toBe('steps');
   });
 
-  it('ignores create/setViewer/bots/options instead of throwing', () => {
+  it('ignores create/setViewer/bots instead of throwing, and options is safe before connect', () => {
     relay = new NetworkRelay({ post: () => {} });
     expect(() => relay!.handle({ type: 'setViewer', viewer: 'god' })).not.toThrow();
     expect(() => relay!.handle({ type: 'bots', seats: [] })).not.toThrow();
-    expect(() => relay!.handle({ type: 'options', holdPriority: true })).not.toThrow();
+    expect(() =>
+      relay!.handle({ type: 'options', policy: { fullControl: true, passTurn: false, stops: [] } }),
+    ).not.toThrow();
   });
 
   it('reports the host going away as disconnected, distinct from a malformed message', async () => {

@@ -10,6 +10,7 @@
  * project()'s own seat/god pending reduction instead of a second copy of it.
  */
 import { apply, createGame, project, type Action, type GameConfig, type GameState, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
+import { DEFAULT_YIELD, type YieldPolicy } from './autoPass';
 import { drive } from './drive';
 import type { FromWorker, ViewStep } from './protocol';
 
@@ -18,12 +19,15 @@ export type Sink = (message: FromWorker) => void;
 export class Host {
   private state: GameState | null = null;
   private bots: Map<Seat, PlayerController>;
-  private holdPriority: boolean;
+  private readonly policies = new Map<Seat, YieldPolicy>();
+  /** turn number when passTurn was armed — F6 lasts until a later turn's main 1 */
+  private readonly passTurnFromTurn = new Map<Seat, number>();
+  private defaultFullControl: boolean;
   private readonly sinks = new Map<Seat | 'god', Sink>();
 
   constructor(deps: { bots?: Map<Seat, PlayerController>; holdPriority?: boolean } = {}) {
     this.bots = deps.bots ?? new Map();
-    this.holdPriority = deps.holdPriority ?? false;
+    this.defaultFullControl = deps.holdPriority ?? false;
   }
 
   /** Registers a sink for a seat (or 'god'); if a game is already running, sends it the current board right away. */
@@ -43,8 +47,28 @@ export class Host {
     this.bots = bots;
   }
 
+  setPolicy(seat: Seat, policy: YieldPolicy): void {
+    this.policies.set(seat, policy);
+    if (policy.passTurn) this.passTurnFromTurn.set(seat, this.state?.turn.number ?? 0);
+    else this.passTurnFromTurn.delete(seat);
+  }
+
+  /** @deprecated use setPolicy — kept so older call sites still compile */
   setHoldPriority(holdPriority: boolean): void {
-    this.holdPriority = holdPriority;
+    this.defaultFullControl = holdPriority;
+  }
+
+  private policyFor(seat: Seat): YieldPolicy {
+    return this.policies.get(seat) ?? { ...DEFAULT_YIELD, fullControl: this.defaultFullControl };
+  }
+
+  private clearPassTurn(seat: Seat): void {
+    const armed = this.passTurnFromTurn.get(seat);
+    const now = this.state?.turn.number ?? 0;
+    if (armed === undefined || now <= armed) return;
+    const cur = this.policies.get(seat);
+    if (cur?.passTurn) this.policies.set(seat, { ...cur, passTurn: false, stops: new Set(cur.stops) });
+    this.passTurnFromTurn.delete(seat);
   }
 
   async create(config: GameConfig): Promise<void> {
@@ -74,7 +98,11 @@ export class Host {
   }
 
   private async run(start: StepResult): Promise<void> {
-    const out = await drive(start, { bots: this.bots, holdPriority: this.holdPriority });
+    const out = await drive(start, {
+      bots: this.bots,
+      policyFor: (seat) => this.policyFor(seat),
+      clearPassTurn: (seat) => this.clearPassTurn(seat),
+    });
     this.state = out.state;
     if (out.error) this.broadcast({ type: 'error', message: out.error });
     for (const [viewer, sink] of this.sinks) {

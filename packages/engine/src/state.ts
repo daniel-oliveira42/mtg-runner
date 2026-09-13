@@ -48,7 +48,7 @@ export interface CardInstance {
   isToken: boolean;
 }
 
-export type ModifierFlag = 'cantAttack' | 'cantBlock' | 'losesAbilities';
+export type ModifierFlag = 'cantAttack' | 'cantBlock' | 'losesAbilities' | 'doesntUntap';
 
 /** A continuous change applied to one object. `manual` ones are how the human keeps the bot's world model honest for unscripted static effects. */
 export interface Modifier {
@@ -83,6 +83,8 @@ export interface GameObject {
   blocked: boolean;
   /** attackers this object is blocking */
   blocking: ObjectId[];
+  /** host this permanent is attached to (aura/equipment cardboard); null if free */
+  attachedTo: ObjectId | null;
   enteredTurn: number;
 }
 

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { Action, CardId, GameEvent, ObjectId, Seat } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import type { FromWorker, ToWorker } from './protocol';
+import { DEFAULT_YIELD, wirePolicy, type Phase, type YieldPolicy } from './autoPass';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
 
 const LOG_LIMIT = 200;
@@ -30,6 +31,8 @@ export interface Table {
   snapshot: QueueSnapshot;
   viewer: Seat | 'god';
   holdPriority: boolean;
+  passTurn: boolean;
+  stops: ReadonlySet<Phase>;
   speed: number;
   error: string | null;
   /** network mode only (V1.2 passo 4) — always true for 'solo' */
@@ -41,6 +44,8 @@ export interface Table {
   act(action: Action): void;
   setViewer(v: Seat | 'god'): void;
   setHold(v: boolean): void;
+  setPassTurn(v: boolean): void;
+  toggleStop(phase: Phase): void;
   setSpeed(v: number): void;
   flush(): void;
   restart(): void;
@@ -57,7 +62,8 @@ export function useTable(source: TableSource | null): Table {
   const [seed, setSeed] = useState(42);
   const [youSeat, setYouSeat] = useState<Seat>(YOU);
   const [viewer, setViewerState] = useState<Seat | 'god'>(YOU);
-  const [holdPriority, setHoldState] = useState(false);
+  const [yieldPolicy, setYieldState] = useState<YieldPolicy>(DEFAULT_YIELD);
+  const passTurnArmedOn = useRef<number | null>(null);
   const [speed, setSpeedState] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(true);
@@ -132,7 +138,7 @@ export function useTable(source: TableSource | null): Table {
       // Every seat without a person in it gets a bot (ADR-023) — with one human
       // that is three of them, and with four it would be none.
       send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
-      send({ type: 'options', holdPriority });
+      send({ type: 'options', policy: wirePolicy(yieldPolicy) });
       send({ type: 'create', config: tableConfig(seed, source.yourDeckIndex), viewer: YOU });
     } else {
       // The host decides bots, options and the config — this Worker only relays.
@@ -144,7 +150,7 @@ export function useTable(source: TableSource | null): Table {
       worker.terminate();
       workerRef.current = null;
     };
-    // holdPriority is pushed by its own effect; re-creating the game on it would be wrong
+    // yield policy is pushed by its own helpers; re-creating the game on it would be wrong
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, source, queue]);
 
@@ -171,20 +177,56 @@ export function useTable(source: TableSource | null): Table {
   }, []);
 
   const setHold = useCallback((v: boolean) => {
-    setHoldState(v);
-    workerRef.current?.postMessage({ type: 'options', holdPriority: v } satisfies ToWorker);
+    setYieldState((cur) => {
+      const next = { ...cur, fullControl: v, stops: new Set(cur.stops) };
+      workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next) } satisfies ToWorker);
+      return next;
+    });
+  }, []);
+
+  const setPassTurn = useCallback((v: boolean) => {
+    passTurnArmedOn.current = v ? (queue.getSnapshot().view?.turn.number ?? 0) : null;
+    setYieldState((cur) => {
+      const next = { ...cur, passTurn: v, stops: new Set(cur.stops) };
+      workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next) } satisfies ToWorker);
+      return next;
+    });
+  }, [queue]);
+
+  const toggleStop = useCallback((phase: Phase) => {
+    setYieldState((cur) => {
+      const stops = new Set(cur.stops);
+      if (stops.has(phase)) stops.delete(phase);
+      else stops.add(phase);
+      const next = { ...cur, stops };
+      workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next) } satisfies ToWorker);
+      return next;
+    });
   }, []);
 
   const restart = useCallback(() => setSeed(Math.floor(Math.random() * 1_000_000)), []);
   const flush = useCallback(() => queue.flush(), [queue]);
   const cardIdOf = useCallback((objectId: ObjectId) => cardIds.current.get(objectId), []);
 
+  // F6 expires on a later turn's own main 1 (same rule as Host.clearPassTurn)
+  const view = snapshot.view;
+  useEffect(() => {
+    if (!yieldPolicy.passTurn || !view) return;
+    const armed = passTurnArmedOn.current;
+    if (armed === null || view.turn.number <= armed) return;
+    if (view.turn.step === 'main1' && view.turn.active === youSeat && view.stack.length === 0) {
+      setPassTurn(false);
+    }
+  }, [view, youSeat, yieldPolicy.passTurn, setPassTurn]);
+
   return {
     mode: source?.mode ?? 'solo',
     youSeat,
     snapshot,
     viewer,
-    holdPriority,
+    holdPriority: yieldPolicy.fullControl,
+    passTurn: yieldPolicy.passTurn,
+    stops: yieldPolicy.stops,
     speed,
     error,
     connected,
@@ -194,6 +236,8 @@ export function useTable(source: TableSource | null): Table {
     act,
     setViewer,
     setHold,
+    setPassTurn,
+    toggleStop,
     setSpeed: setSpeedState,
     flush,
     restart,

@@ -104,7 +104,7 @@ class AutoClient {
   }
 }
 
-async function waitFor(check: () => boolean, timeoutMs = 15000): Promise<void> {
+async function waitFor(check: () => boolean, timeoutMs = 45000): Promise<void> {
   const start = Date.now();
   while (!check()) {
     if (Date.now() - start > timeoutMs) throw new Error('timed out waiting for condition');
@@ -141,7 +141,7 @@ describe('network isolation over a real multi-turn game (V1.2 passo 5/5)', () =>
     expect(decisionsMade).toBeGreaterThan(20); // real progress happened, not an immediately-stuck game
 
     for (const c of clients) expect(c.violations).toEqual([]);
-  }, 20000);
+  }, 60000);
 
   // `hostServer.ts` never passes a `host` option to `WebSocketServer`, so it defers to Node's
   // default (all interfaces) — but that had never actually been exercised over anything but

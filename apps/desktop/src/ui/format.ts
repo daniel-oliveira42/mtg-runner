@@ -117,5 +117,13 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${nameOf(e.seat)} põe ${e.objectIds.length} carta(s) no fundo`;
     case 'discarded':
       return `${nameOf(e.seat)} descarta ${e.objectIds.length} carta(s) (limite de mão)`;
+    case 'spellCountered':
+      return `${e.name} é anulada`;
+    case 'attached':
+      return e.to === null ? 'desanexou' : 'anexou';
+    case 'controllerChanged':
+      return `controle → ${nameOf(e.controller)}`;
+    case 'milled':
+      return `${nameOf(e.seat)} moe ${e.objectIds.length}`;
   }
 }

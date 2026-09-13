@@ -1,6 +1,6 @@
 import type { Target } from './state';
 import type { ObjectId, Seat } from './ids';
-import type { PaymentPreference, PriorityOption } from './decisions';
+import type { CastFromZone, PaymentPreference, PriorityOption } from './decisions';
 import { formatManaCost, withX } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
 import { moveCard, tapObject, type Ctx } from './ctx';
@@ -47,7 +47,7 @@ export function chooseCastTargets(
   ctx: Ctx,
   seat: Seat,
   objectId: ObjectId,
-  fromZone: 'hand' | 'command',
+  fromZone: CastFromZone,
   x: number,
   pay?: PaymentPreference,
 ): void {
@@ -92,7 +92,7 @@ export function finishCast(
   ctx: Ctx,
   seat: Seat,
   objectId: ObjectId,
-  fromZone: 'hand' | 'command',
+  fromZone: CastFromZone,
   targets: Target[],
   x: number,
   pay?: PaymentInstruction,

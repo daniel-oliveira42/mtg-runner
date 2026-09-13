@@ -13,6 +13,7 @@
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { IncomingMessage } from 'node:http';
 import type { Action, Seat } from '@mtg-runner/engine';
+import { parsePolicy, type YieldPolicyWire } from '../game/autoPass';
 import type { Host } from '../game/host';
 
 export interface HostServerOptions {
@@ -24,6 +25,10 @@ export interface HostServerOptions {
 export interface HostServerHandle {
   readonly port: number;
   close(): Promise<void>;
+}
+
+function isYieldOptions(msg: unknown): msg is { type: 'options'; policy: YieldPolicyWire } {
+  return !!msg && typeof msg === 'object' && (msg as { type?: string }).type === 'options' && 'policy' in msg;
 }
 
 function seatFromUrl(url: string | undefined, seatCount: number): Seat | null {
@@ -64,15 +69,21 @@ export function createHostServer(host: Host, opts: HostServerOptions): Promise<H
       taken.add(seat);
       host.connect(seat, (message) => socket.send(JSON.stringify(message)));
 
-      socket.on('message', (raw) => {
+      socket.on('message', (raw: { toString(): string }) => {
         void (async () => {
-          let action: Action;
+          let msg: unknown;
           try {
-            action = JSON.parse(raw.toString()) as Action;
+            msg = JSON.parse(raw.toString());
           } catch {
             socket.send(JSON.stringify({ type: 'error', message: 'invalid JSON' }));
             return;
           }
+          if (isYieldOptions(msg)) {
+            host.setPolicy(seat, parsePolicy(msg.policy));
+            await host.resume();
+            return;
+          }
+          const action = msg as Action;
           // The identity check: a socket may only ever act as the seat it connected as.
           if (action.seat !== seat) {
             socket.send(JSON.stringify({ type: 'error', message: 'not your seat' }));

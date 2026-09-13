@@ -7,11 +7,14 @@
  * clearing on mouseleave, so it doesn't flash empty while the mouse crosses
  * gaps between cards.
  */
+import type { PlayerView } from '@mtg-runner/engine';
+import type { Table } from '../game/useTable';
 import { CardBox } from './CardBox';
+import { CardActions, choosingTargets } from './CardActions';
 import { manaSymbols } from './format';
 import type { InspectedCard } from './Board';
 
-export function CardInspector({ inspected }: { inspected: InspectedCard | null }) {
+export function CardInspector({ inspected, table, view }: { inspected: InspectedCard | null; table: Table; view: PlayerView }) {
   if (!inspected) {
     return (
       <div className="inspector inspector--empty">
@@ -53,6 +56,7 @@ export function CardInspector({ inspected }: { inspected: InspectedCard | null }
         )}
         {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
         {!card.scripted && <p className="inspector__paper">papelão — sem script, resolva manualmente</p>}
+        <CardActions card={card} view={view} table={table} locked={choosingTargets(table)} />
       </div>
     </div>
   );

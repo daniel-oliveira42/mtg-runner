@@ -7,9 +7,9 @@
  * its controller is in the room, on the wire or a bot.
  *
  * Real decks come from bundles exported by `pnpm cards:deck` (ADR-011). The
- * five example decks live in git so Cloudflare and a fresh clone see Commander
- * lists, not fixtures. `import.meta.glob` still treats a missing folder as a
- * normal state: fewer than two bundles falls back to the engine fixtures
+ * friends' Commander lists live in git so Cloudflare and a fresh clone see
+ * those tables, not fixtures. `import.meta.glob` still treats a missing folder
+ * as a normal state: fewer than two bundles falls back to the engine fixtures
  * instead of failing to build.
  */
 import { fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat } from '@mtg-runner/engine';

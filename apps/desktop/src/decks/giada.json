@@ -1,0 +1,2578 @@
+{
+  "name": "Giada, Font of Hope",
+  "list": {
+    "cards": [
+      {
+        "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+        "count": 1,
+        "printId": "1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd"
+      },
+      {
+        "oracleId": "ef833546-f755-4ac5-867a-3926984e68a0",
+        "count": 1,
+        "printId": "3679b9c8-ebae-474a-b862-6397edbcc4ea"
+      },
+      {
+        "oracleId": "c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2",
+        "count": 1,
+        "printId": "4bfa71d4-4125-4404-9c24-979401bae592"
+      },
+      {
+        "oracleId": "ca204b66-8d0c-431a-8d34-282f7c2d17da",
+        "count": 1,
+        "printId": "b61634ae-05be-4b56-8ebb-9d4ade902e42"
+      },
+      {
+        "oracleId": "0370afa0-07d3-4787-8a5b-10272cb3a486",
+        "count": 1,
+        "printId": "a7f1d5a6-bdf2-4b12-b11e-70f58b59dd80"
+      },
+      {
+        "oracleId": "19015380-1332-4960-8cc6-0732009525a2",
+        "count": 1,
+        "printId": "1225264f-b298-4b56-b208-c5da87bd6867"
+      },
+      {
+        "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+        "count": 1,
+        "printId": "91fdb56b-54d5-4272-8319-505ff987fe9b"
+      },
+      {
+        "oracleId": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+        "count": 1,
+        "printId": "03f7e9fc-8e59-45c1-90fc-1d04d929b292"
+      },
+      {
+        "oracleId": "d79cbc61-6c15-48ea-bbba-3cffb819ccba",
+        "count": 1,
+        "printId": "64401acc-d080-4763-b67a-95164c11c69e"
+      },
+      {
+        "oracleId": "046add85-952f-46ac-974a-463d2a7d3fd4",
+        "count": 1,
+        "printId": "a1899bb1-dd8e-4437-8ea3-4ad637eabf2b"
+      },
+      {
+        "oracleId": "b380c04b-0bce-4328-8f0a-1425e48bee72",
+        "count": 1,
+        "printId": "c4589226-6072-409b-b598-ebd87f675a6a"
+      },
+      {
+        "oracleId": "8cf38025-5821-45a0-9483-266353b7e82d",
+        "count": 1,
+        "printId": "efa6944e-b5e2-4584-ae37-f5b59a8ec75e"
+      },
+      {
+        "oracleId": "89ca686a-7c72-4d8f-9290-e89635624a83",
+        "count": 1,
+        "printId": "3aad15a2-8a1b-4460-9b06-e85863081878"
+      },
+      {
+        "oracleId": "cc999cf2-c99b-4911-8c52-6cc4a99fcc7b",
+        "count": 1,
+        "printId": "90f148e6-1a5e-46fc-9557-40c5c0038069"
+      },
+      {
+        "oracleId": "7b0d7e62-0287-454a-8702-b0bfa7b41245",
+        "count": 1,
+        "printId": "b38b6760-616f-4b11-8ce7-ac1223c7fd53"
+      },
+      {
+        "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+        "count": 1,
+        "printId": "a0e2098f-1d94-491a-a7e9-a45a9f69e3a8"
+      },
+      {
+        "oracleId": "84dc18f0-8225-4b40-a165-b10321e41769",
+        "count": 1,
+        "printId": "834b27a0-dfd7-4f96-8cde-cacac4b24acc"
+      },
+      {
+        "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+        "count": 1,
+        "printId": "b1aaa7b0-1cac-4a92-b880-7ef1ac00618f"
+      },
+      {
+        "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "count": 26,
+        "printId": "8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c"
+      },
+      {
+        "oracleId": "0b504dc6-61cc-4a72-907c-145fa4c72466",
+        "count": 1,
+        "printId": "e1c1fa29-362f-40b4-b67f-513f6592fb3b"
+      },
+      {
+        "oracleId": "71c52bf5-2a5d-488e-8b15-7ef290e4b77d",
+        "count": 1,
+        "printId": "0775b4be-881c-4832-8954-d961064315b6"
+      },
+      {
+        "oracleId": "02f46271-c90d-4318-9004-74e7bee64a89",
+        "count": 1,
+        "printId": "9897074a-0ac4-4d1a-9aac-e77830cc5c78"
+      },
+      {
+        "oracleId": "48d14b5c-711a-4f8a-9de5-55415cb7a79a",
+        "count": 1,
+        "printId": "baaabd52-3aa9-4e2f-9369-d4db8b405ba8"
+      },
+      {
+        "oracleId": "36c2fc4c-7d8b-47c2-91c3-e356df60b219",
+        "count": 1,
+        "printId": "16c5dfed-4dee-4e48-a445-89f03d7794e6"
+      },
+      {
+        "oracleId": "635fe908-6f58-4c9e-ac55-0775a7c6f278",
+        "count": 1,
+        "printId": "c279947e-168f-4af5-902b-aba724f52b8a"
+      },
+      {
+        "oracleId": "502575f4-7c56-44bc-a77f-ae28d66c8e1f",
+        "count": 1,
+        "printId": "496e9fe2-843c-4dfe-b94a-b542a2ddaae4"
+      },
+      {
+        "oracleId": "4f2d4538-dc1d-4c09-964b-b0d7c240fb7d",
+        "count": 1,
+        "printId": "15c34447-b0f4-4fcc-b557-23c92850b31b"
+      },
+      {
+        "oracleId": "ff5caed4-0276-476d-8fae-edae2536df7f",
+        "count": 1,
+        "printId": "c853d04c-864b-491c-8c6f-72d2d4874d2f"
+      },
+      {
+        "oracleId": "216cb26e-8da9-478b-bfbc-8030f7adee72",
+        "count": 1,
+        "printId": "74e5dcec-ef1d-4461-bb23-61d98ff082dd"
+      },
+      {
+        "oracleId": "0e11792b-7fe5-4208-aa0b-e5d09b2b65fe",
+        "count": 1,
+        "printId": "4bd3014b-94bb-4a9f-92cf-239a2dcc7e97"
+      },
+      {
+        "oracleId": "c2bd0c24-3973-48bc-a591-3779e3640c5d",
+        "count": 1,
+        "printId": "4c91dbf4-94fa-45d0-b8ed-a778b11d789b"
+      },
+      {
+        "oracleId": "af4684cf-f109-44be-adfb-7c551a36635e",
+        "count": 1,
+        "printId": "ca42da05-330d-4050-a580-dc00f6faff24"
+      },
+      {
+        "oracleId": "bce7e45d-b2c5-43aa-91a6-3a3c24f30850",
+        "count": 1,
+        "printId": "6fccdb60-5fce-4a6e-a709-b986f9a4b653"
+      },
+      {
+        "oracleId": "7de464e3-fae3-44cc-8233-776fc727c00a",
+        "count": 1,
+        "printId": "a0bdf4d1-576f-41b6-a077-8725be608331"
+      },
+      {
+        "oracleId": "473da1b6-232b-4428-a66d-30262246b47a",
+        "count": 1,
+        "printId": "a99dd58d-9fed-4d85-9bb5-f9c91834cab8"
+      },
+      {
+        "oracleId": "9ad730b5-8950-4215-9319-387e2970dd22",
+        "count": 1,
+        "printId": "b7393efb-da40-4b55-a6ff-ce774f0815f9"
+      },
+      {
+        "oracleId": "ac675899-25bb-4f06-9c8c-bf188024495f",
+        "count": 1,
+        "printId": "c86269cc-bf4d-44b4-ad4b-8356857c532f"
+      },
+      {
+        "oracleId": "f3e23d5e-bd88-4e7c-a3fb-db2a8cb05b22",
+        "count": 1,
+        "printId": "04506bad-3856-4184-8dda-941ded60f41a"
+      },
+      {
+        "oracleId": "1228bd6f-565d-4ad5-bd24-e5aa1ead5dee",
+        "count": 1,
+        "printId": "18f7c44c-a21f-4b61-8f08-122a75accb00"
+      },
+      {
+        "oracleId": "d646e42b-5635-4798-b633-29c093b66a55",
+        "count": 1,
+        "printId": "79016cf3-6eea-4b21-9ff3-f187d606e19a"
+      },
+      {
+        "oracleId": "88dadc31-dfac-41b3-bf2a-65fa89e3c16d",
+        "count": 1,
+        "printId": "dded98c3-17cb-4a43-a209-289ceb11df39"
+      },
+      {
+        "oracleId": "592c91fc-6430-4c76-9460-65f047350f67",
+        "count": 1,
+        "printId": "f9fa30b6-3a33-46fd-8b32-ac1cfa41500d"
+      },
+      {
+        "oracleId": "baec04a1-3bc9-4618-afab-e42013e36648",
+        "count": 1,
+        "printId": "a61a3ba1-af6c-4ddc-aa82-34bfc30867d0"
+      },
+      {
+        "oracleId": "2ac93092-1a57-4cf7-8f03-1dca86d5c476",
+        "count": 1,
+        "printId": "59adbd35-9959-4a0f-babf-46ea3c15f018"
+      },
+      {
+        "oracleId": "891d2690-7144-4f87-b6ef-96f2469780a9",
+        "count": 1,
+        "printId": "02fb5f9f-8750-4eb5-a03a-6dacc60e0b90"
+      },
+      {
+        "oracleId": "50372c54-359c-4ee6-9e21-1e40ba53652d",
+        "count": 1,
+        "printId": "b5dbaec5-502d-48c2-9e71-c12cd0bccc6a"
+      },
+      {
+        "oracleId": "ac8952c9-bd30-48cd-b964-7e6271f9cbc8",
+        "count": 1,
+        "printId": "729ee848-6c27-4202-b2bc-605f45209468"
+      },
+      {
+        "oracleId": "7a56c6e1-0509-4783-9b29-cf3163977166",
+        "count": 1,
+        "printId": "b6534049-3045-4546-b1e8-e5b1b0df5f56"
+      },
+      {
+        "oracleId": "e7b92789-47a9-430a-ad57-be7b6c3d63cb",
+        "count": 1,
+        "printId": "ea007a18-b31a-4881-92c4-86120dc5729b"
+      },
+      {
+        "oracleId": "53cd9d9f-c1a7-404e-9934-4542415e3431",
+        "count": 1,
+        "printId": "5b4e0e11-2f16-42ad-b835-c9410c4bd7e3"
+      },
+      {
+        "oracleId": "18a5e71e-eb75-4ac7-bedd-2220aaa24f78",
+        "count": 1,
+        "printId": "edab83a9-35b5-4312-b8ee-1c042c02aa31"
+      },
+      {
+        "oracleId": "6d37ba4b-ff56-4eec-9dc2-2d7f357dc9c9",
+        "count": 1,
+        "printId": "9d795f79-c3a5-4ea1-a5cf-1ce73d6837b6"
+      },
+      {
+        "oracleId": "aa95501f-bb59-494a-bcae-b74ca10ad57e",
+        "count": 1,
+        "printId": "349e8190-15fd-44ed-a821-9a5f3615d2d9"
+      },
+      {
+        "oracleId": "55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+        "count": 1,
+        "printId": "42ce2d7f-5924-47c0-b5ed-dacf9f9617a0"
+      },
+      {
+        "oracleId": "f63c2438-27d4-449a-828f-f0a2ea86ff16",
+        "count": 1,
+        "printId": "02f0be1b-554e-4b61-b495-6e2a7369cdb1"
+      },
+      {
+        "oracleId": "c5126d6e-969c-4034-98e3-f8653163346f",
+        "count": 1,
+        "printId": "85bf7c95-4534-435b-bb25-f39340ecf9be"
+      },
+      {
+        "oracleId": "d2d9ecea-7925-420e-98b9-2f87f41f387c",
+        "count": 1,
+        "printId": "c70d3706-9d28-49ac-8718-4a516413e727"
+      },
+      {
+        "oracleId": "90076bf5-aa9a-4a6e-9035-9aa97fd5561e",
+        "count": 1,
+        "printId": "b3770d86-4496-4c06-aab1-2917cfec100e"
+      },
+      {
+        "oracleId": "153376c9-dffd-458c-8ce3-a4c8269bc4e9",
+        "count": 1,
+        "printId": "861b5889-0183-4bee-afeb-a4b2aa700a8e"
+      },
+      {
+        "oracleId": "fd949f82-fc10-4e37-8aa9-6c7569fe3c55",
+        "count": 1,
+        "printId": "608cdbdb-6f7e-438a-bab0-0e7782435f0f"
+      },
+      {
+        "oracleId": "9d73a51a-1c8e-40cd-8124-aeff406a0884",
+        "count": 1,
+        "printId": "4c8ff6cd-e3ac-4024-aacb-86f7e1f43ba0"
+      },
+      {
+        "oracleId": "4ff07b7c-e97a-4b57-bcf1-2f22c37a8bd6",
+        "count": 1,
+        "printId": "37b41b59-0296-443b-8a62-8d5c4641ef66"
+      },
+      {
+        "oracleId": "4e183439-17d2-47ff-9d99-5e22821d91e3",
+        "count": 1,
+        "printId": "ab12f69e-1491-47a8-8c46-d85bbf637ff6"
+      },
+      {
+        "oracleId": "fae37e28-e137-4177-b973-fa8b4dd8f409",
+        "count": 1,
+        "printId": "c3f9b454-97e9-4c77-b37a-e974221ae385"
+      },
+      {
+        "oracleId": "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+        "count": 1,
+        "printId": "95ca89ea-1200-4bb4-ae4b-af35d3ccd35b"
+      },
+      {
+        "oracleId": "9a107e48-3d50-4941-95b1-10f2b29a4245",
+        "count": 1,
+        "printId": "b000f605-177f-459d-a197-fcf54efec2fb"
+      },
+      {
+        "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
+        "count": 1,
+        "printId": "b4e9c870-23c0-413a-ae39-265f09da16d1"
+      },
+      {
+        "oracleId": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+        "count": 1,
+        "printId": "483fa1cb-1e35-44f2-a143-98c0f107f5ca"
+      },
+      {
+        "oracleId": "8b0e2382-dd91-42e6-aba3-5e8a15418a49",
+        "count": 1,
+        "printId": "88bf4af9-4b14-43e7-9d50-0e6a895cece1"
+      },
+      {
+        "oracleId": "09cc8709-fe10-472a-b05c-e89f3523018d",
+        "count": 1,
+        "printId": "a8bc7912-e201-468a-b251-140205cb741c"
+      },
+      {
+        "oracleId": "aff34f28-f707-4458-8af3-1bd5b13a6b10",
+        "count": 1,
+        "printId": "670e4457-927e-42ed-a36f-28b60c2f7566"
+      },
+      {
+        "oracleId": "b349f018-c20b-48b0-9e65-d5fd56b24b88",
+        "count": 1,
+        "printId": "ff4411bc-ed4e-4d54-9e1b-21fc77b0e415"
+      },
+      {
+        "oracleId": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+        "count": 1,
+        "printId": "114d2180-093b-4838-97ad-badbc8ee50b0"
+      },
+      {
+        "oracleId": "34515b16-c9a4-4f98-8c77-416a7a523407",
+        "count": 1,
+        "printId": "537d2b05-3f52-45d6-8fe3-26282085d0c6"
+      }
+    ],
+    "commanders": [
+      "48e6d3d8-2f27-4017-acdd-40bce8cdbc02"
+    ]
+  },
+  "defs": [
+    {
+      "oracleId": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02",
+      "name": "Giada, Font of Hope",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Giada, Font of Hope",
+          "manaCost": "{1}{W}",
+          "typeLine": "Legendary Creature — Angel",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [
+            "flying",
+            "vigilance"
+          ],
+          "oracleText": "Flying, vigilance\nEach other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.\n{T}: Add {W}. Spend this mana only to cast an Angel spell."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "ef833546-f755-4ac5-867a-3926984e68a0",
+      "name": "Archaeomancer's Map",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Archaeomancer's Map",
+          "manaCost": "{2}{W}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "When this artifact enters, search your library for up to two basic Plains cards, reveal them, put them into your hand, then shuffle.\nWhenever a land an opponent controls enters, if that player controls more lands than you, you may put a land card from your hand onto the battlefield."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2",
+      "name": "Herald's Horn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Herald's Horn",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.\nAt the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "ca204b66-8d0c-431a-8d34-282f7c2d17da",
+      "name": "Lightning Greaves",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lightning Greaves",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Equipment"
+          ],
+          "colors": [],
+          "keywords": [
+            "equip"
+          ],
+          "oracleText": "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "0370afa0-07d3-4787-8a5b-10272cb3a486",
+      "name": "Oketra's Monument",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Oketra's Monument",
+          "manaCost": "{3}",
+          "typeLine": "Legendary Artifact",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "White creature spells you cast cost {1} less to cast.\nWhenever you cast a creature spell, create a 1/1 white Warrior creature token with vigilance."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "19015380-1332-4960-8cc6-0732009525a2",
+      "name": "Pearl Medallion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Pearl Medallion",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "White spells you cast cost {1} less to cast."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 2,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+      "name": "Swiftfoot Boots",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swiftfoot Boots",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Equipment"
+          ],
+          "colors": [],
+          "keywords": [
+            "equip"
+          ],
+          "oracleText": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "d79cbc61-6c15-48ea-bbba-3cffb819ccba",
+      "name": "Sword of the Animist",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sword of the Animist",
+          "manaCost": "{2}",
+          "typeLine": "Legendary Artifact — Equipment",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Equipment"
+          ],
+          "colors": [],
+          "keywords": [
+            "equip"
+          ],
+          "oracleText": "Equipped creature gets +1/+1.\nWhenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nEquip {2}"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "046add85-952f-46ac-974a-463d2a7d3fd4",
+      "name": "The Book of Exalted Deeds",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "The Book of Exalted Deeds",
+          "manaCost": "{W}{W}{W}",
+          "typeLine": "Legendary Artifact — Book",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Book"
+          ],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "At the beginning of your end step, if you gained 3 or more life this turn, create a 3/3 white Angel creature token with flying.\n{W}{W}{W}, {T}, Exile The Book of Exalted Deeds: Put an enlightened counter on target Angel. It gains \"You can't lose the game and your opponents can't win the game.\" Activate only as a sorcery."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b380c04b-0bce-4328-8f0a-1425e48bee72",
+      "name": "Urza's Incubator",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Urza's Incubator",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this artifact enters, choose a creature type.\nCreature spells of the chosen type cost {2} less to cast."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "8cf38025-5821-45a0-9483-266353b7e82d",
+      "name": "Vanquisher's Banner",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vanquisher's Banner",
+          "manaCost": "{5}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\nWhenever you cast a creature spell of the chosen type, draw a card."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "89ca686a-7c72-4d8f-9290-e89635624a83",
+      "name": "Cavern of Souls",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cavern of Souls",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "cc999cf2-c99b-4911-8c52-6cc4a99fcc7b",
+      "name": "Emeria, the Sky Ruin",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Emeria, the Sky Ruin",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\nAt the beginning of your upkeep, if you control seven or more Plains, you may return target creature card from your graveyard to the battlefield.\n{T}: Add {W}."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "7b0d7e62-0287-454a-8702-b0bfa7b41245",
+      "name": "Minas Tirith",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Minas Tirith",
+          "typeLine": "Legendary Land",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "Minas Tirith enters tapped unless you control a legendary creature.\n{T}: Add {W}.\n{1}{W}, {T}: Draw a card. Activate only if you attacked with two or more creatures this turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+      "name": "Myriad Landscape",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Myriad Landscape",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "84dc18f0-8225-4b40-a165-b10321e41769",
+      "name": "Nykthos, Shrine to Nyx",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nykthos, Shrine to Nyx",
+          "typeLine": "Legendary Land",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "name": "Path of Ancestry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path of Ancestry",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [
+            "scry"
+          ],
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+      "name": "Plains",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plains",
+          "typeLine": "Basic Land — Plains",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Plains"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {W}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0b504dc6-61cc-4a72-907c-145fa4c72466",
+      "name": "Seraph Sanctuary",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Seraph Sanctuary",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "When this land enters, you gain 1 life.\nWhenever an Angel you control enters, you gain 1 life.\n{T}: Add {C}."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "71c52bf5-2a5d-488e-8b15-7ef290e4b77d",
+      "name": "War Room",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "War Room",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "02f46271-c90d-4318-9004-74e7bee64a89",
+      "name": "Angel of Destiny",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Angel of Destiny",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Creature — Angel Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 6,
+          "keywords": [
+            "flying",
+            "double strike"
+          ],
+          "oracleText": "Flying, double strike\nWhenever a creature you control deals combat damage to a player, you and that player each gain that much life.\nAt the beginning of your end step, if you have at least 15 life more than your starting life total, each player this creature attacked this turn loses the game."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "48d14b5c-711a-4f8a-9de5-55415cb7a79a",
+      "name": "Angel of Finality",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Angel of Finality",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 4,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhen this creature enters, exile target player's graveyard."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "36c2fc4c-7d8b-47c2-91c3-e356df60b219",
+      "name": "Angel of Jubilation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Angel of Jubilation",
+          "manaCost": "{1}{W}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nOther nonblack creatures you control get +1/+1.\nPlayers can't pay life or sacrifice creatures to cast spells or activate abilities."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "635fe908-6f58-4c9e-ac55-0775a7c6f278",
+      "name": "Angel of Vitality",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Angel of Vitality",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nIf you would gain life, you gain that much life plus 1 instead.\nThis creature gets +2/+2 as long as you have 25 or more life."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "502575f4-7c56-44bc-a77f-ae28d66c8e1f",
+      "name": "Angelic Field Marshal",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Angelic Field Marshal",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [
+            "flying",
+            "lieutenant"
+          ],
+          "oracleText": "Flying\nLieutenant — As long as you control your commander, this creature gets +2/+2 and creatures you control have vigilance."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4f2d4538-dc1d-4c09-964b-b0d7c240fb7d",
+      "name": "Archangel of Thune",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Archangel of Thune",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 4,
+          "keywords": [
+            "flying",
+            "lifelink"
+          ],
+          "oracleText": "Flying\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nWhenever you gain life, put a +1/+1 counter on each creature you control."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "ff5caed4-0276-476d-8fae-edae2536df7f",
+      "name": "Archangel of Tithes",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Archangel of Tithes",
+          "manaCost": "{1}{W}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 5,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nAs long as this creature is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.\nAs long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those creatures."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "216cb26e-8da9-478b-bfbc-8030f7adee72",
+      "name": "Avacyn, Angel of Hope",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Avacyn, Angel of Hope",
+          "manaCost": "{5}{W}{W}{W}",
+          "typeLine": "Legendary Creature — Angel",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 8,
+          "toughness": 8,
+          "keywords": [
+            "flying",
+            "indestructible",
+            "vigilance"
+          ],
+          "oracleText": "Flying, vigilance, indestructible\nOther permanents you control have indestructible."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0e11792b-7fe5-4208-aa0b-e5d09b2b65fe",
+      "name": "Baneslayer Angel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Baneslayer Angel",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 5,
+          "toughness": 5,
+          "keywords": [
+            "flying",
+            "lifelink",
+            "first strike",
+            "protection"
+          ],
+          "oracleText": "Flying, first strike, lifelink, protection from Demons and from Dragons"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "c2bd0c24-3973-48bc-a591-3779e3640c5d",
+      "name": "Battle Angels of Tyr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Battle Angels of Tyr",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Creature — Angel Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Knight"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [
+            "myriad",
+            "flying",
+            "treasure"
+          ],
+          "oracleText": "Flying, myriad\nWhenever this creature deals combat damage to a player, draw a card if that player has more cards in hand than each other player. Then you create a Treasure token if that player controls more lands than each other player. Then you gain 3 life if that player has more life than each other player."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "af4684cf-f109-44be-adfb-7c551a36635e",
+      "name": "Bishop of Wings",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bishop of Wings",
+          "manaCost": "{W}{W}",
+          "typeLine": "Creature — Human Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "Whenever an Angel you control enters, you gain 4 life.\nWhenever an Angel you control dies, create a 1/1 white Spirit creature token with flying."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "bce7e45d-b2c5-43aa-91a6-3a3c24f30850",
+      "name": "Bruna, the Fading Light",
+      "layout": "meld",
+      "faces": [
+        {
+          "name": "Bruna, the Fading Light",
+          "manaCost": "{5}{W}{W}",
+          "typeLine": "Legendary Creature — Angel Horror",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Horror"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 5,
+          "toughness": 7,
+          "keywords": [
+            "flying",
+            "vigilance"
+          ],
+          "oracleText": "When you cast this spell, you may return target Angel or Human creature card from your graveyard to the battlefield.\nFlying, vigilance\n(Melds with Gisela, the Broken Blade.)"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "7de464e3-fae3-44cc-8233-776fc727c00a",
+      "name": "Dazzling Angel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dazzling Angel",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever another creature you control enters, you gain 1 life."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "473da1b6-232b-4428-a66d-30262246b47a",
+      "name": "Emeria Shepherd",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Emeria Shepherd",
+          "manaCost": "{5}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [
+            "landfall",
+            "flying"
+          ],
+          "oracleText": "Flying\nLandfall — Whenever a land you control enters, you may return target nonland permanent card from your graveyard to your hand. If that land is a Plains, you may return that nonland permanent card to the battlefield instead."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "9ad730b5-8950-4215-9319-387e2970dd22",
+      "name": "Exemplar of Light",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exemplar of Light",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever you gain life, put a +1/+1 counter on this creature.\nWhenever you put one or more +1/+1 counters on this creature, draw a card. This ability triggers only once each turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "ac675899-25bb-4f06-9c8c-bf188024495f",
+      "name": "Firemane Commando",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Firemane Commando",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Angel Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 4,
+          "toughness": 3,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever you attack with two or more creatures, draw a card.\nWhenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "f3e23d5e-bd88-4e7c-a3fb-db2a8cb05b22",
+      "name": "Gisela, the Broken Blade",
+      "layout": "meld",
+      "faces": [
+        {
+          "name": "Gisela, the Broken Blade",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Legendary Creature — Angel Horror",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Horror"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 4,
+          "toughness": 3,
+          "keywords": [
+            "flying",
+            "lifelink",
+            "first strike",
+            "meld"
+          ],
+          "oracleText": "Flying, first strike, lifelink\nAt the beginning of your end step, if you both own and control Gisela and a creature named Bruna, the Fading Light, exile them, then meld them into Brisela, Voice of Nightmares."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "1228bd6f-565d-4ad5-bd24-e5aa1ead5dee",
+      "name": "Herald of War",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Herald of War",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever this creature attacks, put a +1/+1 counter on it.\nAngel spells and Human spells you cast cost {1} less to cast for each +1/+1 counter on this creature."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "d646e42b-5635-4798-b633-29c093b66a55",
+      "name": "Inspiring Overseer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Inspiring Overseer",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Angel Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhen this creature enters, you gain 1 life and draw a card."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "88dadc31-dfac-41b3-bf2a-65fa89e3c16d",
+      "name": "Linvala, Keeper of Silence",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Linvala, Keeper of Silence",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Legendary Creature — Angel",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 4,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nActivated abilities of creatures your opponents control can't be activated."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "592c91fc-6430-4c76-9460-65f047350f67",
+      "name": "Lyra Dawnbringer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lyra Dawnbringer",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Legendary Creature — Angel",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 5,
+          "toughness": 5,
+          "keywords": [
+            "flying",
+            "lifelink",
+            "first strike"
+          ],
+          "oracleText": "Flying\nFirst strike (This creature deals combat damage before creatures without first strike.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nOther Angels you control get +1/+1 and have lifelink."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "baec04a1-3bc9-4618-afab-e42013e36648",
+      "name": "Metropolis Reformer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Metropolis Reformer",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Angel Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "flying",
+            "vigilance"
+          ],
+          "oracleText": "Flying, vigilance\nYou have hexproof.\nWhenever this creature is dealt damage, you gain that much life."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "2ac93092-1a57-4cf7-8f03-1dca86d5c476",
+      "name": "Resplendent Angel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Resplendent Angel",
+          "manaCost": "{1}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nAt the beginning of each end step, if you gained 5 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.\n{3}{W}{W}{W}: Until end of turn, this creature gets +2/+2 and gains lifelink."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "891d2690-7144-4f87-b6ef-96f2469780a9",
+      "name": "Righteous Valkyrie",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Righteous Valkyrie",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Angel Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever another Angel or Cleric you control enters, you gain life equal to that creature's toughness.\nAs long as you have at least 7 life more than your starting life total, creatures you control get +2/+2."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "50372c54-359c-4ee6-9e21-1e40ba53652d",
+      "name": "Segovian Angel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Segovian Angel",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "flying",
+            "vigilance"
+          ],
+          "oracleText": "Flying, vigilance"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "ac8952c9-bd30-48cd-b964-7e6271f9cbc8",
+      "name": "Sephara, Sky's Blade",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sephara, Sky's Blade",
+          "manaCost": "{4}{W}{W}{W}",
+          "typeLine": "Legendary Creature — Angel",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 7,
+          "toughness": 7,
+          "keywords": [
+            "flying",
+            "lifelink"
+          ],
+          "oracleText": "You may pay {W} and tap four untapped creatures you control with flying rather than pay this spell's mana cost.\nFlying, lifelink\nOther creatures you control with flying have indestructible. (Damage and effects that say \"destroy\" don't destroy them.)"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "7a56c6e1-0509-4783-9b29-cf3163977166",
+      "name": "Serra's Emissary",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Serra's Emissary",
+          "manaCost": "{4}{W}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 7,
+          "toughness": 7,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nAs this creature enters, choose a card type.\nYou and creatures you control have protection from the chosen card type."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "e7b92789-47a9-430a-ad57-be7b6c3d63cb",
+      "name": "Starnheim Aspirant",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Starnheim Aspirant",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "Angel spells you cast cost {2} less to cast."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "53cd9d9f-c1a7-404e-9934-4542415e3431",
+      "name": "Thraben Watcher",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thraben Watcher",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [
+            "flying",
+            "vigilance"
+          ],
+          "oracleText": "Flying, vigilance\nOther nontoken creatures you control get +1/+1 and have vigilance."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "18a5e71e-eb75-4ac7-bedd-2220aaa24f78",
+      "name": "Valkyrie Harbinger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Valkyrie Harbinger",
+          "manaCost": "{4}{W}{W}",
+          "typeLine": "Creature — Angel Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 4,
+          "toughness": 5,
+          "keywords": [
+            "flying",
+            "lifelink"
+          ],
+          "oracleText": "Flying\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nAt the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "6d37ba4b-ff56-4eec-9dc2-2d7f357dc9c9",
+      "name": "Youthful Valkyrie",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Youthful Valkyrie",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Angel",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Angel"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever another Angel you control enters, put a +1/+1 counter on this creature."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "aa95501f-bb59-494a-bcae-b74ca10ad57e",
+      "name": "Angelic Accord",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Angelic Accord",
+          "manaCost": "{3}{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "At the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+      "name": "Authority of the Consuls",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Authority of the Consuls",
+          "manaCost": "{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Creatures your opponents control enter tapped.\nWhenever a creature an opponent controls enters, you gain 1 life."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "f63c2438-27d4-449a-828f-f0a2ea86ff16",
+      "name": "Court of Grace",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Court of Grace",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "c5126d6e-969c-4034-98e3-f8653163346f",
+      "name": "Folk Hero",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Folk Hero",
+          "manaCost": "{1}{W}",
+          "typeLine": "Legendary Enchantment — Background",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Background"
+          ],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Commander creatures you own have \"Whenever you cast a spell that shares a creature type with this creature, draw a card. This ability triggers only once each turn.\""
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "d2d9ecea-7925-420e-98b9-2f87f41f387c",
+      "name": "Land Tax",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Land Tax",
+          "manaCost": "{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "90076bf5-aa9a-4a6e-9035-9aa97fd5561e",
+      "name": "Luminarch Ascension",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Luminarch Ascension",
+          "manaCost": "{1}{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "At the beginning of each opponent's end step, if you didn't lose life this turn, you may put a quest counter on this enchantment. (Damage causes loss of life.)\n{1}{W}: Create a 4/4 white Angel creature token with flying. Activate only if this enchantment has four or more quest counters on it."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "153376c9-dffd-458c-8ce3-a4c8269bc4e9",
+      "name": "Smothering Tithe",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Smothering Tithe",
+          "manaCost": "{3}{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [
+            "treasure"
+          ],
+          "oracleText": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "fd949f82-fc10-4e37-8aa9-6c7569fe3c55",
+      "name": "Akroma's Will",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Akroma's Will",
+          "manaCost": "{3}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Creatures you control gain flying, vigilance, and double strike until end of turn.\n• Creatures you control gain lifelink, indestructible, and protection from each color until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "9d73a51a-1c8e-40cd-8124-aeff406a0884",
+      "name": "Brave the Elements",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Brave the Elements",
+          "manaCost": "{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Choose a color. White creatures you control gain protection from the chosen color until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4ff07b7c-e97a-4b57-bcf1-2f22c37a8bd6",
+      "name": "Flare of Fortitude",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Flare of Fortitude",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "You may sacrifice a nontoken white creature rather than pay this spell's mana cost.\nUntil end of turn, your life total can't change, and permanents you control gain hexproof and indestructible."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4e183439-17d2-47ff-9d99-5e22821d91e3",
+      "name": "Flawless Maneuver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Flawless Maneuver",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "fae37e28-e137-4177-b973-fa8b4dd8f409",
+      "name": "Generous Gift",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Generous Gift",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+      "name": "Path to Exile",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path to Exile",
+          "manaCost": "{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "9a107e48-3d50-4941-95b1-10f2b29a4245",
+      "name": "Stroke of Midnight",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Stroke of Midnight",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target nonland permanent. Its controller creates a 1/1 white Human creature token."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
+      "name": "Swords to Plowshares",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swords to Plowshares",
+          "manaCost": "{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Exile target creature. Its controller gains life equal to its power."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+      "name": "Teferi's Protection",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Teferi's Protection",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "8b0e2382-dd91-42e6-aba3-5e8a15418a49",
+      "name": "Serra the Benevolent",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Serra the Benevolent",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Legendary Planeswalker — Serra",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Planeswalker"
+          ],
+          "subtypes": [
+            "Serra"
+          ],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "+2: Creatures you control with flying get +1/+1 until end of turn.\n−3: Create a 4/4 white Angel creature token with flying and vigilance.\n−6: You get an emblem with \"If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.\""
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "09cc8709-fe10-472a-b05c-e89f3523018d",
+      "name": "Austere Command",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Austere Command",
+          "manaCost": "{4}{W}{W}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "aff34f28-f707-4458-8af3-1bd5b13a6b10",
+      "name": "Cleansing Nova",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cleansing Nova",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Choose one —\n• Destroy all creatures.\n• Destroy all artifacts and enchantments."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b349f018-c20b-48b0-9e65-d5fd56b24b88",
+      "name": "Entreat the Angels",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Entreat the Angels",
+          "manaCost": "{X}{X}{W}{W}{W}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [
+            "miracle"
+          ],
+          "oracleText": "Create X 4/4 white Angel creature tokens with flying.\nMiracle {X}{W}{W} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+      "name": "Farewell",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Farewell",
+          "manaCost": "{4}{W}{W}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "34515b16-c9a4-4f98-8c77-416a7a523407",
+      "name": "Wrath of God",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wrath of God",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy all creatures. They can't be regenerated."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    }
+  ],
+  "art": {
+    "48e6d3d8-2f27-4017-acdd-40bce8cdbc02": "https://cards.scryfall.io/normal/front/8/a/8ae6fc26-cfad-4da8-98d9-49c27c24d293.jpg?1783909085",
+    "0bc7f093-bef0-4f1a-852c-4b75ebf54838": "https://cards.scryfall.io/normal/front/1/c/1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd.jpg?1783903222",
+    "ef833546-f755-4ac5-867a-3926984e68a0": "https://cards.scryfall.io/normal/front/3/6/3679b9c8-ebae-474a-b862-6397edbcc4ea.jpg?1783903814",
+    "c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2": "https://cards.scryfall.io/normal/front/4/b/4bfa71d4-4125-4404-9c24-979401bae592.jpg?1783913840",
+    "ca204b66-8d0c-431a-8d34-282f7c2d17da": "https://cards.scryfall.io/normal/front/b/6/b61634ae-05be-4b56-8ebb-9d4ade902e42.jpg?1783903217",
+    "0370afa0-07d3-4787-8a5b-10272cb3a486": "https://cards.scryfall.io/normal/front/a/7/a7f1d5a6-bdf2-4b12-b11e-70f58b59dd80.jpg?1783921397",
+    "19015380-1332-4960-8cc6-0732009525a2": "https://cards.scryfall.io/normal/front/1/2/1225264f-b298-4b56-b208-c5da87bd6867.jpg?1783911209",
+    "6ad8011d-3471-4369-9d68-b264cc027487": "https://cards.scryfall.io/normal/front/9/1/91fdb56b-54d5-4272-8319-505ff987fe9b.jpg?1783903215",
+    "c8b143ad-43ec-4e0d-a440-e348daa31391": "https://cards.scryfall.io/normal/front/0/3/03f7e9fc-8e59-45c1-90fc-1d04d929b292.jpg?1785759388",
+    "d79cbc61-6c15-48ea-bbba-3cffb819ccba": "https://cards.scryfall.io/normal/front/6/4/64401acc-d080-4763-b67a-95164c11c69e.jpg?1783915589",
+    "046add85-952f-46ac-974a-463d2a7d3fd4": "https://cards.scryfall.io/normal/front/a/1/a1899bb1-dd8e-4437-8ea3-4ad637eabf2b.jpg?1783926538",
+    "b380c04b-0bce-4328-8f0a-1425e48bee72": "https://cards.scryfall.io/normal/front/c/4/c4589226-6072-409b-b598-ebd87f675a6a.jpg?1783911208",
+    "8cf38025-5821-45a0-9483-266353b7e82d": "https://cards.scryfall.io/normal/front/e/f/efa6944e-b5e2-4584-ae37-f5b59a8ec75e.jpg?1783913835",
+    "89ca686a-7c72-4d8f-9290-e89635624a83": "https://cards.scryfall.io/normal/front/3/a/3aad15a2-8a1b-4460-9b06-e85863081878.jpg?1783913719",
+    "cc999cf2-c99b-4911-8c52-6cc4a99fcc7b": "https://cards.scryfall.io/normal/front/9/0/90f148e6-1a5e-46fc-9557-40c5c0038069.jpg?1783903732",
+    "7b0d7e62-0287-454a-8702-b0bfa7b41245": "https://cards.scryfall.io/normal/front/b/3/b38b6760-616f-4b11-8ce7-ac1223c7fd53.jpg?1783916236",
+    "2549bc57-9ffb-4053-9f10-f2a5f792b845": "https://cards.scryfall.io/normal/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+    "84dc18f0-8225-4b40-a165-b10321e41769": "https://cards.scryfall.io/normal/front/8/3/834b27a0-dfd7-4f96-8cde-cacac4b24acc.jpg?1783939713",
+    "b473e293-59e3-4e04-acf2-622604aeb25f": "https://cards.scryfall.io/normal/front/b/1/b1aaa7b0-1cac-4a92-b880-7ef1ac00618f.jpg?1785759407",
+    "bc71ebf6-2056-41f7-be35-b2e5c34afa99": "https://cards.scryfall.io/normal/front/8/a/8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c.jpg?1785981632",
+    "0b504dc6-61cc-4a72-907c-145fa4c72466": "https://cards.scryfall.io/normal/front/e/1/e1c1fa29-362f-40b4-b67f-513f6592fb3b.jpg?1783937848",
+    "71c52bf5-2a5d-488e-8b15-7ef290e4b77d": "https://cards.scryfall.io/normal/front/0/7/0775b4be-881c-4832-8954-d961064315b6.jpg?1783903712",
+    "02f46271-c90d-4318-9004-74e7bee64a89": "https://cards.scryfall.io/normal/front/9/8/9897074a-0ac4-4d1a-9aac-e77830cc5c78.jpg?1783929425",
+    "48d14b5c-711a-4f8a-9de5-55415cb7a79a": "https://cards.scryfall.io/normal/front/b/a/baaabd52-3aa9-4e2f-9369-d4db8b405ba8.jpg?1783909087",
+    "36c2fc4c-7d8b-47c2-91c3-e356df60b219": "https://cards.scryfall.io/normal/front/1/6/16c5dfed-4dee-4e48-a445-89f03d7794e6.jpg?1783940743",
+    "635fe908-6f58-4c9e-ac55-0775a7c6f278": "https://cards.scryfall.io/normal/front/c/2/c279947e-168f-4af5-902b-aba724f52b8a.jpg?1783908897",
+    "502575f4-7c56-44bc-a77f-ae28d66c8e1f": "https://cards.scryfall.io/normal/front/4/9/496e9fe2-843c-4dfe-b94a-b542a2ddaae4.jpg?1783915727",
+    "4f2d4538-dc1d-4c09-964b-b0d7c240fb7d": "https://cards.scryfall.io/normal/front/1/5/15c34447-b0f4-4fcc-b557-23c92850b31b.jpg?1783930222",
+    "ff5caed4-0276-476d-8fae-edae2536df7f": "https://cards.scryfall.io/normal/front/c/8/c853d04c-864b-491c-8c6f-72d2d4874d2f.jpg?1783911861",
+    "216cb26e-8da9-478b-bfbc-8030f7adee72": "https://cards.scryfall.io/normal/front/7/4/74e5dcec-ef1d-4461-bb23-61d98ff082dd.jpg?1783907976",
+    "0e11792b-7fe5-4208-aa0b-e5d09b2b65fe": "https://cards.scryfall.io/normal/front/4/b/4bd3014b-94bb-4a9f-92cf-239a2dcc7e97.jpg?1783930746",
+    "c2bd0c24-3973-48bc-a591-3779e3640c5d": "https://cards.scryfall.io/normal/front/4/c/4c91dbf4-94fa-45d0-b8ed-a778b11d789b.jpg?1783922818",
+    "af4684cf-f109-44be-adfb-7c551a36635e": "https://cards.scryfall.io/normal/front/c/a/ca42da05-330d-4050-a580-dc00f6faff24.jpg?1783933032",
+    "bce7e45d-b2c5-43aa-91a6-3a3c24f30850": "https://cards.scryfall.io/normal/front/6/f/6fccdb60-5fce-4a6e-a709-b986f9a4b653.jpg?1783908189",
+    "7de464e3-fae3-44cc-8233-776fc727c00a": "https://cards.scryfall.io/normal/front/a/0/a0bdf4d1-576f-41b6-a077-8725be608331.jpg?1787563157",
+    "473da1b6-232b-4428-a66d-30262246b47a": "https://cards.scryfall.io/normal/front/a/9/a99dd58d-9fed-4d85-9bb5-f9c91834cab8.jpg?1783929490",
+    "9ad730b5-8950-4215-9319-387e2970dd22": "https://cards.scryfall.io/normal/front/b/7/b7393efb-da40-4b55-a6ff-ce774f0815f9.jpg?1787563150",
+    "ac675899-25bb-4f06-9c8c-bf188024495f": "https://cards.scryfall.io/normal/front/c/8/c86269cc-bf4d-44b4-ad4b-8356857c532f.jpg?1783903808",
+    "f3e23d5e-bd88-4e7c-a3fb-db2a8cb05b22": "https://cards.scryfall.io/normal/front/0/4/04506bad-3856-4184-8dda-941ded60f41a.jpg?1783908181",
+    "1228bd6f-565d-4ad5-bd24-e5aa1ead5dee": "https://cards.scryfall.io/normal/front/1/8/18f7c44c-a21f-4b61-8f08-122a75accb00.jpg?1783925350",
+    "d646e42b-5635-4798-b633-29c093b66a55": "https://cards.scryfall.io/normal/front/7/9/79016cf3-6eea-4b21-9ff3-f187d606e19a.jpg?1787563124",
+    "88dadc31-dfac-41b3-bf2a-65fa89e3c16d": "https://cards.scryfall.io/normal/front/d/d/dded98c3-17cb-4a43-a209-289ceb11df39.jpg?1783930467",
+    "592c91fc-6430-4c76-9460-65f047350f67": "https://cards.scryfall.io/normal/front/f/9/f9fa30b6-3a33-46fd-8b32-ac1cfa41500d.jpg?1787563101",
+    "baec04a1-3bc9-4618-afab-e42013e36648": "https://cards.scryfall.io/normal/front/a/6/a61a3ba1-af6c-4ddc-aa82-34bfc30867d0.jpg?1783916528",
+    "2ac93092-1a57-4cf7-8f03-1dca86d5c476": "https://cards.scryfall.io/normal/front/5/9/59adbd35-9959-4a0f-babf-46ea3c15f018.jpg?1783913805",
+    "891d2690-7144-4f87-b6ef-96f2469780a9": "https://cards.scryfall.io/normal/front/0/2/02fb5f9f-8750-4eb5-a03a-6dacc60e0b90.jpg?1783928279",
+    "50372c54-359c-4ee6-9e21-1e40ba53652d": "https://cards.scryfall.io/normal/front/b/5/b5dbaec5-502d-48c2-9e71-c12cd0bccc6a.jpg?1783933157",
+    "ac8952c9-bd30-48cd-b964-7e6271f9cbc8": "https://cards.scryfall.io/normal/front/7/2/729ee848-6c27-4202-b2bc-605f45209468.jpg?1783915714",
+    "7a56c6e1-0509-4783-9b29-cf3163977166": "https://cards.scryfall.io/normal/front/b/6/b6534049-3045-4546-b1e8-e5b1b0df5f56.jpg?1783926884",
+    "e7b92789-47a9-430a-ad57-be7b6c3d63cb": "https://cards.scryfall.io/normal/front/e/a/ea007a18-b31a-4881-92c4-86120dc5729b.jpg?1783928123",
+    "53cd9d9f-c1a7-404e-9934-4542415e3431": "https://cards.scryfall.io/normal/front/5/b/5b4e0e11-2f16-42ad-b835-c9410c4bd7e3.jpg?1783926884",
+    "18a5e71e-eb75-4ac7-bedd-2220aaa24f78": "https://cards.scryfall.io/normal/front/e/d/edab83a9-35b5-4312-b8ee-1c042c02aa31.jpg?1783928124",
+    "6d37ba4b-ff56-4eec-9dc2-2d7f357dc9c9": "https://cards.scryfall.io/normal/front/9/d/9d795f79-c3a5-4ea1-a5cf-1ce73d6837b6.jpg?1783909083",
+    "aa95501f-bb59-494a-bcae-b74ca10ad57e": "https://cards.scryfall.io/normal/front/3/4/349e8190-15fd-44ed-a821-9a5f3615d2d9.jpg?1783935560",
+    "55f3c721-e13a-406e-bc8e-d6cdc91ac477": "https://cards.scryfall.io/normal/front/4/2/42ce2d7f-5924-47c0-b5ed-dacf9f9617a0.jpg?1783909087",
+    "f63c2438-27d4-449a-828f-f0a2ea86ff16": "https://cards.scryfall.io/normal/front/0/2/02f0be1b-554e-4b61-b495-6e2a7369cdb1.jpg?1783928885",
+    "c5126d6e-969c-4034-98e3-f8653163346f": "https://cards.scryfall.io/normal/front/8/5/85bf7c95-4534-435b-bb25-f39340ecf9be.jpg?1783903247",
+    "d2d9ecea-7925-420e-98b9-2f87f41f387c": "https://cards.scryfall.io/normal/front/c/7/c70d3706-9d28-49ac-8718-4a516413e727.jpg?1783903809",
+    "90076bf5-aa9a-4a6e-9035-9aa97fd5561e": "https://cards.scryfall.io/normal/front/b/3/b3770d86-4496-4c06-aab1-2917cfec100e.jpg?1783935193",
+    "153376c9-dffd-458c-8ce3-a4c8269bc4e9": "https://cards.scryfall.io/normal/front/8/6/861b5889-0183-4bee-afeb-a4b2aa700a8e.jpg?1783915712",
+    "fd949f82-fc10-4e37-8aa9-6c7569fe3c55": "https://cards.scryfall.io/normal/front/6/0/608cdbdb-6f7e-438a-bab0-0e7782435f0f.jpg?1783913897",
+    "9d73a51a-1c8e-40cd-8124-aeff406a0884": "https://cards.scryfall.io/normal/front/4/c/4c8ff6cd-e3ac-4024-aacb-86f7e1f43ba0.jpg?1783938860",
+    "4ff07b7c-e97a-4b57-bcf1-2f22c37a8bd6": "https://cards.scryfall.io/normal/front/3/7/37b41b59-0296-443b-8a62-8d5c4641ef66.jpg?1783911302",
+    "4e183439-17d2-47ff-9d99-5e22821d91e3": "https://cards.scryfall.io/normal/front/a/b/ab12f69e-1491-47a8-8c46-d85bbf637ff6.jpg?1783915723",
+    "fae37e28-e137-4177-b973-fa8b4dd8f409": "https://cards.scryfall.io/normal/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247",
+    "d683d985-9888-4d21-8b5f-69e69ce4a03b": "https://cards.scryfall.io/normal/front/9/5/95ca89ea-1200-4bb4-ae4b-af35d3ccd35b.jpg?1783903242",
+    "9a107e48-3d50-4941-95b1-10f2b29a4245": "https://cards.scryfall.io/normal/front/b/0/b000f605-177f-459d-a197-fcf54efec2fb.jpg?1783907118",
+    "b1544f21-7e98-461b-aed5-e748b0168c52": "https://cards.scryfall.io/normal/front/b/4/b4e9c870-23c0-413a-ae39-265f09da16d1.jpg?1783903243",
+    "0d4ecdb1-ec90-497f-a7a4-1c68092b8757": "https://cards.scryfall.io/normal/front/4/8/483fa1cb-1e35-44f2-a143-98c0f107f5ca.jpg?1783921926",
+    "8b0e2382-dd91-42e6-aba3-5e8a15418a49": "https://cards.scryfall.io/normal/front/8/8/88bf4af9-4b14-43e7-9d50-0e6a895cece1.jpg?1783933156",
+    "09cc8709-fe10-472a-b05c-e89f3523018d": "https://cards.scryfall.io/normal/front/a/8/a8bc7912-e201-468a-b251-140205cb741c.jpg?1783903253",
+    "aff34f28-f707-4458-8af3-1bd5b13a6b10": "https://cards.scryfall.io/normal/front/6/7/670e4457-927e-42ed-a36f-28b60c2f7566.jpg?1783903251",
+    "b349f018-c20b-48b0-9e65-d5fd56b24b88": "https://cards.scryfall.io/normal/front/f/f/ff4411bc-ed4e-4d54-9e1b-21fc77b0e415.jpg?1783909633",
+    "4eb813fd-2d5a-4b02-8193-662681ef4e7d": "https://cards.scryfall.io/normal/front/1/1/114d2180-093b-4838-97ad-badbc8ee50b0.jpg?1783913032",
+    "34515b16-c9a4-4f98-8c77-416a7a523407": "https://cards.scryfall.io/normal/front/5/3/537d2b05-3f52-45d6-8fe3-26282085d0c6.jpg?1783915706"
+  },
+  "stats": {
+    "total": 100,
+    "distinct": 75,
+    "scripted": 2,
+    "unscripted": 64
+  }
+}

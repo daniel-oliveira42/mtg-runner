@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionRequest, PriorityOption, Seat, Step } from '@mtg-runner/engine';
-import { shouldAutoPass } from '../src/game/autoPass';
+import { DEFAULT_YIELD, phaseOf, shouldAutoPass, type YieldPolicy } from '../src/game/autoPass';
 
 const PASS: PriorityOption = { kind: 'pass' };
 const CAST: PriorityOption = {
@@ -24,11 +24,26 @@ const priority = (seat: Seat, step: Step, options: PriorityOption[]): DecisionRe
 });
 
 const turn = (active: Seat, step: Step) => ({ active, step });
-const open = { holdPriority: false };
+const open: YieldPolicy = DEFAULT_YIELD;
+
+describe('phaseOf', () => {
+  it('groups every combat step under combat', () => {
+    expect(phaseOf('beginCombat')).toBe('combat');
+    expect(phaseOf('declareAttackers')).toBe('combat');
+    expect(phaseOf('combatDamage')).toBe('combat');
+    expect(phaseOf('endCombat')).toBe('combat');
+  });
+});
 
 describe('shouldAutoPass', () => {
   it('passes when the engine offers nothing but pass', () => {
     expect(shouldAutoPass(turn(0, 'upkeep'), 0, priority(0, 'upkeep', [PASS]), open)).toBe(true);
+  });
+
+  it('flies through combat and end when only pass is on offer', () => {
+    expect(shouldAutoPass(turn(0, 'end'), 0, priority(0, 'end', [PASS]), open)).toBe(true);
+    expect(shouldAutoPass(turn(1, 'declareBlockers'), 0, priority(0, 'declareBlockers', [PASS]), open)).toBe(true);
+    expect(shouldAutoPass(turn(0, 'beginCombat'), 0, priority(0, 'beginCombat', [PASS, CAST]), open)).toBe(true);
   });
 
   it('stops in your own main phase when there is something to do', () => {
@@ -45,9 +60,27 @@ describe('shouldAutoPass', () => {
     expect(shouldAutoPass(turn(0, 'end'), 2, priority(0, 'end', [PASS, CAST]), open)).toBe(false);
   });
 
-  it('passes outside your main phase while the stack is empty', () => {
-    expect(shouldAutoPass(turn(0, 'end'), 0, priority(0, 'end', [PASS, CAST]), open)).toBe(true);
-    expect(shouldAutoPass(turn(1, 'declareBlockers'), 0, priority(0, 'declareBlockers', [PASS, CAST]), open)).toBe(true);
+  it('still flies through upkeep and draw with an instant on offer', () => {
+    expect(shouldAutoPass(turn(1, 'upkeep'), 0, priority(0, 'upkeep', [PASS, CAST]), open)).toBe(true);
+    expect(shouldAutoPass(turn(0, 'draw'), 0, priority(0, 'draw', [PASS, CAST]), open)).toBe(true);
+  });
+
+  it('stops on a phase the seat marked, Instant or not', () => {
+    const endStop: YieldPolicy = { ...DEFAULT_YIELD, stops: new Set(['end']) };
+    expect(shouldAutoPass(turn(1, 'end'), 0, priority(0, 'end', [PASS]), endStop)).toBe(false);
+    const combatStop: YieldPolicy = { ...DEFAULT_YIELD, stops: new Set(['combat']) };
+    expect(shouldAutoPass(turn(0, 'declareBlockers'), 0, priority(0, 'declareBlockers', [PASS]), combatStop)).toBe(false);
+  });
+
+  it('passTurn flies own main 2 with plays but still stops on the stack', () => {
+    const f6: YieldPolicy = { ...DEFAULT_YIELD, passTurn: true };
+    expect(shouldAutoPass(turn(0, 'main2'), 0, priority(0, 'main2', [PASS, CAST]), f6)).toBe(true);
+    expect(shouldAutoPass(turn(0, 'end'), 1, priority(0, 'end', [PASS, CAST]), f6)).toBe(false);
+  });
+
+  it('passTurn skips opted-in phase stops', () => {
+    const f6: YieldPolicy = { fullControl: false, passTurn: true, stops: new Set(['end']) };
+    expect(shouldAutoPass(turn(1, 'end'), 0, priority(0, 'end', [PASS]), f6)).toBe(true);
   });
 
   it('never auto-answers a decision that is not priority', () => {
@@ -60,8 +93,8 @@ describe('shouldAutoPass', () => {
     expect(shouldAutoPass(turn(0, 'declareAttackers'), 0, attackers, open)).toBe(false);
   });
 
-  it('holdPriority stops everywhere, even in the empty windows', () => {
-    const held = { holdPriority: true };
+  it('fullControl stops everywhere, even in the empty windows', () => {
+    const held: YieldPolicy = { ...DEFAULT_YIELD, fullControl: true };
     expect(shouldAutoPass(turn(0, 'upkeep'), 0, priority(0, 'upkeep', [PASS]), held)).toBe(false);
     expect(shouldAutoPass(turn(1, 'draw'), 0, priority(0, 'draw', [PASS]), held)).toBe(false);
   });

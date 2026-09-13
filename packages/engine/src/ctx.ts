@@ -130,6 +130,7 @@ export function moveCard(
       delete d.objects[objectId];
       for (const other of Object.values(d.objects)) {
         if (other.blocking.length) other.blocking = other.blocking.filter((x) => x !== objectId);
+        if (other.attachedTo === objectId) other.attachedTo = null;
       }
       d.reveals = d.reveals.filter((r) => r.objectId !== objectId);
       if (!ceased) {
@@ -148,6 +149,7 @@ export function moveCard(
           attacking: null,
           blocked: false,
           blocking: [],
+          attachedTo: null,
           enteredTurn: d.turn.number,
         };
         addToZone(d, newId, to, card.owner, opts.position ?? 'top');
@@ -291,6 +293,7 @@ export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec): Object
         attacking: null,
         blocked: false,
         blocking: [],
+        attachedTo: null,
         enteredTurn: d.turn.number,
       };
       d.battlefield.push(objectId);
@@ -313,6 +316,18 @@ export function drawCards(ctx: Ctx, seat: Seat, n: number): void {
     }
     moveCard(ctx, lib[0]!, 'hand', 'draw');
   }
+}
+
+/** Top of library → graveyard, in library order. Emits `milled` once for the batch. */
+export function millCards(ctx: Ctx, seat: Seat, n: number): ObjectId[] {
+  const moved: ObjectId[] = [];
+  for (let i = 0; i < n; i++) {
+    const lib = ctx.state.zones[seat]!.library;
+    if (lib.length === 0) break;
+    moved.push(moveCard(ctx, lib[0]!, 'graveyard', 'mill'));
+  }
+  if (moved.length) ctx.emit({ type: 'milled', seat, objectIds: moved });
+  return moved;
 }
 
 // ---------------------------------------------------------------------------

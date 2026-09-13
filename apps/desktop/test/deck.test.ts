@@ -37,11 +37,13 @@ describe('example Commander bundles', () => {
   it('ship in git so a clone or Cloudflare build does not fall back to fixtures', () => {
     expect(hasRealDecks).toBe(true);
     expect(BUNDLES.map((b) => b.name).sort()).toEqual([
-      'branco-legiao',
-      'feature-kitchen',
-      'preto-zumbis',
-      'verde-elfos',
-      'vermelho-pingers',
+      'Aragorn, King of Gondor',
+      'Cloud, Ex-SOLDIER',
+      'Giada, Font of Hope',
+      'Grist, Voracious Larva',
+      'Hearthhull, the Worldseed',
+      'Prosper, Tome-Bound',
+      'Sephiroth, Fabled SOLDIER',
     ]);
     for (const bundle of BUNDLES) {
       expect(bundle.list.commanders).toHaveLength(1);

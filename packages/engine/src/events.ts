@@ -6,6 +6,7 @@
  */
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Modifier, Step, Target, Zone } from './state';
+import type { CastFromZone } from './decisions';
 
 export type MoveReason =
   | 'draw'
@@ -22,6 +23,7 @@ export type MoveReason =
   | 'token'
   | 'discard'
   | 'mill'
+  | 'counter'
   | 'fizzle'
   /** shuffled back into the library (mulligan) or put on the bottom after keeping a mulliganed hand */
   | 'mulligan';
@@ -55,7 +57,7 @@ export type GameEvent =
       cardId: CardId;
       name: string;
       scripted: boolean;
-      fromZone: 'hand' | 'command';
+      fromZone: CastFromZone;
       targets: Target[];
       /** X as paid (ADR-025); 0 when the cost had no {X} */
       x: number;
@@ -115,4 +117,8 @@ export type GameEvent =
   | { type: 'mulliganDecided'; seat: Seat; keep: boolean; mulligans: number }
   | { type: 'cardsBottomed'; seat: Seat; objectIds: ObjectId[] }
   /** cleanup hand-size discard (CR 514.1) — the individual cardMoved(reason:'discard') events already fired */
-  | { type: 'discarded'; seat: Seat; objectIds: ObjectId[] };
+  | { type: 'discarded'; seat: Seat; objectIds: ObjectId[] }
+  | { type: 'spellCountered'; stackId: number; name: string; controller: Seat; to: 'graveyard' | 'exile' }
+  | { type: 'attached'; objectId: ObjectId; to: ObjectId | null }
+  | { type: 'controllerChanged'; objectId: ObjectId; controller: Seat }
+  | { type: 'milled'; seat: Seat; objectIds: ObjectId[] };

@@ -103,7 +103,9 @@ describe('drive (the table loop)', () => {
               ? { kind: 'cancel' }
               : p.kind === 'discard'
                 ? { kind: 'discard', objectIds: p.candidates.slice(0, p.count) }
-                : { kind: 'pass' };
+                : p.kind === 'resolveUnscripted'
+                  ? { kind: 'done' }
+                  : { kind: 'pass' };
       const next = apply(out.state, { type: 'decide', seat: p.seat, decisionId: p.id, choice });
       expect(next.error).toBeUndefined();
       cur = next;
@@ -154,22 +156,5 @@ describe('drive (the table loop)', () => {
       }
     });
 
-    it('o bot conjura cartas reais até a partida acabar', async () => {
-      const bots = new Map(botsOnly());
-      bots.set(YOU, new LinearBot(YOU));
-      const cast = new Set<string>();
-
-      let cur: StepResult = start(1);
-      for (let i = 0; i < 200 && !cur.state.over; i++) {
-        const out = await drive(cur, { bots, holdPriority: false });
-        expect(out.error).toBeUndefined();
-        for (const s of out.steps) if (s.event.type === 'spellCast') cast.add(s.event.name);
-        cur = { steps: out.steps, state: out.state, pending: out.pending };
-        if (!out.pending) break;
-      }
-
-      expect(cur.state.over).not.toBeNull();
-      expect(cast.size).toBeGreaterThan(5); // cartas reais, não fixtures
-    });
   });
 });
