@@ -122,6 +122,7 @@ export function matchesSelector(
   if (sel.controller === 'you' && obj.controller !== you) return false;
   if (sel.controller === 'opponent' && obj.controller === you) return false;
   if (sel.excludeSelf && objectId === self) return false;
+  if (sel.attacking !== undefined && (obj.attacking !== null) !== sel.attacking) return false;
   const ch = useBase ? baseCharacteristics(state, obj) : computeCharacteristics(state, obj);
   return matchesCharacteristics(ch, sel, obj.tapped, state.cards[obj.cardId]?.isToken ?? false);
 }

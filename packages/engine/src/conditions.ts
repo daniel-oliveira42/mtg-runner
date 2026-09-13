@@ -1,32 +1,36 @@
 /**
- * Amounts and conditions, evaluated against a state and a seat. Split out of
- * `interpreter.ts` so that zone changes (`ctx.ts`: "enters tapped unless…",
- * ADR-028) and mana sources (`options.ts`: "activate only if you control…")
- * can read them without importing the interpreter, which imports `ctx.ts`.
+ * Amounts, conditions and references, evaluated against a state and an
+ * environment. Split out of `interpreter.ts` so that zone changes (`ctx.ts`:
+ * "enters tapped unless…", ADR-028), mana sources (`options.ts`: "activate only
+ * if you control…") and trigger matching can read them without importing the
+ * interpreter, which imports `ctx.ts`.
  */
-import type { GameState, Target } from './state';
-import type { Amount, Condition, Selector } from './effects';
+import type { EffectEnv, GameState, Target } from './state';
+import type { AnyRef, Amount, Condition, ObjectRef, PlayerRef, Selector } from './effects';
 import type { ObjectId, Seat } from './ids';
-import { matchesSelector } from './characteristics';
+import { computeCharacteristics, matchesSelector } from './characteristics';
 
-export interface Env {
-  controller: Seat;
-  /** the source object (spell on the stack or the permanent whose ability this is); may be gone */
-  self: ObjectId | null;
-  targets: Target[];
-  /** X as paid for this spell/ability (CR 107.3); 0 when there was no {X} (ADR-025) */
-  x: number;
-}
+export type Env = EffectEnv;
 
 export function envFor(controller: Seat, self: ObjectId | null): Env {
   return { controller, self, targets: [], x: 0 };
 }
 
+const alive = (state: GameState): Seat[] => state.players.filter((p) => !p.lost).map((p) => p.seat);
+
 export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if (typeof a === 'number') return a;
   if (a === 'x') return env.x;
-  if (a === 'opponents') return state.players.filter((p) => !p.lost && p.seat !== env.controller).length;
-  return countMatching(state, a.count, env);
+  if (a === 'opponents') return alive(state).filter((s) => s !== env.controller).length;
+  if (a === 'chosenCount') return env.chosen?.length ?? 0;
+  if ('count' in a) return countMatching(state, a.count, env);
+  if ('powerOf' in a) {
+    const id = objectRefs(state, a.powerOf, env)[0];
+    const o = id !== undefined ? state.objects[id] : undefined;
+    return o ? Math.max(0, computeCharacteristics(state, o).power ?? 0) : 0;
+  }
+  const id = objectRefs(state, a.countersOn, env)[0];
+  return id !== undefined ? (state.objects[id]?.counters[a.counter] ?? 0) : 0;
 }
 
 function countMatching(state: GameState, sel: Selector, env: Env): number {
@@ -40,24 +44,82 @@ export function zoneObjects(state: GameState, sel: Selector): ObjectId[] {
   return state.zones.flatMap((z) => z[zone]);
 }
 
-export function evalCondition(state: GameState, c: Condition, env: Env): boolean {
-  if (c.kind === 'compare') {
-    const l = resolveAmount(state, c.left, env);
-    const r = resolveAmount(state, c.right, env);
-    switch (c.op) {
-      case '>=':
-        return l >= r;
-      case '<=':
-        return l <= r;
-      case '==':
-        return l === r;
-      case '>':
-        return l > r;
-      case '<':
-        return l < r;
-    }
+export function playerRefs(state: GameState, ref: PlayerRef, env: Env): Seat[] {
+  const seats = alive(state);
+  if (ref === 'controller') return seats.includes(env.controller) ? [env.controller] : [];
+  if (ref === 'opponents') return seats.filter((s) => s !== env.controller);
+  if (ref === 'each') return seats;
+  if (ref === 'subjectPlayer') return env.subjectPlayer != null && seats.includes(env.subjectPlayer) ? [env.subjectPlayer] : [];
+  if ('seat' in ref) return seats.includes(ref.seat) ? [ref.seat] : [];
+  const t = env.targets[ref.target];
+  return t && t.kind === 'player' && seats.includes(t.seat) ? [t.seat] : [];
+}
+
+export function objectRefs(state: GameState, ref: ObjectRef, env: Env): ObjectId[] {
+  const exists = (id: ObjectId | null | undefined): id is ObjectId => id != null && !!state.objects[id];
+  if (ref === 'self') return exists(env.self) ? [env.self] : [];
+  if (ref === 'subject') return exists(env.subject) ? [env.subject] : [];
+  if (ref === 'chosen') return (env.chosen ?? []).filter(exists);
+  if ('target' in ref) {
+    const t = env.targets[ref.target];
+    return t && t.kind === 'object' && exists(t.objectId) ? [t.objectId] : [];
   }
-  const t = env.targets[c.target];
-  if (!t || t.kind !== 'object') return false;
-  return matchesSelector(state, t.objectId, c.selector, env.controller, env.self);
+  if ('inZone' in ref) {
+    const ids = playerRefs(state, ref.of, env).flatMap((seat) => state.zones[seat]![ref.inZone]);
+    const filter = ref.filter;
+    return filter ? ids.filter((id) => matchesSelector(state, id, { ...filter, zone: ref.inZone }, env.controller, env.self)) : ids;
+  }
+  return zoneObjects(state, ref.each).filter((id) => matchesSelector(state, id, ref.each, env.controller, env.self));
+}
+
+export function anyRefs(state: GameState, ref: AnyRef, env: Env): Target[] {
+  if (ref === 'self') return objectRefs(state, ref, env).map((objectId) => ({ kind: 'object', objectId }));
+  if (typeof ref === 'string') return playerRefs(state, ref, env).map((seat) => ({ kind: 'player', seat }));
+  if ('target' in ref) {
+    const t = env.targets[ref.target];
+    if (!t) return [];
+    if (t.kind === 'object' && !state.objects[t.objectId]) return [];
+    return [t];
+  }
+  return objectRefs(state, ref, env).map((objectId) => ({ kind: 'object', objectId }));
+}
+
+export function evalCondition(state: GameState, c: Condition, env: Env): boolean {
+  switch (c.kind) {
+    case 'compare': {
+      const l = resolveAmount(state, c.left, env);
+      const r = resolveAmount(state, c.right, env);
+      switch (c.op) {
+        case '>=':
+          return l >= r;
+        case '<=':
+          return l <= r;
+        case '==':
+          return l === r;
+        case '>':
+          return l > r;
+        case '<':
+          return l < r;
+      }
+    }
+    // falls through never: every op returns
+    case 'targetIs': {
+      const t = env.targets[c.target];
+      if (!t || t.kind !== 'object') return false;
+      return matchesSelector(state, t.objectId, c.selector, env.controller, env.self);
+    }
+    case 'subjectIs': {
+      const id = env.subject;
+      const o = id != null ? state.objects[id] : undefined;
+      return !!o && matchesSelector(state, o.objectId, { ...c.selector, zone: c.selector.zone ?? o.zone }, env.controller, env.self);
+    }
+    case 'enteredFrom': {
+      const id = c.what === 'self' ? env.self : env.subject;
+      return id != null && state.objects[id]?.enteredFrom === c.zone;
+    }
+    case 'isMonarch':
+      return state.designations.monarch === env.controller;
+    case 'not':
+      return !evalCondition(state, c.condition, env);
+  }
 }

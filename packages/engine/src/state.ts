@@ -4,7 +4,7 @@
  */
 import type { CardId, Counters, ObjectId, OracleId, PrintId, Seat } from './ids';
 import type { CardDefinition } from './cards';
-import type { Ability, Effect, TargetSpec } from './effects';
+import type { Ability, Condition, Effect, TargetSpec } from './effects';
 import type { RngState } from './rng';
 import type { DecisionRequest } from './decisions';
 
@@ -48,7 +48,7 @@ export interface CardInstance {
   isToken: boolean;
 }
 
-export type ModifierFlag = 'cantAttack' | 'cantBlock' | 'losesAbilities' | 'doesntUntap';
+export type ModifierFlag = 'cantAttack' | 'cantBlock' | 'losesAbilities' | 'doesntUntap' | 'unblockable';
 
 /** A continuous change applied to one object. `manual` ones are how the human keeps the bot's world model honest for unscripted static effects. */
 export interface Modifier {
@@ -88,6 +88,8 @@ export interface GameObject {
   enteredTurn: number;
   /** exiled face down: only its owner (and seats it's revealed to) may see it (ADR-029) */
   faceDown?: boolean;
+  /** the zone this object came from — for a resolved spell, the zone it was cast from, never the stack (ADR-030) */
+  enteredFrom?: Zone;
   /** a seat other than the usual one may play this card from its zone (ADR-029) */
   mayPlay?: PlayPermission;
 }
@@ -130,6 +132,42 @@ export interface StackItem {
   targets: Target[];
   /** the value chosen for X when this went on the stack (CR 601.2b/602.2b); 0 when the cost had no {X} (ADR-025) */
   x: number;
+  /** a triggered ability's subject: the object and/or player the trigger is about (ADR-030) */
+  subject?: ObjectId | null;
+  subjectPlayer?: Seat | null;
+  /** where a spell was cast from — what a permanent spell's `enteredFrom` becomes */
+  castFrom?: Zone;
+  /** an intervening "if" to check again on resolution (CR 603.4) */
+  condition?: Condition;
+}
+
+/** Everything an effect reads besides the state: who, what, which targets, X, and what the last decision picked. */
+export interface EffectEnv {
+  controller: Seat;
+  /** the source object (spell on the stack or the permanent whose ability this is); may be gone */
+  self: ObjectId | null;
+  targets: Target[];
+  /** X as paid for this spell/ability (CR 107.3); 0 when there was no {X} (ADR-025) */
+  x: number;
+  subject?: ObjectId | null;
+  subjectPlayer?: Seat | null;
+  /** what the last decision of this resolution picked (ADR-030) */
+  chosen?: ObjectId[];
+}
+
+/**
+ * A spell or ability in the middle of resolving (ADR-030): the effects still
+ * to run, in order, while a decision it asked for is pending. `finish` says
+ * what happens once the queue is empty.
+ */
+export interface Resolution {
+  env: EffectEnv;
+  queue: Effect[];
+  /** the asking effect whose answer is pending, when the answer needs more of it than the decision carries (`optional`) */
+  pendingEffect?: Effect;
+  finish:
+    | { kind: 'spell'; stackId: number; name: string; controller: Seat; objectId: ObjectId }
+    | { kind: 'ability'; stackId: number; name: string; controller: Seat };
 }
 
 export interface PlayerState {
@@ -213,6 +251,8 @@ export interface QueuedTrigger {
   controller: Seat;
   name: string;
   ability: Extract<Ability, { kind: 'triggered' }>;
+  subject?: ObjectId | null;
+  subjectPlayer?: Seat | null;
 }
 
 /**
@@ -268,6 +308,8 @@ export interface GameState {
    * opened by `manual.*`) put on hold; restored and re-asked when it ends (ADR-029).
    */
   suspended: DecisionRequest | null;
+  /** the spell or ability whose resolution is waiting on a decision (ADR-030) */
+  resolution: Resolution | null;
 }
 
 export interface EntryChoice {

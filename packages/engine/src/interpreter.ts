@@ -1,8 +1,19 @@
-import type { GameState, Target } from './state';
-import type { AnyRef, Effect, ObjectRef, PlayerRef, TargetSpec } from './effects';
+/**
+ * The effect interpreter. Effects run from a QUEUE, not a call stack (ADR-030):
+ * an effect that needs a player to decide (search, sacrifice, discard, scry,
+ * "you may pay") parks the rest of the queue in `GameState.resolution`, opens
+ * the decision and returns. The decision's answer applies its part and the
+ * queue picks up exactly where it stopped — so a resolution is plain JSON,
+ * interruptible, and replays from the action log like everything else.
+ */
+import type { Draft } from 'immer';
+import type { GameState, Resolution, Target } from './state';
+import type { Effect, Selector, TargetSpec } from './effects';
+import type { ArrangeDestination, Choice, DecisionRequest } from './decisions';
 import type { ObjectId, Seat } from './ids';
+import { formatManaCost, parseManaCost, type ManaCost } from './cards';
 import { computeCharacteristics, matchesSelector } from './characteristics';
-import { evalCondition, resolveAmount, zoneObjects, type Env } from './conditions';
+import { anyRefs, envFor, evalCondition, objectRefs, playerRefs, resolveAmount, zoneObjects, type Env } from './conditions';
 import {
   addCounters,
   addModifier,
@@ -11,87 +22,142 @@ import {
   createToken,
   dealDamage,
   drawCards,
+  millCards,
   moveCard,
   putInGraveyardOrCommandZone,
   tapObject,
   type Ctx,
 } from './ctx';
+import { nextInt } from './rng';
+import type { CostPicks } from './costs';
+import { shuffleLibrary } from './library';
+import { manaSideEffectOf, manaSideEffects, manaSources, planPayment } from './options';
 
 export type { Env };
 
-function objectRefs(state: GameState, ref: ObjectRef, env: Env): ObjectId[] {
-  if (ref === 'self') return env.self !== null && state.objects[env.self] ? [env.self] : [];
-  if ('target' in ref) {
-    const t = env.targets[ref.target];
-    return t && t.kind === 'object' && state.objects[t.objectId] ? [t.objectId] : [];
-  }
-  return zoneObjects(state, ref.each).filter((id) => matchesSelector(state, id, ref.each, env.controller, env.self));
-}
-
-function playerRefs(state: GameState, ref: PlayerRef, env: Env): Seat[] {
-  const alive = aliveSeats(state);
-  if (ref === 'controller') return alive.includes(env.controller) ? [env.controller] : [];
-  if (ref === 'opponents') return alive.filter((s) => s !== env.controller);
-  if (ref === 'each') return alive;
-  const t = env.targets[ref.target];
-  return t && t.kind === 'player' ? [t.seat] : [];
-}
-
-function anyRefs(state: GameState, ref: AnyRef, env: Env): Target[] {
-  if (ref === 'self') return objectRefs(state, ref, env).map((objectId) => ({ kind: 'object', objectId }));
-  if (typeof ref === 'string') return playerRefs(state, ref, env).map((seat) => ({ kind: 'player', seat }));
-  if ('target' in ref) {
-    const t = env.targets[ref.target];
-    if (!t) return [];
-    if (t.kind === 'object' && !state.objects[t.objectId]) return [];
-    return [t];
-  }
-  return objectRefs(state, ref, env).map((objectId) => ({ kind: 'object', objectId }));
-}
-
+/**
+ * Runs an effect that can never stop for a decision (a mana ability's side
+ * effect, ADR-028) to completion. Asking effects are refused at install time
+ * there (`effectAsks`), so reaching one here is an engine bug.
+ */
 export function runEffect(ctx: Ctx, effect: Effect, env: Env): void {
+  const queue: Effect[] = [effect];
+  while (queue.length) {
+    const e = queue.shift()!;
+    const step = runOne(ctx, e, env);
+    if (step.kind === 'expand') queue.unshift(...step.effects);
+    else if (step.kind === 'ask') throw new Error(`effect ${e.op} cannot ask for a decision here`);
+  }
+}
+
+type StepResult = { kind: 'done' } | { kind: 'expand'; effects: Effect[] } | { kind: 'ask'; decision: DecisionRequest; park?: Effect };
+
+/** Starts resolving `effects` for a stack item; `true` when it finished without stopping. */
+export function startResolution(ctx: Ctx, env: Env, effect: Effect | null, finish: Resolution['finish']): boolean {
+  ctx.set((d) => {
+    d.resolution = { env, queue: effect ? [effect] : [], finish };
+  });
+  return continueResolution(ctx);
+}
+
+/**
+ * Runs the parked queue until it empties (then finishes the stack item and
+ * clears `resolution`: returns true) or an effect asks (returns false with
+ * `pending` set).
+ */
+export function continueResolution(ctx: Ctx): boolean {
+  for (;;) {
+    const r = ctx.state.resolution;
+    if (!r) return true;
+    const next = r.queue[0];
+    if (!next) break;
+    ctx.set((d) => {
+      d.resolution!.queue.shift();
+    });
+    const step = runOne(ctx, next, ctx.state.resolution!.env);
+    if (step.kind === 'expand') {
+      ctx.set((d) => {
+        d.resolution!.queue.unshift(...(step.effects as Effect[]));
+      });
+    } else if (step.kind === 'ask') {
+      const open = (d: Draft<GameState>) => {
+        if (step.park) d.resolution!.pendingEffect = step.park;
+        d.pending = { ...step.decision, id: d.counters.decision++ } as DecisionRequest;
+      };
+      const dec = step.decision;
+      // Library cards are granted through the projection of an event's state (ADR-029).
+      if (dec.kind === 'librarySearch' || dec.kind === 'arrangeTop') {
+        const look = dec.kind === 'librarySearch' ? 'search' : 'top';
+        ctx.emit({ type: 'libraryOpened', seat: dec.seat, player: dec.player, look, count: dec.cards.length }, open);
+      } else {
+        ctx.set(open);
+      }
+      return false;
+    }
+  }
+  const finish = ctx.state.resolution!.finish;
+  ctx.set((d) => {
+    d.resolution = null;
+  });
+  if (finish.kind === 'spell') {
+    if (ctx.obj(finish.objectId)?.zone === 'stack') moveCard(ctx, finish.objectId, 'graveyard', 'resolve');
+    ctx.emit({ type: 'spellResolved', stackId: finish.stackId, name: finish.name, controller: finish.controller });
+  } else {
+    ctx.emit({ type: 'abilityResolved', stackId: finish.stackId, name: finish.name, controller: finish.controller });
+  }
+  return true;
+}
+
+const setChosen = (ctx: Ctx, chosen: ObjectId[]) =>
+  ctx.set((d) => {
+    if (d.resolution) d.resolution.env.chosen = chosen;
+  });
+
+/** One effect. Structure (sequence/conditional) expands into the queue; asking effects return their decision. */
+function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
   const s = () => ctx.state;
   switch (effect.op) {
     case 'sequence':
-      for (const e of effect.effects) runEffect(ctx, e, env);
-      return;
-    case 'conditional':
-      if (evalCondition(s(), effect.if, env)) runEffect(ctx, effect.then, env);
-      else if (effect.else) runEffect(ctx, effect.else, env);
-      return;
+      return { kind: 'expand', effects: effect.effects };
+    case 'conditional': {
+      const branch = evalCondition(s(), effect.if, env) ? effect.then : effect.else;
+      return branch ? { kind: 'expand', effects: [branch] } : { kind: 'done' };
+    }
     case 'dealDamage': {
       const n = resolveAmount(s(), effect.amount, env);
       for (const t of anyRefs(s(), effect.to, env)) dealDamage(ctx, env.self, t, n, false);
-      return;
+      break;
     }
     case 'destroy':
       for (const id of objectRefs(s(), effect.what, env)) putInGraveyardOrCommandZone(ctx, id, 'destroy');
-      return;
+      break;
     case 'exile':
       for (const id of objectRefs(s(), effect.what, env)) moveCard(ctx, id, 'exile', 'exile');
-      return;
+      break;
     case 'bounce':
       for (const id of objectRefs(s(), effect.what, env)) moveCard(ctx, id, 'hand', 'bounce');
-      return;
+      break;
     case 'gainLife': {
       const n = resolveAmount(s(), effect.amount, env);
       for (const seat of playerRefs(s(), effect.player, env)) changeLife(ctx, seat, n, 'gain');
-      return;
+      break;
     }
     case 'loseLife': {
       const n = resolveAmount(s(), effect.amount, env);
       for (const seat of playerRefs(s(), effect.player, env)) changeLife(ctx, seat, -n, 'loss');
-      return;
+      break;
     }
     case 'draw': {
       const n = resolveAmount(s(), effect.count, env);
       for (const seat of playerRefs(s(), effect.player, env)) drawCards(ctx, seat, n);
-      return;
+      break;
     }
     case 'createToken': {
       const n = resolveAmount(s(), effect.count, env);
-      for (const seat of playerRefs(s(), effect.player, env)) for (let i = 0; i < n; i++) createToken(ctx, seat, effect.token);
-      return;
+      const made: ObjectId[] = [];
+      for (const seat of playerRefs(s(), effect.player, env)) for (let i = 0; i < n; i++) made.push(createToken(ctx, seat, effect.token));
+      setChosen(ctx, made);
+      break;
     }
     case 'pump':
       for (const id of objectRefs(s(), effect.what, env)) {
@@ -100,29 +166,276 @@ export function runEffect(ctx: Ctx, effect: Effect, env: Env): void {
           power: effect.power,
           toughness: effect.toughness,
           keywords: effect.keywords,
+          ...(effect.flags?.length ? { flags: effect.flags } : {}),
           until: 'endOfTurn',
         });
       }
-      return;
+      break;
     case 'addCounters': {
       const n = resolveAmount(s(), effect.count, env);
       for (const id of objectRefs(s(), effect.what, env)) addCounters(ctx, id, effect.counter, n);
-      return;
+      break;
     }
     case 'tap':
       for (const id of objectRefs(s(), effect.what, env)) tapObject(ctx, id, true);
-      return;
+      break;
     case 'untap':
       for (const id of objectRefs(s(), effect.what, env)) tapObject(ctx, id, false);
-      return;
+      break;
+    case 'move': {
+      const moved: ObjectId[] = [];
+      for (const id of objectRefs(s(), effect.what, env)) {
+        const reason = effect.to === 'battlefield' ? 'resolve' : effect.to === 'exile' ? 'exile' : 'manual';
+        moved.push(
+          moveCard(ctx, id, effect.to, reason, {
+            controller: env.controller,
+            ...(effect.position ? { position: effect.position } : {}),
+            ...(effect.tapped ? { tapped: true } : {}),
+          }),
+        );
+      }
+      setChosen(ctx, moved);
+      break;
+    }
+    case 'shuffle':
+      for (const seat of playerRefs(s(), effect.player, env)) shuffleLibrary(ctx, seat);
+      break;
+    case 'mill': {
+      const n = resolveAmount(s(), effect.count, env);
+      const milled: ObjectId[] = [];
+      for (const seat of playerRefs(s(), effect.player, env)) milled.push(...millCards(ctx, seat, n));
+      setChosen(ctx, milled);
+      break;
+    }
+    case 'designate': {
+      const seat = playerRefs(s(), effect.player, env)[0];
+      if (seat !== undefined && s().designations[effect.designation] !== seat) {
+        ctx.emit({ type: 'designationChanged', designation: effect.designation, seat }, (d) => {
+          d.designations[effect.designation] = seat;
+        });
+      }
+      break;
+    }
+    case 'searchLibrary':
+      return askSearch(ctx, effect, env);
+    case 'scry':
+    case 'surveil':
+      return askArrange(ctx, effect.op, resolveAmount(s(), effect.count, env), env);
+    case 'discard':
+    case 'sacrifice':
+      return askChooseEach(ctx, effect, env);
+    case 'optional':
+      return askOptional(ctx, effect, env);
+  }
+  return { kind: 'done' };
+}
+
+// ---------------------------------------------------------------------------
+// Asking effects
+// ---------------------------------------------------------------------------
+
+function askSearch(ctx: Ctx, effect: Extract<Effect, { op: 'searchLibrary' }>, env: Env): StepResult {
+  const seat = env.controller;
+  const cards = [...ctx.state.zones[seat]!.library];
+  const filter: Selector = { ...effect.filter, zone: 'library' };
+  const candidates = cards.filter((id) => matchesSelector(ctx.state, id, filter, seat, env.self));
+  return {
+    kind: 'ask',
+    decision: {
+      id: 0,
+      seat,
+      kind: 'librarySearch',
+      player: seat,
+      cards,
+      candidates,
+      max: Math.min(effect.count, candidates.length),
+      destinations: [effect.to],
+      mustShuffle: true,
+      origin: 'effect',
+      ...(effect.tapped ? { tapped: true } : {}),
+    },
+  };
+}
+
+function askArrange(ctx: Ctx, op: 'scry' | 'surveil', count: number, env: Env): StepResult {
+  const cards = ctx.state.zones[env.controller]!.library.slice(0, Math.max(0, count));
+  if (cards.length === 0) return { kind: 'done' };
+  const destinations: ArrangeDestination[] = op === 'scry' ? ['top', 'bottom'] : ['top', 'graveyard'];
+  return { kind: 'ask', decision: { id: 0, seat: env.controller, kind: 'arrangeTop', player: env.controller, cards, destinations, origin: 'effect' } };
+}
+
+/**
+ * A discard or an edict: every referenced player picks for themselves, in
+ * turn order from the controller. The effect is re-queued once per player as
+ * `{ seat }` so each player is its own decision; when there's nothing to
+ * choose (fewer candidates than required) it just happens.
+ */
+function askChooseEach(ctx: Ctx, effect: Extract<Effect, { op: 'discard' | 'sacrifice' }>, env: Env): StepResult {
+  const seats = playerRefs(ctx.state, effect.player, env);
+  if (seats.length === 0) return { kind: 'done' };
+  if (typeof effect.player !== 'object' || !('seat' in effect.player)) {
+    const n = ctx.state.players.length;
+    const ordered = [...seats].sort((a, b) => ((a - env.controller + n) % n) - ((b - env.controller + n) % n));
+    return { kind: 'expand', effects: ordered.map((seat) => ({ ...effect, player: { seat } }) as Effect) };
+  }
+  const seat = seats[0]!;
+  const count = resolveAmount(ctx.state, effect.count, env);
+  if (count <= 0) return { kind: 'done' };
+
+  const candidates =
+    effect.op === 'discard'
+      ? [...ctx.state.zones[seat]!.hand]
+      : zoneObjects(ctx.state, effect.what).filter(
+          (id) => ctx.state.objects[id]?.controller === seat && matchesSelector(ctx.state, id, effect.what, seat, null),
+        );
+  if (candidates.length === 0) return { kind: 'done' };
+
+  if (effect.op === 'discard' && effect.random) {
+    const picked: ObjectId[] = [];
+    const pool = [...candidates];
+    for (let i = 0; i < count && pool.length; i++) {
+      let j = 0;
+      ctx.set((d) => {
+        j = nextInt(d.rng, pool.length);
+      });
+      picked.push(pool.splice(j, 1)[0]!);
+    }
+    applyChosen(ctx, effect.op, seat, picked);
+    return { kind: 'done' };
+  }
+  if (candidates.length <= count) {
+    applyChosen(ctx, effect.op, seat, candidates);
+    return { kind: 'done' };
+  }
+  return {
+    kind: 'ask',
+    decision: {
+      id: 0,
+      seat,
+      kind: 'chooseObjects',
+      purpose: effect.op,
+      candidates,
+      min: count,
+      max: count,
+      label: effect.op === 'discard' ? `descarte ${count} carta(s)` : `sacrifique ${count} permanente(s)`,
+    },
+  };
+}
+
+function applyChosen(ctx: Ctx, purpose: 'discard' | 'sacrifice', seat: Seat, ids: ObjectId[]): void {
+  if (purpose === 'discard') {
+    for (const id of ids) moveCard(ctx, id, 'graveyard', 'discard');
+    ctx.emit({ type: 'discarded', seat, objectIds: ids });
+  } else {
+    for (const id of ids) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
+  }
+  setChosen(ctx, ids);
+}
+
+function askOptional(ctx: Ctx, effect: Extract<Effect, { op: 'optional' }>, env: Env): StepResult {
+  const allowed = !effect.requires || evalCondition(ctx.state, effect.requires, env);
+  const cost = effect.cost ? parseManaCost(effect.cost) : null;
+  const payable = !cost || planPayment(ctx.state, env.controller, cost) !== null;
+  if (!allowed || !payable) return effect.else ? { kind: 'expand', effects: [effect.else] } : { kind: 'done' };
+  return {
+    kind: 'ask',
+    park: effect,
+    decision: {
+      id: 0,
+      seat: env.controller,
+      kind: 'optional',
+      prompt: effect.prompt,
+      ...(cost ? { cost: formatManaCost(cost) } : {}),
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Answers to asking effects (called from engine.ts's handleChoice)
+// ---------------------------------------------------------------------------
+
+export function answerChooseObjects(ctx: Ctx, p: Extract<DecisionRequest, { kind: 'chooseObjects' }>, choice: Extract<Choice, { kind: 'chooseObjects' }>): void {
+  const ids = choice.objectIds;
+  if (new Set(ids).size !== ids.length) throw new Error('chose the same object twice');
+  if (ids.length < p.min || ids.length > p.max) throw new Error(`choose ${p.min === p.max ? p.min : `${p.min} to ${p.max}`}`);
+  for (const id of ids) if (!p.candidates.includes(id)) throw new Error('that is not one of the options');
+  ctx.set((d) => {
+    d.pending = null;
+  });
+  if (p.purpose === 'discard' || p.purpose === 'sacrifice') applyChosen(ctx, p.purpose, p.seat, ids);
+}
+
+/** "You may": accepting pays the mana (planned, no confirmation) and queues `then`; declining queues `else`. */
+export function answerOptional(ctx: Ctx, p: Extract<DecisionRequest, { kind: 'optional' }>, accept: boolean): void {
+  const r = ctx.state.resolution;
+  if (!r) throw new Error('nothing is resolving');
+  const effect = findOptional(r);
+  ctx.set((d) => {
+    d.pending = null;
+  });
+  if (accept && p.cost) {
+    const cost = parseManaCost(p.cost);
+    const plan = planPayment(ctx.state, p.seat, cost);
+    if (!plan) throw new Error('cannot pay that anymore');
+    payMana(ctx, p.seat, cost, plan);
+  }
+  const branch = accept ? effect.then : effect.else;
+  ctx.set((d) => {
+    delete d.resolution!.pendingEffect;
+    if (branch) d.resolution!.queue.unshift(branch);
+  });
+}
+
+/** The `optional` effect being asked about waits in `resolution.pendingEffect`. */
+function findOptional(r: Resolution): Extract<Effect, { op: 'optional' }> {
+  const e = r.pendingEffect;
+  if (!e || e.op !== 'optional') throw new Error('no optional effect is waiting');
+  return e;
+}
+
+/**
+ * Pays a planned set of mana sources: taps them, then fires what using them
+ * costs besides the tap — painland damage (ADR-028), a Treasure's sacrifice
+ * (ADR-030). The single place every cast, activation and "you may pay" pays mana.
+ */
+export function payMana(ctx: Ctx, seat: Seat, cost: ManaCost, tapped: ObjectId[], exclude?: ObjectId): void {
+  const side = manaSideEffects(ctx.state, seat, cost, tapped, exclude);
+  const sacrificed = manaSources(ctx.state, seat, exclude)
+    .filter((src) => src.sacrifice && tapped.includes(src.objectId))
+    .map((src) => src.objectId);
+  for (const id of tapped) tapObject(ctx, id, true);
+  if (tapped.length) ctx.emit({ type: 'manaPaid', seat, tapped, cost: formatManaCost(cost) });
+  runManaSideEffects(ctx, seat, side);
+  for (const id of sacrificed) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
+}
+
+/** Life and discards of a cost, paid with the mana (CR 601.2h/602.2h). Sacrifices wait until the item is on the stack. */
+export function payExtraCost(ctx: Ctx, seat: Seat, cost: { life?: number; discard?: number }, picks: CostPicks): void {
+  if (cost.life) changeLife(ctx, seat, -cost.life, 'loss');
+  const discards = picks.discard ?? [];
+  if (discards.length) {
+    for (const id of discards) moveCard(ctx, id, 'graveyard', 'discard');
+    ctx.emit({ type: 'discarded', seat, objectIds: discards });
   }
 }
 
+/** Painland damage and the like, right after the mana is paid (ADR-028). Mana abilities never use the stack. */
+export function runManaSideEffects(ctx: Ctx, seat: Seat, sources: ObjectId[]): void {
+  for (const id of sources) {
+    const effect = manaSideEffectOf(ctx.state, id);
+    if (effect) runEffect(ctx, effect, envFor(seat, id));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Targets
+// ---------------------------------------------------------------------------
+
 export function legalTargets(state: GameState, spec: TargetSpec, you: Seat, self: ObjectId | null): Target[] {
-  const alive = aliveSeats(state);
+  const seats = aliveSeats(state);
   switch (spec.kind) {
     case 'player':
-      return alive.filter((s) => spec.who === 'any' || s !== you).map((seat) => ({ kind: 'player', seat }));
+      return seats.filter((s) => spec.who === 'any' || s !== you).map((seat) => ({ kind: 'player', seat }));
     case 'object':
       return zoneObjects(state, spec.selector)
         .filter((id) => matchesSelector(state, id, spec.selector, you, self))
@@ -134,7 +447,7 @@ export function legalTargets(state: GameState, spec: TargetSpec, you: Seat, self
           return o && computeCharacteristics(state, o).isCreature;
         })
         .map((objectId) => ({ kind: 'object', objectId }));
-      return [...creatures, ...alive.map((seat): Target => ({ kind: 'player', seat }))];
+      return [...creatures, ...seats.map((seat): Target => ({ kind: 'player', seat }))];
     }
   }
 }
@@ -158,14 +471,30 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'bounce':
     case 'loseLife':
     case 'tap':
+    case 'discard':
+    case 'sacrifice':
+    case 'mill':
       return 'hostile';
     case 'pump':
+      // a -X/-X pump or a "can't block" is aimed at an enemy (ADR-030)
+      return e.power < 0 || e.toughness < 0 || e.flags?.includes('cantBlock') ? 'hostile' : 'friendly';
     case 'addCounters':
+      return e.counter === '-1/-1' ? 'hostile' : 'friendly';
     case 'gainLife':
     case 'draw':
     case 'untap':
     case 'createToken':
+    case 'designate':
       return 'friendly';
+    case 'move':
+      return e.to === 'battlefield' || e.to === 'hand' ? 'friendly' : 'hostile';
+    case 'searchLibrary':
+    case 'shuffle':
+    case 'scry':
+    case 'surveil':
+      return 'neutral';
+    case 'optional':
+      return effectPolarity(e.then);
     case 'sequence': {
       const ps = e.effects.map(effectPolarity);
       return ps.includes('hostile') ? 'hostile' : ps.includes('friendly') ? 'friendly' : 'neutral';

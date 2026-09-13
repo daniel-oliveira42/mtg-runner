@@ -929,7 +929,32 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "supertypes": [
+                      "Basic"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []

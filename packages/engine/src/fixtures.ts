@@ -767,6 +767,122 @@ export const TEST_SWAMPIFIER = land(
   { supertypes: ['Legendary'] },
 );
 
+// --- Effect primitives (ADR-030) --------------------------------------------
+
+const TREASURE_SPEC = {
+  name: 'Treasure',
+  colors: [] as Color[],
+  types: ['Artifact'] as CardType[],
+  subtypes: ['Treasure'],
+  keywords: [],
+  script: { abilities: [{ kind: 'mana' as const, cost: { tap: true, sacrificeSelf: true }, produces: [{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] as Color[] }] }] },
+};
+
+const spellCard = (id: string, name: string, manaCost: string, types: CardType[], colors: Color[], script: FaceScript) =>
+  card(id, face({ name, manaCost, types, colors, script }), colors);
+
+const creatureCard = (id: string, name: string, manaCost: string, colors: Color[], pt: [number, number], script: FaceScript, subtypes: string[] = []) =>
+  card(id, face({ name, manaCost, types: ['Creature'], colors, power: pt[0], toughness: pt[1], subtypes, script }), colors);
+
+/** "Return target creature card from your graveyard to the battlefield." */
+export const TEST_GRAVE_CALL = spellCard('test-grave-call', 'Test Grave Call', '{1}{B}', ['Sorcery'], ['B'], {
+  abilities: [
+    {
+      kind: 'spell',
+      targets: [{ kind: 'object', selector: { zone: 'graveyard', controller: 'you', types: ['Creature'] } }],
+      effect: { op: 'move', what: { target: 0 }, to: 'battlefield' },
+    },
+  ],
+});
+
+/** "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle." */
+export const TEST_WAYFINDER = spellCard('test-wayfinder', 'Test Wayfinder', '{1}{G}', ['Sorcery'], ['G'], {
+  abilities: [{ kind: 'spell', effect: { op: 'searchLibrary', filter: { types: ['Land'], supertypes: ['Basic'] }, count: 1, to: 'battlefield', tapped: true } }],
+});
+
+/** "Scry 2, then draw a card." */
+export const TEST_GLIMPSE = spellCard('test-glimpse', 'Test Glimpse', '{U}', ['Instant'], ['U'], {
+  abilities: [{ kind: 'spell', effect: { op: 'sequence', effects: [{ op: 'scry', count: 2 }, { op: 'draw', player: 'controller', count: 1 }] } }],
+});
+
+/** "Each opponent sacrifices a creature." */
+export const TEST_CULLING = spellCard('test-culling', 'Test Culling', '{1}{B}', ['Sorcery'], ['B'], {
+  abilities: [{ kind: 'spell', effect: { op: 'sacrifice', player: 'opponents', what: { types: ['Creature'] }, count: 1 } }],
+});
+
+/** "Target player discards two cards." */
+export const TEST_BRAIN_DRAIN = spellCard('test-brain-drain', 'Test Brain Drain', '{1}{B}', ['Sorcery'], ['B'], {
+  abilities: [{ kind: 'spell', targets: [{ kind: 'player', who: 'any' }], effect: { op: 'discard', player: { target: 0 }, count: 2 } }],
+});
+
+/** "As an additional cost to cast this spell, sacrifice a creature. Draw two cards." */
+export const TEST_RITES = spellCard('test-rites', 'Test Rites', '{B}', ['Instant'], ['B'], {
+  abilities: [{ kind: 'spell', cost: { sacrifice: { what: { types: ['Creature'] }, count: 1 } }, effect: { op: 'draw', player: 'controller', count: 2 } }],
+});
+
+/** "Sacrifice a creature: Scry 1." */
+export const TEST_ALTAR_KNIGHT = creatureCard('test-altar-knight', 'Test Altar Knight', '{B}', ['B'], [1, 1], {
+  abilities: [{ kind: 'activated', cost: { sacrifice: { what: { types: ['Creature'] }, count: 1 } }, effect: { op: 'scry', count: 1 } }],
+});
+
+/** "Whenever a creature you control deals combat damage to a player, create a Treasure token." */
+export const TEST_PLUNDERER = creatureCard('test-plunderer', 'Test Plunderer', '{1}{R}', ['R'], [2, 2], {
+  abilities: [
+    {
+      kind: 'triggered',
+      trigger: { on: 'dealsCombatDamage', which: { types: ['Creature'], controller: 'you' } },
+      effect: { op: 'createToken', player: 'controller', count: 1, token: TREASURE_SPEC },
+    },
+  ],
+});
+
+/** "Whenever you cast a creature spell, you gain 1 life." */
+export const TEST_HERALD = creatureCard('test-herald', 'Test Herald', '{W}', ['W'], [1, 1], {
+  abilities: [{ kind: 'triggered', trigger: { on: 'castSpell', which: { types: ['Creature'] }, by: 'you' }, effect: { op: 'gainLife', player: 'controller', amount: 1 } }],
+});
+
+/** "Whenever a card leaves your graveyard, each opponent loses 1 life." */
+export const TEST_GRAVE_WATCHER = creatureCard('test-grave-watcher', 'Test Grave Watcher', '{2}{B}', ['B'], [2, 3], {
+  abilities: [{ kind: 'triggered', trigger: { on: 'leavesGraveyard', which: { controller: 'you' } }, effect: { op: 'loseLife', player: 'opponents', amount: 1 } }],
+});
+
+/** "Whenever a permanent is sacrificed, this deals 1 damage to each opponent." */
+export const TEST_SAC_WATCHER = creatureCard('test-sac-watcher', 'Test Sac Watcher', '{1}{R}', ['R'], [2, 1], {
+  abilities: [{ kind: 'triggered', trigger: { on: 'sacrificed', which: {} }, effect: { op: 'dealDamage', amount: 1, to: 'opponents' } }],
+});
+
+/**
+ * "Whenever a creature you control enters, if it entered from your graveyard,
+ * you may pay {G}. If you do, draw a card." — Grist's shape, invented.
+ */
+export const TEST_LARVA = creatureCard('test-larva', 'Test Larva', '{G}', ['G'], [1, 2], {
+  abilities: [
+    {
+      kind: 'triggered',
+      trigger: { on: 'entersBattlefield', which: { types: ['Creature'], controller: 'you' } },
+      condition: { kind: 'enteredFrom', what: 'subject', zone: 'graveyard' },
+      effect: { op: 'optional', prompt: 'pagar {G} para comprar um card?', cost: '{G}', then: { op: 'draw', player: 'controller', count: 1 } },
+    },
+  ],
+});
+
+/** "When this enters, you become the monarch." */
+export const TEST_COURTIER = creatureCard('test-courtier', 'Test Courtier', '{2}{W}', ['W'], [2, 2], {
+  abilities: [{ kind: 'triggered', trigger: { on: 'entersBattlefield', which: 'self' }, effect: { op: 'designate', designation: 'monarch', player: 'controller' } }],
+});
+
+/** "{T}: You gain 1 life. Activate only as a sorcery." / "Pay 2 life: Draw a card." */
+export const TEST_SAGE = creatureCard('test-sage', 'Test Sage', '{1}{W}', ['W'], [1, 3], {
+  abilities: [
+    { kind: 'activated', cost: { tap: true }, timing: 'sorcery', effect: { op: 'gainLife', player: 'controller', amount: 1 } },
+    { kind: 'activated', cost: { life: 2 }, effect: { op: 'draw', player: 'controller', count: 1 } },
+  ],
+});
+
+export const TEST_TREASURE_MAKER = spellCard('test-treasure-maker', 'Test Gilded Find', '{1}', ['Sorcery'], [], {
+  abilities: [{ kind: 'spell', effect: { op: 'createToken', player: 'controller', count: 2, token: TREASURE_SPEC } }],
+});
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -827,6 +943,21 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_TAINTED_LAND,
   TEST_TOWER,
   TEST_SWAMPIFIER,
+  TEST_GRAVE_CALL,
+  TEST_WAYFINDER,
+  TEST_GLIMPSE,
+  TEST_CULLING,
+  TEST_BRAIN_DRAIN,
+  TEST_RITES,
+  TEST_ALTAR_KNIGHT,
+  TEST_PLUNDERER,
+  TEST_HERALD,
+  TEST_GRAVE_WATCHER,
+  TEST_SAC_WATCHER,
+  TEST_LARVA,
+  TEST_COURTIER,
+  TEST_SAGE,
+  TEST_TREASURE_MAKER,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

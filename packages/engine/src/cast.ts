@@ -3,10 +3,10 @@ import type { ObjectId, Seat } from './ids';
 import type { CastFromZone, PaymentPreference, PriorityOption } from './decisions';
 import { formatManaCost, withX } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
-import { moveCard, tapObject, type Ctx } from './ctx';
-import { legalTargets, runEffect, sameTarget } from './interpreter';
-import { envFor } from './conditions';
-import { affordableX, castCost, manaSideEffectOf, manaSideEffects, manaSources } from './options';
+import { fireTriggers, moveCard, putInGraveyardOrCommandZone, type Ctx } from './ctx';
+import { legalTargets, payExtraCost, payMana, sameTarget } from './interpreter';
+import { affordableX, castCost, manaSources } from './options';
+import { nextPick, type CostPicks } from './costs';
 import { settlePayment, type PaymentInstruction } from './payment';
 import { afterPlayerAction, requestPriority } from './turn';
 
@@ -97,12 +97,37 @@ export function finishCast(
   targets: Target[],
   x: number,
   pay?: PaymentInstruction,
+  given: CostPicks = {},
 ): void {
   const o = ctx.obj(objectId);
   if (!o) throw new Error('spell object vanished');
   const face = faceOf(ctx.state, o);
   const ch = computeCharacteristics(ctx.state, o);
   const cost = withX(castCost(ctx.state, seat, o.cardId, fromZone, face.manaCost), x);
+  const spellAbility = face.script?.abilities.find((a) => a.kind === 'spell');
+  const extra = spellAbility?.kind === 'spell' ? (spellAbility.cost ?? {}) : {};
+  if (extra.life !== undefined && ctx.state.players[seat]!.life < extra.life) throw new Error('not enough life');
+
+  // An additional cost's sacrifices and discards are chosen as it is paid (CR 601.2h, ADR-030).
+  const step = nextPick(ctx.state, seat, extra, given, null, objectId);
+  if ('ask' in step) {
+    const preference = pay && !('exact' in pay) ? pay : undefined;
+    ctx.set((d) => {
+      d.pending = {
+        id: d.counters.decision++,
+        seat,
+        kind: 'chooseObjects',
+        purpose: step.ask.purpose,
+        candidates: step.ask.candidates,
+        min: step.ask.count,
+        max: step.ask.count,
+        label: `${face.name}: ${step.ask.purpose === 'sacrifice' ? 'sacrifique' : 'descarte'} ${step.ask.count}`,
+        forCost: { kind: 'cast', objectId, fromZone, name: face.name, targets, x, picks: given, ...(preference ? { pay: preference } : {}) },
+      };
+    });
+    return;
+  }
+  const picks = step.done;
 
   const result = settlePayment(ctx.state, seat, cost, pay ?? {});
   if ('ask' in result) {
@@ -111,7 +136,7 @@ export function finishCast(
         id: d.counters.decision++,
         seat,
         kind: 'payment',
-        context: { kind: 'cast', objectId, fromZone, name: face.name, targets, x },
+        context: { kind: 'cast', objectId, fromZone, name: face.name, targets, x, picks },
         cost: formatManaCost(cost),
         sources: manaSources(ctx.state, seat),
         suggested: result.ask,
@@ -119,11 +144,8 @@ export function finishCast(
     });
     return;
   }
-  const tapped = result.tap;
-  const sideEffects = manaSideEffects(ctx.state, seat, cost, tapped);
-  for (const id of tapped) tapObject(ctx, id, true);
-  if (tapped.length) ctx.emit({ type: 'manaPaid', seat, tapped, cost: formatManaCost(cost) });
-  runManaSideEffects(ctx, seat, sideEffects);
+  payMana(ctx, seat, cost, result.tap);
+  payExtraCost(ctx, seat, extra, picks);
 
   const spell = face.script?.abilities.find((a) => a.kind === 'spell');
   const scripted = ch.scripted;
@@ -149,6 +171,7 @@ export function finishCast(
         targetSpecs: specs,
         targets,
         x,
+        castFrom: fromZone,
       });
       if (fromZone === 'command') {
         const p = d.players[seat]!;
@@ -156,15 +179,9 @@ export function finishCast(
       }
     },
   );
+  for (const id of picks.sacrifice ?? []) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
+  fireTriggers(ctx, { on: 'castSpell', objectId: newId, caster: seat });
   afterPlayerAction(ctx, seat);
-}
-
-/** Painland damage and the like, right after the mana is paid (ADR-028). Mana abilities never use the stack. */
-export function runManaSideEffects(ctx: Ctx, seat: Seat, sources: ObjectId[]): void {
-  for (const id of sources) {
-    const effect = manaSideEffectOf(ctx.state, id);
-    if (effect) runEffect(ctx, effect, envFor(seat, id));
-  }
 }
 
 export function cancelCast(ctx: Ctx): void {

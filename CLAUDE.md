@@ -149,6 +149,12 @@ clique na barra do oponente ou na linha de defensores, chip `Criatura → Jogado
 anterior fica em `GameState.suspended`), embaralhar, revelar topo/mão (só o dono revela a própria),
 marcadores de jogador (veneno 10 perde), monarca/iniciativa, dado/moeda pelo RNG, ficha cópia com
 `overrides`, exílio face para baixo, `mayPlay` para carta alheia, desvirar tudo, combate extra e emblemas.
+**Primitivas de efeito (ADR-030)** — resolução retomável (`GameState.resolution`: a fila de efeitos para
+numa decisão e continua de onde parou), `move`/`searchLibrary`/`shuffle`/`mill`/`scry`/`surveil`/
+`discard`/`sacrifice` (edito)/`optional` ("você pode pagar")/`designate`, `subject`/`chosen`/`inZone`,
+gatilhos `dealsCombatDamage`/`attacks` por seletor/`castSpell`/`sacrificed`/`leavesGraveyard` com "if"
+interveniente, custos de sacrifício/vida/descarte (`costs.ts`, `chooseObjects` com `forCost`),
+`timing: 'sorcery'`, Treasure que sacrifica ao pagar, monarca como regra.
 Terrenos dos decks (ADR-028): `entersTapped`/`enterUntapped`, mana com `sideEffect`/`requires`/dívida
 genérica e `manualText`.
 

@@ -7,7 +7,7 @@
  * decks and Horde decks need, not by "all of Magic". Grow it card by card.
  */
 import { MANA_TYPES, parseManaCost, type CardType, type ManaType, type TokenSpec } from './cards';
-import type { Zone } from './state';
+import type { ModifierFlag, Zone } from './state';
 
 /** Data-only object filter, evaluated by the engine relative to a seat ("you"). */
 export interface Selector {
@@ -26,12 +26,32 @@ export interface Selector {
   token?: boolean;
   excludeSelf?: boolean;
   minPower?: number;
+  /** currently attacking (combat) */
+  attacking?: boolean;
 }
 
-export type PlayerRef = 'controller' | 'opponents' | 'each' | { target: number };
-export type ObjectRef = 'self' | { target: number } | { each: Selector };
+/**
+ * `'subjectPlayer'` is the player a trigger is about ("that player": the one
+ * dealt combat damage). `{ seat }` is a concrete seat — the interpreter uses it
+ * to expand "each opponent" into one decision per player (ADR-030).
+ */
+export type PlayerRef = 'controller' | 'opponents' | 'each' | 'subjectPlayer' | { target: number } | { seat: number };
+/**
+ * `'subject'` is the object a trigger is about (the creature that entered,
+ * attacked or dealt damage; the spell that was cast). `'chosen'` is what the
+ * last decision in this resolution picked (the land a search found, the
+ * creature sacrificed). `{ inZone }` is every card in a player's zone ("exile
+ * target player's graveyard") (ADR-030).
+ */
+export type ObjectRef =
+  | 'self'
+  | 'subject'
+  | 'chosen'
+  | { target: number }
+  | { each: Selector }
+  | { inZone: 'graveyard' | 'exile' | 'hand' | 'library'; of: PlayerRef; filter?: Selector };
 /** For effects that accept "any target" (creature or player). */
-export type AnyRef = 'self' | 'controller' | 'opponents' | 'each' | { target: number } | { each: Selector };
+export type AnyRef = 'self' | 'controller' | 'opponents' | 'each' | 'subjectPlayer' | { target: number } | { each: Selector };
 
 /**
  * `'x'` is the value chosen for X when this spell/ability was put on the
@@ -40,7 +60,16 @@ export type AnyRef = 'self' | 'controller' | 'opponents' | 'each' | { target: nu
  * still in the game (CR 800.4a: a player who left is no longer one) — Luxury
  * Suite's "two or more opponents" (ADR-028).
  */
-export type Amount = number | { count: Selector } | 'x' | 'opponents';
+export type Amount =
+  | number
+  | { count: Selector }
+  | 'x'
+  | 'opponents'
+  /** the current power of an object (last known power if it left) — "damage equal to its power" (ADR-030) */
+  | { powerOf: ObjectRef }
+  | { countersOn: ObjectRef; counter: string }
+  /** how many objects the last decision picked ("draw that many") */
+  | 'chosenCount';
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -50,7 +79,14 @@ export type TargetSpec =
 
 export type Condition =
   | { kind: 'compare'; left: Amount; op: '>=' | '<=' | '==' | '>' | '<'; right: Amount }
-  | { kind: 'targetIs'; target: number; selector: Selector };
+  | { kind: 'targetIs'; target: number; selector: Selector }
+  | { kind: 'subjectIs'; selector: Selector }
+  /** where the object came from before it entered the battlefield — the zone a spell was cast from, not the stack (ADR-030) */
+  | { kind: 'enteredFrom'; what: 'self' | 'subject'; zone: Zone }
+  | { kind: 'isMonarch' }
+  | { kind: 'not'; condition: Condition };
+
+export type SearchTo = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
 
 export type Effect =
   | { op: 'dealDamage'; amount: Amount; to: AnyRef }
@@ -62,24 +98,56 @@ export type Effect =
   | { op: 'loseLife'; player: PlayerRef; amount: Amount }
   | { op: 'draw'; player: PlayerRef; count: Amount }
   | { op: 'createToken'; player: PlayerRef; token: TokenSpec; count: Amount }
-  /** until end of turn */
-  | { op: 'pump'; what: ObjectRef; power: number; toughness: number; keywords?: string[] }
+  /** until end of turn; `flags` like `cantBlock`/`unblockable` ride along (ADR-030) */
+  | { op: 'pump'; what: ObjectRef; power: number; toughness: number; keywords?: string[]; flags?: ModifierFlag[] }
   | { op: 'addCounters'; what: ObjectRef; counter: string; count: Amount }
   | { op: 'tap'; what: ObjectRef }
   | { op: 'untap'; what: ObjectRef }
   | { op: 'sequence'; effects: Effect[] }
-  | { op: 'conditional'; if: Condition; then: Effect; else?: Effect };
+  | { op: 'conditional'; if: Condition; then: Effect; else?: Effect }
+  // --- ADR-030 ------------------------------------------------------------
+  /** a zone change that isn't destroy/exile/bounce: reanimate, regrowth, "put it on top" */
+  | { op: 'move'; what: ObjectRef; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library'; position?: 'top' | 'bottom'; tapped?: boolean }
+  /** the controller searches their own library for up to `count` cards matching `filter`, then shuffles */
+  | { op: 'searchLibrary'; filter: Selector; count: number; to: SearchTo; tapped?: boolean }
+  | { op: 'shuffle'; player: PlayerRef }
+  | { op: 'mill'; player: PlayerRef; count: Amount }
+  | { op: 'scry'; count: Amount }
+  | { op: 'surveil'; count: Amount }
+  /** each referenced player discards `count` cards of their choice (or at random) */
+  | { op: 'discard'; player: PlayerRef; count: Amount; random?: boolean }
+  /** each referenced player sacrifices `count` permanents matching `what`, chosen by that player (an edict) */
+  | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount }
+  /** "you may [pay {G}]. If you do, …" — asked of the controller; offered only when `requires` holds and the mana can be paid */
+  | { op: 'optional'; prompt: string; cost?: string; requires?: Condition; then: Effect; else?: Effect }
+  | { op: 'designate'; designation: 'monarch' | 'initiative'; player: PlayerRef };
 
 export type Trigger =
   | { on: 'entersBattlefield'; which: 'self' | Selector }
   | { on: 'dies'; which: 'self' | Selector }
-  | { on: 'attacks'; which: 'self' }
-  | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; whose: 'you' | 'each' };
+  /** `self`: this creature attacks. A selector: each matching attacker triggers it once (subject = that attacker). `oneOrMore`: once per declaration */
+  | { on: 'attacks'; which: 'self' | Selector | { oneOrMore: Selector } }
+  | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; whose: 'you' | 'each' }
+  // --- ADR-030 ------------------------------------------------------------
+  /** a creature deals combat damage to a player (subject = the creature, subjectPlayer = the player) */
+  | { on: 'dealsCombatDamage'; which: 'self' | Selector }
+  /** a spell is cast (subject = the spell on the stack) */
+  | { on: 'castSpell'; which: Selector; by: 'you' | 'opponent' | 'any' }
+  /** a permanent is sacrificed — matched against its last known characteristics */
+  | { on: 'sacrificed'; which: Selector }
+  /** a card leaves a graveyard (subject = the card where it went) */
+  | { on: 'leavesGraveyard'; which: Selector };
 
 export interface Cost {
   mana?: string;
   tap?: boolean;
   sacrificeSelf?: boolean;
+  /** sacrifice `count` other permanents matching `what` (chosen as the cost is paid, ADR-030) */
+  sacrifice?: { what: Selector; count: number };
+  /** pay life */
+  life?: number;
+  /** discard `count` cards (chosen as the cost is paid) */
+  discard?: number;
 }
 
 /**
@@ -121,11 +189,12 @@ export function manaUnits(produces: ManaYield[]): (ManaType[] | ComputedManaType
 }
 
 export type Ability =
-  /** instants/sorceries: what happens on resolution */
-  | { kind: 'spell'; targets?: TargetSpec[]; effect: Effect }
-  | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[] }
-  /** goes on the stack like a spell; the source may already be gone by resolution (e.g. sacrificeSelf) */
-  | { kind: 'activated'; cost: Cost; targets?: TargetSpec[]; effect: Effect }
+  /** instants/sorceries: what happens on resolution. `cost` is an ADDITIONAL cost (sacrifice/life/discard) paid on casting */
+  | { kind: 'spell'; targets?: TargetSpec[]; effect: Effect; cost?: Pick<Cost, 'sacrifice' | 'life' | 'discard'> }
+  /** `condition` is an intervening "if" (CR 603.4): checked when it triggers and again on resolution */
+  | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[]; condition?: Condition }
+  /** goes on the stack like a spell; the source may already be gone by resolution (e.g. sacrificeSelf). `timing: 'sorcery'` = "activate only as a sorcery" */
+  | { kind: 'activated'; cost: Cost; targets?: TargetSpec[]; effect: Effect; timing?: 'sorcery' }
   /**
    * A mana ability (CR 605): does NOT use the stack, can't be responded to, and
    * is never a `priority` option — `manaSources`/`planPayment` tap it directly,
@@ -195,7 +264,8 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   const manaAbilities = script.abilities.filter((a): a is Extract<Ability, { kind: 'mana' }> => a.kind === 'mana');
 
   for (const ab of manaAbilities) {
-    if (ab.cost.sacrificeSelf || !ab.cost.tap) problems.push('a mana ability costing anything other than {T} (plus generic mana) is not supported');
+    if (!ab.cost.tap || ab.cost.sacrifice || ab.cost.life || ab.cost.discard)
+      problems.push('a mana ability costs {T}, optionally plus generic mana and sacrificing itself — nothing else');
     if (ab.cost.mana) {
       const debt = parseManaCost(ab.cost.mana);
       const colored = MANA_TYPES.some((t) => debt.pips[t] > 0);
@@ -204,6 +274,8 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
       if (manaUnits(ab.produces).length <= debt.generic) problems.push('a mana ability must produce more mana than it costs');
     }
     if (ab.sideEffect && effectUsesTargets(ab.sideEffect)) problems.push('a mana ability side effect cannot use targets');
+    // A mana ability is paid in the middle of paying something else: it can never stop to ask.
+    if (ab.sideEffect && effectAsks(ab.sideEffect)) problems.push('a mana ability side effect cannot ask for a decision');
     if (!ab.produces.length) problems.push('a mana ability must produce at least one mana');
     for (const y of ab.produces) {
       if (!Number.isInteger(y.amount) || y.amount < 1) problems.push(`mana yield amount must be a positive integer, got ${y.amount}`);
@@ -249,6 +321,15 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   return problems;
 }
 
+const ASKING_OPS = new Set<Effect['op']>(['searchLibrary', 'scry', 'surveil', 'discard', 'sacrifice', 'optional']);
+
+/** Does this effect (or anything inside it) stop resolution for a decision? (ADR-030) */
+export function effectAsks(e: Effect): boolean {
+  if (e.op === 'sequence') return e.effects.some(effectAsks);
+  if (e.op === 'conditional') return effectAsks(e.then) || (!!e.else && effectAsks(e.else));
+  return ASKING_OPS.has(e.op);
+}
+
 /** `{ target: i }` refs and `targetIs` conditions both serialize a `"target"` key; nothing else does. */
 function effectUsesTargets(e: Effect): boolean {
   return JSON.stringify(e).includes('"target"');
@@ -284,13 +365,37 @@ export function describeEffect(e: Effect): string {
       return 'tap';
     case 'untap':
       return 'untap';
+    case 'move':
+      return `put into ${e.to}`;
+    case 'searchLibrary':
+      return e.count === 1 ? 'search the library for a card' : `search the library for up to ${e.count} cards`;
+    case 'shuffle':
+      return 'shuffle';
+    case 'mill':
+      return `mill ${amountStr(e.count)}`;
+    case 'scry':
+      return `scry ${amountStr(e.count)}`;
+    case 'surveil':
+      return `surveil ${amountStr(e.count)}`;
+    case 'discard':
+      return `discard ${amountStr(e.count)}`;
+    case 'sacrifice':
+      return `sacrifice ${amountStr(e.count)}`;
+    case 'optional':
+      return `you may: ${describeEffect(e.then)}`;
+    case 'designate':
+      return e.designation === 'monarch' ? 'become the monarch' : 'take the initiative';
   }
 }
 
 function amountStr(a: Amount): string {
   if (typeof a === 'number') return String(a);
   if (a === 'opponents') return 'one per opponent';
-  return 'X';
+  if (a === 'x') return 'X';
+  if (a === 'chosenCount') return 'that many';
+  if ('powerOf' in a) return 'its power';
+  if ('countersOn' in a) return `its ${a.counter} counters`;
+  return 'a number of';
 }
 function sign(n: number): string {
   return n >= 0 ? `+${n}` : String(n);

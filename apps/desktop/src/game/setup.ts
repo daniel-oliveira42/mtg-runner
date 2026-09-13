@@ -36,8 +36,9 @@ export const hasRealDecks = BUNDLES.length >= 2;
 const ART: Record<OracleId, string> = {};
 for (const b of BUNDLES) Object.assign(ART, b.art);
 
+/** A copy token (ADR-029) wears the art of the card it copies. */
 export function artOf(oracleId: OracleId): string | undefined {
-  return resolveArtSrc(ART[oracleId]);
+  return resolveArtSrc(ART[oracleId] ?? ART[copiedOracleId(oracleId) ?? '']);
 }
 
 export interface TableSetup {

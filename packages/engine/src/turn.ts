@@ -1,7 +1,7 @@
 import type { GameState, StackItem, Step, Target } from './state';
 import { STEP_ORDER } from './state';
 import type { CardId, ObjectId, Seat } from './ids';
-import type { Choice, DecisionRequest } from './decisions';
+import type { Choice, DecisionRequest, TargetChoiceContext } from './decisions';
 import type { Effect, TargetSpec } from './effects';
 import { describeEffect } from './effects';
 import { computeCharacteristics, faceOf, matchesSelector } from './characteristics';
@@ -20,7 +20,8 @@ import {
   type Ctx,
 } from './ctx';
 import { priorityOptions } from './options';
-import { legalTargets, runEffect, targetStillLegal } from './interpreter';
+import { legalTargets, startResolution, targetStillLegal } from './interpreter';
+import { evalCondition } from './conditions';
 import { getRuleset } from './rules/format';
 
 // ---------------------------------------------------------------------------
@@ -71,7 +72,7 @@ function drainTriggers(ctx: Ctx): boolean {
       if (b.items.length === 0) d.triggerBatches.shift();
     });
     if (!next.ability.targets || next.ability.targets.length === 0) {
-      pushTrigger(ctx, next, next.ability.effect);
+      pushTrigger(ctx, next, next.ability.effect, [], [], next.ability.condition);
       continue;
     }
     const specs = next.ability.targets;
@@ -82,7 +83,17 @@ function drainTriggers(ctx: Ctx): boolean {
         id: d.counters.decision++,
         seat: next.controller,
         kind: 'targets',
-        context: { kind: 'trigger', objectId: next.objectId, cardId: next.cardId, controller: next.controller, name: next.name, effect: next.ability.effect },
+        context: {
+          kind: 'trigger',
+          objectId: next.objectId,
+          cardId: next.cardId,
+          controller: next.controller,
+          name: next.name,
+          effect: next.ability.effect,
+          subject: next.subject ?? null,
+          subjectPlayer: next.subjectPlayer ?? null,
+          ...(next.ability.condition ? { condition: next.ability.condition } : {}),
+        },
         specs,
         legal,
       };
@@ -128,15 +139,12 @@ export function reissueOrder(ctx: Ctx, seat: Seat): void {
 /** Puts a queued trigger's ability on the stack once its target(s) are chosen, then keeps draining. */
 export function finishTrigger(
   ctx: Ctx,
-  objectId: ObjectId | null,
-  cardId: CardId,
-  controller: Seat,
-  name: string,
-  effect: Effect,
+  c: Extract<TargetChoiceContext, { kind: 'trigger' }>,
   specs: TargetSpec[],
   targets: Target[],
 ): void {
-  pushTrigger(ctx, { objectId, cardId, controller, name }, effect, specs, targets);
+  const holder = { objectId: c.objectId, cardId: c.cardId, controller: c.controller, name: c.name, subject: c.subject, subjectPlayer: c.subjectPlayer };
+  pushTrigger(ctx, holder, c.effect, specs, targets, c.condition);
   requestPriority(ctx);
 }
 
@@ -277,7 +285,7 @@ export function onPass(ctx: Ctx, seat: Seat): void {
     if (ctx.state.stack.length > 0) {
       resolveTop(ctx);
       if (ctx.state.over) return;
-      if (ctx.state.pending?.kind === 'resolveUnscripted') return;
+      if (ctx.state.pending) return; // resolveUnscripted, or an effect waiting on a decision (ADR-030)
       priorityTo(ctx, defaultPriorityHolder(ctx.state));
     } else if (ctx.state.turn.step === 'combatDamage' && ctx.state.turn.combatDamageSubstep === 'first') {
       dealCombatDamage(ctx, 'regular');
@@ -386,7 +394,12 @@ export function enterStep(ctx: Ctx, step: Step): void {
     case 'main1':
     case 'main2':
     case 'end':
-      if (step === 'end') fireTriggers(ctx, { on: 'endStep', active });
+      if (step === 'end') {
+        // CR 724.2: the monarch draws at the beginning of their end step. Drawn directly
+        // rather than as a stack trigger — nothing at this table responds to it (ADR-030).
+        if (ctx.state.designations.monarch === active) drawCards(ctx, active, 1);
+        fireTriggers(ctx, { on: 'endStep', active });
+      }
       priorityTo(ctx, active);
       return;
     case 'beginCombat':
@@ -587,6 +600,7 @@ export function blockerCandidates(state: GameState, seat: Seat): { objectId: Obj
     if (o.modifiers.some((m) => m.flags?.includes('cantBlock'))) continue;
     const canBlock = incoming
       .filter((a) => {
+        if (a.modifiers.some((m) => m.flags?.includes('unblockable'))) return false;
         const ach = computeCharacteristics(state, a);
         if (ach.keywords.includes('flying') && !ch.keywords.includes('flying') && !ch.keywords.includes('reach')) return false;
         return true; // "can't be blocked" / protection: M1 (menace is enforced as a blocker-count check in declareBlockers)
@@ -725,6 +739,23 @@ function dealCombatDamage(ctx: Ctx, phase: 'first' | 'regular'): void {
     }
   }
   for (const p of plan) dealDamage(ctx, p.source, p.target, p.amount, true);
+  for (const p of plan) {
+    if (p.target.kind !== 'player' || p.amount <= 0) continue;
+    const seat = p.target.seat;
+    const src = ctx.obj(p.source);
+    if (src && ctx.state.designations.monarch === seat && src.controller !== seat && !ctx.state.players[seat]!.lost) {
+      // CR 724.2: combat damage to the monarch makes the attacking player the monarch.
+      ctx.emit({ type: 'designationChanged', designation: 'monarch', seat: src.controller }, (d) => {
+        d.designations.monarch = src.controller;
+      });
+    }
+    if (src) fireTriggers(ctx, { on: 'dealsCombatDamage', source: p.source, player: seat });
+  }
+}
+
+/** Resolution is over (or stopped for a decision): the active player gets priority again. */
+export function afterResolution(ctx: Ctx): void {
+  priorityTo(ctx, defaultPriorityHolder(ctx.state));
 }
 
 // ---------------------------------------------------------------------------
@@ -829,14 +860,19 @@ export function resolveTop(ctx: Ctx): void {
       return;
     }
     const targets: Target[] = item.targets.map((t, i) => (stillLegal[i] ? t : { kind: 'object', objectId: -1 }));
-    if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: item.objectId, targets, x: item.x });
-    ctx.emit({ type: 'abilityResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+    const env = { controller: item.controller, self: item.objectId, targets, x: item.x, subject: item.subject ?? null, subjectPlayer: item.subjectPlayer ?? null };
+    // CR 603.4: an intervening "if" that stopped being true does nothing.
+    const effect = item.condition && !evalCondition(ctx.state, item.condition, env) ? null : item.effect;
+    startResolution(ctx, env, effect, { kind: 'ability', stackId: item.stackId, name: item.name, controller: item.controller });
     return;
   }
 
   const objectId = item.objectId as ObjectId;
   if (item.permanent) {
-    const newId = moveCard(ctx, objectId, 'battlefield', 'resolve', { controller: item.controller });
+    const newId = moveCard(ctx, objectId, 'battlefield', 'resolve', {
+      controller: item.controller,
+      ...(item.castFrom ? { enteredFrom: item.castFrom } : {}),
+    });
     ctx.emit({ type: 'spellResolved', stackId: item.stackId, name: item.name, controller: item.controller });
     if (!item.scripted) askResolveUnscripted(ctx, item, newId);
     return;
@@ -858,9 +894,13 @@ export function resolveTop(ctx: Ctx): void {
   // Illegal targets keep their slot (so {target: i} refs stay aligned) but point at nothing the
   // interpreter will find: a vanished object, or a lost player, both already ignored downstream.
   const targets: Target[] = item.targets.map((t, i) => (stillLegal[i] ? t : { kind: 'object', objectId: -1 }));
-  if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: objectId, targets, x: item.x });
-  if (ctx.obj(objectId)) moveCard(ctx, objectId, 'graveyard', 'resolve');
-  ctx.emit({ type: 'spellResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+  startResolution(ctx, { controller: item.controller, self: objectId, targets, x: item.x }, item.effect, {
+    kind: 'spell',
+    stackId: item.stackId,
+    name: item.name,
+    controller: item.controller,
+    objectId,
+  });
 }
 
 /** Pause so the controller can execute cardboard text (ADR-027). */

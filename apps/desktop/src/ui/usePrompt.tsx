@@ -17,6 +17,7 @@ import {
   type Choice,
   type DecisionRequest,
   type ObjectId,
+  type ObjectView,
   type PlayerView,
   type Seat,
   type Target,
@@ -134,6 +135,24 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks, youSeat), yourMove: true };
     case 'enterUntapped':
       return { ...enterUntappedPrompt(pending, view, decide, youSeat), yourMove: true };
+    case 'chooseObjects':
+      return { ...chooseObjectsPrompt(pending, view, decide, discardPicks, setDiscardPicks), yourMove: true };
+    case 'optional':
+      return {
+        node: (
+          <div className="prompt">
+            <span className="prompt__label">{pending.prompt}</span>
+            <div className="prompt__actions">
+              <button className="btn--primary" onClick={() => decide({ kind: 'optional', accept: true })}>
+                Sim{pending.cost ? <> — pagar <Cost cost={pending.cost} /></> : ''}
+              </button>
+              <button onClick={() => decide({ kind: 'optional', accept: false })}>Não</button>
+            </div>
+          </div>
+        ),
+        interaction: NO_INTERACTION,
+        yourMove: true,
+      };
     case 'librarySearch':
       return {
         node: (
@@ -824,6 +843,53 @@ function discardPrompt(
           >
             Confirmar
           </button>
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- choose objects
+
+/** A resolving effect asks for cards to discard or permanents to sacrifice (ADR-030): click them on the table. */
+function chooseObjectsPrompt(
+  p: Extract<DecisionRequest, { kind: 'chooseObjects' }>,
+  view: PlayerView,
+  decide: (c: Choice) => void,
+  picked: Set<ObjectId>,
+  setPicked: (s: Set<ObjectId>) => void,
+): { node: ReactNode; interaction: Interaction } {
+  const toggle = (objectId: ObjectId) => {
+    if (!p.candidates.includes(objectId)) return;
+    const next = new Set(picked);
+    if (!next.delete(objectId)) {
+      if (next.size >= p.max) return;
+      next.add(objectId);
+    }
+    setPicked(next);
+  };
+  const everywhere = [...view.battlefield, ...view.zones.flatMap((z) => z.hand.filter((c): c is ObjectView => !('hidden' in c)))];
+  const nameOf = (id: ObjectId) => everywhere.find((c) => c.objectId === id)?.name ?? `#${id}`;
+  const ok = picked.size >= p.min && picked.size <= p.max;
+  return {
+    interaction: { choosable: new Set(p.candidates), selected: picked, dim: true, onCard: toggle },
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          {p.purpose === 'sacrifice' ? 'Sacrifique' : 'Descarte'} — {p.label} ({picked.size}/{p.max})
+        </span>
+        <div className="prompt__slots">
+          {p.candidates.map((id) => (
+            <button key={id} className={picked.has(id) ? 'btn--picked' : ''} onClick={() => toggle(id)}>
+              {nameOf(id)}
+            </button>
+          ))}
+        </div>
+        <div className="prompt__actions">
+          <button className="btn--primary" disabled={!ok} onClick={() => decide({ kind: 'chooseObjects', objectIds: [...picked] })}>
+            Confirmar
+          </button>
+          {p.forCost && <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>}
         </div>
       </div>
     ),

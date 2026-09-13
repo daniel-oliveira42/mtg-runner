@@ -1462,7 +1462,33 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle."
+          "oracleText": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true,
+                  "life": 1
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "subtypes": [
+                      "Swamp",
+                      "Forest"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []

@@ -18,8 +18,8 @@ const bundles = readdirSync(DECK_DIR)
   .filter((f) => f.endsWith('.json'))
   .map((f) => ({ file: f, defs: (JSON.parse(readFileSync(resolve(DECK_DIR, f), 'utf8')) as { defs: CardDefinition[] }).defs }));
 
-/** No mana ability on purpose: each one searches for a land (ADR-030) or makes mana the engine can't count. */
-const KNOWN_MANALESS = new Set([
+/** Lands that search for a land instead of tapping for mana — scripted through `searchLibrary` (ADR-030). */
+const FETCHES = new Set([
   'Bloodstained Mire',
   'Verdant Catacombs',
   'Wooded Foothills',
@@ -27,13 +27,12 @@ const KNOWN_MANALESS = new Set([
   'Terramorphic Expanse',
   'Fabled Passage',
   'Escape Tunnel',
-  'Cabaretti Courtyard',
-  'Maestros Theater',
-  'Riveteers Overlook',
   'Mountain Valley',
   'Rocky Tar Pit',
-  'Cabal Coffers',
 ]);
+
+/** No mana ability on purpose: fetches, a reflexive-trigger fetch the algebra can't say yet, or mana the engine can't count. */
+const KNOWN_MANALESS = new Set([...FETCHES, 'Cabaretti Courtyard', 'Maestros Theater', 'Riveteers Overlook', 'Cabal Coffers']);
 
 const producesMana = (def: CardDefinition) => {
   const f = def.faces[0]!;
@@ -48,6 +47,14 @@ describe('friend decks — no land is dead by accident', () => {
   it.each(bundles)('$file: every land taps for mana or is a known exception', ({ defs }) => {
     const dead = defs.filter((d) => d.faces[0]!.types.includes('Land') && !producesMana(d)).map((d) => d.faces[0]!.name);
     expect(dead.filter((n) => !KNOWN_MANALESS.has(n))).toEqual([]);
+  });
+
+  it.each(bundles)('$file: every fetch really searches', ({ defs }) => {
+    for (const d of defs) {
+      if (!FETCHES.has(d.faces[0]!.name)) continue;
+      const searches = d.faces[0]!.script?.abilities.some((a) => a.kind === 'activated' && JSON.stringify(a.effect).includes('searchLibrary'));
+      expect(searches, d.name).toBe(true);
+    }
   });
 
   it.each(bundles)('$file: every shipped script matches the oracle text in the bundle', ({ defs }) => {

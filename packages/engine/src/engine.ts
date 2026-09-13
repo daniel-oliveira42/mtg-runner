@@ -12,6 +12,7 @@ import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition, TokenSpec } from './cards';
 import { copiedOracleId, isScripted } from './cards';
 import { finishArrange, finishSearch, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
+import { answerChooseObjects, answerOptional, continueResolution } from './interpreter';
 import { nextInt } from './rng';
 import { faceOf } from './characteristics';
 import { unsupportedScriptFeatures } from './effects';
@@ -39,6 +40,7 @@ import {
   declareAttackers,
   declareBlockers,
   declareDiscard,
+  afterResolution,
   finishEnterUntapped,
   finishOrder,
   finishTrigger,
@@ -144,6 +146,7 @@ export function createGame(config: GameConfig): StepResult {
     designations: { monarch: null, initiative: null },
     emblems: [],
     suspended: null,
+    resolution: null,
   };
 
   const addCard = (seat: Seat, oracleId: OracleId, zone: 'library' | 'command', printId?: PrintId): CardId => {
@@ -278,7 +281,7 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       });
       if (c.kind === 'cast') return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.x, c.pay);
       if (c.kind === 'activate') return finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets, c.x, c.pay);
-      return finishTrigger(ctx, c.objectId, c.cardId, c.controller, c.name, c.effect, specs, choice.targets);
+      return finishTrigger(ctx, c, specs, choice.targets);
     }
     case 'payment': {
       if (choice.kind === 'cancel') return cancelCast(ctx);
@@ -288,8 +291,8 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         d.pending = null;
       });
       return c.kind === 'cast'
-        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, { exact: choice.sources })
-        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, c.x, { exact: choice.sources });
+        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, { exact: choice.sources }, c.picks)
+        : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, c.x, { exact: choice.sources }, c.picks);
     }
     case 'chooseX': {
       if (choice.kind === 'cancel') return cancelCast(ctx);
@@ -327,14 +330,39 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
     case 'enterUntapped':
       if (choice.kind !== 'enterUntapped') throw new Error('expected an enterUntapped choice');
       return finishEnterUntapped(ctx, pending, choice);
-    case 'librarySearch':
+    case 'librarySearch': {
       if (choice.kind !== 'librarySearch') throw new Error('expected a librarySearch choice');
-      finishSearch(ctx, pending, choice);
-      return resumeSuspended(ctx);
-    case 'arrangeTop':
+      const moved = finishSearch(ctx, pending, choice);
+      return pending.origin === 'effect' ? resumeResolution(ctx, moved) : resumeSuspended(ctx);
+    }
+    case 'arrangeTop': {
       if (choice.kind !== 'arrangeTop') throw new Error('expected an arrangeTop choice');
-      finishArrange(ctx, pending, choice);
-      return resumeSuspended(ctx);
+      const moved = finishArrange(ctx, pending, choice);
+      return pending.origin === 'effect' ? resumeResolution(ctx, moved) : resumeSuspended(ctx);
+    }
+    case 'chooseObjects': {
+      const c = pending.forCost;
+      if (c) {
+        if (choice.kind === 'cancel') return cancelCast(ctx);
+        if (choice.kind !== 'chooseObjects') throw new Error('expected a chooseObjects choice');
+        const ids = choice.objectIds;
+        if (ids.length !== pending.min || new Set(ids).size !== ids.length || !ids.every((id) => pending.candidates.includes(id))) throw new Error('choose exactly the required objects');
+        ctx.set((d) => {
+          d.pending = null;
+        });
+        const picks = { ...c.picks, [pending.purpose]: ids };
+        return c.kind === 'cast'
+          ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, c.pay, picks)
+          : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, c.x, c.pay, picks);
+      }
+      if (choice.kind !== 'chooseObjects') throw new Error('expected a chooseObjects choice');
+      answerChooseObjects(ctx, pending, choice);
+      return resumeResolution(ctx);
+    }
+    case 'optional':
+      if (choice.kind !== 'optional') throw new Error('expected an optional choice');
+      answerOptional(ctx, pending, choice.accept);
+      return resumeResolution(ctx);
     case 'resolveUnscripted':
       if (choice.kind === 'cancel') throw new Error('the spell already resolved — finish executing its effect');
       if (choice.kind !== 'done') throw new Error('expected done');
@@ -575,6 +603,16 @@ function copySpec(state: GameState, o: GameObject, overrides: TokenOverrides): T
   };
 }
 
+/** A decision a resolving effect asked for was answered: the queue runs on, then priority (ADR-030). */
+function resumeResolution(ctx: Ctx, chosen?: ObjectId[]): void {
+  if (chosen) {
+    ctx.set((d) => {
+      if (d.resolution) d.resolution.env.chosen = chosen;
+    });
+  }
+  if (continueResolution(ctx) && !ctx.state.pending) afterResolution(ctx);
+}
+
 /** Ends a library session: the decision it put on hold comes back, re-asked with a fresh id. */
 function resumeSuspended(ctx: Ctx): void {
   const prev = ctx.state.suspended;
@@ -642,6 +680,22 @@ function reissuePending(ctx: Ctx): void {
       return reissueDiscard(ctx, p.seat);
     case 'enterUntapped':
       return reissueEnterUntapped(ctx);
+    case 'chooseObjects':
+      if (p.forCost) {
+        // a cost of a cast/activation in progress: recompute lazily, like 'payment'
+        cancelCast(ctx);
+        return;
+      }
+      ctx.set((d) => {
+        d.pending = { ...p, id: d.counters.decision++ };
+      });
+      return;
+    case 'optional':
+      // a resolving effect is waiting on this: same question, fresh id
+      ctx.set((d) => {
+        d.pending = { ...p, id: d.counters.decision++ };
+      });
+      return;
     case 'librarySearch':
     case 'arrangeTop': {
       const next = refreshSession(ctx, p);

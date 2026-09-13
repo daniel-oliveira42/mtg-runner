@@ -11,14 +11,14 @@ import type { Target } from './state';
 import type { ObjectId, Seat } from './ids';
 import type { PaymentPreference, PriorityOption } from './decisions';
 import { describeEffect } from './effects';
-import { formatManaCost, parseManaCost, withX } from './cards';
+import { formatManaCost, parseManaCost, withX, type ManaCost } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
 import { putInGraveyardOrCommandZone, tapObject, type Ctx } from './ctx';
-import { legalTargets } from './interpreter';
-import { affordableX, manaSideEffects, manaSources } from './options';
+import { legalTargets, payExtraCost, payMana } from './interpreter';
+import { affordableX, manaSources } from './options';
+import { nextPick, type CostPicks } from './costs';
 import { settlePayment, type PaymentInstruction } from './payment';
 import { afterPlayerAction } from './turn';
-import { runManaSideEffects } from './cast';
 
 type ActivateOption = Extract<PriorityOption, { kind: 'activate' }>;
 
@@ -96,6 +96,7 @@ export function finishActivate(
   targets: Target[],
   x: number,
   pay?: PaymentInstruction,
+  given: CostPicks = {},
 ): void {
   const o = ctx.obj(objectId);
   if (!o) throw new Error('permanent vanished');
@@ -107,28 +108,49 @@ export function finishActivate(
     if (o.tapped) throw new Error('already tapped');
     if (ch.isCreature && o.summoningSick && !ch.keywords.includes('haste')) throw new Error('summoning sickness');
   }
+  if (ability.cost.life !== undefined && ctx.state.players[seat]!.life < ability.cost.life) throw new Error('not enough life');
+
+  // Sacrifices and discards are chosen as the cost is paid (CR 602.2h), before the mana is settled (ADR-030).
+  const step = nextPick(ctx.state, seat, ability.cost, given, objectId, null);
+  if ('ask' in step) {
+    const preference = pay && !('exact' in pay) ? pay : undefined;
+    ctx.set((d) => {
+      d.pending = {
+        id: d.counters.decision++,
+        seat,
+        kind: 'chooseObjects',
+        purpose: step.ask.purpose,
+        candidates: step.ask.candidates,
+        min: step.ask.count,
+        max: step.ask.count,
+        label: `${ch.name}: ${step.ask.purpose === 'sacrifice' ? 'sacrifique' : 'descarte'} ${step.ask.count}`,
+        forCost: { kind: 'activate', objectId, abilityIndex, name: ch.name, targets, x, picks: given, ...(preference ? { pay: preference } : {}) },
+      };
+    });
+    return;
+  }
+  const picks = step.done;
 
   // Resolve the mana part BEFORE paying anything (CR 602.2h still pays tap,
   // sacrifice and mana together as one step, below): settling first means a
   // `payment` decision leaves the source untapped while it waits (ADR-015).
   // The source can't tap itself for its own {T} cost AND for the mana part.
   let manaTapped: ObjectId[] = [];
-  let sideEffects: ObjectId[] = [];
-  let manaCostStr: string | undefined;
+  let manaCost: ManaCost | null = null;
+  const exclude = ability.cost.tap ? objectId : undefined;
   if (ability.cost.mana) {
     const cost = withX(parseManaCost(ability.cost.mana), x);
-    manaCostStr = formatManaCost(cost);
-    const exclude = ability.cost.tap ? objectId : undefined;
+    manaCost = cost;
+    const manaCostStr = formatManaCost(cost);
     const result = settlePayment(ctx.state, seat, cost, pay ?? {}, exclude);
-    if (!('ask' in result)) sideEffects = manaSideEffects(ctx.state, seat, cost, result.tap, exclude);
     if ('ask' in result) {
       ctx.set((d) => {
         d.pending = {
           id: d.counters.decision++,
           seat,
           kind: 'payment',
-          context: { kind: 'activate', objectId, abilityIndex, name: ch.name, targets, x },
-          cost: manaCostStr!,
+          context: { kind: 'activate', objectId, abilityIndex, name: ch.name, targets, x, picks },
+          cost: manaCostStr,
           sources: manaSources(ctx.state, seat, exclude),
           suggested: result.ask,
         };
@@ -139,9 +161,8 @@ export function finishActivate(
   }
 
   if (ability.cost.tap) tapObject(ctx, objectId, true);
-  for (const id of manaTapped) tapObject(ctx, id, true);
-  if (manaTapped.length) ctx.emit({ type: 'manaPaid', seat, tapped: manaTapped, cost: manaCostStr! });
-  runManaSideEffects(ctx, seat, sideEffects);
+  if (manaCost) payMana(ctx, seat, manaCost, manaTapped, exclude);
+  payExtraCost(ctx, seat, ability.cost, picks);
 
   const stackId = ctx.state.counters.stackItem;
   const name = ch.name;
@@ -169,6 +190,7 @@ export function finishActivate(
   // resolves even though its source is gone. An effect that refers to "self"
   // simply finds nothing, same as any other object that left before resolution.
   if (ability.cost.sacrificeSelf) putInGraveyardOrCommandZone(ctx, objectId, 'sacrifice');
+  for (const id of picks.sacrifice ?? []) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
 
   afterPlayerAction(ctx, seat);
 }
