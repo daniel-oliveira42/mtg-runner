@@ -29,5 +29,14 @@ export default defineConfig({
     // Cargo writes locked .exe under src-tauri/target; watching them on
     // Windows kills the Vite beforeDevCommand with EBUSY (Tauri docs).
     watch: { ignored: ['**/src-tauri/**'] },
+    // Discord webhooks reject browser CORS; proxy keeps `pnpm dev` able to send
+    // feedback the same way Tauri does via plugin-http.
+    proxy: {
+      '/__discord_webhook': {
+        target: 'https://discord.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/__discord_webhook/, '/api/webhooks'),
+      },
+    },
   },
 });

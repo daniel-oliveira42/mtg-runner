@@ -11,7 +11,15 @@ import type { Table } from '../game/useTable';
 
 const SPEEDS = [0.5, 1, 2, 4];
 
-export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: () => void }) {
+export function Controls({
+  table,
+  onChangeDeck,
+  onReport,
+}: {
+  table: Table;
+  onChangeDeck: () => void;
+  onReport: () => void;
+}) {
   const { viewer, holdPriority, speed, snapshot, youSeat, mode } = table;
   const god = viewer === 'god';
   const over = !!snapshot.view?.over;
@@ -61,6 +69,9 @@ export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: 
         {/* restart just rerolls a local seed — meaningless for a game a host owns */}
         {!isNetwork && <button onClick={table.restart}>reiniciar</button>}
         <button onClick={onChangeDeck}>{isNetwork ? 'sair da partida' : 'trocar deck'}</button>
+        <button title="bug, regra, UI ou sugestão — vai pro Discord do grupo" onClick={onReport}>
+          enviar feedback
+        </button>
       </TopMenu>
     </>
   );

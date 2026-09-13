@@ -44,9 +44,19 @@ export interface TableProps {
   yourMove?: boolean;
   controls?: ReactNode;
   aside?: ReactNode;
+  /** Opens the feedback modal with the banner error pre-filled. */
+  onReportError?: (message: string) => void;
 }
 
-export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, controls, aside }: TableProps) {
+export function Table({
+  table,
+  interaction = NO_INTERACTION,
+  prompt,
+  yourMove,
+  controls,
+  aside,
+  onReportError,
+}: TableProps) {
   const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason } = table;
   const view = snapshot.view;
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
@@ -119,7 +129,16 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
         <div className="topbar__controls">{controls}</div>
       </header>
 
-      {error && <div className="banner banner--error">{error}</div>}
+      {error && (
+        <div className="banner banner--error">
+          <span>{error}</span>
+          {onReportError && (
+            <button type="button" className="banner__report" onClick={() => onReportError(error)}>
+              reportar
+            </button>
+          )}
+        </div>
+      )}
       {mode === 'network' && !connected && (
         <div className="banner banner--warning">
           desconectado do host{disconnectReason ? ` — ${disconnectReason}` : ''} — volte ao lobby para reconectar

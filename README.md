@@ -140,6 +140,27 @@ Hoje `pnpm host` usa decks de teste da engine (fixtures), não os bundles reais 
 de verdade por assento é a V1.4. "jogar sozinho" (sem host nenhum, contra `LinearBot`) continua
 funcionando exatamente como sempre — a rede é só um caminho a mais, nunca um requisito.
 
+## Enviar feedback (bugs e sugestões)
+
+Os amigos reportam bugs, problemas de regra/UI ou **sugestões** direto pra um canal do Discord.
+
+1. No Discord do grupo: Editar canal → Integrações → Webhooks → Novo webhook (ex.: `#feedback`).
+2. Copie a URL e cole em `apps/desktop/.env.local` (gitignorado; veja `.env.example`):
+
+```
+VITE_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+```
+
+   Quem não tiver o `.env.local` pode colar a URL uma vez no próprio modal (fica no `localStorage`).
+   Se a URL vazar, regenere o webhook no Discord.
+
+3. Na mesa: menu **⋯ → enviar feedback**. No lobby: link **enviar feedback** (abre já como sugestão).
+   Se aparecer um banner de erro, use **reportar** nele.
+
+O app manda o texto digitado (obrigatório) mais diagnóstico: seed, modo, assento, erro e últimos
+eventos. Não manda mão alheia nem o `GameState` completo. Se o envio falhar, dá pra **copiar** o
+relatório e colar no Discord na mão.
+
 ## Git flow
 
 `develop` é o ambiente de staging — todo trabalho nasce dela. `main` só recebe snapshots de release.

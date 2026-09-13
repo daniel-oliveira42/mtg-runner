@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { deckOptions } from '../game/setup';
 import type { TableSource } from '../game/useTable';
+import type { ReportKind } from '../game/bugReport';
 import { DeckPicker } from './DeckPicker';
 import { NetworkJoin } from './NetworkJoin';
 
@@ -15,10 +16,12 @@ type Screen = 'choose' | 'solo' | 'network';
 export function Lobby({
   onSource,
   initialNetwork,
+  onReport,
 }: {
   onSource: (source: TableSource) => void;
   /** last host+seat this client used (V1.2 passo 4) — lets a rejoin skip retyping the address */
   initialNetwork?: { address: string; seat: Seat };
+  onReport: (opts?: { what?: string; kind?: ReportKind }) => void;
 }) {
   const [screen, setScreen] = useState<Screen>('choose');
 
@@ -37,6 +40,9 @@ export function Lobby({
         </button>
         <button className="lobby__option" onClick={() => setScreen('network')}>
           conectar numa rede
+        </button>
+        <button className="lobby__feedback" type="button" onClick={() => onReport({ kind: 'sugestão' })}>
+          enviar feedback
         </button>
       </div>
     </main>
