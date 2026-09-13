@@ -699,7 +699,31 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}."
+          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Ao entrar: exilar o cemitério de um jogador alvo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -743,7 +767,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{3}, {T}: Add {B} for each basic Swamp you control."
+          "oracleText": "{T}: Add {C}.\n{3}, {T}: Add {B} for each basic Swamp you control.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "A mana por Pântano básico não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -767,7 +812,28 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\n{T}: Add {B}."
+          "oracleText": "This land enters tapped.\n{T}: Add {B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
           "name": "Reactor Raid",
@@ -806,7 +872,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)"
+          "oracleText": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "A mana por devoção não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -828,7 +915,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{T}, Sacrifice a creature: Add {B}{B}."
+          "oracleText": "{T}: Add {C}.\n{T}, Sacrifice a creature: Add {B}{B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Sacrificar uma criatura por {B}{B} não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -850,7 +958,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "You have no maximum hand size.\n{T}: Add {C}."
+          "oracleText": "You have no maximum hand size.\n{T}: Add {C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "noMaxHandSize"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -901,7 +1030,22 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "Each land is a Swamp in addition to its other land types."
+          "oracleText": "Each land is a Swamp in addition to its other land types.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "types": [
+                    "Land"
+                  ]
+                },
+                "subtypes": [
+                  "Swamp"
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []

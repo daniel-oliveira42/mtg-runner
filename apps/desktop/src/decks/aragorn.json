@@ -771,7 +771,45 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you."
+          "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "R",
+                      "W"
+                    ]
+                  }
+                ],
+                "sideEffect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": "controller"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -794,7 +832,43 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped unless you control a Mountain or a Plains.\n{T}: Add {R} or {W}."
+          "oracleText": "This land enters tapped unless you control a Mountain or a Plains.\n{T}: Add {R} or {W}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "subtypes": [
+                        "Mountain",
+                        "Plains"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "R",
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -914,7 +988,35 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {R} or {W}."
+          "oracleText": "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {R} or {W}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orReveal": {
+                  "subtypes": [
+                    "Mountain",
+                    "Plains"
+                  ]
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "R",
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -937,7 +1039,43 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}."
+          "oracleText": "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "subtypes": [
+                        "Plains",
+                        "Island"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W",
+                      "U"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -963,7 +1101,15 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+          "oracleText": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orPayLife": 2
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1017,7 +1163,47 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "Minas Tirith enters tapped unless you control a legendary creature.\n{T}: Add {W}.\n{1}{W}, {T}: Draw a card. Activate only if you attacked with two or more creatures this turn."
+          "oracleText": "Minas Tirith enters tapped unless you control a legendary creature.\n{T}: Add {W}.\n{1}{W}, {T}: Draw a card. Activate only if you attacked with two or more creatures this turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ],
+                      "supertypes": [
+                        "Legendary"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "{1}{W}, {T}: comprar um card se você atacou com duas ou mais criaturas neste turno (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1068,7 +1254,30 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\n{T}: Add {U}, {R}, or {W}."
+          "oracleText": "This land enters tapped.\n{T}: Add {U}, {R}, or {W}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "U",
+                      "R",
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1094,7 +1303,31 @@
           "keywords": [
             "scry"
           ],
-          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)"
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Vidência 1 ao gastar essa mana numa criatura que compartilha tipo com o comandante (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1143,7 +1376,35 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {U}."
+          "oracleText": "As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {U}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orReveal": {
+                  "subtypes": [
+                    "Plains",
+                    "Island"
+                  ]
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W",
+                      "U"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1169,7 +1430,30 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {W} or {U}.)\nThis land enters tapped unless you control two or more basic lands."
+          "oracleText": "({T}: Add {W} or {U}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "types": [
+                        "Land"
+                      ],
+                      "supertypes": [
+                        "Basic"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1192,7 +1476,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{4}, {T}: Target creature can't be blocked this turn."
+          "oracleText": "{T}: Add {C}.\n{4}, {T}: Target creature can't be blocked this turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "{4}, {T}: uma criatura alvo não pode ser bloqueada neste turno (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1215,7 +1520,15 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+          "oracleText": "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orPayLife": 2
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1238,7 +1551,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type."
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "A mana colorida restrita ao tipo escolhido não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1261,7 +1595,15 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+          "oracleText": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orPayLife": 2
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1284,7 +1626,43 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped unless you control an Island or a Mountain.\n{T}: Add {U} or {R}."
+          "oracleText": "This land enters tapped unless you control an Island or a Mountain.\n{T}: Add {U} or {R}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "subtypes": [
+                        "Island",
+                        "Mountain"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "U",
+                      "R"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1307,7 +1685,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{4}, {T}, Sacrifice this land: You become the monarch."
+          "oracleText": "{T}: Add {C}.\n{4}, {T}, Sacrifice this land: You become the monarch.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "{4}, {T}, sacrificar: você se torna o monarca (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1329,7 +1728,31 @@
           "keywords": [
             "hideaway"
           ],
-          "oracleText": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {W}.\n{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."
+          "oracleText": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {W}.\n{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "W"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Esconderijo 4 e jogar a carta exilada de graça (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [

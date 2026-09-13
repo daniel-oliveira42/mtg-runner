@@ -56,6 +56,16 @@ export function CardInspector({ inspected, table, view }: { inspected: Inspected
         )}
         {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
         {!card.scripted && <p className="inspector__paper">papelão — sem script, resolva manualmente</p>}
+        {card.scripted && !!face?.script?.manualText?.length && (
+          <div className="inspector__paper">
+            automático em parte — fica com a mesa:
+            <ul className="inspector__manual">
+              {face.script.manualText.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <CardActions card={card} view={view} table={table} locked={choosingTargets(table)} />
       </div>
     </div>

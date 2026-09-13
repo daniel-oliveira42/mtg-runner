@@ -94,6 +94,12 @@ export class RandomController implements PlayerController {
         for (let i = 0; i < req.count && pool.length > 0; i++) objectIds.push(...pool.splice(nextInt(this.rng, pool.length), 1));
         return { kind: 'discard', objectIds };
       }
+      case 'enterUntapped': {
+        const ways: Extract<Choice, { kind: 'enterUntapped' }>['with'][] = ['decline'];
+        if (req.payLife !== undefined) ways.push('payLife');
+        for (const id of req.reveal ?? []) ways.push({ reveal: id });
+        return { kind: 'enterUntapped', with: this.pick(ways) };
+      }
       case 'resolveUnscripted':
         return { kind: 'done' };
     }
@@ -140,6 +146,12 @@ export class LinearBot implements PlayerController {
         return { kind: 'order', order: req.items.map((i) => i.id) };
       case 'discard':
         return this.discard(view, req);
+      // A free reveal always; life only while it's comfortably spare.
+      case 'enterUntapped': {
+        if (req.reveal?.length) return { kind: 'enterUntapped', with: { reveal: req.reveal[0]! } };
+        const life = view.players[this.seat]?.life ?? 0;
+        return { kind: 'enterUntapped', with: req.payLife !== undefined && life > 10 ? 'payLife' : 'decline' };
+      }
       case 'resolveUnscripted':
         return { kind: 'done' };
     }

@@ -19,6 +19,7 @@ import {
   type Characteristics,
 } from './characteristics';
 import { describeEffect } from './effects';
+import { envFor, evalCondition } from './conditions';
 
 export interface Step {
   event: GameEvent;
@@ -109,6 +110,7 @@ export function moveCard(
   const lastKnown = from === 'battlefield' ? computeCharacteristics(ctx.state, obj) : null;
   const ceased = card.isToken && to !== 'battlefield';
   const enteringIsCreature = to === 'battlefield' && computeCharacteristics(ctx.state, obj).isCreature;
+  const entry = to === 'battlefield' ? entryTapped(ctx.state, obj, controller) : { tapped: false, ask: false };
 
   ctx.emit(
     {
@@ -140,7 +142,7 @@ export function moveCard(
           zone: to,
           controller,
           faceIndex: 0,
-          tapped: false,
+          tapped: entry.tapped,
           summoningSick: enteringIsCreature,
           damage: 0,
           deathtouched: false,
@@ -153,6 +155,7 @@ export function moveCard(
           enteredTurn: d.turn.number,
         };
         addToZone(d, newId, to, card.owner, opts.position ?? 'top');
+        if (entry.ask) d.entryChoices.push({ objectId: newId, controller });
       }
     },
   );
@@ -162,6 +165,20 @@ export function moveCard(
     fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown });
   }
   return newId;
+}
+
+/**
+ * "Enters tapped [unless …]" (ADR-028), decided against the battlefield as it
+ * is BEFORE this permanent arrives — "unless you control two or more other
+ * lands" never counts the land itself. A permanent with a way out (pay life,
+ * reveal a card) enters tapped and `ask`s its controller before priority.
+ */
+function entryTapped(state: GameState, obj: GameObject, controller: Seat): { tapped: boolean; ask: boolean } {
+  const def = state.defs[state.cards[obj.cardId]!.oracleId];
+  const ab = def?.faces[0]?.script?.abilities.find((a) => a.kind === 'entersTapped');
+  if (!ab || ab.kind !== 'entersTapped') return { tapped: false, ask: false };
+  if (ab.unless && evalCondition(state, ab.unless, envFor(controller, null))) return { tapped: false, ask: false };
+  return { tapped: true, ask: ab.orPayLife !== undefined || ab.orReveal !== undefined };
 }
 
 /** Destroy/SBA death with the M0 commander replacement: commanders go back to the command zone automatically. */

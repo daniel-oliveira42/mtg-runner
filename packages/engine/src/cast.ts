@@ -4,8 +4,9 @@ import type { CastFromZone, PaymentPreference, PriorityOption } from './decision
 import { formatManaCost, withX } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
 import { moveCard, tapObject, type Ctx } from './ctx';
-import { legalTargets, sameTarget } from './interpreter';
-import { affordableX, castCost, manaSources } from './options';
+import { legalTargets, runEffect, sameTarget } from './interpreter';
+import { envFor } from './conditions';
+import { affordableX, castCost, manaSideEffectOf, manaSideEffects, manaSources } from './options';
 import { settlePayment, type PaymentInstruction } from './payment';
 import { afterPlayerAction, requestPriority } from './turn';
 
@@ -119,8 +120,10 @@ export function finishCast(
     return;
   }
   const tapped = result.tap;
+  const sideEffects = manaSideEffects(ctx.state, seat, cost, tapped);
   for (const id of tapped) tapObject(ctx, id, true);
   if (tapped.length) ctx.emit({ type: 'manaPaid', seat, tapped, cost: formatManaCost(cost) });
+  runManaSideEffects(ctx, seat, sideEffects);
 
   const spell = face.script?.abilities.find((a) => a.kind === 'spell');
   const scripted = ch.scripted;
@@ -154,6 +157,14 @@ export function finishCast(
     },
   );
   afterPlayerAction(ctx, seat);
+}
+
+/** Painland damage and the like, right after the mana is paid (ADR-028). Mana abilities never use the stack. */
+export function runManaSideEffects(ctx: Ctx, seat: Seat, sources: ObjectId[]): void {
+  for (const id of sources) {
+    const effect = manaSideEffectOf(ctx.state, id);
+    if (effect) runEffect(ctx, effect, envFor(seat, id));
+  }
 }
 
 export function cancelCast(ctx: Ctx): void {

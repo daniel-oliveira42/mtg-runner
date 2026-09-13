@@ -684,7 +684,31 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}."
+          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Ao entrar: exilar o cemitério de um jogador alvo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -747,7 +771,31 @@
             "dredge",
             "mill"
           ],
-          "oracleText": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)"
+          "oracleText": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Dragar 2: no lugar de comprar, moer 2 e voltar esta carta do cemitério para a mão (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -769,7 +817,42 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped unless you control two or more other lands.\n{T}: Add {B} or {G}."
+          "oracleText": "This land enters tapped unless you control two or more other lands.\n{T}: Add {B} or {G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "types": [
+                        "Land"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 2
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -821,7 +904,59 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {B}{G}."
+          "oracleText": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {B}{G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "prompt": "terreno para voltar à mão"
+                  }
+                ],
+                "effect": {
+                  "op": "bounce",
+                  "what": {
+                    "target": 0
+                  }
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  },
+                  {
+                    "amount": 1,
+                    "types": [
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -844,7 +979,45 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you."
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "G"
+                    ]
+                  }
+                ],
+                "sideEffect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": "controller"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -867,7 +1040,35 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "As this land enters, you may reveal a Swamp or Forest card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {G}."
+          "oracleText": "As this land enters, you may reveal a Swamp or Forest card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orReveal": {
+                  "subtypes": [
+                    "Swamp",
+                    "Forest"
+                  ]
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -893,7 +1094,15 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {B} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+          "oracleText": "({T}: Add {B} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orPayLife": 2
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -918,7 +1127,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{T}, Sacrifice a creature: Add {B}{B}."
+          "oracleText": "{T}: Add {C}.\n{T}, Sacrifice a creature: Add {B}{B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Sacrificar uma criatura por {B}{B} não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -942,7 +1172,44 @@
           "keywords": [
             "delirium"
           ],
-          "oracleText": "This land enters tapped unless you control a Forest.\n{T}: Add {G}.\nDelirium — {2}{G}{G}: This land becomes a copy of target permanent card in your graveyard until end of turn. Activate only if there are four or more card types among cards in your graveyard."
+          "oracleText": "This land enters tapped unless you control a Forest.\n{T}: Add {G}.\nDelirium — {2}{G}{G}: This land becomes a copy of target permanent card in your graveyard until end of turn. Activate only if there are four or more card types among cards in your graveyard.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "subtypes": [
+                        "Forest"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Delirium — {2}{G}{G}: vira cópia de um permanente do seu cemitério até o fim do turno (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -993,7 +1260,53 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. Activate only if you control a Swamp."
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. Activate only if you control a Swamp.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "G"
+                    ]
+                  }
+                ],
+                "requires": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "subtypes": [
+                        "Swamp"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1016,7 +1329,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{B/G}, {T}: Add {B}{B}, {B}{G}, or {G}{G}."
+          "oracleText": "{T}: Add {C}.\n{B/G}, {T}: Add {B}{B}, {B}{G}, or {G}{G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "O filtro de custo híbrido não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1044,7 +1378,17 @@
           "keywords": [
             "surveil"
           ],
-          "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"
+          "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              }
+            ],
+            "manualText": [
+              "Ao entrar: vigiar 1 (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1067,7 +1411,35 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {B} or {G}."
+          "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {B} or {G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": "opponents",
+                  "op": ">=",
+                  "right": 2
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1110,7 +1482,43 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped unless you control a Swamp or a Forest.\n{T}: Add {B} or {G}."
+          "oracleText": "This land enters tapped unless you control a Swamp or a Forest.\n{T}: Add {B} or {G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "subtypes": [
+                        "Swamp",
+                        "Forest"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                }
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "G"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [

@@ -139,8 +139,14 @@ mão do amigo, e — ao contrário de um efeito sem script — não há contorno
   `generic` nos mesmos pontos onde a taxa de comandante já mexe no custo. Mana híbrido/phyrexiano/snow
   em custo de conjurar continuam recusados (`unsupported`) — nunca foi `unsupportedScriptFeatures` quem
   recusava X, correção de texto que a própria ADR-025 documenta.
-- mana filtrado e fonte com custo diferente de `{T}` (Signets, Lotus Petal, filter lands) — o
-  cabeçalho de `packages/cards/src/scripts.ts` lista o que ficou de fora e por quê
+- ~~terrenos dos decks dos amigos~~ ENTREGUE (ADR-028): `entersTapped` (checkland, battleland,
+  slowland) e `enterUntapped` (shock paga vida, snarl revela), habilidade de mana com `sideEffect`
+  (painland, Spire) e `requires` (tainted), custo genérico como dívida do mesmo pagamento (filter de
+  `{1}`, Signets), `manualText` para o resto do texto. Todo terreno dos sete decks gera mana, exceto os
+  que buscam no grimório (ADR-030) e Cabal Coffers (quantidade computada)
+- fonte com custo de sacrifício ou híbrido (Lotus Petal, Treasure, Fire-Lit Thicket) e quantidade
+  computada de mana (Cabal Coffers, Nykthos) — `packages/cards/src/lands.ts` e o cabeçalho de
+  `scripts.ts` listam o que ficou de fora e por quê
 - Command Tower/Arcane Signet dependem de identidade de cor do comandante, que o schema não modela;
   Fellwar Stone/Exotic Orchard dependem dos terrenos dos outros jogadores
 

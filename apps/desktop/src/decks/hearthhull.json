@@ -650,7 +650,31 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}."
+          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Ao entrar: exilar o cemitério de um jogador alvo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -697,7 +721,17 @@
           "keywords": [
             "cycling"
           ],
-          "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"
+          "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              }
+            ],
+            "manualText": [
+              "Reciclar {2}: descarte-a e compre um card (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -723,7 +757,30 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {R} or {G}.)\nThis land enters tapped unless you control two or more basic lands."
+          "oracleText": "({T}: Add {R} or {G}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "types": [
+                        "Land"
+                      ],
+                      "supertypes": [
+                        "Basic"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -787,7 +844,31 @@
             "dredge",
             "mill"
           ],
-          "oracleText": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)"
+          "oracleText": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Dragar 2: no lugar de comprar, moer 2 e voltar esta carta do cemitério para a mão (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -829,7 +910,44 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}, Pay 1 life: Add {B}. Put a hatchling counter on this land.\nWhen this land is put into a graveyard from the battlefield, for each hatchling counter on it, create a 1/1 black Insect creature token with flying."
+          "oracleText": "{T}, Pay 1 life: Add {B}. Put a hatchling counter on this land.\nWhen this land is put into a graveyard from the battlefield, for each hatchling counter on it, create a 1/1 black Insect creature token with flying.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ],
+                "sideEffect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "loseLife",
+                      "player": "controller",
+                      "amount": 1
+                    },
+                    {
+                      "op": "addCounters",
+                      "what": "self",
+                      "counter": "hatchling",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            ],
+            "manualText": [
+              "Ao ir do campo para o cemitério: um Inseto 1/1 voador por marcador hatchling (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -896,7 +1014,17 @@
           "keywords": [
             "cycling"
           ],
-          "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"
+          "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              }
+            ],
+            "manualText": [
+              "Reciclar {2}: descarte-a e compre um card (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -948,7 +1076,45 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {G}. This land deals 1 damage to you."
+          "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {G}. This land deals 1 damage to you.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "R",
+                      "G"
+                    ]
+                  }
+                ],
+                "sideEffect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": "controller"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -971,7 +1137,45 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you."
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "G"
+                    ]
+                  }
+                ],
+                "sideEffect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": "controller"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1043,7 +1247,17 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle."
+          "oracleText": "This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              }
+            ],
+            "manualText": [
+              "{T}, sacrificar: buscar uma Montanha ou Floresta para o campo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1063,7 +1277,31 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle."
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "{2}, {T}, sacrificar: buscar até dois terrenos básicos do mesmo tipo, virados (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1103,7 +1341,17 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle."
+          "oracleText": "This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              }
+            ],
+            "manualText": [
+              "{T}, sacrificar: buscar um Pântano ou Montanha para o campo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1128,7 +1376,17 @@
           "keywords": [
             "cycling"
           ],
-          "oracleText": "({T}: Add {R} or {G}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"
+          "oracleText": "({T}: Add {R} or {G}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped"
+              }
+            ],
+            "manualText": [
+              "Reciclar {2}: descarte-a e compre um card (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1154,7 +1412,30 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped unless you control two or more basic lands."
+          "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "types": [
+                        "Land"
+                      ],
+                      "supertypes": [
+                        "Basic"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1180,7 +1461,15 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {R} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+          "oracleText": "({T}: Add {R} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orPayLife": 2
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1203,7 +1492,45 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {R}. This land deals 1 damage to you."
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {R}. This land deals 1 damage to you.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "R"
+                    ]
+                  }
+                ],
+                "sideEffect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": "controller"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1275,7 +1602,28 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}: Add {C}.\n{B/G}, {T}: Add {B}{B}, {B}{G}, or {G}{G}."
+          "oracleText": "{T}: Add {C}.\n{B/G}, {T}: Add {B}{B}, {B}{G}, or {G}{G}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "O filtro de custo híbrido não existe na engine: este terreno só gera {C}."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1301,7 +1649,30 @@
           ],
           "colors": [],
           "keywords": [],
-          "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped unless you control two or more basic lands."
+          "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "unless": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "types": [
+                        "Land"
+                      ],
+                      "supertypes": [
+                        "Basic"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [

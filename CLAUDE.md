@@ -245,9 +245,11 @@ Pendências conhecidas da mesa:
 - **Fonte de mana que a engine não enxerga continua permanente morto — mas a lista encurtou de novo.**
   Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico já pagam custo (ADR-022); Command
   Tower, Arcane Signet, Fellwar Stone, Exotic Orchard e Reflecting Pool também, com a cor resolvida
-  contra o estado do jogo em vez de fixa no script (ADR-024). Fica de fora fonte com custo diferente de
-  `{T}` (Signets, Lotus Petal) e mana filtrado. Como antes, não há `manual.addMana` nem pool, então não
-  há contorno manual.
+  contra o estado do jogo em vez de fixa no script (ADR-024); e todo terreno não-básico dos sete decks
+  (ADR-028: entra virado, shock/snarl, painland, tainted, filter de `{1}`), menos os que buscam no
+  grimório e Cabal Coffers. Fica de fora fonte com custo de sacrifício ou híbrido (Lotus Petal,
+  Treasure, Fire-Lit Thicket) e quantidade computada de mana. Como antes, não há `manual.addMana` nem
+  pool, então não há contorno manual.
 - **Sete bundles para quatro assentos.** `tableSetup` embaralha `BUNDLES` pela seed e distribui sem
   repetir enquanto houver bundles suficientes (ADR-025) — três ficam de fora naquela partida. Os
   JSON dos amigos entram no git; arte é URL do Scryfall, não JPEG no `dist`.

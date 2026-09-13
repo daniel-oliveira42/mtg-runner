@@ -111,6 +111,9 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
       case 'resolveUnscripted':
         choice = { kind: 'done' };
         break;
+      case 'enterUntapped':
+        choice = { kind: 'enterUntapped', with: 'decline' };
+        break;
       case 'mulligan':
       case 'bottom':
         throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved mulligans already`);
