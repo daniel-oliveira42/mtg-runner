@@ -113,6 +113,27 @@ const setChosen = (ctx: Ctx, chosen: ObjectId[]) =>
     if (d.resolution) d.resolution.env.chosen = chosen;
   });
 
+/** Before a target leaves, keep what later effects of the same resolution may still ask about it (CR 608.2h, ADR-036). */
+function rememberTargets(ctx: Ctx, ids: ObjectId[], env: Env): void {
+  const known: Record<number, { controller: Seat; power: number }> = {};
+  for (const id of ids) {
+    const o = ctx.state.objects[id];
+    if (!o || !env.targets.some((t) => t.kind === 'object' && t.objectId === id)) continue;
+    known[id] = { controller: o.controller, power: Math.max(0, computeCharacteristics(ctx.state, o).power ?? 0) };
+  }
+  if (!Object.keys(known).length) return;
+  // a resolution's env lives in (frozen) state and is re-read per effect; a bare runEffect env is ours to update
+  if (!Object.isFrozen(env)) env.lastKnown = { ...(env.lastKnown ?? {}), ...known };
+  ctx.set((d) => {
+    if (d.resolution) d.resolution.env.lastKnown = { ...(d.resolution.env.lastKnown ?? {}), ...known };
+  });
+}
+
+const indestructible = (state: GameState, id: ObjectId): boolean => {
+  const o = state.objects[id];
+  return !!o && o.zone === 'battlefield' && computeCharacteristics(state, o).keywords.includes('indestructible');
+};
+
 /** One effect. Structure (sequence/conditional) expands into the queue; asking effects return their decision. */
 function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
   const s = () => ctx.state;
@@ -128,15 +149,25 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       for (const t of anyRefs(s(), effect.to, env)) dealDamage(ctx, env.self, t, n, false);
       break;
     }
-    case 'destroy':
-      for (const id of objectRefs(s(), effect.what, env)) putInGraveyardOrCommandZone(ctx, id, 'destroy');
+    case 'destroy': {
+      // CR 702.12b: indestructible permanents aren't destroyed (ADR-036)
+      const ids = objectRefs(s(), effect.what, env).filter((id) => !indestructible(s(), id));
+      rememberTargets(ctx, ids, env);
+      for (const id of ids) if (s().objects[id]) putInGraveyardOrCommandZone(ctx, id, 'destroy');
       break;
-    case 'exile':
-      for (const id of objectRefs(s(), effect.what, env)) moveCard(ctx, id, 'exile', 'exile');
+    }
+    case 'exile': {
+      const ids = objectRefs(s(), effect.what, env);
+      rememberTargets(ctx, ids, env);
+      for (const id of ids) if (s().objects[id]) moveCard(ctx, id, 'exile', 'exile');
       break;
-    case 'bounce':
-      for (const id of objectRefs(s(), effect.what, env)) moveCard(ctx, id, 'hand', 'bounce');
+    }
+    case 'bounce': {
+      const ids = objectRefs(s(), effect.what, env);
+      rememberTargets(ctx, ids, env);
+      for (const id of ids) if (s().objects[id]) moveCard(ctx, id, 'hand', 'bounce');
       break;
+    }
     case 'gainLife': {
       const n = resolveAmount(s(), effect.amount, env);
       for (const seat of playerRefs(s(), effect.player, env)) changeLife(ctx, seat, n, 'gain');
@@ -184,7 +215,10 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       break;
     case 'move': {
       const moved: ObjectId[] = [];
-      for (const id of objectRefs(s(), effect.what, env)) {
+      const ids = objectRefs(s(), effect.what, env);
+      rememberTargets(ctx, ids, env);
+      for (const id of ids) {
+        if (!s().objects[id]) continue;
         const reason = effect.to === 'battlefield' ? 'resolve' : effect.to === 'exile' ? 'exile' : 'manual';
         moved.push(
           moveCard(ctx, id, effect.to, reason, {
@@ -289,6 +323,29 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     }
     case 'searchLibrary':
       return askSearch(ctx, effect, env);
+    case 'extraCombat':
+      ctx.emit({ type: 'combatAdded', seat: env.controller, extraCombats: s().turn.extraCombats + 1 }, (d) => {
+        d.turn.extraCombats++;
+      });
+      break;
+    case 'exileTop': {
+      const n = resolveAmount(s(), effect.count, env);
+      const exiled: ObjectId[] = [];
+      for (const seat of playerRefs(s(), effect.player, env)) {
+        for (const id of s().zones[seat]!.library.slice(0, Math.max(0, n))) exiled.push(moveCard(ctx, id, 'exile', 'exile'));
+      }
+      const until = effect.mayPlay;
+      if (until) {
+        const turn = s().turn.number;
+        for (const id of exiled) {
+          ctx.emit({ type: 'playPermissionChanged', objectId: id, seat: env.controller, until }, (d) => {
+            d.objects[id]!.mayPlay = { seat: env.controller, until, grantedTurn: turn };
+          });
+        }
+      }
+      setChosen(ctx, exiled);
+      break;
+    }
     case 'scry':
     case 'surveil':
       return askArrange(ctx, effect.op, resolveAmount(s(), effect.count, env), env);
@@ -306,7 +363,9 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
 // ---------------------------------------------------------------------------
 
 function askSearch(ctx: Ctx, effect: Extract<Effect, { op: 'searchLibrary' }>, env: Env): StepResult {
-  const seat = env.controller;
+  // "Its controller may search their library" (ADR-036): that player searches, and gets what they find
+  const seat = effect.player ? playerRefs(ctx.state, effect.player, env)[0] : env.controller;
+  if (seat === undefined) return { kind: 'done' };
   const cards = [...ctx.state.zones[seat]!.library];
   const filter: Selector = { ...effect.filter, zone: 'library' };
   const candidates = cards.filter((id) => matchesSelector(ctx.state, id, filter, seat, env.self));
@@ -541,7 +600,7 @@ export function legalTargets(state: GameState, spec: TargetSpec, you: Seat, self
       return seats.filter((s) => spec.who === 'any' || s !== you).map((seat) => ({ kind: 'player', seat }));
     case 'object':
       return zoneObjects(state, spec.selector)
-        .filter((id) => matchesSelector(state, id, spec.selector, you, self))
+        .filter((id) => matchesSelector(state, id, spec.selector, you, self) && targetable(state, id, you))
         .map((objectId) => ({ kind: 'object', objectId }));
     case 'any': {
       // "any target": a creature, a player or a planeswalker (CR 115.4, ADR-033)
@@ -550,12 +609,21 @@ export function legalTargets(state: GameState, spec: TargetSpec, you: Seat, self
           const o = state.objects[id];
           if (!o) return false;
           const ch = computeCharacteristics(state, o);
-          return ch.isCreature || ch.types.includes('Planeswalker');
+          return (ch.isCreature || ch.types.includes('Planeswalker')) && targetable(state, id, you);
         })
         .map((objectId) => ({ kind: 'object', objectId }));
       return [...creatures, ...seats.map((seat): Target => ({ kind: 'player', seat }))];
     }
   }
+}
+
+/** CR 702.18/702.11: shroud can't be targeted at all, hexproof not by opponents (ADR-036). */
+function targetable(state: GameState, id: ObjectId, you: Seat): boolean {
+  const o = state.objects[id];
+  if (!o || o.zone !== 'battlefield') return true;
+  const kw = computeCharacteristics(state, o).keywords;
+  if (kw.includes('shroud')) return false;
+  return !(kw.includes('hexproof') && o.controller !== you);
 }
 
 export function targetStillLegal(state: GameState, spec: TargetSpec, t: Target, you: Seat, self: ObjectId | null): boolean {
@@ -596,7 +664,10 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'createEmblem':
     case 'addPlayerCounters':
     case 'copyToken':
+    case 'extraCombat':
       return 'friendly';
+    case 'exileTop':
+      return 'neutral';
     case 'choose':
       return 'neutral';
     case 'move':

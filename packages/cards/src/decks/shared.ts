@@ -62,10 +62,31 @@ export const make = (spec: TokenSpec, count: Amount = 1): Effect => ({ op: 'crea
 
 export const targetCreatureCardInYourGraveyard = (extra: Selector = {}) => ({ kind: 'object' as const, selector: { zone: 'graveyard' as const, controller: 'you' as const, types: ['Creature'] as CardType[], ...extra } });
 
-export const equip = (mana: string): Ability => ({
+/** "Equip {N}" — or "Equip legendary creature {N}" with `only` narrowing the creature. */
+export const equip = (mana: string, only: Selector = {}): Ability => ({
   kind: 'activated',
   cost: { mana },
   timing: 'sorcery',
-  targets: [{ kind: 'object', selector: { types: ['Creature'], controller: 'you' }, prompt: 'equipar qual criatura?' }],
+  targets: [{ kind: 'object', selector: { types: ['Creature'], controller: 'you', ...only }, prompt: 'equipar qual criatura?' }],
   effect: { op: 'attach', what: 'self', to: { target: 0 } },
 });
+
+/** "Equipped creature gets +P/+T [and has …]" */
+export const equipped = (power: number, toughness: number, keywords: string[] = []): Ability => ({
+  kind: 'static',
+  applies: { hostOfSelf: true },
+  ...(power ? { power } : {}),
+  ...(toughness ? { toughness } : {}),
+  ...(keywords.length ? { keywords } : {}),
+});
+
+/** "search your library for a [filter] card, put it into [to], then shuffle" */
+export const tutor = (filter: Selector, to: 'hand' | 'battlefield' = 'hand', tapped = false): Effect => ({
+  op: 'searchLibrary',
+  filter,
+  count: 1,
+  to,
+  ...(tapped ? { tapped: true } : {}),
+});
+
+export const BASIC_LAND: Selector = { types: ['Land'], supertypes: ['Basic'] };

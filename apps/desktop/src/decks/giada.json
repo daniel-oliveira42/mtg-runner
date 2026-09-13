@@ -517,7 +517,47 @@
           "keywords": [
             "equip"
           ],
-          "oracleText": "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}"
+          "oracleText": "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "hostOfSelf": true
+                },
+                "keywords": [
+                  "haste",
+                  "shroud"
+                ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{0}"
+                },
+                "timing": "sorcery",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    },
+                    "prompt": "equipar qual criatura?"
+                  }
+                ],
+                "effect": {
+                  "op": "attach",
+                  "what": "self",
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -625,7 +665,47 @@
           "keywords": [
             "equip"
           ],
-          "oracleText": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)"
+          "oracleText": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "hostOfSelf": true
+                },
+                "keywords": [
+                  "hexproof",
+                  "haste"
+                ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}"
+                },
+                "timing": "sorcery",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    },
+                    "prompt": "equipar qual criatura?"
+                  }
+                ],
+                "effect": {
+                  "op": "attach",
+                  "what": "self",
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -652,7 +732,68 @@
           "keywords": [
             "equip"
           ],
-          "oracleText": "Equipped creature gets +1/+1.\nWhenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nEquip {2}"
+          "oracleText": "Equipped creature gets +1/+1.\nWhenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nEquip {2}",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "hostOfSelf": true
+                },
+                "power": 1,
+                "toughness": 1
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "attacks",
+                  "which": {
+                    "hostOfSelf": true
+                  }
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "supertypes": [
+                      "Basic"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{2}"
+                },
+                "timing": "sorcery",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    },
+                    "prompt": "equipar qual criatura?"
+                  }
+                ],
+                "effect": {
+                  "op": "attach",
+                  "what": "self",
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -2475,7 +2616,52 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."
+          "oracleText": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "exile",
+                      "what": {
+                        "target": 0
+                      }
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "player": {
+                        "controllerOf": 0
+                      },
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "battlefield",
+                      "tapped": true
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2525,7 +2711,46 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "Exile target creature. Its controller gains life equal to its power."
+          "oracleText": "Exile target creature. Its controller gains life equal to its power.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "exile",
+                      "what": {
+                        "target": 0
+                      }
+                    },
+                    {
+                      "op": "gainLife",
+                      "player": {
+                        "controllerOf": 0
+                      },
+                      "amount": {
+                        "powerOf": {
+                          "target": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2604,7 +2829,14 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater."
+          "oracleText": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Escolha dois: destrua todos os artefatos; todos os encantamentos; todas as criaturas de valor de mana 3 ou menos; todas as de 4 ou mais."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2794,7 +3026,7 @@
   "stats": {
     "total": 100,
     "distinct": 75,
-    "scripted": 2,
-    "unscripted": 64
+    "scripted": 7,
+    "unscripted": 59
   }
 }

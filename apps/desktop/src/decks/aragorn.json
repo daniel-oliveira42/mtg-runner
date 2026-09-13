@@ -1901,7 +1901,26 @@
           "power": 3,
           "toughness": 3,
           "keywords": [],
-          "oracleText": "Commander creatures you control get +2/+2 and have indestructible."
+          "oracleText": "Commander creatures you control get +2/+2 and have indestructible.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "types": [
+                    "Creature"
+                  ],
+                  "controller": "you",
+                  "commander": true
+                },
+                "power": 2,
+                "toughness": 2,
+                "keywords": [
+                  "indestructible"
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3046,7 +3065,52 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."
+          "oracleText": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "exile",
+                      "what": {
+                        "target": 0
+                      }
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "player": {
+                        "controllerOf": 0
+                      },
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "battlefield",
+                      "tapped": true
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3071,7 +3135,46 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "Exile target creature. Its controller gains life equal to its power."
+          "oracleText": "Exile target creature. Its controller gains life equal to its power.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "exile",
+                      "what": {
+                        "target": 0
+                      }
+                    },
+                    {
+                      "op": "gainLife",
+                      "player": {
+                        "controllerOf": 0
+                      },
+                      "amount": {
+                        "powerOf": {
+                          "target": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3382,7 +3485,7 @@
   "stats": {
     "total": 100,
     "distinct": 86,
-    "scripted": 2,
-    "unscripted": 61
+    "scripted": 5,
+    "unscripted": 58
   }
 }

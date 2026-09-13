@@ -271,7 +271,9 @@ export function changeLife(ctx: Ctx, seat: Seat, delta: number, reason: 'gain' |
   const p = ctx.state.players[seat]!;
   if (p.lost) return;
   ctx.emit({ type: 'lifeChanged', seat, delta, life: p.life + delta, reason }, (d) => {
-    d.players[seat]!.life += delta;
+    const pl = d.players[seat]!;
+    pl.life += delta;
+    if (reason === 'gain' && delta > 0) pl.lifeGainedThisTurn = (pl.lifeGainedThisTurn ?? 0) + delta;
   });
 }
 
@@ -436,7 +438,8 @@ export type TriggerEvent =
   | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; active: Seat }
   | { on: 'attacks'; attackers: ObjectId[] }
   // --- ADR-030 ------------------------------------------------------------
-  | { on: 'dealsCombatDamage'; source: ObjectId; player: Seat }
+  /** every creature that dealt combat damage to a player in one damage step, at once (ADR-036) */
+  | { on: 'dealsCombatDamage'; hits: { source: ObjectId; player: Seat; amount: number }[] }
   | { on: 'castSpell'; objectId: ObjectId; caster: Seat }
   | { on: 'sacrificed'; cardId: CardId; controller: Seat; lastKnown: Characteristics; token: boolean }
   | { on: 'leavesGraveyard'; objectId: ObjectId };
@@ -451,6 +454,7 @@ export interface Holder {
   subject?: ObjectId | null;
   subjectPlayer?: Seat | null;
   abilityIndex?: number;
+  amount?: number;
 }
 
 type Triggered = Extract<Ability, { kind: 'triggered' }>;
@@ -459,6 +463,7 @@ type Triggered = Extract<Ability, { kind: 'triggered' }>;
 interface Firing {
   subject: ObjectId | null;
   subjectPlayer: Seat | null;
+  amount?: number;
 }
 
 const once = (subject: ObjectId | null = null, subjectPlayer: Seat | null = null): Firing[] => [{ subject, subjectPlayer }];
@@ -516,8 +521,17 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
     }
     case 'dealsCombatDamage': {
       const t = trig as Extract<Trigger, { on: 'dealsCombatDamage' }>;
-      const hit = t.which === 'self' ? holder.objectId === ev.source : matchesSelector(state, ev.source, t.which, holder.controller, holder.objectId);
-      return hit ? once(ev.source, ev.player) : [];
+      const which = t.which;
+      if (which !== 'self' && 'oneOrMore' in which) {
+        // "Whenever one or more creatures you control deal combat damage to a player": once per damage step
+        const hits = ev.hits.filter((h) => matchesSelector(state, h.source, which.oneOrMore, holder.controller, holder.objectId));
+        if (!hits.length) return [];
+        const player = hits.every((h) => h.player === hits[0]!.player) ? hits[0]!.player : null;
+        return [{ subject: null, subjectPlayer: player, amount: hits.reduce((n, h) => n + h.amount, 0) }];
+      }
+      return ev.hits
+        .filter((h) => (which === 'self' ? holder.objectId === h.source : matchesSelector(state, h.source, which, holder.controller, holder.objectId)))
+        .map((h) => ({ subject: h.source, subjectPlayer: h.player, amount: h.amount }));
     }
     case 'castSpell': {
       const t = trig as Extract<Trigger, { on: 'castSpell' }>;
@@ -562,9 +576,10 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
       const holderObj = holder.objectId !== null ? state.objects[holder.objectId] : undefined;
       if (ab.oncePerTurn && holderObj?.triggeredTurn?.[abilityIndex] === state.turn.number) return;
       for (const f of firings(state, ab.trigger, ev, holder)) {
-        const env = { controller: holder.controller, self: holder.objectId, targets: [], x: 0, subject: f.subject, subjectPlayer: f.subjectPlayer };
+        const amount = f.amount !== undefined ? { amount: f.amount } : {};
+        const env = { controller: holder.controller, self: holder.objectId, targets: [], x: 0, subject: f.subject, subjectPlayer: f.subjectPlayer, ...amount };
         if (ab.condition && !evalCondition(state, ab.condition, env)) continue;
-        found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer, abilityIndex }, ability: ab });
+        found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer, abilityIndex, ...amount }, ability: ab });
         if (ab.oncePerTurn) {
           if (holder.objectId !== null) onceMarks.push({ objectId: holder.objectId, abilityIndex });
           break;
@@ -634,6 +649,7 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
       subject: holder.subject ?? null,
       subjectPlayer: holder.subjectPlayer ?? null,
       ...(holder.abilityIndex !== undefined ? { abilityIndex: holder.abilityIndex } : {}),
+      ...(holder.amount !== undefined ? { amount: holder.amount } : {}),
     }));
     ctx.set((d) => {
       d.triggerBatches.push({ controller, items, ordered: items.length === 1 });
@@ -683,6 +699,7 @@ export function pushTrigger(
         subjectPlayer: holder.subjectPlayer ?? null,
         ...(condition ? { condition } : {}),
         ...(holder.abilityIndex !== undefined ? { abilityIndex: holder.abilityIndex } : {}),
+        ...(holder.amount !== undefined ? { amount: holder.amount } : {}),
       });
       d.turn.passed = [];
     },

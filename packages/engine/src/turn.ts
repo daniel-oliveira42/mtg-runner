@@ -93,6 +93,8 @@ function drainTriggers(ctx: Ctx): boolean {
           subject: next.subject ?? null,
           subjectPlayer: next.subjectPlayer ?? null,
           ...(next.ability.condition ? { condition: next.ability.condition } : {}),
+          ...(next.abilityIndex !== undefined ? { abilityIndex: next.abilityIndex } : {}),
+          ...(next.amount !== undefined ? { amount: next.amount } : {}),
         },
         specs,
         legal,
@@ -143,7 +145,16 @@ export function finishTrigger(
   specs: TargetSpec[],
   targets: Target[],
 ): void {
-  const holder = { objectId: c.objectId, cardId: c.cardId, controller: c.controller, name: c.name, subject: c.subject, subjectPlayer: c.subjectPlayer };
+  const holder = {
+    objectId: c.objectId,
+    cardId: c.cardId,
+    controller: c.controller,
+    name: c.name,
+    subject: c.subject,
+    subjectPlayer: c.subjectPlayer,
+    ...(c.abilityIndex !== undefined ? { abilityIndex: c.abilityIndex } : {}),
+    ...(c.amount !== undefined ? { amount: c.amount } : {}),
+  };
   pushTrigger(ctx, holder, c.effect, specs, targets, c.condition);
   requestPriority(ctx);
 }
@@ -326,7 +337,9 @@ export function beginTurn(ctx: Ctx, active: Seat): void {
     d.turn.attackersDeclared = false;
     d.turn.blockersPending = [];
     d.turn.extraCombats = 0;
+    d.turn.combatsThisTurn = 0;
     d.players[active]!.landsPlayedThisTurn = 0;
+    for (const p of d.players) p.lifeGainedThisTurn = 0;
   });
   enterStep(ctx, 'untap');
 }
@@ -403,6 +416,9 @@ export function enterStep(ctx: Ctx, step: Step): void {
       priorityTo(ctx, active);
       return;
     case 'beginCombat':
+      ctx.set((d) => {
+        d.turn.combatsThisTurn = (d.turn.combatsThisTurn ?? 0) + 1;
+      });
       fireTriggers(ctx, { on: 'beginningOfCombat', active });
       priorityTo(ctx, active);
       return;
@@ -753,6 +769,7 @@ function dealCombatDamage(ctx: Ctx, phase: 'first' | 'regular'): void {
     }
   }
   for (const p of plan) dealDamage(ctx, p.source, p.target, p.amount, true);
+  const hits: { source: ObjectId; player: Seat; amount: number }[] = [];
   for (const p of plan) {
     if (p.target.kind !== 'player' || p.amount <= 0) continue;
     const seat = p.target.seat;
@@ -763,8 +780,10 @@ function dealCombatDamage(ctx: Ctx, phase: 'first' | 'regular'): void {
         d.designations.monarch = src.controller;
       });
     }
-    if (src) fireTriggers(ctx, { on: 'dealsCombatDamage', source: p.source, player: seat });
+    if (src) hits.push({ source: p.source, player: seat, amount: p.amount });
   }
+  // Everything dealt in one damage step triggers at once (CR 510.2) — "one or more" sees it together (ADR-036).
+  if (hits.length) fireTriggers(ctx, { on: 'dealsCombatDamage', hits });
 }
 
 function combatDefender(state: GameState, a: GameObject): Target | null {
@@ -816,7 +835,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
       if (t <= 0) {
         putInGraveyardOrCommandZone(ctx, id, 'sba');
         changed = true;
-      } else if (o.damage >= t || (o.deathtouched && o.damage > 0)) {
+      } else if ((o.damage >= t || (o.deathtouched && o.damage > 0)) && !ch.keywords.includes('indestructible')) {
         putInGraveyardOrCommandZone(ctx, id, 'destroy');
         changed = true;
       }
@@ -908,6 +927,7 @@ export function resolveTop(ctx: Ctx): void {
       subject: item.subject ?? null,
       subjectPlayer: item.subjectPlayer ?? null,
       ...(item.abilityIndex !== undefined ? { abilityIndex: item.abilityIndex } : {}),
+      ...(item.amount !== undefined ? { amount: item.amount } : {}),
     };
     // "If this is the fourth time this ability has resolved this turn" counts this time too (ADR-032).
     if (item.abilityIndex !== undefined && item.objectId !== null && ctx.obj(item.objectId)) {

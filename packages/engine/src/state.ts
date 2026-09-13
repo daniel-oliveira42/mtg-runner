@@ -151,6 +151,8 @@ export interface StackItem {
   condition?: Condition;
   /** which of the source's abilities this is — `'resolvedThisTurn'` counts per ability (ADR-032) */
   abilityIndex?: number;
+  /** the number a trigger's event carried — `'eventAmount'` (ADR-036) */
+  amount?: number;
 }
 
 /** Everything an effect reads besides the state: who, what, which targets, X, and what the last decision picked. */
@@ -167,6 +169,13 @@ export interface EffectEnv {
   chosen?: ObjectId[];
   /** the ability of `self` that is resolving, when known (ADR-032) */
   abilityIndex?: number;
+  /** the number the trigger's event carried: combat damage dealt (ADR-036) */
+  amount?: number;
+  /**
+   * Last known information of targets this resolution already moved (CR 608.2h):
+   * "its controller may search", "gains life equal to its power" after it left (ADR-036)
+   */
+  lastKnown?: Record<number, { controller: Seat; power: number }>;
 }
 
 /**
@@ -202,6 +211,8 @@ export interface PlayerState {
   mulligans: number;
   /** player counters: 'poison' (10 loses, CR 704.5c), 'energy', 'experience', … (ADR-029) */
   counters: Record<string, number>;
+  /** life gained since this turn began (ADR-036: Aerith's "if you gained life this turn") */
+  lifeGainedThisTurn?: number;
 }
 
 export interface PlayerZones {
@@ -240,6 +251,8 @@ export interface TurnState {
   discardPending: Seat[];
   /** additional combat phases still to come this turn (ADR-029: added by hand, e.g. Combat Celebrant) */
   extraCombats: number;
+  /** combat phases begun this turn, this one included (ADR-036: "the first combat phase of the turn") */
+  combatsThisTurn?: number;
 }
 
 /**
@@ -268,6 +281,7 @@ export interface QueuedTrigger {
   subject?: ObjectId | null;
   subjectPlayer?: Seat | null;
   abilityIndex?: number;
+  amount?: number;
 }
 
 /**

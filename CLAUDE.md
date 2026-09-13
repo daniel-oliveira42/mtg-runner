@@ -69,7 +69,7 @@ docs/             arquitetura, ADRs, roadmap
 - sistema de camadas (CR 613); estáticos são somados e casados contra características base
 - efeitos de substituição (CR 614), semântica de cópia, modificadores de custo, mana phyrexiano
 
-Já saíram desta lista e ENTREGARAM: planeswalker completo — lealdade, habilidades, dano e ataque (ADR-033); mana de mais de um por ativação, `{C}` incolor, "cor qualquer" e
+Já saíram desta lista e ENTREGARAM: planeswalker completo — lealdade, habilidades, dano e ataque (ADR-033); indestrutível, hexproof e shroud como regra (ADR-036); mana de mais de um por ativação, `{C}` incolor, "cor qualquer" e
 terreno sem tipo básico (ADR-022); X no custo de mágica e de habilidade ativada (ADR-025); mana
 híbrido de duas cores em custo de conjurar (`ManaCost.hybrid`, ADR-035) — phyrexiano/snow CONTINUAM
 fora (mesmo `ManaCost.unsupported`; nunca foi `unsupportedScriptFeatures` quem recusava X, correção de

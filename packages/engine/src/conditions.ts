@@ -36,6 +36,8 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
     }
     return types.size;
   }
+  if (a === 'eventAmount') return env.amount ?? 0;
+  if (a === 'lifeGainedThisTurn') return state.players[env.controller]?.lifeGainedThisTurn ?? 0;
   if ('count' in a) return countMatching(state, a.count, env);
   if ('manaValueOf' in a) {
     const id = objectRefs(state, a.manaValueOf, env)[0];
@@ -57,10 +59,19 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if ('powerOf' in a) {
     const id = objectRefs(state, a.powerOf, env)[0];
     const o = id !== undefined ? state.objects[id] : undefined;
-    return o ? Math.max(0, computeCharacteristics(state, o).power ?? 0) : 0;
+    if (o) return Math.max(0, computeCharacteristics(state, o).power ?? 0);
+    return lastKnownOf(a.powerOf, env)?.power ?? 0;
   }
   const id = objectRefs(state, a.countersOn, env)[0];
   return id !== undefined ? (state.objects[id]?.counters[a.counter] ?? 0) : 0;
+}
+
+/** A target this resolution already moved, as it last existed (ADR-036). */
+function lastKnownOf(ref: ObjectRef | number, env: Env): { controller: Seat; power: number } | undefined {
+  const index = typeof ref === 'number' ? ref : typeof ref === 'object' && 'target' in ref ? ref.target : undefined;
+  if (index === undefined) return undefined;
+  const t = env.targets[index];
+  return t && t.kind === 'object' ? env.lastKnown?.[t.objectId] : undefined;
 }
 
 function countMatching(state: GameState, sel: Selector, env: Env): number {
@@ -80,11 +91,13 @@ export function playerRefs(state: GameState, ref: PlayerRef, env: Env): Seat[] {
   if (ref === 'opponents') return seats.filter((s) => s !== env.controller);
   if (ref === 'each') return seats;
   if (ref === 'subjectPlayer') return env.subjectPlayer != null && seats.includes(env.subjectPlayer) ? [env.subjectPlayer] : [];
+  if (ref === 'otherOpponents') return seats.filter((s) => s !== env.controller && s !== env.subjectPlayer);
   if ('seat' in ref) return seats.includes(ref.seat) ? [ref.seat] : [];
   if ('controllerOf' in ref) {
     const t = env.targets[ref.controllerOf];
     const o = t && t.kind === 'object' ? state.objects[t.objectId] : undefined;
-    return o && seats.includes(o.controller) ? [o.controller] : [];
+    const controller = o?.controller ?? lastKnownOf(ref.controllerOf, env)?.controller;
+    return controller !== undefined && seats.includes(controller) ? [controller] : [];
   }
   const t = env.targets[ref.target];
   return t && t.kind === 'player' && seats.includes(t.seat) ? [t.seat] : [];
@@ -156,6 +169,10 @@ export function evalCondition(state: GameState, c: Condition, env: Env): boolean
       return state.designations.monarch === env.controller;
     case 'not':
       return !evalCondition(state, c.condition, env);
+    case 'yourTurn':
+      return state.turn.active === env.controller;
+    case 'firstCombat':
+      return (state.turn.combatsThisTurn ?? 0) <= 1;
     case 'opponentLifeAtMost':
       return state.players.some((p) => !p.lost && p.seat !== env.controller && p.life <= c.life);
     case 'chosenIs':

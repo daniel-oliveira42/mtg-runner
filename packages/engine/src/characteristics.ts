@@ -201,6 +201,19 @@ export function matchesSelector(
     });
     if (equipped !== sel.equipped) return false;
   }
+  if (sel.commander !== undefined && state.players.some((p) => p.commanders.includes(obj.cardId)) !== sel.commander) return false;
+  if (sel.modified !== undefined) {
+    // CR 700.9: counters, or an Equipment / an Aura its controller controls attached (ADR-036)
+    const modified =
+      Object.values(obj.counters).some((n) => n > 0) ||
+      state.battlefield.some((id) => {
+        const a = state.objects[id];
+        if (a?.attachedTo !== objectId) return false;
+        const sub = baseCharacteristics(state, a).subtypes;
+        return sub.includes('Equipment') || (sub.includes('Aura') && a.controller === obj.controller);
+      });
+    if (modified !== sel.modified) return false;
+  }
   const ch = useBase ? baseCharacteristics(state, obj) : computeCharacteristics(state, obj);
   return matchesCharacteristics(ch, sel, obj.tapped, state.cards[obj.cardId]?.isToken ?? false);
 }
