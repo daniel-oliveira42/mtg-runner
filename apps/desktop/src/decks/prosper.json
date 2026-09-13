@@ -3358,6 +3358,11 @@
     "3567c3c8-b3c7-45b7-935b-b1fdbc973720": "https://cards.scryfall.io/normal/front/7/1/71067239-d46f-4201-a91c-6aa4c41fa8b1.jpg?1783903232",
     "a7d8c99c-cd44-4bad-82e6-7c7cff9bd89f": "https://cards.scryfall.io/normal/front/9/a/9a47999c-12d5-4e1a-a9c1-40a1757007f1.jpg?1783916978"
   },
+  "artBack": {
+    "fb81e4d3-1d8c-4779-be62-87cf49277e51": "https://cards.scryfall.io/normal/back/4/4/44657ab1-0a6a-4a5f-9688-86f239083821.jpg?1783928241",
+    "5df44b8d-b337-49d8-8427-34253f52cb47": "https://cards.scryfall.io/normal/front/3/1/315cbbf7-a2ad-4565-9877-1e903d7fd797.jpg?1783915066",
+    "9f50ec9f-78e6-403f-8f41-84d603fee0eb": "https://cards.scryfall.io/normal/front/a/1/a128e6d1-b90f-45a1-b587-f8c29bd0ec8c.jpg?1783909470"
+  },
   "stats": {
     "total": 100,
     "distinct": 84,

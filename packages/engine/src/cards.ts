@@ -42,6 +42,8 @@ export interface CardFace {
   /** lowercase keywords: 'flying', 'deathtouch', ... (from Scryfall `keywords`). */
   keywords: string[];
   oracleText: string;
+  /** printed starting loyalty of a planeswalker face (ADR-033) */
+  loyalty?: number;
   /** Absent = unscripted ("papelão"): the engine tracks the card but never resolves its text. */
   script?: FaceScript;
 }

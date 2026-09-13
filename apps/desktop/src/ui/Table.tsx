@@ -73,7 +73,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
     return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
   };
   const onCardMenu = (card: ObjectView, e: MouseEvent) => {
-    setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) });
+    setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex) });
     setMenu({ card, x: e.clientX, y: e.clientY });
   };
   const onOpenZone = (seat: Seat, zone: 'graveyard' | 'exile') => setPile({ seat, zone });

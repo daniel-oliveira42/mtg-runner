@@ -23,6 +23,11 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if (a === 'x') return env.x;
   if (a === 'opponents') return alive(state).filter((s) => s !== env.controller).length;
   if (a === 'chosenCount') return env.chosen?.length ?? 0;
+  if (a === 'resolvedThisTurn') {
+    const o = env.self != null ? state.objects[env.self] : undefined;
+    if (!o?.resolved || o.resolved.turn !== state.turn.number || env.abilityIndex === undefined) return 0;
+    return o.resolved.counts[env.abilityIndex] ?? 0;
+  }
   if ('count' in a) return countMatching(state, a.count, env);
   if ('powerOf' in a) {
     const id = objectRefs(state, a.powerOf, env)[0];

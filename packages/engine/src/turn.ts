@@ -1,4 +1,4 @@
-import type { GameState, StackItem, Step, Target } from './state';
+import type { GameObject, GameState, StackItem, Step, Target } from './state';
 import { STEP_ORDER } from './state';
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Choice, DecisionRequest, TargetChoiceContext } from './decisions';
@@ -416,7 +416,7 @@ export function enterStep(ctx: Ctx, step: Step): void {
         return;
       }
       ctx.set((d) => {
-        d.pending = { id: d.counters.decision++, seat: active, kind: 'attackers', candidates };
+        d.pending = { id: d.counters.decision++, seat: active, kind: 'attackers', candidates, planeswalkers: attackablePlaneswalkers(ctx.state, active) };
       });
       return;
     }
@@ -447,6 +447,7 @@ export function enterStep(ctx: Ctx, step: Step): void {
       ctx.emit({ type: 'combatEnded' }, (d) => {
         for (const o of Object.values(d.objects)) {
           o.attacking = null;
+          delete o.attackingPlaneswalker;
           o.blocked = false;
           o.blocking = [];
         }
@@ -611,16 +612,33 @@ export function blockerCandidates(state: GameState, seat: Seat): { objectId: Obj
   return out;
 }
 
-export function declareAttackers(ctx: Ctx, seat: Seat, declared: { objectId: ObjectId; defender: Seat }[]): void {
+/** Planeswalkers an attacker of `seat` may attack instead of their controller (ADR-033). */
+export function attackablePlaneswalkers(state: GameState, seat: Seat): { objectId: ObjectId; name: string; controller: Seat }[] {
+  return state.battlefield.flatMap((id) => {
+    const o = state.objects[id];
+    if (!o || o.controller === seat || state.players[o.controller]!.lost) return [];
+    const ch = computeCharacteristics(state, o);
+    return ch.types.includes('Planeswalker') ? [{ objectId: id, name: ch.name, controller: o.controller }] : [];
+  });
+}
+
+export function declareAttackers(ctx: Ctx, seat: Seat, declared: { objectId: ObjectId; defender: Seat; planeswalker?: ObjectId }[]): void {
   const candidates = attackerCandidates(ctx.state, seat);
+  const walkers = attackablePlaneswalkers(ctx.state, seat);
   for (const a of declared) {
     const c = candidates.find((x) => x.objectId === a.objectId);
     if (!c) throw new Error(`cannot attack with ${a.objectId}`);
     if (!c.defenders.includes(a.defender)) throw new Error(`cannot attack seat ${a.defender}`);
+    if (a.planeswalker !== undefined && !walkers.some((w) => w.objectId === a.planeswalker && w.controller === a.defender)) {
+      throw new Error(`cannot attack planeswalker ${a.planeswalker}`);
+    }
   }
   const ids = declared.map((a) => a.objectId);
   ctx.emit({ type: 'attackersDeclared', seat, attackers: declared }, (d) => {
-    for (const a of declared) d.objects[a.objectId]!.attacking = a.defender;
+    for (const a of declared) {
+      d.objects[a.objectId]!.attacking = a.defender;
+      if (a.planeswalker !== undefined) d.objects[a.objectId]!.attackingPlaneswalker = a.planeswalker;
+    }
     d.turn.attackersDeclared = declared.length > 0;
     d.pending = null;
   });
@@ -706,16 +724,14 @@ function dealCombatDamage(ctx: Ctx, phase: 'first' | 'regular'): void {
     if (dealsDamageInPhase(ach.keywords, phase)) {
       const power = Math.max(0, ach.power ?? 0);
       const trample = ach.keywords.includes('trample');
+      // The player, or the planeswalker it attacks — which deals nothing if it left combat (CR 506.4).
+      const defended = combatDefender(state, a);
       if (!a.blocked) {
-        if (a.attacking !== null && !state.players[a.attacking]!.lost) {
-          plan.push({ source: a.objectId, target: { kind: 'player', seat: a.attacking }, amount: power });
-        }
+        if (defended) plan.push({ source: a.objectId, target: defended, amount: power });
       } else if (blockers.length === 0) {
         // Blocked, but every blocker is already gone (e.g. first strike killed them) — CR
         // 510.1c: without trample the damage is simply lost; with trample it all tramples over.
-        if (trample && a.attacking !== null && !state.players[a.attacking]!.lost) {
-          plan.push({ source: a.objectId, target: { kind: 'player', seat: a.attacking }, amount: power });
-        }
+        if (trample && defended) plan.push({ source: a.objectId, target: defended, amount: power });
       } else {
         let remaining = power;
         blockers.forEach((b, i) => {
@@ -726,9 +742,7 @@ function dealCombatDamage(ctx: Ctx, phase: 'first' | 'regular'): void {
           remaining -= amount;
           plan.push({ source: a.objectId, target: { kind: 'object', objectId: b.objectId }, amount });
         });
-        if (trample && remaining > 0 && a.attacking !== null && !state.players[a.attacking]!.lost) {
-          plan.push({ source: a.objectId, target: { kind: 'player', seat: a.attacking }, amount: remaining });
-        }
+        if (trample && remaining > 0 && defended) plan.push({ source: a.objectId, target: defended, amount: remaining });
       }
     }
     for (const b of blockers) {
@@ -751,6 +765,14 @@ function dealCombatDamage(ctx: Ctx, phase: 'first' | 'regular'): void {
     }
     if (src) fireTriggers(ctx, { on: 'dealsCombatDamage', source: p.source, player: seat });
   }
+}
+
+function combatDefender(state: GameState, a: GameObject): Target | null {
+  if (a.attacking === null || state.players[a.attacking]!.lost) return null;
+  if (a.attackingPlaneswalker == null) return { kind: 'player', seat: a.attacking };
+  const pw = state.objects[a.attackingPlaneswalker];
+  if (!pw || pw.zone !== 'battlefield' || pw.controller !== a.attacking) return null;
+  return { kind: 'object', objectId: pw.objectId };
 }
 
 /** Resolution is over (or stopped for a decision): the active player gets priority again. */
@@ -783,6 +805,12 @@ export function checkStateBasedActions(ctx: Ctx): void {
       const o = ctx.obj(id);
       if (!o) continue;
       const ch = computeCharacteristics(ctx.state, o);
+      // CR 704.5i: a planeswalker with no loyalty counters goes to its owner's graveyard (ADR-033).
+      if (ch.types.includes('Planeswalker') && !ch.isCreature && (o.counters.loyalty ?? 0) <= 0) {
+        putInGraveyardOrCommandZone(ctx, id, 'sba');
+        changed = true;
+        continue;
+      }
       if (!ch.isCreature) continue;
       const t = ch.toughness ?? 0;
       if (t <= 0) {
@@ -872,7 +900,25 @@ export function resolveTop(ctx: Ctx): void {
       return;
     }
     const targets: Target[] = item.targets.map((t, i) => (stillLegal[i] ? t : { kind: 'object', objectId: -1 }));
-    const env = { controller: item.controller, self: item.objectId, targets, x: item.x, subject: item.subject ?? null, subjectPlayer: item.subjectPlayer ?? null };
+    const env = {
+      controller: item.controller,
+      self: item.objectId,
+      targets,
+      x: item.x,
+      subject: item.subject ?? null,
+      subjectPlayer: item.subjectPlayer ?? null,
+      ...(item.abilityIndex !== undefined ? { abilityIndex: item.abilityIndex } : {}),
+    };
+    // "If this is the fourth time this ability has resolved this turn" counts this time too (ADR-032).
+    if (item.abilityIndex !== undefined && item.objectId !== null && ctx.obj(item.objectId)) {
+      const index = item.abilityIndex;
+      const self = item.objectId;
+      ctx.set((d) => {
+        const o = d.objects[self]!;
+        if (!o.resolved || o.resolved.turn !== d.turn.number) o.resolved = { turn: d.turn.number, counts: {} };
+        o.resolved.counts[index] = (o.resolved.counts[index] ?? 0) + 1;
+      });
+    }
     // CR 603.4: an intervening "if" that stopped being true does nothing.
     const effect = item.condition && !evalCondition(ctx.state, item.condition, env) ? null : item.effect;
     startResolution(ctx, env, effect, { kind: 'ability', stackId: item.stackId, name: item.name, controller: item.controller });

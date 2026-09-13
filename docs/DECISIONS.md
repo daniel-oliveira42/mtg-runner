@@ -791,3 +791,56 @@ Decisão:
 
 Fora: Aura como regra (SBA de aura órfã, "encantar"), modificadores de custo de equipar (Puresteel
 Paladin, Cloud, Planet's Champion) e "equipar só em lendária".
+
+## ADR-032 — Dupla face: transformar, voltar transformado, contagem de resoluções e emblema com gatilho
+
+Contexto: dois comandantes da mesa são cartas que transformam — o Grist (criatura que vira
+planeswalker quando algo volta do cemitério) e o Sephiroth (transforma na quarta resolução de um
+gatilho no turno e ganha um emblema). `GameObject.faceIndex` existia, mas nada o mudava e a UI sempre
+desenhava `faces[0]`.
+
+Decisão:
+
+1. **`op: 'transform'`** vira a face no MESMO objeto (CR 712.4 — transformar não é troca de zona) e
+   emite `transformed`. **`move.transformed`** põe o permanente no campo com a face de trás para cima
+   (`moveCard` ganhou `opts.faceIndex`); fora do campo e da pilha a face volta para a frente (CR 711.8).
+   "Exile-o e devolva transformado" é `move self → exile` seguido de `move chosen → battlefield,
+   transformed` — um objeto novo, com a lealdade da face de trás.
+2. **`Amount 'resolvedThisTurn'`**: `GameObject.resolved { turn, counts[abilityIndex] }` é incrementado
+   quando uma habilidade daquele permanente começa a resolver; `StackItem`/`QueuedTrigger`/`Env` carregam
+   `abilityIndex` para contar por habilidade, não por carta.
+3. **Emblemas com script** (`op: 'createEmblem'`, `Emblem.script`): os gatilhos disparam da zona de
+   comando; o emblema não tem carta, então o `Holder` usa `cardId` negativo.
+4. **UI**: `ObjectView.faceIndex`; `CardBox` lê a face virada para cima e remonta a arte com um flip 3D
+   quando ela muda; o bundle ganha `artBack` (a imagem de trás que o banco já guardava); o inspector tem
+   "ver a outra face".
+
+Fora: dupla face modal (escolher a face ao conjurar), aventura, cartas de encontro (meld).
+
+## ADR-033 — Planeswalker completo
+
+Contexto: a lista negativa tinha "planeswalkers como alvo de dano". Os decks têm cinco (Grist, the
+Plague Swarm; Grist, the Hunger Tide; Serra the Benevolent; Chandra, Torch of Defiance; Liliana,
+Dreadhorde General), e o Daniel escolheu o pacote completo: lealdade, habilidades, dano, ataque.
+
+Decisão:
+
+1. **Lealdade é o contador `loyalty`.** Um planeswalker entra no campo com a lealdade impressa
+   (`CardFace.loyalty`, lida do Scryfall daqui em diante; `FaceScript.loyalty` cobre as definições já
+   importadas sem o campo) — CR 306.5b. **SBA (CR 704.5i):** lealdade 0 vai para o cemitério.
+2. **Habilidade de lealdade = ativada com `Cost.loyalty`** (+1, −2, 0). Só como feitiço, uma vez por
+   turno por permanente (`GameObject.loyaltyTurn`, CR 606.3), e nunca abaixo de zero. O custo é pago
+   com os outros custos, antes de ir para a pilha. `PriorityOption.loyalty` deixa a mesa mostrar o custo.
+3. **Dano em planeswalker remove lealdade** (CR 120.3c), inclusive com vínculo com a vida; "qualquer
+   alvo" passa a incluir planeswalkers.
+4. **Atacar planeswalker:** `attackers.planeswalkers` enumera os planeswalkers dos oponentes;
+   `Choice.attackers[].planeswalker` ataca um deles (o `defender` é o controlador, que declara os
+   bloqueadores); `GameObject.attackingPlaneswalker`. Dano de combate sem bloqueio (e o excedente de
+   atropelar) vai para a lealdade; se o planeswalker saiu, o atacante não causa dano (CR 506.4). Dano de
+   comandante continua só em jogador.
+5. **"Enquanto não estiver no campo, é uma criatura 1/1 Inseto"** (Grist, the Hunger Tide):
+   `kind: 'whileOffBattlefield'` soma tipos/subtipos/P/T nas características-base fora do campo.
+6. **UI**: escudo de lealdade na carta, custo de lealdade colorido no botão da habilidade, planeswalkers
+   como alvo clicável no prompt de ataque.
+
+Fora: redirecionar dano de jogador para planeswalker (regra antiga), batalhas.

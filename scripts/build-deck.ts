@@ -69,6 +69,7 @@ function exportDeck(db: Db, listPath: string): void {
   const commanders: OracleId[] = [];
   const defs = new Map<OracleId, CardDefinition>();
   const art: Record<OracleId, string> = {};
+  const artBack: Record<OracleId, string> = {};
   const missing: string[] = [];
 
   for (const e of entries) {
@@ -84,6 +85,7 @@ function exportDeck(db: Db, listPath: string): void {
     }
     defs.set(row.oracleId, def);
     if (row.imageUrl) art[row.oracleId] = row.imageUrl;
+    if (row.imageUrlBack) artBack[row.oracleId] = row.imageUrlBack;
     if (e.commander) commanders.push(row.oracleId);
     else cards.push({ oracleId: row.oracleId, count: e.count, ...(row.printId ? { printId: row.printId } : {}) });
   }
@@ -104,6 +106,7 @@ function exportDeck(db: Db, listPath: string): void {
     list: { cards, ...(commanders.length ? { commanders } : {}) },
     defs: [...defs.values()],
     art,
+    ...(Object.keys(artBack).length ? { artBack } : {}),
     stats: { total, distinct: defs.size, scripted: scripted.length, unscripted: nonland.length - scripted.length },
   };
 

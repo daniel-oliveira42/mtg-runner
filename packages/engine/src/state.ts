@@ -4,7 +4,7 @@
  */
 import type { CardId, Counters, ObjectId, OracleId, PrintId, Seat } from './ids';
 import type { CardDefinition } from './cards';
-import type { Ability, Condition, Effect, TargetSpec } from './effects';
+import type { Ability, Condition, Effect, FaceScript, TargetSpec } from './effects';
 import type { RngState } from './rng';
 import type { DecisionRequest } from './decisions';
 
@@ -90,6 +90,12 @@ export interface GameObject {
   faceDown?: boolean;
   /** the zone this object came from — for a resolved spell, the zone it was cast from, never the stack (ADR-030) */
   enteredFrom?: Zone;
+  /** attacking this planeswalker (of the player in `attacking`) rather than the player (ADR-033) */
+  attackingPlaneswalker?: ObjectId | null;
+  /** turn number a loyalty ability of this permanent was last activated (CR 606.3, ADR-033) */
+  loyaltyTurn?: number;
+  /** resolutions of this permanent's abilities this turn, by ability index (ADR-032) */
+  resolved?: { turn: number; counts: Record<number, number> };
   /** a seat other than the usual one may play this card from its zone (ADR-029) */
   mayPlay?: PlayPermission;
 }
@@ -107,6 +113,8 @@ export interface Emblem {
   controller: Seat;
   name: string;
   text: string;
+  /** an emblem's triggered abilities trigger from the command zone (ADR-032) */
+  script?: FaceScript;
 }
 
 export type Target = { kind: 'object'; objectId: ObjectId } | { kind: 'player'; seat: Seat };
@@ -139,6 +147,8 @@ export interface StackItem {
   castFrom?: Zone;
   /** an intervening "if" to check again on resolution (CR 603.4) */
   condition?: Condition;
+  /** which of the source's abilities this is — `'resolvedThisTurn'` counts per ability (ADR-032) */
+  abilityIndex?: number;
 }
 
 /** Everything an effect reads besides the state: who, what, which targets, X, and what the last decision picked. */
@@ -153,6 +163,8 @@ export interface EffectEnv {
   subjectPlayer?: Seat | null;
   /** what the last decision of this resolution picked (ADR-030) */
   chosen?: ObjectId[];
+  /** the ability of `self` that is resolving, when known (ADR-032) */
+  abilityIndex?: number;
 }
 
 /**
@@ -253,6 +265,7 @@ export interface QueuedTrigger {
   ability: Extract<Ability, { kind: 'triggered' }>;
   subject?: ObjectId | null;
   subjectPlayer?: Seat | null;
+  abilityIndex?: number;
 }
 
 /**

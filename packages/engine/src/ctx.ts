@@ -99,7 +99,16 @@ export function moveCard(
   objectId: ObjectId,
   to: Zone,
   reason: MoveReason,
-  opts: { position?: 'top' | 'bottom'; controller?: Seat; manual?: boolean; tapped?: boolean; faceDown?: boolean; enteredFrom?: Zone } = {},
+  opts: {
+    position?: 'top' | 'bottom';
+    controller?: Seat;
+    manual?: boolean;
+    tapped?: boolean;
+    faceDown?: boolean;
+    enteredFrom?: Zone;
+    /** enter with this face up — "return it transformed" (ADR-032) */
+    faceIndex?: number;
+  } = {},
 ): ObjectId {
   const obj = ctx.obj(objectId);
   if (!obj) throw new Error(`no object ${objectId}`);
@@ -111,6 +120,9 @@ export function moveCard(
   const ceased = card.isToken && to !== 'battlefield';
   const enteringIsCreature = to === 'battlefield' && computeCharacteristics(ctx.state, obj).isCreature;
   const entry = to === 'battlefield' ? entryTapped(ctx.state, obj, controller) : { tapped: false, ask: false };
+  // CR 711.8: a double-faced card enters with its front face up unless told otherwise.
+  const faceIndex = to === 'battlefield' || to === 'stack' ? (opts.faceIndex ?? 0) : 0;
+  const loyalty = to === 'battlefield' ? startingLoyalty(ctx.state, obj, faceIndex) : null;
 
   ctx.emit(
     {
@@ -141,14 +153,15 @@ export function moveCard(
           cardId: obj.cardId,
           zone: to,
           controller,
-          faceIndex: 0,
+          faceIndex,
           tapped: entry.tapped || (to === 'battlefield' && !!opts.tapped),
           ...(to === 'exile' && opts.faceDown ? { faceDown: true } : {}),
           enteredFrom: opts.enteredFrom ?? from,
           summoningSick: enteringIsCreature,
           damage: 0,
           deathtouched: false,
-          counters: {},
+          // CR 306.5b: a planeswalker enters with its printed loyalty in loyalty counters (ADR-033).
+          counters: loyalty !== null ? { loyalty } : {},
           modifiers: [],
           attacking: null,
           blocked: false,
@@ -168,6 +181,14 @@ export function moveCard(
     fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown });
   }
   return newId;
+}
+
+/** The loyalty a permanent enters with, if that face is a planeswalker (ADR-033). */
+function startingLoyalty(state: GameState, obj: GameObject, faceIndex: number): number | null {
+  const def = state.defs[state.cards[obj.cardId]!.oracleId];
+  const face = def?.faces[faceIndex] ?? def?.faces[0];
+  if (!face || !face.types.includes('Planeswalker')) return null;
+  return face.loyalty ?? face.script?.loyalty ?? null;
 }
 
 /**
@@ -228,7 +249,15 @@ export function dealDamage(ctx: Ctx, source: ObjectId | null, target: Target, am
   if (target.kind === 'object') {
     const t = ctx.obj(target.objectId);
     if (!t) return;
-    if (!computeCharacteristics(ctx.state, t).isCreature) return; // planeswalkers/battles: M1
+    const tch = computeCharacteristics(ctx.state, t);
+    if (!tch.isCreature && tch.types.includes('Planeswalker')) {
+      // CR 120.3c: damage to a planeswalker removes that many loyalty counters (ADR-033).
+      ctx.emit({ type: 'damageDealt', source, target, amount, combat, deathtouch, lifelink });
+      addCounters(ctx, target.objectId, 'loyalty', -amount);
+      if (lifelink && srcObj) changeLife(ctx, srcObj.controller, amount, 'gain');
+      return;
+    }
+    if (!tch.isCreature) return; // battles: not modelled
     ctx.emit({ type: 'damageDealt', source, target, amount, combat, deathtouch, lifelink }, (d) => {
       const o = d.objects[target.objectId]!;
       o.damage += amount;
@@ -385,6 +414,7 @@ export interface Holder {
   selfDying?: boolean;
   subject?: ObjectId | null;
   subjectPlayer?: Seat | null;
+  abilityIndex?: number;
 }
 
 type Triggered = Extract<Ability, { kind: 'triggered' }>;
@@ -484,14 +514,14 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
   const found: { holder: Holder; ability: Triggered }[] = [];
 
   const consider = (holder: Holder, abilities: Ability[]) => {
-    for (const ab of abilities) {
-      if (ab.kind !== 'triggered') continue;
+    abilities.forEach((ab, abilityIndex) => {
+      if (ab.kind !== 'triggered') return;
       for (const f of firings(state, ab.trigger, ev, holder)) {
         const env = { controller: holder.controller, self: holder.objectId, targets: [], x: 0, subject: f.subject, subjectPlayer: f.subjectPlayer };
         if (ab.condition && !evalCondition(state, ab.condition, env)) continue;
-        found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer }, ability: ab });
+        found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer, abilityIndex }, ability: ab });
       }
-    }
+    });
   };
 
   if (ev.on === 'dies') {
@@ -509,6 +539,12 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
     const face = faceOf(state, holder);
     if (!face.script) continue;
     consider({ objectId: id, cardId: holder.cardId, controller: holder.controller, name: face.name }, face.script.abilities);
+  }
+  // An emblem's abilities trigger from the command zone; it has no card, so a negative id stands in (ADR-032).
+  for (const emblem of state.emblems) {
+    if (emblem.script && !state.players[emblem.controller]?.lost) {
+      consider({ objectId: null, cardId: -emblem.id, controller: emblem.controller, name: emblem.name }, emblem.script.abilities);
+    }
   }
   if (found.length === 0) return;
 
@@ -529,6 +565,7 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
       ability,
       subject: holder.subject ?? null,
       subjectPlayer: holder.subjectPlayer ?? null,
+      ...(holder.abilityIndex !== undefined ? { abilityIndex: holder.abilityIndex } : {}),
     }));
     ctx.set((d) => {
       d.triggerBatches.push({ controller, items, ordered: items.length === 1 });
@@ -577,6 +614,7 @@ export function pushTrigger(
         subject: holder.subject ?? null,
         subjectPlayer: holder.subjectPlayer ?? null,
         ...(condition ? { condition } : {}),
+        ...(holder.abilityIndex !== undefined ? { abilityIndex: holder.abilityIndex } : {}),
       });
       d.turn.passed = [];
     },

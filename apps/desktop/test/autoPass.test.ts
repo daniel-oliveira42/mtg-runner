@@ -89,6 +89,7 @@ describe('shouldAutoPass', () => {
       seat: 0,
       kind: 'attackers',
       candidates: [{ objectId: 3, name: 'Test Raider', defenders: [1] }],
+      planeswalkers: [],
     };
     expect(shouldAutoPass(turn(0, 'declareAttackers'), 0, attackers, open)).toBe(false);
   });

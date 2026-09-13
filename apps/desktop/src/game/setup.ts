@@ -34,11 +34,16 @@ export const hasRealDecks = BUNDLES.length >= 2;
 
 /** oracleId → Scryfall URL (or leftover local filename), across every loaded bundle. */
 const ART: Record<OracleId, string> = {};
-for (const b of BUNDLES) Object.assign(ART, b.art);
+const ART_BACK: Record<OracleId, string> = {};
+for (const b of BUNDLES) {
+  Object.assign(ART, b.art);
+  Object.assign(ART_BACK, b.artBack ?? {});
+}
 
-/** A copy token (ADR-029) wears the art of the card it copies. */
-export function artOf(oracleId: OracleId): string | undefined {
-  return resolveArtSrc(ART[oracleId] ?? ART[copiedOracleId(oracleId) ?? '']);
+/** A copy token (ADR-029) wears the art of the card it copies; a transformed card shows its back (ADR-032). */
+export function artOf(oracleId: OracleId, faceIndex = 0): string | undefined {
+  const id = ART[oracleId] ? oracleId : (copiedOracleId(oracleId) ?? oracleId);
+  return resolveArtSrc((faceIndex > 0 ? ART_BACK[id] : undefined) ?? ART[id]);
 }
 
 export interface TableSetup {

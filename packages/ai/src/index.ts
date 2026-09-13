@@ -60,7 +60,16 @@ export class RandomController implements PlayerController {
       case 'attackers':
         return {
           kind: 'attackers',
-          attackers: req.candidates.filter(() => nextInt(this.rng, 2) === 1).map((c) => ({ objectId: c.objectId, defender: this.pick(c.defenders) })),
+          attackers: req.candidates
+            .filter(() => nextInt(this.rng, 2) === 1)
+            .map((c) => {
+              const defender = this.pick(c.defenders);
+              // sometimes the planeswalker of that player instead (ADR-033)
+              const walkers = req.planeswalkers.filter((w) => w.controller === defender);
+              return walkers.length && nextInt(this.rng, 3) === 0
+                ? { objectId: c.objectId, defender, planeswalker: this.pick(walkers).objectId }
+                : { objectId: c.objectId, defender };
+            }),
         };
       case 'blockers': {
         const used = new Set<ObjectId>();

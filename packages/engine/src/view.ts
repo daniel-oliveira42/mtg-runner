@@ -44,6 +44,9 @@ export interface ObjectView {
   attachedTo: ObjectId | null;
   faceDown?: boolean;
   mayPlay?: PlayPermission;
+  /** which face of a double-faced card is up (ADR-032) */
+  faceIndex: number;
+  attackingPlaneswalker?: ObjectId;
 }
 
 export interface HiddenCard {
@@ -125,6 +128,8 @@ export function objectView(state: GameState, objectId: ObjectId): ObjectView {
     attacking: o.attacking,
     blocking: o.blocking,
     attachedTo: o.attachedTo,
+    faceIndex: o.faceIndex,
+    ...(o.attackingPlaneswalker != null ? { attackingPlaneswalker: o.attackingPlaneswalker } : {}),
     ...(o.faceDown ? { faceDown: true } : {}),
     ...(o.mayPlay ? { mayPlay: o.mayPlay } : {}),
   };

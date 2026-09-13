@@ -3563,6 +3563,9 @@
     "13fe5e46-77a6-45d8-ac0b-c3d740eccf86": "https://cards.scryfall.io/normal/front/6/3/63c7f172-0aec-4629-967c-37253aed0f0d.jpg?1783906030",
     "3b6ef144-bb98-4686-9718-204f1c3cf020": "https://cards.scryfall.io/normal/front/1/a/1a54246e-1e22-4660-b2c8-fdfa2110b4fe.jpg?1783906023"
   },
+  "artBack": {
+    "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7": "https://cards.scryfall.io/normal/front/0/a/0adcd4e5-d542-4293-8774-ace2305ef820.jpg?1783909446"
+  },
   "stats": {
     "total": 100,
     "distinct": 88,

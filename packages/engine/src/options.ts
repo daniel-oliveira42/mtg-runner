@@ -479,6 +479,13 @@ export function activateOptionFor(state: GameState, seat: Seat, objectId: Object
     if (t.active !== seat || state.stack.length > 0 || (t.step !== 'main1' && t.step !== 'main2')) return null;
   }
   if (!canPayExtra(state, seat, ability.cost, objectId, null)) return null;
+  if (ability.cost.loyalty !== undefined) {
+    // CR 606.3: once per turn per permanent, at sorcery speed, and never below zero loyalty.
+    const t = state.turn;
+    if (t.active !== seat || state.stack.length > 0 || (t.step !== 'main1' && t.step !== 'main2')) return null;
+    if (o.loyaltyTurn === t.number) return null;
+    if ((o.counters.loyalty ?? 0) + ability.cost.loyalty < 0) return null;
+  }
 
   if (ability.cost.tap) {
     if (o.tapped) return null;
@@ -504,6 +511,7 @@ export function activateOptionFor(state: GameState, seat: Seat, objectId: Object
     ...(ability.cost.mana ? { manaCost: ability.cost.mana } : {}),
     x: cost?.x ?? 0,
     needsTargets: specs.length > 0,
+    ...(ability.cost.loyalty !== undefined ? { loyalty: ability.cost.loyalty } : {}),
   };
 }
 

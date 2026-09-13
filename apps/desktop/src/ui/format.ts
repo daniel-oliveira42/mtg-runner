@@ -151,6 +151,8 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${nameOf(e.emblem.controller)} ganha o emblema ${e.emblem.name}`;
     case 'emblemRemoved':
       return 'emblema removido';
+    case 'transformed':
+      return `transforma: ${e.name}`;
   }
 }
 

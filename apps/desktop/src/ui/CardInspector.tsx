@@ -7,7 +7,9 @@
  * clearing on mouseleave, so it doesn't flash empty while the mouse crosses
  * gaps between cards.
  */
+import { useState } from 'react';
 import type { PlayerView } from '@mtg-runner/engine';
+import { artOf } from '../game/setup';
 import type { Table } from '../game/useTable';
 import { CardBox } from './CardBox';
 import { CardActions, choosingTargets } from './CardActions';
@@ -15,6 +17,7 @@ import { manaSymbols } from './format';
 import type { InspectedCard } from './Board';
 
 export function CardInspector({ inspected, table, view }: { inspected: InspectedCard | null; table: Table; view: PlayerView }) {
+  const [peekKey, setPeekKey] = useState<string | null>(null);
   if (!inspected) {
     return (
       <div className="inspector inspector--empty">
@@ -23,17 +26,29 @@ export function CardInspector({ inspected, table, view }: { inspected: Inspected
     );
   }
 
-  const { card, def, art } = inspected;
-  const face = def?.faces[0];
+  const { card, def } = inspected;
+  // a double-faced card shows the face that is up; the button peeks at the other one (ADR-032)
+  const key = `${card.objectId}`;
+  const peeking = peekKey === key && (def?.faces.length ?? 0) > 1;
+  const faceIndex = peeking ? (card.faceIndex === 0 ? 1 : 0) : card.faceIndex;
+  const face = def?.faces[faceIndex] ?? def?.faces[0];
+  const art = artOf(card.oracleId, faceIndex) ?? inspected.art;
+  // the face being looked at, not the one that is up, when peeking
+  const shown = peeking && face ? { ...card, faceIndex, name: face.name, power: face.power ?? null, toughness: face.toughness ?? null } : card;
   const cost = manaSymbols(face?.manaCost);
-  const creature = card.power !== null && card.toughness !== null;
+  const creature = shown.power !== null && shown.toughness !== null;
 
   return (
     <div className="inspector">
-      <CardBox card={card} def={def} art={art} layoutId="inspector-card" />
+      <CardBox card={shown} def={def} art={art} layoutId="inspector-card" />
       <div className="inspector__text">
         <div className="inspector__head">
-          <span className="inspector__name">{card.name}</span>
+          <span className="inspector__name">{face?.name ?? card.name}</span>
+          {(def?.faces.length ?? 0) > 1 && (
+            <button className="inspector__flip" onClick={() => setPeekKey(peeking ? null : key)} title="ver a outra face">
+              ⟲ {peeking ? 'face atual' : 'outra face'}
+            </button>
+          )}
           {cost.length > 0 && (
             <span className="inspector__cost">
               {cost.map((s, i) => (
@@ -49,7 +64,7 @@ export function CardInspector({ inspected, table, view }: { inspected: Inspected
             {face.typeLine}
             {creature && (
               <b className="inspector__pt">
-                {card.power}/{card.toughness}
+                {shown.power}/{shown.toughness}
               </b>
             )}
           </div>

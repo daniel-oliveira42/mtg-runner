@@ -191,6 +191,7 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
             controller: env.controller,
             ...(effect.position ? { position: effect.position } : {}),
             ...(effect.tapped ? { tapped: true } : {}),
+            ...(effect.transformed ? { faceIndex: 1 } : {}),
           }),
         );
       }
@@ -229,6 +230,25 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
           d.objects[id]!.attachedTo = host;
         });
       }
+      break;
+    }
+    case 'transform':
+      for (const id of objectRefs(s(), effect.what, env)) {
+        const o = s().objects[id]!;
+        const def = s().defs[s().cards[o.cardId]!.oracleId];
+        if (!def || def.faces.length < 2 || o.zone !== 'battlefield') continue;
+        const faceIndex = o.faceIndex === 0 ? 1 : 0;
+        ctx.emit({ type: 'transformed', objectId: id, faceIndex, name: def.faces[faceIndex]!.name }, (d) => {
+          d.objects[id]!.faceIndex = faceIndex;
+        });
+      }
+      break;
+    case 'createEmblem': {
+      const emblem = { id: s().counters.emblem, controller: env.controller, name: effect.name, text: effect.text, script: effect.script };
+      ctx.emit({ type: 'emblemCreated', emblem }, (d) => {
+        d.counters.emblem++;
+        d.emblems.push(emblem);
+      });
       break;
     }
     case 'searchLibrary':
@@ -456,10 +476,13 @@ export function legalTargets(state: GameState, spec: TargetSpec, you: Seat, self
         .filter((id) => matchesSelector(state, id, spec.selector, you, self))
         .map((objectId) => ({ kind: 'object', objectId }));
     case 'any': {
+      // "any target": a creature, a player or a planeswalker (CR 115.4, ADR-033)
       const creatures: Target[] = state.battlefield
         .filter((id) => {
           const o = state.objects[id];
-          return o && computeCharacteristics(state, o).isCreature;
+          if (!o) return false;
+          const ch = computeCharacteristics(state, o);
+          return ch.isCreature || ch.types.includes('Planeswalker');
         })
         .map((objectId) => ({ kind: 'object', objectId }));
       return [...creatures, ...seats.map((seat): Target => ({ kind: 'player', seat }))];
@@ -501,6 +524,8 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'createToken':
     case 'designate':
     case 'attach':
+    case 'transform':
+    case 'createEmblem':
       return 'friendly';
     case 'move':
       return e.to === 'battlefield' || e.to === 'hand' ? 'friendly' : 'hostile';
