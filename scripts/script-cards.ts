@@ -77,10 +77,18 @@ function installHandWritten(db: Db): { installed: number; refused: string[] } {
     }
     // Without this the engine only complains at createGame, a whole pipeline away
     // from the entry that is actually wrong.
-    const problems = unsupportedScriptFeatures(entry.script);
+    const problems = [...unsupportedScriptFeatures(entry.script), ...(entry.back ? unsupportedScriptFeatures(entry.back.script) : [])];
     if (problems.length) {
       refused.push(`${name}: a engine não aceita esse script — ${problems.join(', ')}`);
       continue;
+    }
+    if (entry.back) {
+      const back = db.prepare('SELECT oracle_text FROM faces WHERE oracle_id = ? AND face_index = 1').get(row.oracleId) as { oracle_text: string } | undefined;
+      if (!back || back.oracle_text.trim() !== entry.back.oracleText.trim()) {
+        refused.push(`${name}: o texto da face de trás mudou\n     script escrito para: ${JSON.stringify(entry.back.oracleText)}\n     carta no banco diz:  ${JSON.stringify(back?.oracle_text)}`);
+        continue;
+      }
+      putScript(db, row.oracleId, 1, entry.back.script, 'manual', true);
     }
     putScript(db, row.oracleId, 0, entry.script, 'manual', true);
     installed++;

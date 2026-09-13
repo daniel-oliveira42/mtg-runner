@@ -7,7 +7,9 @@
 import type { GameState, GameObject } from './state';
 import type { CardDefinition, CardFace, CardType } from './cards';
 import { manaValue, parseManaCost } from './cards';
-import type { Selector } from './effects';
+import { SUPPORTED_KEYWORDS, type Ability, type Amount, type Selector } from './effects';
+import type { ModifierFlag } from './state';
+import { envFor, evalCondition, resolveAmount } from './conditions';
 import type { ObjectId, Seat } from './ids';
 
 export interface Characteristics {
@@ -92,12 +94,21 @@ export function computeCharacteristics(state: GameState, obj: GameObject): Chara
     for (const ab of script.abilities) {
       if (ab.kind !== 'static') continue;
       if (!matchesSelector(state, obj.objectId, ab.applies, holder.controller, holder.objectId, true)) continue;
+      if (!staticHolds(state, ab, holder)) continue;
+      if (ab.plus !== undefined) {
+        const n = staticAmount(state, ab.plus, holder);
+        p += n;
+        t += n;
+      }
       p += ab.power ?? 0;
       t += ab.toughness ?? 0;
       ab.keywords?.forEach((k) => kw.add(k.toLowerCase()));
       for (const s of ab.subtypes ?? []) if (!ch.subtypes.includes(s)) ch.subtypes.push(s);
     }
   }
+
+  // a keyword counter grants its keyword (CR 122.1b: deathtouch, flying… counters)
+  for (const [name, n] of Object.entries(obj.counters)) if (n > 0 && SUPPORTED_KEYWORDS.has(name)) kw.add(name);
 
   const plus = obj.counters['+1/+1'] ?? 0;
   const minus = obj.counters['-1/-1'] ?? 0;
@@ -120,6 +131,51 @@ export function computeCharacteristics(state: GameState, obj: GameObject): Chara
   return ch;
 }
 
+/**
+ * A static with a condition or a counted `plus` reads the state while
+ * characteristics are being computed. Nested reads skip those statics instead
+ * of recursing (no layers, ADR-035): a count of creatures on the battlefield
+ * inside a static sees them without other conditional statics.
+ */
+let evaluatingStatics = 0;
+
+function staticHolds(state: GameState, ab: Extract<Ability, { kind: 'static' }>, holder: GameObject): boolean {
+  if (!ab.condition && ab.plus === undefined) return true;
+  if (evaluatingStatics > 0) return false;
+  if (!ab.condition) return true;
+  evaluatingStatics++;
+  try {
+    return evalCondition(state, ab.condition, envFor(holder.controller, holder.objectId));
+  } finally {
+    evaluatingStatics--;
+  }
+}
+
+function staticAmount(state: GameState, amount: Amount, holder: GameObject): number {
+  evaluatingStatics++;
+  try {
+    return resolveAmount(state, amount, envFor(holder.controller, holder.objectId));
+  } finally {
+    evaluatingStatics--;
+  }
+}
+
+/** A flag from the object's own modifiers or from a static that applies to it ("This creature can't block."). */
+export function hasFlag(state: GameState, obj: GameObject, flag: ModifierFlag): boolean {
+  if (obj.modifiers.some((m) => m.flags?.includes(flag))) return true;
+  if (obj.zone !== 'battlefield') return false;
+  for (const hid of state.battlefield) {
+    const holder = state.objects[hid];
+    if (!holder || holder.modifiers.some((m) => m.flags?.includes('losesAbilities'))) continue;
+    for (const ab of faceOf(state, holder).script?.abilities ?? []) {
+      if (ab.kind !== 'static' || !ab.flags?.includes(flag)) continue;
+      if (!matchesSelector(state, obj.objectId, ab.applies, holder.controller, holder.objectId, true)) continue;
+      if (staticHolds(state, ab, holder)) return true;
+    }
+  }
+  return false;
+}
+
 export function matchesSelector(
   state: GameState,
   objectId: ObjectId,
@@ -135,6 +191,7 @@ export function matchesSelector(
   if (sel.controller === 'you' && obj.controller !== you) return false;
   if (sel.controller === 'opponent' && obj.controller === you) return false;
   if (sel.excludeSelf && objectId === self) return false;
+  if (sel.isSelf && objectId !== self) return false;
   if (sel.attacking !== undefined && (obj.attacking !== null) !== sel.attacking) return false;
   if (sel.hostOfSelf && (self === null || state.objects[self]?.attachedTo !== objectId)) return false;
   if (sel.equipped !== undefined) {
@@ -153,6 +210,9 @@ export function matchesCharacteristics(ch: Characteristics, sel: Selector, tappe
   if (sel.types && !sel.types.some((t) => ch.types.includes(t))) return false;
   if (sel.subtypes && !sel.subtypes.some((t) => ch.subtypes.includes(t))) return false;
   if (sel.supertypes && !sel.supertypes.some((t) => ch.supertypes.includes(t))) return false;
+  if (sel.notTypes && sel.notTypes.some((t) => ch.types.includes(t))) return false;
+  if (sel.colors && !sel.colors.some((c) => ch.colors.includes(c))) return false;
+  if (sel.maxManaValue !== undefined && ch.manaValue > sel.maxManaValue) return false;
   if (sel.keyword && !ch.keywords.includes(sel.keyword.toLowerCase())) return false;
   if (sel.tapped !== undefined && tapped !== sel.tapped) return false;
   if (sel.token !== undefined && isToken !== sel.token) return false;

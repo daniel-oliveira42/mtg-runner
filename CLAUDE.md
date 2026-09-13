@@ -70,12 +70,18 @@ docs/             arquitetura, ADRs, roadmap
 - efeitos de substituição (CR 614), semântica de cópia, modificadores de custo, mana phyrexiano
 
 Já saíram desta lista e ENTREGARAM: planeswalker completo — lealdade, habilidades, dano e ataque (ADR-033); mana de mais de um por ativação, `{C}` incolor, "cor qualquer" e
-terreno sem tipo básico (ADR-022); X no custo de mágica e de habilidade ativada (ADR-025) — mana
-híbrido/phyrexiano/snow em custo de conjurar CONTINUAM fora (mesmo `ManaCost.unsupported`; nunca foi
-`unsupportedScriptFeatures` quem recusava X, correção de texto que a ADR-025 documenta).
+terreno sem tipo básico (ADR-022); X no custo de mágica e de habilidade ativada (ADR-025); mana
+híbrido de duas cores em custo de conjurar (`ManaCost.hybrid`, ADR-035) — phyrexiano/snow CONTINUAM
+fora (mesmo `ManaCost.unsupported`; nunca foi `unsupportedScriptFeatures` quem recusava X, correção de
+texto que a ADR-025 documenta).
 
 Ainda fora, mas como trabalho planejado (cada um precisa da sua ADR — ver ROADMAP): mana
-híbrido/phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de comando?"
+phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de comando?"
+--- FIND
+3. **O que sobrou do mana** (resto da V1.3) — mana híbrido/phyrexiano/snow em custo de conjurar
+--- REPLACE
+3. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar (híbrido de
+   duas cores ENTREGOU na ADR-035)
 (V1.5, hoje o comandante volta automaticamente).
 
 ## Convenções

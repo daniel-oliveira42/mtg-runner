@@ -7,12 +7,12 @@
  * interruptible, and replays from the action log like everything else.
  */
 import type { Draft } from 'immer';
-import type { GameState, Resolution, Target } from './state';
+import type { GameObject, GameState, Resolution, Target } from './state';
 import type { Effect, Selector, TargetSpec } from './effects';
 import type { ArrangeDestination, Choice, DecisionRequest } from './decisions';
 import type { ObjectId, Seat } from './ids';
-import { formatManaCost, parseManaCost, type ManaCost } from './cards';
-import { computeCharacteristics, matchesSelector } from './characteristics';
+import { copiedOracleId, formatManaCost, parseManaCost, type ManaCost, type TokenSpec } from './cards';
+import { computeCharacteristics, faceOf, matchesSelector } from './characteristics';
 import { anyRefs, envFor, evalCondition, objectRefs, playerRefs, resolveAmount, zoneObjects, type Env } from './conditions';
 import {
   addCounters,
@@ -251,6 +251,42 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       });
       break;
     }
+    case 'addPlayerCounters': {
+      const n = resolveAmount(s(), effect.count, env);
+      for (const seat of playerRefs(s(), effect.player, env)) {
+        const before = s().players[seat]!.counters[effect.counter] ?? 0;
+        if (n === 0) continue;
+        ctx.emit({ type: 'playerCounterChanged', seat, counter: effect.counter, delta: n, total: Math.max(0, before + n) }, (d) => {
+          d.players[seat]!.counters[effect.counter] = Math.max(0, before + n);
+        });
+      }
+      break;
+    }
+    case 'copyToken': {
+      const made: ObjectId[] = [];
+      for (const id of objectRefs(s(), effect.what, env)) {
+        const o = s().objects[id];
+        if (o) made.push(createToken(ctx, env.controller, copySpecOf(s(), o, effect.overrides ?? {})));
+      }
+      setChosen(ctx, made);
+      break;
+    }
+    case 'choose': {
+      const candidates = objectRefs(s(), effect.from, env).filter((id) => {
+        const o = s().objects[id];
+        return !!o && (!effect.filter || matchesSelector(s(), id, { ...effect.filter, zone: effect.filter.zone ?? o.zone }, env.controller, env.self));
+      });
+      const max = Math.min(effect.max, candidates.length);
+      if (max === 0) {
+        setChosen(ctx, []);
+        break;
+      }
+      return {
+        kind: 'ask',
+        park: effect,
+        decision: { id: 0, seat: env.controller, kind: 'chooseObjects', purpose: 'move', candidates, min: Math.min(effect.min, max), max, label: effect.prompt },
+      };
+    }
     case 'searchLibrary':
       return askSearch(ctx, effect, env);
     case 'scry':
@@ -397,7 +433,39 @@ export function answerChooseObjects(ctx: Ctx, p: Extract<DecisionRequest, { kind
   ctx.set((d) => {
     d.pending = null;
   });
-  if (p.purpose === 'discard' || p.purpose === 'sacrifice') applyChosen(ctx, p.purpose, p.seat, ids);
+  if (p.purpose === 'discard' || p.purpose === 'sacrifice') {
+    applyChosen(ctx, p.purpose, p.seat, ids);
+    return;
+  }
+  // `choose`: move the picked objects where the effect said (ADR-035)
+  const effect = ctx.state.resolution?.pendingEffect;
+  if (!effect || effect.op !== 'choose') throw new Error('no choice is waiting');
+  const moved = ids.map((id) => moveCard(ctx, id, effect.to, effect.to === 'battlefield' ? 'resolve' : 'manual', { controller: p.seat }));
+  ctx.set((d) => {
+    if (d.resolution) {
+      delete d.resolution.pendingEffect;
+      d.resolution.env.chosen = moved;
+    }
+  });
+}
+
+/** The printed card as a token spec — a copy's copiable values, read once (ADR-029/035). */
+export function copySpecOf(state: GameState, o: GameObject, overrides: Partial<TokenSpec>): TokenSpec {
+  const face = faceOf(state, o);
+  const oracleId = state.cards[o.cardId]!.oracleId;
+  return {
+    name: face.name,
+    colors: [...face.colors],
+    types: [...face.types],
+    subtypes: [...face.subtypes],
+    supertypes: [...face.supertypes],
+    ...(face.power !== undefined ? { power: face.power } : {}),
+    ...(face.toughness !== undefined ? { toughness: face.toughness } : {}),
+    keywords: [...face.keywords],
+    ...(face.script ? { script: face.script } : {}),
+    copyOf: copiedOracleId(oracleId) ?? oracleId,
+    ...overrides,
+  };
 }
 
 /** "You may": accepting pays the mana (planned, no confirmation) and queues `then`; declining queues `else`. */
@@ -526,7 +594,11 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'attach':
     case 'transform':
     case 'createEmblem':
+    case 'addPlayerCounters':
+    case 'copyToken':
       return 'friendly';
+    case 'choose':
+      return 'neutral';
     case 'move':
       return e.to === 'battlefield' || e.to === 'hand' ? 'friendly' : 'hostile';
     case 'searchLibrary':

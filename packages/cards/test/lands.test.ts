@@ -61,6 +61,7 @@ describe('friend decks — no land is dead by accident', () => {
     for (const d of defs) {
       const entry = CARD_SCRIPTS[d.faces[0]!.name];
       if (entry) expect(d.faces[0]!.oracleText, d.name).toBe(entry.oracleText);
+      if (entry?.back) expect(d.faces[1]?.oracleText, `${d.name} (back)`).toBe(entry.back.oracleText);
     }
   });
 });

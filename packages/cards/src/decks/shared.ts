@@ -1,0 +1,71 @@
+/**
+ * Pieces reused across the friends' decks (F6): token specs and small script
+ * builders. Nothing here is a card by itself.
+ */
+import { TREASURE_TOKEN, type Ability, type Amount, type CardType, type Color, type Effect, type FaceScript, type Selector, type TokenSpec } from '@mtg-runner/engine';
+
+export { TREASURE_TOKEN };
+
+export const token = (name: string, colors: Color[], pt: [number, number] | null, subtypes: string[], keywords: string[] = [], types: CardType[] = ['Creature']): TokenSpec => ({
+  name,
+  colors,
+  types,
+  subtypes,
+  keywords,
+  ...(pt ? { power: pt[0], toughness: pt[1] } : {}),
+});
+
+export const INSECT_BG = token('Insect', ['B', 'G'], [1, 1], ['Insect']);
+export const INSECT_G = token('Insect', ['G'], [1, 1], ['Insect']);
+
+/** "Blood": {1}, {T}, Discard a card, Sacrifice this token: Draw a card. */
+export const BLOOD_TOKEN: TokenSpec = {
+  name: 'Blood',
+  colors: [],
+  types: ['Artifact'],
+  subtypes: ['Blood'],
+  keywords: [],
+  script: { abilities: [{ kind: 'activated', cost: { mana: '{1}', tap: true, discard: 1, sacrificeSelf: true }, effect: { op: 'draw', player: 'controller', count: 1 } }] },
+};
+
+export const s = (abilities: Ability[], extra: Omit<FaceScript, 'abilities'> = {}): FaceScript => ({ abilities, ...extra });
+
+/** The card stays papelão; only the text the table does by hand, and its shortcuts (ADR-034). */
+export const manual = (manualText: string[], assists: FaceScript['assists'] = []): FaceScript => ({
+  abilities: [],
+  manualOnly: true,
+  manualText,
+  ...(assists.length ? { assists } : {}),
+});
+
+export const etb = (effect: Effect, extra: Partial<Extract<Ability, { kind: 'triggered' }>> = {}): Ability => ({
+  kind: 'triggered',
+  trigger: { on: 'entersBattlefield', which: 'self' },
+  effect,
+  ...extra,
+});
+
+export const spell = (effect: Effect, extra: Partial<Extract<Ability, { kind: 'spell' }>> = {}): Ability => ({ kind: 'spell', effect, ...extra });
+
+export const you = (sel: Selector = {}): Selector => ({ controller: 'you', ...sel });
+export const creatureCardsInYourGraveyard: Amount = { count: { zone: 'graveyard', controller: 'you', types: ['Creature'] } };
+export const drain = (n: number): Effect => ({
+  op: 'sequence',
+  effects: [
+    { op: 'loseLife', player: 'opponents', amount: n },
+    { op: 'gainLife', player: 'controller', amount: n },
+  ],
+});
+export const mill = (count: Amount): Effect => ({ op: 'mill', player: 'controller', count });
+export const draw = (count: Amount): Effect => ({ op: 'draw', player: 'controller', count });
+export const make = (spec: TokenSpec, count: Amount = 1): Effect => ({ op: 'createToken', player: 'controller', count, token: spec });
+
+export const targetCreatureCardInYourGraveyard = (extra: Selector = {}) => ({ kind: 'object' as const, selector: { zone: 'graveyard' as const, controller: 'you' as const, types: ['Creature'] as CardType[], ...extra } });
+
+export const equip = (mana: string): Ability => ({
+  kind: 'activated',
+  cost: { mana },
+  timing: 'sorcery',
+  targets: [{ kind: 'object', selector: { types: ['Creature'], controller: 'you' }, prompt: 'equipar qual criatura?' }],
+  effect: { op: 'attach', what: 'self', to: { target: 0 } },
+});

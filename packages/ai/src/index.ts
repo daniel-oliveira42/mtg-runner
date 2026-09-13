@@ -44,7 +44,7 @@ export class RandomController implements PlayerController {
         const nonPass = req.options.filter((o) => o.kind !== 'pass');
         if (nonPass.length === 0 || nextInt(this.rng, 100) < this.passBias * 100) return { kind: 'pass' };
         const o = this.pick(nonPass);
-        if (o.kind === 'playLand') return { kind: 'playLand', objectId: o.objectId };
+        if (o.kind === 'playLand') return { kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) };
         const pay = randomPayPreference(this.rng, view, req.seat);
         if (o.kind === 'activate') return { kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay };
         return { kind: 'cast', objectId: o.objectId, pay };
@@ -221,7 +221,7 @@ export class LinearBot implements PlayerController {
 
   private priority(view: PlayerView, req: Extract<DecisionRequest, { kind: 'priority' }>): Choice {
     const land = req.options.find((o) => o.kind === 'playLand');
-    if (land && land.kind === 'playLand') return { kind: 'playLand', objectId: land.objectId };
+    if (land && land.kind === 'playLand') return { kind: 'playLand', objectId: land.objectId, ...(land.faceIndex ? { faceIndex: land.faceIndex } : {}) };
 
     const ownMain = view.turn.active === this.seat && (view.turn.step === 'main1' || view.turn.step === 'main2') && view.stack.length === 0;
     if (!ownMain) return { kind: 'pass' };
