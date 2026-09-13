@@ -182,6 +182,7 @@ export function createGame(config: GameConfig): StepResult {
       seat,
       name: pc.name,
       life: config.startingLife ?? ruleset.startingLife(n),
+      startingLife: config.startingLife ?? ruleset.startingLife(n),
       lost: false,
       lostReason: null,
       manualAllowed: pc.manualAllowed ?? true,

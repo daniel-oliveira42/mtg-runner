@@ -38,6 +38,9 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   }
   if (a === 'eventAmount') return env.amount ?? 0;
   if (a === 'lifeGainedThisTurn') return state.players[env.controller]?.lifeGainedThisTurn ?? 0;
+  if (a === 'lifeLostThisTurn') return state.players[env.controller]?.lifeLostThisTurn ?? 0;
+  if (a === 'life') return state.players[env.controller]?.life ?? 0;
+  if (a === 'startingLife') return state.players[env.controller]?.startingLife ?? 0;
   if ('count' in a) return countMatching(state, a.count, env);
   if ('mostAmongOpponents' in a) {
     const sel = { ...a.mostAmongOpponents, controller: 'you' as const };
@@ -60,6 +63,12 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   }
   if ('playerCounter' in a) return state.players[env.controller]?.counters[a.playerCounter] ?? 0;
   if ('product' in a) return resolveAmount(state, a.product[0], env) * resolveAmount(state, a.product[1], env);
+  if ('sum' in a) return resolveAmount(state, a.sum[0], env) + resolveAmount(state, a.sum[1], env);
+  if ('toughnessOf' in a) {
+    const id = objectRefs(state, a.toughnessOf, env)[0];
+    const o = id !== undefined ? state.objects[id] : undefined;
+    return o ? Math.max(0, computeCharacteristics(state, o).toughness ?? 0) : 0;
+  }
   if ('powerOf' in a) {
     const id = objectRefs(state, a.powerOf, env)[0];
     const o = id !== undefined ? state.objects[id] : undefined;

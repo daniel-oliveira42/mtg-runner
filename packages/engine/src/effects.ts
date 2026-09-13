@@ -55,6 +55,9 @@ export interface Selector {
   enteredThisTurn?: boolean;
   /** matches if the card's characteristics match ANY of these — "a Human or artifact card" */
   anyOf?: Selector[];
+  // --- ADR-040 ------------------------------------------------------------
+  /** matches only if the object has NONE of these colors — "nonblack" */
+  notColors?: string[];
 }
 
 /**
@@ -128,7 +131,18 @@ export type Amount =
   | 'lifeGainedThisTurn'
   // --- ADR-039 ------------------------------------------------------------
   /** the most objects matching the selector any one opponent controls — "an opponent controls more lands than you" */
-  | { mostAmongOpponents: Selector };
+  | { mostAmongOpponents: Selector }
+  // --- ADR-040 ------------------------------------------------------------
+  /** the controller's life total */
+  | 'life'
+  /** the controller's starting life total ("at least 7 life more than your starting life total") */
+  | 'startingLife'
+  /** life the controller lost this turn (damage included, the table's hand adjustments not) */
+  | 'lifeLostThisTurn'
+  /** the current toughness of an object */
+  | { toughnessOf: ObjectRef }
+  /** one amount plus another */
+  | { sum: [Amount, Amount] };
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -273,7 +287,10 @@ export type Trigger =
   /** a permanent leaves the battlefield for any zone — matched against its last known characteristics */
   | { on: 'leavesBattlefield'; which: Selector }
   /** one or more cards are exiled from your library by one effect (Laelia) */
-  | { on: 'exiledFromLibrary'; whose: 'you' };
+  | { on: 'exiledFromLibrary'; whose: 'you' }
+  // --- ADR-040 ------------------------------------------------------------
+  /** you gain life (eventAmount = how much) — once per life-gain event */
+  | { on: 'lifeGained'; whose: 'you' };
 
 export interface Cost {
   mana?: string;
@@ -617,8 +634,13 @@ function amountStr(a: Amount): string {
   if (a === 'resolvedThisTurn') return 'the times this resolved this turn';
   if (a === 'cardTypesInGraveyard') return 'the card types in your graveyard';
   if (a === 'eventAmount') return 'that much';
+  if (a === 'life') return 'your life total';
+  if (a === 'startingLife') return 'your starting life total';
+  if (a === 'lifeLostThisTurn') return 'the life you lost this turn';
   if (a === 'lifeGainedThisTurn') return 'the life you gained this turn';
   if ('mostAmongOpponents' in a) return 'the most an opponent controls';
+  if ('toughnessOf' in a) return 'its toughness';
+  if ('sum' in a) return `${amountStr(a.sum[0])} + ${amountStr(a.sum[1])}`;
   if ('powerOf' in a) return 'its power';
   if ('countersOn' in a) return `its ${a.counter} counters`;
   if ('manaValueOf' in a) return 'its mana value';

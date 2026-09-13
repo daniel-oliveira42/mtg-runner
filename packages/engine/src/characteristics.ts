@@ -229,6 +229,7 @@ export function matchesCharacteristics(ch: Characteristics, sel: Selector, tappe
   if (sel.maxManaValue !== undefined && ch.manaValue > sel.maxManaValue) return false;
   if (sel.minManaValue !== undefined && ch.manaValue < sel.minManaValue) return false;
   if (sel.anyOf && !sel.anyOf.some((alt) => matchesCharacteristics(ch, alt, tapped, isToken))) return false;
+  if (sel.notColors && sel.notColors.some((c) => ch.colors.includes(c))) return false;
   if (sel.notSupertypes && sel.notSupertypes.some((t) => ch.supertypes.includes(t))) return false;
   if (sel.keyword && !ch.keywords.includes(sel.keyword.toLowerCase())) return false;
   if (sel.tapped !== undefined && tapped !== sel.tapped) return false;

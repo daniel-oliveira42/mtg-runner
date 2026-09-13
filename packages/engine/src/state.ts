@@ -215,6 +215,10 @@ export interface PlayerState {
   counters: Record<string, number>;
   /** life gained since this turn began (ADR-036: Aerith's "if you gained life this turn") */
   lifeGainedThisTurn?: number;
+  /** life lost since this turn began, damage included (ADR-040) */
+  lifeLostThisTurn?: number;
+  /** the life total this player started the game with (ADR-040) */
+  startingLife?: number;
 }
 
 export interface PlayerZones {
