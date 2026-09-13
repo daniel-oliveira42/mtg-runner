@@ -5,9 +5,10 @@
  * decision that makes linear bots cheap.
  */
 import type { CardId, ObjectId, Seat } from './ids';
-import type { Effect, TargetSpec } from './effects';
+import type { Condition, Effect, TargetSpec } from './effects';
 import type { Step, Target } from './state';
 import type { ManaSource } from './options';
+import type { CostPicks } from './costs';
 
 /** Where a spell or land is being played from. Hand and command are the historic pair; exile/graveyard are cardboard play-from-zone (ADR-027). */
 export type CastFromZone = 'hand' | 'command' | 'exile' | 'graveyard';
@@ -92,12 +93,15 @@ export type TargetChoiceContext =
       controller: Seat;
       name: string;
       effect: Effect;
+      subject?: ObjectId | null;
+      subjectPlayer?: Seat | null;
+      condition?: Condition;
     };
 
 /** What `finishCast`/`finishActivate` still needs once targets (if any) are settled. */
 export type PaymentChoiceContext =
-  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; targets: Target[]; x: number }
-  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; targets: Target[]; x: number };
+  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; targets: Target[]; x: number; picks?: CostPicks }
+  | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; targets: Target[]; x: number; picks?: CostPicks };
 
 /** What a cast/activation still needs once X (if any) is chosen — CR 601.2b/602.2b comes first. */
 export type XChoiceContext =
@@ -186,13 +190,43 @@ export type DecisionRequest =
       max: number;
       destinations: SearchDestination[];
       mustShuffle: boolean;
+      /** `effect`: a resolving spell or ability asked (ADR-030); `manual` or absent: a hand gesture (ADR-029) */
+      origin?: 'manual' | 'effect';
+      /** found cards put onto the battlefield enter tapped */
+      tapped?: boolean;
     }
   /**
    * The top `cards` of a library, top first, seen only by the decider: each
    * one goes to one of `destinations` (scry = top/bottom, surveil =
    * top/graveyard) and the ones kept on top or bottom are in the order given (ADR-029).
    */
-  | { id: number; seat: Seat; kind: 'arrangeTop'; player: Seat; cards: ObjectId[]; destinations: ArrangeDestination[] }
+  | {
+      id: number;
+      seat: Seat;
+      kind: 'arrangeTop';
+      player: Seat;
+      cards: ObjectId[];
+      destinations: ArrangeDestination[];
+      origin?: 'manual' | 'effect';
+    }
+  /**
+   * Pick between `min` and `max` of `candidates` (ADR-030): cards to discard,
+   * permanents to sacrifice to an edict. Always the affected player's own choice.
+   */
+  | {
+      id: number;
+      seat: Seat;
+      kind: 'chooseObjects';
+      purpose: 'discard' | 'sacrifice';
+      candidates: ObjectId[];
+      min: number;
+      max: number;
+      label: string;
+      /** set when this pays a cost of a cast/activation in progress (cancel aborts it) rather than an effect */
+      forCost?: PaymentChoiceContext & { pay?: PaymentPreference };
+    }
+  /** "You may [pay `cost`]" in the middle of a resolution (ADR-030) — only asked when it could be accepted */
+  | { id: number; seat: Seat; kind: 'optional'; prompt: string; cost?: string }
   /**
    * A permanent entered tapped but the controller could have had it enter
    * untapped (ADR-028): pay `payLife` life (shock lands), or reveal one of
@@ -256,4 +290,6 @@ export type Choice =
   /** answers `librarySearch`: up to `max` candidates, each to an offered destination; `shuffle` is forced when `mustShuffle` */
   | { kind: 'librarySearch'; picks: { objectId: ObjectId; to: SearchDestination; tapped?: boolean }[]; shuffle: boolean }
   /** answers `arrangeTop`: every card exactly once; top/bottom keep the order given (first = nearest the top) */
-  | { kind: 'arrangeTop'; placements: { objectId: ObjectId; to: ArrangeDestination }[] };
+  | { kind: 'arrangeTop'; placements: { objectId: ObjectId; to: ArrangeDestination }[] }
+  | { kind: 'chooseObjects'; objectIds: ObjectId[] }
+  | { kind: 'optional'; accept: boolean };

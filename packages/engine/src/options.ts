@@ -5,6 +5,7 @@ import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, withX, type Col
 import { manaUnits, type Ability, type ComputedManaTypes, type Effect, type ManaYield } from './effects';
 import { computeCharacteristics, faceOf, type Characteristics } from './characteristics';
 import { evalCondition, envFor } from './conditions';
+import { canPayExtra } from './costs';
 import { legalTargets } from './interpreter';
 
 export interface ManaSource {
@@ -31,6 +32,8 @@ export interface ManaSource {
    * effect always happens (ADR-028).
    */
   drawback?: { free: ManaType[][] | null };
+  /** tapping it for mana also sacrifices it (Treasure, ADR-030) — the planner spends these last */
+  sacrifice?: boolean;
 }
 
 /**
@@ -63,6 +66,7 @@ export function manaSources(state: GameState, seat: Seat, exclude?: ObjectId): M
         creature: ch.isCreature,
         ...(y.debt ? { debt: y.debt } : {}),
         ...(y.drawback ? { drawback: y.drawback } : {}),
+        ...(y.sacrifice ? { sacrifice: true } : {}),
       });
   }
   return out;
@@ -152,7 +156,7 @@ function tapYield(
   state: GameState,
   o: GameObject,
   ch: Characteristics,
-): { mana: ManaType[][]; debt: number; drawback: ManaSource['drawback'] | null } | null {
+): { mana: ManaType[][]; debt: number; drawback: ManaSource['drawback'] | null; sacrifice: boolean } | null {
   const free: ManaType[][][] = [];
   const painful: ManaType[][][] = [];
   if (ch.isLand) {
@@ -160,10 +164,12 @@ function tapYield(
     if (colors.length) free.push([[...new Set<ManaType>(colors)]]);
   }
   let debt = 0;
+  let sacrifice = free.length === 0;
   for (const ab of faceOf(state, o).script?.abilities ?? []) {
     if (!usableManaAbility(state, o, ab)) continue;
     const resolved = resolveManaUnits(state, o, ab.produces);
     if (!resolved.length) continue;
+    if (!ab.cost.sacrificeSelf) sacrifice = false;
     // A mana-costed ability is the face's only mana ability (unsupportedScriptFeatures).
     if (ab.cost.mana) debt = parseManaCost(ab.cost.mana).generic;
     (ab.sideEffect ? painful : free).push(resolved);
@@ -172,7 +178,7 @@ function tapYield(
   if (!all.length) return null;
   const mana = mergeModes(all);
   const drawback = painful.length ? { free: free.length ? mergeModes(free) : null } : null;
-  return { mana, debt, drawback };
+  return { mana, debt, drawback, sacrifice };
 }
 
 function mergeModes(modes: ManaType[][][]): ManaType[][] {
@@ -184,7 +190,7 @@ type ManaAbility = Extract<Ability, { kind: 'mana' }>;
 
 /** A `kind: 'mana'` ability this permanent can use right now: `{T}` (+ generic), and its `requires` holds. */
 function usableManaAbility(state: GameState, o: GameObject, ab: Ability): ab is ManaAbility {
-  if (ab.kind !== 'mana' || !ab.cost.tap || ab.cost.sacrificeSelf) return false;
+  if (ab.kind !== 'mana' || !ab.cost.tap) return false;
   return !ab.requires || evalCondition(state, ab.requires, envFor(o.controller, o.objectId));
 }
 
@@ -288,6 +294,7 @@ function coverable(baseCost: ManaCost, sources: ManaSource[]): boolean {
 
 /** Land, then non-creature (artifact), then creature (weakest body first) — the order `planPayment` trims from the back. */
 function tier(s: ManaSource): number {
+  if (s.sacrifice) return 3;
   if (s.land) return 0;
   if (!s.creature) return 1;
   return 2;
@@ -317,6 +324,7 @@ function cautiously(state: GameState, a: ManaSource, b: ManaSource): number {
 /** Biggest yield first (creatures still last): closes a cost with as few permanents as possible. */
 function efficiently(state: GameState, a: ManaSource, b: ManaSource): number {
   return (
+    Number(!!a.sacrifice) - Number(!!b.sacrifice) ||
     Number(a.creature) - Number(b.creature) ||
     yieldSize(b) - yieldSize(a) ||
     flexibility(a) - flexibility(b) ||
@@ -341,10 +349,11 @@ function trimToMinimal(cost: ManaCost, order: ManaSource[]): ManaSource[] | null
 }
 
 const creaturesIn = (plan: ManaSource[]) => plan.filter((s) => s.creature).length;
+const sacrificesIn = (plan: ManaSource[]) => plan.filter((s) => s.sacrifice).length;
 
-/** Fewer creatures tapped, then fewer permanents tapped — the two things a player actually regrets. */
+/** Fewer Treasures spent, fewer creatures tapped, then fewer permanents tapped — what a player actually regrets. */
 function comparePlans(a: ManaSource[], b: ManaSource[]): number {
-  return creaturesIn(a) - creaturesIn(b) || a.length - b.length;
+  return sacrificesIn(a) - sacrificesIn(b) || creaturesIn(a) - creaturesIn(b) || a.length - b.length;
 }
 
 function ptOf(state: GameState, objectId: ObjectId): number {
@@ -429,6 +438,7 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
   // enumeration for the chooseX decision happens in beginCast via affordableX.
   if (!autoPay(state, seat, withX(cost, 0))) return null;
   const spell = face.script?.abilities.find((a) => a.kind === 'spell');
+  if (spell?.kind === 'spell' && spell.cost && !canPayExtra(state, seat, spell.cost, null, objectId)) return null;
   const specs = spell?.kind === 'spell' ? (spell.targets ?? []) : [];
   if (specs.some((spec) => legalTargets(state, spec, seat, objectId).length === 0)) return null;
   return {
@@ -464,6 +474,11 @@ export function activateOptionFor(state: GameState, seat: Seat, objectId: Object
   const face = faceOf(state, o);
   const ability = face.script?.abilities[abilityIndex];
   if (!ability || ability.kind !== 'activated') return null;
+  if (ability.timing === 'sorcery') {
+    const t = state.turn;
+    if (t.active !== seat || state.stack.length > 0 || (t.step !== 'main1' && t.step !== 'main2')) return null;
+  }
+  if (!canPayExtra(state, seat, ability.cost, objectId, null)) return null;
 
   if (ability.cost.tap) {
     if (o.tapped) return null;

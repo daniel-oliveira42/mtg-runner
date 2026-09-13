@@ -8,7 +8,7 @@ import { produce, type Draft } from 'immer';
 import type { GameState, GameObject, Modifier, QueuedTrigger, Target, Zone } from './state';
 import type { GameEvent, MoveReason } from './events';
 import type { CardId, ObjectId, Seat } from './ids';
-import type { Ability, Effect, TargetSpec, Trigger } from './effects';
+import type { Ability, Condition, Effect, Selector, TargetSpec, Trigger } from './effects';
 import type { TokenSpec } from './cards';
 import { tokenToDefinition } from './cards';
 import {
@@ -99,7 +99,7 @@ export function moveCard(
   objectId: ObjectId,
   to: Zone,
   reason: MoveReason,
-  opts: { position?: 'top' | 'bottom'; controller?: Seat; manual?: boolean; tapped?: boolean; faceDown?: boolean } = {},
+  opts: { position?: 'top' | 'bottom'; controller?: Seat; manual?: boolean; tapped?: boolean; faceDown?: boolean; enteredFrom?: Zone } = {},
 ): ObjectId {
   const obj = ctx.obj(objectId);
   if (!obj) throw new Error(`no object ${objectId}`);
@@ -144,6 +144,7 @@ export function moveCard(
           faceIndex: 0,
           tapped: entry.tapped || (to === 'battlefield' && !!opts.tapped),
           ...(to === 'exile' && opts.faceDown ? { faceDown: true } : {}),
+          enteredFrom: opts.enteredFrom ?? from,
           summoningSick: enteringIsCreature,
           damage: 0,
           deathtouched: false,
@@ -162,6 +163,7 @@ export function moveCard(
   );
 
   if (to === 'battlefield') fireTriggers(ctx, { on: 'entersBattlefield', objectId: newId });
+  if (from === 'graveyard' && !ceased) fireTriggers(ctx, { on: 'leavesGraveyard', objectId: newId });
   if (from === 'battlefield' && to === 'graveyard' && lastKnown) {
     fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown });
   }
@@ -186,6 +188,17 @@ function entryTapped(state: GameState, obj: GameObject, controller: Seat): { tap
 export function putInGraveyardOrCommandZone(ctx: Ctx, objectId: ObjectId, reason: MoveReason): void {
   const obj = ctx.obj(objectId);
   if (!obj) return;
+  if (reason === 'sacrifice' && obj.zone === 'battlefield') {
+    const lastKnown = computeCharacteristics(ctx.state, obj);
+    const sacrificed = { on: 'sacrificed' as const, cardId: obj.cardId, controller: obj.controller, lastKnown, token: !!ctx.state.cards[obj.cardId]?.isToken };
+    moveOrReturn(ctx, obj, objectId, reason);
+    fireTriggers(ctx, sacrificed);
+    return;
+  }
+  moveOrReturn(ctx, obj, objectId, reason);
+}
+
+function moveOrReturn(ctx: Ctx, obj: GameObject, objectId: ObjectId, reason: MoveReason): void {
   if (isCommanderCard(ctx.state, obj.cardId)) {
     // Dies triggers still fire on the way (CR 903.9a: it is put into the graveyard first in real rules).
     const lastKnown = obj.zone === 'battlefield' ? computeCharacteristics(ctx.state, obj) : null;
@@ -356,7 +369,12 @@ export type TriggerEvent =
   | { on: 'entersBattlefield'; objectId: ObjectId }
   | { on: 'dies'; cardId: CardId; controller: Seat; lastKnown: Characteristics }
   | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; active: Seat }
-  | { on: 'attacks'; attackers: ObjectId[] };
+  | { on: 'attacks'; attackers: ObjectId[] }
+  // --- ADR-030 ------------------------------------------------------------
+  | { on: 'dealsCombatDamage'; source: ObjectId; player: Seat }
+  | { on: 'castSpell'; objectId: ObjectId; caster: Seat }
+  | { on: 'sacrificed'; cardId: CardId; controller: Seat; lastKnown: Characteristics; token: boolean }
+  | { on: 'leavesGraveyard'; objectId: ObjectId };
 
 export interface Holder {
   objectId: ObjectId | null;
@@ -365,36 +383,90 @@ export interface Holder {
   name: string;
   /** the holder is the card that just died (its own "when this dies" triggers) */
   selfDying?: boolean;
+  subject?: ObjectId | null;
+  subjectPlayer?: Seat | null;
 }
 
 type Triggered = Extract<Ability, { kind: 'triggered' }>;
 
-function triggerMatches(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Holder): boolean {
-  if (trig.on !== ev.on) return false;
+/** One firing of a trigger: who it is about. */
+interface Firing {
+  subject: ObjectId | null;
+  subjectPlayer: Seat | null;
+}
+
+const once = (subject: ObjectId | null = null, subjectPlayer: Seat | null = null): Firing[] => [{ subject, subjectPlayer }];
+
+/** A selector matched against an object wherever it is now (the selector's zone defaults to that zone). */
+function matchesHere(state: GameState, objectId: ObjectId, sel: Selector, you: Seat, self: ObjectId | null): boolean {
+  const o = state.objects[objectId];
+  return !!o && matchesSelector(state, objectId, { ...sel, zone: sel.zone ?? o.zone }, you, self);
+}
+
+function byLastKnown(ev: { controller: Seat; lastKnown: Characteristics; token?: boolean }, sel: Selector, holder: Holder): boolean {
+  if ((sel.zone ?? 'battlefield') !== 'battlefield') return false;
+  if (sel.controller === 'you' && ev.controller !== holder.controller) return false;
+  if (sel.controller === 'opponent' && ev.controller === holder.controller) return false;
+  return matchesCharacteristics(ev.lastKnown, sel, false, ev.token ?? false);
+}
+
+/** The firings of `trig` for this event: none, one, or one per matching attacker (ADR-030). */
+function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Holder): Firing[] {
+  if (trig.on !== ev.on) return [];
   switch (ev.on) {
     case 'entersBattlefield': {
       const t = trig as Extract<Trigger, { on: 'entersBattlefield' }>;
-      if (t.which === 'self') return holder.objectId === ev.objectId;
-      return matchesSelector(state, ev.objectId, t.which, holder.controller, holder.objectId);
+      const hit = t.which === 'self' ? holder.objectId === ev.objectId : matchesSelector(state, ev.objectId, t.which, holder.controller, holder.objectId);
+      return hit ? once(ev.objectId) : [];
     }
     case 'dies': {
       const t = trig as Extract<Trigger, { on: 'dies' }>;
-      if (t.which === 'self') return holder.selfDying === true;
-      if (holder.selfDying) return false;
-      const sel = t.which;
-      if ((sel.zone ?? 'battlefield') !== 'battlefield') return false;
-      if (sel.controller === 'you' && ev.controller !== holder.controller) return false;
-      if (sel.controller === 'opponent' && ev.controller === holder.controller) return false;
-      return matchesCharacteristics(ev.lastKnown, sel, false, false);
+      if (t.which === 'self') return holder.selfDying === true ? once() : [];
+      if (holder.selfDying) return [];
+      return byLastKnown(ev, t.which, holder) ? once() : [];
     }
     case 'beginningOfUpkeep':
     case 'beginningOfCombat':
     case 'endStep': {
       const t = trig as Extract<Trigger, { whose: 'you' | 'each' }>;
-      return t.whose === 'each' || holder.controller === ev.active;
+      return t.whose === 'each' || holder.controller === ev.active ? once(null, ev.active) : [];
     }
-    case 'attacks':
-      return holder.objectId !== null && ev.attackers.includes(holder.objectId);
+    case 'attacks': {
+      const t = trig as Extract<Trigger, { on: 'attacks' }>;
+      if (t.which === 'self') return holder.objectId !== null && ev.attackers.includes(holder.objectId) ? once(holder.objectId) : [];
+      if ('oneOrMore' in t.which) {
+        const sel = t.which.oneOrMore;
+        return ev.attackers.some((id) => matchesSelector(state, id, sel, holder.controller, holder.objectId)) ? once() : [];
+      }
+      const sel = t.which;
+      return ev.attackers
+        .filter((id) => matchesSelector(state, id, sel, holder.controller, holder.objectId))
+        .map((id) => ({ subject: id, subjectPlayer: state.objects[id]?.attacking ?? null }));
+    }
+    case 'dealsCombatDamage': {
+      const t = trig as Extract<Trigger, { on: 'dealsCombatDamage' }>;
+      const hit = t.which === 'self' ? holder.objectId === ev.source : matchesSelector(state, ev.source, t.which, holder.controller, holder.objectId);
+      return hit ? once(ev.source, ev.player) : [];
+    }
+    case 'castSpell': {
+      const t = trig as Extract<Trigger, { on: 'castSpell' }>;
+      if (t.by === 'you' && ev.caster !== holder.controller) return [];
+      if (t.by === 'opponent' && ev.caster === holder.controller) return [];
+      return matchesHere(state, ev.objectId, t.which, holder.controller, holder.objectId) ? once(ev.objectId, ev.caster) : [];
+    }
+    case 'sacrificed': {
+      const t = trig as Extract<Trigger, { on: 'sacrificed' }>;
+      return byLastKnown(ev, t.which, holder) ? once(null, ev.controller) : [];
+    }
+    case 'leavesGraveyard': {
+      const t = trig as Extract<Trigger, { on: 'leavesGraveyard' }>;
+      const o = state.objects[ev.objectId];
+      if (!o) return [];
+      const owner = state.cards[o.cardId]!.owner;
+      if (t.which.controller === 'you' && owner !== holder.controller) return [];
+      if (t.which.controller === 'opponent' && owner === holder.controller) return [];
+      return matchesCharacteristics(computeCharacteristics(state, o), t.which, o.tapped, false) ? once(ev.objectId, owner) : [];
+    }
   }
 }
 
@@ -404,7 +476,8 @@ function triggerMatches(state: GameState, trig: Trigger, ev: TriggerEvent, holde
  * so they're grouped into one `TriggerBatch`; a batch of >1 needs a `kind:
  * 'order'` decision (CR 603.3b) before anything in it stacks or queues for a
  * target — `turn.ts`'s `drainTriggers` (called from `requestPriority`) is
- * where that actually happens, this only enqueues the batches.
+ * where that actually happens, this only enqueues the batches. An intervening
+ * "if" (CR 603.4) that is false right now means it never triggered at all.
  */
 export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
   const state = ctx.state;
@@ -412,7 +485,12 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
 
   const consider = (holder: Holder, abilities: Ability[]) => {
     for (const ab of abilities) {
-      if (ab.kind === 'triggered' && triggerMatches(state, ab.trigger, ev, holder)) found.push({ holder, ability: ab });
+      if (ab.kind !== 'triggered') continue;
+      for (const f of firings(state, ab.trigger, ev, holder)) {
+        const env = { controller: holder.controller, self: holder.objectId, targets: [], x: 0, subject: f.subject, subjectPlayer: f.subjectPlayer };
+        if (ab.condition && !evalCondition(state, ab.condition, env)) continue;
+        found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer }, ability: ab });
+      }
     }
   };
 
@@ -449,6 +527,8 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
       controller: holder.controller,
       name: holder.name,
       ability,
+      subject: holder.subject ?? null,
+      subjectPlayer: holder.subjectPlayer ?? null,
     }));
     ctx.set((d) => {
       d.triggerBatches.push({ controller, items, ordered: items.length === 1 });
@@ -457,7 +537,14 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
   }
 }
 
-export function pushTrigger(ctx: Ctx, holder: Holder, effect: Effect, targetSpecs: TargetSpec[] = [], targets: Target[] = []): void {
+export function pushTrigger(
+  ctx: Ctx,
+  holder: Holder,
+  effect: Effect,
+  targetSpecs: TargetSpec[] = [],
+  targets: Target[] = [],
+  condition?: Condition,
+): void {
   const stackId = ctx.state.counters.stackItem;
   const description = describeEffect(effect);
   ctx.emit(
@@ -487,6 +574,9 @@ export function pushTrigger(ctx: Ctx, holder: Holder, effect: Effect, targetSpec
         targetSpecs,
         targets,
         x: 0, // a trigger has no cost, so no X (ADR-025)
+        subject: holder.subject ?? null,
+        subjectPlayer: holder.subjectPlayer ?? null,
+        ...(condition ? { condition } : {}),
       });
       d.turn.passed = [];
     },

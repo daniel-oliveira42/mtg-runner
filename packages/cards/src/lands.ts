@@ -12,8 +12,10 @@
  * - The hybrid-cost filter modes of Fire-Lit Thicket, Rugged Prairie and
  *   Twilight Mire: a mana ability's own cost may only be generic; these tap
  *   for `{C}` only.
- * - Evolving Wilds, the fetches, the courtyards, Escape Tunnel: they search the
- *   library, which the algebra can't say yet (ADR-030).
+ * - The courtyards ("When this land enters, sacrifice it. When you do, search…")
+ *   and Myriad Landscape ("two basic land cards that share a land type"): a
+ *   reflexive trigger and a shared-type search the algebra can't say. The
+ *   other fetches search through ADR-030 and are below.
  * - Cavern of Souls, Secluded Courtyard: mana that can only be spent on some
  *   spells has nowhere to live without a pool; they tap for `{C}` only.
  */
@@ -146,6 +148,29 @@ const colorlessPlus = (oracleText: string, manualText: string[]): ScriptEntry =>
 });
 
 const gainLife = (amount: number): Effect => ({ op: 'gainLife', player: 'controller', amount });
+
+/** "{T}, [Pay 1 life,] Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle." */
+const fetchFor = (basics: [string, string], cost: { life?: number }): Ability => ({
+  kind: 'activated',
+  cost: { tap: true, sacrificeSelf: true, ...cost },
+  effect: { op: 'searchLibrary', filter: { types: ['Land'], subtypes: basics }, count: 1, to: 'battlefield' },
+});
+
+const fetchland = (basics: [string, string]): ScriptEntry => ({
+  oracleText: `{T}, Pay 1 life, Sacrifice this land: Search your library for ${article(basics[0])} or ${basics[1]} card, put it onto the battlefield, then shuffle.`,
+  script: script([fetchFor(basics, { life: 1 })]),
+});
+
+const wilds = (): ScriptEntry => ({
+  oracleText: '{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.',
+  script: script([
+    {
+      kind: 'activated',
+      cost: { tap: true, sacrificeSelf: true },
+      effect: { op: 'searchLibrary', filter: { types: ['Land'], supertypes: ['Basic'] }, count: 1, to: 'battlefield', tapped: true },
+    },
+  ]),
+});
 
 export const LAND_SCRIPTS: Record<string, ScriptEntry> = {
   // --- checklands -----------------------------------------------------------
@@ -334,12 +359,54 @@ export const LAND_SCRIPTS: Record<string, ScriptEntry> = {
   'Mountain Valley': {
     oracleText:
       'This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.',
-    script: script([ENTERS_TAPPED], ['{T}, sacrificar: buscar uma Montanha ou Floresta para o campo (manual).']),
+    script: script([ENTERS_TAPPED, fetchFor(['Mountain', 'Forest'], {})]),
   },
   'Rocky Tar Pit': {
     oracleText:
       'This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.',
-    script: script([ENTERS_TAPPED], ['{T}, sacrificar: buscar um Pântano ou Montanha para o campo (manual).']),
+    script: script([ENTERS_TAPPED, fetchFor(['Swamp', 'Mountain'], {})]),
+  },
+
+  // --- fetches: they search instead of tapping for mana (ADR-030) ----------
+  'Evolving Wilds': wilds(),
+  'Terramorphic Expanse': wilds(),
+  'Fabled Passage': {
+    oracleText:
+      '{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.',
+    script: script([
+      {
+        kind: 'activated',
+        cost: { tap: true, sacrificeSelf: true },
+        effect: {
+          op: 'sequence',
+          effects: [
+            { op: 'searchLibrary', filter: { types: ['Land'], supertypes: ['Basic'] }, count: 1, to: 'battlefield', tapped: true },
+            {
+              op: 'conditional',
+              if: { kind: 'compare', left: { count: { controller: 'you', types: ['Land'] } }, op: '>=', right: 4 },
+              then: { op: 'untap', what: 'chosen' },
+            },
+          ],
+        },
+      },
+    ]),
+  },
+  'Bloodstained Mire': fetchland(['Swamp', 'Mountain']),
+  'Verdant Catacombs': fetchland(['Swamp', 'Forest']),
+  'Wooded Foothills': fetchland(['Mountain', 'Forest']),
+  'Escape Tunnel': {
+    oracleText:
+      "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\n{T}, Sacrifice this land: Target creature with power 2 or less can't be blocked this turn.",
+    script: script(
+      [
+        {
+          kind: 'activated',
+          cost: { tap: true, sacrificeSelf: true },
+          effect: { op: 'searchLibrary', filter: { types: ['Land'], supertypes: ['Basic'] }, count: 1, to: 'battlefield', tapped: true },
+        },
+      ],
+      ['{T}, sacrificar: uma criatura alvo com poder 2 ou menos não pode ser bloqueada neste turno (manual).'],
+    ),
   },
 
   // --- {C} only: what else they make can't be expressed yet -----------------

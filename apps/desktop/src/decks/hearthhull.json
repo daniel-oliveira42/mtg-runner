@@ -890,7 +890,35 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\n{T}, Sacrifice this land: Target creature with power 2 or less can't be blocked this turn."
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\n{T}, Sacrifice this land: Target creature with power 2 or less can't be blocked this turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "supertypes": [
+                      "Basic"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ],
+            "manualText": [
+              "{T}, sacrificar: uma criatura alvo com poder 2 ou menos não pode ser bloqueada neste turno (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -969,7 +997,32 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "supertypes": [
+                      "Basic"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -989,7 +1042,57 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land."
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "battlefield",
+                      "tapped": true
+                    },
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "compare",
+                        "left": {
+                          "count": {
+                            "controller": "you",
+                            "types": [
+                              "Land"
+                            ]
+                          }
+                        },
+                        "op": ">=",
+                        "right": 4
+                      },
+                      "then": {
+                        "op": "untap",
+                        "what": "chosen"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1252,10 +1355,28 @@
             "abilities": [
               {
                 "kind": "entersTapped"
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "subtypes": [
+                      "Mountain",
+                      "Forest"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield"
+                }
               }
-            ],
-            "manualText": [
-              "{T}, sacrificar: buscar uma Montanha ou Floresta para o campo (manual)."
             ]
           }
         }
@@ -1346,10 +1467,28 @@
             "abilities": [
               {
                 "kind": "entersTapped"
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "subtypes": [
+                      "Swamp",
+                      "Mountain"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield"
+                }
               }
-            ],
-            "manualText": [
-              "{T}, sacrificar: buscar um Pântano ou Montanha para o campo (manual)."
             ]
           }
         }
@@ -1582,7 +1721,32 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "supertypes": [
+                      "Basic"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1695,7 +1859,33 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle."
+          "oracleText": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true,
+                  "life": 1
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "subtypes": [
+                      "Mountain",
+                      "Forest"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []

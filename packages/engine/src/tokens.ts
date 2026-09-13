@@ -1,8 +1,7 @@
 /**
  * Shared token specs for the cardboard palette (ADR-027). Treasure is the one
  * that MUST be scripted: there is no `manual.addMana`, so an unscripted Treasure
- * is a dead permanent. Sacrifice-for-mana is still cardboard — tap via the
- * planner, then move the token to the graveyard by hand.
+ * is a dead permanent. Paying with it taps and sacrifices it (ADR-030).
  */
 import type { TokenSpec } from './cards';
 
@@ -13,7 +12,7 @@ export const TREASURE_TOKEN: TokenSpec = {
   subtypes: ['Treasure'],
   keywords: [],
   script: {
-    abilities: [{ kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }] }],
+    abilities: [{ kind: 'mana', cost: { tap: true, sacrificeSelf: true }, produces: [{ amount: 1, types: ['W', 'U', 'B', 'R', 'G'] }] }],
   },
 };
 

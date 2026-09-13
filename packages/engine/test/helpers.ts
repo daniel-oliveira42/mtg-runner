@@ -117,6 +117,12 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
       case 'librarySearch':
         choice = { kind: 'librarySearch', picks: [], shuffle: false };
         break;
+      case 'chooseObjects':
+        choice = { kind: 'chooseObjects', objectIds: p.candidates.slice(0, p.min) };
+        break;
+      case 'optional':
+        choice = { kind: 'optional', accept: false };
+        break;
       case 'arrangeTop':
         choice = { kind: 'arrangeTop', placements: p.cards.map((objectId) => ({ objectId, to: 'top' as const })) };
         break;

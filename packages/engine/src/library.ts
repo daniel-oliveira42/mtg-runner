@@ -75,8 +75,8 @@ function unique(ids: ObjectId[]): boolean {
   return new Set(ids).size === ids.length;
 }
 
-/** Applies a `librarySearch` answer. Returns so the caller can resume what was on hold. */
-export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice, { kind: 'librarySearch' }>): void {
+/** Applies a `librarySearch` answer; returns the new ids of the cards taken out of the library. */
+export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice, { kind: 'librarySearch' }>): ObjectId[] {
   const ids = choice.picks.map((x) => x.objectId);
   if (!unique(ids)) throw new Error('picked the same card twice');
   if (ids.length > p.max) throw new Error(`pick at most ${p.max}`);
@@ -92,11 +92,14 @@ export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice,
     d.pending = null;
   });
   ctx.emit({ type: 'librarySearched', seat: p.seat, player: p.player, found: out.length });
+  const moved: ObjectId[] = [];
   for (const pick of out) {
-    moveCard(ctx, pick.objectId, pick.to as Exclude<SearchDestination, 'top'>, 'search', {
-      controller: p.seat,
-      ...(pick.tapped ? { tapped: true } : {}),
-    });
+    moved.push(
+      moveCard(ctx, pick.objectId, pick.to as Exclude<SearchDestination, 'top'>, 'search', {
+        controller: p.seat,
+        ...(pick.tapped || p.tapped ? { tapped: true } : {}),
+      }),
+    );
   }
   if (shuffle) shuffleLibrary(ctx, p.player);
   if (toTop.length) {
@@ -105,9 +108,10 @@ export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice,
       z.library = [...toTop, ...z.library.filter((id) => !toTop.includes(id))];
     });
   }
+  return [...moved, ...toTop];
 }
 
-export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choice, { kind: 'arrangeTop' }>): void {
+export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choice, { kind: 'arrangeTop' }>): ObjectId[] {
   const ids = choice.placements.map((x) => x.objectId);
   if (!unique(ids) || ids.length !== p.cards.length || !p.cards.every((id) => ids.includes(id))) {
     throw new Error('place every looked-at card exactly once');
@@ -128,5 +132,5 @@ export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choic
     z.library = [...top, ...away.map((x) => x.objectId), ...rest, ...bottom];
     d.reveals = d.reveals.filter((r) => !looked.has(r.objectId));
   });
-  for (const x of away) moveCard(ctx, x.objectId, x.to as 'graveyard' | 'exile' | 'hand', 'search');
+  return away.map((x) => moveCard(ctx, x.objectId, x.to as 'graveyard' | 'exile' | 'hand', 'search'));
 }

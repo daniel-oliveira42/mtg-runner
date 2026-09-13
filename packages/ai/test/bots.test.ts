@@ -55,6 +55,25 @@ const LAND_DECK = fixtures.deck([
   [fixtures.TEST_BEAR, 6],
 ]);
 
+/** Every ADR-030 primitive: resolutions that stop to ask, edicts, discards, sacrifice/life costs, Treasures, new triggers. */
+const PRIMITIVES_DECK = fixtures.deck([
+  [fixtures.SWAMP, 8],
+  [fixtures.FOREST, 7],
+  [fixtures.MOUNTAIN, 5],
+  [fixtures.TEST_GRAVE_CALL, 2],
+  [fixtures.TEST_WAYFINDER, 2],
+  [fixtures.TEST_CULLING, 2],
+  [fixtures.TEST_BRAIN_DRAIN, 2],
+  [fixtures.TEST_RITES, 2],
+  [fixtures.TEST_ALTAR_KNIGHT, 2],
+  [fixtures.TEST_PLUNDERER, 2],
+  [fixtures.TEST_SAC_WATCHER, 1],
+  [fixtures.TEST_LARVA, 2],
+  [fixtures.TEST_COURTIER, 1],
+  [fixtures.TEST_SAGE, 1],
+  [fixtures.TEST_TREASURE_MAKER, 1],
+]);
+
 /** Both fixtures with a targeted "dies" trigger, plus enough mana to cast them. */
 const TRIGGERED_DECK = fixtures.deck([
   [fixtures.MOUNTAIN, 10],
@@ -199,6 +218,23 @@ describe('RandomController (fuzzer)', () => {
         }
       }
     }
+  });
+
+  it('never produces an illegal choice with resolutions that stop to ask, costs and Treasures (ADR-030)', async () => {
+    const seen = new Set<string>();
+    const counting = (inner: PlayerController): PlayerController => ({
+      decide: (view, req) => {
+        seen.add(req.kind);
+        return inner.decide(view, req);
+      },
+    });
+    for (const seed of [70, 71, 72, 73]) {
+      const r = await runGame(config(seed, PRIMITIVES_DECK, PRIMITIVES_DECK), [counting(new RandomController(seed, 0.1)), counting(new LinearBot(1))], {
+        maxDecisions: 3000,
+      });
+      expect(r.decisions).toBeLessThanOrEqual(3000);
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['librarySearch', 'chooseObjects']));
   });
 
   it('never produces an illegal choice paying with multi-mana, colorless and any-color sources', async () => {

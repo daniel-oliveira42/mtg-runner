@@ -37,7 +37,8 @@ export function settlePayment(state: GameState, seat: Seat, cost: ManaCost, inst
     const preferredSet = new Set(instr.prefer ?? []);
     const sources = manaSources(state, seat, exclude);
     const bySource = new Map(sources.map((s) => [s.objectId, s]));
-    const tapsUnrequestedCreature = plan.some((id) => !preferredSet.has(id) && bySource.get(id)?.creature);
+    // a dork that could block, or a Treasure that would be gone (ADR-030)
+    const tapsUnrequestedCreature = plan.some((id) => !preferredSet.has(id) && (bySource.get(id)?.creature || bySource.get(id)?.sacrifice));
     if (tapsUnrequestedCreature) return { ask: plan };
   }
 

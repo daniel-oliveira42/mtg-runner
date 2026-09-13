@@ -118,6 +118,15 @@ export class RandomController implements PlayerController {
         }
         return { kind: 'arrangeTop', placements: order.map((objectId) => ({ objectId, to: this.pick(req.destinations) })) };
       }
+      case 'chooseObjects': {
+        const pool = [...req.candidates];
+        const n = req.min + nextInt(this.rng, req.max - req.min + 1);
+        const objectIds: ObjectId[] = [];
+        for (let i = 0; i < n && pool.length; i++) objectIds.push(...pool.splice(nextInt(this.rng, pool.length), 1));
+        return { kind: 'chooseObjects', objectIds };
+      }
+      case 'optional':
+        return { kind: 'optional', accept: nextInt(this.rng, 2) === 1 };
       case 'resolveUnscripted':
         return { kind: 'done' };
     }
@@ -181,6 +190,17 @@ export class LinearBot implements PlayerController {
         const to = req.destinations.includes('top') ? 'top' : req.destinations[0]!;
         return { kind: 'arrangeTop', placements: req.cards.map((objectId) => ({ objectId, to })) };
       }
+      // Gives up the least: tokens and small bodies to an edict, the costliest cards to a discard.
+      case 'chooseObjects': {
+        const worth = (id: ObjectId) => {
+          const o = view.battlefield.find((b) => b.objectId === id);
+          if (o) return (o.isToken ? 0 : 100) + (o.power ?? 0) + o.manaValue;
+          return -this.handValue(view, id);
+        };
+        return { kind: 'chooseObjects', objectIds: [...req.candidates].sort((a, b) => worth(a) - worth(b)).slice(0, req.min) };
+      }
+      case 'optional':
+        return { kind: 'optional', accept: true };
       case 'resolveUnscripted':
         return { kind: 'done' };
     }
