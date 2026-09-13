@@ -2406,7 +2406,30 @@
           "power": 3,
           "toughness": 3,
           "keywords": [],
-          "oracleText": "Whenever a player sacrifices a permanent, this creature deals 1 damage to any target."
+          "oracleText": "Whenever a player sacrifices a permanent, this creature deals 1 damage to any target.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "sacrificed",
+                  "which": {}
+                },
+                "targets": [
+                  {
+                    "kind": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3344,7 +3367,14 @@
             "R"
           ],
           "keywords": [],
-          "oracleText": "Choose one —\n• Exile target player's graveyard.\n• Destroy target artifact.\n• Each creature deals 1 damage to its controller."
+          "oracleText": "Choose one —\n• Exile target player's graveyard.\n• Destroy target artifact.\n• Each creature deals 1 damage to its controller.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Escolha um: exile o cemitério de um jogador alvo; destrua um artefato alvo; ou cada criatura causa 1 de dano ao seu controlador."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3423,7 +3453,28 @@
             "R"
           ],
           "keywords": [],
-          "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature."
+          "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 13,
+                  "to": {
+                    "each": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Custa {1} a menos por criatura no campo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3835,7 +3886,7 @@
   "stats": {
     "total": 100,
     "distinct": 88,
-    "scripted": 10,
-    "unscripted": 49
+    "scripted": 12,
+    "unscripted": 47
   }
 }

@@ -214,7 +214,12 @@ export type Effect =
   /** "there is an additional combat phase after this phase" */
   | { op: 'extraCombat' }
   /** exile the top `count` cards of each player's library face up; the controller may play them until `until` */
-  | { op: 'exileTop'; player: PlayerRef; count: Amount; mayPlay?: 'endOfTurn' | 'yourNextTurn' };
+  | { op: 'exileTop'; player: PlayerRef; count: Amount; mayPlay?: 'endOfTurn' | 'yourNextTurn' }
+  // --- ADR-038 ------------------------------------------------------------
+  /** look at the top `count` cards of your library and put them back in any order (Sensei's Divining Top) */
+  | { op: 'arrange'; count: Amount }
+  /** the controller may play these cards (in exile or a graveyard) until `until` — "you may cast that card" */
+  | { op: 'grantPlay'; what: ObjectRef; until: 'endOfTurn' | 'yourNextTurn' };
 
 export type Trigger =
   | { on: 'entersBattlefield'; which: 'self' | Selector }
@@ -233,7 +238,12 @@ export type Trigger =
   /** a permanent is sacrificed — matched against its last known characteristics */
   | { on: 'sacrificed'; which: Selector }
   /** a card leaves a graveyard (subject = the card where it went) */
-  | { on: 'leavesGraveyard'; which: Selector };
+  | { on: 'leavesGraveyard'; which: Selector }
+  // --- ADR-038 ------------------------------------------------------------
+  /** a permanent leaves the battlefield for any zone — matched against its last known characteristics */
+  | { on: 'leavesBattlefield'; which: Selector }
+  /** one or more cards are exiled from your library by one effect (Laelia) */
+  | { on: 'exiledFromLibrary'; whose: 'you' };
 
 export interface Cost {
   mana?: string;
@@ -332,6 +342,8 @@ export type Ability =
       keywords?: string[];
       subtypes?: string[];
       plus?: Amount;
+      /** `plus` adds to power only: "+1/+0 for each artifact you control" (ADR-038) */
+      plusTo?: 'power';
       flags?: ModifierFlag[];
       condition?: Condition;
     }
@@ -476,7 +488,7 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   return problems;
 }
 
-const ASKING_OPS = new Set<Effect['op']>(['searchLibrary', 'scry', 'surveil', 'discard', 'sacrifice', 'optional', 'choose']);
+const ASKING_OPS = new Set<Effect['op']>(['searchLibrary', 'scry', 'surveil', 'arrange', 'discard', 'sacrifice', 'optional', 'choose']);
 
 /** Does this effect (or anything inside it) stop resolution for a decision? (ADR-030) */
 export function effectAsks(e: Effect): boolean {
@@ -556,6 +568,10 @@ export function describeEffect(e: Effect): string {
       return 'an additional combat phase';
     case 'exileTop':
       return `exile the top ${amountStr(e.count)} card(s)`;
+    case 'arrange':
+      return `look at the top ${amountStr(e.count)} and put them back in any order`;
+    case 'grantPlay':
+      return 'you may play it';
   }
 }
 

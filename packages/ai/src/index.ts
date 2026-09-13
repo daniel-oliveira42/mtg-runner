@@ -152,6 +152,9 @@ export interface LinearBotOptions {
 }
 
 export class LinearBot implements PlayerController {
+  /** activations this turn per `turn:object:ability` — a free repeatable ability (equip {0}) must not spin */
+  private activations = new Map<string, number>();
+
   constructor(private seat: Seat, private opts: LinearBotOptions = {}) {}
 
   decide(view: PlayerView, req: DecisionRequest): Choice {
@@ -227,8 +230,29 @@ export class LinearBot implements PlayerController {
     if (!ownMain) return { kind: 'pass' };
 
     const casts = req.options.filter((o): o is Extract<typeof o, { kind: 'cast' }> => o.kind === 'cast' && o.scripted);
-    const activations = req.options.filter((o): o is Extract<typeof o, { kind: 'activate' }> => o.kind === 'activate');
+    const activations = req.options.filter((o): o is Extract<typeof o, { kind: 'activate' }> => o.kind === 'activate' && this.worthActivating(view, o.objectId, o.abilityIndex));
     if (casts.length === 0 && activations.length === 0) return { kind: 'pass' };
+    const choice = this.pickPriority(view, casts, activations);
+    if (choice.kind === 'activate') {
+      const key = `${view.turn.number}:${choice.objectId}:${choice.abilityIndex}`;
+      this.activations.set(key, (this.activations.get(key) ?? 0) + 1);
+    }
+    return choice;
+  }
+
+  /** Not an Equipment that is already on a creature, and not the same ability over and over in one turn. */
+  private worthActivating(view: PlayerView, objectId: ObjectId, abilityIndex: number): boolean {
+    if ((this.activations.get(`${view.turn.number}:${objectId}:${abilityIndex}`) ?? 0) >= 3) return false;
+    const ab = this.activatedAbility(view, objectId, abilityIndex);
+    const card = view.battlefield.find((o) => o.objectId === objectId);
+    return !(ab?.effect.op === 'attach' && ab.effect.what === 'self' && card?.attachedTo != null);
+  }
+
+  private pickPriority(
+    view: PlayerView,
+    casts: Extract<Extract<DecisionRequest, { kind: 'priority' }>['options'][number], { kind: 'cast' }>[],
+    activations: Extract<Extract<DecisionRequest, { kind: 'priority' }>['options'][number], { kind: 'activate' }>[],
+  ): Choice {
 
     // 1. lethal burn wins the game now — from a spell or an activated ability
     const lethalCast = casts.find((c) => this.isLethalBurn(view, this.spellEffect(view, c.objectId)));

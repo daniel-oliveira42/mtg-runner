@@ -966,3 +966,28 @@ Fora (fica em `manualText`/`manualOnly`): mana extra de altares, rituais, Crypt 
 Deadly Rollick, Flare of Malice, Blasphemous Edict); mágicas modais (Sheoldred's Edict, Black Market
 Connections com atalhos); "dispara uma vez a mais" (Drivnod, The Masamune); gatilhos atrasados
 (Nine-Lives Familiar, decaído, Malakir Rebirth); crime, sombra, proliferar, "metade das criaturas".
+
+## ADR-038 — O que o deck do Prosper pediu à álgebra
+
+Contexto: o deck do Prosper vive de exilar o topo e jogar do exílio. A ADR-036 já tinha dado `exileTop`
+com permissão de jogar; faltavam as variações em volta.
+
+Decisão:
+
+1. **`op: 'arrange'`**: olhar o topo e devolver em qualquer ordem (Sensei's Divining Top). Reusa
+   `arrangeTop` só com o destino `top`.
+2. **`op: 'grantPlay'`**: dá ao controlador a permissão `mayPlay` (ADR-029) sobre o que uma referência
+   aponta, normalmente `chosen` depois de um `move` para o exílio (Hurl Through Hell, Hex Magic).
+3. **Gatilho `leavesBattlefield`**: um permanente sai do campo para qualquer zona, casado contra as
+   características conhecidas por último (Nadier's Nightblade). `dies` continua sendo só campo →
+   cemitério.
+4. **Gatilho `exiledFromLibrary`**: dispara uma vez por efeito que exila cards do seu grimório
+   (`exileTop`), o "um ou mais" da Laelia. Exílio do cemitério e exílio feito à mão ficam com a mesa.
+5. **`static.plusTo: 'power'`**: o `plus` contado vai só para o poder (Storm-Kiln Artist).
+6. "Jogar um card do exílio" não precisou de gatilho novo. É `castSpell` (ou um terreno entrando) cujo
+   `enteredFrom` é `exile`. Fichas "viradas" são `createToken` seguido de `tap` em `chosen`.
+
+Fora (fica em `manualText` e atalhos): efeitos de substituição (Academy Manufactor, Xorn, Dauthi
+Voidwalker), cascata, conjurar de graça, mágicas modais, aventura, portas de Room, níveis de Class,
+"mana de Tesouro foi gasto", todo "adicione {R}" (não há reserva de mana, ADR-022) e o verso
+não-terreno de uma dupla face modal (Harnfel).

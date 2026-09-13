@@ -183,6 +183,9 @@ export function moveCard(
 
   if (to === 'battlefield') fireTriggers(ctx, { on: 'entersBattlefield', objectId: newId });
   if (from === 'graveyard' && !ceased) fireTriggers(ctx, { on: 'leavesGraveyard', objectId: newId });
+  if (from === 'battlefield' && lastKnown) {
+    fireTriggers(ctx, { on: 'leavesBattlefield', cardId: obj.cardId, controller: obj.controller, lastKnown, token: card.isToken });
+  }
   if (from === 'battlefield' && to === 'graveyard' && lastKnown) {
     fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown, attached, ...(ceased ? {} : { newObjectId: newId }) });
   }
@@ -445,7 +448,10 @@ export type TriggerEvent =
   | { on: 'dealsCombatDamage'; hits: { source: ObjectId; player: Seat; amount: number }[] }
   | { on: 'castSpell'; objectId: ObjectId; caster: Seat }
   | { on: 'sacrificed'; cardId: CardId; controller: Seat; lastKnown: Characteristics; token: boolean }
-  | { on: 'leavesGraveyard'; objectId: ObjectId };
+  | { on: 'leavesGraveyard'; objectId: ObjectId }
+  // --- ADR-038 ------------------------------------------------------------
+  | { on: 'leavesBattlefield'; cardId: CardId; controller: Seat; lastKnown: Characteristics; token: boolean }
+  | { on: 'exiledFromLibrary'; owner: Seat };
 
 export interface Holder {
   objectId: ObjectId | null;
@@ -546,6 +552,12 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
       const t = trig as Extract<Trigger, { on: 'sacrificed' }>;
       return byLastKnown(ev, t.which, holder) ? once(null, ev.controller) : [];
     }
+    case 'leavesBattlefield': {
+      const t = trig as Extract<Trigger, { on: 'leavesBattlefield' }>;
+      return byLastKnown(ev, t.which, holder) ? once(null, ev.controller) : [];
+    }
+    case 'exiledFromLibrary':
+      return ev.owner === holder.controller ? once(null, ev.owner) : [];
     case 'leavesGraveyard': {
       const t = trig as Extract<Trigger, { on: 'leavesGraveyard' }>;
       const o = state.objects[ev.objectId];

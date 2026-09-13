@@ -3251,7 +3251,28 @@
             "R"
           ],
           "keywords": [],
-          "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature."
+          "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 13,
+                  "to": {
+                    "each": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Custa {1} a menos por criatura no campo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3485,7 +3506,7 @@
   "stats": {
     "total": 100,
     "distinct": 86,
-    "scripted": 5,
-    "unscripted": 58
+    "scripted": 6,
+    "unscripted": 57
   }
 }

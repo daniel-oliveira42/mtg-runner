@@ -22,6 +22,7 @@ import {
   createToken,
   dealDamage,
   drawCards,
+  fireTriggers,
   millCards,
   moveCard,
   putInGraveyardOrCommandZone,
@@ -334,7 +335,9 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       const n = resolveAmount(s(), effect.count, env);
       const exiled: ObjectId[] = [];
       for (const seat of playerRefs(s(), effect.player, env)) {
+        const before = exiled.length;
         for (const id of s().zones[seat]!.library.slice(0, Math.max(0, n))) exiled.push(moveCard(ctx, id, 'exile', 'exile'));
+        if (exiled.length > before) fireTriggers(ctx, { on: 'exiledFromLibrary', owner: seat });
       }
       const until = effect.mayPlay;
       if (until) {
@@ -350,7 +353,19 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     }
     case 'scry':
     case 'surveil':
+    case 'arrange':
       return askArrange(ctx, effect.op, resolveAmount(s(), effect.count, env), env);
+    case 'grantPlay': {
+      const turn = s().turn.number;
+      for (const id of objectRefs(s(), effect.what, env)) {
+        const o = s().objects[id];
+        if (!o || (o.zone !== 'exile' && o.zone !== 'graveyard')) continue;
+        ctx.emit({ type: 'playPermissionChanged', objectId: id, seat: env.controller, until: effect.until }, (d) => {
+          d.objects[id]!.mayPlay = { seat: env.controller, until: effect.until, grantedTurn: turn };
+        });
+      }
+      break;
+    }
     case 'discard':
     case 'sacrifice':
       return askChooseEach(ctx, effect, env);
@@ -389,10 +404,10 @@ function askSearch(ctx: Ctx, effect: Extract<Effect, { op: 'searchLibrary' }>, e
   };
 }
 
-function askArrange(ctx: Ctx, op: 'scry' | 'surveil', count: number, env: Env): StepResult {
+function askArrange(ctx: Ctx, op: 'scry' | 'surveil' | 'arrange', count: number, env: Env): StepResult {
   const cards = ctx.state.zones[env.controller]!.library.slice(0, Math.max(0, count));
   if (cards.length === 0) return { kind: 'done' };
-  const destinations: ArrangeDestination[] = op === 'scry' ? ['top', 'bottom'] : ['top', 'graveyard'];
+  const destinations: ArrangeDestination[] = op === 'scry' ? ['top', 'bottom'] : op === 'surveil' ? ['top', 'graveyard'] : ['top'];
   return { kind: 'ask', decision: { id: 0, seat: env.controller, kind: 'arrangeTop', player: env.controller, cards, destinations, origin: 'effect' } };
 }
 
@@ -683,6 +698,8 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'shuffle':
     case 'scry':
     case 'surveil':
+    case 'arrange':
+    case 'grantPlay':
       return 'neutral';
     case 'optional':
       return effectPolarity(e.then);

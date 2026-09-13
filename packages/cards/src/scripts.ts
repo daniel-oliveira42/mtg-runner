@@ -14,6 +14,7 @@ import type { Color, FaceScript } from '@mtg-runner/engine';
 import { LAND_SCRIPTS } from './lands';
 import { CLOUD_SCRIPTS } from './decks/cloud';
 import { GRIST_SCRIPTS } from './decks/grist';
+import { PROSPER_SCRIPTS } from './decks/prosper';
 import { SEPHIROTH_SCRIPTS } from './decks/sephiroth';
 
 export interface ScriptEntry {
@@ -477,4 +478,5 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
   ...GRIST_SCRIPTS,
   ...CLOUD_SCRIPTS,
   ...SEPHIROTH_SCRIPTS,
+  ...PROSPER_SCRIPTS,
 };

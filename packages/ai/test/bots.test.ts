@@ -246,3 +246,35 @@ describe('RandomController (fuzzer)', () => {
     }
   });
 });
+
+describe('LinearBot and free repeatable abilities', () => {
+  it('does not move an Equipment with a free equip back and forth forever', () => {
+    const blade = fixtures.TEST_BLADE;
+    const face = blade.faces[0]!;
+    const FREE_BLADE = {
+      ...blade,
+      oracleId: 'test-free-blade',
+      name: 'Test Free Blade',
+      faces: [{ ...face, name: 'Test Free Blade', script: { abilities: face.script!.abilities.map((a) => (a.kind === 'activated' ? { ...a, cost: { mana: '{0}' } } : a)) } }],
+    };
+    const r = start(
+      twoPlayerConfig(fixtures.deck([[FREE_BLADE, 1], [fixtures.TEST_BEAR, 2], [fixtures.FOREST, 37]]), fixtures.deck([[fixtures.MOUNTAIN, 40]]), {
+        defs: [...fixtures.ALL_FIXTURES, FREE_BLADE],
+      }),
+    );
+    let s = passUntil(r.state, (x) => x.turn.active === 0 && x.turn.step === 'main1' && x.pending?.kind === 'priority');
+    for (const name of ['Test Free Blade', 'Test Bear', 'Test Bear']) {
+      const id = [...s.zones[0]!.hand, ...s.zones[0]!.library].find((o) => objectView(s, o).name === name)!;
+      s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'battlefield' }).state;
+    }
+    const bot = new LinearBot(0);
+    let activations = 0;
+    for (let i = 0; i < 60 && s.turn.step === 'main1'; i++) {
+      const req = s.pending!;
+      const choice = req.seat === 0 ? bot.decide(project(s, 0), req) : ({ kind: 'pass' } as const);
+      if (choice.kind === 'activate') activations++;
+      s = act(s, { type: 'decide', seat: req.seat, decisionId: req.id, choice }).state;
+    }
+    expect(activations).toBe(1);
+  });
+});
