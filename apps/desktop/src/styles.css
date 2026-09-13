@@ -236,6 +236,12 @@ button:disabled {
   border-bottom: 1px solid var(--danger);
 }
 
+.banner--warning {
+  background: #3a2f14;
+  color: #f0dcaa;
+  border-bottom: 1px solid var(--accent);
+}
+
 .table__body {
   grid-area: body;
   position: relative;

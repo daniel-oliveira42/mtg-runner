@@ -16,9 +16,13 @@ Os marcos M0–M3 e M5 abaixo ficam com a numeração original: comentários no 
 ## V1 — jogar Commander a 4 com os amigos
 
 **Ordem executada, não numérica**: conteúdo interativo (spells reais nos decks jogados) → X no custo →
-resto da V1.3 (híbrido, fontes ≠ `{T}`) → V1.4 → V1.5 → V1.2 por último. Rede não bloqueia validar
-regra nenhuma — dá pra jogar contra bot — e a arquitetura (Worker/`postMessage`, ADR-021) já foi
-desenhada pra trocar de transporte sem redesenhar nada, então adiar não custa retrabalho.
+V1.2 (rede, passos 1-4/5) → o que vier depois. A ordem original planejada era adiar a rede para o
+fim (resto da V1.3 → V1.4 → V1.5 → V1.2 por último) — rede não bloqueia validar regra nenhuma, dá pra
+jogar contra bot, e a arquitetura (Worker/`postMessage`, ADR-021) já foi desenhada pra trocar de
+transporte sem redesenhar nada. Decisão revertida com o Daniel: decisões de nível de engine (como o
+host acaba funcionando) podem exigir retrabalho em cima de features solo construídas antes — import
+de decklist (V1.4), UI de ações manuais (V1.5) — então a rede foi puxada para adiante em vez de
+deixada para o fim.
 
 ### Conteúdo interativo: spells reais nos decks jogados — ENTREGUE
 
@@ -73,19 +77,35 @@ Ficou pendente daqui, sem bloquear a rede:
   `layoutId` da carta que sai da mão para o campo
 - quem tem prioridade aparece só como chip na própria barra; em mesa cheia isso pede indicador mais forte
 
-### V1.2 — Rede: host autoritativo
+### V1.2 — Rede: host autoritativo — passos 1-4/5 ENTREGUES (ADR-026)
 
 Um amigo hospeda a engine; os outros entram como clientes. A fronteira do Worker já tem a forma da
 fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não a arquitetura.
 
-- extrair `apps/desktop/src/game/protocol.ts` de `postMessage` para um transporte abstrato (Worker
-  local e rede implementam a mesma interface)
-- host resolve decks e regras; cliente só manda `Action` e recebe os `ViewStep[]` da própria
-  projeção — `project(state, seat)` vira fronteira de segurança, não só higiene
-- `pending` completo só para o assento decisor deixa de ser detalhe e vira requisito (as opções de
-  `cast` revelariam a mão)
-- reconexão e ressincronização pelo log de ações + seed, em vez de dump de estado
-- lobby mínimo: criar mesa, entrar, escolher assento, começar
+- ~~extrair `apps/desktop/src/game/protocol.ts` de `postMessage` para um transporte abstrato (Worker
+  local e rede implementam a mesma interface)~~ ENTREGUE: `Host` (`host.ts`) projeta por `Sink`,
+  `hostServer.ts` embrulha um WebSocket real num processo Node separado (`pnpm host`),
+  `networkRelay.ts`/`network.worker.ts` são o espelho do lado do browser
+- ~~host resolve decks e regras; cliente só manda `Action` e recebe os `ViewStep[]` da própria
+  projeção — `project(state, seat)` vira fronteira de segurança, não só higiene~~ ENTREGUE: seat vem
+  da URL de conexão (`?seat=<n>`), toda mensagem é validada contra o assento que a conexão
+  reivindicou
+- ~~`pending` completo só para o assento decisor deixa de ser detalhe e vira requisito~~ ENTREGUE, de
+  graça — `Host.run()` reusa `project()`'s própria redução de `pending` por assento/god, a mesma que
+  já existia para a mesa local
+- ~~lobby mínimo: criar mesa, entrar, escolher assento, começar~~ ENTREGUE: `Lobby.tsx` (jogar sozinho
+  vs. conectar numa rede) + `NetworkJoin.tsx` (endereço + assento); "jogar sozinho" continua 100%
+  offline, sem host, LinearBots preenchendo os assentos vazios
+- ~~reconexão e ressincronização pelo log de ações + seed, em vez de dump de estado~~ ENTREGUE de
+  outra forma que a original prevista, com o Daniel: dump da projeção ao vivo, não replay do log —
+  o processo do host mantém `GameState` inteiro em memória entre uma ação e outra, então
+  `Host.connect()` já dava conta de uma reconexão sem mudar nada; o que faltava era o cliente avisar
+  quando cai (`FromWorker: {type:'disconnected', reason}`, distinto de `'error'`) e lembrar o último
+  host+assento para reconectar rápido. Sempre manual, nunca retry automático. Log de ações persistido
+  fica para o dia em que o PRÓPRIO processo do host precisar sobreviver a uma queda — problema
+  diferente, mais raro, com ADR própria quando entrar (ver ADR-026)
+- **falta**: passo 5 — teste de isolamento multi-cliente pelo transporte de verdade e um playtest real
+  em 2+ máquinas na mesma LAN
 
 ### V1.3 — Mana de EDH real — ENTREGUE, menos híbrido (ADR-022, ADR-025)
 

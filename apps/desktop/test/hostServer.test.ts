@@ -128,6 +128,44 @@ describe('hostServer (real WebSocket transport)', () => {
     first.socket.close();
   });
 
+  it('lets a seat reconnect after dropping and continues the live game, not a fresh one', async () => {
+    const url = await startServer();
+    const first = new TestClient(`${url}/?seat=${YOU}`);
+    await first.waitOpen();
+    await first.waitForMessages(1);
+    const initial = first.messages[0]!;
+    if (initial.type !== 'view') throw new Error(`expected a 'view' message, got ${initial.type}`);
+    const firstDecisionId = initial.pending!.id;
+
+    // Advance the game once before dropping — a reconnect that got a FRESH game
+    // instead of the live one would echo this same pre-drop decision back.
+    first.send({ type: 'decide', seat: YOU, decisionId: firstDecisionId, choice: { kind: 'pass' } });
+    await first.waitForMessages(2);
+    first.socket.close();
+    await first.waitClosed();
+
+    // hostServer's close handler frees the seat asynchronously relative to the
+    // client's own close event, so retry briefly instead of assuming it already ran.
+    let second: TestClient | undefined;
+    const start = Date.now();
+    while (!second && Date.now() - start < 2000) {
+      const attempt = new TestClient(`${url}/?seat=${YOU}`);
+      await attempt.waitOpen();
+      await new Promise((r) => setTimeout(r, 20));
+      if (attempt.closeInfo?.code === 4000) continue; // still taken, retry
+      second = attempt;
+    }
+    if (!second) throw new Error('timed out reclaiming the seat');
+
+    await second.waitForMessages(1);
+    const reconnected = second.messages[0]!;
+    if (reconnected.type !== 'view') throw new Error(`expected a 'view' catch-up, got ${reconnected.type}`);
+    expect(reconnected.pending).not.toBeNull();
+    expect(reconnected.pending!.id).not.toBe(firstDecisionId);
+
+    second.socket.close();
+  });
+
   it('rejects an action whose seat does not match the socket that sent it', async () => {
     const url = await startServer();
     const impostor = new TestClient(`${url}/?seat=${BOT_SEATS[0]}`);

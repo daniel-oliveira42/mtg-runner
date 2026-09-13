@@ -521,3 +521,71 @@ oferecido (sem pool, mana sobrando é mana perdida). Fica de fora, cada uma espe
 mana híbrido/phyrexiano/snow em custo de conjurar (continuam em `unsupported`), fonte de mana com custo
 de ativação diferente de `{T}` (Signets, Lotus Petal, filter lands) e mana filtrado.
 
+## ADR-026 — Rede: host autoritativo por WebSocket, seat estático, reconexão por projeção (V1.2, passos 1-4)
+
+Contexto: a fronteira Worker/`postMessage` (ADR-001/ADR-021) já tinha a forma da fronteira de rede —
+mensagens serializáveis, uma projeção por assento — então o trabalho era trocar o transporte, não a
+arquitetura (`docs/ARCHITECTURE.md`, "Fronteira de rede"). Os quatro primeiros passos do V1.2 já
+foram implementados e mesclados (PRs #4-#10) sem que nenhuma ADR os registrasse; esta entrada
+documenta retroativamente as decisões dos passos 1-3 e formaliza a do passo 4 (reconexão), inclusive
+onde ela substitui uma frase da própria `ARCHITECTURE.md` que nunca bateu com o que foi construído.
+
+Decisão, em cinco partes:
+
+1. **`Host` (`apps/desktop/src/game/host.ts`) é a peça transporte-agnóstica**, extraída de
+   `engine.worker.ts`: projeta uma view por `sink` conectado (`Map<Seat | 'god', Sink>`, `Sink =
+   (message: FromWorker) => void`) em vez de uma só. `engine.worker.ts` passou a registrar exatamente
+   um `Sink` local; um host de rede de verdade é só outra implementação de `Sink` por cima do mesmo
+   `Host`, sem tocar `drive.ts` nem `protocol.ts`.
+2. **O listener real é um processo Node separado, não Rust/Tauri**: um WebView só é cliente de
+   WebSocket, nunca servidor, então `apps/desktop/src/server/hostServer.ts` (`ws`) roda fora do app
+   via `scripts/host.ts` (`pnpm host [seed] [port] [botSeats]`), embrulhando `Host` numa
+   `WebSocketServer` de verdade. Sem `tauri-plugin-websocket`, sem crate de rede em Rust — pode
+   migrar para dentro do app depois sem mudar `Host`/`protocol.ts`.
+3. **Seat é decidido pela URL de conexão (`?seat=<n>`), LAN apenas, sem NAT traversal/sinalização**:
+   deliberadamente burro (`hostServer.ts`'s `taken: Set<Seat>` rejeita assento inválido ou já
+   ocupado com close code 4000), e cada mensagem recebida é validada contra o assento que a conexão
+   reivindicou no connect (`action.seat !== seat` → erro "not your seat") — a identidade do remetente
+   É verificada, mesmo sem token de sessão. `apps/desktop/src/game/networkRelay.ts` +
+   `network.worker.ts` são o espelho do lado do browser, falando o mesmo `protocol.ts` que
+   `engine.worker.ts` (um `ToWorker: {type:'connect', url}` novo, que `create`/`setViewer`/`bots`/
+   `options` ignoram — o host decide essas coisas, não o cliente).
+4. **Assento sem gente vira bot, decidido estaticamente na subida do host** (`pnpm host`'s argumento
+   `botSeats`), nunca por promoção dinâmica em tempo real — não existe protocolo de "lobby espera e
+   promove quem não entrou". `Host.disconnect(seat)` só remove o `Sink`; um assento sem `Sink` já era
+   tratado como "sem decisão manual disponível" desde o passo 1, então bot-fill (passo 3c-iii) não
+   precisou mudar nada em `Host`/`hostServer.ts`. Consequência direta, usada no passo 5: um assento
+   HUMANO que cai também não vira bot — ele só fica parado até reconectar.
+5. **Reconexão reusa a projeção ao vivo; não é replay do log de ações (passo 4, corrige
+   `ARCHITECTURE.md`)**: `Host.connect(viewer, sink)` já mandava um `{type:'view', view, pending}` de
+   `project(state, viewer)` toda vez que qualquer `Sink` se registra — inclusive uma segunda vez para
+   o mesmo assento, depois que `hostServer.ts`'s `socket.on('close', ...)` libera o `seat` do
+   `taken`. Isso já era suficiente para reconexão porque o processo do host mantém `GameState` inteiro
+   em memória entre uma ação e outra; a `ARCHITECTURE.md` antiga dizia "reconexão é replay, não dump"
+   — frase escrita antes de qualquer código do V1.2 existir, e que o próprio passo 1 já contradizia.
+   Esta ADR corrige a doc para descrever o que existe: dump da projeção atual, não replay do
+   histórico. O que o passo 4 acrescentou de fato:
+   - `FromWorker` ganha `{type:'disconnected', reason}`, sintético e só do lado do cliente
+     (`networkRelay.ts` o produz a partir de `onclose`/`onerror`; `Host`/`hostServer.ts` nunca o
+     emitem pela rede) — distinto de `'error'` (mensagem chegou, mas malformada).
+   - `NetworkRelay` rastreia `intentionalClose` (setado só por `close()`/por um `connect()` que
+     supera o anterior) em vez de usar `CloseEvent.wasClean` do socket: um close iniciado PELO HOST
+     (ele caindo, ou fechando o assento de propósito) completa um handshake "limpo" no nível do
+     protocolo mesmo assim — `wasClean` sozinho esconderia exatamente o caso que a UI precisa
+     mostrar. `hostServer.ts`'s `close()` também passou a fechar (`code 1001`) toda conexão aberta em
+     vez de só parar de aceitar novas — `wss.close()` do pacote `ws` nunca fecha clientes já
+     conectados sozinho.
+   - `NetworkJoin`/`Lobby`/`App.tsx` lembram o último `{address, seat}` usado (`TableSource`'s
+     variante `network` ganha `address: string` ao lado de `url`) para pré-preencher o formulário
+     depois de uma queda — reconexão é sempre MANUAL (o jogador reabre `NetworkJoin`), nunca retry
+     automático com backoff; ver `docs/ROADMAP.md`.
+   - Log de ações persistido + replay contra `createGame(seed)` fica de fora — resolve um problema
+     diferente (o PRÓPRIO processo do host caindo/reiniciando, não um cliente caindo) e mais raro;
+     espera a própria ADR se/quando entrar.
+
+Consequência sobre papelão: a checagem de identidade do passo 3 (`action.seat !== seat`) é sobre
+personificar um assento pela rede — está resolvida. Ela é ortogonal à falta de checagem de posse
+entre `manual.*` de assentos diferentes (ADR-004, decisão consciente de não fechar — ver memória
+"papelão é honra, não segurança"): uma é sobre a rede, a outra sobre confiança entre amigos na mesma
+mesa.
+

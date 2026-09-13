@@ -91,4 +91,45 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
     expect(() => relay!.handle({ type: 'bots', seats: [] })).not.toThrow();
     expect(() => relay!.handle({ type: 'options', holdPriority: true })).not.toThrow();
   });
+
+  it('reports the host going away as disconnected, distinct from a malformed message', async () => {
+    const url = await startServer();
+    const received: FromWorker[] = [];
+    relay = new NetworkRelay({ post: (m) => received.push(m) });
+
+    relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
+    await waitFor(() => received.length >= 1);
+
+    // The host shutting down sends a tidy close frame (code 1001) — still NOT
+    // something we asked for, so it must surface as 'disconnected' regardless
+    // of the closing handshake being clean at the protocol level.
+    await handle?.close();
+    await waitFor(() => received.some((m) => m.type === 'disconnected'), 3000);
+
+    const dropped = received.find((m) => m.type === 'disconnected')!;
+    expect(dropped.type).toBe('disconnected');
+    if (dropped.type === 'disconnected') expect(dropped.reason.length).toBeGreaterThan(0);
+    expect(received.some((m) => m.type === 'error')).toBe(false);
+  });
+
+  it('does not throw when applying an action after the socket died on its own (not via relay.close())', async () => {
+    const url = await startServer();
+    const received: FromWorker[] = [];
+    relay = new NetworkRelay({ post: (m) => received.push(m) });
+
+    relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
+    await waitFor(() => received.length >= 1);
+    const view = received[0]!;
+    if (view.type !== 'view' || !view.pending) throw new Error('expected an initial view with a pending decision');
+
+    // The host going away closes the socket without anyone calling relay.close() —
+    // `this.socket` stays set (only close() nulls it) but its readyState is now dead.
+    // This is the case the readyState guard on 'apply' exists for.
+    await handle?.close();
+    await waitFor(() => received.some((m) => m.type === 'disconnected'), 3000);
+
+    expect(() =>
+      relay!.handle({ type: 'apply', action: { type: 'decide', seat: YOU, decisionId: view.pending!.id, choice: { kind: 'pass' } } }),
+    ).not.toThrow();
+  });
 });

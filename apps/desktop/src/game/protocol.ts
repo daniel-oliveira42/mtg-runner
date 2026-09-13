@@ -33,4 +33,12 @@ export type FromWorker =
   /** the board as it is NOW, discarding anything still queued (viewer changed, new game) */
   | { type: 'view'; view: PlayerView; pending: Pending }
   | { type: 'error'; message: string }
+  /**
+   * network.worker.ts only (V1.2 passo 4): the socket dropped or never sent
+   * anything coherent. Synthetic — Host/hostServer.ts never emit this over the
+   * wire, networkRelay.ts produces it locally from onclose/onerror. Distinct
+   * from 'error' (a message DID arrive, just malformed) so the UI can show a
+   * clear "desconectado" state instead of a one-off toast.
+   */
+  | { type: 'disconnected'; reason: string }
   | { type: 'over'; winner: Seat | null };

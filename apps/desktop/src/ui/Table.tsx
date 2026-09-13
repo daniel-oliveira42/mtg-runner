@@ -44,7 +44,7 @@ export interface TableProps {
 }
 
 export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, controls, aside }: TableProps) {
-  const { snapshot, cardIdOf, log, error, youSeat } = table;
+  const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason } = table;
   const view = snapshot.view;
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -89,6 +89,11 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
       </header>
 
       {error && <div className="banner banner--error">{error}</div>}
+      {mode === 'network' && !connected && (
+        <div className="banner banner--warning">
+          desconectado do host{disconnectReason ? ` — ${disconnectReason}` : ''} — volte ao lobby para reconectar
+        </div>
+      )}
 
       <div className="table__body" ref={bodyRef} onPointerDown={onBlockPointerDown}>
         <div className={`seats seats--${opponents.length}`}>

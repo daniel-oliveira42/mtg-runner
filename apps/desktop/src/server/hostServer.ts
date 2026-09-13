@@ -41,7 +41,17 @@ export function createHostServer(host: Host, opts: HostServerOptions): Promise<H
     const wss = new WebSocketServer({ port: opts.port }, () => {
       const address = wss.address();
       const port = typeof address === 'object' && address ? address.port : opts.port;
-      resolve({ port, close: () => new Promise((r) => wss.close(() => r())) });
+      resolve({
+        port,
+        // wss.close() alone only stops accepting new connections — it leaves
+        // already-open clients hanging (they'd wait out a TCP timeout instead of
+        // finding out the host is gone). Tell them explicitly.
+        close: () =>
+          new Promise((r) => {
+            for (const client of wss.clients) client.close(1001, 'host encerrado');
+            wss.close(() => r());
+          }),
+      });
     });
 
     wss.on('connection', (socket: WebSocket, req: IncomingMessage) => {

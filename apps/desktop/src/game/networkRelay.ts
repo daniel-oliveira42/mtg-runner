@@ -24,6 +24,15 @@ export interface NetworkRelayDeps {
 
 export class NetworkRelay {
   private socket: WebSocket | null = null;
+  /**
+   * Whether the CURRENT socket's close was requested by us (close(), or a fresh
+   * connect() superseding it) rather than something happening to us. `wasClean`
+   * isn't the right signal here: a server-initiated close (host shutting down,
+   * or explicitly dropping a seat) completes a tidy closing handshake too, so
+   * `wasClean` would be true even though the player did nothing and needs to
+   * know they got disconnected.
+   */
+  private intentionalClose = false;
 
   constructor(private readonly deps: NetworkRelayDeps) {}
 
@@ -33,7 +42,10 @@ export class NetworkRelay {
         this.connect(m.url);
         return;
       case 'apply':
-        this.socket?.send(JSON.stringify(m.action));
+        // Guard against a dead-but-not-yet-nulled socket: send() on a CLOSING/CLOSED
+        // socket throws in both browser WebSocket and Node's `ws` client. onclose/
+        // onerror already told the UI we're disconnected, so just drop it here.
+        if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m.action));
         return;
       case 'create':
       case 'setViewer':
@@ -44,12 +56,16 @@ export class NetworkRelay {
   }
 
   close(): void {
+    this.intentionalClose = true;
     this.socket?.close();
     this.socket = null;
   }
 
   private connect(url: string): void {
+    this.intentionalClose = true; // superseding whatever connection (if any) came before
     this.socket?.close();
+
+    this.intentionalClose = false;
     const Ctor = this.deps.WebSocketCtor ?? WebSocket;
     const socket = new Ctor(url);
     this.socket = socket;
@@ -61,9 +77,9 @@ export class NetworkRelay {
         this.deps.post({ type: 'error', message: 'network: mensagem inválida do host' });
       }
     };
-    socket.onerror = () => this.deps.post({ type: 'error', message: 'network: erro de conexão com o host' });
+    socket.onerror = () => this.deps.post({ type: 'disconnected', reason: 'erro de conexão com o host' });
     socket.onclose = (ev) => {
-      if (!ev.wasClean) this.deps.post({ type: 'error', message: `network: conexão perdida (${ev.reason || ev.code})` });
+      if (!this.intentionalClose) this.deps.post({ type: 'disconnected', reason: ev.reason || `código ${ev.code}` });
     };
   }
 }

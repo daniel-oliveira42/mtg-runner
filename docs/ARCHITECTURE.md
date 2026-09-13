@@ -124,7 +124,12 @@ Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fro
 
 - **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`.
 - **`pending` é endereçado.** Mandar o `pending` inteiro para todo mundo entregaria a mão do assento decisor junto com as opções de `cast` dele.
-- **Reconexão é replay, não dump.** Log de ações + seed reconstrói o estado inteiro (é a fonte de verdade da tabela em "Contrato 1"), então quem cair volta pelo mesmo caminho determinístico que o `pnpm sim` usa — sem um segundo formato de save para manter.
+- **Reconexão reusa a projeção, não reconstrói o estado (ADR-026).** O processo do host mantém o
+  `GameState` inteiro em memória entre uma ação e outra (`Host.state`); um assento que cai e
+  reconecta com o mesmo `?seat=` simplesmente recebe `project(state, seat)` de novo — dump do agora,
+  não replay do histórico. Log de ações + seed continua sendo a fonte de verdade da tabela em
+  "Contrato 1" e é o que salva a mesa se o PRÓPRIO processo do host cair (nada disso persiste hoje —
+  fica para uma ADR própria se/quando entrar), mas não é o mecanismo usado por uma reconexão comum.
 
 Enforcement híbrido (abaixo) só fecha socialmente porque os quatro assentos são amigos: papelão resolvido à mão é confiável entre pessoas que se conhecem. O antídoto técnico disponível é o log — toda ação `manual.*` gera evento e aparece no histórico de todos.
 

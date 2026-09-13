@@ -12,17 +12,20 @@ import type { TableSource } from '../game/useTable';
 export function NetworkJoin({
   onJoin,
   onBack,
+  initial,
 }: {
   onJoin: (source: Extract<TableSource, { mode: 'network' }>) => void;
   onBack: () => void;
+  /** pre-fills the form after a drop (V1.2 passo 4) — same host+seat, no retyping */
+  initial?: { address: string; seat: Seat };
 }) {
-  const [address, setAddress] = useState('localhost:8787');
-  const [seat, setSeat] = useState<Seat>(SEATS[0]!);
+  const [address, setAddress] = useState(initial?.address ?? 'localhost:8787');
+  const [seat, setSeat] = useState<Seat>(initial?.seat ?? SEATS[0]!);
 
   const trimmed = address.trim();
   const join = () => {
     if (!trimmed) return;
-    onJoin({ mode: 'network', url: `ws://${trimmed}/?seat=${seat}`, seat });
+    onJoin({ mode: 'network', url: `ws://${trimmed}/?seat=${seat}`, seat, address: trimmed });
   };
 
   return (
