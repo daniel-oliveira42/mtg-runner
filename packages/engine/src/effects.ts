@@ -31,6 +31,14 @@ export interface Selector {
   attacking?: boolean;
   /** has at least one Equipment attached (ADR-031) */
   equipped?: boolean;
+  /** mana value at most this (ADR-035) */
+  maxManaValue?: number;
+  /** only the ability's own source ("This creature can't block.") (ADR-035) */
+  isSelf?: boolean;
+  /** matches only if the object has NONE of these types — "noncreature artifact" (ADR-035) */
+  notTypes?: CardType[];
+  /** matches if the object has ANY of these colors (ADR-035) */
+  colors?: string[];
   /** the permanent this ability's source is attached to — "equipped creature" / "enchanted creature" (ADR-031) */
   hostOfSelf?: boolean;
 }
@@ -40,7 +48,7 @@ export interface Selector {
  * dealt combat damage). `{ seat }` is a concrete seat — the interpreter uses it
  * to expand "each opponent" into one decision per player (ADR-030).
  */
-export type PlayerRef = 'controller' | 'opponents' | 'each' | 'subjectPlayer' | { target: number } | { seat: number };
+export type PlayerRef = 'controller' | 'opponents' | 'each' | 'subjectPlayer' | { target: number } | { seat: number } | { controllerOf: number };
 /**
  * `'subject'` is the object a trigger is about (the creature that entered,
  * attacked or dealt damage; the spell that was cast). `'chosen'` is what the
@@ -76,7 +84,18 @@ export type Amount =
   /** how many objects the last decision picked ("draw that many") */
   | 'chosenCount'
   /** how many times this ability of this permanent has resolved this turn, this time included (ADR-032) */
-  | 'resolvedThisTurn';
+  | 'resolvedThisTurn'
+  // --- ADR-035 ------------------------------------------------------------
+  /** mana value of an object, read before it moves ("lose life equal to its mana value") */
+  | { manaValueOf: ObjectRef }
+  /** devotion: mana symbols of these colors among the mana costs of permanents you control */
+  | { devotion: string[] }
+  /** how many card types among cards in your graveyard (delirium) */
+  | 'cardTypesInGraveyard'
+  /** how many of this player counter you have (experience, energy) */
+  | { playerCounter: string }
+  /** one amount times another ("gain life equal to the life lost this way" across opponents) */
+  | { product: [Amount, Amount] };
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -91,7 +110,11 @@ export type Condition =
   /** where the object came from before it entered the battlefield — the zone a spell was cast from, not the stack (ADR-030) */
   | { kind: 'enteredFrom'; what: 'self' | 'subject'; zone: Zone }
   | { kind: 'isMonarch' }
-  | { kind: 'not'; condition: Condition };
+  | { kind: 'not'; condition: Condition }
+  /** at least one of what the last decision picked matches (ADR-035: "if a land card was milled this way") */
+  | { kind: 'chosenIs'; selector: Selector }
+  /** "as long as an opponent has 10 or less life" */
+  | { kind: 'opponentLifeAtMost'; life: number };
 
 export type SearchTo = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
 
@@ -141,14 +164,25 @@ export type Effect =
   /** turn a double-faced permanent to its other face, in place — the same object (ADR-032) */
   | { op: 'transform'; what: ObjectRef }
   /** an emblem for the controller, whose triggered abilities work from the command zone (ADR-032) */
-  | { op: 'createEmblem'; name: string; text: string; script: FaceScript };
+  | { op: 'createEmblem'; name: string; text: string; script: FaceScript }
+  // --- ADR-035 ------------------------------------------------------------
+  /** player counters: experience, energy, poison */
+  | { op: 'addPlayerCounters'; player: PlayerRef; counter: string; count: Amount }
+  /** a token copy of each referenced card (printed values, `overrides` on top) for the controller */
+  | { op: 'copyToken'; what: ObjectRef; overrides?: Partial<Pick<TokenSpec, 'name' | 'power' | 'toughness' | 'colors' | 'types' | 'subtypes'>> }
+  /**
+   * The controller picks between `min` and `max` of the referenced objects
+   * matching `filter` and moves them to `to` — "you may put a land card from
+   * among them into your hand"
+   */
+  | { op: 'choose'; from: ObjectRef; filter?: Selector; min: number; max: number; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library'; prompt: string };
 
 export type Trigger =
   | { on: 'entersBattlefield'; which: 'self' | Selector }
   | { on: 'dies'; which: 'self' | Selector }
   /** `self`: this creature attacks. A selector: each matching attacker triggers it once (subject = that attacker). `oneOrMore`: once per declaration */
   | { on: 'attacks'; which: 'self' | Selector | { oneOrMore: Selector } }
-  | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; whose: 'you' | 'each' }
+  | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; whose: 'you' | 'each' | 'opponents' }
   // --- ADR-030 ------------------------------------------------------------
   /** a creature deals combat damage to a player (subject = the creature, subjectPlayer = the player) */
   | { on: 'dealsCombatDamage'; which: 'self' | Selector }
@@ -167,6 +201,8 @@ export interface Cost {
   sacrifice?: { what: Selector; count: number };
   /** pay life */
   life?: number;
+  /** exile this permanent as the cost (ADR-035: Nyx Weaver) */
+  exileSelf?: boolean;
   /** discard `count` cards (chosen as the cost is paid) */
   discard?: number;
   /**
@@ -217,10 +253,16 @@ export function manaUnits(produces: ManaYield[]): (ManaType[] | ComputedManaType
 export type Ability =
   /** instants/sorceries: what happens on resolution. `cost` is an ADDITIONAL cost (sacrifice/life/discard) paid on casting */
   | { kind: 'spell'; targets?: TargetSpec[]; effect: Effect; cost?: Pick<Cost, 'sacrifice' | 'life' | 'discard'> }
-  /** `condition` is an intervening "if" (CR 603.4): checked when it triggers and again on resolution */
-  | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[]; condition?: Condition }
-  /** goes on the stack like a spell; the source may already be gone by resolution (e.g. sacrificeSelf). `timing: 'sorcery'` = "activate only as a sorcery" */
-  | { kind: 'activated'; cost: Cost; targets?: TargetSpec[]; effect: Effect; timing?: 'sorcery' }
+  /**
+   * `condition` is an intervening "if" (CR 603.4): checked when it triggers and again on resolution.
+   * `zone: 'graveyard'` triggers from its owner's graveyard (Bloodghast). `oncePerTurn` (ADR-035).
+   */
+  | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[]; condition?: Condition; zone?: 'graveyard'; oncePerTurn?: boolean }
+  /**
+   * goes on the stack like a spell; the source may already be gone by resolution (e.g. sacrificeSelf).
+   * `timing: 'sorcery'` = "activate only as a sorcery"; `zone: 'graveyard'` = activated from the graveyard (Reassembling Skeleton)
+   */
+  | { kind: 'activated'; cost: Cost; targets?: TargetSpec[]; effect: Effect; timing?: 'sorcery'; zone?: 'graveyard' }
   /**
    * A mana ability (CR 605): does NOT use the stack, can't be responded to, and
    * is never a `priority` option — `manaSources`/`planPayment` tap it directly,
@@ -236,8 +278,25 @@ export type Ability =
    * side effect, the payment only fires it if that mana was actually needed.
    */
   | { kind: 'mana'; cost: Cost; produces: ManaYield[]; requires?: Condition; sideEffect?: Effect }
-  /** continuous P/T, keyword and subtype grants to matching permanents (no layer system; subtypes are added, never replaced) */
-  | { kind: 'static'; applies: Selector; power?: number; toughness?: number; keywords?: string[]; subtypes?: string[] }
+  /**
+   * continuous P/T, keyword and subtype grants to matching permanents (no layer system; subtypes are added, never replaced).
+   * `plus` adds +N/+N for a counted amount; `flags` like `cantBlock`; `condition` gates the whole static (ADR-035).
+   */
+  | {
+      kind: 'static';
+      applies: Selector;
+      power?: number;
+      toughness?: number;
+      keywords?: string[];
+      subtypes?: string[];
+      plus?: Amount;
+      flags?: ModifierFlag[];
+      condition?: Condition;
+    }
+  /** "This enters with N +1/+1 counters on it" — applied as it enters, like `entersTapped` (ADR-035) */
+  | { kind: 'entersWithCounters'; counter: string; count: Amount; applies?: Selector }
+  /** "You may play an additional land on each of your turns." (ADR-035) */
+  | { kind: 'extraLandDrop'; count: number }
   /**
    * "This land enters tapped [unless …]" (ADR-028), applied as the object is
    * put onto the battlefield — a deliberately narrow exception to the negative
@@ -371,7 +430,7 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   return problems;
 }
 
-const ASKING_OPS = new Set<Effect['op']>(['searchLibrary', 'scry', 'surveil', 'discard', 'sacrifice', 'optional']);
+const ASKING_OPS = new Set<Effect['op']>(['searchLibrary', 'scry', 'surveil', 'discard', 'sacrifice', 'optional', 'choose']);
 
 /** Does this effect (or anything inside it) stop resolution for a decision? (ADR-030) */
 export function effectAsks(e: Effect): boolean {
@@ -441,6 +500,12 @@ export function describeEffect(e: Effect): string {
       return 'transform';
     case 'createEmblem':
       return `get the emblem ${e.name}`;
+    case 'addPlayerCounters':
+      return `get ${amountStr(e.count)} ${e.counter}`;
+    case 'copyToken':
+      return 'create a token copy';
+    case 'choose':
+      return e.prompt;
   }
 }
 
@@ -450,8 +515,13 @@ function amountStr(a: Amount): string {
   if (a === 'x') return 'X';
   if (a === 'chosenCount') return 'that many';
   if (a === 'resolvedThisTurn') return 'the times this resolved this turn';
+  if (a === 'cardTypesInGraveyard') return 'the card types in your graveyard';
   if ('powerOf' in a) return 'its power';
   if ('countersOn' in a) return `its ${a.counter} counters`;
+  if ('manaValueOf' in a) return 'its mana value';
+  if ('devotion' in a) return 'your devotion';
+  if ('playerCounter' in a) return `your ${a.playerCounter} counters`;
+  if ('product' in a) return `${amountStr(a.product[0])} × ${amountStr(a.product[1])}`;
   return 'a number of';
 }
 function sign(n: number): string {

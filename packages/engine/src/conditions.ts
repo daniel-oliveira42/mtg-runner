@@ -8,7 +8,7 @@
 import type { EffectEnv, GameState, Target } from './state';
 import type { AnyRef, Amount, Condition, ObjectRef, PlayerRef, Selector } from './effects';
 import type { ObjectId, Seat } from './ids';
-import { computeCharacteristics, matchesSelector } from './characteristics';
+import { computeCharacteristics, faceOf, matchesSelector } from './characteristics';
 
 export type Env = EffectEnv;
 
@@ -28,7 +28,32 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
     if (!o?.resolved || o.resolved.turn !== state.turn.number || env.abilityIndex === undefined) return 0;
     return o.resolved.counts[env.abilityIndex] ?? 0;
   }
+  if (a === 'cardTypesInGraveyard') {
+    const types = new Set<string>();
+    for (const id of state.zones[env.controller]?.graveyard ?? []) {
+      const o = state.objects[id];
+      if (o) for (const t of computeCharacteristics(state, o).types) types.add(t);
+    }
+    return types.size;
+  }
   if ('count' in a) return countMatching(state, a.count, env);
+  if ('manaValueOf' in a) {
+    const id = objectRefs(state, a.manaValueOf, env)[0];
+    const o = id !== undefined ? state.objects[id] : undefined;
+    return o ? computeCharacteristics(state, o).manaValue : 0;
+  }
+  if ('devotion' in a) {
+    let n = 0;
+    for (const id of state.battlefield) {
+      const o = state.objects[id];
+      if (!o || o.controller !== env.controller) continue;
+      const cost = faceOf(state, o).manaCost ?? '';
+      for (const m of cost.matchAll(/\{([^}]+)\}/g)) if (a.devotion.some((c) => m[1]!.split('/').includes(c))) n++;
+    }
+    return n;
+  }
+  if ('playerCounter' in a) return state.players[env.controller]?.counters[a.playerCounter] ?? 0;
+  if ('product' in a) return resolveAmount(state, a.product[0], env) * resolveAmount(state, a.product[1], env);
   if ('powerOf' in a) {
     const id = objectRefs(state, a.powerOf, env)[0];
     const o = id !== undefined ? state.objects[id] : undefined;
@@ -56,6 +81,11 @@ export function playerRefs(state: GameState, ref: PlayerRef, env: Env): Seat[] {
   if (ref === 'each') return seats;
   if (ref === 'subjectPlayer') return env.subjectPlayer != null && seats.includes(env.subjectPlayer) ? [env.subjectPlayer] : [];
   if ('seat' in ref) return seats.includes(ref.seat) ? [ref.seat] : [];
+  if ('controllerOf' in ref) {
+    const t = env.targets[ref.controllerOf];
+    const o = t && t.kind === 'object' ? state.objects[t.objectId] : undefined;
+    return o && seats.includes(o.controller) ? [o.controller] : [];
+  }
   const t = env.targets[ref.target];
   return t && t.kind === 'player' && seats.includes(t.seat) ? [t.seat] : [];
 }
@@ -126,5 +156,12 @@ export function evalCondition(state: GameState, c: Condition, env: Env): boolean
       return state.designations.monarch === env.controller;
     case 'not':
       return !evalCondition(state, c.condition, env);
+    case 'opponentLifeAtMost':
+      return state.players.some((p) => !p.lost && p.seat !== env.controller && p.life <= c.life);
+    case 'chosenIs':
+      return (env.chosen ?? []).some((id) => {
+        const o = state.objects[id];
+        return !!o && matchesSelector(state, id, { ...c.selector, zone: c.selector.zone ?? o.zone }, env.controller, env.self);
+      });
   }
 }

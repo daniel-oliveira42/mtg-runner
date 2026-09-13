@@ -2759,7 +2759,74 @@
           "keywords": [
             "treasure"
           ],
-          "oracleText": "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
+          "oracleText": "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "player": "controller",
+                      "count": 2
+                    },
+                    {
+                      "op": "createToken",
+                      "player": "controller",
+                      "count": 1,
+                      "token": {
+                        "name": "Treasure",
+                        "colors": [],
+                        "types": [
+                          "Artifact"
+                        ],
+                        "subtypes": [
+                          "Treasure"
+                        ],
+                        "keywords": [],
+                        "script": {
+                          "abilities": [
+                            {
+                              "kind": "mana",
+                              "cost": {
+                                "tap": true,
+                                "sacrificeSelf": true
+                              },
+                              "produces": [
+                                {
+                                  "amount": 1,
+                                  "types": [
+                                    "W",
+                                    "U",
+                                    "B",
+                                    "R",
+                                    "G"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "cost": {
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Artifact",
+                        "Creature"
+                      ]
+                    },
+                    "count": 1
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3366,7 +3433,7 @@
   "stats": {
     "total": 100,
     "distinct": 84,
-    "scripted": 4,
-    "unscripted": 63
+    "scripted": 5,
+    "unscripted": 62
   }
 }

@@ -258,9 +258,10 @@ function priorityPrompt(
       reservable,
       dim: true,
       onCard: (objectId) => {
-        const o = clickable.find((x) => x.objectId === objectId);
+        // a modal double-faced card offers both: clicking it casts, its land face has its own button
+        const o = clickable.find((x) => x.objectId === objectId && x.kind === 'cast') ?? clickable.find((x) => x.objectId === objectId);
         if (o) {
-          decide(o.kind === 'playLand' ? { kind: 'playLand', objectId } : { kind: 'cast', objectId, pay });
+          decide(o.kind === 'playLand' ? { kind: 'playLand', objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) } : { kind: 'cast', objectId, pay });
           return;
         }
         if (reservable.has(objectId)) toggleReserve(objectId);
@@ -291,7 +292,10 @@ function priorityPrompt(
         <div className="prompt__actions">
           {playable.map((o) =>
             o.kind === 'playLand' ? (
-              <button key={`l${o.objectId}`} onClick={() => decide({ kind: 'playLand', objectId: o.objectId })}>
+              <button
+                key={`l${o.objectId}-${o.faceIndex ?? 0}`}
+                onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
+              >
                 Jogar {o.name}
               </button>
             ) : o.kind === 'cast' ? (

@@ -537,7 +537,14 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "You may play lands from your graveyard.\n{T}: Choose target nonland permanent card in your graveyard. If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn. Activate only as a sorcery."
+          "oracleText": "You may play lands from your graveyard.\n{T}: Choose target nonland permanent card in your graveyard. If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn. Activate only as a sorcery.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Jogar terrenos e conjurar um permanente do cemitério, com a restrição de mágicas por turno."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1915,7 +1922,44 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\n{3}{G}, Sacrifice this creature: Return all land cards from your graveyard to the battlefield tapped."
+          "oracleText": "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\n{3}{G}, Sacrifice this creature: Return all land cards from your graveyard to the battlefield tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 3
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{3}{G}",
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "inZone": "graveyard",
+                    "of": "controller",
+                    "filter": {
+                      "types": [
+                        "Land"
+                      ]
+                    }
+                  },
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2198,7 +2242,32 @@
             "mill",
             "landfall"
           ],
-          "oracleText": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card."
+          "oracleText": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "extraLandDrop",
+                "count": 1
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 1
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2593,7 +2662,72 @@
           "keywords": [
             "landfall"
           ],
-          "oracleText": "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead."
+          "oracleText": "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "conditional",
+                  "if": {
+                    "kind": "compare",
+                    "left": {
+                      "count": {
+                        "types": [
+                          "Land"
+                        ],
+                        "controller": "you"
+                      }
+                    },
+                    "op": "<",
+                    "right": 6
+                  },
+                  "then": {
+                    "op": "createToken",
+                    "player": "controller",
+                    "count": 1,
+                    "token": {
+                      "name": "Insect",
+                      "colors": [
+                        "G"
+                      ],
+                      "types": [
+                        "Creature"
+                      ],
+                      "subtypes": [
+                        "Insect"
+                      ],
+                      "keywords": [],
+                      "power": 1,
+                      "toughness": 1
+                    }
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Com seis ou mais terrenos, cada terreno que entra cria uma cópia desta criatura em vez do Inseto (manual)."
+            ],
+            "assists": [
+              {
+                "label": "copiar o enxame",
+                "steps": [
+                  {
+                    "do": "copySelf"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3006,7 +3140,53 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token."
+          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "createToken",
+                      "player": {
+                        "controllerOf": 0
+                      },
+                      "count": 1,
+                      "token": {
+                        "name": "Beast",
+                        "colors": [
+                          "G"
+                        ],
+                        "types": [
+                          "Creature"
+                        ],
+                        "subtypes": [
+                          "Beast"
+                        ],
+                        "keywords": [],
+                        "power": 3,
+                        "toughness": 3
+                      }
+                    },
+                    {
+                      "op": "destroy",
+                      "what": {
+                        "target": 0
+                      }
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {}
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3107,7 +3287,31 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Destroy target artifact or creature. It can't be regenerated."
+          "oracleText": "Destroy target artifact or creature. It can't be regenerated.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Artifact",
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3569,7 +3773,7 @@
   "stats": {
     "total": 100,
     "distinct": 88,
-    "scripted": 2,
-    "unscripted": 57
+    "scripted": 7,
+    "unscripted": 52
   }
 }

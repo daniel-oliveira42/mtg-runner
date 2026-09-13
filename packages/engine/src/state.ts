@@ -96,6 +96,8 @@ export interface GameObject {
   loyaltyTurn?: number;
   /** resolutions of this permanent's abilities this turn, by ability index (ADR-032) */
   resolved?: { turn: number; counts: Record<number, number> };
+  /** turn each `oncePerTurn` triggered ability last triggered, by ability index (ADR-035) */
+  triggeredTurn?: Record<number, number>;
   /** a seat other than the usual one may play this card from its zone (ADR-029) */
   mayPlay?: PlayPermission;
 }

@@ -12,6 +12,7 @@
  */
 import type { Color, FaceScript } from '@mtg-runner/engine';
 import { LAND_SCRIPTS } from './lands';
+import { GRIST_SCRIPTS } from './decks/grist';
 
 export interface ScriptEntry {
   /** the card's oracle text at the time the script was written; checked before installing */
@@ -19,6 +20,8 @@ export interface ScriptEntry {
   script: FaceScript;
   /** why this script is not a literal reading of the card, when it isn't */
   note?: string;
+  /** the back face of a double-faced card, checked against that face's own oracle text (ADR-032) */
+  back?: { oracleText: string; script: FaceScript };
 }
 
 /**
@@ -467,4 +470,7 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
 
   // --- Nonbasic lands of the friends' decks (ADR-028) — see lands.ts ------
   ...LAND_SCRIPTS,
+
+  // --- The friends' decks (F6) — see decks/*.ts ----------------------------
+  ...GRIST_SCRIPTS,
 };

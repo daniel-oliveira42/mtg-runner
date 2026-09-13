@@ -251,8 +251,9 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
     case 'priority': {
       if (choice.kind === 'pass') return onPass(ctx, seat);
       if (choice.kind === 'playLand') {
-        if (!pending.options.some((o) => o.kind === 'playLand' && o.objectId === choice.objectId)) throw new Error('cannot play that land');
-        return playLand(ctx, seat, choice.objectId);
+        const face = choice.faceIndex ?? 0;
+        if (!pending.options.some((o) => o.kind === 'playLand' && o.objectId === choice.objectId && (o.faceIndex ?? 0) === face)) throw new Error('cannot play that land');
+        return playLand(ctx, seat, choice.objectId, face);
       }
       if (choice.kind === 'cast') {
         const opt = pending.options.find((o) => o.kind === 'cast' && o.objectId === choice.objectId);

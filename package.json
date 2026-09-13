@@ -16,7 +16,8 @@
     "host": "tsx scripts/host.ts",
     "cards:import": "tsx scripts/import-cards.ts",
     "cards:script": "tsx scripts/script-cards.ts",
-    "cards:deck": "tsx scripts/build-deck.ts"
+    "cards:deck": "tsx scripts/build-deck.ts",
+    "cards:coverage": "tsx scripts/deck-coverage.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

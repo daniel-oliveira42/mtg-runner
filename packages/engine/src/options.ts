@@ -266,15 +266,17 @@ function coverable(baseCost: ManaCost, sources: ManaSource[]): boolean {
   const cost = debt > 0 ? { ...baseCost, generic: baseCost.generic + debt } : baseCost;
   const pool = manaPool(sources);
   if (pool.length < manaValue(cost)) return false;
-  const requirements: ManaType[] = [];
-  for (const t of MANA_TYPES) for (let i = 0; i < cost.pips[t]; i++) requirements.push(t);
+  // each requirement is the set of mana types that pay it: a colored pip is one, a hybrid pip two (ADR-035)
+  const requirements: ManaType[][] = [];
+  for (const t of MANA_TYPES) for (let i = 0; i < cost.pips[t]; i++) requirements.push([t]);
+  for (const h of cost.hybrid ?? []) requirements.push(h);
   if (requirements.length === 0) return true; // the length check above already covers the generic part
 
   const matchedMana = new Array<number>(pool.length).fill(-1); // mana index -> requirement index
   const tryAugment = (reqIdx: number, visited: boolean[]): boolean => {
     for (let mi = 0; mi < pool.length; mi++) {
       if (visited[mi]) continue;
-      if (!pool[mi]!.includes(requirements[reqIdx]!)) continue;
+      if (!requirements[reqIdx]!.some((t) => pool[mi]!.includes(t))) continue;
       visited[mi] = true;
       if (matchedMana[mi] === -1 || tryAugment(matchedMana[mi]!, visited)) {
         matchedMana[mi] = reqIdx;
@@ -469,11 +471,13 @@ export function castCost(state: GameState, seat: Seat, cardId: CardId, fromZone:
  */
 export function activateOptionFor(state: GameState, seat: Seat, objectId: ObjectId, abilityIndex: number): PriorityOption | null {
   const o = state.objects[objectId];
-  if (!o || o.zone !== 'battlefield' || o.controller !== seat) return null;
+  if (!o || o.controller !== seat) return null;
   const ch = computeCharacteristics(state, o);
   const face = faceOf(state, o);
   const ability = face.script?.abilities[abilityIndex];
   if (!ability || ability.kind !== 'activated') return null;
+  // an ability works from the zone it says: the battlefield, or the graveyard (ADR-035)
+  if (o.zone !== (ability.zone ?? 'battlefield')) return null;
   if (ability.timing === 'sorcery') {
     const t = state.turn;
     if (t.active !== seat || state.stack.length > 0 || (t.step !== 'main1' && t.step !== 'main2')) return null;
@@ -548,9 +552,16 @@ export function priorityOptions(state: GameState, seat: Seat): PriorityOption[] 
       const o = state.objects[id];
       if (!o) continue;
       const ch = computeCharacteristics(state, o);
+      const landDrops = 1 + extraLandDrops(state, seat);
       if (ch.isLand) {
-        if (sorcerySpeed && player.landsPlayedThisTurn < 1) options.push({ kind: 'playLand', objectId: id, name: ch.name });
+        if (sorcerySpeed && player.landsPlayedThisTurn < landDrops) options.push({ kind: 'playLand', objectId: id, name: ch.name });
         continue;
+      }
+      // the land back face of a modal double-faced card (ADR-035: Fell the Profane // Fell Mire)
+      const def = state.defs[state.cards[o.cardId]!.oracleId];
+      const back = def?.layout === 'modal_dfc' ? def.faces[1] : undefined;
+      if (back?.types.includes('Land') && fromZone === 'hand' && sorcerySpeed && player.landsPlayedThisTurn < landDrops) {
+        options.push({ kind: 'playLand', objectId: id, name: back.name, faceIndex: 1 });
       }
       const cast = castOptionFor(state, seat, id, fromZone);
       if (cast) options.push(cast);
@@ -567,7 +578,7 @@ export function priorityOptions(state: GameState, seat: Seat): PriorityOption[] 
     offerZone(granted(z.exile), 'exile');
     offerZone(granted(z.graveyard), 'graveyard');
   });
-  for (const id of state.battlefield) {
+  for (const id of [...state.battlefield, ...zones.graveyard]) {
     const o = state.objects[id];
     if (!o || o.controller !== seat) continue;
     const script = faceOf(state, o).script;
@@ -579,4 +590,15 @@ export function priorityOptions(state: GameState, seat: Seat): PriorityOption[] 
     });
   }
   return options;
+}
+
+/** "You may play an additional land on each of your turns." from permanents the seat controls (ADR-035). */
+export function extraLandDrops(state: GameState, seat: Seat): number {
+  let n = 0;
+  for (const id of state.battlefield) {
+    const o = state.objects[id];
+    if (!o || o.controller !== seat) continue;
+    for (const ab of faceOf(state, o).script?.abilities ?? []) if (ab.kind === 'extraLandDrop') n += ab.count;
+  }
+  return n;
 }

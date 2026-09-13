@@ -12,8 +12,8 @@ import { afterPlayerAction, requestPriority } from './turn';
 
 type CastOption = Extract<PriorityOption, { kind: 'cast' }>;
 
-export function playLand(ctx: Ctx, seat: Seat, objectId: ObjectId): void {
-  const newId = moveCard(ctx, objectId, 'battlefield', 'play', { controller: seat });
+export function playLand(ctx: Ctx, seat: Seat, objectId: ObjectId, faceIndex = 0): void {
+  const newId = moveCard(ctx, objectId, 'battlefield', 'play', { controller: seat, ...(faceIndex ? { faceIndex } : {}) });
   ctx.emit({ type: 'landPlayed', seat, objectId: newId }, (d) => {
     d.players[seat]!.landsPlayedThisTurn++;
   });

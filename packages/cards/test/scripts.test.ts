@@ -58,6 +58,7 @@ describe('CARD_SCRIPTS invariants', () => {
 
   it.each(entries)('%s is a script the engine accepts', (_name, entry) => {
     expect(unsupportedScriptFeatures(entry.script)).toEqual([]);
+    if (entry.back) expect(unsupportedScriptFeatures(entry.back.script)).toEqual([]);
   });
 
   it.each(entries)('%s carries the oracle text it was written against', (_name, entry) => {

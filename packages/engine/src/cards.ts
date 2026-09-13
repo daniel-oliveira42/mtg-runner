@@ -83,12 +83,14 @@ export interface ManaCost {
    * path. `{X}{X}{R}` is `x: 2` — one choice, paid twice.
    */
   x: number;
-  /** Symbols the engine cannot pay automatically (hybrid, phyrexian, snow). Card must be cast manually. */
+  /** two-color hybrid pips, each payable by either color — `{B/G}` is `['B', 'G']` (ADR-035) */
+  hybrid: ManaType[][];
+  /** Symbols the engine cannot pay automatically (twobrid `{2/W}`, phyrexian, snow). Card must be cast manually. */
   unsupported: string[];
 }
 
 export function parseManaCost(s: string | undefined): ManaCost {
-  const cost: ManaCost = { generic: 0, pips: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 }, x: 0, unsupported: [] };
+  const cost: ManaCost = { generic: 0, pips: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 }, x: 0, hybrid: [], unsupported: [] };
   if (!s) return cost;
   const re = /\{([^}]+)\}/g;
   let m: RegExpExecArray | null;
@@ -97,6 +99,7 @@ export function parseManaCost(s: string | undefined): ManaCost {
     if (/^\d+$/.test(sym)) cost.generic += Number(sym);
     else if (sym === 'X') cost.x++;
     else if ((MANA_TYPES as readonly string[]).includes(sym)) cost.pips[sym as ManaType]++;
+    else if (/^[WUBRG]\/[WUBRG]$/.test(sym)) cost.hybrid.push(sym.split('/') as ManaType[]);
     else cost.unsupported.push(sym);
   }
   return cost;
@@ -104,7 +107,7 @@ export function parseManaCost(s: string | undefined): ManaCost {
 
 /** CR 202.3b: X is 0 in every zone but the stack, so it never counts here. */
 export function manaValue(c: ManaCost): number {
-  return c.generic + MANA_TYPES.reduce((acc, t) => acc + c.pips[t], 0);
+  return c.generic + MANA_TYPES.reduce((acc, t) => acc + c.pips[t], 0) + (c.hybrid?.length ?? 0);
 }
 
 /** Renders a `ManaCost` back to `{X}{2}{C}{G}` form — the inverse of `parseManaCost`. */
@@ -114,6 +117,7 @@ export function formatManaCost(c: ManaCost): string {
   if (c.generic > 0) parts.push(`{${c.generic}}`);
   for (let i = 0; i < c.pips.C; i++) parts.push('{C}');
   for (const col of COLORS) for (let i = 0; i < c.pips[col]; i++) parts.push(`{${col}}`);
+  for (const h of c.hybrid ?? []) parts.push(`{${h.join('/')}}`);
   for (const u of c.unsupported) parts.push(`{${u}}`);
   return parts.join('');
 }
@@ -128,7 +132,7 @@ export function formatManaCost(c: ManaCost): string {
  */
 export function withX(cost: ManaCost, x: number): ManaCost {
   if (!Number.isInteger(x) || x < 0) throw new Error(`X must be a non-negative integer, got ${x}`);
-  return { generic: cost.generic + cost.x * x, pips: { ...cost.pips }, x: 0, unsupported: [...cost.unsupported] };
+  return { generic: cost.generic + cost.x * x, pips: { ...cost.pips }, x: 0, hybrid: (cost.hybrid ?? []).map((h) => [...h]), unsupported: [...cost.unsupported] };
 }
 
 export function isScripted(def: CardDefinition): boolean {

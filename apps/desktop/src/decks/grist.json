@@ -451,7 +451,49 @@
             "mill",
             "deathtouch"
           ],
-          "oracleText": "Deathtouch\nWhenever Grist or another creature you control enters, if it entered from your graveyard or you cast it from your graveyard, you may pay {G}. If you do, exile Grist, then return it to the battlefield transformed under its owner's control."
+          "oracleText": "Deathtouch\nWhenever Grist or another creature you control enters, if it entered from your graveyard or you cast it from your graveyard, you may pay {G}. If you do, exile Grist, then return it to the battlefield transformed under its owner's control.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Creature"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "condition": {
+                  "kind": "enteredFrom",
+                  "what": "subject",
+                  "zone": "graveyard"
+                },
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Pagar {G} para transformar Grist?",
+                  "cost": "{G}",
+                  "then": {
+                    "op": "sequence",
+                    "effects": [
+                      {
+                        "op": "move",
+                        "what": "self",
+                        "to": "exile"
+                      },
+                      {
+                        "op": "move",
+                        "what": "chosen",
+                        "to": "battlefield",
+                        "transformed": true
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
         },
         {
           "name": "Grist, the Plague Swarm",
@@ -474,7 +516,147 @@
             "mill",
             "deathtouch"
           ],
-          "oracleText": "+1: Create a 1/1 black and green Insect creature token, then mill two cards. Put a deathtouch counter on the token if a black card was milled this way.\n−2: Destroy target artifact or enchantment.\n−6: For each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect."
+          "oracleText": "+1: Create a 1/1 black and green Insect creature token, then mill two cards. Put a deathtouch counter on the token if a black card was milled this way.\n−2: Destroy target artifact or enchantment.\n−6: For each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "loyalty": 1
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "mill",
+                      "player": "controller",
+                      "count": 2
+                    },
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "chosenIs",
+                        "selector": {
+                          "colors": [
+                            "B"
+                          ]
+                        }
+                      },
+                      "then": {
+                        "op": "sequence",
+                        "effects": [
+                          {
+                            "op": "createToken",
+                            "player": "controller",
+                            "count": 1,
+                            "token": {
+                              "name": "Insect",
+                              "colors": [
+                                "B",
+                                "G"
+                              ],
+                              "types": [
+                                "Creature"
+                              ],
+                              "subtypes": [
+                                "Insect"
+                              ],
+                              "keywords": [],
+                              "power": 1,
+                              "toughness": 1
+                            }
+                          },
+                          {
+                            "op": "addCounters",
+                            "what": "chosen",
+                            "counter": "deathtouch",
+                            "count": 1
+                          }
+                        ]
+                      },
+                      "else": {
+                        "op": "createToken",
+                        "player": "controller",
+                        "count": 1,
+                        "token": {
+                          "name": "Insect",
+                          "colors": [
+                            "B",
+                            "G"
+                          ],
+                          "types": [
+                            "Creature"
+                          ],
+                          "subtypes": [
+                            "Insect"
+                          ],
+                          "keywords": [],
+                          "power": 1,
+                          "toughness": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "loyalty": -2
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Artifact",
+                        "Enchantment"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "loyalty": -6
+                },
+                "effect": {
+                  "op": "copyToken",
+                  "what": {
+                    "inZone": "graveyard",
+                    "of": "controller",
+                    "filter": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  },
+                  "overrides": {
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                      "B",
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Insect"
+                    ]
+                  }
+                }
+              }
+            ],
+            "loyalty": 3
+          }
         }
       ],
       "colorIdentity": [
@@ -540,7 +722,73 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.\n{1}{B}{G}, {T}, Sacrifice a creature: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery."
+          "oracleText": "Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.\n{1}{B}{G}, {T}, Sacrifice a creature: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "types": [
+                      "Creature"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "loseLife",
+                      "player": "opponents",
+                      "amount": 1
+                    },
+                    {
+                      "op": "gainLife",
+                      "player": "controller",
+                      "amount": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}{B}{G}",
+                  "tap": true,
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Creature"
+                      ]
+                    },
+                    "count": 1
+                  }
+                },
+                "timing": "sorcery",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "target": 0
+                  },
+                  "to": "battlefield"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -566,7 +814,14 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "You may play lands from your graveyard.\n{T}: Choose target nonland permanent card in your graveyard. If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn. Activate only as a sorcery."
+          "oracleText": "You may play lands from your graveyard.\n{T}: Choose target nonland permanent card in your graveyard. If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn. Activate only as a sorcery.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Jogar terrenos e conjurar um permanente do cemitério, com a restrição de mágicas por turno."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -598,7 +853,25 @@
             "crew",
             "mill"
           ],
-          "oracleText": "Whenever this Vehicle attacks, you may mill two cards.\nWhenever one or more land cards are put into your graveyard from your library, put them onto the battlefield tapped.\nCrew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)"
+          "oracleText": "Whenever this Vehicle attacks, you may mill two cards.\nWhenever one or more land cards are put into your graveyard from your library, put them onto the battlefield tapped.\nCrew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Tripular 1, moer 2 ao atacar e terrenos moídos entram virados."
+            ],
+            "assists": [
+              {
+                "label": "moer 2",
+                "steps": [
+                  {
+                    "do": "mill",
+                    "count": 2
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -625,7 +898,59 @@
           "keywords": [
             "equip"
           ],
-          "oracleText": "Equipped creature gets +1/-1.\nWhenever equipped creature dies, draw two cards.\nEquip {1}"
+          "oracleText": "Equipped creature gets +1/-1.\nWhenever equipped creature dies, draw two cards.\nEquip {1}",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "hostOfSelf": true
+                },
+                "power": 1,
+                "toughness": -1
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "hostOfSelf": true
+                  }
+                },
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 2
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}"
+                },
+                "timing": "sorcery",
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    },
+                    "prompt": "equipar qual criatura?"
+                  }
+                ],
+                "effect": {
+                  "op": "attach",
+                  "what": "self",
+                  "to": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -1578,7 +1903,76 @@
           "power": 3,
           "toughness": 3,
           "keywords": [],
-          "oracleText": "When Aatchik enters, create a 1/1 green Insect creature token for each artifact and/or creature card in your graveyard.\nWhenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent loses 1 life."
+          "oracleText": "When Aatchik enters, create a 1/1 green Insect creature token for each artifact and/or creature card in your graveyard.\nWhenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent loses 1 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": {
+                    "count": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Artifact",
+                        "Creature"
+                      ]
+                    }
+                  },
+                  "token": {
+                    "name": "Insect",
+                    "colors": [
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Insect"
+                    ],
+                    "keywords": [],
+                    "power": 1,
+                    "toughness": 1
+                  }
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "subtypes": [
+                      "Insect"
+                    ],
+                    "controller": "you",
+                    "excludeSelf": true
+                  }
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "addCounters",
+                      "what": "self",
+                      "counter": "+1/+1",
+                      "count": 1
+                    },
+                    {
+                      "op": "loseLife",
+                      "player": "opponents",
+                      "amount": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1611,7 +2005,44 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\n{3}{G}, Sacrifice this creature: Return all land cards from your graveyard to the battlefield tapped."
+          "oracleText": "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\n{3}{G}, Sacrifice this creature: Return all land cards from your graveyard to the battlefield tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 3
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{3}{G}",
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "inZone": "graveyard",
+                    "of": "controller",
+                    "filter": {
+                      "types": [
+                        "Land"
+                      ]
+                    }
+                  },
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1647,7 +2078,68 @@
             "flying",
             "menace"
           ],
-          "oracleText": "Flying, menace\nOther Insects you control have menace.\nWhenever one or more cards leave your graveyard, you may create a 1/1 black and green Insect creature token, then put a number of +1/+1 counters on it equal to the greatest mana value among those cards. Do this only once each turn."
+          "oracleText": "Flying, menace\nOther Insects you control have menace.\nWhenever one or more cards leave your graveyard, you may create a 1/1 black and green Insect creature token, then put a number of +1/+1 counters on it equal to the greatest mana value among those cards. Do this only once each turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "subtypes": [
+                    "Insect"
+                  ],
+                  "controller": "you",
+                  "excludeSelf": true
+                },
+                "keywords": [
+                  "menace"
+                ]
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "leavesGraveyard",
+                  "which": {
+                    "controller": "you"
+                  }
+                },
+                "oncePerTurn": true,
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "createToken",
+                      "player": "controller",
+                      "count": 1,
+                      "token": {
+                        "name": "Insect",
+                        "colors": [
+                          "B",
+                          "G"
+                        ],
+                        "types": [
+                          "Creature"
+                        ],
+                        "subtypes": [
+                          "Insect"
+                        ],
+                        "keywords": [],
+                        "power": 1,
+                        "toughness": 1
+                      }
+                    },
+                    {
+                      "op": "addCounters",
+                      "what": "chosen",
+                      "counter": "+1/+1",
+                      "count": {
+                        "manaValueOf": "subject"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1680,7 +2172,55 @@
           "keywords": [
             "landfall"
           ],
-          "oracleText": "This creature can't block.\nThis creature has haste as long as an opponent has 10 or less life.\nLandfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield."
+          "oracleText": "This creature can't block.\nThis creature has haste as long as an opponent has 10 or less life.\nLandfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "isSelf": true
+                },
+                "flags": [
+                  "cantBlock"
+                ]
+              },
+              {
+                "kind": "static",
+                "applies": {
+                  "isSelf": true
+                },
+                "keywords": [
+                  "haste"
+                ],
+                "condition": {
+                  "kind": "opponentLifeAtMost",
+                  "life": 10
+                }
+              },
+              {
+                "kind": "triggered",
+                "zone": "graveyard",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Voltar Bloodghast do cemitério?",
+                  "then": {
+                    "op": "move",
+                    "what": "self",
+                    "to": "battlefield"
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1712,7 +2252,60 @@
           "keywords": [
             "proliferate"
           ],
-          "oracleText": "{1}, Sacrifice this creature: Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"
+          "oracleText": "{1}, Sacrifice this creature: Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}",
+                  "sacrificeSelf": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Artifact"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}",
+                  "sacrificeSelf": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Enchantment"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Modo proliferar: sacrifique pelo menu e adicione os marcadores à mão."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1745,7 +2338,38 @@
             "flying",
             "mill"
           ],
-          "oracleText": "Flying\nWhenever this creature enters or attacks, mill three cards.\nWhenever one or more creature cards are put into your graveyard from your library, put one of them onto the battlefield."
+          "oracleText": "Flying\nWhenever this creature enters or attacks, mill three cards.\nWhenever one or more creature cards are put into your graveyard from your library, put one of them onto the battlefield.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 3
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "attacks",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 3
+                }
+              }
+            ],
+            "manualText": [
+              "Quando criaturas forem moídas: coloque uma delas no campo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1776,7 +2400,34 @@
           "power": 2,
           "toughness": 1,
           "keywords": [],
-          "oracleText": "When this creature enters, you may return target card from your graveyard to your hand."
+          "oracleText": "When this creature enters, you may return target card from your graveyard to your hand.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "target": 0
+                  },
+                  "to": "hand"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1806,7 +2457,29 @@
           "power": 1,
           "toughness": 1,
           "keywords": [],
-          "oracleText": "This creature gets +1/+1 for each creature card in your graveyard.\n{X}{B/G}, {T}, Sacrifice another creature: Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle. Activate only as a sorcery."
+          "oracleText": "This creature gets +1/+1 for each creature card in your graveyard.\n{X}{B/G}, {T}, Sacrifice another creature: Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle. Activate only as a sorcery.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "isSelf": true
+                },
+                "plus": {
+                  "count": {
+                    "zone": "graveyard",
+                    "controller": "you",
+                    "types": [
+                      "Creature"
+                    ]
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "{X}{B/G}, {T}, sacrificar outra criatura: buscar criatura de valor X ou menos para o campo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1841,7 +2514,27 @@
             "regenerate",
             "mill"
           ],
-          "oracleText": "This creature enters with a +1/+1 counter on it for each creature card in your graveyard.\n{1}, Remove a +1/+1 counter from this creature: Regenerate this creature.\nDredge 6 (If you would draw a card, you may mill six cards instead. If you do, return this card from your graveyard to your hand.)"
+          "oracleText": "This creature enters with a +1/+1 counter on it for each creature card in your graveyard.\n{1}, Remove a +1/+1 counter from this creature: Regenerate this creature.\nDredge 6 (If you would draw a card, you may mill six cards instead. If you do, return this card from your graveyard to your hand.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersWithCounters",
+                "counter": "+1/+1",
+                "count": {
+                  "count": {
+                    "zone": "graveyard",
+                    "controller": "you",
+                    "types": [
+                      "Creature"
+                    ]
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Regenerar removendo marcador e Dragar 6 (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1872,7 +2565,25 @@
             "surveil",
             "prepared"
           ],
-          "oracleText": "At the beginning of your upkeep, surveil 1. Then if there are three or more creature cards in your graveyard, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)"
+          "oracleText": "At the beginning of your upkeep, surveil 1. Then if there are three or more creature cards in your graveyard, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "effect": {
+                  "op": "surveil",
+                  "count": 1
+                }
+              }
+            ],
+            "manualText": [
+              "\"Preparado\" e conjurar a cópia de Reanimate (manual)."
+            ]
+          }
         },
         {
           "name": "Reanimate",
@@ -1917,7 +2628,46 @@
           "power": 2,
           "toughness": 4,
           "keywords": [],
-          "oracleText": "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)"
+          "oracleText": "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "loseLife",
+                      "player": "opponents",
+                      "amount": {
+                        "devotion": [
+                          "B"
+                        ]
+                      }
+                    },
+                    {
+                      "op": "gainLife",
+                      "player": "controller",
+                      "amount": {
+                        "product": [
+                          {
+                            "devotion": [
+                              "B"
+                            ]
+                          },
+                          "opponents"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1945,7 +2695,50 @@
           "power": 1,
           "toughness": 1,
           "keywords": [],
-          "oracleText": "When this creature dies, you gain 2 life.\n{G}, Sacrifice this creature: Exile target noncreature artifact or noncreature enchantment."
+          "oracleText": "When this creature dies, you gain 2 life.\n{G}, Sacrifice this creature: Exile target noncreature artifact or noncreature enchantment.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "gainLife",
+                  "player": "controller",
+                  "amount": 2
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{G}",
+                  "sacrificeSelf": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Artifact",
+                        "Enchantment"
+                      ],
+                      "notTypes": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "exile",
+                  "what": {
+                    "target": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -1978,7 +2771,40 @@
           "power": 3,
           "toughness": 2,
           "keywords": [],
-          "oracleText": "When Honest Rutstein enters, return target creature card from your graveyard to your hand.\nCreature spells you cast cost {1} less to cast."
+          "oracleText": "When Honest Rutstein enters, return target creature card from your graveyard to your hand.\nCreature spells you cast cost {1} less to cast.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "target": 0
+                  },
+                  "to": "hand"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Mágicas de criatura custam {1} a menos — a engine não reduz custo."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2011,7 +2837,41 @@
             "deathtouch",
             "flying"
           ],
-          "oracleText": "Flying, deathtouch\nWhen this creature enters, create four 1/1 green Insect creature tokens with flying and deathtouch."
+          "oracleText": "Flying, deathtouch\nWhen this creature enters, create four 1/1 green Insect creature tokens with flying and deathtouch.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": 4,
+                  "token": {
+                    "name": "Insect",
+                    "colors": [
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Insect"
+                    ],
+                    "keywords": [
+                      "flying",
+                      "deathtouch"
+                    ],
+                    "power": 1,
+                    "toughness": 1
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2044,7 +2904,32 @@
             "mill",
             "landfall"
           ],
-          "oracleText": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card."
+          "oracleText": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "extraLandDrop",
+                "count": 1
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 1
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2079,7 +2964,77 @@
           "keywords": [
             "undergrowth"
           ],
-          "oracleText": "Undergrowth — When Izoni enters, create a 1/1 black and green Insect creature token for each creature card in your graveyard.\n{B}{G}, Sacrifice another creature: You gain 1 life and draw a card."
+          "oracleText": "Undergrowth — When Izoni enters, create a 1/1 black and green Insect creature token for each creature card in your graveyard.\n{B}{G}, Sacrifice another creature: You gain 1 life and draw a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": {
+                    "count": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  },
+                  "token": {
+                    "name": "Insect",
+                    "colors": [
+                      "B",
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Insect"
+                    ],
+                    "keywords": [],
+                    "power": 1,
+                    "toughness": 1
+                  }
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{B}{G}",
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "excludeSelf": true
+                    },
+                    "count": 1
+                  }
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "gainLife",
+                      "player": "controller",
+                      "amount": 1
+                    },
+                    {
+                      "op": "draw",
+                      "player": "controller",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2110,7 +3065,48 @@
           "power": 6,
           "toughness": 5,
           "keywords": [],
-          "oracleText": "When this creature enters, creatures your opponents control get -2/-2 until end of turn.\nWhenever a creature an opponent controls dies, that player loses 2 life."
+          "oracleText": "When this creature enters, creatures your opponents control get -2/-2 until end of turn.\nWhenever a creature an opponent controls dies, that player loses 2 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "each": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "opponent"
+                    }
+                  },
+                  "power": -2,
+                  "toughness": -2
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "types": [
+                      "Creature"
+                    ],
+                    "controller": "opponent"
+                  }
+                },
+                "effect": {
+                  "op": "loseLife",
+                  "player": "subjectPlayer",
+                  "amount": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2143,7 +3139,78 @@
           "power": 3,
           "toughness": 4,
           "keywords": [],
-          "oracleText": "Whenever another creature you control dies, you get an experience counter.\nAt the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield. Otherwise, put it into your hand."
+          "oracleText": "Whenever another creature you control dies, you get an experience counter.\nAt the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield. Otherwise, put it into your hand.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "types": [
+                      "Creature"
+                    ],
+                    "controller": "you",
+                    "excludeSelf": true
+                  }
+                },
+                "effect": {
+                  "op": "addPlayerCounters",
+                  "player": "controller",
+                  "counter": "experience",
+                  "count": 1
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "endStep",
+                  "whose": "you"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "conditional",
+                  "if": {
+                    "kind": "compare",
+                    "left": {
+                      "manaValueOf": {
+                        "target": 0
+                      }
+                    },
+                    "op": "<=",
+                    "right": {
+                      "playerCounter": "experience"
+                    }
+                  },
+                  "then": {
+                    "op": "move",
+                    "what": {
+                      "target": 0
+                    },
+                    "to": "battlefield"
+                  },
+                  "else": {
+                    "op": "move",
+                    "what": {
+                      "target": 0
+                    },
+                    "to": "hand"
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2178,7 +3245,46 @@
             "reach",
             "mill"
           ],
-          "oracleText": "Reach\nAt the beginning of your upkeep, mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B}{G}, Exile this creature: Return target card from your graveyard to your hand."
+          "oracleText": "Reach\nAt the beginning of your upkeep, mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B}{G}, Exile this creature: Return target card from your graveyard to your hand.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 2
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}{B}{G}",
+                  "exileSelf": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you"
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "target": 0
+                  },
+                  "to": "hand"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2215,7 +3321,289 @@
             "treasure",
             "mill"
           ],
-          "oracleText": "When Old Rutstein enters and at the beginning of your upkeep, mill a card. If a land card is milled this way, create a Treasure token. If a creature card is milled this way, create a 1/1 green Insect creature token. If a noncreature, nonland card is milled this way, create a Blood token."
+          "oracleText": "When Old Rutstein enters and at the beginning of your upkeep, mill a card. If a land card is milled this way, create a Treasure token. If a creature card is milled this way, create a 1/1 green Insect creature token. If a noncreature, nonland card is milled this way, create a Blood token.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "mill",
+                      "player": "controller",
+                      "count": 1
+                    },
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "chosenIs",
+                        "selector": {
+                          "types": [
+                            "Land"
+                          ]
+                        }
+                      },
+                      "then": {
+                        "op": "createToken",
+                        "player": "controller",
+                        "count": 1,
+                        "token": {
+                          "name": "Treasure",
+                          "colors": [],
+                          "types": [
+                            "Artifact"
+                          ],
+                          "subtypes": [
+                            "Treasure"
+                          ],
+                          "keywords": [],
+                          "script": {
+                            "abilities": [
+                              {
+                                "kind": "mana",
+                                "cost": {
+                                  "tap": true,
+                                  "sacrificeSelf": true
+                                },
+                                "produces": [
+                                  {
+                                    "amount": 1,
+                                    "types": [
+                                      "W",
+                                      "U",
+                                      "B",
+                                      "R",
+                                      "G"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "op": "conditional",
+                        "if": {
+                          "kind": "chosenIs",
+                          "selector": {
+                            "types": [
+                              "Creature"
+                            ]
+                          }
+                        },
+                        "then": {
+                          "op": "createToken",
+                          "player": "controller",
+                          "count": 1,
+                          "token": {
+                            "name": "Insect",
+                            "colors": [
+                              "G"
+                            ],
+                            "types": [
+                              "Creature"
+                            ],
+                            "subtypes": [
+                              "Insect"
+                            ],
+                            "keywords": [],
+                            "power": 1,
+                            "toughness": 1
+                          }
+                        },
+                        "else": {
+                          "op": "conditional",
+                          "if": {
+                            "kind": "chosenIs",
+                            "selector": {}
+                          },
+                          "then": {
+                            "op": "createToken",
+                            "player": "controller",
+                            "count": 1,
+                            "token": {
+                              "name": "Blood",
+                              "colors": [],
+                              "types": [
+                                "Artifact"
+                              ],
+                              "subtypes": [
+                                "Blood"
+                              ],
+                              "keywords": [],
+                              "script": {
+                                "abilities": [
+                                  {
+                                    "kind": "activated",
+                                    "cost": {
+                                      "mana": "{1}",
+                                      "tap": true,
+                                      "discard": 1,
+                                      "sacrificeSelf": true
+                                    },
+                                    "effect": {
+                                      "op": "draw",
+                                      "player": "controller",
+                                      "count": 1
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "mill",
+                      "player": "controller",
+                      "count": 1
+                    },
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "chosenIs",
+                        "selector": {
+                          "types": [
+                            "Land"
+                          ]
+                        }
+                      },
+                      "then": {
+                        "op": "createToken",
+                        "player": "controller",
+                        "count": 1,
+                        "token": {
+                          "name": "Treasure",
+                          "colors": [],
+                          "types": [
+                            "Artifact"
+                          ],
+                          "subtypes": [
+                            "Treasure"
+                          ],
+                          "keywords": [],
+                          "script": {
+                            "abilities": [
+                              {
+                                "kind": "mana",
+                                "cost": {
+                                  "tap": true,
+                                  "sacrificeSelf": true
+                                },
+                                "produces": [
+                                  {
+                                    "amount": 1,
+                                    "types": [
+                                      "W",
+                                      "U",
+                                      "B",
+                                      "R",
+                                      "G"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "op": "conditional",
+                        "if": {
+                          "kind": "chosenIs",
+                          "selector": {
+                            "types": [
+                              "Creature"
+                            ]
+                          }
+                        },
+                        "then": {
+                          "op": "createToken",
+                          "player": "controller",
+                          "count": 1,
+                          "token": {
+                            "name": "Insect",
+                            "colors": [
+                              "G"
+                            ],
+                            "types": [
+                              "Creature"
+                            ],
+                            "subtypes": [
+                              "Insect"
+                            ],
+                            "keywords": [],
+                            "power": 1,
+                            "toughness": 1
+                          }
+                        },
+                        "else": {
+                          "op": "conditional",
+                          "if": {
+                            "kind": "chosenIs",
+                            "selector": {}
+                          },
+                          "then": {
+                            "op": "createToken",
+                            "player": "controller",
+                            "count": 1,
+                            "token": {
+                              "name": "Blood",
+                              "colors": [],
+                              "types": [
+                                "Artifact"
+                              ],
+                              "subtypes": [
+                                "Blood"
+                              ],
+                              "keywords": [],
+                              "script": {
+                                "abilities": [
+                                  {
+                                    "kind": "activated",
+                                    "cost": {
+                                      "mana": "{1}",
+                                      "tap": true,
+                                      "discard": 1,
+                                      "sacrificeSelf": true
+                                    },
+                                    "effect": {
+                                      "op": "draw",
+                                      "player": "controller",
+                                      "count": 1
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2246,7 +3634,29 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "When you cast this spell, reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order.\nOld Stickfingers's power and toughness are each equal to the number of creature cards in your graveyard."
+          "oracleText": "When you cast this spell, reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order.\nOld Stickfingers's power and toughness are each equal to the number of creature cards in your graveyard.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "isSelf": true
+                },
+                "plus": {
+                  "count": {
+                    "zone": "graveyard",
+                    "controller": "you",
+                    "types": [
+                      "Creature"
+                    ]
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Ao conjurar: revelar até X criaturas, criaturas para o cemitério e o resto no fundo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2277,7 +3687,24 @@
           "power": 1,
           "toughness": 1,
           "keywords": [],
-          "oracleText": "{1}{B}: Return this card from your graveyard to the battlefield tapped."
+          "oracleText": "{1}{B}: Return this card from your graveyard to the battlefield tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "zone": "graveyard",
+                "cost": {
+                  "mana": "{1}{B}"
+                },
+                "effect": {
+                  "op": "move",
+                  "what": "self",
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2307,7 +3734,31 @@
           "power": 1,
           "toughness": 1,
           "keywords": [],
-          "oracleText": "Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."
+          "oracleText": "Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ],
+                    "supertypes": [
+                      "Basic"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2338,7 +3789,72 @@
           "keywords": [
             "landfall"
           ],
-          "oracleText": "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead."
+          "oracleText": "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": {
+                    "types": [
+                      "Land"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "conditional",
+                  "if": {
+                    "kind": "compare",
+                    "left": {
+                      "count": {
+                        "types": [
+                          "Land"
+                        ],
+                        "controller": "you"
+                      }
+                    },
+                    "op": "<",
+                    "right": 6
+                  },
+                  "then": {
+                    "op": "createToken",
+                    "player": "controller",
+                    "count": 1,
+                    "token": {
+                      "name": "Insect",
+                      "colors": [
+                        "G"
+                      ],
+                      "types": [
+                        "Creature"
+                      ],
+                      "subtypes": [
+                        "Insect"
+                      ],
+                      "keywords": [],
+                      "power": 1,
+                      "toughness": 1
+                    }
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Com seis ou mais terrenos, cada terreno que entra cria uma cópia desta criatura em vez do Inseto (manual)."
+            ],
+            "assists": [
+              {
+                "label": "copiar o enxame",
+                "steps": [
+                  {
+                    "do": "copySelf"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2373,7 +3889,57 @@
             "landwalk",
             "swampwalk"
           ],
-          "oracleText": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)\nAt the beginning of your upkeep, return target creature card from your graveyard to the battlefield.\nAt the beginning of each opponent's upkeep, that player sacrifices a creature of their choice."
+          "oracleText": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)\nAt the beginning of your upkeep, return target creature card from your graveyard to the battlefield.\nAt the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "target": 0
+                  },
+                  "to": "battlefield"
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "opponents"
+                },
+                "effect": {
+                  "op": "sacrifice",
+                  "player": "subjectPlayer",
+                  "what": {
+                    "types": [
+                      "Creature"
+                    ]
+                  },
+                  "count": 1
+                }
+              }
+            ],
+            "manualText": [
+              "Travessia de pântano: não pode ser bloqueada se o defensor controla um Pântano (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2407,7 +3973,44 @@
             "reach",
             "mill"
           ],
-          "oracleText": "Reach\nWhenever Six attacks, mill three cards. You may put a land card from among them into your hand.\nDuring your turn, nonland permanent cards in your graveyard have retrace. (You may cast permanent cards from your graveyard by discarding a land card in addition to paying their other costs.)"
+          "oracleText": "Reach\nWhenever Six attacks, mill three cards. You may put a land card from among them into your hand.\nDuring your turn, nonland permanent cards in your graveyard have retrace. (You may cast permanent cards from your graveyard by discarding a land card in addition to paying their other costs.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "attacks",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "mill",
+                      "player": "controller",
+                      "count": 3
+                    },
+                    {
+                      "op": "choose",
+                      "from": "chosen",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ]
+                      },
+                      "min": 0,
+                      "max": 1,
+                      "to": "hand",
+                      "prompt": "um terreno moído para a mão?"
+                    }
+                  ]
+                }
+              }
+            ],
+            "manualText": [
+              "Retrace no seu turno: conjure do cemitério descartando um terreno (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2440,7 +4043,37 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "{T}: Add {B} or {G}.\n{T}: Mill two cards. (Put the top two cards of your library into your graveyard.)"
+          "oracleText": "{T}: Add {B} or {G}.\n{T}: Mill two cards. (Put the top two cards of your library into your graveyard.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B",
+                      "G"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 2
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2472,7 +4105,35 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "When this creature enters or dies, mill three cards. (Put the top three cards of your library into your graveyard.)"
+          "oracleText": "When this creature enters or dies, mill three cards. (Put the top three cards of your library into your graveyard.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 3
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "controller",
+                  "count": 3
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2506,7 +4167,59 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.\n{1}{B}: Each player mills a card. (They each put the top card of their library into their graveyard.)"
+          "oracleText": "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.\n{1}{B}: Each player mills a card. (They each put the top card of their library into their graveyard.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "types": [
+                      "Creature"
+                    ],
+                    "excludeSelf": true
+                  }
+                },
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": "opponents"
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "leavesGraveyard",
+                  "which": {
+                    "types": [
+                      "Creature"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "dealDamage",
+                  "amount": 1,
+                  "to": "opponents"
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}{B}"
+                },
+                "effect": {
+                  "op": "mill",
+                  "player": "each",
+                  "count": 1
+                }
+              }
+            ],
+            "manualText": [
+              "Criatura indo para um cemitério de fora do campo (moída, descartada): 1 de dano a cada oponente (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2541,7 +4254,62 @@
           "keywords": [
             "delirium"
           ],
-          "oracleText": "When The Swarmweaver enters, create two 1/1 black and green Insect creature tokens with flying.\nDelirium — As long as there are four or more card types among cards in your graveyard, Insects and Spiders you control get +1/+1 and have deathtouch."
+          "oracleText": "When The Swarmweaver enters, create two 1/1 black and green Insect creature tokens with flying.\nDelirium — As long as there are four or more card types among cards in your graveyard, Insects and Spiders you control get +1/+1 and have deathtouch.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": 2,
+                  "token": {
+                    "name": "Insect",
+                    "colors": [
+                      "B",
+                      "G"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Insect"
+                    ],
+                    "keywords": [
+                      "flying"
+                    ],
+                    "power": 1,
+                    "toughness": 1
+                  }
+                }
+              },
+              {
+                "kind": "static",
+                "applies": {
+                  "subtypes": [
+                    "Insect",
+                    "Spider"
+                  ],
+                  "controller": "you"
+                },
+                "power": 1,
+                "toughness": 1,
+                "keywords": [
+                  "deathtouch"
+                ],
+                "condition": {
+                  "kind": "compare",
+                  "left": "cardTypesInGraveyard",
+                  "op": ">=",
+                  "right": 4
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2575,7 +4343,52 @@
           "keywords": [
             "vigilance"
           ],
-          "oracleText": "Vigilance\nThis creature gets +1/+1 for each creature card in your graveyard.\n{T}, Sacrifice another creature: Search your library for a land card, put it onto the battlefield tapped, then shuffle."
+          "oracleText": "Vigilance\nThis creature gets +1/+1 for each creature card in your graveyard.\n{T}, Sacrifice another creature: Search your library for a land card, put it onto the battlefield tapped, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "static",
+                "applies": {
+                  "isSelf": true
+                },
+                "plus": {
+                  "count": {
+                    "zone": "graveyard",
+                    "controller": "you",
+                    "types": [
+                      "Creature"
+                    ]
+                  }
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "excludeSelf": true
+                    },
+                    "count": 1
+                  }
+                },
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Land"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield",
+                  "tapped": true
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2609,7 +4422,67 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "You may play lands and cast Insect spells from your graveyard.\nWhenever another Insect you control dies, put it on the bottom of its owner's library, then mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B/G}: Target Insect gets +1/+0 and gains deathtouch until end of turn. ({B/G} can be paid with either {B} or {G}.)"
+          "oracleText": "You may play lands and cast Insect spells from your graveyard.\nWhenever another Insect you control dies, put it on the bottom of its owner's library, then mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B/G}: Target Insect gets +1/+0 and gains deathtouch until end of turn. ({B/G} can be paid with either {B} or {G}.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "subtypes": [
+                      "Insect"
+                    ],
+                    "controller": "you",
+                    "excludeSelf": true
+                  }
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "move",
+                      "what": "subject",
+                      "to": "library",
+                      "position": "bottom"
+                    },
+                    {
+                      "op": "mill",
+                      "player": "controller",
+                      "count": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}{B/G}"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "subtypes": [
+                        "Insect"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 1,
+                  "toughness": 0,
+                  "keywords": [
+                    "deathtouch"
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2639,7 +4512,14 @@
           "keywords": [
             "enchant"
           ],
-          "oracleText": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0."
+          "oracleText": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Devolva a criatura do cemitério ao campo, anexe a Aura e dê −1/−0; se a Aura sair, sacrifique a criatura."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2664,7 +4544,27 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "When this enchantment enters, you get {E}{E}{E} (three energy counters).\nPay X {E}, Sacrifice a creature, Return this enchantment to its owner's hand: Return target creature card with mana value X from your graveyard to the battlefield. Activate only as a sorcery."
+          "oracleText": "When this enchantment enters, you get {E}{E}{E} (three energy counters).\nPay X {E}, Sacrifice a creature, Return this enchantment to its owner's hand: Return target creature card with mana value X from your graveyard to the battlefield. Activate only as a sorcery.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "addPlayerCounters",
+                  "player": "controller",
+                  "counter": "energy",
+                  "count": 3
+                }
+              }
+            ],
+            "manualText": [
+              "Pagar X energia, sacrificar uma criatura e voltar o encantamento à mão: criatura de valor X do cemitério ao campo (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2691,7 +4591,55 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "At the beginning of your upkeep, you may mill two cards. (You may put the top two cards of your library into your graveyard.)\nWhenever one or more creature cards are put into your graveyard from anywhere during your turn, create a 1/1 green Insect creature token. This ability triggers only once each turn."
+          "oracleText": "At the beginning of your upkeep, you may mill two cards. (You may put the top two cards of your library into your graveyard.)\nWhenever one or more creature cards are put into your graveyard from anywhere during your turn, create a 1/1 green Insect creature token. This ability triggers only once each turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Moer 2?",
+                  "then": {
+                    "op": "mill",
+                    "player": "controller",
+                    "count": 2
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Criaturas indo para o seu cemitério no seu turno: um Inseto 1/1, uma vez por turno (manual)."
+            ],
+            "assists": [
+              {
+                "label": "Inseto 1/1",
+                "steps": [
+                  {
+                    "do": "createToken",
+                    "token": {
+                      "name": "Insect",
+                      "colors": [
+                        "G"
+                      ],
+                      "types": [
+                        "Creature"
+                      ],
+                      "subtypes": [
+                        "Insect"
+                      ],
+                      "keywords": [],
+                      "power": 1,
+                      "toughness": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2718,7 +4666,55 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "At the beginning of your upkeep, you may mill two cards. (You may put the top two cards of your library into your graveyard.)\nWhenever one or more land cards are put into your graveyard from anywhere for the first time each turn, create a 1/1 green Insect creature token."
+          "oracleText": "At the beginning of your upkeep, you may mill two cards. (You may put the top two cards of your library into your graveyard.)\nWhenever one or more land cards are put into your graveyard from anywhere for the first time each turn, create a 1/1 green Insect creature token.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Moer 2?",
+                  "then": {
+                    "op": "mill",
+                    "player": "controller",
+                    "count": 2
+                  }
+                }
+              }
+            ],
+            "manualText": [
+              "Terrenos indo para o seu cemitério pela primeira vez no turno: um Inseto 1/1 (manual)."
+            ],
+            "assists": [
+              {
+                "label": "Inseto 1/1",
+                "steps": [
+                  {
+                    "do": "createToken",
+                    "token": {
+                      "name": "Insect",
+                      "colors": [
+                        "G"
+                      ],
+                      "types": [
+                        "Creature"
+                      ],
+                      "subtypes": [
+                        "Insect"
+                      ],
+                      "keywords": [],
+                      "power": 1,
+                      "toughness": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2744,7 +4740,40 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Creature tokens you control have \"{T}: Add one mana of any color.\"\nWhenever one or more creature cards leave your graveyard, create a 0/1 green Plant creature token, then put a +1/+1 counter on each Plant you control."
+          "oracleText": "Creature tokens you control have \"{T}: Add one mana of any color.\"\nWhenever one or more creature cards leave your graveyard, create a 0/1 green Plant creature token, then put a +1/+1 counter on each Plant you control.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Fichas de criatura geram mana de qualquer cor (a engine não concede habilidade de mana): toque-as à mão não é possível.",
+              "Criaturas saindo do cemitério: Planta 0/1 e +1/+1 em cada Planta."
+            ],
+            "assists": [
+              {
+                "label": "Planta 0/1",
+                "steps": [
+                  {
+                    "do": "createToken",
+                    "token": {
+                      "name": "Plant",
+                      "colors": [
+                        "G"
+                      ],
+                      "types": [
+                        "Creature"
+                      ],
+                      "subtypes": [
+                        "Plant"
+                      ],
+                      "keywords": [],
+                      "power": 0,
+                      "toughness": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2772,7 +4801,25 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "At the beginning of your first main phase, mill three cards. Then you may pay {1} and 3 life. If you do, put a card from among those cards into your hand."
+          "oracleText": "At the beginning of your first main phase, mill three cards. Then you may pay {1} and 3 life. If you do, put a card from among those cards into your hand.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Na primeira fase principal: moer 3; pague {1} e 3 de vida para pôr uma delas na mão."
+            ],
+            "assists": [
+              {
+                "label": "moer 3",
+                "steps": [
+                  {
+                    "do": "mill",
+                    "count": 3
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2798,7 +4845,31 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle."
+          "oracleText": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "controller": "opponent"
+                    }
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "O controlador pode buscar um terreno básico para o campo (ele mesmo, pelo atalho \"buscar\")."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2824,7 +4895,53 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token."
+          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "createToken",
+                      "player": {
+                        "controllerOf": 0
+                      },
+                      "count": 1,
+                      "token": {
+                        "name": "Beast",
+                        "colors": [
+                          "G"
+                        ],
+                        "types": [
+                          "Creature"
+                        ],
+                        "subtypes": [
+                          "Beast"
+                        ],
+                        "keywords": [],
+                        "power": 3,
+                        "toughness": 3
+                      }
+                    },
+                    {
+                      "op": "destroy",
+                      "what": {
+                        "target": 0
+                      }
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {}
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2851,7 +4968,74 @@
           "keywords": [
             "treasure"
           ],
-          "oracleText": "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
+          "oracleText": "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "draw",
+                      "player": "controller",
+                      "count": 2
+                    },
+                    {
+                      "op": "createToken",
+                      "player": "controller",
+                      "count": 1,
+                      "token": {
+                        "name": "Treasure",
+                        "colors": [],
+                        "types": [
+                          "Artifact"
+                        ],
+                        "subtypes": [
+                          "Treasure"
+                        ],
+                        "keywords": [],
+                        "script": {
+                          "abilities": [
+                            {
+                              "kind": "mana",
+                              "cost": {
+                                "tap": true,
+                                "sacrificeSelf": true
+                              },
+                              "produces": [
+                                {
+                                  "amount": 1,
+                                  "types": [
+                                    "W",
+                                    "U",
+                                    "B",
+                                    "R",
+                                    "G"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "cost": {
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Artifact",
+                        "Creature"
+                      ]
+                    },
+                    "count": 1
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2876,7 +5060,20 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Search your library for a card, put that card into your graveyard, then shuffle."
+          "oracleText": "Search your library for a card, put that card into your graveyard, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {},
+                  "count": 1,
+                  "to": "graveyard"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2901,7 +5098,31 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Destroy target creature or planeswalker."
+          "oracleText": "Destroy target creature or planeswalker.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature",
+                        "Planeswalker"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
           "name": "Fell Mire",
@@ -2913,7 +5134,29 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}."
+          "oracleText": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "entersTapped",
+                "orPayLife": 3
+              },
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "B"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2939,7 +5182,25 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Reveal the top five cards of your library. You may put a creature or land card from among them into your hand. Put the rest into your graveyard."
+          "oracleText": "Reveal the top five cards of your library. You may put a creature or land card from among them into your hand. Put the rest into your graveyard.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Revele 5: uma criatura ou terreno para a mão, o resto no cemitério (use \"olhar 5\")."
+            ],
+            "assists": [
+              {
+                "label": "olhar 5",
+                "steps": [
+                  {
+                    "do": "lookTop",
+                    "count": 5
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2966,7 +5227,31 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Destroy target artifact or creature. It can't be regenerated."
+          "oracleText": "Destroy target artifact or creature. It can't be regenerated.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "destroy",
+                  "what": {
+                    "target": 0
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Artifact",
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2992,7 +5277,29 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nDraw two cards."
+          "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nDraw two cards.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 2
+                },
+                "cost": {
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Creature"
+                      ]
+                    },
+                    "count": 1
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3024,7 +5331,163 @@
           "keywords": [
             "mill"
           ],
-          "oracleText": "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.\n+1: Create a 1/1 black and green Insect creature token, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.\n−2: You may sacrifice a creature. When you do, destroy target creature or planeswalker.\n−5: Each opponent loses life equal to the number of creature cards in your graveyard."
+          "oracleText": "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.\n+1: Create a 1/1 black and green Insect creature token, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.\n−2: You may sacrifice a creature. When you do, destroy target creature or planeswalker.\n−5: Each opponent loses life equal to the number of creature cards in your graveyard.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "whileOffBattlefield",
+                "types": [
+                  "Creature"
+                ],
+                "subtypes": [
+                  "Insect"
+                ],
+                "power": 1,
+                "toughness": 1
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "loyalty": 1
+                },
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "createToken",
+                      "player": "controller",
+                      "count": 1,
+                      "token": {
+                        "name": "Insect",
+                        "colors": [
+                          "B",
+                          "G"
+                        ],
+                        "types": [
+                          "Creature"
+                        ],
+                        "subtypes": [
+                          "Insect"
+                        ],
+                        "keywords": [],
+                        "power": 1,
+                        "toughness": 1
+                      }
+                    },
+                    {
+                      "op": "mill",
+                      "player": "controller",
+                      "count": 1
+                    },
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "chosenIs",
+                        "selector": {
+                          "subtypes": [
+                            "Insect"
+                          ]
+                        }
+                      },
+                      "then": {
+                        "op": "addCounters",
+                        "what": "self",
+                        "counter": "loyalty",
+                        "count": 1
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "loyalty": -2
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature",
+                        "Planeswalker"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Sacrificar uma criatura para destruir o alvo?",
+                  "requires": {
+                    "kind": "compare",
+                    "left": {
+                      "count": {
+                        "types": [
+                          "Creature"
+                        ],
+                        "controller": "you"
+                      }
+                    },
+                    "op": ">=",
+                    "right": 1
+                  },
+                  "then": {
+                    "op": "sequence",
+                    "effects": [
+                      {
+                        "op": "sacrifice",
+                        "player": "controller",
+                        "what": {
+                          "types": [
+                            "Creature"
+                          ]
+                        },
+                        "count": 1
+                      },
+                      {
+                        "op": "conditional",
+                        "if": {
+                          "kind": "compare",
+                          "left": "chosenCount",
+                          "op": ">=",
+                          "right": 1
+                        },
+                        "then": {
+                          "op": "destroy",
+                          "what": {
+                            "target": 0
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "loyalty": -5
+                },
+                "effect": {
+                  "op": "loseLife",
+                  "player": "opponents",
+                  "amount": {
+                    "count": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "loyalty": 3,
+            "manualText": [
+              "+1: se moer um Inseto, repita o processo (a primeira vez é automática)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3050,7 +5513,24 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Search your library for up to three creature cards, put them into your graveyard, then shuffle."
+          "oracleText": "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "types": [
+                      "Creature"
+                    ]
+                  },
+                  "count": 3,
+                  "to": "graveyard"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3077,7 +5557,36 @@
           "keywords": [
             "flashback"
           ],
-          "oracleText": "Return target creature card from your graveyard to the battlefield.\nFlashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)"
+          "oracleText": "Return target creature card from your graveyard to the battlefield.\nFlashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "target": 0
+                  },
+                  "to": "battlefield"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Flashback sacrificando três criaturas (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3102,7 +5611,49 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "You may sacrifice a nontoken green creature rather than pay this spell's mana cost.\nSearch your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."
+          "oracleText": "You may sacrifice a nontoken green creature rather than pay this spell's mana cost.\nSearch your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "battlefield",
+                      "tapped": true
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "hand"
+                    }
+                  ]
+                }
+              }
+            ],
+            "manualText": [
+              "Custo alternativo: sacrificar uma criatura verde que não é ficha (a engine só aceita o custo de mana)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3125,7 +5676,14 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "All lands you control become 1/1 creatures until end of turn. They're still lands."
+          "oracleText": "All lands you control become 1/1 creatures until end of turn. They're still lands.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Life: terrenos viram 1/1 até o fim do turno. Death: criatura do cemitério ao campo, perca vida igual ao valor de mana."
+            ]
+          }
         },
         {
           "name": "Death",
@@ -3167,7 +5725,33 @@
             "dredge",
             "mill"
           ],
-          "oracleText": "Return up to three target land cards from your graveyard to your hand.\nDredge 3 (If you would draw a card, you may mill three cards instead. If you do, return this card from your graveyard to your hand.)"
+          "oracleText": "Return up to three target land cards from your graveyard to your hand.\nDredge 3 (If you would draw a card, you may mill three cards instead. If you do, return this card from your graveyard to your hand.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "choose",
+                  "from": {
+                    "inZone": "graveyard",
+                    "of": "controller",
+                    "filter": {
+                      "types": [
+                        "Land"
+                      ]
+                    }
+                  },
+                  "min": 0,
+                  "max": 3,
+                  "to": "hand",
+                  "prompt": "até três terrenos para a mão"
+                }
+              }
+            ],
+            "manualText": [
+              "Dragar 3 (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3192,7 +5776,14 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield."
+          "oracleText": "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Cada jogador exila as criaturas do cemitério, sacrifica as do campo e devolve as exiladas ao campo."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3217,7 +5808,46 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value."
+          "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "loseLife",
+                      "player": "controller",
+                      "amount": {
+                        "manaValueOf": {
+                          "target": 0
+                        }
+                      }
+                    },
+                    {
+                      "op": "move",
+                      "what": {
+                        "target": 0
+                      },
+                      "to": "battlefield"
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3243,7 +5873,14 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Each player sacrifices a creature of their choice. If you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield."
+          "oracleText": "Each player sacrifices a creature of their choice. If you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Cada jogador sacrifica uma criatura; se você sacrificou, pode voltar outro permanente do seu cemitério ao campo."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3272,7 +5909,63 @@
           "keywords": [
             "fathomless descent"
           ],
-          "oracleText": "Fathomless descent — Return to the battlefield target nonland permanent card in your graveyard with mana value less than or equal to the number of permanent cards in your graveyard."
+          "oracleText": "Fathomless descent — Return to the battlefield target nonland permanent card in your graveyard with mana value less than or equal to the number of permanent cards in your graveyard.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "conditional",
+                  "if": {
+                    "kind": "compare",
+                    "left": {
+                      "manaValueOf": {
+                        "target": 0
+                      }
+                    },
+                    "op": "<=",
+                    "right": {
+                      "count": {
+                        "zone": "graveyard",
+                        "controller": "you",
+                        "types": [
+                          "Artifact",
+                          "Creature",
+                          "Enchantment",
+                          "Land",
+                          "Planeswalker",
+                          "Battle"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "op": "move",
+                    "what": {
+                      "target": 0
+                    },
+                    "to": "battlefield"
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Artifact",
+                        "Creature",
+                        "Enchantment",
+                        "Planeswalker",
+                        "Battle"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3298,7 +5991,14 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn."
+          "oracleText": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Pague X de vida: todas as criaturas recebem −X/−X até o fim do turno."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3325,7 +6025,37 @@
           "keywords": [
             "cycling"
           ],
-          "oracleText": "Return target creature card with mana value 3 or less from your graveyard to the battlefield.\nCycling {2} ({2}, Discard this card: Draw a card.)"
+          "oracleText": "Return target creature card with mana value 3 or less from your graveyard to the battlefield.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "move",
+                  "what": {
+                    "target": 0
+                  },
+                  "to": "battlefield"
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ],
+                      "maxManaValue": 3
+                    }
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Reciclar {2} (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3350,7 +6080,81 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped."
+          "oracleText": "Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "sacrifice",
+                      "player": "controller",
+                      "what": {
+                        "types": [
+                          "Creature"
+                        ]
+                      },
+                      "count": 1
+                    },
+                    {
+                      "op": "conditional",
+                      "if": {
+                        "kind": "compare",
+                        "left": "chosenCount",
+                        "op": ">=",
+                        "right": 1
+                      },
+                      "then": {
+                        "op": "sequence",
+                        "effects": [
+                          {
+                            "op": "move",
+                            "what": {
+                              "target": 0
+                            },
+                            "to": "battlefield",
+                            "tapped": true
+                          },
+                          {
+                            "op": "move",
+                            "what": {
+                              "target": 1
+                            },
+                            "to": "battlefield",
+                            "tapped": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3453,7 +6257,7 @@
   "stats": {
     "total": 100,
     "distinct": 84,
-    "scripted": 2,
-    "unscripted": 64
+    "scripted": 56,
+    "unscripted": 10
   }
 }

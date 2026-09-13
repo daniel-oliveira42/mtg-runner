@@ -12,6 +12,7 @@ import type { Ability, Condition, Effect, Selector, TargetSpec, Trigger } from '
 import type { TokenSpec } from './cards';
 import { tokenToDefinition } from './cards';
 import {
+  baseCharacteristics,
   computeCharacteristics,
   faceOf,
   matchesCharacteristics,
@@ -19,7 +20,7 @@ import {
   type Characteristics,
 } from './characteristics';
 import { describeEffect } from './effects';
-import { envFor, evalCondition } from './conditions';
+import { envFor, evalCondition, resolveAmount } from './conditions';
 
 export interface Step {
   event: GameEvent;
@@ -117,12 +118,14 @@ export function moveCard(
   const newId = ctx.state.counters.object;
   const controller = to === 'battlefield' ? (opts.controller ?? obj.controller) : card.owner;
   const lastKnown = from === 'battlefield' ? computeCharacteristics(ctx.state, obj) : null;
+  const attached = from === 'battlefield' ? ctx.state.battlefield.filter((id) => ctx.state.objects[id]?.attachedTo === objectId) : [];
   const ceased = card.isToken && to !== 'battlefield';
   const enteringIsCreature = to === 'battlefield' && computeCharacteristics(ctx.state, obj).isCreature;
-  const entry = to === 'battlefield' ? entryTapped(ctx.state, obj, controller) : { tapped: false, ask: false };
   // CR 711.8: a double-faced card enters with its front face up unless told otherwise.
   const faceIndex = to === 'battlefield' || to === 'stack' ? (opts.faceIndex ?? 0) : 0;
+  const entry = to === 'battlefield' ? entryTapped(ctx.state, obj, controller, faceIndex) : { tapped: false, ask: false };
   const loyalty = to === 'battlefield' ? startingLoyalty(ctx.state, obj, faceIndex) : null;
+  const entryCounters = to === 'battlefield' ? enteringCounters(ctx.state, obj, controller, faceIndex) : {};
 
   ctx.emit(
     {
@@ -161,7 +164,7 @@ export function moveCard(
           damage: 0,
           deathtouched: false,
           // CR 306.5b: a planeswalker enters with its printed loyalty in loyalty counters (ADR-033).
-          counters: loyalty !== null ? { loyalty } : {},
+          counters: { ...entryCounters, ...(loyalty !== null ? { loyalty } : {}) },
           modifiers: [],
           attacking: null,
           blocked: false,
@@ -178,9 +181,42 @@ export function moveCard(
   if (to === 'battlefield') fireTriggers(ctx, { on: 'entersBattlefield', objectId: newId });
   if (from === 'graveyard' && !ceased) fireTriggers(ctx, { on: 'leavesGraveyard', objectId: newId });
   if (from === 'battlefield' && to === 'graveyard' && lastKnown) {
-    fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown });
+    fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown, attached, ...(ceased ? {} : { newObjectId: newId }) });
   }
   return newId;
+}
+
+/**
+ * "Enters with N +1/+1 counters" from the entering card itself, or from a
+ * permanent already there whose `applies` matches it (Giada) — decided as it
+ * enters, like `entersTapped` (ADR-035).
+ */
+function enteringCounters(state: GameState, obj: GameObject, controller: Seat, faceIndex: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  const add = (counter: string, n: number) => {
+    if (n > 0) out[counter] = (out[counter] ?? 0) + n;
+  };
+  const def = state.defs[state.cards[obj.cardId]!.oracleId];
+  for (const ab of (def?.faces[faceIndex] ?? def?.faces[0])?.script?.abilities ?? []) {
+    if (ab.kind === 'entersWithCounters' && !ab.applies) add(ab.counter, resolveAmount(state, ab.count, envFor(controller, null)));
+  }
+  const entering = computeCharacteristicsAs(state, obj, faceIndex);
+  for (const hid of state.battlefield) {
+    const holder = state.objects[hid];
+    if (!holder || hid === obj.objectId) continue;
+    for (const ab of faceOf(state, holder).script?.abilities ?? []) {
+      if (ab.kind !== 'entersWithCounters' || !ab.applies) continue;
+      if (ab.applies.controller === 'you' && controller !== holder.controller) continue;
+      if (ab.applies.controller === 'opponent' && controller === holder.controller) continue;
+      if (!matchesCharacteristics(entering, ab.applies, false, false)) continue;
+      add(ab.counter, resolveAmount(state, ab.count, envFor(holder.controller, holder.objectId)));
+    }
+  }
+  return out;
+}
+
+function computeCharacteristicsAs(state: GameState, obj: GameObject, faceIndex: number): Characteristics {
+  return baseCharacteristics(state, { ...obj, faceIndex, zone: 'battlefield' });
 }
 
 /** The loyalty a permanent enters with, if that face is a planeswalker (ADR-033). */
@@ -197,9 +233,9 @@ function startingLoyalty(state: GameState, obj: GameObject, faceIndex: number): 
  * lands" never counts the land itself. A permanent with a way out (pay life,
  * reveal a card) enters tapped and `ask`s its controller before priority.
  */
-function entryTapped(state: GameState, obj: GameObject, controller: Seat): { tapped: boolean; ask: boolean } {
+function entryTapped(state: GameState, obj: GameObject, controller: Seat, faceIndex = 0): { tapped: boolean; ask: boolean } {
   const def = state.defs[state.cards[obj.cardId]!.oracleId];
-  const ab = def?.faces[0]?.script?.abilities.find((a) => a.kind === 'entersTapped');
+  const ab = (def?.faces[faceIndex] ?? def?.faces[0])?.script?.abilities.find((a) => a.kind === 'entersTapped');
   if (!ab || ab.kind !== 'entersTapped') return { tapped: false, ask: false };
   if (ab.unless && evalCondition(state, ab.unless, envFor(controller, null))) return { tapped: false, ask: false };
   return { tapped: true, ask: ab.orPayLife !== undefined || ab.orReveal !== undefined };
@@ -396,7 +432,7 @@ export function millCards(ctx: Ctx, seat: Seat, n: number): ObjectId[] {
 
 export type TriggerEvent =
   | { on: 'entersBattlefield'; objectId: ObjectId }
-  | { on: 'dies'; cardId: CardId; controller: Seat; lastKnown: Characteristics }
+  | { on: 'dies'; cardId: CardId; controller: Seat; lastKnown: Characteristics; attached?: ObjectId[]; newObjectId?: ObjectId }
   | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; active: Seat }
   | { on: 'attacks'; attackers: ObjectId[] }
   // --- ADR-030 ------------------------------------------------------------
@@ -451,15 +487,20 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
     }
     case 'dies': {
       const t = trig as Extract<Trigger, { on: 'dies' }>;
-      if (t.which === 'self') return holder.selfDying === true ? once() : [];
+      // subject: the card where it went (graveyard); subjectPlayer: who controlled it (ADR-035)
+      const subject = ev.newObjectId ?? null;
+      if (t.which === 'self') return holder.selfDying === true ? once(subject, ev.controller) : [];
       if (holder.selfDying) return [];
-      return byLastKnown(ev, t.which, holder) ? once() : [];
+      // "Whenever equipped creature dies": the dying object carried this permanent (ADR-035)
+      if (t.which.hostOfSelf) return holder.objectId !== null && (ev.attached ?? []).includes(holder.objectId) ? once(subject, ev.controller) : [];
+      return byLastKnown(ev, t.which, holder) ? once(subject, ev.controller) : [];
     }
     case 'beginningOfUpkeep':
     case 'beginningOfCombat':
     case 'endStep': {
-      const t = trig as Extract<Trigger, { whose: 'you' | 'each' }>;
-      return t.whose === 'each' || holder.controller === ev.active ? once(null, ev.active) : [];
+      const t = trig as Extract<Trigger, { whose: 'you' | 'each' | 'opponents' }>;
+      const mine = holder.controller === ev.active;
+      return t.whose === 'each' || (t.whose === 'you' ? mine : !mine) ? once(null, ev.active) : [];
     }
     case 'attacks': {
       const t = trig as Extract<Trigger, { on: 'attacks' }>;
@@ -513,13 +554,21 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
   const state = ctx.state;
   const found: { holder: Holder; ability: Triggered }[] = [];
 
-  const consider = (holder: Holder, abilities: Ability[]) => {
+  const onceMarks: { objectId: ObjectId; abilityIndex: number }[] = [];
+  const consider = (holder: Holder, abilities: Ability[], zone: 'battlefield' | 'graveyard' = 'battlefield') => {
     abilities.forEach((ab, abilityIndex) => {
       if (ab.kind !== 'triggered') return;
+      if ((ab.zone ?? 'battlefield') !== zone && !holder.selfDying) return;
+      const holderObj = holder.objectId !== null ? state.objects[holder.objectId] : undefined;
+      if (ab.oncePerTurn && holderObj?.triggeredTurn?.[abilityIndex] === state.turn.number) return;
       for (const f of firings(state, ab.trigger, ev, holder)) {
         const env = { controller: holder.controller, self: holder.objectId, targets: [], x: 0, subject: f.subject, subjectPlayer: f.subjectPlayer };
         if (ab.condition && !evalCondition(state, ab.condition, env)) continue;
         found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer, abilityIndex }, ability: ab });
+        if (ab.oncePerTurn) {
+          if (holder.objectId !== null) onceMarks.push({ objectId: holder.objectId, abilityIndex });
+          break;
+        }
       }
     });
   };
@@ -539,6 +588,25 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
     const face = faceOf(state, holder);
     if (!face.script) continue;
     consider({ objectId: id, cardId: holder.cardId, controller: holder.controller, name: face.name }, face.script.abilities);
+  }
+  // Abilities that work from the graveyard (ADR-035: Bloodghast's landfall).
+  for (const z of state.zones) {
+    for (const id of z.graveyard) {
+      const card = state.objects[id];
+      if (!card) continue;
+      const face = faceOf(state, card);
+      if (!face.script?.abilities.some((a) => a.kind === 'triggered' && a.zone === 'graveyard')) continue;
+      consider({ objectId: id, cardId: card.cardId, controller: state.cards[card.cardId]!.owner, name: face.name }, face.script.abilities, 'graveyard');
+    }
+  }
+  if (onceMarks.length) {
+    const turn = state.turn.number;
+    ctx.set((d) => {
+      for (const m of onceMarks) {
+        const o = d.objects[m.objectId];
+        if (o) o.triggeredTurn = { ...(o.triggeredTurn ?? {}), [m.abilityIndex]: turn };
+      }
+    });
   }
   // An emblem's abilities trigger from the command zone; it has no card, so a negative id stands in (ADR-032).
   for (const emblem of state.emblems) {

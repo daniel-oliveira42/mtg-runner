@@ -13,7 +13,7 @@ import type { PaymentPreference, PriorityOption } from './decisions';
 import { describeEffect } from './effects';
 import { formatManaCost, parseManaCost, withX, type ManaCost } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
-import { addCounters, putInGraveyardOrCommandZone, tapObject, type Ctx } from './ctx';
+import { addCounters, moveCard, putInGraveyardOrCommandZone, tapObject, type Ctx } from './ctx';
 import { legalTargets, payExtraCost, payMana } from './interpreter';
 import { affordableX, manaSources } from './options';
 import { nextPick, type CostPicks } from './costs';
@@ -198,6 +198,7 @@ export function finishActivate(
   // resolves even though its source is gone. An effect that refers to "self"
   // simply finds nothing, same as any other object that left before resolution.
   if (ability.cost.sacrificeSelf) putInGraveyardOrCommandZone(ctx, objectId, 'sacrifice');
+  if (ability.cost.exileSelf && ctx.obj(objectId)) moveCard(ctx, objectId, 'exile', 'exile');
   for (const id of picks.sacrifice ?? []) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
 
   afterPlayerAction(ctx, seat);

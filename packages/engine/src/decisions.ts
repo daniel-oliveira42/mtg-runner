@@ -15,7 +15,8 @@ export type CastFromZone = 'hand' | 'command' | 'exile' | 'graveyard';
 
 export type PriorityOption =
   | { kind: 'pass' }
-  | { kind: 'playLand'; objectId: ObjectId; name: string }
+  /** `faceIndex: 1` plays the land back face of a modal double-faced card (ADR-035) */
+  | { kind: 'playLand'; objectId: ObjectId; name: string; faceIndex?: number }
   | {
       kind: 'cast';
       objectId: ObjectId;
@@ -221,7 +222,7 @@ export type DecisionRequest =
       id: number;
       seat: Seat;
       kind: 'chooseObjects';
-      purpose: 'discard' | 'sacrifice';
+      purpose: 'discard' | 'sacrifice' | 'move';
       candidates: ObjectId[];
       min: number;
       max: number;
@@ -269,7 +270,7 @@ export interface PendingSummary {
 
 export type Choice =
   | { kind: 'pass' }
-  | { kind: 'playLand'; objectId: ObjectId }
+  | { kind: 'playLand'; objectId: ObjectId; faceIndex?: number }
   | { kind: 'cast'; objectId: ObjectId; pay?: PaymentPreference }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; pay?: PaymentPreference }
   | { kind: 'targets'; targets: Target[] }

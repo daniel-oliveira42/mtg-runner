@@ -4,7 +4,7 @@ import type { CardId, ObjectId, Seat } from './ids';
 import type { Choice, DecisionRequest, TargetChoiceContext } from './decisions';
 import type { Effect, TargetSpec } from './effects';
 import { describeEffect } from './effects';
-import { computeCharacteristics, faceOf, matchesSelector } from './characteristics';
+import { computeCharacteristics, faceOf, hasFlag, matchesSelector } from './characteristics';
 import {
   aliveSeats,
   changeLife,
@@ -583,7 +583,7 @@ export function attackerCandidates(state: GameState, seat: Seat): { objectId: Ob
     if (!ch.isCreature) continue;
     if (o.summoningSick && !ch.keywords.includes('haste')) continue;
     if (ch.keywords.includes('defender')) continue;
-    if (o.modifiers.some((m) => m.flags?.includes('cantAttack'))) continue;
+    if (hasFlag(state, o, 'cantAttack')) continue;
     out.push({ objectId: id, name: ch.name, defenders });
   }
   return out;
@@ -598,10 +598,10 @@ export function blockerCandidates(state: GameState, seat: Seat): { objectId: Obj
     if (!o || o.controller !== seat || o.tapped) continue;
     const ch = computeCharacteristics(state, o);
     if (!ch.isCreature) continue;
-    if (o.modifiers.some((m) => m.flags?.includes('cantBlock'))) continue;
+    if (hasFlag(state, o, 'cantBlock')) continue;
     const canBlock = incoming
       .filter((a) => {
-        if (a.modifiers.some((m) => m.flags?.includes('unblockable'))) return false;
+        if (hasFlag(state, a, 'unblockable')) return false;
         const ach = computeCharacteristics(state, a);
         if (ach.keywords.includes('flying') && !ch.keywords.includes('flying') && !ch.keywords.includes('reach')) return false;
         return true; // "can't be blocked" / protection: M1 (menace is enforced as a blocker-count check in declareBlockers)
