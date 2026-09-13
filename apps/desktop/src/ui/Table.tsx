@@ -27,8 +27,8 @@ import {
   type InspectedCard,
   type ZoneProps,
 } from './Board';
-import { CombatArrows, useBlockPointer } from './CombatArrows';
-import { NO_INTERACTION, type BlockDrag, type Interaction } from './interaction';
+import { AttackArrows, CombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
+import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
 import { EventLog } from './EventLog';
 import { PhaseBar } from './PhaseBar';
@@ -52,15 +52,21 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
+  const [attackDrag, setAttackDrag] = useState<AttackDrag | null>(null);
   const [menu, setMenu] = useState<{ card: ObjectView; x: number; y: number } | null>(null);
   const [pile, setPile] = useState<{ seat: Seat; zone: 'graveyard' | 'exile' } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const onBlockDrag = useCallback((d: BlockDrag | null) => setBlockDrag(d), []);
+  const onAttackDrag = useCallback((d: AttackDrag | null) => setAttackDrag(d), []);
   const { onPointerDown: onBlockPointerDown } = useBlockPointer(bodyRef, interaction.block, onBlockDrag);
+  const { onPointerDown: onAttackPointerDown } = useAttackPointer(bodyRef, interaction.attack, onAttackDrag);
 
   useEffect(() => {
     if (!interaction.block) setBlockDrag(null);
   }, [interaction.block]);
+  useEffect(() => {
+    if (!interaction.attack) setAttackDrag(null);
+  }, [interaction.attack]);
 
   if (!view) {
     return <main className="boot">{error ? <span className="boot__error">{error}</span> : 'embaralhando…'}</main>;
@@ -87,12 +93,14 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
     view,
     onHoverCard: setInspected,
     blockDrag,
+    attackDrag,
     onCardMenu,
     onOpenZone,
     onCounterStack,
   };
   const active = view.players[view.turn.active]?.name ?? '';
   const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
+  const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
 
   return (
     <main className="table">
@@ -118,16 +126,17 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
         </div>
       )}
 
-      <div className="table__body" ref={bodyRef} onPointerDown={onBlockPointerDown}>
+      <div className="table__body" ref={bodyRef} onPointerDown={onCombatPointerDown}>
         <div className={`seats seats--${opponents.length}`}>
           {opponents.map((seat) => (
-            <SeatPanel key={seat} zones={zones} view={view} seat={seat} interaction={interaction} table={table} />
+            <SeatPanel key={seat} zones={zones} view={view} seat={seat} interaction={interaction} attackDrag={attackDrag} table={table} />
           ))}
         </div>
 
-        <SeatPanel zones={zones} view={view} seat={youSeat} interaction={interaction} table={table} you />
+        <SeatPanel zones={zones} view={view} seat={youSeat} interaction={interaction} attackDrag={attackDrag} table={table} you />
 
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
+        {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} />}
       </div>
 
       <aside className="sidebar">
@@ -216,6 +225,7 @@ function SeatPanel({
   view,
   seat,
   interaction,
+  attackDrag,
   table,
   you,
 }: {
@@ -223,6 +233,7 @@ function SeatPanel({
   view: PlayerView;
   seat: Seat;
   interaction: Interaction;
+  attackDrag?: AttackDrag | null;
   table: TableModel;
   you?: boolean;
 }) {
@@ -233,6 +244,7 @@ function SeatPanel({
       side={you ? 'bottom' : 'top'}
       you={you}
       interaction={interaction}
+      attackDrag={attackDrag}
       lifeControls={view.players[table.youSeat]?.manualAllowed ? lifeButtons(table, view, seat) : undefined}
       onOpenExile={() => zones.onOpenZone?.(seat, 'exile')}
       onRemoveEmblem={

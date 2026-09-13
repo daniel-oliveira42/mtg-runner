@@ -5,11 +5,25 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ObjectId, Seat } from '@mtg-runner/engine';
-import { attackPairs, defenderFor, possibleDefenders, toggleAttacker } from '../src/ui/attackAssign';
+import {
+  attackPairs,
+  defenderFor,
+  possibleDefenders,
+  resolveAttackGesture,
+  toggleAttacker,
+} from '../src/ui/attackAssign';
 
 const bear = { objectId: 10, defenders: [1, 2, 3] };
 const loyal = { objectId: 11, defenders: [2] }; // can only attack seat 2
 const candidates = [bear, loyal];
+
+const canAttack = new Map<ObjectId, Seat[]>([
+  [10, [1, 2, 3]],
+  [11, [2]],
+]);
+/** seat 2's planeswalker */
+const planeswalkers = new Map<ObjectId, Seat>([[50, 2]]);
+const none = new Map<ObjectId, Seat>();
 
 const picked = (...pairs: [ObjectId, Seat][]) => new Map<ObjectId, Seat>(pairs);
 
@@ -80,5 +94,123 @@ describe('attackPairs', () => {
 
   it('sends nothing for "não atacar"', () => {
     expect(attackPairs(picked())).toEqual([]);
+  });
+});
+
+describe('resolveAttackGesture', () => {
+  it('arms a creature on click', () => {
+    expect(
+      resolveAttackGesture({
+        start: { kind: 'attacker', objectId: 10 },
+        over: { kind: 'attacker', objectId: 10 },
+        dragged: false,
+        armed: null,
+        assignments: none,
+        canAttack,
+        planeswalkers,
+      }),
+    ).toEqual({ kind: 'arm', attacker: 10 });
+  });
+
+  it('unarms a second click on the same creature', () => {
+    expect(
+      resolveAttackGesture({
+        start: { kind: 'attacker', objectId: 10 },
+        over: { kind: 'attacker', objectId: 10 },
+        dragged: false,
+        armed: 10,
+        assignments: none,
+        canAttack,
+        planeswalkers,
+      }),
+    ).toEqual({ kind: 'unarm' });
+  });
+
+  it('assigns when an armed creature is clicked onto a player bar', () => {
+    expect(
+      resolveAttackGesture({
+        start: { kind: 'player', seat: 2 },
+        over: { kind: 'player', seat: 2 },
+        dragged: false,
+        armed: 10,
+        assignments: none,
+        canAttack,
+        planeswalkers,
+      }),
+    ).toEqual({ kind: 'assign', attacker: 10, target: { kind: 'player', seat: 2 } });
+  });
+
+  it('assigns a drag from creature onto a legal player', () => {
+    expect(
+      resolveAttackGesture({
+        start: { kind: 'attacker', objectId: 10 },
+        over: { kind: 'player', seat: 3 },
+        dragged: true,
+        armed: null,
+        assignments: none,
+        canAttack,
+        planeswalkers,
+      }),
+    ).toEqual({ kind: 'assign', attacker: 10, target: { kind: 'player', seat: 3 } });
+  });
+
+  it('assigns a drag onto a legal planeswalker', () => {
+    expect(
+      resolveAttackGesture({
+        start: { kind: 'attacker', objectId: 11 },
+        over: { kind: 'planeswalker', objectId: 50 },
+        dragged: true,
+        armed: null,
+        assignments: none,
+        canAttack,
+        planeswalkers,
+      }),
+    ).toEqual({
+      kind: 'assign',
+      attacker: 11,
+      target: { kind: 'planeswalker', objectId: 50, controller: 2 },
+    });
+  });
+
+  it('does not assign an illegal drop', () => {
+    expect(
+      resolveAttackGesture({
+        start: { kind: 'attacker', objectId: 11 },
+        over: { kind: 'player', seat: 3 },
+        dragged: true,
+        armed: null,
+        assignments: none,
+        canAttack,
+        planeswalkers,
+      }),
+    ).toEqual({ kind: 'noop' });
+  });
+
+  it('unassigns when an attacking creature is dragged onto empty space', () => {
+    expect(
+      resolveAttackGesture({
+        start: { kind: 'attacker', objectId: 10 },
+        over: null,
+        dragged: true,
+        armed: null,
+        assignments: new Map([[10, 1]]),
+        canAttack,
+        planeswalkers,
+      }),
+    ).toEqual({ kind: 'unassign', attacker: 10 });
+  });
+
+  it('unassigns a click on an already-assigned attacker', () => {
+    expect(
+      resolveAttackGesture({
+        start: { kind: 'attacker', objectId: 10 },
+        over: { kind: 'attacker', objectId: 10 },
+        dragged: false,
+        armed: null,
+        assignments: new Map([[10, 1]]),
+        canAttack,
+        planeswalkers,
+      }),
+    ).toEqual({ kind: 'unassign', attacker: 10 });
   });
 });

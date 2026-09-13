@@ -13,7 +13,8 @@ import type { CardDefinition, CardId, ObjectId, ObjectView, PlayerView, Seat } f
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
-import type { BlockDrag, Interaction } from './interaction';
+import type { AttackDrag, BlockDrag, Interaction } from './interaction';
+import { isLegalAttack } from './attackAssign';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -31,6 +32,7 @@ export interface ZoneProps {
   /** Purely visual — not a game decision, so it stays out of Interaction. */
   onHoverCard?: (info: InspectedCard) => void;
   blockDrag?: BlockDrag | null;
+  attackDrag?: AttackDrag | null;
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
   onOpenZone?: (seat: Seat, zone: 'graveyard' | 'exile') => void;
   onCounterStack?: (stackId: number) => void;
@@ -43,6 +45,7 @@ function cardProps(
   layoutId: string,
   onHoverCard?: (info: InspectedCard) => void,
   blockDrag?: BlockDrag | null,
+  attackDrag?: AttackDrag | null,
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void,
 ) {
   const choosable = i.choosable.has(card.objectId);
@@ -50,11 +53,31 @@ function cardProps(
   const spotlight = !!i.spotlight?.has(card.objectId);
   const inCombat = card.attacking !== null || card.blocking.length > 0;
   const block = i.block;
-  const source = blockDrag?.from ?? block?.armed ?? null;
-  const legal = source !== null ? (block?.canBlock.get(source) ?? []) : [];
-  const droppable = legal.includes(card.objectId);
+  const attack = i.attack;
+  const blockSource = blockDrag?.from ?? block?.armed ?? null;
+  const blockLegal = blockSource !== null ? (block?.canBlock.get(blockSource) ?? []) : [];
+  const blockDroppable = blockLegal.includes(card.objectId);
   const blockingPreview = !!block?.assignments.has(card.objectId);
   const blockedBy = block ? [...block.assignments.values()].filter((id) => id === card.objectId).length : 0;
+
+  const attackSource = attackDrag?.from ?? attack?.armed ?? null;
+  const pwDroppable =
+    attackSource !== null &&
+    attack !== undefined &&
+    attack.planeswalkers.has(card.objectId) &&
+    isLegalAttack(attack.canAttack, attack.planeswalkers, attackSource, {
+      kind: 'planeswalker',
+      objectId: card.objectId,
+      controller: attack.planeswalkers.get(card.objectId)!,
+    });
+  const attackingPreview = !!attack?.assignments.has(card.objectId);
+  const droppable = blockDroppable || pwDroppable;
+  const dropHover =
+    (blockDrag?.hover === card.objectId && blockDroppable) ||
+    (attackDrag?.hoverObject === card.objectId && pwDroppable);
+  const dragging = blockDrag?.from === card.objectId || attackDrag?.from === card.objectId;
+  const grabbable = !!block?.canBlock.has(card.objectId) || !!attack?.canAttack.has(card.objectId);
+
   const def = view.defs[card.oracleId];
   const art = artOf(card.oracleId, card.faceIndex);
   return {
@@ -64,17 +87,18 @@ function cardProps(
     layoutId,
     choosable,
     spotlight,
-    grabbable: !!block?.canBlock.has(card.objectId),
+    grabbable,
     droppable,
-    dropHover: blockDrag?.hover === card.objectId && droppable,
-    dragging: blockDrag?.from === card.objectId,
-    blockingPreview,
+    dropHover,
+    dragging,
+    blockingPreview: blockingPreview || attackingPreview,
     badge: blockedBy > 0 ? blockedBy : undefined,
     // Combatants stay readable: a blockers prompt would otherwise fade the
     // incoming attackers (only your blockers are `choosable`) and a priority
     // window would fade the whole combat.
-    dimmed: !!i.dim && !choosable && !reservable && !spotlight && !inCombat && !droppable && !blockingPreview,
-    selected: i.selected.has(card.objectId) || block?.armed === card.objectId,
+    dimmed:
+      !!i.dim && !choosable && !reservable && !spotlight && !inCombat && !droppable && !blockingPreview && !attackingPreview,
+    selected: i.selected.has(card.objectId) || block?.armed === card.objectId || attack?.armed === card.objectId,
     onClick: (choosable || reservable) && i.onCard ? () => i.onCard!(card.objectId) : undefined,
     onHover: onHoverCard ? () => onHoverCard({ card, def, art }) : undefined,
     onContextMenu: onCardMenu
@@ -86,16 +110,16 @@ function cardProps(
   };
 }
 
-export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const rest = view.battlefield.filter((o) => o.controller === seat && !o.types.includes('Land') && o.attachedTo === null);
   const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
     <div className="row row--permanents">
       {rest.map((o) => (
         <div key={o.objectId} className="card-stack">
-          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, onCardMenu)} />
+          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu)} />
           {attachedOf(o.objectId).map((a) => (
-            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, onCardMenu)} compact />
+            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
           ))}
         </div>
       ))}
@@ -104,16 +128,16 @@ export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard,
   );
 }
 
-export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const lands = view.battlefield.filter((o) => o.controller === seat && o.types.includes('Land') && o.attachedTo === null);
   const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
     <div className="row row--lands">
       {lands.map((o) => (
         <div key={o.objectId} className="card-stack">
-          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, onCardMenu)} compact />
+          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
           {attachedOf(o.objectId).map((a) => (
-            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, onCardMenu)} compact />
+            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
           ))}
         </div>
       ))}
@@ -123,7 +147,7 @@ export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, block
 }
 
 /** Top of the pile (most recently buried) + how many are under it — not the full stack of cards. */
-export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu, onOpenZone }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onOpenZone }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const pile = view.zones[seat]?.graveyard ?? [];
   const top = pile[pile.length - 1];
   if (!top) {
@@ -135,24 +159,24 @@ export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, b
   }
   return (
     <div className="asidezone__hit" onClick={() => onOpenZone?.(seat, 'graveyard')}>
-      <CardBox {...cardProps(top, view, interaction, layoutIdFor(top), onHoverCard, blockDrag, onCardMenu)} compact badge={pile.length} />
+      <CardBox {...cardProps(top, view, interaction, layoutIdFor(top), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact badge={pile.length} />
     </div>
   );
 }
 
-export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const cmd = view.zones[seat]?.command ?? [];
   if (cmd.length === 0) return <span className="asidezone__empty">em jogo</span>;
   return (
     <>
       {cmd.map((c) => (
-        <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, onCardMenu)} compact />
+        <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
       ))}
     </>
   );
 }
 
-export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, onCardMenu }: ZoneProps) {
+export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu }: ZoneProps) {
   const hand = view.zones[seat]?.hand ?? [];
   return (
     <div className="row row--hand">
@@ -160,7 +184,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
         'hidden' in c ? (
           <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
         ) : (
-          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, onCardMenu)} />
+          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu)} />
         ),
       )}
       {hand.length === 0 && <span className="row__empty">mão vazia</span>}
@@ -168,7 +192,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
   );
 }
 
-export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu, onCounterStack }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
+export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onCounterStack }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
   if (view.stack.length === 0) return <div className="stack stack--empty">pilha vazia</div>;
   return (
     <div className="stack">
@@ -189,7 +213,7 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
           </div>
           {item.spell && (
             <div className="stack__card">
-              <CardBox {...cardProps(item.spell, view, interaction, layoutIdFor(item.spell), onHoverCard, blockDrag, onCardMenu)} compact />
+              <CardBox {...cardProps(item.spell, view, interaction, layoutIdFor(item.spell), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
             </div>
           )}
         </motion.div>
@@ -248,6 +272,7 @@ export function PlayerBar({
   side,
   you,
   interaction,
+  attackDrag,
   lifeControls,
   onOpenExile,
   onRemoveEmblem,
@@ -258,6 +283,7 @@ export function PlayerBar({
   side: 'top' | 'bottom';
   you?: boolean;
   interaction?: Interaction;
+  attackDrag?: AttackDrag | null;
   lifeControls?: ReactNode;
   onOpenExile?: () => void;
   onRemoveEmblem?: (emblemId: number) => void;
@@ -276,10 +302,22 @@ export function PlayerBar({
   const counters = Object.entries(p.counters).filter(([, v]) => v > 0);
   const emblems = view.emblems.filter((e) => e.controller === seat);
   const players = interaction?.players;
+  const attack = interaction?.attack;
   const clickable = players?.choosable.has(seat) ?? false;
+  const droppable =
+    attack !== undefined &&
+    [...attack.canAttack.values()].some((seats) => seats.includes(seat));
+  const source = attackDrag?.from ?? attack?.armed ?? null;
+  const legalDrop =
+    source !== null &&
+    attack !== undefined &&
+    isLegalAttack(attack.canAttack, attack.planeswalkers, source, { kind: 'player', seat });
+  const dropHover = attackDrag?.hoverSeat === seat && legalDrop;
+  const targeted = attack !== undefined && [...attack.assignments.values()].includes(seat);
 
   return (
     <div
+      data-seat={seat}
       className={[
         'playerbar',
         `playerbar--${side}`,
@@ -287,11 +325,14 @@ export function PlayerBar({
         active ? 'is-active' : '',
         clickable ? 'is-choosable' : '',
         players?.focused === seat ? 'is-focused' : '',
+        droppable ? 'is-droppable' : '',
+        dropHover ? 'is-drop-hover' : '',
+        targeted ? 'is-attack-target' : '',
       ]
         .filter(Boolean)
         .join(' ')}
       onClick={clickable ? () => players!.onPlayer(seat) : undefined}
-      title={clickable ? 'atacar este jogador' : undefined}
+      title={clickable ? 'atacar este jogador' : droppable ? 'solte aqui para atacar' : undefined}
     >
       <span className="playerbar__name">
         {p.name}

@@ -63,13 +63,14 @@ Consequência: `LinearBot` tem ~150 linhas e nunca calcula uma regra. Toda decis
 
 `Interaction` (`apps/desktop/src/ui/interaction.ts`) é estado efêmero de UI: traduz as opções do
 `pending` em cartões selecionáveis, sem virar estado da partida. No combate, atacantes permanecem
-visíveis e destacados mesmo quando não são uma escolha; durante `blockers`, `CombatArrows.tsx`
-desenha as atribuições provisórias e permite arrastar um bloqueador até um atacante legal. A barra
-inferior confirma todas as atribuições de uma vez e só então envia `Choice.blockers` à engine.
+visíveis e destacados mesmo quando não são uma escolha; durante `blockers` e `attackers`,
+`CombatArrows.tsx` / `AttackArrows` desenham as atribuições provisórias e permitem arrastar a
+criatura até o alvo legal (atacante no bloqueio; barra do oponente ou planeswalker no ataque). A
+barra inferior confirma todas as atribuições de uma vez e só então envia o `Choice` à engine.
 
 O tabuleiro não mantém coordenadas nem uma ordem manual das cartas. Terrenos e não-terrenos continuam
 nas linhas derivadas de `PlayerView`; isso preserva a reconciliação por `CardId` e deixa o único
-arraste do campo com significado de regra — declarar um bloqueio.
+arraste do campo com significado de regra — declarar ataque ou bloqueio.
 
 ## Contrato 3 — PlayerController
 

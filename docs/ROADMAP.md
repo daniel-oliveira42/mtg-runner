@@ -60,7 +60,8 @@ com bots preenchendo os assentos que ainda não têm gente.
   ENTREGUE: oponentes em linha no topo (`.seats--{n}`, carta menor), você embaixo em tamanho cheio;
   a contagem vem da view, então mesa de dois continua desenhando um campo largo
 - ~~escolher QUEM atacar~~ ENTREGUE: `attackersPrompt` guarda `Map<ObjectId, Seat>` e o defensor é
-  escolhido clicando na barra do oponente ou na linha de defensores (`attackAssign.ts`, puro e testado)
+  escolhido arrastando a criatura até a barra do oponente / planeswalker (`attackAssign.ts` +
+  `AttackArrows`, mesmo idioma dos bloqueadores)
 - ~~múltiplos defensores declarando bloqueadores no mesmo combate~~ ENTREGUE de graça: a fila
   `blockersPending` pergunta um assento por vez e a mesa só renderiza o `pending` que é seu
 - ~~`apps/desktop/src/game/setup.ts` deixa de ser `HUMAN_SEAT`/`BOT_SEAT` e passa a uma lista de

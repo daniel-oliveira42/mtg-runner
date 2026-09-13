@@ -23,7 +23,7 @@ import {
   type Target,
 } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { attackPairs, possibleDefenders, toggleAttacker } from './attackAssign';
+import { attackPairs, type AttackTarget } from './attackAssign';
 import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
 import { ArrangeTopOverlay, LibrarySearchOverlay } from './LibraryOverlays';
@@ -40,10 +40,9 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   const [targets, setTargets] = useState<(Target | null)[]>([]);
   /** attacker → defending seat: with more than one opponent the pair is the choice (ADR-023) */
   const [attackers, setAttackers] = useState<Map<ObjectId, Seat>>(new Map());
-  const [attackFocus, setAttackFocus] = useState<Seat | null>(null);
-  /** attacker → the planeswalker it attacks, and the planeswalker new attackers go at (ADR-033) */
+  /** attacker → the planeswalker it attacks (ADR-033) */
   const [attackWalkers, setAttackWalkers] = useState<Map<ObjectId, ObjectId>>(new Map());
-  const [walkerFocus, setWalkerFocus] = useState<ObjectId | null>(null);
+  const [armedAttacker, setArmedAttacker] = useState<ObjectId | null>(null);
   const [blocks, setBlocks] = useState<Map<ObjectId, ObjectId>>(new Map());
   const [armedBlocker, setArmedBlocker] = useState<ObjectId | null>(null);
   const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
@@ -61,8 +60,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     setTargets([]);
     setAttackers(new Map());
     setAttackWalkers(new Map());
-    setWalkerFocus(null);
-    setAttackFocus(null);
+    setArmedAttacker(null);
     setBlocks(new Map());
     setArmedBlocker(null);
     setBottomPicks(new Set());
@@ -126,12 +124,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...paymentPrompt(pending, view, decide, paymentPicks, setPaymentPicks), yourMove: true };
     case 'attackers':
       return {
-        ...attackersPrompt(pending, view, decide, attackers, setAttackers, attackFocus, setAttackFocus, {
-          walkers: attackWalkers,
-          setWalkers: setAttackWalkers,
-          focus: walkerFocus,
-          setFocus: setWalkerFocus,
-        }),
+        ...attackersPrompt(pending, view, decide, attackers, setAttackers, attackWalkers, setAttackWalkers, armedAttacker, setArmedAttacker),
         yourMove: true,
       };
     case 'blockers':
@@ -530,105 +523,89 @@ function attackersPrompt(
   decide: (c: Choice) => void,
   picked: Map<ObjectId, Seat>,
   setPicked: (s: Map<ObjectId, Seat>) => void,
-  focus: Seat | null,
-  setFocus: (s: Seat | null) => void,
-  pw: { walkers: Map<ObjectId, ObjectId>; setWalkers: (m: Map<ObjectId, ObjectId>) => void; focus: ObjectId | null; setFocus: (id: ObjectId | null) => void },
+  walkers: Map<ObjectId, ObjectId>,
+  setWalkers: (m: Map<ObjectId, ObjectId>) => void,
+  armed: ObjectId | null,
+  setArmed: (id: ObjectId | null) => void,
 ): { node: ReactNode; interaction: Interaction } {
-  const defenders = possibleDefenders(p.candidates);
-  const target = focus ?? defenders[0] ?? null;
-  const walkers = p.planeswalkers ?? [];
-  const walkerIds = new Set(walkers.map((w) => w.objectId));
-  const focusedWalker = walkers.find((w) => w.objectId === pw.focus) ?? null;
+  const pwList = p.planeswalkers ?? [];
+  const planeswalkers = new Map(pwList.map((w) => [w.objectId, w.controller]));
+  const canAttack = new Map(p.candidates.map((c) => [c.objectId, c.defenders]));
 
-  const toggle = (objectId: ObjectId) => {
-    if (walkerIds.has(objectId)) {
-      // clicking an opposing planeswalker aims the next attackers at it
-      pw.setFocus(pw.focus === objectId ? null : objectId);
-      return;
+  const assign = (attacker: ObjectId, target: AttackTarget | null) => {
+    const next = new Map(picked);
+    const nextWalkers = new Map(walkers);
+    if (target === null) {
+      next.delete(attacker);
+      nextWalkers.delete(attacker);
+    } else if (target.kind === 'player') {
+      next.set(attacker, target.seat);
+      nextWalkers.delete(attacker);
+    } else {
+      next.set(attacker, target.controller);
+      nextWalkers.set(attacker, target.objectId);
     }
-    const aim = focusedWalker ? focusedWalker.controller : target;
-    const next = toggleAttacker(picked, p.candidates, objectId, aim);
-    const nextWalkers = new Map(pw.walkers);
-    if (next.has(objectId) && focusedWalker && next.get(objectId) === focusedWalker.controller) nextWalkers.set(objectId, focusedWalker.objectId);
-    else nextWalkers.delete(objectId);
-    pw.setWalkers(nextWalkers);
     setPicked(next);
+    setWalkers(nextWalkers);
+    setArmed(null);
   };
+
   const nameOf = (objectId: ObjectId) => p.candidates.find((c) => c.objectId === objectId)?.name ?? `#${objectId}`;
   const whoIs = (seat: Seat) => view.players[seat]?.name ?? `assento ${seat}`;
-  const walkerName = (id: ObjectId) => walkers.find((w) => w.objectId === id)?.name ?? `#${id}`;
+  const walkerName = (id: ObjectId) => pwList.find((w) => w.objectId === id)?.name ?? `#${id}`;
   const send = () =>
     decide({
       kind: 'attackers',
-      attackers: attackPairs(picked).map((a) => (pw.walkers.has(a.objectId) ? { ...a, planeswalker: pw.walkers.get(a.objectId)! } : a)),
+      attackers: attackPairs(picked).map((a) => (walkers.has(a.objectId) ? { ...a, planeswalker: walkers.get(a.objectId)! } : a)),
     });
 
   return {
     interaction: {
-      choosable: new Set([...p.candidates.map((c) => c.objectId), ...walkerIds]),
-      selected: new Set([...picked.keys(), ...(pw.focus !== null ? [pw.focus] : [])]),
+      choosable: new Set(p.candidates.map((c) => c.objectId)),
+      selected: new Set(picked.keys()),
+      spotlight: new Set(pwList.map((w) => w.objectId)),
       dim: true,
-      onCard: toggle,
-      ...(defenders.length > 1
-        ? { players: { choosable: new Set(defenders), focused: target, onPlayer: setFocus } }
-        : {}),
+      onCard: undefined,
+      attack: {
+        assignments: picked,
+        walkers,
+        canAttack,
+        planeswalkers,
+        armed,
+        onArm: setArmed,
+        onAssign: assign,
+      },
     },
     node: (
       <div className="prompt">
         <span className="prompt__label">
-          {focusedWalker
-            ? `Declare atacantes — atacando o planeswalker ${focusedWalker.name}`
-            : defenders.length > 1 && target !== null
-              ? `Declare atacantes — atacando ${whoIs(target)}`
-              : 'Declare atacantes'}
+          {p.candidates.length === 0
+            ? 'Nenhum atacante possível'
+            : armed
+              ? `Atacar com ${nameOf(armed)} — clique ou solte no oponente`
+              : 'Declare atacantes — arraste uma criatura até o oponente'}
         </span>
-        {walkers.length > 0 && (
-          <div className="prompt__defenders">
-            {walkers.map((w) => (
-              <button
-                key={w.objectId}
-                className={pw.focus === w.objectId ? 'btn--picked' : ''}
-                title="atacar este planeswalker"
-                onClick={() => pw.setFocus(pw.focus === w.objectId ? null : w.objectId)}
-              >
-                ⛨ {w.name} · {view.battlefield.find((o) => o.objectId === w.objectId)?.counters.loyalty ?? '?'}
-              </button>
-            ))}
-          </div>
-        )}
-        {defenders.length > 1 && (
-          <div className="prompt__defenders">
-            {defenders.map((seat) => (
-              <button
-                key={seat}
-                className={seat === target ? 'btn--picked' : ''}
-                title="atacar este jogador"
-                onClick={() => setFocus(seat)}
-              >
-                {whoIs(seat)} · {view.players[seat]?.life ?? '?'}
-              </button>
-            ))}
-          </div>
-        )}
-        {picked.size > 0 && (defenders.length > 1 || walkers.length > 0) && (
+        {picked.size > 0 && (
           <div className="prompt__pairs">
             {[...picked.entries()].map(([objectId, defender]) => (
-              <button key={objectId} className="prompt__pair" title="remover este atacante" onClick={() => toggle(objectId)}>
-                {nameOf(objectId)} → {pw.walkers.has(objectId) ? `⛨ ${walkerName(pw.walkers.get(objectId)!)}` : whoIs(defender)}
+              <button key={objectId} className="prompt__pair" title="remover este atacante" onClick={() => assign(objectId, null)}>
+                {nameOf(objectId)} → {walkers.has(objectId) ? `⛨ ${walkerName(walkers.get(objectId)!)}` : whoIs(defender)}
               </button>
             ))}
           </div>
         )}
         <div className="prompt__actions">
-          {p.candidates.map((c) => (
+          {picked.size > 0 && (
             <button
-              key={c.objectId}
-              className={picked.has(c.objectId) ? 'btn--picked' : ''}
-              onClick={() => toggle(c.objectId)}
+              onClick={() => {
+                setPicked(new Map());
+                setWalkers(new Map());
+                setArmed(null);
+              }}
             >
-              {c.name}
+              Limpar
             </button>
-          ))}
+          )}
           <button className="btn--primary" onClick={send}>
             {picked.size ? `Atacar com ${picked.size}` : 'Não atacar'}
           </button>

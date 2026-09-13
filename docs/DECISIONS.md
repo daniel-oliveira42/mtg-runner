@@ -331,32 +331,34 @@ Decisão, em quatro partes:
    física): com a sidebar ocupando a direita e a barra de prompt a base, sobrariam faixas verticais
    de menos de 200px para dois dos oponentes — ilegível é o único resultado inaceitável aqui.
 
-4. **O defensor entra na declaração de atacantes, como par.** `attackersPrompt` deixa de guardar
-   `Set<ObjectId>` e guarda `Map<ObjectId, Seat>`: a escolha é o par (atacante, defensor), que é o
-   que CR 508.1a manda e o que `Choice.attackers` já aceitava. O fluxo é "escolha o defensor, depois
-   as criaturas": clicar na barra de um oponente (ou num botão da linha de defensores, que traz o
-   nome e a vida) foca aquele jogador, e cada criatura escolhida em seguida vai nele. Uma criatura
-   barrada do defensor focado cai no primeiro defensor que a engine ofereceu para ela em vez de o
-   clique não fazer nada. Cada par aparece como chip `Criatura → Jogador` e clicar no chip remove o
-   atacante — mesmo idioma do `blockersPrompt` da ADR-020, de propósito; retargetar é remover e
-   escolher de novo. Com um defensor só, a linha e os chips não aparecem, e o prompt fica idêntico ao
-   que a mesa de dois sempre foi. `Interaction` ganhou `players: { choosable, focused, onPlayer }`,
-   o análogo de `choosable`/`onCard` para jogadores — continua sendo projeção das opções enumeradas
-   (ADR-003), sem `DecisionRequest.kind` novo. Foi REJEITADO focar defensor por chip por atacante
-   (um seletor dentro de cada par): com sete atacantes a barra de prompt viraria uma planilha.
+4. **O defensor entra na declaração de atacantes, como par.** `attackersPrompt` guarda
+   `Map<ObjectId, Seat>`: a escolha é o par (atacante, defensor), que é o que CR 508.1a manda e o
+   que `Choice.attackers` já aceitava. O gesto na mesa é o **mesmo idioma da ADR-020**: arrastar uma
+   criatura candidata até a barra do oponente (`data-seat`) ou até um planeswalker no campo, com
+   setas SVG provisórias (`AttackArrows`); clicar para armar e depois clicar no alvo é a alternativa.
+   As atribuições só atravessam o Worker no confirm do `Choice.attackers` completo. Cada par aparece
+   como chip `Criatura → Jogador|PW` (Limpar / Confirmar no prompt). Foi REJEITADO o fluxo anterior
+   "focar o defensor na barra, depois toggle nas criaturas" como gesto principal — contra-intuitivo
+   ao lado do drag de bloqueadores. `Interaction.attack` carrega assignments, walkers, `canAttack` e
+   o armado; `players: { choosable, focused, onPlayer }` permanece para outros prompts que precisem
+   de clique em assento, mas deixa de ser o caminho do declare-attackers. Continua sendo projeção
+   das opções enumeradas (ADR-003), sem `DecisionRequest.kind` novo. Foi REJEITADO focar defensor
+   por chip por atacante (um seletor dentro de cada par): com sete atacantes a barra de prompt
+   viraria uma planilha.
 
 Bloqueio não precisou de nada: `pending: 'blockers'` é perguntado a um assento de cada vez e a mesa
 já só renderiza prompt do `pending` que é seu, então "bloqueio do assento defensor da vez" caiu de
-graça. `CombatArrows.tsx` mede por `[data-object-id]` dentro do `.table__body`, que agora contém os
-quatro campos, então as setas continuam ligando as cartas certas sem mudança.
+graça. `CombatArrows.tsx` mede por `[data-object-id]` (e, no ataque, `[data-seat]`) dentro do
+`.table__body`, que contém os quatro campos, então as setas ligam cartas e barras certas.
 
 Consequências: `packages/engine/test/multiplayer.test.ts` novo (8 casos) — defensores oferecidos,
 ataque dividido entre dois jogadores, recusa de defensor não oferecido, assento que já perdeu sai da
 lista, fila de bloqueio na ordem a partir do ativo e só para quem foi atacado, defensor sem criatura
 nunca perguntado, e dois comandantes contando separado no mesmo alvo. `helpers.ts` ganhou
-`multiplayerConfig`. A lógica do par virou `apps/desktop/src/ui/attackAssign.ts`, puro e testado
-(`attackAssign.test.ts`, 13 casos), no mesmo espírito do `blockAssign.ts` da ADR-020 — o prompt é
-React e não é testado, o gesto é. `drive.test.ts` mudou de duas formas que valem registro: os bots
+`multiplayerConfig`. A lógica do par e do gesto virou `apps/desktop/src/ui/attackAssign.ts`, puro e
+testado (`attackAssign.test.ts`, inclusive `resolveAttackGesture`), no mesmo espírito do
+`blockAssign.ts` da ADR-020 — o prompt é React e não é testado, o gesto é. `drive.test.ts` mudou de
+duas formas que valem registro: os bots
 agora são `BOT_SEATS`, e a mão de abertura na main1 passou de 7 para 8 cartas, porque `skipFirstDraw`
 só vale para dois jogadores — a mesa de quatro compra na primeira vez. A barra de jogador passou a
 mostrar o dano de comandante recebido por comandante (`playerbar__cmd`, chip vermelho em 21), que é a

@@ -1,7 +1,8 @@
 /**
- * A card. With art it is the real thing at the real aspect ratio (5:7), with the
- * name, cost and P/T laid over it; without art it falls back to a text box, so
- * fixtures and unimported cards still render.
+ * A card. With art it is the real thing at the real aspect ratio (5:7); the
+ * printed name is already in the scan, so the overlay name lives only in the
+ * inspector. Without art it falls back to a text box, so fixtures and
+ * unimported cards still render.
  *
  * `layoutId` is the CardId so Motion carries the same physical card between
  * zones (ADR-006).
@@ -130,7 +131,6 @@ export function CardBox({
         )}
 
         {/* overlays: readable on art and on the text fallback alike */}
-        {art && <span className="card__label">{card.name}</span>}
         {creature && (
           <span className="card__pt">
             {card.power}/{card.toughness}
