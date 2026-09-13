@@ -519,7 +519,45 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "You may look at the top card of your library any time.\nYou may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.\n{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life."
+          "oracleText": "You may look at the top card of your library any time.\nYou may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.\n{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrifice": {
+                    "what": {
+                      "notTypes": [
+                        "Land"
+                      ],
+                      "controller": "you"
+                    },
+                    "count": 10
+                  }
+                },
+                "effect": {
+                  "op": "loseLife",
+                  "player": "opponents",
+                  "amount": 10
+                }
+              }
+            ],
+            "manualText": [
+              "Olhe o topo do grimório a qualquer momento; jogue terrenos e conjure mágicas do topo pagando vida igual ao valor de mana (manual)."
+            ],
+            "assists": [
+              {
+                "label": "olhar o topo",
+                "steps": [
+                  {
+                    "do": "lookTop",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2187,7 +2225,65 @@
           "keywords": [
             "fabricate"
           ],
-          "oracleText": "Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)\nWhenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life."
+          "oracleText": "Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)\nWhenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Fabricar: criar um Servo 1/1? (Não = marcador +1/+1)",
+                  "then": {
+                    "op": "createToken",
+                    "player": "controller",
+                    "count": 1,
+                    "token": {
+                      "name": "Servo",
+                      "colors": [],
+                      "types": [
+                        "Artifact",
+                        "Creature"
+                      ],
+                      "subtypes": [
+                        "Servo"
+                      ],
+                      "keywords": [],
+                      "power": 1,
+                      "toughness": 1
+                    }
+                  },
+                  "else": {
+                    "op": "addCounters",
+                    "what": "self",
+                    "counter": "+1/+1",
+                    "count": 1
+                  }
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "dies",
+                  "which": {
+                    "types": [
+                      "Creature",
+                      "Artifact"
+                    ],
+                    "controller": "you"
+                  }
+                },
+                "effect": {
+                  "op": "loseLife",
+                  "player": "opponents",
+                  "amount": 1
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2929,7 +3025,14 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Add {B}{B}{B}."
+          "oracleText": "Add {B}{B}{B}.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Adicione {B}{B}{B}. A mesa não tem reserva de mana: combine com a mesa como usar esse mana."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3048,7 +3151,33 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nExile target creature."
+          "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nExile target creature.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "exile",
+                  "what": {
+                    "target": 0
+                  }
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "manualText": [
+              "Controlando um comandante, pode ser conjurada sem pagar o custo de mana (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3260,7 +3389,46 @@
             "B"
           ],
           "keywords": [],
-          "oracleText": "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value."
+          "oracleText": "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "loseLife",
+                      "player": "controller",
+                      "amount": {
+                        "manaValueOf": {
+                          "target": 0
+                        }
+                      }
+                    },
+                    {
+                      "op": "destroy",
+                      "what": {
+                        "target": 0
+                      }
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature",
+                        "Enchantment"
+                      ],
+                      "controller": "opponent"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3657,7 +3825,7 @@
   "stats": {
     "total": 100,
     "distinct": 84,
-    "scripted": 11,
-    "unscripted": 56
+    "scripted": 15,
+    "unscripted": 52
   }
 }

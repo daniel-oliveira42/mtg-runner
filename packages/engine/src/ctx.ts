@@ -109,6 +109,8 @@ export function moveCard(
     enteredFrom?: Zone;
     /** enter with this face up — "return it transformed" (ADR-032) */
     faceIndex?: number;
+    /** the X its spell was cast with, for "when this enters, … X" (CR 107.3m, ADR-037) */
+    x?: number;
   } = {},
 ): ObjectId {
   const obj = ctx.obj(objectId);
@@ -171,6 +173,7 @@ export function moveCard(
           blocking: [],
           attachedTo: null,
           enteredTurn: d.turn.number,
+          ...(to === 'battlefield' && opts.x ? { xPaid: opts.x } : {}),
         };
         addToZone(d, newId, to, card.owner, opts.position ?? 'top');
         if (entry.ask) d.entryChoices.push({ objectId: newId, controller });

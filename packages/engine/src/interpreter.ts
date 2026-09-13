@@ -190,18 +190,20 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       setChosen(ctx, made);
       break;
     }
-    case 'pump':
+    case 'pump': {
+      const scale = effect.scale !== undefined ? resolveAmount(s(), effect.scale, env) : 1;
       for (const id of objectRefs(s(), effect.what, env)) {
         addModifier(ctx, id, {
           source: 'effect',
-          power: effect.power,
-          toughness: effect.toughness,
+          power: effect.power * scale,
+          toughness: effect.toughness * scale,
           keywords: effect.keywords,
           ...(effect.flags?.length ? { flags: effect.flags } : {}),
           until: 'endOfTurn',
         });
       }
       break;
+    }
     case 'addCounters': {
       const n = resolveAmount(s(), effect.count, env);
       for (const id of objectRefs(s(), effect.what, env)) addCounters(ctx, id, effect.counter, n);
@@ -416,9 +418,14 @@ function askChooseEach(ctx: Ctx, effect: Extract<Effect, { op: 'discard' | 'sacr
     effect.op === 'discard'
       ? [...ctx.state.zones[seat]!.hand]
       : zoneObjects(ctx.state, effect.what).filter(
-          (id) => ctx.state.objects[id]?.controller === seat && matchesSelector(ctx.state, id, effect.what, seat, null),
+          // the source is `self`: "sacrifice another creature" leaves it out (ADR-037)
+          (id) => ctx.state.objects[id]?.controller === seat && matchesSelector(ctx.state, id, effect.what, seat, env.self),
         );
-  if (candidates.length === 0) return { kind: 'done' };
+  if (candidates.length === 0) {
+    setChosen(ctx, []);
+    return { kind: 'done' };
+  }
+  const upTo = effect.op === 'sacrifice' && !!effect.upTo;
 
   if (effect.op === 'discard' && effect.random) {
     const picked: ObjectId[] = [];
@@ -433,7 +440,7 @@ function askChooseEach(ctx: Ctx, effect: Extract<Effect, { op: 'discard' | 'sacr
     applyChosen(ctx, effect.op, seat, picked);
     return { kind: 'done' };
   }
-  if (candidates.length <= count) {
+  if (candidates.length <= count && !upTo) {
     applyChosen(ctx, effect.op, seat, candidates);
     return { kind: 'done' };
   }
@@ -445,9 +452,9 @@ function askChooseEach(ctx: Ctx, effect: Extract<Effect, { op: 'discard' | 'sacr
       kind: 'chooseObjects',
       purpose: effect.op,
       candidates,
-      min: count,
-      max: count,
-      label: effect.op === 'discard' ? `descarte ${count} carta(s)` : `sacrifique ${count} permanente(s)`,
+      min: upTo ? 0 : count,
+      max: Math.min(count, candidates.length),
+      label: effect.op === 'discard' ? `descarte ${count} carta(s)` : upTo ? `sacrifique até ${Math.min(count, candidates.length)} permanente(s)` : `sacrifique ${count} permanente(s)`,
     },
   };
 }

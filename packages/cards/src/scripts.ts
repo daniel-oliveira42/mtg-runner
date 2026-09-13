@@ -14,6 +14,7 @@ import type { Color, FaceScript } from '@mtg-runner/engine';
 import { LAND_SCRIPTS } from './lands';
 import { CLOUD_SCRIPTS } from './decks/cloud';
 import { GRIST_SCRIPTS } from './decks/grist';
+import { SEPHIROTH_SCRIPTS } from './decks/sephiroth';
 
 export interface ScriptEntry {
   /** the card's oracle text at the time the script was written; checked before installing */
@@ -475,4 +476,5 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
   // --- The friends' decks (F6) — see decks/*.ts ----------------------------
   ...GRIST_SCRIPTS,
   ...CLOUD_SCRIPTS,
+  ...SEPHIROTH_SCRIPTS,
 };

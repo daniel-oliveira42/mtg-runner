@@ -77,11 +77,6 @@ texto que a ADR-025 documenta).
 
 Ainda fora, mas como trabalho planejado (cada um precisa da sua ADR — ver ROADMAP): mana
 phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de comando?"
---- FIND
-3. **O que sobrou do mana** (resto da V1.3) — mana híbrido/phyrexiano/snow em custo de conjurar
---- REPLACE
-3. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar (híbrido de
-   duas cores ENTREGOU na ADR-035)
 (V1.5, hoje o comandante volta automaticamente).
 
 ## Convenções
@@ -224,8 +219,8 @@ alheio (ADR-024), X no custo de mana (ADR-025) e rede com host autoritativo, có
    (ADR-011).
 2. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
-3. **O que sobrou do mana** (resto da V1.3) — mana híbrido/phyrexiano/snow em custo de conjurar
-   (`ManaCost.unsupported` continua recusando), e fonte cujo custo não é exatamente `{T}` (Signets,
+3. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar
+   (`ManaCost.unsupported` continua recusando; híbrido de duas cores ENTREGOU na ADR-035), e fonte cujo custo não é exatamente `{T}` (Signets,
    Lotus Petal), mana filtrado. X no custo já ENTREGOU (ADR-025), assim como fontes computadas por
    identidade de cor do comandante (Command Tower, Arcane Signet) e por terreno alheio (Fellwar Stone,
    Exotic Orchard, Reflecting Pool — ADR-024). Cada uma das que restam precisa da própria ADR; o
