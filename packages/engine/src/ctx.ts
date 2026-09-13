@@ -280,7 +280,9 @@ export function changeLife(ctx: Ctx, seat: Seat, delta: number, reason: 'gain' |
     const pl = d.players[seat]!;
     pl.life += delta;
     if (reason === 'gain' && delta > 0) pl.lifeGainedThisTurn = (pl.lifeGainedThisTurn ?? 0) + delta;
+    if (reason !== 'manual' && delta < 0) pl.lifeLostThisTurn = (pl.lifeLostThisTurn ?? 0) - delta;
   });
+  if (reason === 'gain' && delta > 0) fireTriggers(ctx, { on: 'lifeGained', player: seat, amount: delta });
 }
 
 export function dealDamage(ctx: Ctx, source: ObjectId | null, target: Target, amount: number, combat: boolean): void {
@@ -316,6 +318,7 @@ export function dealDamage(ctx: Ctx, source: ObjectId | null, target: Target, am
       (d) => {
         const pl = d.players[target.seat]!;
         pl.life -= amount;
+        pl.lifeLostThisTurn = (pl.lifeLostThisTurn ?? 0) + amount;
         if (combat && commander !== null) pl.commanderDamage[commander] = (pl.commanderDamage[commander] ?? 0) + amount;
       },
     );
@@ -451,7 +454,9 @@ export type TriggerEvent =
   | { on: 'leavesGraveyard'; objectId: ObjectId }
   // --- ADR-038 ------------------------------------------------------------
   | { on: 'leavesBattlefield'; cardId: CardId; controller: Seat; lastKnown: Characteristics; token: boolean }
-  | { on: 'exiledFromLibrary'; owner: Seat };
+  | { on: 'exiledFromLibrary'; owner: Seat }
+  // --- ADR-040 ------------------------------------------------------------
+  | { on: 'lifeGained'; player: Seat; amount: number };
 
 export interface Holder {
   objectId: ObjectId | null;
@@ -558,6 +563,8 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
     }
     case 'exiledFromLibrary':
       return ev.owner === holder.controller ? once(null, ev.owner) : [];
+    case 'lifeGained':
+      return ev.player === holder.controller ? [{ subject: null, subjectPlayer: ev.player, amount: ev.amount }] : [];
     case 'leavesGraveyard': {
       const t = trig as Extract<Trigger, { on: 'leavesGraveyard' }>;
       const o = state.objects[ev.objectId];

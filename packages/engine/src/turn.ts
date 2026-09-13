@@ -339,7 +339,10 @@ export function beginTurn(ctx: Ctx, active: Seat): void {
     d.turn.extraCombats = 0;
     d.turn.combatsThisTurn = 0;
     d.players[active]!.landsPlayedThisTurn = 0;
-    for (const p of d.players) p.lifeGainedThisTurn = 0;
+    for (const p of d.players) {
+      p.lifeGainedThisTurn = 0;
+      p.lifeLostThisTurn = 0;
+    }
   });
   enterStep(ctx, 'untap');
 }
