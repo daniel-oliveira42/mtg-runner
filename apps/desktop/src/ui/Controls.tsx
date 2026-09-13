@@ -1,43 +1,136 @@
 /**
- * Debug controls. `god view` is `project(state, 'god')` (ADR-007): the whole
- * point is being able to ask "why didn't the bot attack?".
- *
- * Only "controle total" is a live yield knob — everything else (god view,
- * pular, velocidade, conceder, reiniciar) is occasional or debug-only, so it
- * lives behind the `TopMenu` dropdown instead of sitting in the topbar.
+ * Topbar controls. Live toggles are icon buttons; rare/session actions live
+ * behind the `⋯` menu. Vista/painel icons are passed from App so Table owns
+ * the layout state.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 
 const SPEEDS = [0.5, 1, 2, 4];
+
+export type TableVista = { kind: 'mesa' } | { kind: 'you' } | { kind: 'focus'; seat: Seat };
 
 export function Controls({
   table,
   onChangeDeck,
   onReport,
+  manual,
+  onToggleManual,
+  asideOpen,
+  onToggleAside,
+  vista,
+  onVista,
+  opponents,
 }: {
   table: Table;
   onChangeDeck: () => void;
   onReport: () => void;
+  manual: boolean;
+  onToggleManual: () => void;
+  asideOpen: boolean;
+  onToggleAside: () => void;
+  vista: TableVista;
+  onVista: (v: TableVista) => void;
+  opponents: { seat: Seat; name: string }[];
 }) {
   const { viewer, holdPriority, speed, snapshot, youSeat, mode } = table;
   const god = viewer === 'god';
   const over = !!snapshot.view?.over;
   const isNetwork = mode === 'network';
+  const [vistaOpen, setVistaOpen] = useState(false);
+  const vistaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!vistaOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (vistaRef.current && !vistaRef.current.contains(e.target as Node)) setVistaOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [vistaOpen]);
+
+  const vistaTitle =
+    vista.kind === 'mesa' ? 'vista: mesa' : vista.kind === 'you' ? 'vista: só eu' : `vista: ${opponents.find((o) => o.seat === vista.seat)?.name ?? 'foco'}`;
 
   return (
     <>
       <button
-        className={holdPriority ? 'btn--picked' : ''}
-        title="parar em toda janela de prioridade (controle total do Arena)"
+        type="button"
+        className={`btn--icon ${holdPriority ? 'btn--picked' : ''}`}
+        title="controle total — parar em toda janela de prioridade"
+        aria-label="controle total"
         onClick={() => table.setHold(!holdPriority)}
       >
-        controle total
+        ◉
+      </button>
+      <button
+        type="button"
+        className={`btn--icon ${manual ? 'btn--picked' : ''}`}
+        title="atalhos — kit manual da mesa"
+        aria-label="atalhos"
+        onClick={onToggleManual}
+      >
+        ⚡
+      </button>
+      <div className="topmenu" ref={vistaRef}>
+        <button
+          type="button"
+          className={`btn--icon ${vista.kind !== 'mesa' ? 'btn--picked' : ''}`}
+          title={vistaTitle}
+          aria-label={vistaTitle}
+          onClick={() => setVistaOpen((o) => !o)}
+        >
+          ⊞
+        </button>
+        {vistaOpen && (
+          <div className="topmenu__panel">
+            <button
+              type="button"
+              className={vista.kind === 'mesa' ? 'btn--picked' : ''}
+              onClick={() => {
+                onVista({ kind: 'mesa' });
+                setVistaOpen(false);
+              }}
+            >
+              Mesa
+            </button>
+            <button
+              type="button"
+              className={vista.kind === 'you' ? 'btn--picked' : ''}
+              onClick={() => {
+                onVista({ kind: 'you' });
+                setVistaOpen(false);
+              }}
+            >
+              Só eu
+            </button>
+            {opponents.map((o) => (
+              <button
+                key={o.seat}
+                type="button"
+                className={vista.kind === 'focus' && vista.seat === o.seat ? 'btn--picked' : ''}
+                onClick={() => {
+                  onVista({ kind: 'focus', seat: o.seat });
+                  setVistaOpen(false);
+                }}
+              >
+                {o.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        className={`btn--icon ${asideOpen ? 'btn--picked' : ''}`}
+        title={asideOpen ? 'painel — ocultar lateral' : 'painel — mostrar lateral'}
+        aria-label="painel"
+        onClick={onToggleAside}
+      >
+        ▐
       </button>
       <TopMenu>
-        {/* god view is project(state, 'god') — a real network host never sends
-            that to a client seat at all (it's the security boundary, ADR-021),
-            so there is nothing for this to switch to over the wire. */}
         {!isNetwork && (
           <button
             className={god ? 'btn--picked' : ''}
@@ -48,7 +141,7 @@ export function Controls({
           </button>
         )}
         <button disabled={snapshot.queued === 0} title="pular as animações enfileiradas" onClick={table.flush}>
-          {snapshot.queued > 0 ? `pular ${snapshot.queued}` : 'pular'}
+          {snapshot.queued > 0 ? `Pular ${snapshot.queued}` : 'Pular'}
         </button>
         <label className="speed" title="velocidade da fila de animação">
           <select value={speed} onChange={(e) => table.setSpeed(Number(e.target.value))}>
@@ -59,25 +152,19 @@ export function Controls({
             ))}
           </select>
         </label>
-        <button
-          className="btn--danger"
-          disabled={over}
-          onClick={() => table.act({ type: 'concede', seat: youSeat })}
-        >
-          conceder
+        <button className="btn--danger" disabled={over} onClick={() => table.act({ type: 'concede', seat: youSeat })}>
+          Conceder
         </button>
-        {/* restart just rerolls a local seed — meaningless for a game a host owns */}
-        {!isNetwork && <button onClick={table.restart}>reiniciar</button>}
-        <button onClick={onChangeDeck}>{isNetwork ? 'sair da partida' : 'trocar deck'}</button>
+        {!isNetwork && <button onClick={table.restart}>Reiniciar</button>}
+        <button onClick={onChangeDeck}>{isNetwork ? 'Sair da partida' : 'Trocar deck'}</button>
         <button title="bug, regra, UI ou sugestão — vai pro Discord do grupo" onClick={onReport}>
-          enviar feedback
+          Enviar feedback
         </button>
       </TopMenu>
     </>
   );
 }
 
-/** Dropdown that closes on an outside click; the trigger button stays put in the topbar. */
 function TopMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -93,7 +180,7 @@ function TopMenu({ children }: { children: ReactNode }) {
 
   return (
     <div className="topmenu" ref={ref}>
-      <button className="topmenu__btn" title="mais opções" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="btn--icon topmenu__btn" title="mais opções" aria-label="mais opções" onClick={() => setOpen((o) => !o)}>
         ⋯
       </button>
       {open && <div className="topmenu__panel">{children}</div>}

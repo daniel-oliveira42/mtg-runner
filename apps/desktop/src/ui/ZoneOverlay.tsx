@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { CardBox, HiddenBox } from './CardBox';
@@ -21,8 +22,9 @@ export function ZoneOverlay({
 }) {
   const pile = view.zones[seat]?.[zone] ?? [];
   const who = view.players[seat]?.name ?? `assento ${seat}`;
-  const label = zone === 'graveyard' ? 'cemitério' : 'exílio';
+  const label = zone === 'graveyard' ? 'Cemitério' : 'Exílio';
   const locked = choosingTargets(table);
+  const [selected, setSelected] = useState<number | null>(null);
 
   return (
     <div className="zone-overlay" onClick={onClose}>
@@ -31,7 +33,7 @@ export function ZoneOverlay({
           <span>
             {label} de {who} <em>({pile.length})</em>
           </span>
-          <button onClick={onClose}>fechar</button>
+          <button onClick={onClose}>Fechar</button>
         </div>
         {pile.length === 0 ? (
           <p className="zone-overlay__empty">vazio</p>
@@ -44,23 +46,29 @@ export function ZoneOverlay({
                   <em className="zone-overlay__facedown">exilada virada para baixo</em>
                 </div>
               ) : (
-              <div key={card.objectId} className="zone-overlay__item">
-                <CardBox
-                  card={card}
-                  def={view.defs[card.oracleId]}
-                  art={artOf(card.oracleId)}
-                  layoutId={`overlay-${card.cardId}`}
-                  compact
-                  onHover={onHover ? () => onHover(card) : undefined}
-                />
-                <div className="zone-overlay__side">
-                  {card.faceDown && <em className="zone-overlay__facedown">virada para baixo — só você vê</em>}
-                  {card.mayPlay && (
-                    <em className="zone-overlay__facedown">pode ser jogada por {view.players[card.mayPlay.seat]?.name}</em>
+                <div
+                  key={card.objectId}
+                  className={`zone-overlay__item ${selected === card.objectId ? 'is-selected' : ''}`}
+                  onClick={() => setSelected((id) => (id === card.objectId ? null : card.objectId))}
+                >
+                  <CardBox
+                    card={card}
+                    def={view.defs[card.oracleId]}
+                    art={artOf(card.oracleId)}
+                    layoutId={`overlay-${card.cardId}`}
+                    compact
+                    onHover={onHover ? () => onHover(card) : undefined}
+                  />
+                  {selected === card.objectId && (
+                    <div className="zone-overlay__side">
+                      {card.faceDown && <em className="zone-overlay__facedown">virada para baixo — só você vê</em>}
+                      {card.mayPlay && (
+                        <em className="zone-overlay__facedown">pode ser jogada por {view.players[card.mayPlay.seat]?.name}</em>
+                      )}
+                      <CardActions card={card} view={view} table={table} locked={locked} />
+                    </div>
                   )}
-                  <CardActions card={card} view={view} table={table} locked={locked} />
                 </div>
-              </div>
               ),
             )}
           </div>

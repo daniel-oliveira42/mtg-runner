@@ -31,9 +31,9 @@ export function NetworkJoin({
   return (
     <main className="deckpicker">
       <div className="deckpicker__panel">
-        <div className="deckpicker__title">conectar numa rede</div>
+        <div className="deckpicker__title">Conectar numa rede</div>
         <label className="networkjoin__field">
-          endereço de quem hospeda
+          Endereço de quem hospeda
           <input
             className="networkjoin__input"
             value={address}
@@ -44,20 +44,20 @@ export function NetworkJoin({
           />
         </label>
         <label className="networkjoin__field">
-          assento
+          Assento
           <select className="networkjoin__input" value={seat} onChange={(e) => setSeat(Number(e.target.value) as Seat)}>
             {SEATS.map((s) => (
               <option key={s} value={s}>
-                assento {s}
+                Assento {s}
               </option>
             ))}
           </select>
         </label>
         <div className="networkjoin__actions">
           <button className="btn--primary" onClick={join} disabled={!trimmed}>
-            conectar
+            Conectar
           </button>
-          <button onClick={onBack}>voltar</button>
+          <button onClick={onBack}>Voltar</button>
         </div>
       </div>
     </main>

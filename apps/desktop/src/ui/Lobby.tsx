@@ -36,13 +36,13 @@ export function Lobby({
       <div className="deckpicker__panel lobby__choice">
         <div className="deckpicker__title">mtg-runner</div>
         <button className="lobby__option" onClick={() => setScreen('solo')}>
-          jogar sozinho
+          Jogar sozinho
         </button>
         <button className="lobby__option" onClick={() => setScreen('network')}>
-          conectar numa rede
+          Conectar numa rede
         </button>
         <button className="lobby__feedback" type="button" onClick={() => onReport({ kind: 'sugestão' })}>
-          enviar feedback
+          Enviar feedback
         </button>
       </div>
     </main>

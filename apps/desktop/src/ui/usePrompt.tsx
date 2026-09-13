@@ -31,6 +31,25 @@ import { AssistButtons } from './CardActions';
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
+const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
+  priority: 'prioridade',
+  targets: 'alvos',
+  chooseX: 'escolher X',
+  payment: 'pagamento',
+  attackers: 'atacantes',
+  blockers: 'bloqueadores',
+  mulligan: 'mulligan',
+  bottom: 'fundo',
+  order: 'ordem',
+  discard: 'descarte',
+  enterUntapped: 'entrar desvirado',
+  chooseObjects: 'escolher',
+  optional: 'opcional',
+  librarySearch: 'biblioteca',
+  arrangeTop: 'topo',
+  resolveUnscripted: 'papelão',
+};
+
 export function usePrompt(table: Table): { node: ReactNode; interaction: Interaction; yourMove: boolean } {
   const { snapshot, act, youSeat } = table;
   const pending = snapshot.pending;
@@ -95,7 +114,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
 
   if (!pending) {
     return {
-      node: <span className="prompt__idle">{snapshot.queued > 0 ? 'animando…' : 'aguarde…'}</span>,
+      node: <span className="prompt__idle">{snapshot.queued > 0 ? 'Animando…' : 'Aguarde…'}</span>,
       interaction: NO_INTERACTION,
       yourMove: false,
     };
@@ -104,7 +123,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   if (!isFullDecision(pending) || pending.seat !== youSeat) {
     const who = view.players[pending.seat]?.name ?? `assento ${pending.seat}`;
     return {
-      node: <span className="prompt__idle">aguardando {who} — {pending.kind}</span>,
+      node: <span className="prompt__idle">Aguardando {who} — {KIND_LABEL[pending.kind]}</span>,
       interaction: NO_INTERACTION,
       yourMove: false,
     };
@@ -161,7 +180,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return {
         node: (
           <>
-            <span className="prompt__label">procurando na biblioteca…</span>
+            <span className="prompt__label">Procurando na biblioteca…</span>
             <LibrarySearchOverlay p={pending} view={view} decide={decide} />
           </>
         ),
@@ -172,7 +191,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return {
         node: (
           <>
-            <span className="prompt__label">olhando o topo da biblioteca…</span>
+            <span className="prompt__label">Olhando o topo da biblioteca…</span>
             <ArrangeTopOverlay p={pending} view={view} decide={decide} />
           </>
         ),
@@ -238,7 +257,7 @@ function priorityPrompt(
 
   // Priority is asked at every step, but the client only surfaces it on the
   // stack, your main, a phase stop, or full control (autoPass.ts). Naming the
-  // top of the stack is what turns "sua vez" into "responder?".
+  // top of the stack is what turns "sua vez" into "Responder?".
   const top = view.stack.at(-1);
   const label = top
     ? `Responder — ${top.name} de ${view.players[top.controller]?.name ?? `assento ${top.controller}`}`
@@ -261,70 +280,76 @@ function priorityPrompt(
       },
     },
     node: (
-      <div className="prompt">
+      <div className="prompt prompt--stacked">
         <span className="prompt__label">{label}</span>
         {sources.length > 0 && (
           <div className="prompt__reserve">
             {reserved.length > 0 ? (
               <>
                 <span>
-                  reservado:{' '}
+                  Reservado:{' '}
                   {reserved.map((id) => {
                     const src = sources.find((s) => s.objectId === id);
                     return <Pips key={id} symbols={src ? manaSourceSymbols(src) : []} />;
                   })}
                 </span>
-                <em className="prompt__hint">clique de novo para soltar</em>
-                <button onClick={() => setReserved([])}>limpar</button>
+                <em className="prompt__hint">Clique de novo para soltar</em>
+                <button onClick={() => setReserved([])}>Limpar</button>
               </>
             ) : (
-              <em className="prompt__hint">clique num terreno ou numa criatura de mana para reservá-lo</em>
+              <em className="prompt__hint">Clique num terreno ou numa criatura de mana para reservá-lo</em>
             )}
           </div>
         )}
         <div className="prompt__actions">
-          {playable.map((o) =>
-            o.kind === 'playLand' ? (
-              <button
-                key={`l${o.objectId}-${o.faceIndex ?? 0}`}
-                onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
-              >
-                Jogar {o.name}
-              </button>
-            ) : o.kind === 'cast' ? (
-              <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>
-                Conjurar {o.name} <Cost cost={costOf(o.objectId)} />
-                {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
-                {!o.scripted && <em className="prompt__hint"> (papelão)</em>}
-              </button>
-            ) : (
-              <button
-                key={`a${o.objectId}-${o.abilityIndex}`}
-                onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay })}
-              >
-                Ativar {o.name}{' '}
-                {o.loyalty !== undefined && (
-                  <b className={`prompt__loyalty ${o.loyalty > 0 ? 'is-up' : o.loyalty < 0 ? 'is-down' : ''}`}>
-                    {o.loyalty > 0 ? `+${o.loyalty}` : o.loyalty === 0 ? '0' : `−${-o.loyalty}`}
-                  </b>
-                )}
-                <Cost cost={o.manaCost} />
-                {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
-              </button>
-            ),
-          )}
-          <button className="btn--primary" onClick={() => decide({ kind: 'pass' })}>
-            Passar
-          </button>
-          <button
-            title="ceder até a sua próxima fase principal (F6 do Arena) — ainda para se algo for à pilha"
-            onClick={() => {
-              setPassTurn(true);
-              decide({ kind: 'pass' });
-            }}
-          >
-            Passar o turno
-          </button>
+          <div className="prompt__cast-actions">
+            {playable.map((o) =>
+              o.kind === 'playLand' ? (
+                <button
+                  key={`l${o.objectId}-${o.faceIndex ?? 0}`}
+                  onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
+                >
+                  Jogar {o.name}
+                </button>
+              ) : o.kind === 'cast' ? (
+                <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>
+                  Conjurar {o.name} <Cost cost={costOf(o.objectId)} />
+                  {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
+                  {!o.scripted && <em className="prompt__hint"> (papelão)</em>}
+                </button>
+              ) : (
+                <button
+                  key={`a${o.objectId}-${o.abilityIndex}`}
+                  onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay })}
+                >
+                  Ativar {o.name}{' '}
+                  {o.loyalty !== undefined && (
+                    <b className={`prompt__loyalty ${o.loyalty > 0 ? 'is-up' : o.loyalty < 0 ? 'is-down' : ''}`}>
+                      {o.loyalty > 0 ? `+${o.loyalty}` : o.loyalty === 0 ? '0' : `−${-o.loyalty}`}
+                    </b>
+                  )}
+                  <Cost cost={o.manaCost} />
+                  {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
+                </button>
+              ),
+            )}
+          </div>
+          <div className="prompt__yield-actions">
+            <button className="btn--primary" onClick={() => decide({ kind: 'pass' })}>
+              Passar
+            </button>
+            <button
+              className="btn--quiet"
+              title="Ceder até a sua próxima fase principal (F6 do Arena) — ainda para se algo for à pilha"
+              onClick={() => {
+                setPassTurn(true);
+                decide({ kind: 'pass' });
+              }}
+            >
+              Passar o turno
+            </button>
+            <em className="prompt__hint">Espaço · passar</em>
+          </div>
         </div>
       </div>
     ),
@@ -585,10 +610,11 @@ function attackersPrompt(
               ? `Atacar com ${nameOf(armed)} — clique ou solte no oponente`
               : 'Declare atacantes — arraste uma criatura até o oponente'}
         </span>
+        {p.candidates.length > 0 && <em className="prompt__hint">Solte na barra do oponente</em>}
         {picked.size > 0 && (
           <div className="prompt__pairs">
             {[...picked.entries()].map(([objectId, defender]) => (
-              <button key={objectId} className="prompt__pair" title="remover este atacante" onClick={() => assign(objectId, null)}>
+              <button key={objectId} className="prompt__pair" title="Remover este atacante" onClick={() => assign(objectId, null)}>
                 {nameOf(objectId)} → {walkers.has(objectId) ? `⛨ ${walkerName(walkers.get(objectId)!)}` : whoIs(defender)}
               </button>
             ))}
@@ -664,8 +690,9 @@ function blockersPrompt(
               ? `Bloquear com ${nameOf(armed)} — clique ou solte no atacante`
               : 'Bloqueie — arraste uma criatura até um atacante'}
         </span>
+        {p.candidates.length > 0 && <em className="prompt__hint">Solte no atacante</em>}
         {p.attackers.length > 0 && (
-          <em className="prompt__hint">chegando: {p.attackers.map((a) => a.name).join(', ')}</em>
+          <em className="prompt__hint">Chegando: {p.attackers.map((a) => a.name).join(', ')}</em>
         )}
         {blocks.size > 0 && (
           <div className="prompt__pairs">
@@ -673,7 +700,7 @@ function blockersPrompt(
               <button
                 key={blocker}
                 className="prompt__pair"
-                title="remover este bloqueio"
+                title="Remover este bloqueio"
                 onClick={() => assign(blocker, null)}
               >
                 {nameOf(blocker)} → {nameOf(attacker)}
@@ -961,17 +988,17 @@ function enterUntappedPrompt(
         <div className="prompt__slots">
           {reveal.map((id) => (
             <button key={id} onClick={() => decide({ kind: 'enterUntapped', with: { reveal: id } })}>
-              revelar {nameOf(id)}
+              Revelar {nameOf(id)}
             </button>
           ))}
         </div>
         <div className="prompt__actions">
           {p.payLife !== undefined && (
             <button className="btn--primary" onClick={() => decide({ kind: 'enterUntapped', with: 'payLife' })}>
-              pagar {p.payLife} de vida
+              Pagar {p.payLife} de vida
             </button>
           )}
-          <button onClick={() => decide({ kind: 'enterUntapped', with: 'decline' })}>deixar virado</button>
+          <button onClick={() => decide({ kind: 'enterUntapped', with: 'decline' })}>Deixar virado</button>
         </div>
       </div>
     ),
@@ -1008,10 +1035,10 @@ function resolveUnscriptedPrompt(
         <div className="prompt__actions">
           {top && (
             <button onClick={() => act({ type: 'manual.counter', seat: youSeat, stackId: top.stackId })}>
-              anular {top.name}
+              Anular {top.name}
             </button>
           )}
-          <button onClick={() => act({ type: 'manual.mill', seat: youSeat, player: youSeat, count: 3 })}>moer 3</button>
+          <button onClick={() => act({ type: 'manual.mill', seat: youSeat, player: youSeat, count: 3 })}>Moer 3</button>
           <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: TREASURE_TOKEN })}>Treasure</button>
           <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: INSECT_TOKEN })}>Inseto</button>
           <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: ZOMBIE_DRUID_TOKEN })}>Zumbi</button>
@@ -1022,7 +1049,7 @@ function resolveUnscriptedPrompt(
                 act({ type: 'manual.adjustLife', seat: youSeat, player: youSeat, delta: opponents.length });
               }}
             >
-              oponentes −1 / você +
+              Oponentes −1 / você +
             </button>
           )}
           <button className="btn--primary" onClick={() => decide({ kind: 'done' })}>

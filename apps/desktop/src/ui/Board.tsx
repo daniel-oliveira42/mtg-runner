@@ -193,7 +193,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
 }
 
 export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onCounterStack }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
-  if (view.stack.length === 0) return <div className="stack stack--empty">pilha vazia</div>;
+  if (view.stack.length === 0) return <div className="stack stack--empty">Stack vazia</div>;
   return (
     <div className="stack">
       {[...view.stack].reverse().map((item) => (
@@ -277,6 +277,7 @@ export function PlayerBar({
   onOpenExile,
   onRemoveEmblem,
   shuffling,
+  onFocusSeat,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -289,6 +290,8 @@ export function PlayerBar({
   onRemoveEmblem?: (emblemId: number) => void;
   /** the library is being shuffled right now: the event being animated */
   shuffling?: boolean;
+  /** click the bar to focus this seat's board (vista) when not picking an attack target */
+  onFocusSeat?: (seat: Seat) => void;
 }) {
   const p = view.players[seat];
   const z = view.zones[seat];
@@ -314,6 +317,7 @@ export function PlayerBar({
     isLegalAttack(attack.canAttack, attack.planeswalkers, source, { kind: 'player', seat });
   const dropHover = attackDrag?.hoverSeat === seat && legalDrop;
   const targeted = attack !== undefined && [...attack.assignments.values()].includes(seat);
+  const focusable = !!onFocusSeat && !clickable;
 
   return (
     <div
@@ -324,6 +328,7 @@ export function PlayerBar({
         p.lost ? 'playerbar--lost' : '',
         active ? 'is-active' : '',
         clickable ? 'is-choosable' : '',
+        focusable ? 'is-focusable' : '',
         players?.focused === seat ? 'is-focused' : '',
         droppable ? 'is-droppable' : '',
         dropHover ? 'is-drop-hover' : '',
@@ -331,12 +336,28 @@ export function PlayerBar({
       ]
         .filter(Boolean)
         .join(' ')}
-      onClick={clickable ? () => players!.onPlayer(seat) : undefined}
-      title={clickable ? 'atacar este jogador' : droppable ? 'solte aqui para atacar' : undefined}
+      onClick={
+        clickable
+          ? () => players!.onPlayer(seat)
+          : focusable
+            ? () => onFocusSeat!(seat)
+            : undefined
+      }
+      title={
+        clickable
+          ? 'atacar este jogador'
+          : droppable
+            ? 'solte aqui para atacar'
+            : focusable
+              ? you
+                ? 'focar: só eu'
+                : `focar ${p.name}`
+              : undefined
+      }
     >
       <span className="playerbar__name">
         {p.name}
-        {you && <em className="playerbar__you">você</em>}
+        {you && <em className="playerbar__you">Você</em>}
       </span>
       <span className="playerbar__life" title="vida">
         {p.life}
@@ -408,9 +429,9 @@ export function PlayerBar({
         )}
       </span>
 
-      {active && <span className="playerbar__turn">turno dele</span>}
-      {priority && !active && <span className="playerbar__turn playerbar__turn--prio">prioridade</span>}
-      {p.lost && <span className="playerbar__lost">perdeu</span>}
+      {active && <span className="playerbar__turn">Turno dele</span>}
+      {priority && !active && <span className="playerbar__turn playerbar__turn--prio">Prioridade</span>}
+      {p.lost && <span className="playerbar__lost">Perdeu</span>}
     </div>
   );
 }

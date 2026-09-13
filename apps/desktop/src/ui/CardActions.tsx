@@ -35,25 +35,25 @@ export function CardActions({
 
   return (
     <div className={`card-actions ${locked ? 'card-actions--locked' : ''}`}>
-      {locked && <em className="card-actions__warn">indisponível enquanto você escolhe alvos</em>}
+      {locked && <em className="card-actions__warn">Indisponível enquanto você escolhe alvos</em>}
       <fieldset disabled={locked}>
         {assists.length > 0 && <AssistButtons card={card} view={view} table={table} />}
         {onBf && (
           <div className="card-actions__row">
             <button onClick={() => act({ type: 'manual.tap', seat: you, objectId: id, tapped: !card.tapped })}>
-              {card.tapped ? 'desvirar' : 'virar'}
+              {card.tapped ? 'Desvirar' : 'Virar'}
             </button>
             {(view.defs[card.oracleId]?.faces.length ?? 1) > 1 && (
-              <button onClick={() => act({ type: 'manual.transform', seat: you, objectId: id })}>transformar</button>
+              <button onClick={() => act({ type: 'manual.transform', seat: you, objectId: id })}>Transformar</button>
             )}
             <button onClick={() => bump('+1/+1', plus + 1)}>+1/+1</button>
             <button onClick={() => bump('+1/+1', Math.max(0, plus - 1))} disabled={plus === 0}>
               −1/+1
             </button>
             <button onClick={() => bump('-1/-1', minus + 1)}>−1/−1</button>
-            <button onClick={() => bump('loyalty', loyalty + 1)}>lealdade+</button>
+            <button onClick={() => bump('loyalty', loyalty + 1)}>Lealdade+</button>
             <button onClick={() => bump('loyalty', Math.max(0, loyalty - 1))} disabled={loyalty === 0}>
-              lealdade−
+              Lealdade−
             </button>
             <button
               onClick={() =>
@@ -72,7 +72,7 @@ export function CardActions({
                 .filter((m) => m.flags?.includes('doesntUntap'))
                 .map((m) => (
                   <button key={m.id} onClick={() => act({ type: 'manual.removeModifier', seat: you, objectId: id, modifierId: m.id })}>
-                    pode desvirar
+                    Pode desvirar
                   </button>
                 ))
             ) : (
@@ -86,14 +86,14 @@ export function CardActions({
                   })
                 }
               >
-                não desvira
+                Não desvira
               </button>
             )}
           </div>
         )}
         {onBf && hosts.length > 0 && (
           <div className="card-actions__row">
-            <span className="card-actions__label">anexar</span>
+            <span className="card-actions__label">Anexar</span>
             <select
               value={card.attachedTo ?? ''}
               onChange={(e) =>
@@ -116,7 +116,7 @@ export function CardActions({
         )}
         {onBf && view.players.length > 1 && (
           <div className="card-actions__row">
-            <span className="card-actions__label">controle</span>
+            <span className="card-actions__label">Controle</span>
             {view.players
               .filter((p) => !p.lost && p.seat !== card.controller)
               .map((p) => (
@@ -150,8 +150,8 @@ export function CardActions({
         </div>
         {card.zone !== 'hand' && (
           <div className="card-actions__row">
-            <span className="card-actions__label">cópia</span>
-            <button onClick={() => act({ type: 'manual.copyToken', seat: you, objectId: id })}>ficha cópia</button>
+            <span className="card-actions__label">Cópia</span>
+            <button onClick={() => act({ type: 'manual.copyToken', seat: you, objectId: id })}>Ficha cópia</button>
             {card.types.includes('Creature') && (
               <button
                 title="uma cópia que é 1/1 Inseto preto e verde (Grist)"
@@ -164,14 +164,14 @@ export function CardActions({
                   })
                 }
               >
-                cópia 1/1 Inseto
+                Cópia 1/1 Inseto
               </button>
             )}
           </div>
         )}
         {(card.zone === 'exile' || card.zone === 'graveyard') && view.players.length > 1 && (
           <div className="card-actions__row">
-            <span className="card-actions__label">pode jogar</span>
+            <span className="card-actions__label">Pode jogar</span>
             {view.players
               .filter((p) => !p.lost)
               .map((p) => (
@@ -205,7 +205,7 @@ export function AssistButtons({ card, view, table }: { card: ObjectView; view: P
   if (!assists.length || !view.players[table.youSeat]?.manualAllowed) return null;
   return (
     <div className="card-actions__row card-actions__assists">
-      <span className="card-actions__label">atalhos</span>
+      <span className="card-actions__label">Atalhos</span>
       {assists.map((a) => (
         <button
           key={a.label}

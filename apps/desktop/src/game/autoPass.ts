@@ -16,12 +16,12 @@ export type Phase = 'upkeep' | 'draw' | 'main1' | 'combat' | 'main2' | 'end';
 export const PHASES: readonly Phase[] = ['upkeep', 'draw', 'main1', 'combat', 'main2', 'end'];
 
 export const PHASE_LABEL: Record<Phase, string> = {
-  upkeep: 'manutenção',
-  draw: 'compra',
-  main1: 'principal',
-  combat: 'combate',
-  main2: 'principal',
-  end: 'final',
+  upkeep: 'Manutenção',
+  draw: 'Compra',
+  main1: 'Principal',
+  combat: 'Combate',
+  main2: 'Principal',
+  end: 'Final',
 };
 
 export function phaseOf(step: Step): Phase | null {

@@ -79,12 +79,12 @@ export function LibrarySearchOverlay({
       <div className="libview__panel">
         <div className="libview__head">
           <span className="libview__title">
-            {p.fromTop ? `topo da biblioteca de ${who}` : `biblioteca de ${who}`} <em>({cards.length} cartas)</em>
+            {p.fromTop ? `Topo da biblioteca de ${who}` : `Biblioteca de ${who}`} <em>({cards.length} cartas)</em>
           </span>
-          <input className="libview__search" autoFocus placeholder="filtrar por nome ou tipo…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="libview__search" autoFocus placeholder="Filtrar por nome ou tipo…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <div className="libview__dests">
-          <span className="libview__hint">clique numa carta para mandá-la para</span>
+          <span className="libview__hint">Clique numa carta para mandá-la para</span>
           {p.destinations.map((d) => (
             <button key={d} className={dest === d ? 'btn--picked' : ''} onClick={() => setDest(d)}>
               {SEARCH_LABEL[d]}
@@ -92,7 +92,7 @@ export function LibrarySearchOverlay({
           ))}
           {dest === 'battlefield' && (
             <label className="libview__check">
-              <input type="checkbox" checked={tapped} onChange={(e) => setTapped(e.target.checked)} /> virada
+              <input type="checkbox" checked={tapped} onChange={(e) => setTapped(e.target.checked)} /> Virada
             </label>
           )}
         </div>
@@ -120,7 +120,7 @@ export function LibrarySearchOverlay({
               </div>
             );
           })}
-          {shown.length === 0 && <p className="libview__empty">nada com esse filtro</p>}
+          {shown.length === 0 && <p className="libview__empty">Nada com esse filtro</p>}
         </div>
         <div className="libview__foot">
           <span>
@@ -129,7 +129,7 @@ export function LibrarySearchOverlay({
           {!p.fromTop && (
             <label className="libview__check">
               <input type="checkbox" checked={p.mustShuffle || shuffle} disabled={p.mustShuffle} onChange={(e) => setShuffle(e.target.checked)} />{' '}
-              embaralhar depois
+              Embaralhar depois
             </label>
           )}
           <button className="btn--primary" onClick={confirm}>
@@ -173,7 +173,7 @@ export function ArrangeTopOverlay({
       <div className="libview__panel libview__panel--narrow">
         <div className="libview__head">
           <span className="libview__title">
-            topo da biblioteca <em>(o primeiro fica mais em cima)</em>
+            Topo da biblioteca <em>(o primeiro fica mais em cima)</em>
           </span>
         </div>
         <div className="libview__row">
@@ -185,10 +185,10 @@ export function ArrangeTopOverlay({
                 <span className="libview__pos">{i + 1}</span>
                 <CardBox card={c} def={view.defs[c.oracleId]} art={artOf(c.oracleId)} layoutId={`top-${c.cardId}`} />
                 <div className="libview__order">
-                  <button disabled={i === 0} onClick={() => move(id, -1)} title="mais para cima">
+                  <button disabled={i === 0} onClick={() => move(id, -1)} title="Mais para cima">
                     ←
                   </button>
-                  <button disabled={i === live.length - 1} onClick={() => move(id, 1)} title="mais para baixo">
+                  <button disabled={i === live.length - 1} onClick={() => move(id, 1)} title="Mais para baixo">
                     →
                   </button>
                 </div>
@@ -204,7 +204,7 @@ export function ArrangeTopOverlay({
           })}
         </div>
         <div className="libview__foot">
-          <span className="libview__hint">quem vai para o topo ou o fundo fica na ordem mostrada</span>
+          <span className="libview__hint">Quem vai para o topo ou o fundo fica na ordem mostrada</span>
           <button className="btn--primary" onClick={confirm}>
             Confirmar
           </button>

@@ -24,18 +24,18 @@ export function pipGlyph(symbol: string): string {
 }
 
 export const STEP_LABEL: Record<Step, string> = {
-  untap: 'desvirar',
-  upkeep: 'manutenção',
-  draw: 'compra',
-  main1: 'principal 1',
-  beginCombat: 'início do combate',
-  declareAttackers: 'atacantes',
-  declareBlockers: 'bloqueadores',
-  combatDamage: 'dano de combate',
-  endCombat: 'fim do combate',
-  main2: 'principal 2',
-  end: 'final',
-  cleanup: 'limpeza',
+  untap: 'Desvirar',
+  upkeep: 'Manutenção',
+  draw: 'Compra',
+  main1: 'Principal 1',
+  beginCombat: 'Início do combate',
+  declareAttackers: 'Atacantes',
+  declareBlockers: 'Bloqueadores',
+  combatDamage: 'Dano de combate',
+  endCombat: 'Fim do combate',
+  main2: 'Principal 2',
+  end: 'Final',
+  cleanup: 'Limpeza',
 };
 
 const ZONE_LABEL: Record<string, string> = {
@@ -45,7 +45,7 @@ const ZONE_LABEL: Record<string, string> = {
   graveyard: 'cemitério',
   exile: 'exílio',
   command: 'comando',
-  stack: 'pilha',
+  stack: 'stack',
 };
 
 /** One line for the event feed. `null` = not worth a line. */

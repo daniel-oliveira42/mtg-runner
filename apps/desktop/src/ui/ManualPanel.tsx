@@ -46,117 +46,129 @@ export function ManualPanel({ table, view }: { table: Table; view: PlayerView })
 
   return (
     <div className={`manual ${locked ? 'manual--blocked' : ''}`}>
-      <div className="manual__title">atalhos</div>
-      {locked && <div className="manual__warn">indisponível enquanto você escolhe</div>}
+      <div className="manual__title">Atalhos</div>
+      {locked && <div className="manual__warn">Indisponível enquanto você escolhe</div>}
       <fieldset disabled={locked}>
-        <div className="manual__row">
-          <span className="manual__label">grimório</span>
-          <button onClick={() => act({ type: 'manual.searchLibrary', seat: you })} title="ver sua biblioteca inteira e tirar cartas dela">
-            buscar
-          </button>
-          <button onClick={() => act({ type: 'manual.shuffle', seat: you, player: you })}>embaralhar</button>
-          <label className="manual__num" title="quantas cartas">
-            <input type="number" min={1} max={20} value={n} onChange={(e) => setN(Number(e.target.value))} />
-          </label>
-          <button onClick={() => act({ type: 'manual.lookTop', seat: you, count })} title="olhar, vidência, vigiar: você decide para onde vai cada carta">
-            olhar {count}
-          </button>
-          <button onClick={() => act({ type: 'manual.revealTop', seat: you, count })}>revelar {count}</button>
-          <button onClick={() => act({ type: 'manual.mill', seat: you, player: you, count })}>moer {count}</button>
-          <button onClick={() => act({ type: 'manual.draw', seat: you, player: you, count })}>comprar {count}</button>
-        </div>
-
-        <div className="manual__row">
-          <span className="manual__label">mão</span>
-          <button onClick={() => act({ type: 'manual.revealHand', seat: you, to: 'all' })}>revelar a mão para a mesa</button>
-        </div>
-
-        <div className="manual__row">
-          <span className="manual__label">fichas</span>
-          {TOKENS.map((t) => (
-            <button key={t.label} onClick={() => act({ type: 'manual.createToken', seat: you, token: t.spec })}>
-              {t.label}
+        <details className="manual__section" open>
+          <summary>Grimório</summary>
+          <div className="manual__row">
+            <button onClick={() => act({ type: 'manual.searchLibrary', seat: you })} title="ver sua biblioteca inteira e tirar cartas dela">
+              Buscar
             </button>
-          ))}
-        </div>
-
-        <div className="manual__row">
-          <span className="manual__label">mesa</span>
-          <button onClick={() => act({ type: 'manual.untapAll', seat: you, player: you })}>desvirar tudo</button>
-          <button onClick={() => act({ type: 'manual.addCombat', seat: you })} title="mais uma fase de combate depois desta">
-            combate extra
-          </button>
-          <button onClick={() => act({ type: 'manual.roll', seat: you, sides: 6 })}>d6</button>
-          <button onClick={() => act({ type: 'manual.roll', seat: you, sides: 20 })}>d20</button>
-          <button onClick={() => act({ type: 'manual.roll', seat: you, sides: 2 })}>moeda</button>
-          <button onClick={() => setEmblem(emblem ? null : { name: '', text: '' })}>emblema…</button>
-        </div>
-        {emblem && (
-          <div className="manual__row manual__emblem">
-            <input placeholder="nome" value={emblem.name} onChange={(e) => setEmblem({ ...emblem, name: e.target.value })} />
-            <input placeholder="texto" value={emblem.text} onChange={(e) => setEmblem({ ...emblem, text: e.target.value })} />
-            <button
-              disabled={!emblem.name.trim()}
-              onClick={() => {
-                act({ type: 'manual.createEmblem', seat: you, name: emblem.name, text: emblem.text });
-                setEmblem(null);
-              }}
-            >
-              criar
+            <button onClick={() => act({ type: 'manual.shuffle', seat: you, player: you })}>Embaralhar</button>
+            <label className="manual__num" title="quantas cartas">
+              <input type="number" min={1} max={20} value={n} onChange={(e) => setN(Number(e.target.value))} />
+            </label>
+            <button onClick={() => act({ type: 'manual.lookTop', seat: you, count })} title="olhar, vidência, vigiar: você decide para onde vai cada carta">
+              Olhar {count}
             </button>
+            <button onClick={() => act({ type: 'manual.revealTop', seat: you, count })}>Revelar {count}</button>
+            <button onClick={() => act({ type: 'manual.mill', seat: you, player: you, count })}>Moer {count}</button>
+            <button onClick={() => act({ type: 'manual.draw', seat: you, player: you, count })}>Comprar {count}</button>
           </div>
-        )}
+        </details>
 
-        <div className="manual__row">
-          <span className="manual__label">vida</span>
-          <label className="manual__num" title="quanto">
-            <input type="number" min={1} max={99} value={life} onChange={(e) => setLife(Number(e.target.value))} />
-          </label>
-          <button onClick={() => drain(amount)} title="cada oponente perde, você ganha o total">
-            drenar {amount}
-          </button>
-          {alive.map((p) => (
-            <span key={p.seat} className="manual__group">
-              <b>{p.name.slice(0, 8)}</b>
-              <button onClick={() => act({ type: 'manual.adjustLife', seat: you, player: p.seat, delta: -amount })}>−{amount}</button>
-              <button onClick={() => act({ type: 'manual.adjustLife', seat: you, player: p.seat, delta: amount })}>+{amount}</button>
-            </span>
-          ))}
-        </div>
+        <details className="manual__section">
+          <summary>Mão</summary>
+          <div className="manual__row">
+            <button onClick={() => act({ type: 'manual.revealHand', seat: you, to: 'all' })}>Revelar a mão para a mesa</button>
+          </div>
+        </details>
 
-        <div className="manual__markers">
-          <span className="manual__label">marcadores</span>
-          {alive.map((p) => (
-            <div key={p.seat} className="manual__marker-row">
-              <b className="manual__marker-who">{p.name.slice(0, 10)}</b>
-              {PLAYER_COUNTERS.map((c) => (
-                <span key={c} className="manual__counter" title={COUNTER_LABEL[c]}>
-                  <button onClick={() => bumpCounter(p.seat, c, -1)} disabled={!(p.counters[c] ?? 0)}>
-                    −
-                  </button>
-                  <span>
-                    {COUNTER_LABEL[c]!.slice(0, 3)} {p.counters[c] ?? 0}
-                  </span>
-                  <button onClick={() => bumpCounter(p.seat, c, 1)}>+</button>
-                </span>
-              ))}
-              <button
-                className={view.designations.monarch === p.seat ? 'btn--picked' : ''}
-                title="monarca"
-                onClick={() => setDesignation('monarch', p.seat)}
-              >
-                ♛
+        <details className="manual__section">
+          <summary>Fichas</summary>
+          <div className="manual__row">
+            {TOKENS.map((t) => (
+              <button key={t.label} onClick={() => act({ type: 'manual.createToken', seat: you, token: t.spec })}>
+                {t.label}
               </button>
+            ))}
+          </div>
+        </details>
+
+        <details className="manual__section">
+          <summary>Mesa</summary>
+          <div className="manual__row">
+            <button onClick={() => act({ type: 'manual.untapAll', seat: you, player: you })}>Desvirar tudo</button>
+            <button onClick={() => act({ type: 'manual.addCombat', seat: you })} title="mais uma fase de combate depois desta">
+              Combate extra
+            </button>
+            <button onClick={() => act({ type: 'manual.roll', seat: you, sides: 6 })}>d6</button>
+            <button onClick={() => act({ type: 'manual.roll', seat: you, sides: 20 })}>d20</button>
+            <button onClick={() => act({ type: 'manual.roll', seat: you, sides: 2 })}>Moeda</button>
+            <button onClick={() => setEmblem(emblem ? null : { name: '', text: '' })}>Emblema…</button>
+          </div>
+          {emblem && (
+            <div className="manual__row manual__emblem">
+              <input placeholder="nome" value={emblem.name} onChange={(e) => setEmblem({ ...emblem, name: e.target.value })} />
+              <input placeholder="texto" value={emblem.text} onChange={(e) => setEmblem({ ...emblem, text: e.target.value })} />
               <button
-                className={view.designations.initiative === p.seat ? 'btn--picked' : ''}
-                title="iniciativa"
-                onClick={() => setDesignation('initiative', p.seat)}
+                disabled={!emblem.name.trim()}
+                onClick={() => {
+                  act({ type: 'manual.createEmblem', seat: you, name: emblem.name, text: emblem.text });
+                  setEmblem(null);
+                }}
               >
-                inic.
+                Criar
               </button>
             </div>
-          ))}
-        </div>
+          )}
+        </details>
+
+        <details className="manual__section">
+          <summary>Vida</summary>
+          <div className="manual__row">
+            <label className="manual__num" title="quanto">
+              <input type="number" min={1} max={99} value={life} onChange={(e) => setLife(Number(e.target.value))} />
+            </label>
+            <button onClick={() => drain(amount)} title="cada oponente perde, você ganha o total">
+              Drenar {amount}
+            </button>
+            {alive.map((p) => (
+              <span key={p.seat} className="manual__group">
+                <b>{p.name.slice(0, 8)}</b>
+                <button onClick={() => act({ type: 'manual.adjustLife', seat: you, player: p.seat, delta: -amount })}>−{amount}</button>
+                <button onClick={() => act({ type: 'manual.adjustLife', seat: you, player: p.seat, delta: amount })}>+{amount}</button>
+              </span>
+            ))}
+          </div>
+        </details>
+
+        <details className="manual__section">
+          <summary>Marcadores</summary>
+          <div className="manual__markers">
+            {alive.map((p) => (
+              <div key={p.seat} className="manual__marker-row">
+                <b className="manual__marker-who">{p.name.slice(0, 10)}</b>
+                {PLAYER_COUNTERS.map((c) => (
+                  <span key={c} className="manual__counter" title={COUNTER_LABEL[c]}>
+                    <button onClick={() => bumpCounter(p.seat, c, -1)} disabled={!(p.counters[c] ?? 0)}>
+                      −
+                    </button>
+                    <span>
+                      {COUNTER_LABEL[c]!.slice(0, 3)} {p.counters[c] ?? 0}
+                    </span>
+                    <button onClick={() => bumpCounter(p.seat, c, 1)}>+</button>
+                  </span>
+                ))}
+                <button
+                  className={view.designations.monarch === p.seat ? 'btn--picked' : ''}
+                  title="monarca"
+                  onClick={() => setDesignation('monarch', p.seat)}
+                >
+                  ♛
+                </button>
+                <button
+                  className={view.designations.initiative === p.seat ? 'btn--picked' : ''}
+                  title="iniciativa"
+                  onClick={() => setDesignation('initiative', p.seat)}
+                >
+                  inic.
+                </button>
+              </div>
+            ))}
+          </div>
+        </details>
       </fieldset>
     </div>
   );

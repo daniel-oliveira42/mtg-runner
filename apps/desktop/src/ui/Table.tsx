@@ -35,6 +35,7 @@ import { PhaseBar } from './PhaseBar';
 import { CardActions, choosingTargets, lifeButtons } from './CardActions';
 import { ZoneOverlay } from './ZoneOverlay';
 import { artOf } from '../game/setup';
+import type { TableVista } from './Controls';
 
 export interface TableProps {
   table: TableModel;
@@ -44,6 +45,9 @@ export interface TableProps {
   yourMove?: boolean;
   controls?: ReactNode;
   aside?: ReactNode;
+  asideOpen?: boolean;
+  vista?: TableVista;
+  onVista?: (v: TableVista) => void;
   /** Opens the feedback modal with the banner error pre-filled. */
   onReportError?: (message: string) => void;
 }
@@ -55,6 +59,9 @@ export function Table({
   yourMove,
   controls,
   aside,
+  asideOpen = true,
+  vista = { kind: 'mesa' },
+  onVista,
   onReportError,
 }: TableProps) {
   const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason } = table;
@@ -111,9 +118,16 @@ export function Table({
   const active = view.players[view.turn.active]?.name ?? '';
   const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
+  const bodyFocusClass =
+    vista.kind === 'you' ? 'table__body--focus-you' : vista.kind === 'focus' ? 'table__body--focus-other' : '';
+  const focusSeat = (seat: Seat) => {
+    if (!onVista) return;
+    if (seat === youSeat) onVista({ kind: 'you' });
+    else onVista({ kind: 'focus', seat });
+  };
 
   return (
-    <main className="table">
+    <main className={`table ${asideOpen ? '' : 'table--aside-collapsed'}`.trim()}>
       <header className="topbar">
         <span className="topbar__turn">
           turno {view.turn.number}
@@ -121,6 +135,11 @@ export function Table({
           <PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />
         </span>
         {snapshot.queued > 0 && <span className="topbar__queue">{snapshot.queued} na fila</span>}
+        {!asideOpen && view.stack.length > 0 && (
+          <span className="topbar__queue" title="cartas na stack — abra o painel">
+            stack {view.stack.length}
+          </span>
+        )}
         {view.over && (
           <span className="topbar__over">
             fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
@@ -134,7 +153,7 @@ export function Table({
           <span>{error}</span>
           {onReportError && (
             <button type="button" className="banner__report" onClick={() => onReportError(error)}>
-              reportar
+              Reportar
             </button>
           )}
         </div>
@@ -145,14 +164,34 @@ export function Table({
         </div>
       )}
 
-      <div className="table__body" ref={bodyRef} onPointerDown={onCombatPointerDown}>
+      <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onCombatPointerDown}>
         <div className={`seats seats--${opponents.length}`}>
           {opponents.map((seat) => (
-            <SeatPanel key={seat} zones={zones} view={view} seat={seat} interaction={interaction} attackDrag={attackDrag} table={table} />
+            <SeatPanel
+              key={seat}
+              zones={zones}
+              view={view}
+              seat={seat}
+              interaction={interaction}
+              attackDrag={attackDrag}
+              table={table}
+              focused={vista.kind === 'focus' && vista.seat === seat}
+              onFocusSeat={onVista ? focusSeat : undefined}
+            />
           ))}
         </div>
 
-        <SeatPanel zones={zones} view={view} seat={youSeat} interaction={interaction} attackDrag={attackDrag} table={table} you />
+        <SeatPanel
+          zones={zones}
+          view={view}
+          seat={youSeat}
+          interaction={interaction}
+          attackDrag={attackDrag}
+          table={table}
+          you
+          focused={vista.kind === 'you'}
+          onFocusSeat={onVista ? focusSeat : undefined}
+        />
 
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
         {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} />}
@@ -163,8 +202,8 @@ export function Table({
         {aside}
 
         <div className="reference-zones">
-          <div className="reference-zones__stack">
-            <span className="zone__label">pilha</span>
+          <div className={`reference-zones__stack ${view.stack.length > 0 ? 'has-items' : ''}`}>
+            <span className="zone__label">Stack</span>
             <Stack {...zones} />
           </div>
 
@@ -172,15 +211,15 @@ export function Table({
             <div className="asidezone-group" key={seat}>
               <span className="asidezone-group__who">{view.players[seat]?.name}</span>
               <div className="asidezone">
-                <span className="asidezone__label">cemitério</span>
+                <span className="asidezone__label">Cemitério</span>
                 <Graveyard {...zones} seat={seat} />
               </div>
               <div className="asidezone asidezone--hit" onClick={() => setPile({ seat, zone: 'exile' })}>
-                <span className="asidezone__label">exílio</span>
+                <span className="asidezone__label">Exílio</span>
                 <span className="asidezone__empty">{view.zones[seat]?.exile.length ?? 0}</span>
               </div>
               <div className="asidezone">
-                <span className="asidezone__label">comando</span>
+                <span className="asidezone__label">Comando</span>
                 <Command {...zones} seat={seat} />
               </div>
             </div>
@@ -188,7 +227,7 @@ export function Table({
         </div>
 
         <button className="history-cta" onClick={() => setHistoryOpen(true)}>
-          histórico
+          Histórico
         </button>
       </aside>
 
@@ -196,8 +235,8 @@ export function Table({
         <div className="history-overlay" onClick={() => setHistoryOpen(false)}>
           <div className="history-overlay__panel" onClick={(e) => e.stopPropagation()}>
             <div className="history-overlay__head">
-              <span>histórico</span>
-              <button onClick={() => setHistoryOpen(false)}>fechar</button>
+              <span>Histórico</span>
+              <button onClick={() => setHistoryOpen(false)}>Fechar</button>
             </div>
             <EventLog log={log} view={view} />
           </div>
@@ -247,6 +286,8 @@ function SeatPanel({
   attackDrag,
   table,
   you,
+  focused,
+  onFocusSeat,
 }: {
   zones: Omit<ZoneProps, 'seat'>;
   view: PlayerView;
@@ -255,6 +296,8 @@ function SeatPanel({
   attackDrag?: AttackDrag | null;
   table: TableModel;
   you?: boolean;
+  focused?: boolean;
+  onFocusSeat?: (seat: Seat) => void;
 }) {
   const bar = (
     <PlayerBar
@@ -272,29 +315,39 @@ function SeatPanel({
           : undefined
       }
       shuffling={table.snapshot.event?.type === 'libraryShuffled' && table.snapshot.event.seat === seat}
+      onFocusSeat={onFocusSeat}
     />
   );
   const hand = (
     <div className="zone zone--hand">
-      <span className="zone__label">mão</span>
+      <span className="zone__label">Mão</span>
       <Hand {...zones} seat={seat} />
     </div>
   );
   const lands = (
     <div className="zone zone--lands">
-      <span className="zone__label">terrenos</span>
+      <span className="zone__label">Terrenos</span>
       <Lands {...zones} seat={seat} />
     </div>
   );
   const field = (
     <div className="zone zone--field">
-      <span className="zone__label">campo</span>
+      <span className="zone__label">Campo</span>
       <Battlefield {...zones} seat={seat} />
     </div>
   );
 
   return (
-    <section className={`seat ${you ? 'seat--you' : 'seat--opponent'} ${view.turn.active === seat ? 'is-active' : ''}`}>
+    <section
+      className={[
+        'seat',
+        you ? 'seat--you' : 'seat--opponent',
+        view.turn.active === seat ? 'is-active' : '',
+        focused ? 'is-focused' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {you ? (
         <>
           {field}

@@ -9,7 +9,7 @@ export function DeckPicker({ options, onPick }: { options: DeckOption[]; onPick:
   return (
     <main className="deckpicker">
       <div className="deckpicker__panel">
-        <div className="deckpicker__title">escolha seu deck</div>
+        <div className="deckpicker__title">Escolha seu deck</div>
         <div className="deckpicker__grid">
           {options.map((opt) => (
             <button key={opt.index} className="deckpicker__card" onClick={() => onPick(opt.index)}>

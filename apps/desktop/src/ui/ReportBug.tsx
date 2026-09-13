@@ -111,7 +111,7 @@ export function ReportBug({
     <div className="history-overlay" onClick={onClose}>
       <div className="history-overlay__panel report-bug" onClick={(e) => e.stopPropagation()}>
         <div className="history-overlay__head">
-          <span>enviar feedback</span>
+          <span>Enviar feedback</span>
           <button type="button" onClick={onClose} title="fechar">
             ×
           </button>

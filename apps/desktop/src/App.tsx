@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
 import type { ReportKind } from './game/bugReport';
 import { Table } from './ui/Table';
 import { usePrompt } from './ui/usePrompt';
-import { Controls } from './ui/Controls';
+import { Controls, type TableVista } from './ui/Controls';
 import { GodPanel } from './ui/Inspector';
 import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
@@ -18,14 +18,36 @@ export function App() {
   const table = useTable(source);
   const { node, interaction, yourMove } = usePrompt(table);
   const [manual, setManual] = useState(false);
+  const [asideOpen, setAsideOpen] = useState(true);
+  const [vista, setVista] = useState<TableVista>({ kind: 'mesa' });
   const [reportOpen, setReportOpen] = useState(false);
   const [reportWhat, setReportWhat] = useState('');
   const [reportKind, setReportKind] = useState<ReportKind>('bug');
   const view = table.snapshot.view;
+  const pending = table.snapshot.pending;
+
+  // Combat needs every defender visible — snap back to the classic table.
+  useEffect(() => {
+    if (pending && (pending.kind === 'attackers' || pending.kind === 'blockers')) {
+      setVista({ kind: 'mesa' });
+    }
+  }, [pending]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setVista({ kind: 'mesa' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const chooseSource = (s: TableSource) => {
     if (s.mode === 'network') setLastNetwork({ address: s.address, seat: s.seat });
     setSource(s);
+    setVista({ kind: 'mesa' });
+    setAsideOpen(true);
+    setManual(false);
   };
 
   const openReport = (opts?: { what?: string; kind?: ReportKind }) => {
@@ -57,6 +79,11 @@ export function App() {
     );
   }
 
+  const opponents =
+    view?.players
+      .filter((p) => p.seat !== table.youSeat)
+      .map((p) => ({ seat: p.seat, name: p.name })) ?? [];
+
   return (
     <>
       <Table
@@ -64,14 +91,28 @@ export function App() {
         interaction={interaction}
         prompt={node}
         yourMove={yourMove}
+        asideOpen={asideOpen}
+        vista={vista}
+        onVista={setVista}
         onReportError={(msg) => openReport({ what: msg, kind: 'bug' })}
         controls={
-          <>
-            <Controls table={table} onChangeDeck={() => setSource(null)} onReport={() => openReport()} />
-            <button className={manual ? 'btn--picked' : ''} onClick={() => setManual((m) => !m)}>
-              atalhos
-            </button>
-          </>
+          <Controls
+            table={table}
+            onChangeDeck={() => setSource(null)}
+            onReport={() => openReport()}
+            manual={manual}
+            onToggleManual={() => {
+              setManual((m) => {
+                if (!m) setAsideOpen(true);
+                return !m;
+              });
+            }}
+            asideOpen={asideOpen}
+            onToggleAside={() => setAsideOpen((o) => !o)}
+            vista={vista}
+            onVista={setVista}
+            opponents={opponents}
+          />
         }
         aside={
           view && (
