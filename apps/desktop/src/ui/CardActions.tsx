@@ -2,7 +2,7 @@
  * EDHPlay-style cardboard gestures on one card. Every button is a `manual.*`
  * action through the engine (ADR-004/027) — never a free client move.
  */
-import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { expandAssist, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import type { ManualZone } from '@mtg-runner/engine';
 
@@ -30,12 +30,14 @@ export function CardActions({
   const loyalty = card.counters['loyalty'] ?? 0;
 
   const move = (to: ManualZone) => act({ type: 'manual.moveCard', seat: you, objectId: id, to });
+  const assists = view.defs[card.oracleId]?.faces[card.faceIndex]?.script?.assists ?? [];
   const bump = (counter: string, count: number) => act({ type: 'manual.setCounters', seat: you, objectId: id, counter, count });
 
   return (
     <div className={`card-actions ${locked ? 'card-actions--locked' : ''}`}>
       {locked && <em className="card-actions__warn">indisponível enquanto você escolhe alvos</em>}
       <fieldset disabled={locked}>
+        {assists.length > 0 && <AssistButtons card={card} view={view} table={table} />}
         {onBf && (
           <div className="card-actions__row">
             <button onClick={() => act({ type: 'manual.tap', seat: you, objectId: id, tapped: !card.tapped })}>
@@ -190,6 +192,28 @@ export function CardActions({
           </div>
         )}
       </fieldset>
+    </div>
+  );
+}
+
+/** The card's own shortcuts (ADR-034), each one a batch of `manual.*` actions. */
+export function AssistButtons({ card, view, table }: { card: ObjectView; view: PlayerView; table: Table }) {
+  const assists = view.defs[card.oracleId]?.faces[card.faceIndex]?.script?.assists ?? [];
+  if (!assists.length || !view.players[table.youSeat]?.manualAllowed) return null;
+  return (
+    <div className="card-actions__row card-actions__assists">
+      <span className="card-actions__label">atalhos</span>
+      {assists.map((a) => (
+        <button
+          key={a.label}
+          className="assist"
+          onClick={() => {
+            for (const action of expandAssist(view, table.youSeat, card.objectId, a)) table.act(action);
+          }}
+        >
+          {a.label}
+        </button>
+      ))}
     </div>
   );
 }

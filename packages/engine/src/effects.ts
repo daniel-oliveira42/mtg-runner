@@ -8,6 +8,7 @@
  */
 import { MANA_TYPES, parseManaCost, type CardType, type ManaType, type TokenSpec } from './cards';
 import type { ModifierFlag, Zone } from './state';
+import type { Assist } from './assists';
 
 /** Data-only object filter, evaluated by the engine relative to a seat ("you"). */
 export interface Selector {
@@ -258,6 +259,14 @@ export type Ability =
 export interface FaceScript {
   abilities: Ability[];
   /**
+   * The card stays papelão for the engine — it resolves through
+   * `resolveUnscripted`, bots never cast it — but carries `assists` and
+   * `manualText` for the table (ADR-034).
+   */
+  manualOnly?: boolean;
+  /** buttons for the parts of the text the table does by hand (ADR-034) */
+  assists?: Assist[];
+  /**
    * The face's printed starting loyalty, for a card whose imported definition
    * predates `CardFace.loyalty` (ADR-033). The face's own value wins.
    */
@@ -334,6 +343,12 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
   // Which side effect a tap fires is decided by elimination (was the mana
   // without a side effect enough?) — that only has one answer with one candidate.
   if (manaAbilities.filter((a) => a.sideEffect).length > 1) problems.push('at most one mana ability per face may have a side effect');
+
+  for (const assist of script.assists ?? []) {
+    if (!assist.label.trim()) problems.push('an assist needs a label');
+    if (!assist.steps.length) problems.push(`assist "${assist.label}" does nothing`);
+  }
+  if (script.manualOnly && script.abilities.length) problems.push('a manualOnly script automates nothing: move its abilities out or drop manualOnly');
 
   const entry = script.abilities.filter((a) => a.kind === 'entersTapped');
   if (entry.length > 1) problems.push('at most one entersTapped ability per face');

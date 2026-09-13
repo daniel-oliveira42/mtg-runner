@@ -844,3 +844,26 @@ Decisão:
    como alvo clicável no prompt de ataque.
 
 Fora: redirecionar dano de jogador para planeswalker (regra antiga), batalhas.
+
+## ADR-034 — Atalhos da carta: `assists` e `manualOnly`
+
+Contexto: a estratégia escolhida para os decks é "script fiel + atalhos". Uma carta que só daria para
+scriptar mentindo (camadas, substituição, redução de custo, "escolha um tipo de criatura") continua
+papelão, mas não pode deixar o jogador procurando no painel qual botão aperta.
+
+Decisão:
+
+1. **`FaceScript.assists: { label, steps }[]`** — JSON puro. Cada passo é um gesto do kit (criar ficha,
+   drenar, comprar, moer, buscar, olhar o topo, embaralhar, marcadores na carta ou no jogador, virar,
+   mover a carta, modificar P/T/palavras-chave, cópia, monarca/iniciativa, desvirar tudo, combate
+   extra, dado, emblema). `expandAssist(view, seat, objectId, assist)` (engine, testável) transforma o
+   atalho nas ações `manual.*` do assento que clicou: tudo passa pela engine e pelo log, e o atalho
+   nunca decide legalidade.
+2. **`FaceScript.manualOnly: true`** mantém a carta papelão para a engine — `scripted: false`, resolve
+   pelo `resolveUnscripted`, bot nunca conjura — enquanto carrega `assists` e `manualText`. Um
+   `manualOnly` com habilidades é recusado: ou automatiza, ou não.
+3. **Onde aparecem:** no topo do menu da carta (`CardActions`) e dentro do prompt `resolveUnscripted`,
+   ao lado do texto de oracle — o momento em que o jogador precisa deles.
+4. Scripts parciais (terrenos da ADR-028, cartas com `manualText`) também podem ter atalhos.
+
+Fora: atalhos com alvo escolhido na hora (o jogador usa o menu da carta alvo), atalhos para bots.
