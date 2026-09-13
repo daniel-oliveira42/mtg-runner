@@ -88,7 +88,7 @@ híbrido/phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para 
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede com host autoritativo V1.2 passos 1-4)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede com host autoritativo V1.2 código completo)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
@@ -144,7 +144,7 @@ da view) e você embaixo em tamanho cheio; declarar atacante é escolher o PAR (
 clique na barra do oponente ou na linha de defensores, chip `Criatura → Jogador` para remover
 (`attackAssign.ts`); dano de comandante por comandante na barra.
 
-**Rede com host autoritativo, passos 1-4/5 (V1.2, ADR-026)** — `Host` (`apps/desktop/src/game/
+**Rede com host autoritativo, código completo (V1.2, ADR-026)** — `Host` (`apps/desktop/src/game/
 host.ts`) projeta uma view por assento conectado em vez de uma só, transporte-agnóstico; o listener
 real é um processo Node à parte (`pnpm host [seed] [port] [botSeats]`, `scripts/host.ts` +
 `apps/desktop/src/server/hostServer.ts`, WebSocket via `ws`) porque um WebView só é cliente, nunca
@@ -158,8 +158,13 @@ processo do host mantém `GameState` em memória, e um assento que reconecta com
 recebe `project(state, seat)` de novo — dump do agora, não do histórico. Sempre manual (o jogador
 reabre `NetworkJoin`, que lembra o último host+assento usado), nunca retry automático; a UI mostra um
 aviso de "desconectado" (`Table.tsx`, `table.connected`/`disconnectReason`) distinto do banner de
-erro genérico. Falta o passo 5 (playtest real em 2+ máquinas) e todo o resto listado em "Pendências
-conhecidas".
+erro genérico. **Isolamento multi-cliente sobre o transporte de verdade** (passo 5):
+`apps/desktop/test/networkIsolation.test.ts` conecta os 4 assentos como sockets reais, cada um
+decidido por um `LinearBot` do lado do cliente, e verifica em toda mensagem — não só na primeira —
+que mão alheia continua oculta e `pending` completo só chega pro decisor; outro teste confirma que
+`hostServer.ts` aceita conexão pelo IP real da LAN, não só loopback. README ganhou a seção "Jogando em
+rede" com o passo a passo pra hospedar/entrar. **Falta só o playtest real com os amigos em 2+
+máquinas** — o único pedaço que não é código — e o resto listado em "Pendências conhecidas".
 
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
@@ -171,7 +176,7 @@ branco-legiao, preto-zumbis e o kitchen-sink feature-kitchen — mono-cor os qua
 kitchen, 5 cores), quase todos 100% scriptados nos não-terrenos, jogáveis de ponta a ponta pelo
 LinearBot, com arte por URL do Scryfall; `apps/desktop/src/game/setup.ts` sorteia entre os cinco pela seed
 (`shuffleInPlace`) em vez de ciclar por módulo, então mesa de quatro não repete deck enquanto houver
-cinco bundles. 449 testes.
+cinco bundles. 451 testes.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
@@ -195,19 +200,15 @@ na main1 da mesa de quatro tem 8 cartas, não 7).
 Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/double strike/menace/
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
-alheio (ADR-024), X no custo de mana (ADR-025) e rede com host autoritativo passos 1-4/5 (V1.2,
-ADR-026) já ENTREGUES.
+alheio (ADR-024), X no custo de mana (ADR-025) e rede com host autoritativo, código completo passos
+1-5/5 (V1.2, ADR-026), já ENTREGUES.
 
-1. **Rede: passo 5/5 — hardening + playtest real** (V1.2) — teste de isolamento multi-cliente pelo
-   transporte de verdade (não só `host.ts`/in-memory) e uma partida real em 2+ máquinas na mesma LAN.
-   Passos 1-4 (extração de `Host`, servidor WebSocket real, cliente de rede no browser, lobby,
-   bot-fill estático, reconexão por projeção ao vivo) já ENTREGUES — ver ADR-026.
-2. **Decks dos amigos** (V1.4) — import de decklist por texto resolvida contra o banco do host,
+1. **Decks dos amigos** (V1.4) — import de decklist por texto resolvida contra o banco do host,
    quatro decks de verdade em vez de dois bundles ciclados pelos quatro assentos; deck builder sobre
    FTS5 depois, que é quando `tauri-plugin-sql` entra (ADR-011).
-3. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
+2. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
-4. **O que sobrou do mana** (resto da V1.3) — mana híbrido/phyrexiano/snow em custo de conjurar
+3. **O que sobrou do mana** (resto da V1.3) — mana híbrido/phyrexiano/snow em custo de conjurar
    (`ManaCost.unsupported` continua recusando), e fonte cujo custo não é exatamente `{T}` (Signets,
    Lotus Petal), mana filtrado. X no custo já ENTREGOU (ADR-025), assim como fontes computadas por
    identidade de cor do comandante (Command Tower, Arcane Signet) e por terreno alheio (Fellwar Stone,
@@ -228,6 +229,10 @@ Pendências conhecidas da mesa:
   o jogador reabre `NetworkJoin` (que pelo menos lembra o último host+assento). Sem log de ações
   persistido: se o PRÓPRIO processo do host cair, a partida se perde — reconexão hoje só cobre o
   cliente caindo, não o host (ver ADR-026).
+- **Rede nunca jogou uma partida real com pessoas de verdade em máquinas diferentes.** O isolamento
+  e o binding na LAN estão provados por teste (`networkIsolation.test.ts`); o passo que falta —
+  abrir `pnpm host`, três amigos conectando de casa deles — é o único item do V1.2 que não é código,
+  e por isso nenhuma sessão de código pode marcá-lo como feito sozinha.
 - **Mão de oponente ainda é uma linha de cartas viradas.** Com três oponentes isso gasta altura para
   dizer o que a barra já diz em número; um leque compacto precisa resolver o `layoutId` da carta que
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).

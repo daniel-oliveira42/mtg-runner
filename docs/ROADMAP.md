@@ -77,7 +77,7 @@ Ficou pendente daqui, sem bloquear a rede:
   `layoutId` da carta que sai da mão para o campo
 - quem tem prioridade aparece só como chip na própria barra; em mesa cheia isso pede indicador mais forte
 
-### V1.2 — Rede: host autoritativo — passos 1-4/5 ENTREGUES (ADR-026)
+### V1.2 — Rede: host autoritativo — ENTREGUE no código, falta o playtest com os amigos (ADR-026)
 
 Um amigo hospeda a engine; os outros entram como clientes. A fronteira do Worker já tem a forma da
 fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não a arquitetura.
@@ -104,8 +104,18 @@ fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não 
   host+assento para reconectar rápido. Sempre manual, nunca retry automático. Log de ações persistido
   fica para o dia em que o PRÓPRIO processo do host precisar sobreviver a uma queda — problema
   diferente, mais raro, com ADR própria quando entrar (ver ADR-026)
-- **falta**: passo 5 — teste de isolamento multi-cliente pelo transporte de verdade e um playtest real
-  em 2+ máquinas na mesma LAN
+- ~~passo 5: teste de isolamento multi-cliente pelo transporte de verdade~~ ENTREGUE:
+  `apps/desktop/test/networkIsolation.test.ts` — 4 assentos conectados como sockets reais, cada um
+  decidido por um `LinearBot` do lado do CLIENTE (não bot do `Host`), forçando toda decisão de uma
+  partida real (mulligan a combate) a ir e voltar pelo transporte de verdade; verifica em toda
+  mensagem que mão alheia continua oculta e `pending` completo só chega pro assento decisor — não só
+  na primeira view, como os testes de antes, mas ao longo do jogo inteiro. Segundo teste confirma que
+  `hostServer.ts` aceita conexão pelo IP real da LAN, não só `127.0.0.1` (o binding já era assim, só
+  nunca tinha sido exercitado)
+- **falta, e só o Daniel pode fazer isso**: o playtest real em 2+ máquinas com os amigos de verdade —
+  README ganhou a seção "Jogando em rede" com o passo a passo (achar o IP, `pnpm host`, cada um
+  entrando pelo próprio `pnpm dev`). Uma sessão de código não pode marcar isso como feito sozinha;
+  quando isso acontecer de verdade, V1.2 fecha por completo
 
 ### V1.3 — Mana de EDH real — ENTREGUE, menos híbrido (ADR-022, ADR-025)
 

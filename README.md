@@ -104,6 +104,43 @@ uma criatura sua até um atacante (ou clique primeiro no bloqueador e depois no 
 setas e confirme a declaração na barra inferior. Terrenos e não-terrenos permanecem em linhas fixas;
 reorganização manual do campo está fora da UI por enquanto.
 
+## Jogando em rede (V1.2)
+
+Um dos amigos hospeda a partida rodando um processo à parte; os outros conectam de dentro da mesa
+normal (`pnpm dev`), sem instalar nada a mais. LAN apenas — todo mundo precisa estar na mesma rede
+(mesmo Wi-Fi/roteador); internet de verdade (fora da LAN) é trabalho futuro.
+
+**Quem hospeda:**
+
+1. Descubra o IP da sua máquina na rede local:
+   - Windows: `ipconfig` (procure "Endereço IPv4" na sua placa de rede/Wi-Fi)
+   - macOS/Linux: `ifconfig` ou `ip addr` (procure algo como `192.168.x.x` ou `10.x.x.x`)
+2. Na raiz do repo: `pnpm host [seed] [porta] [assentosComBot]` — por exemplo:
+   ```bash
+   pnpm host 1 8787        # 4 assentos, todos esperando gente conectar
+   pnpm host 1 8787 2,3    # assentos 2 e 3 viram LinearBot; só 0 e 1 precisam entrar
+   ```
+   O terminal imprime os assentos livres. O Windows pode pedir permissão de firewall na primeira
+   vez — permita (rede privada/particular basta, não precisa expor na rede pública).
+3. Passe seu IP + porta pros amigos (ex.: `192.168.0.5:8787`).
+
+**Quem entra:**
+
+1. `cd apps/desktop && pnpm dev` (cada um na própria máquina — não precisa do banco de cartas nem do
+   host rodando localmente).
+2. Na tela inicial, "conectar numa rede" → digite `<ip-de-quem-hospeda>:<porta>` → escolha o assento
+   combinado → "conectar".
+
+Se cair no meio da partida, a reconexão é sempre manual (V1.2 passo 4): "sair da partida" volta pro
+lobby, que já lembra o último host+assento usado — só clicar em "conectar" de novo. O jogo continua
+de onde estava (o processo do host mantém o estado enquanto ninguém o encerra); só se o PRÓPRIO
+processo do host cair é que a partida se perde de verdade (log de ações persistido pra esse caso
+ainda não existe — ver `docs/ROADMAP.md`).
+
+Hoje `pnpm host` usa decks de teste da engine (fixtures), não os bundles reais de Commander — decks
+de verdade por assento é a V1.4. "jogar sozinho" (sem host nenhum, contra `LinearBot`) continua
+funcionando exatamente como sempre — a rede é só um caminho a mais, nunca um requisito.
+
 ## Git flow
 
 `develop` é o ambiente de staging — todo trabalho nasce dela. `main` só recebe snapshots de release.
