@@ -84,7 +84,7 @@ export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice,
     if (!p.candidates.includes(pick.objectId)) throw new Error('that card cannot be picked');
     if (!p.destinations.includes(pick.to)) throw new Error(`cannot put it into ${pick.to}`);
   }
-  const shuffle = p.mustShuffle || choice.shuffle;
+  const shuffle = !p.fromTop && (p.mustShuffle || choice.shuffle);
   const out = choice.picks.filter((x) => x.to !== 'top');
   const toTop = choice.picks.filter((x) => x.to === 'top').map((x) => x.objectId);
 

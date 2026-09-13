@@ -492,7 +492,24 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.\nAt the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."
+          "oracleText": "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.\nAt the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand.",
+          "script": {
+            "abilities": [],
+            "manualText": [
+              "Ao entrar, escolha um tipo de criatura: mágicas desse tipo custam {1} a menos; na manutenção, olhe o topo e, se for desse tipo, pode pô-lo na mão (manual)."
+            ],
+            "assists": [
+              {
+                "label": "olhar o topo",
+                "steps": [
+                  {
+                    "do": "lookTop",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -864,7 +881,24 @@
           "subtypes": [],
           "colors": [],
           "keywords": [],
-          "oracleText": "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\nWhenever you cast a creature spell of the chosen type, draw a card."
+          "oracleText": "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\nWhenever you cast a creature spell of the chosen type, draw a card.",
+          "script": {
+            "abilities": [],
+            "manualText": [
+              "Ao entrar, escolha um tipo de criatura: criaturas suas desse tipo recebem +1/+1 e mágicas de criatura desse tipo compram um card (manual)."
+            ],
+            "assists": [
+              {
+                "label": "comprar 1",
+                "steps": [
+                  {
+                    "do": "draw",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": []
@@ -2360,7 +2394,80 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead."
+          "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "designate",
+                  "designation": "monarch",
+                  "player": "controller"
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "effect": {
+                  "op": "conditional",
+                  "if": {
+                    "kind": "isMonarch"
+                  },
+                  "then": {
+                    "op": "createToken",
+                    "player": "controller",
+                    "count": 1,
+                    "token": {
+                      "name": "Angel",
+                      "colors": [
+                        "W"
+                      ],
+                      "types": [
+                        "Creature"
+                      ],
+                      "subtypes": [
+                        "Angel"
+                      ],
+                      "keywords": [
+                        "flying"
+                      ],
+                      "power": 4,
+                      "toughness": 4
+                    }
+                  },
+                  "else": {
+                    "op": "createToken",
+                    "player": "controller",
+                    "count": 1,
+                    "token": {
+                      "name": "Spirit",
+                      "colors": [
+                        "W"
+                      ],
+                      "types": [
+                        "Creature"
+                      ],
+                      "subtypes": [
+                        "Spirit"
+                      ],
+                      "keywords": [
+                        "flying"
+                      ],
+                      "power": 1,
+                      "toughness": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2566,7 +2673,33 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn."
+          "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "each": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you"
+                    }
+                  },
+                  "power": 0,
+                  "toughness": 0,
+                  "keywords": [
+                    "indestructible"
+                  ]
+                }
+              }
+            ],
+            "manualText": [
+              "Controlando um comandante, pode ser conjurada sem pagar o custo de mana (manual)."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2591,7 +2724,53 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token."
+          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "destroy",
+                      "what": {
+                        "target": 0
+                      }
+                    },
+                    {
+                      "op": "createToken",
+                      "player": {
+                        "controllerOf": 0
+                      },
+                      "token": {
+                        "name": "Elephant",
+                        "colors": [
+                          "G"
+                        ],
+                        "types": [
+                          "Creature"
+                        ],
+                        "subtypes": [
+                          "Elephant"
+                        ],
+                        "keywords": [],
+                        "power": 3,
+                        "toughness": 3
+                      },
+                      "count": 1
+                    }
+                  ]
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {}
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -2775,7 +2954,14 @@
             "W"
           ],
           "keywords": [],
-          "oracleText": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection."
+          "oracleText": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
+          "script": {
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Até o seu próximo turno: sua vida não muda, você tem proteção contra tudo e todos os seus permanentes entram em fase. Exile esta carta."
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3026,7 +3212,7 @@
   "stats": {
     "total": 100,
     "distinct": 75,
-    "scripted": 7,
-    "unscripted": 59
+    "scripted": 12,
+    "unscripted": 54
   }
 }

@@ -23,6 +23,7 @@ import {
   dealDamage,
   drawCards,
   fireTriggers,
+  isCommanderCard,
   millCards,
   moveCard,
   putInGraveyardOrCommandZone,
@@ -187,9 +188,46 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     case 'createToken': {
       const n = resolveAmount(s(), effect.count, env);
       const made: ObjectId[] = [];
-      for (const seat of playerRefs(s(), effect.player, env)) for (let i = 0; i < n; i++) made.push(createToken(ctx, seat, effect.token));
+      if (effect.attacking === 'eachOpponent') {
+        // tapped and attacking (CR 508.4): they were never declared, so "whenever attacks" doesn't see them
+        for (const defender of playerRefs(s(), 'opponents', env)) {
+          for (let i = 0; i < n; i++) {
+            const id = createToken(ctx, env.controller, effect.token);
+            made.push(id);
+            ctx.set((d) => {
+              d.objects[id]!.tapped = true;
+              d.objects[id]!.attacking = defender;
+            });
+          }
+        }
+      } else {
+        for (const seat of playerRefs(s(), effect.player, env)) for (let i = 0; i < n; i++) made.push(createToken(ctx, seat, effect.token));
+      }
       setChosen(ctx, made);
       break;
+    }
+    case 'counterSpell':
+      for (const id of objectRefs(s(), effect.what, env)) {
+        const item = s().stack.find((x) => x.kind === 'spell' && x.objectId === id);
+        if (!item) continue;
+        ctx.emit({ type: 'spellCountered', stackId: item.stackId, name: item.name, controller: item.controller, to: 'graveyard' }, (d) => {
+          d.stack = d.stack.filter((x) => x.stackId !== item.stackId);
+        });
+        if (isCommanderCard(s(), item.cardId)) putInGraveyardOrCommandZone(ctx, id, 'counter');
+        else moveCard(ctx, id, 'graveyard', 'counter');
+      }
+      break;
+    case 'dig': {
+      const top = s().zones[env.controller]!.library.slice(0, effect.count);
+      if (top.length === 0) break;
+      return {
+        kind: 'expand',
+        effects: [
+          { op: 'searchLibrary', filter: effect.filter, count: effect.max, to: effect.to, fromTop: effect.count },
+          // what was taken has a new object id by now, so only the rest moves
+          effect.rest === 'bottom' ? { op: 'move', what: { ids: top }, to: 'library', position: 'bottom' } : { op: 'move', what: { ids: top }, to: 'graveyard' },
+        ],
+      };
     }
     case 'pump': {
       const scale = effect.scale !== undefined ? resolveAmount(s(), effect.scale, env) : 1;
@@ -383,7 +421,9 @@ function askSearch(ctx: Ctx, effect: Extract<Effect, { op: 'searchLibrary' }>, e
   // "Its controller may search their library" (ADR-036): that player searches, and gets what they find
   const seat = effect.player ? playerRefs(ctx.state, effect.player, env)[0] : env.controller;
   if (seat === undefined) return { kind: 'done' };
-  const cards = [...ctx.state.zones[seat]!.library];
+  const library = ctx.state.zones[seat]!.library;
+  const cards = effect.fromTop !== undefined ? library.slice(0, effect.fromTop) : [...library];
+  if (cards.length === 0) return { kind: 'done' };
   const filter: Selector = { ...effect.filter, zone: 'library' };
   const candidates = cards.filter((id) => matchesSelector(ctx.state, id, filter, seat, env.self));
   return {
@@ -397,9 +437,10 @@ function askSearch(ctx: Ctx, effect: Extract<Effect, { op: 'searchLibrary' }>, e
       candidates,
       max: Math.min(effect.count, candidates.length),
       destinations: [effect.to],
-      mustShuffle: true,
+      mustShuffle: effect.fromTop === undefined,
       origin: 'effect',
       ...(effect.tapped ? { tapped: true } : {}),
+      ...(effect.fromTop !== undefined ? { fromTop: true } : {}),
     },
   };
 }
@@ -700,7 +741,10 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'surveil':
     case 'arrange':
     case 'grantPlay':
+    case 'dig':
       return 'neutral';
+    case 'counterSpell':
+      return 'hostile';
     case 'optional':
       return effectPolarity(e.then);
     case 'sequence': {

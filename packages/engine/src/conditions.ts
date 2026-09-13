@@ -39,6 +39,10 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if (a === 'eventAmount') return env.amount ?? 0;
   if (a === 'lifeGainedThisTurn') return state.players[env.controller]?.lifeGainedThisTurn ?? 0;
   if ('count' in a) return countMatching(state, a.count, env);
+  if ('mostAmongOpponents' in a) {
+    const sel = { ...a.mostAmongOpponents, controller: 'you' as const };
+    return Math.max(0, ...alive(state).filter((seat) => seat !== env.controller).map((seat) => countMatching(state, sel, { ...env, controller: seat })));
+  }
   if ('manaValueOf' in a) {
     const id = objectRefs(state, a.manaValueOf, env)[0];
     const o = id !== undefined ? state.objects[id] : undefined;
@@ -108,6 +112,7 @@ export function objectRefs(state: GameState, ref: ObjectRef, env: Env): ObjectId
   if (ref === 'self') return exists(env.self) ? [env.self] : [];
   if (ref === 'subject') return exists(env.subject) ? [env.subject] : [];
   if (ref === 'chosen') return (env.chosen ?? []).filter(exists);
+  if ('ids' in ref) return ref.ids.filter(exists);
   if ('target' in ref) {
     const t = env.targets[ref.target];
     return t && t.kind === 'object' && exists(t.objectId) ? [t.objectId] : [];
@@ -166,7 +171,11 @@ export function evalCondition(state: GameState, c: Condition, env: Env): boolean
       return id != null && state.objects[id]?.enteredFrom === c.zone;
     }
     case 'isMonarch':
-      return state.designations.monarch === env.controller;
+      return state.designations.monarch != null && state.designations.monarch === (c.who === 'subjectPlayer' ? env.subjectPlayer : env.controller);
+    case 'noMonarch':
+      return state.designations.monarch == null;
+    case 'yourMainPhase':
+      return state.turn.active === env.controller && (state.turn.step === 'main1' || state.turn.step === 'main2');
     case 'not':
       return !evalCondition(state, c.condition, env);
     case 'yourTurn':
