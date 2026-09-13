@@ -20,6 +20,7 @@ function face(partial: Partial<CardFace> & { name: string; types: CardType[] }):
     oracleText: partial.oracleText ?? '',
     script: partial.script,
     name: partial.name,
+    ...(partial.loyalty !== undefined ? { loyalty: partial.loyalty } : {}),
   };
 }
 
@@ -938,6 +939,162 @@ export const TEST_CAPTAIN = creatureCard('test-captain', 'Test Captain', '{2}{R}
   ],
 });
 
+// --- Double-faced cards and planeswalkers (ADR-032, ADR-033) ---------------------
+
+const walkerAbilities: Ability[] = [
+  {
+    kind: 'activated',
+    cost: { loyalty: 1 },
+    effect: { op: 'createToken', player: 'controller', count: 1, token: { name: 'Insect', colors: ['B', 'G'], types: ['Creature'], subtypes: ['Insect'], power: 1, toughness: 1, keywords: [] } },
+  },
+  {
+    kind: 'activated',
+    cost: { loyalty: -2 },
+    targets: [{ kind: 'object', selector: { types: ['Artifact', 'Enchantment'] } }],
+    effect: { op: 'destroy', what: { target: 0 } },
+  },
+  { kind: 'activated', cost: { loyalty: -6 }, effect: { op: 'draw', player: 'controller', count: 3 } },
+];
+
+const walkerFace = (name: string, loyalty: number): CardFace =>
+  face({ name, types: ['Planeswalker'], supertypes: ['Legendary'], subtypes: ['Swarm'], colors: ['B', 'G'], loyalty, script: { abilities: walkerAbilities } });
+
+/** A planeswalker: +1 Insect, −2 destroy artifact/enchantment, −6 draw three. Loyalty 3. */
+export const TEST_WALKER = card('test-walker', walkerFace('Test Swarm Queen', 3), ['B', 'G']);
+
+/**
+ * Grist's shape, invented: "Whenever this or another creature you control
+ * enters, if it entered from your graveyard, you may pay {G}. If you do, exile
+ * this, then return it to the battlefield transformed." Back: the walker.
+ */
+export const TEST_LARVA_DFC: CardDefinition = {
+  oracleId: 'test-larva-dfc',
+  name: 'Test Hungry Larva // Test Plague Swarm',
+  layout: 'transform',
+  colorIdentity: ['B', 'G'],
+  faces: [
+    face({
+      name: 'Test Hungry Larva',
+      manaCost: '{G}',
+      types: ['Creature'],
+      supertypes: ['Legendary'],
+      subtypes: ['Insect'],
+      colors: ['G'],
+      power: 1,
+      toughness: 2,
+      keywords: ['deathtouch'],
+      script: {
+        abilities: [
+          {
+            kind: 'triggered',
+            trigger: { on: 'entersBattlefield', which: { types: ['Creature'], controller: 'you' } },
+            condition: { kind: 'enteredFrom', what: 'subject', zone: 'graveyard' },
+            effect: {
+              op: 'optional',
+              prompt: 'pagar {G} para transformar?',
+              cost: '{G}',
+              then: {
+                op: 'sequence',
+                effects: [
+                  { op: 'move', what: 'self', to: 'exile' },
+                  { op: 'move', what: 'chosen', to: 'battlefield', transformed: true },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    }),
+    walkerFace('Test Plague Swarm', 3),
+  ],
+};
+
+/**
+ * Sephiroth's shape, invented: "Whenever another creature dies, each opponent
+ * loses 1 life and you gain 1 life. If this is the fourth time this ability
+ * has resolved this turn, transform this" — and the back face's emblem.
+ */
+export const TEST_SOLDIER_DFC: CardDefinition = {
+  oracleId: 'test-soldier-dfc',
+  name: 'Test Fabled Soldier // Test Winged Angel',
+  layout: 'transform',
+  colorIdentity: ['B'],
+  faces: [
+    face({
+      name: 'Test Fabled Soldier',
+      manaCost: '{2}{B}',
+      types: ['Creature'],
+      supertypes: ['Legendary'],
+      subtypes: ['Soldier'],
+      colors: ['B'],
+      power: 3,
+      toughness: 3,
+      script: {
+        abilities: [
+          {
+            kind: 'triggered',
+            trigger: { on: 'dies', which: { types: ['Creature'], excludeSelf: true } },
+            effect: {
+              op: 'sequence',
+              effects: [
+                { op: 'loseLife', player: 'opponents', amount: 1 },
+                { op: 'gainLife', player: 'controller', amount: 1 },
+                {
+                  op: 'conditional',
+                  if: { kind: 'compare', left: 'resolvedThisTurn', op: '==', right: 4 },
+                  then: {
+                    op: 'sequence',
+                    effects: [
+                      { op: 'transform', what: 'self' },
+                      {
+                        op: 'createEmblem',
+                        name: 'Test Nova',
+                        text: 'Whenever a creature dies, each opponent loses 1 life and you gain 1 life.',
+                        script: {
+                          abilities: [
+                            {
+                              kind: 'triggered',
+                              trigger: { on: 'dies', which: { types: ['Creature'] } },
+                              effect: {
+                                op: 'sequence',
+                                effects: [
+                                  { op: 'loseLife', player: 'opponents', amount: 1 },
+                                  { op: 'gainLife', player: 'controller', amount: 1 },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    }),
+    face({ name: 'Test Winged Angel', types: ['Creature'], supertypes: ['Legendary'], subtypes: ['Angel'], colors: ['B'], power: 5, toughness: 5, keywords: ['flying'], script: { abilities: [] } }),
+  ],
+};
+
+/** A planeswalker that is a 1/1 Insect creature while it isn't on the battlefield (Grist, the Hunger Tide's shape). */
+export const TEST_TIDE_WALKER = card(
+  'test-tide-walker',
+  face({
+    name: 'Test Hunger Tide',
+    manaCost: '{1}{B}{G}',
+    types: ['Planeswalker'],
+    supertypes: ['Legendary'],
+    subtypes: ['Swarm'],
+    colors: ['B', 'G'],
+    loyalty: 3,
+    script: { abilities: [{ kind: 'whileOffBattlefield', types: ['Creature'], subtypes: ['Insect'], power: 1, toughness: 1 }, ...walkerAbilities] },
+  }),
+  ['B', 'G'],
+);
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -1016,6 +1173,10 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_BLADE,
   TEST_HAMMER,
   TEST_CAPTAIN,
+  TEST_WALKER,
+  TEST_LARVA_DFC,
+  TEST_SOLDIER_DFC,
+  TEST_TIDE_WALKER,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

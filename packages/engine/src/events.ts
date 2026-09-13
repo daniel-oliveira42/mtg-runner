@@ -108,7 +108,7 @@ export type GameEvent =
   | { type: 'countersChanged'; objectId: ObjectId; counter: string; delta: number; total: number; manual?: boolean }
   | { type: 'modifierAdded'; objectId: ObjectId; modifier: Modifier }
   | { type: 'modifierRemoved'; objectId: ObjectId; modifierId: number }
-  | { type: 'attackersDeclared'; seat: Seat; attackers: { objectId: ObjectId; defender: Seat }[] }
+  | { type: 'attackersDeclared'; seat: Seat; attackers: { objectId: ObjectId; defender: Seat; planeswalker?: ObjectId }[] }
   | { type: 'blockersDeclared'; seat: Seat; blockers: { blocker: ObjectId; attacker: ObjectId }[] }
   | { type: 'combatEnded' }
   | { type: 'revealed'; objectIds: ObjectId[]; to: Seat[] | 'all'; until: 'endOfTurn' | null }
@@ -138,4 +138,6 @@ export type GameEvent =
   | { type: 'playPermissionChanged'; objectId: ObjectId; seat: Seat | null; until: PlayPermission['until'] }
   | { type: 'combatAdded'; seat: Seat; extraCombats: number }
   | { type: 'emblemCreated'; emblem: Emblem }
-  | { type: 'emblemRemoved'; emblemId: number };
+  | { type: 'emblemRemoved'; emblemId: number }
+  /** a double-faced permanent turned to its other face, in place (ADR-032) */
+  | { type: 'transformed'; objectId: ObjectId; faceIndex: number; name: string };

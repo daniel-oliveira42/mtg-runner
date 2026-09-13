@@ -34,6 +34,7 @@ export interface ScryfallFace {
   oracle_text?: string;
   power?: string;
   toughness?: string;
+  loyalty?: string;
   colors?: string[];
   oracle_id?: string;
   image_uris?: { small?: string; normal?: string; large?: string; art_crop?: string };
@@ -86,6 +87,7 @@ function toFace(f: ScryfallFace, keywords: string[]): CardFace {
     toughness: num(f.toughness),
     keywords: keywords.map((k) => k.toLowerCase()),
     oracleText: f.oracle_text ?? '',
+    ...(num(f.loyalty) !== undefined ? { loyalty: num(f.loyalty) } : {}),
   };
 }
 

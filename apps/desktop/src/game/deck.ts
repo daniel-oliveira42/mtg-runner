@@ -22,6 +22,8 @@ export interface DeckBundle {
    * /cards/; `resolveArtSrc` still accepts those.
    */
   art: Record<OracleId, string>;
+  /** oracleId → the back face's image, for double-faced cards (ADR-032) */
+  artBack?: Record<OracleId, string>;
   /** how many of the nonland cards carry a script (a bot can only cast those) */
   stats: { total: number; distinct: number; scripted: number; unscripted: number };
 }

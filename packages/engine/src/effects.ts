@@ -73,7 +73,9 @@ export type Amount =
   | { powerOf: ObjectRef }
   | { countersOn: ObjectRef; counter: string }
   /** how many objects the last decision picked ("draw that many") */
-  | 'chosenCount';
+  | 'chosenCount'
+  /** how many times this ability of this permanent has resolved this turn, this time included (ADR-032) */
+  | 'resolvedThisTurn';
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -111,7 +113,15 @@ export type Effect =
   | { op: 'conditional'; if: Condition; then: Effect; else?: Effect }
   // --- ADR-030 ------------------------------------------------------------
   /** a zone change that isn't destroy/exile/bounce: reanimate, regrowth, "put it on top" */
-  | { op: 'move'; what: ObjectRef; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library'; position?: 'top' | 'bottom'; tapped?: boolean }
+  | {
+      op: 'move';
+      what: ObjectRef;
+      to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library';
+      position?: 'top' | 'bottom';
+      tapped?: boolean;
+      /** "return it to the battlefield transformed": it enters with its back face up (ADR-032) */
+      transformed?: boolean;
+    }
   /** the controller searches their own library for up to `count` cards matching `filter`, then shuffles */
   | { op: 'searchLibrary'; filter: Selector; count: number; to: SearchTo; tapped?: boolean }
   | { op: 'shuffle'; player: PlayerRef }
@@ -126,7 +136,11 @@ export type Effect =
   | { op: 'optional'; prompt: string; cost?: string; requires?: Condition; then: Effect; else?: Effect }
   | { op: 'designate'; designation: 'monarch' | 'initiative'; player: PlayerRef }
   /** attach `what` (an Equipment) to the first creature of `to` — equip, "attach it to" (ADR-031) */
-  | { op: 'attach'; what: ObjectRef; to: ObjectRef };
+  | { op: 'attach'; what: ObjectRef; to: ObjectRef }
+  /** turn a double-faced permanent to its other face, in place — the same object (ADR-032) */
+  | { op: 'transform'; what: ObjectRef }
+  /** an emblem for the controller, whose triggered abilities work from the command zone (ADR-032) */
+  | { op: 'createEmblem'; name: string; text: string; script: FaceScript };
 
 export type Trigger =
   | { on: 'entersBattlefield'; which: 'self' | Selector }
@@ -154,6 +168,11 @@ export interface Cost {
   life?: number;
   /** discard `count` cards (chosen as the cost is paid) */
   discard?: number;
+  /**
+   * a loyalty ability's cost: `+1`, `-2`, `0` (ADR-033). Implies "only as a
+   * sorcery" and "only once each turn" for that permanent (CR 606.3).
+   */
+  loyalty?: number;
 }
 
 /**
@@ -229,10 +248,20 @@ export type Ability =
    */
   | { kind: 'entersTapped'; unless?: Condition; orPayLife?: number; orReveal?: Selector }
   /** "You have no maximum hand size." (Reliquary Tower) */
-  | { kind: 'noMaxHandSize' };
+  | { kind: 'noMaxHandSize' }
+  /**
+   * "As long as this isn't on the battlefield, it's a 1/1 Insect creature in
+   * addition to its other types." (Grist, the Hunger Tide — ADR-033)
+   */
+  | { kind: 'whileOffBattlefield'; types?: CardType[]; subtypes?: string[]; power?: number; toughness?: number };
 
 export interface FaceScript {
   abilities: Ability[];
+  /**
+   * The face's printed starting loyalty, for a card whose imported definition
+   * predates `CardFace.loyalty` (ADR-033). The face's own value wins.
+   */
+  loyalty?: number;
   /**
    * Clauses of the oracle text this script does NOT automate, in the table's
    * words — they stay with the players (ADR-028). A partial script is honest
@@ -393,6 +422,10 @@ export function describeEffect(e: Effect): string {
       return e.designation === 'monarch' ? 'become the monarch' : 'take the initiative';
     case 'attach':
       return 'attach';
+    case 'transform':
+      return 'transform';
+    case 'createEmblem':
+      return `get the emblem ${e.name}`;
   }
 }
 
@@ -401,6 +434,7 @@ function amountStr(a: Amount): string {
   if (a === 'opponents') return 'one per opponent';
   if (a === 'x') return 'X';
   if (a === 'chosenCount') return 'that many';
+  if (a === 'resolvedThisTurn') return 'the times this resolved this turn';
   if ('powerOf' in a) return 'its power';
   if ('countersOn' in a) return `its ${a.counter} counters`;
   return 'a number of';

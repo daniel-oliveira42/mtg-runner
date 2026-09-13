@@ -13,7 +13,7 @@ import type { PaymentPreference, PriorityOption } from './decisions';
 import { describeEffect } from './effects';
 import { formatManaCost, parseManaCost, withX, type ManaCost } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
-import { putInGraveyardOrCommandZone, tapObject, type Ctx } from './ctx';
+import { addCounters, putInGraveyardOrCommandZone, tapObject, type Ctx } from './ctx';
 import { legalTargets, payExtraCost, payMana } from './interpreter';
 import { affordableX, manaSources } from './options';
 import { nextPick, type CostPicks } from './costs';
@@ -161,6 +161,13 @@ export function finishActivate(
   }
 
   if (ability.cost.tap) tapObject(ctx, objectId, true);
+  if (ability.cost.loyalty !== undefined) {
+    const turn = ctx.state.turn.number;
+    ctx.set((d) => {
+      d.objects[objectId]!.loyaltyTurn = turn;
+    });
+    addCounters(ctx, objectId, 'loyalty', ability.cost.loyalty);
+  }
   if (manaCost) payMana(ctx, seat, manaCost, manaTapped, exclude);
   payExtraCost(ctx, seat, ability.cost, picks);
 
@@ -183,6 +190,7 @@ export function finishActivate(
       targetSpecs: ability.targets ?? [],
       targets,
       x,
+      abilityIndex,
     });
   });
 

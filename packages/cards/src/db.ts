@@ -107,6 +107,8 @@ export interface CardRow {
   oracleText: string;
   printId: string | null;
   imageUrl: string | null;
+  /** the back face's image, for a double-faced card (ADR-032) */
+  imageUrlBack: string | null;
   /** true when a script exists for face 0 — i.e. a bot can play it */
   scripted: boolean;
 }
@@ -114,7 +116,7 @@ export interface CardRow {
 const CARD_SELECT = `
   SELECT c.oracle_id, c.name, c.color_identity, c.commander_legal,
          f.type_line, f.mana_cost, f.mana_value, f.oracle_text,
-         p.print_id, p.image_url,
+         p.print_id, p.image_url, p.image_url_back,
          (SELECT COUNT(*) FROM scripts s WHERE s.oracle_id = c.oracle_id AND s.face_index = 0) AS has_script
   FROM cards c
   JOIN faces f ON f.oracle_id = c.oracle_id AND f.face_index = 0
@@ -132,6 +134,7 @@ function toCardRow(r: Record<string, unknown>): CardRow {
     oracleText: String(r['oracle_text'] ?? ''),
     printId: (r['print_id'] as string | null) ?? null,
     imageUrl: (r['image_url'] as string | null) ?? null,
+    imageUrlBack: (r['image_url_back'] as string | null) ?? null,
     scripted: Number(r['has_script'] ?? 0) > 0,
   };
 }

@@ -53,6 +53,7 @@ import {
   reissueOrder,
   reissueResolveUnscripted,
   reissueTriggerTargets,
+  attackablePlaneswalkers,
   attackerCandidates,
   blockerCandidates,
   checkStateBasedActions,
@@ -658,7 +659,7 @@ function reissuePending(ctx: Ctx): void {
       const candidates = attackerCandidates(ctx.state, seat);
       if (candidates.length === 0) return declareAttackers(ctx, seat, []);
       ctx.set((d) => {
-        d.pending = { id: d.counters.decision++, seat, kind: 'attackers', candidates };
+        d.pending = { id: d.counters.decision++, seat, kind: 'attackers', candidates, planeswalkers: attackablePlaneswalkers(ctx.state, seat) };
       });
       return;
     }

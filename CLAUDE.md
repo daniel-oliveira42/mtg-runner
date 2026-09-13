@@ -70,7 +70,7 @@ docs/             arquitetura, ADRs, roadmap
 - efeitos de substituição (CR 614), semântica de cópia, modificadores de custo, mana phyrexiano
 - planeswalkers como alvo de dano — exige modelar lealdade do zero (contador, SBA, tipo)
 
-Já saíram desta lista e ENTREGARAM: mana de mais de um por ativação, `{C}` incolor, "cor qualquer" e
+Já saíram desta lista e ENTREGARAM: planeswalker completo — lealdade, habilidades, dano e ataque (ADR-033); mana de mais de um por ativação, `{C}` incolor, "cor qualquer" e
 terreno sem tipo básico (ADR-022); X no custo de mágica e de habilidade ativada (ADR-025) — mana
 híbrido/phyrexiano/snow em custo de conjurar CONTINUAM fora (mesmo `ManaCost.unsupported`; nunca foi
 `unsupportedScriptFeatures` quem recusava X, correção de texto que a ADR-025 documenta).

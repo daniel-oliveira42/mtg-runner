@@ -44,15 +44,28 @@ export function faceOf(state: GameState, obj: GameObject): CardFace {
 export function baseCharacteristics(state: GameState, obj: GameObject): Characteristics {
   const f = faceOf(state, obj);
   const types = [...f.types];
+  const subtypes = [...f.subtypes];
+  let power = f.power ?? null;
+  let toughness = f.toughness ?? null;
+  // "As long as this isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types." (ADR-033)
+  if (obj.zone !== 'battlefield') {
+    for (const ab of f.script?.abilities ?? []) {
+      if (ab.kind !== 'whileOffBattlefield') continue;
+      for (const t of ab.types ?? []) if (!types.includes(t)) types.push(t);
+      for (const s of ab.subtypes ?? []) if (!subtypes.includes(s)) subtypes.push(s);
+      if (ab.power !== undefined) power = ab.power;
+      if (ab.toughness !== undefined) toughness = ab.toughness;
+    }
+  }
   return {
     name: f.name,
     types,
     supertypes: [...f.supertypes],
-    subtypes: [...f.subtypes],
+    subtypes,
     colors: [...f.colors],
     keywords: f.keywords.map((k) => k.toLowerCase()),
-    power: f.power ?? null,
-    toughness: f.toughness ?? null,
+    power,
+    toughness,
     manaValue: manaValue(parseManaCost(f.manaCost)),
     isCreature: types.includes('Creature'),
     isLand: types.includes('Land'),

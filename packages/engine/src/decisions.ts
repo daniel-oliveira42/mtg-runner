@@ -43,6 +43,8 @@ export type PriorityOption =
       /** how many `{X}` symbols `manaCost` has (ADR-025); 0 for a cost with no X */
       x: number;
       needsTargets: boolean;
+      /** a loyalty ability's cost: +1, −2, 0 (ADR-033) */
+      loyalty?: number;
     };
 
 /**
@@ -132,6 +134,8 @@ export type DecisionRequest =
       seat: Seat;
       kind: 'attackers';
       candidates: { objectId: ObjectId; name: string; defenders: Seat[] }[];
+      /** opponents' planeswalkers any attacker may attack instead of their controller (ADR-033) */
+      planeswalkers: { objectId: ObjectId; name: string; controller: Seat }[];
     }
   | {
       id: number;
@@ -273,7 +277,8 @@ export type Choice =
   | { kind: 'chooseX'; x: number }
   /** abort a cast or an activation while choosing X, choosing targets, or confirming payment */
   | { kind: 'cancel' }
-  | { kind: 'attackers'; attackers: { objectId: ObjectId; defender: Seat }[] }
+  /** `planeswalker`: attack that planeswalker, controlled by `defender`, instead of the player (ADR-033) */
+  | { kind: 'attackers'; attackers: { objectId: ObjectId; defender: Seat; planeswalker?: ObjectId }[] }
   | { kind: 'blockers'; blockers: { blocker: ObjectId; attacker: ObjectId }[] }
   | { kind: 'mulligan'; keep: boolean }
   | { kind: 'bottom'; objectIds: ObjectId[] }

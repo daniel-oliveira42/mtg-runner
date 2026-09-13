@@ -56,7 +56,7 @@ function cardProps(
   const blockingPreview = !!block?.assignments.has(card.objectId);
   const blockedBy = block ? [...block.assignments.values()].filter((id) => id === card.objectId).length : 0;
   const def = view.defs[card.oracleId];
-  const art = artOf(card.oracleId);
+  const art = artOf(card.oracleId, card.faceIndex);
   return {
     card,
     def,

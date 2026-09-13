@@ -59,9 +59,11 @@ export function CardBox({
   compact,
   onContextMenu,
 }: CardBoxProps) {
-  const cost = manaSymbols(def?.faces[0]?.manaCost);
+  const cost = manaSymbols((def?.faces[card.faceIndex] ?? def?.faces[0])?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
-  const counters = Object.entries(card.counters).filter(([, n]) => n !== 0);
+  const walker = card.types.includes('Planeswalker') && !creature;
+  const loyalty = card.counters.loyalty;
+  const counters = Object.entries(card.counters).filter(([k, n]) => n !== 0 && !(walker && k === 'loyalty'));
   const doesntUntap = card.modifiers.some((m) => m.flags?.includes('doesntUntap'));
 
   const cls = [
@@ -97,7 +99,14 @@ export function CardBox({
       transition={{ duration: 0.22 }}
       title={card.name}
     >
-      <div className="card__inner">
+      {/* keyed by face: a transform remounts the face with a flip, MTGA-style (ADR-032) */}
+      <motion.div
+        key={`face-${card.faceIndex}`}
+        className="card__inner"
+        initial={card.faceIndex > 0 ? { rotateY: -180, opacity: 0.4 } : false}
+        animate={{ rotateY: 0, opacity: 1 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+      >
         {art ? (
           <img className="card__art" src={art} alt={card.name} draggable={false} loading="lazy" />
         ) : (
@@ -137,12 +146,17 @@ export function CardBox({
             ))}
           </span>
         )}
+        {walker && loyalty !== undefined && (
+          <span className="card__loyalty" title="lealdade">
+            {loyalty}
+          </span>
+        )}
         {card.isToken && <span className="card__tag">ficha</span>}
         {!card.scripted && <span className="card__tag card__tag--paper">papelão</span>}
         {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
         {doesntUntap && <span className="card__stuck" title="não desvira" />}
         {badge && <div className="card__badge">{badge}</div>}
-      </div>
+      </motion.div>
     </motion.div>
   );
 }
