@@ -171,12 +171,9 @@ máquinas** — o único pedaço que não é código — e o resto listado em "P
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
 Orchard, Reflecting Pool, o ciclo de Myr, Mind Stone e cia., Prodigal Pyromancer, Mogg Fanatic,
 Goblin Fireslinger) **e 4 usando X no custo (ADR-025)** — Blaze, Secure the Wastes, Damnable Pact,
-Cinder Elemental; cinco decks de Commander de 100 cartas — verde-elfos, vermelho-pingers,
-branco-legiao, preto-zumbis e o kitchen-sink feature-kitchen — mono-cor os quatro primeiros (menos o
-kitchen, 5 cores), quase todos 100% scriptados nos não-terrenos, jogáveis de ponta a ponta pelo
-LinearBot, com arte por URL do Scryfall; `apps/desktop/src/game/setup.ts` sorteia entre os cinco pela seed
-(`shuffleInPlace`) em vez de ciclar por módulo, então mesa de quatro não repete deck enquanto houver
-cinco bundles. 451 testes.
+Cinder Elemental; sete decks dos amigos (Aragorn, Giada, Prosper, Cloud, Hearthhull, Sephiroth,
+Grist) — listas reais, quase todo não-terreno é papelão (ADR-027), com arte por URL do Scryfall;
+`apps/desktop/src/game/setup.ts` sorteia o restante pela seed (`shuffleInPlace`) para os bots.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.
@@ -203,9 +200,9 @@ múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH re
 alheio (ADR-024), X no custo de mana (ADR-025) e rede com host autoritativo, código completo passos
 1-5/5 (V1.2, ADR-026), já ENTREGUES.
 
-1. **Decks dos amigos** (V1.4) — import de decklist por texto resolvida contra o banco do host,
-   quatro decks de verdade em vez de dois bundles ciclados pelos quatro assentos; deck builder sobre
-   FTS5 depois, que é quando `tauri-plugin-sql` entra (ADR-011).
+1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
+   resolvido contra o banco do host) e deck builder sobre FTS5, quando `tauri-plugin-sql` entra
+   (ADR-011).
 2. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
 3. **O que sobrou do mana** (resto da V1.3) — mana híbrido/phyrexiano/snow em custo de conjurar
@@ -243,19 +240,17 @@ Pendências conhecidas da mesa:
 - **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte
   às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte de um set Marvel). Escolher
   impressão é trabalho do deck builder.
-- **Decks são gerados, não montados.** O corpo de `decks/*.txt` saiu de uma consulta ao banco por
-  criaturas vanilla; as cartas com habilidade foram escolhidas à mão. São decks legítimos e
-  jogáveis, não decks bons.
+- **Decks são os dos amigos.** Aragorn, Giada, Prosper, Cloud, Hearthhull, Sephiroth e Grist —
+  listas reais, quase todo não-terreno é papelão.
 - **Fonte de mana que a engine não enxerga continua permanente morto — mas a lista encurtou de novo.**
   Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico já pagam custo (ADR-022); Command
   Tower, Arcane Signet, Fellwar Stone, Exotic Orchard e Reflecting Pool também, com a cor resolvida
   contra o estado do jogo em vez de fixa no script (ADR-024). Fica de fora fonte com custo diferente de
   `{T}` (Signets, Lotus Petal) e mana filtrado. Como antes, não há `manual.addMana` nem pool, então não
   há contorno manual.
-- **Cinco bundles para quatro assentos.** `tableSetup` embaralha `BUNDLES` pela seed e distribui sem
-  repetir enquanto houver bundles suficientes (ADR-025) — sobra um bundle não usado no turno, e um
-  bundle órfão (deck renomeado) ainda pode aparecer se `pnpm cards:deck` não rodar de novo depois.
-  Os JSON de exemplo entram no git; arte é URL do Scryfall, não JPEG no `dist`.
+- **Sete bundles para quatro assentos.** `tableSetup` embaralha `BUNDLES` pela seed e distribui sem
+  repetir enquanto houver bundles suficientes (ADR-025) — três ficam de fora naquela partida. Os
+  JSON dos amigos entram no git; arte é URL do Scryfall, não JPEG no `dist`.
 - **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito.
 - **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é** — a engine emite o
   `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso;

@@ -1,0 +1,58 @@
+import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import type { Table } from '../game/useTable';
+import { CardBox } from './CardBox';
+import { CardActions, choosingTargets } from './CardActions';
+import { artOf } from '../game/setup';
+
+export function ZoneOverlay({
+  table,
+  view,
+  seat,
+  zone,
+  onClose,
+  onHover,
+}: {
+  table: Table;
+  view: PlayerView;
+  seat: Seat;
+  zone: 'graveyard' | 'exile';
+  onClose: () => void;
+  onHover?: (card: ObjectView) => void;
+}) {
+  const pile = view.zones[seat]?.[zone] ?? [];
+  const who = view.players[seat]?.name ?? `assento ${seat}`;
+  const label = zone === 'graveyard' ? 'cemitério' : 'exílio';
+  const locked = choosingTargets(table);
+
+  return (
+    <div className="zone-overlay" onClick={onClose}>
+      <div className="zone-overlay__panel" onClick={(e) => e.stopPropagation()}>
+        <div className="zone-overlay__head">
+          <span>
+            {label} de {who} <em>({pile.length})</em>
+          </span>
+          <button onClick={onClose}>fechar</button>
+        </div>
+        {pile.length === 0 ? (
+          <p className="zone-overlay__empty">vazio</p>
+        ) : (
+          <div className="zone-overlay__list">
+            {[...pile].reverse().map((card) => (
+              <div key={card.objectId} className="zone-overlay__item">
+                <CardBox
+                  card={card}
+                  def={view.defs[card.oracleId]}
+                  art={artOf(card.oracleId)}
+                  layoutId={`overlay-${card.cardId}`}
+                  compact
+                  onHover={onHover ? () => onHover(card) : undefined}
+                />
+                <CardActions card={card} view={view} table={table} locked={locked} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -165,9 +165,13 @@ export function ftsQuery(input: string): string {
 }
 
 export function getCardByName(db: Db, name: string): CardRow | null {
-  const row = db.prepare(`${CARD_SELECT} WHERE c.name = ? COLLATE NOCASE GROUP BY c.oracle_id LIMIT 1`).get(name) as
-    | Record<string, unknown>
-    | undefined;
+  // Face name too: EDHREC lists write "Malakir Rebirth", Scryfall stores
+  // "Malakir Rebirth // Malakir Mire" on the card and the front on face 0.
+  const row = db
+    .prepare(
+      `${CARD_SELECT} WHERE c.name = ? COLLATE NOCASE OR f.name = ? COLLATE NOCASE GROUP BY c.oracle_id LIMIT 1`,
+    )
+    .get(name, name) as Record<string, unknown> | undefined;
   return row ? toCardRow(row) : null;
 }
 

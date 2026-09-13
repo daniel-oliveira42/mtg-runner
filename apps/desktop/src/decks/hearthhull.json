@@ -1,0 +1,3011 @@
+{
+  "name": "Hearthhull, the Worldseed",
+  "list": {
+    "cards": [
+      {
+        "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+        "count": 1,
+        "printId": "1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd"
+      },
+      {
+        "oracleId": "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
+        "count": 1,
+        "printId": "8380eb8d-d1c3-4f96-b3b9-54845188c1d1"
+      },
+      {
+        "oracleId": "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+        "count": 1,
+        "printId": "61596da3-2a0e-47d9-b707-8db4cce2479d"
+      },
+      {
+        "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+        "count": 1,
+        "printId": "91fdb56b-54d5-4272-8319-505ff987fe9b"
+      },
+      {
+        "oracleId": "08cb8a30-9cb4-4517-bee5-8848aa60d1a2",
+        "count": 1,
+        "printId": "618c8ecc-686d-41de-b9b1-1a7ee9cc7c14"
+      },
+      {
+        "oracleId": "04b7362d-0490-4cb0-b5d7-2a7732f659ce",
+        "count": 1,
+        "printId": "55b5b094-9d2d-4d96-b90c-78fecdae725a"
+      },
+      {
+        "oracleId": "65424bea-fd53-4f85-9757-0b91a6d40ba4",
+        "count": 1,
+        "printId": "c54ddd4e-f668-4ec8-b123-59afa977eba4"
+      },
+      {
+        "oracleId": "2031b17c-0536-446f-a9aa-b46fe79b7ea7",
+        "count": 1,
+        "printId": "587cc3ba-75c2-46a0-bd44-6f953fe1eb01"
+      },
+      {
+        "oracleId": "dfac0258-e148-4d7d-8ded-fc2466d9caa6",
+        "count": 1,
+        "printId": "ec93087a-5728-40e8-8625-a1d175d5252c"
+      },
+      {
+        "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+        "count": 1,
+        "printId": "0548fb60-c843-4f8f-a029-6f10efc63a41"
+      },
+      {
+        "oracleId": "cdc4048a-73ec-4ec1-a179-2b36c397bf1a",
+        "count": 1,
+        "printId": "72474b66-1dda-409d-8703-b026c1777081"
+      },
+      {
+        "oracleId": "0056fc91-4398-471c-b561-7ff99750ac8a",
+        "count": 1,
+        "printId": "5df90940-15ea-418c-8547-6c75d69ec6d3"
+      },
+      {
+        "oracleId": "5b6d933e-2830-4f5a-b244-a421aa9615dc",
+        "count": 1,
+        "printId": "25b57aaf-04fa-463d-8516-40fccd24d6ed"
+      },
+      {
+        "oracleId": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+        "count": 1,
+        "printId": "c0318a48-30e4-4ef7-be3d-5e561c5ce428"
+      },
+      {
+        "oracleId": "0c85b8f7-0bd0-4680-9ec5-d4b110460a54",
+        "count": 1,
+        "printId": "62ef854d-ec9e-443d-a4ba-4b2875ed3fe7"
+      },
+      {
+        "oracleId": "bdb9b2ce-342c-4935-8943-d0c3971b1e38",
+        "count": 1,
+        "printId": "f71c87db-54ea-4611-8692-096d9714d854"
+      },
+      {
+        "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+        "count": 7,
+        "printId": "dce15387-4114-4b3e-91aa-5b42b45c44ac"
+      },
+      {
+        "oracleId": "bd912666-f37f-4767-af6f-9e6d0fcccacf",
+        "count": 1,
+        "printId": "67198b97-bac2-480f-aea8-12841e8884de"
+      },
+      {
+        "oracleId": "32116127-cf96-4a1b-8896-a1ebc087b597",
+        "count": 1,
+        "printId": "266316d3-3bbc-4283-aab8-69629855909f"
+      },
+      {
+        "oracleId": "9464ddf2-4bcb-44f6-b945-89a132544de6",
+        "count": 1,
+        "printId": "d4087ba6-8227-4ec3-a989-0833ad6c8788"
+      },
+      {
+        "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "count": 3,
+        "printId": "2a844b96-6616-4c39-8f4f-5d14a3b2bd55"
+      },
+      {
+        "oracleId": "0b7393aa-d563-45bc-9946-8e7d1729d498",
+        "count": 1,
+        "printId": "3094800e-9994-47c3-9ebc-536bf5de13cd"
+      },
+      {
+        "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+        "count": 1,
+        "printId": "a0e2098f-1d94-491a-a7e9-a45a9f69e3a8"
+      },
+      {
+        "oracleId": "5548ff43-e5f6-4a63-8562-a2b1de06d6f5",
+        "count": 1,
+        "printId": "65ce9590-87c0-4057-bddb-fadc0de552f6"
+      },
+      {
+        "oracleId": "8709b5b1-ef9e-45b2-bf4f-ef4c4d613dcd",
+        "count": 1,
+        "printId": "2aa1f7c6-f888-4384-9626-f106571e164c"
+      },
+      {
+        "oracleId": "db8d8643-3d0b-4f20-bf53-f4cd26a0e8df",
+        "count": 1,
+        "printId": "ad7f87dd-1c43-4b6f-9d68-cc09ef76dbc2"
+      },
+      {
+        "oracleId": "390f1b56-264e-4336-83be-dc1fe79bfdcf",
+        "count": 1,
+        "printId": "d707c477-440f-417c-970a-0e7426a58045"
+      },
+      {
+        "oracleId": "16052b52-ade1-406f-a06b-ce7ea607fb63",
+        "count": 1,
+        "printId": "1ee8255a-44f6-4faa-9843-15432bf751ea"
+      },
+      {
+        "oracleId": "f5c38c01-4a40-469f-91a0-7479daf4e8e7",
+        "count": 1,
+        "printId": "eedb9df2-20d3-4cfd-8aed-336edc37d5a9"
+      },
+      {
+        "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "count": 5,
+        "printId": "b7387103-1df1-4fd0-9e91-1544509792c7"
+      },
+      {
+        "oracleId": "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a",
+        "count": 1,
+        "printId": "a81f924b-0527-4311-8120-9bfff71524f6"
+      },
+      {
+        "oracleId": "db623754-e078-4030-ba07-818803c348a8",
+        "count": 1,
+        "printId": "3cc8186b-b46f-46c0-8dfb-9e423e430048"
+      },
+      {
+        "oracleId": "40544d12-0391-4a61-af95-9b8ec01ed8fc",
+        "count": 1,
+        "printId": "0466cf57-bb3e-4359-8fe8-d6cc1288fdc6"
+      },
+      {
+        "oracleId": "6587a463-a108-4854-b6d1-944e89b8c8a4",
+        "count": 1,
+        "printId": "4e11ea8a-f895-438d-a3b7-f070238e4161"
+      },
+      {
+        "oracleId": "374e54d8-8e73-4268-9dde-c28c77bbbf32",
+        "count": 1,
+        "printId": "66f135b4-8cb3-4a4e-86ae-81a3cf4b7259"
+      },
+      {
+        "oracleId": "9e774188-caa1-4b62-b9cc-547f8e444b7f",
+        "count": 1,
+        "printId": "c09f0e1b-c13b-4e53-ab0e-c8b8a6151d82"
+      },
+      {
+        "oracleId": "6c2c8bf3-9bf8-4a86-89d3-3bb36260dc51",
+        "count": 1,
+        "printId": "2fe97fbe-a6d6-4e96-8c26-f81bcdf579a1"
+      },
+      {
+        "oracleId": "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+        "count": 1,
+        "printId": "2c723fc9-d5c9-4126-a9a6-f80c247a4b6b"
+      },
+      {
+        "oracleId": "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+        "count": 1,
+        "printId": "f96223d0-04c4-40c2-87a9-0c6bc74adddb"
+      },
+      {
+        "oracleId": "795bc0b0-4b0a-49d6-ac8e-a52a10a93be8",
+        "count": 1,
+        "printId": "8b9001a4-953c-4a32-b51a-c6bec7e74f9e"
+      },
+      {
+        "oracleId": "e7f53928-a4cc-41ed-877d-b72d786e77d9",
+        "count": 1,
+        "printId": "2934c9c8-d23a-462b-83d5-94e88c8663ac"
+      },
+      {
+        "oracleId": "183891b0-b5ec-47f4-8d09-b9d3cfc4e7f1",
+        "count": 1,
+        "printId": "142b0860-8a82-4830-a4ff-2bbfc102437e"
+      },
+      {
+        "oracleId": "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2",
+        "count": 1,
+        "printId": "a5873a4d-ab6e-4dd2-9380-5eaa367a8396"
+      },
+      {
+        "oracleId": "109cdefd-e8cc-4ac7-b6ba-2cfdef8d780f",
+        "count": 1,
+        "printId": "d9482aab-6ddf-48e1-84fa-b13d5ff81e69"
+      },
+      {
+        "oracleId": "3364bad6-6d0a-4141-b410-86e3d9e1916e",
+        "count": 1,
+        "printId": "5006eae5-3b77-45ab-a907-f5094b2eaf1f"
+      },
+      {
+        "oracleId": "9ae669dd-7e60-4649-b96e-35da28be641a",
+        "count": 1,
+        "printId": "607c1793-8e5a-4ebf-87c6-7f9c99bbd29a"
+      },
+      {
+        "oracleId": "8ad91f64-ccab-4edc-bd54-b2ee9267d614",
+        "count": 1,
+        "printId": "a4b759f0-901f-4be3-93fa-224609b08d48"
+      },
+      {
+        "oracleId": "4709f11c-aef8-45ac-b2bf-e640c568dfac",
+        "count": 1,
+        "printId": "674f3a8a-4552-4289-b92a-06ce158f115c"
+      },
+      {
+        "oracleId": "e0420f2c-d578-421e-ae75-e7dc5f70661a",
+        "count": 1,
+        "printId": "940ae3c2-7ac2-412b-afd0-c8b0099bc3aa"
+      },
+      {
+        "oracleId": "6288c0cb-cf32-4ae9-abf0-104ec71654fa",
+        "count": 1,
+        "printId": "4481eab8-9e7d-4db8-b1f2-fdf5ee1919a2"
+      },
+      {
+        "oracleId": "1816eede-c5bd-49df-958f-a3af64cb2932",
+        "count": 1,
+        "printId": "637c5910-f835-496e-b1b9-445bfb71da97"
+      },
+      {
+        "oracleId": "6c5b02eb-7829-436a-8555-fea200e4b67f",
+        "count": 1,
+        "printId": "ab19808f-a5b8-4dfd-800e-2064cd6538c8"
+      },
+      {
+        "oracleId": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+        "count": 1,
+        "printId": "84aa18de-6acc-46cc-8e28-3046790a6751"
+      },
+      {
+        "oracleId": "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5",
+        "count": 1,
+        "printId": "3f8a0a0e-81f7-40a2-b393-bdc1423549f6"
+      },
+      {
+        "oracleId": "aa64f830-b9b6-4d5e-9a5d-f9e120089335",
+        "count": 1,
+        "printId": "8fc25982-8668-43c4-93db-84e716e8783d"
+      },
+      {
+        "oracleId": "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+        "count": 1,
+        "printId": "ea630ba1-22f9-4a10-bdc6-0d03128214f4"
+      },
+      {
+        "oracleId": "2d73a3bd-f052-4f48-9a72-12db03e27249",
+        "count": 1,
+        "printId": "5a80f7e1-1d79-4302-a603-73eb060b97a6"
+      },
+      {
+        "oracleId": "788a4896-3414-40bf-b391-d2efea2fb5f9",
+        "count": 1,
+        "printId": "17d67b88-3f76-401f-b04a-f2bcaab4aa97"
+      },
+      {
+        "oracleId": "bddf8f4a-3149-4dd6-a9e5-7747e7e45a1c",
+        "count": 1,
+        "printId": "83036e21-21ea-4324-aa07-11757f80c417"
+      },
+      {
+        "oracleId": "1f3c3365-7dc8-47e1-b304-2a09aa229292",
+        "count": 1,
+        "printId": "89b61123-b10f-4bcf-b5f9-1f302f9b22d1"
+      },
+      {
+        "oracleId": "76cb1912-3791-44b8-b594-b92dab21bafc",
+        "count": 1,
+        "printId": "52498b7b-0389-4e7b-b29f-7ac86aab9229"
+      },
+      {
+        "oracleId": "a5e54d2b-aad8-4ddd-af4b-13668913762b",
+        "count": 1,
+        "printId": "40489e28-878d-44a2-847f-07beef1aa0f8"
+      },
+      {
+        "oracleId": "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+        "count": 1,
+        "printId": "a1e048e0-19d2-4076-892d-f8b3104dee37"
+      },
+      {
+        "oracleId": "d0ade00d-a496-441d-9b7e-7dc033d3292c",
+        "count": 1,
+        "printId": "732c208b-cd9e-48a9-9b9d-aba63066ba53"
+      },
+      {
+        "oracleId": "0c2841bb-038c-4fbf-8360-bc0a1522b58d",
+        "count": 1,
+        "printId": "5b372045-a4a0-44c8-96ec-1e201d61ed26"
+      },
+      {
+        "oracleId": "2962fe4c-bf48-454b-8a6b-0f8253352ae8",
+        "count": 1,
+        "printId": "d3be4257-2316-4a2e-b347-f71c0368a947"
+      },
+      {
+        "oracleId": "d6861319-ae16-4e6c-af87-a264f667d694",
+        "count": 1,
+        "printId": "18cb7bf6-9c7c-4e62-a678-7b75862e2f64"
+      },
+      {
+        "oracleId": "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7",
+        "count": 1,
+        "printId": "0adcd4e5-d542-4293-8774-ace2305ef820"
+      },
+      {
+        "oracleId": "7735eeba-693b-47e2-bd51-414379cf1016",
+        "count": 1,
+        "printId": "400b43aa-c1d2-4435-b863-061f43889422"
+      },
+      {
+        "oracleId": "28b46183-c62f-47b1-9fee-3ba148202cab",
+        "count": 1,
+        "printId": "523414cb-f8db-407a-808a-01454e03d8b9"
+      },
+      {
+        "oracleId": "705509e9-a034-4a5a-9c65-66f58748b8a2",
+        "count": 1,
+        "printId": "3e76be46-cf81-4fef-bc5b-f87666cb0413"
+      },
+      {
+        "oracleId": "94f0a572-e91c-4b56-a5d1-6cbbeabd210d",
+        "count": 1,
+        "printId": "f67b323d-0dda-45f8-84b7-d883ce5045a8"
+      },
+      {
+        "oracleId": "9b271430-f53d-42d6-a547-2f286dd9bcb6",
+        "count": 1,
+        "printId": "ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc"
+      },
+      {
+        "oracleId": "5e62b51d-faec-4aa0-9504-cf2c282d08ea",
+        "count": 1,
+        "printId": "64b67170-1602-4050-80c0-ade2a6cac211"
+      },
+      {
+        "oracleId": "65d63518-3261-40b5-87b8-19c152b29ee3",
+        "count": 1,
+        "printId": "2c446dbb-b883-47e9-aab3-ac921ff218f8"
+      },
+      {
+        "oracleId": "610af0f7-b5e3-43fb-9d02-7c59bd99034c",
+        "count": 1,
+        "printId": "e408c673-4a1f-45db-827a-75c501e1b3d6"
+      },
+      {
+        "oracleId": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+        "count": 1,
+        "printId": "7d4b1d44-126e-4987-9a9f-f0f9627a09cb"
+      },
+      {
+        "oracleId": "8b755881-a72d-4e21-a369-d2924eb4585a",
+        "count": 1,
+        "printId": "e60deb92-f7dd-4f4e-9036-e47dd586f985"
+      },
+      {
+        "oracleId": "495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
+        "count": 1,
+        "printId": "c1aac0f5-1d01-4673-b8d3-878d9a1d423c"
+      },
+      {
+        "oracleId": "78826359-fe63-44ad-adc4-a17ffcd710e4",
+        "count": 1,
+        "printId": "7afc4a15-5ff8-457a-aa62-803b2d78d912"
+      },
+      {
+        "oracleId": "7ffae8f8-3006-4969-a339-6d30678f87ea",
+        "count": 1,
+        "printId": "e8399c2e-ecc8-41c9-a690-a0eeafb27f77"
+      },
+      {
+        "oracleId": "1b704798-0c69-4c18-ac7e-42933ce90028",
+        "count": 1,
+        "printId": "c9b8626d-d3d8-4460-9adf-112f48f173f6"
+      },
+      {
+        "oracleId": "1d45f248-5b83-4377-a3ba-4eae48e63ca1",
+        "count": 1,
+        "printId": "8695796f-b6ed-46db-b1b8-07ed0cc5a5e5"
+      },
+      {
+        "oracleId": "c235015e-a7a9-4f8d-bf4a-cf68b3847f83",
+        "count": 1,
+        "printId": "175e21a3-00f7-4c51-8a8e-fbfd7089efda"
+      },
+      {
+        "oracleId": "376c9d3f-21d3-4251-bb6a-026fa9e1b0e1",
+        "count": 1,
+        "printId": "860c0808-3ec1-4182-bf83-783720a02780"
+      },
+      {
+        "oracleId": "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+        "count": 1,
+        "printId": "63c7f172-0aec-4629-967c-37253aed0f0d"
+      },
+      {
+        "oracleId": "3b6ef144-bb98-4686-9718-204f1c3cf020",
+        "count": 1,
+        "printId": "1a54246e-1e22-4660-b2c8-fdfa2110b4fe"
+      }
+    ],
+    "commanders": [
+      "8d6f82d9-5c5b-4c41-8857-c0936f2d894c"
+    ]
+  },
+  "defs": [
+    {
+      "oracleId": "8d6f82d9-5c5b-4c41-8857-c0936f2d894c",
+      "name": "Hearthhull, the Worldseed",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hearthhull, the Worldseed",
+          "manaCost": "{1}{B}{R}{G}",
+          "typeLine": "Legendary Artifact — Spacecraft",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Spacecraft"
+          ],
+          "colors": [
+            "B",
+            "G",
+            "R"
+          ],
+          "power": 6,
+          "toughness": 7,
+          "keywords": [
+            "station"
+          ],
+          "oracleText": "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n2+ | {1}, {T}, Sacrifice a land: Draw two cards. You may play an additional land this turn.\n8+ | Flying, vigilance, haste\nWhenever you sacrifice a land, each opponent loses 2 life."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
+      "name": "Conduit of Worlds",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Conduit of Worlds",
+          "manaCost": "{2}{G}{G}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "You may play lands from your graveyard.\n{T}: Choose target nonland permanent card in your graveyard. If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn. Activate only as a sorcery."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+      "name": "Exploration Broodship",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exploration Broodship",
+          "manaCost": "{G}",
+          "typeLine": "Artifact — Spacecraft",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Spacecraft"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [
+            "station"
+          ],
+          "oracleText": "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n3+ | You may play an additional land on each of your turns.\n8+ | Flying\nOnce during each of your turns, you may cast a permanent spell from your graveyard by sacrificing a land in addition to paying its other costs."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 2,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "08cb8a30-9cb4-4517-bee5-8848aa60d1a2",
+      "name": "Zuran Orb",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Zuran Orb",
+          "manaCost": "{0}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "Sacrifice a land: You gain 2 life."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "04b7362d-0490-4cb0-b5d7-2a7732f659ce",
+      "name": "Bojuka Bog",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bojuka Bog",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "65424bea-fd53-4f85-9757-0b91a6d40ba4",
+      "name": "Cabaretti Courtyard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cabaretti Courtyard",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle and you gain 1 life."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "2031b17c-0536-446f-a9aa-b46fe79b7ea7",
+      "name": "Canyon Slough",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Canyon Slough",
+          "typeLine": "Land — Swamp Mountain",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp",
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [
+            "cycling"
+          ],
+          "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "dfac0258-e148-4d7d-8ded-fc2466d9caa6",
+      "name": "Cinder Glade",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cinder Glade",
+          "typeLine": "Land — Mountain Forest",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Mountain",
+            "Forest"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {R} or {G}.)\nThis land enters tapped unless you control two or more basic lands."
+        }
+      ],
+      "colorIdentity": [
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "cdc4048a-73ec-4ec1-a179-2b36c397bf1a",
+      "name": "Dakmor Salvage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dakmor Salvage",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [
+            "dredge",
+            "mill"
+          ],
+          "oracleText": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)"
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "0056fc91-4398-471c-b561-7ff99750ac8a",
+      "name": "Escape Tunnel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Escape Tunnel",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\n{T}, Sacrifice this land: Target creature with power 2 or less can't be blocked this turn."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "5b6d933e-2830-4f5a-b244-a421aa9615dc",
+      "name": "Eumidian Hatchery",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Eumidian Hatchery",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}, Pay 1 life: Add {B}. Put a hatchling counter on this land.\nWhen this land is put into a graveyard from the battlefield, for each hatchling counter on it, create a 1/1 black Insect creature token with flying."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+      "name": "Evolving Wilds",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Evolving Wilds",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "0c85b8f7-0bd0-4680-9ec5-d4b110460a54",
+      "name": "Fabled Passage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fabled Passage",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "bdb9b2ce-342c-4935-8943-d0c3971b1e38",
+      "name": "Festering Thicket",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Festering Thicket",
+          "typeLine": "Land — Swamp Forest",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp",
+            "Forest"
+          ],
+          "colors": [],
+          "keywords": [
+            "cycling"
+          ],
+          "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+      "name": "Forest",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Forest",
+          "typeLine": "Basic Land — Forest",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Forest"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {G}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "bd912666-f37f-4767-af6f-9e6d0fcccacf",
+      "name": "Karplusan Forest",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Karplusan Forest",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {G}. This land deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "32116127-cf96-4a1b-8896-a1ebc087b597",
+      "name": "Llanowar Wastes",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Llanowar Wastes",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "9464ddf2-4bcb-44f6-b945-89a132544de6",
+      "name": "Maestros Theater",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Maestros Theater",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle and you gain 1 life."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+      "name": "Mountain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mountain",
+          "typeLine": "Basic Land — Mountain",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {R}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "0b7393aa-d563-45bc-9946-8e7d1729d498",
+      "name": "Mountain Valley",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mountain Valley",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+      "name": "Myriad Landscape",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Myriad Landscape",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "5548ff43-e5f6-4a63-8562-a2b1de06d6f5",
+      "name": "Riveteers Overlook",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Riveteers Overlook",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 life."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "8709b5b1-ef9e-45b2-bf4f-ef4c4d613dcd",
+      "name": "Rocky Tar Pit",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rocky Tar Pit",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "db8d8643-3d0b-4f20-bf53-f4cd26a0e8df",
+      "name": "Sheltered Thicket",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sheltered Thicket",
+          "typeLine": "Land — Mountain Forest",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Mountain",
+            "Forest"
+          ],
+          "colors": [],
+          "keywords": [
+            "cycling"
+          ],
+          "oracleText": "({T}: Add {R} or {G}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"
+        }
+      ],
+      "colorIdentity": [
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "390f1b56-264e-4336-83be-dc1fe79bfdcf",
+      "name": "Smoldering Marsh",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Smoldering Marsh",
+          "typeLine": "Land — Swamp Mountain",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp",
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped unless you control two or more basic lands."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "16052b52-ade1-406f-a06b-ce7ea607fb63",
+      "name": "Stomping Ground",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Stomping Ground",
+          "typeLine": "Land — Mountain Forest",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Mountain",
+            "Forest"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {R} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+        }
+      ],
+      "colorIdentity": [
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "f5c38c01-4a40-469f-91a0-7479daf4e8e7",
+      "name": "Sulfurous Springs",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sulfurous Springs",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {R}. This land deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "name": "Swamp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swamp",
+          "typeLine": "Basic Land — Swamp",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {B}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a",
+      "name": "Terramorphic Expanse",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Terramorphic Expanse",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "db623754-e078-4030-ba07-818803c348a8",
+      "name": "Twilight Mire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Twilight Mire",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{B/G}, {T}: Add {B}{B}, {B}{G}, or {G}{G}."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "40544d12-0391-4a61-af95-9b8ec01ed8fc",
+      "name": "Vernal Fen",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vernal Fen",
+          "typeLine": "Land — Swamp Forest",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp",
+            "Forest"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped unless you control two or more basic lands."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "6587a463-a108-4854-b6d1-944e89b8c8a4",
+      "name": "Wooded Foothills",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wooded Foothills",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "374e54d8-8e73-4268-9dde-c28c77bbbf32",
+      "name": "Aftermath Analyst",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Aftermath Analyst",
+          "manaCost": "{1}{G}",
+          "typeLine": "Creature — Elf Detective",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Detective"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [
+            "mill"
+          ],
+          "oracleText": "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\n{3}{G}, Sacrifice this creature: Return all land cards from your graveyard to the battlefield tapped."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "9e774188-caa1-4b62-b9cc-547f8e444b7f",
+      "name": "Augur of Autumn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Augur of Autumn",
+          "manaCost": "{1}{G}{G}",
+          "typeLine": "Creature — Human Druid",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Druid"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "coven"
+          ],
+          "oracleText": "You may look at the top card of your library any time.\nYou may play lands from the top of your library.\nCoven — As long as you control three or more creatures with different powers, you may cast creature spells from the top of your library."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "6c2c8bf3-9bf8-4a86-89d3-3bb36260dc51",
+      "name": "Azusa, Lost but Seeking",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Azusa, Lost but Seeking",
+          "manaCost": "{2}{G}",
+          "typeLine": "Legendary Creature — Human Monk",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Monk"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "You may play two additional lands on each of your turns."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+      "name": "Baloth Prime",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Baloth Prime",
+          "manaCost": "{3}{G}",
+          "typeLine": "Creature — Beast",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Beast"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 10,
+          "toughness": 10,
+          "keywords": [],
+          "oracleText": "This creature enters tapped with six stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nWhenever you sacrifice a land, create a tapped 4/4 green Beast creature token and untap this creature.\n{4}, Sacrifice a land: You gain 2 life."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+      "name": "Braids, Arisen Nightmare",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Braids, Arisen Nightmare",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Legendary Creature — Nightmare",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Nightmare"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "At the beginning of your end step, you may sacrifice an artifact, creature, enchantment, land, or planeswalker. If you do, each opponent may sacrifice a permanent of their choice that shares a card type with it. For each opponent who doesn't, that player loses 2 life and you draw a card."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "795bc0b0-4b0a-49d6-ac8e-a52a10a93be8",
+      "name": "Evendo Brushrazer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Evendo Brushrazer",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Insect Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "Whenever you sacrifice a nontoken permanent, exile the top card of your library.\nDuring your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with this creature.\n{T}, Sacrifice a land: Add {R}{R}."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "e7f53928-a4cc-41ed-877d-b72d786e77d9",
+      "name": "Famished Worldsire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Famished Worldsire",
+          "manaCost": "{5}{G}{G}{G}",
+          "typeLine": "Creature — Leviathan",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Leviathan"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 0,
+          "toughness": 0,
+          "keywords": [
+            "ward",
+            "devour"
+          ],
+          "oracleText": "Ward {3}\nDevour land 3 (As this creature enters, you may sacrifice any number of lands. It enters with three times that many +1/+1 counters on it.)\nWhen this creature enters, look at the top X cards of your library, where X is this creature's power. Put any number of land cards from among them onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "183891b0-b5ec-47f4-8d09-b9d3cfc4e7f1",
+      "name": "God-Eternal Bontu",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "God-Eternal Bontu",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Legendary Creature — Zombie God",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Zombie",
+            "God"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 5,
+          "toughness": 6,
+          "keywords": [
+            "menace"
+          ],
+          "oracleText": "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put it into its owner's library third from the top."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2",
+      "name": "Horizon Explorer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Horizon Explorer",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Insect Scout",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect",
+            "Scout"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "Lands you control enter untapped.\nWhenever you attack a player, create a Lander token. (It's an artifact with \"{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\")"
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "109cdefd-e8cc-4ac7-b6ba-2cfdef8d780f",
+      "name": "Icetill Explorer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Icetill Explorer",
+          "manaCost": "{2}{G}{G}",
+          "typeLine": "Creature — Insect Scout",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect",
+            "Scout"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [
+            "mill",
+            "landfall"
+          ],
+          "oracleText": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "3364bad6-6d0a-4141-b410-86e3d9e1916e",
+      "name": "Juri, Master of the Revue",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Juri, Master of the Revue",
+          "manaCost": "{B}{R}",
+          "typeLine": "Legendary Creature — Human Shaman",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Shaman"
+          ],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "Whenever you sacrifice a permanent, put a +1/+1 counter on Juri.\nWhen Juri dies, it deals damage equal to its power to any target."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "9ae669dd-7e60-4649-b96e-35da28be641a",
+      "name": "Korvold, Fae-Cursed King",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Korvold, Fae-Cursed King",
+          "manaCost": "{2}{B}{R}{G}",
+          "typeLine": "Legendary Creature — Dragon Noble",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dragon",
+            "Noble"
+          ],
+          "colors": [
+            "B",
+            "G",
+            "R"
+          ],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever Korvold enters or attacks, sacrifice another permanent.\nWhenever you sacrifice a permanent, put a +1/+1 counter on Korvold and draw a card."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "8ad91f64-ccab-4edc-bd54-b2ee9267d614",
+      "name": "Lotus Cobra",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lotus Cobra",
+          "manaCost": "{1}{G}",
+          "typeLine": "Creature — Snake",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Snake"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 2,
+          "toughness": 1,
+          "keywords": [
+            "landfall"
+          ],
+          "oracleText": "Landfall — Whenever a land you control enters, add one mana of any color."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "4709f11c-aef8-45ac-b2bf-e640c568dfac",
+      "name": "Mayhem Devil",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mayhem Devil",
+          "manaCost": "{1}{B}{R}",
+          "typeLine": "Creature — Devil",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Devil"
+          ],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever a player sacrifices a permanent, this creature deals 1 damage to any target."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "e0420f2c-d578-421e-ae75-e7dc5f70661a",
+      "name": "Mazirek, Kraul Death Priest",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mazirek, Kraul Death Priest",
+          "manaCost": "{3}{B}{G}",
+          "typeLine": "Legendary Creature — Insect Shaman",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect",
+            "Shaman"
+          ],
+          "colors": [
+            "B",
+            "G"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever a player sacrifices another permanent, put a +1/+1 counter on each creature you control."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "6288c0cb-cf32-4ae9-abf0-104ec71654fa",
+      "name": "Moraug, Fury of Akoum",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Moraug, Fury of Akoum",
+          "manaCost": "{4}{R}{R}",
+          "typeLine": "Legendary Creature — Minotaur Warrior",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Minotaur",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 6,
+          "toughness": 6,
+          "keywords": [
+            "landfall"
+          ],
+          "oracleText": "Each creature you control gets +1/+0 for each time it has attacked this turn.\nLandfall — Whenever a land you control enters, if it's your main phase, there's an additional combat phase after this phase. At the beginning of that combat, untap all creatures you control."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "1816eede-c5bd-49df-958f-a3af64cb2932",
+      "name": "Omnath, Locus of Rage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Omnath, Locus of Rage",
+          "manaCost": "{3}{R}{R}{G}{G}",
+          "typeLine": "Legendary Creature — Elemental",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elemental"
+          ],
+          "colors": [
+            "G",
+            "R"
+          ],
+          "power": 5,
+          "toughness": 5,
+          "keywords": [
+            "landfall"
+          ],
+          "oracleText": "Landfall — Whenever a land you control enters, create a 5/5 red and green Elemental creature token.\nWhenever Omnath or another Elemental you control dies, Omnath deals 3 damage to any target."
+        }
+      ],
+      "colorIdentity": [
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "6c5b02eb-7829-436a-8555-fea200e4b67f",
+      "name": "Oracle of Mul Daya",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Oracle of Mul Daya",
+          "manaCost": "{3}{G}",
+          "typeLine": "Creature — Elf Shaman",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Shaman"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "You may play an additional land on each of your turns.\nPlay with the top card of your library revealed.\nYou may play lands from the top of your library."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+      "name": "Rampaging Baloths",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rampaging Baloths",
+          "manaCost": "{4}{G}{G}",
+          "typeLine": "Creature — Beast",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Beast"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 6,
+          "toughness": 6,
+          "keywords": [
+            "trample",
+            "landfall"
+          ],
+          "oracleText": "Trample\nLandfall — Whenever a land you control enters, create a 4/4 green Beast creature token."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5",
+      "name": "Ramunap Excavator",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ramunap Excavator",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Snake Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Snake",
+            "Cleric"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "You may play lands from your graveyard."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "aa64f830-b9b6-4d5e-9a5d-f9e120089335",
+      "name": "Scouring Swarm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scouring Swarm",
+          "manaCost": "{1}{B}{G}",
+          "typeLine": "Creature — Insect",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect"
+          ],
+          "colors": [
+            "B",
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever you sacrifice a land, create a tapped token that's a copy of this creature if seven or more land cards are in your graveyard. Otherwise, create a tapped 1/1 black Insect creature token with flying."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+      "name": "Scute Swarm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scute Swarm",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Insect",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "landfall"
+          ],
+          "oracleText": "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "2d73a3bd-f052-4f48-9a72-12db03e27249",
+      "name": "Soul of Windgrace",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Soul of Windgrace",
+          "manaCost": "{1}{B}{R}{G}",
+          "typeLine": "Legendary Creature — Cat Avatar",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Cat",
+            "Avatar"
+          ],
+          "colors": [
+            "B",
+            "G",
+            "R"
+          ],
+          "power": 5,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "Whenever Soul of Windgrace enters or attacks, you may put a land card from a graveyard onto the battlefield tapped under your control.\n{G}, Discard a land card: You gain 3 life.\n{1}{R}, Discard a land card: Draw a card.\n{2}{B}, Discard a land card: Soul of Windgrace gains indestructible until end of turn. Tap it."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "788a4896-3414-40bf-b391-d2efea2fb5f9",
+      "name": "Springbloom Druid",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Springbloom Druid",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Elf Druid",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Druid"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "When this creature enters, you may sacrifice a land. If you do, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "bddf8f4a-3149-4dd6-a9e5-7747e7e45a1c",
+      "name": "Sylvan Safekeeper",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sylvan Safekeeper",
+          "manaCost": "{G}",
+          "typeLine": "Creature — Human Wizard",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Wizard"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "Sacrifice a land: Target creature you control gains shroud until end of turn. (It can't be the target of spells or abilities.)"
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "1f3c3365-7dc8-47e1-b304-2a09aa229292",
+      "name": "Szarel, Genesis Shepherd",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Szarel, Genesis Shepherd",
+          "manaCost": "{2}{B}{R}{G}",
+          "typeLine": "Legendary Creature — Insect Druid",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Insect",
+            "Druid"
+          ],
+          "colors": [
+            "B",
+            "G",
+            "R"
+          ],
+          "power": 2,
+          "toughness": 5,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nYou may play lands from your graveyard.\nWhenever you sacrifice another nontoken permanent during your turn, put a number of +1/+1 counters equal to Szarel's power on up to one other target creature."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "76cb1912-3791-44b8-b594-b92dab21bafc",
+      "name": "Tannuk, Memorial Ensign",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tannuk, Memorial Ensign",
+          "manaCost": "{1}{R}{G}",
+          "typeLine": "Legendary Creature — Kavu Pilot",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Kavu",
+            "Pilot"
+          ],
+          "colors": [
+            "G",
+            "R"
+          ],
+          "power": 2,
+          "toughness": 4,
+          "keywords": [
+            "landfall"
+          ],
+          "oracleText": "Landfall — Whenever a land you control enters, Tannuk deals 1 damage to each opponent. If this is the second time this ability has resolved this turn, draw a card."
+        }
+      ],
+      "colorIdentity": [
+        "G",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "a5e54d2b-aad8-4ddd-af4b-13668913762b",
+      "name": "The Gitrog Monster",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "The Gitrog Monster",
+          "manaCost": "{3}{B}{G}",
+          "typeLine": "Legendary Creature — Frog Horror",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Frog",
+            "Horror"
+          ],
+          "colors": [
+            "B",
+            "G"
+          ],
+          "power": 6,
+          "toughness": 6,
+          "keywords": [
+            "deathtouch"
+          ],
+          "oracleText": "Deathtouch\nAt the beginning of your upkeep, sacrifice The Gitrog Monster unless you sacrifice a land.\nYou may play an additional land on each of your turns.\nWhenever one or more land cards are put into your graveyard from anywhere, draw a card."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+      "name": "Tireless Provisioner",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tireless Provisioner",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Elf Scout",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Scout"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [
+            "treasure",
+            "food",
+            "landfall"
+          ],
+          "oracleText": "Landfall — Whenever a land you control enters, create a Food token or a Treasure token. (Food is an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\" Treasure is an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "d0ade00d-a496-441d-9b7e-7dc033d3292c",
+      "name": "Titania, Protector of Argoth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Titania, Protector of Argoth",
+          "manaCost": "{3}{G}{G}",
+          "typeLine": "Legendary Creature — Elemental",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elemental"
+          ],
+          "colors": [
+            "G"
+          ],
+          "power": 5,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "When Titania enters, return target land card from your graveyard to the battlefield.\nWhenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "0c2841bb-038c-4fbf-8360-bc0a1522b58d",
+      "name": "Exploration",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exploration",
+          "manaCost": "{G}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "You may play an additional land on each of your turns."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "2962fe4c-bf48-454b-8a6b-0f8253352ae8",
+      "name": "Spelunking",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Spelunking",
+          "manaCost": "{2}{G}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield. If you put a Cave onto the battlefield this way, you gain 4 life.\nLands you control enter untapped."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "d6861319-ae16-4e6c-af87-a264f667d694",
+      "name": "Valakut Exploration",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Valakut Exploration",
+          "manaCost": "{2}{R}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "landfall"
+          ],
+          "oracleText": "Landfall — Whenever a land you control enters, exile the top card of your library. You may play that card for as long as it remains exiled.\nAt the beginning of your end step, if there are cards exiled with this enchantment, put them into their owner's graveyard, then this enchantment deals that much damage to each opponent."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7",
+      "name": "Walk-In Closet // Forgotten Cellar",
+      "layout": "split",
+      "faces": [
+        {
+          "name": "Walk-In Closet",
+          "manaCost": "{2}{G}",
+          "typeLine": "Enchantment — Room",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Room"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "You may play lands from your graveyard.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)"
+        },
+        {
+          "name": "Forgotten Cellar",
+          "manaCost": "{3}{G}{G}",
+          "typeLine": "Enchantment — Room",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Room"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "When you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)"
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "7735eeba-693b-47e2-bd51-414379cf1016",
+      "name": "Beast Within",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Beast Within",
+          "manaCost": "{2}{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "28b46183-c62f-47b1-9fee-3ba148202cab",
+      "name": "Crop Rotation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Crop Rotation",
+          "manaCost": "{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for a land card, put that card onto the battlefield, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "705509e9-a034-4a5a-9c65-66f58748b8a2",
+      "name": "Harrow",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Harrow",
+          "manaCost": "{2}{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "94f0a572-e91c-4b56-a5d1-6cbbeabd210d",
+      "name": "Infernal Grasp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Infernal Grasp",
+          "manaCost": "{1}{B}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target creature. You lose 2 life."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "9b271430-f53d-42d6-a547-2f286dd9bcb6",
+      "name": "Putrefy",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Putrefy",
+          "manaCost": "{1}{B}{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B",
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target artifact or creature. It can't be regenerated."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "5e62b51d-faec-4aa0-9504-cf2c282d08ea",
+      "name": "Rakdos Charm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rakdos Charm",
+          "manaCost": "{B}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Choose one —\n• Exile target player's graveyard.\n• Destroy target artifact.\n• Each creature deals 1 damage to its controller."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "65d63518-3261-40b5-87b8-19c152b29ee3",
+      "name": "Roiling Regrowth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Roiling Regrowth",
+          "manaCost": "{2}{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "610af0f7-b5e3-43fb-9d02-7c59bd99034c",
+      "name": "Tear Asunder",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tear Asunder",
+          "manaCost": "{1}{G}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [
+            "kicker"
+          ],
+          "oracleText": "Kicker {1}{B} (You may pay an additional {1}{B} as you cast this spell.)\nExile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "oracleId": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+      "name": "Blasphemous Act",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blasphemous Act",
+          "manaCost": "{8}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "8b755881-a72d-4e21-a369-d2924eb4585a",
+      "name": "Cultivate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cultivate",
+          "manaCost": "{2}{G}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
+      "name": "Farseek",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Farseek",
+          "manaCost": "{1}{G}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "78826359-fe63-44ad-adc4-a17ffcd710e4",
+      "name": "Nature's Lore",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nature's Lore",
+          "manaCost": "{1}{G}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Search your library for a Forest card, put that card onto the battlefield, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "7ffae8f8-3006-4969-a339-6d30678f87ea",
+      "name": "Night's Whisper",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Night's Whisper",
+          "manaCost": "{1}{B}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "You draw two cards and lose 2 life."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "1b704798-0c69-4c18-ac7e-42933ce90028",
+      "name": "Pest Infestation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Pest Infestation",
+          "manaCost": "{X}{X}{G}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy up to X target artifacts and/or enchantments. Create twice X 1/1 black and green Pest creature tokens with \"When this token dies, you gain 1 life.\""
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "1d45f248-5b83-4377-a3ba-4eae48e63ca1",
+      "name": "Planetary Annihilation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Planetary Annihilation",
+          "manaCost": "{3}{R}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Each player chooses six lands they control, then sacrifices the rest. Planetary Annihilation deals 6 damage to each creature."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "c235015e-a7a9-4f8d-bf4a-cf68b3847f83",
+      "name": "Scapeshift",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scapeshift",
+          "manaCost": "{2}{G}{G}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Sacrifice any number of lands. Search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "376c9d3f-21d3-4251-bb6a-026fa9e1b0e1",
+      "name": "Skyshroud Claim",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Skyshroud Claim",
+          "manaCost": "{3}{G}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Search your library for up to two Forest cards, put them onto the battlefield, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+      "name": "Splendid Reclamation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Splendid Reclamation",
+          "manaCost": "{3}{G}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G"
+          ],
+          "keywords": [],
+          "oracleText": "Return all land cards from your graveyard to the battlefield tapped."
+        }
+      ],
+      "colorIdentity": [
+        "G"
+      ]
+    },
+    {
+      "oracleId": "3b6ef144-bb98-4686-9718-204f1c3cf020",
+      "name": "Worldsoul's Rage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Worldsoul's Rage",
+          "manaCost": "{X}{R}{G}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "G",
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Worldsoul's Rage deals X damage to any target. Put up to X land cards from your hand and/or graveyard onto the battlefield tapped."
+        }
+      ],
+      "colorIdentity": [
+        "G",
+        "R"
+      ]
+    }
+  ],
+  "art": {
+    "8d6f82d9-5c5b-4c41-8857-c0936f2d894c": "https://cards.scryfall.io/normal/front/6/b/6b913e79-a9f6-44d4-bb37-c4f6f66b8151.jpg?1783906067",
+    "0bc7f093-bef0-4f1a-852c-4b75ebf54838": "https://cards.scryfall.io/normal/front/1/c/1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd.jpg?1783903222",
+    "ed14be15-8f8d-4fe3-a147-f5da8ed873bf": "https://cards.scryfall.io/normal/front/8/3/8380eb8d-d1c3-4f96-b3b9-54845188c1d1.jpg?1783903232",
+    "8a83ecee-092b-456c-803f-a9aaa17c4da9": "https://cards.scryfall.io/normal/front/6/1/61596da3-2a0e-47d9-b707-8db4cce2479d.jpg?1783906063",
+    "6ad8011d-3471-4369-9d68-b264cc027487": "https://cards.scryfall.io/normal/front/9/1/91fdb56b-54d5-4272-8319-505ff987fe9b.jpg?1783903215",
+    "08cb8a30-9cb4-4517-bee5-8848aa60d1a2": "https://cards.scryfall.io/normal/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775",
+    "04b7362d-0490-4cb0-b5d7-2a7732f659ce": "https://cards.scryfall.io/normal/front/5/5/55b5b094-9d2d-4d96-b90c-78fecdae725a.jpg?1783903734",
+    "65424bea-fd53-4f85-9757-0b91a6d40ba4": "https://cards.scryfall.io/normal/front/c/5/c54ddd4e-f668-4ec8-b123-59afa977eba4.jpg?1783906015",
+    "2031b17c-0536-446f-a9aa-b46fe79b7ea7": "https://cards.scryfall.io/normal/front/5/8/587cc3ba-75c2-46a0-bd44-6f953fe1eb01.jpg?1783903208",
+    "dfac0258-e148-4d7d-8ded-fc2466d9caa6": "https://cards.scryfall.io/normal/front/e/c/ec93087a-5728-40e8-8625-a1d175d5252c.jpg?1783903207",
+    "0895c9b7-ae7d-4bb3-af17-3b75deb50a25": "https://cards.scryfall.io/normal/front/0/5/0548fb60-c843-4f8f-a029-6f10efc63a41.jpg?1783903206",
+    "cdc4048a-73ec-4ec1-a179-2b36c397bf1a": "https://cards.scryfall.io/normal/front/7/2/72474b66-1dda-409d-8703-b026c1777081.jpg?1783906015",
+    "0056fc91-4398-471c-b561-7ff99750ac8a": "https://cards.scryfall.io/normal/front/5/d/5df90940-15ea-418c-8547-6c75d69ec6d3.jpg?1783904064",
+    "5b6d933e-2830-4f5a-b244-a421aa9615dc": "https://cards.scryfall.io/normal/front/2/5/25b57aaf-04fa-463d-8516-40fccd24d6ed.jpg?1783906061",
+    "a75445d3-1303-4bb5-89ad-26ea93fecd48": "https://cards.scryfall.io/normal/front/c/0/c0318a48-30e4-4ef7-be3d-5e561c5ce428.jpg?1783903203",
+    "0c85b8f7-0bd0-4680-9ec5-d4b110460a54": "https://cards.scryfall.io/normal/front/6/2/62ef854d-ec9e-443d-a4ba-4b2875ed3fe7.jpg?1783903202",
+    "bdb9b2ce-342c-4935-8943-d0c3971b1e38": "https://cards.scryfall.io/normal/front/f/7/f71c87db-54ea-4611-8692-096d9714d854.jpg?1783903732",
+    "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6": "https://cards.scryfall.io/normal/front/d/c/dce15387-4114-4b3e-91aa-5b42b45c44ac.jpg?1785981675",
+    "bd912666-f37f-4767-af6f-9e6d0fcccacf": "https://cards.scryfall.io/normal/front/6/7/67198b97-bac2-480f-aea8-12841e8884de.jpg?1783906010",
+    "32116127-cf96-4a1b-8896-a1ebc087b597": "https://cards.scryfall.io/normal/front/2/6/266316d3-3bbc-4283-aab8-69629855909f.jpg?1783903726",
+    "9464ddf2-4bcb-44f6-b945-89a132544de6": "https://cards.scryfall.io/normal/front/d/4/d4087ba6-8227-4ec3-a989-0833ad6c8788.jpg?1783906010",
+    "a3fb7228-e76b-4e96-a40e-20b5fed75685": "https://cards.scryfall.io/normal/front/2/a/2a844b96-6616-4c39-8f4f-5d14a3b2bd55.jpg?1785981666",
+    "0b7393aa-d563-45bc-9946-8e7d1729d498": "https://cards.scryfall.io/normal/front/3/0/3094800e-9994-47c3-9ebc-536bf5de13cd.jpg?1783906048",
+    "2549bc57-9ffb-4053-9f10-f2a5f792b845": "https://cards.scryfall.io/normal/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+    "5548ff43-e5f6-4a63-8562-a2b1de06d6f5": "https://cards.scryfall.io/normal/front/6/5/65ce9590-87c0-4057-bddb-fadc0de552f6.jpg?1783904521",
+    "8709b5b1-ef9e-45b2-bf4f-ef4c4d613dcd": "https://cards.scryfall.io/normal/front/2/a/2aa1f7c6-f888-4384-9626-f106571e164c.jpg?1783906008",
+    "db8d8643-3d0b-4f20-bf53-f4cd26a0e8df": "https://cards.scryfall.io/normal/front/a/d/ad7f87dd-1c43-4b6f-9d68-cc09ef76dbc2.jpg?1783904519",
+    "390f1b56-264e-4336-83be-dc1fe79bfdcf": "https://cards.scryfall.io/normal/front/d/7/d707c477-440f-417c-970a-0e7426a58045.jpg?1783903193",
+    "16052b52-ade1-406f-a06b-ce7ea607fb63": "https://cards.scryfall.io/normal/front/1/e/1ee8255a-44f6-4faa-9843-15432bf751ea.jpg?1784065855",
+    "f5c38c01-4a40-469f-91a0-7479daf4e8e7": "https://cards.scryfall.io/normal/front/e/e/eedb9df2-20d3-4cfd-8aed-336edc37d5a9.jpg?1783906003",
+    "56719f6a-1a6c-4c0a-8d21-18f7d7350b68": "https://cards.scryfall.io/normal/front/b/7/b7387103-1df1-4fd0-9e91-1544509792c7.jpg?1785981659",
+    "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a": "https://cards.scryfall.io/normal/front/a/8/a81f924b-0527-4311-8120-9bfff71524f6.jpg?1783903191",
+    "db623754-e078-4030-ba07-818803c348a8": "https://cards.scryfall.io/normal/front/3/c/3cc8186b-b46f-46c0-8dfb-9e423e430048.jpg?1783903716",
+    "40544d12-0391-4a61-af95-9b8ec01ed8fc": "https://cards.scryfall.io/normal/front/0/4/0466cf57-bb3e-4359-8fe8-d6cc1288fdc6.jpg?1783903715",
+    "6587a463-a108-4854-b6d1-944e89b8c8a4": "https://cards.scryfall.io/normal/front/4/e/4e11ea8a-f895-438d-a3b7-f070238e4161.jpg?1783911232",
+    "374e54d8-8e73-4268-9dde-c28c77bbbf32": "https://cards.scryfall.io/normal/front/6/6/66f135b4-8cb3-4a4e-86ae-81a3cf4b7259.jpg?1783906036",
+    "9e774188-caa1-4b62-b9cc-547f8e444b7f": "https://cards.scryfall.io/normal/front/c/0/c09f0e1b-c13b-4e53-ab0e-c8b8a6151d82.jpg?1783906036",
+    "6c2c8bf3-9bf8-4a86-89d3-3bb36260dc51": "https://cards.scryfall.io/normal/front/2/f/2fe97fbe-a6d6-4e96-8c26-f81bcdf579a1.jpg?1783915637",
+    "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16": "https://cards.scryfall.io/normal/front/2/c/2c723fc9-d5c9-4126-a9a6-f80c247a4b6b.jpg?1783906064",
+    "e0445c80-fa53-4c3e-881e-940e9fce7f57": "https://cards.scryfall.io/normal/front/f/9/f96223d0-04c4-40c2-87a9-0c6bc74adddb.jpg?1783906041",
+    "795bc0b0-4b0a-49d6-ac8e-a52a10a93be8": "https://cards.scryfall.io/normal/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065",
+    "e7f53928-a4cc-41ed-877d-b72d786e77d9": "https://cards.scryfall.io/normal/front/2/9/2934c9c8-d23a-462b-83d5-94e88c8663ac.jpg?1783905938",
+    "183891b0-b5ec-47f4-8d09-b9d3cfc4e7f1": "https://cards.scryfall.io/normal/front/1/4/142b0860-8a82-4830-a4ff-2bbfc102437e.jpg?1783906039",
+    "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2": "https://cards.scryfall.io/normal/front/a/5/a5873a4d-ab6e-4dd2-9380-5eaa367a8396.jpg?1783906062",
+    "109cdefd-e8cc-4ac7-b6ba-2cfdef8d780f": "https://cards.scryfall.io/normal/front/d/9/d9482aab-6ddf-48e1-84fa-b13d5ff81e69.jpg?1783905935",
+    "3364bad6-6d0a-4141-b410-86e3d9e1916e": "https://cards.scryfall.io/normal/front/5/0/5006eae5-3b77-45ab-a907-f5094b2eaf1f.jpg?1783906029",
+    "9ae669dd-7e60-4649-b96e-35da28be641a": "https://cards.scryfall.io/normal/front/6/0/607c1793-8e5a-4ebf-87c6-7f9c99bbd29a.jpg?1783906027",
+    "8ad91f64-ccab-4edc-bd54-b2ee9267d614": "https://cards.scryfall.io/normal/front/a/4/a4b759f0-901f-4be3-93fa-224609b08d48.jpg?1783929336",
+    "4709f11c-aef8-45ac-b2bf-e640c568dfac": "https://cards.scryfall.io/normal/front/6/7/674f3a8a-4552-4289-b92a-06ce158f115c.jpg?1783906026",
+    "e0420f2c-d578-421e-ae75-e7dc5f70661a": "https://cards.scryfall.io/normal/front/9/4/940ae3c2-7ac2-412b-afd0-c8b0099bc3aa.jpg?1783903748",
+    "6288c0cb-cf32-4ae9-abf0-104ec71654fa": "https://cards.scryfall.io/normal/front/4/4/4481eab8-9e7d-4db8-b1f2-fdf5ee1919a2.jpg?1783906037",
+    "1816eede-c5bd-49df-958f-a3af64cb2932": "https://cards.scryfall.io/normal/front/6/3/637c5910-f835-496e-b1b9-445bfb71da97.jpg?1783904537",
+    "6c5b02eb-7829-436a-8555-fea200e4b67f": "https://cards.scryfall.io/normal/front/a/b/ab19808f-a5b8-4dfd-800e-2064cd6538c8.jpg?1783906033",
+    "2d3e6549-6cc6-434f-a189-ba3b55e64c34": "https://cards.scryfall.io/normal/front/8/4/84aa18de-6acc-46cc-8e28-3046790a6751.jpg?1783906033",
+    "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5": "https://cards.scryfall.io/normal/front/3/f/3f8a0a0e-81f7-40a2-b393-bdc1423549f6.jpg?1783911907",
+    "aa64f830-b9b6-4d5e-9a5d-f9e120089335": "https://cards.scryfall.io/normal/front/8/f/8fc25982-8668-43c4-93db-84e716e8783d.jpg?1783906062",
+    "aa854d50-444c-49d9-bfb1-5476b33c1c0b": "https://cards.scryfall.io/normal/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601",
+    "2d73a3bd-f052-4f48-9a72-12db03e27249": "https://cards.scryfall.io/normal/front/5/a/5a80f7e1-1d79-4302-a603-73eb060b97a6.jpg?1783906025",
+    "788a4896-3414-40bf-b391-d2efea2fb5f9": "https://cards.scryfall.io/normal/front/1/7/17d67b88-3f76-401f-b04a-f2bcaab4aa97.jpg?1787562486",
+    "bddf8f4a-3149-4dd6-a9e5-7747e7e45a1c": "https://cards.scryfall.io/normal/front/8/3/83036e21-21ea-4324-aa07-11757f80c417.jpg?1783911211",
+    "1f3c3365-7dc8-47e1-b304-2a09aa229292": "https://cards.scryfall.io/normal/front/8/9/89b61123-b10f-4bcf-b5f9-1f302f9b22d1.jpg?1783906067",
+    "76cb1912-3791-44b8-b594-b92dab21bafc": "https://cards.scryfall.io/normal/front/5/2/52498b7b-0389-4e7b-b29f-7ac86aab9229.jpg?1783905921",
+    "a5e54d2b-aad8-4ddd-af4b-13668913762b": "https://cards.scryfall.io/normal/front/4/0/40489e28-878d-44a2-847f-07beef1aa0f8.jpg?1783906028",
+    "ab8d5f5c-1976-4f77-8ed2-8d28ee666741": "https://cards.scryfall.io/normal/front/a/1/a1e048e0-19d2-4076-892d-f8b3104dee37.jpg?1783917135",
+    "d0ade00d-a496-441d-9b7e-7dc033d3292c": "https://cards.scryfall.io/normal/front/7/3/732c208b-cd9e-48a9-9b9d-aba63066ba53.jpg?1783906029",
+    "0c2841bb-038c-4fbf-8360-bc0a1522b58d": "https://cards.scryfall.io/normal/front/5/b/5b372045-a4a0-44c8-96ec-1e201d61ed26.jpg?1783918444",
+    "2962fe4c-bf48-454b-8a6b-0f8253352ae8": "https://cards.scryfall.io/normal/front/d/3/d3be4257-2316-4a2e-b347-f71c0368a947.jpg?1783913740",
+    "d6861319-ae16-4e6c-af87-a264f667d694": "https://cards.scryfall.io/normal/front/1/8/18cb7bf6-9c7c-4e62-a678-7b75862e2f64.jpg?1783929344",
+    "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7": "https://cards.scryfall.io/normal/front/0/a/0adcd4e5-d542-4293-8774-ace2305ef820.jpg?1783909446",
+    "7735eeba-693b-47e2-bd51-414379cf1016": "https://cards.scryfall.io/normal/front/4/0/400b43aa-c1d2-4435-b863-061f43889422.jpg?1783903232",
+    "28b46183-c62f-47b1-9fee-3ba148202cab": "https://cards.scryfall.io/normal/front/5/2/523414cb-f8db-407a-808a-01454e03d8b9.jpg?1783918448",
+    "705509e9-a034-4a5a-9c65-66f58748b8a2": "https://cards.scryfall.io/normal/front/3/e/3e76be46-cf81-4fef-bc5b-f87666cb0413.jpg?1783906034",
+    "94f0a572-e91c-4b56-a5d1-6cbbeabd210d": "https://cards.scryfall.io/normal/front/f/6/f67b323d-0dda-45f8-84b7-d883ce5045a8.jpg?1783903785",
+    "9b271430-f53d-42d6-a547-2f286dd9bcb6": "https://cards.scryfall.io/normal/front/a/d/ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc.jpg?1783904538",
+    "5e62b51d-faec-4aa0-9504-cf2c282d08ea": "https://cards.scryfall.io/normal/front/6/4/64b67170-1602-4050-80c0-ade2a6cac211.jpg?1783906024",
+    "65d63518-3261-40b5-87b8-19c152b29ee3": "https://cards.scryfall.io/normal/front/2/c/2c446dbb-b883-47e9-aab3-ac921ff218f8.jpg?1783906032",
+    "610af0f7-b5e3-43fb-9d02-7c59bd99034c": "https://cards.scryfall.io/normal/front/e/4/e408c673-4a1f-45db-827a-75c501e1b3d6.jpg?1783906030",
+    "7a2484a9-04fd-41a0-8224-610c1c07ed10": "https://cards.scryfall.io/normal/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234",
+    "8b755881-a72d-4e21-a369-d2924eb4585a": "https://cards.scryfall.io/normal/front/e/6/e60deb92-f7dd-4f4e-9036-e47dd586f985.jpg?1783903229",
+    "495e52e6-4c2b-4574-9474-eadbdcc8b4ac": "https://cards.scryfall.io/normal/front/c/1/c1aac0f5-1d01-4673-b8d3-878d9a1d423c.jpg?1783903231",
+    "78826359-fe63-44ad-adc4-a17ffcd710e4": "https://cards.scryfall.io/normal/front/7/a/7afc4a15-5ff8-457a-aa62-803b2d78d912.jpg?1783903228",
+    "7ffae8f8-3006-4969-a339-6d30678f87ea": "https://cards.scryfall.io/normal/front/e/8/e8399c2e-ecc8-41c9-a690-a0eeafb27f77.jpg?1785497515",
+    "1b704798-0c69-4c18-ac7e-42933ce90028": "https://cards.scryfall.io/normal/front/c/9/c9b8626d-d3d8-4460-9adf-112f48f173f6.jpg?1783903762",
+    "1d45f248-5b83-4377-a3ba-4eae48e63ca1": "https://cards.scryfall.io/normal/front/8/6/8695796f-b6ed-46db-b1b8-07ed0cc5a5e5.jpg?1783906064",
+    "c235015e-a7a9-4f8d-bf4a-cf68b3847f83": "https://cards.scryfall.io/normal/front/1/7/175e21a3-00f7-4c51-8a8e-fbfd7089efda.jpg?1783934527",
+    "376c9d3f-21d3-4251-bb6a-026fa9e1b0e1": "https://cards.scryfall.io/normal/front/8/6/860c0808-3ec1-4182-bf83-783720a02780.jpg?1783906031",
+    "13fe5e46-77a6-45d8-ac0b-c3d740eccf86": "https://cards.scryfall.io/normal/front/6/3/63c7f172-0aec-4629-967c-37253aed0f0d.jpg?1783906030",
+    "3b6ef144-bb98-4686-9718-204f1c3cf020": "https://cards.scryfall.io/normal/front/1/a/1a54246e-1e22-4660-b2c8-fdfa2110b4fe.jpg?1783906023"
+  },
+  "stats": {
+    "total": 100,
+    "distinct": 88,
+    "scripted": 2,
+    "unscripted": 57
+  }
+}

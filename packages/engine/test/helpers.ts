@@ -108,6 +108,9 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
         // discards the first `count` candidates — good enough for tests not exercising the discard itself
         choice = { kind: 'discard', objectIds: p.candidates.slice(0, p.count) };
         break;
+      case 'resolveUnscripted':
+        choice = { kind: 'done' };
+        break;
       case 'mulligan':
       case 'bottom':
         throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved mulligans already`);

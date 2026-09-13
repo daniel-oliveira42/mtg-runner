@@ -146,9 +146,9 @@ mão do amigo, e — ao contrário de um efeito sem script — não há contorno
 
 ### V1.4 — Decks dos amigos
 
-Hoje `tableSetup` embaralha os cinco bundles de exemplo em `apps/desktop/src/decks/*.json` pela seed
-e distribui sem repetir enquanto houver decks suficientes. Trocar de deck ainda é rodar
-`pnpm cards:deck` na linha de comando.
+Hoje o picker lista os sete decks dos amigos (Aragorn, Giada, Prosper, Cloud, Hearthhull,
+Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Trocar de lista ainda
+é editar `decks/*.txt` e rodar `pnpm cards:deck`.
 
 - import de decklist por texto, resolvida contra o banco do host (o cliente não precisa ter o
   SQLite; quem valida nomes é quem tem a fonte da verdade)
@@ -161,9 +161,12 @@ e distribui sem repetir enquanto houver decks suficientes. Trocar de deck ainda 
 
 - regra das lendas; escolha da zona de comando (`kind: 'commanderZone'`, supersede ADR-009) — com
   quatro decks na mesa, lendas colidem de verdade
-- UI de ações manuais boa o bastante para papelão ser confortável, já que papelão é o mecanismo
-  principal e não mais a exceção: executar o efeito de uma carta sem script não pode ser pior que
-  fazer isso com cartas de papel
+- ~~UI de ações manuais boa o bastante para papelão ser confortável~~ ENTREGUE (ADR-027): `manual.counter`
+  tira um item da pilha sem ETB; `resolveUnscripted` para a mesa até o controlador apertar "feito";
+  menu na carta (clique direito) + inspector; overlay de cemitério/exílio; `doesntUntap` honrado no
+  untap; attach visual; `fromZone: 'exile'|'graveyard'`; mill/draw; paleta Treasure/Inseto/Zumbi;
+  auto-pass estilo Arena (paradas de fase / passar o turno / controle total — não Instant na mão). Treasure é ficha scriptada (`{T}` any
+  color) — sacrifício continua papelão. Sem attach de regra (SBA de aura) e sem lealdade de PW.
 - log de partida legível por todos — é o que torna o enforcement híbrido auditável entre amigos
 - undo pelos estados retidos; replay pelo log de ações + seed
 

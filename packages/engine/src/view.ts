@@ -41,6 +41,7 @@ export interface ObjectView {
   scripted: boolean;
   attacking: Seat | null;
   blocking: ObjectId[];
+  attachedTo: ObjectId | null;
 }
 
 export interface HiddenCard {
@@ -116,6 +117,7 @@ export function objectView(state: GameState, objectId: ObjectId): ObjectView {
     scripted: ch.scripted,
     attacking: o.attacking,
     blocking: o.blocking,
+    attachedTo: o.attachedTo,
   };
 }
 
@@ -187,7 +189,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
 }
 
 export function isFullDecision(p: PlayerView['pending']): p is DecisionRequest {
-  return !!p && ('options' in p || 'candidates' in p || 'legal' in p || 'mulligans' in p || 'suggested' in p || 'items' in p);
+  return !!p && ('options' in p || 'candidates' in p || 'legal' in p || 'mulligans' in p || 'suggested' in p || 'items' in p || 'oracleText' in p);
 }
 
 export function targetName(view: PlayerView, t: Target): string {

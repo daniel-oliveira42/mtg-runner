@@ -12,7 +12,8 @@
  * A connection is bound to exactly one seat for its whole lifetime — decided
  * by the URL's `?seat=` at connect time, server-side (hostServer.ts). The
  * host owns the game, the bots, and what each seat may see, so `create`,
- * `setViewer`, `bots` and `options` don't apply to a network client at all.
+ * `setViewer` and `bots` don't apply to a network client. `options` is the
+ * seat's own yield policy and is forwarded (the host applies it to `?seat=`).
  */
 import type { FromWorker, ToWorker } from './protocol';
 
@@ -47,10 +48,12 @@ export class NetworkRelay {
         // onerror already told the UI we're disconnected, so just drop it here.
         if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m.action));
         return;
+      case 'options':
+        if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m));
+        return;
       case 'create':
       case 'setViewer':
       case 'bots':
-      case 'options':
         return;
     }
   }

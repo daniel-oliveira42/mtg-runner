@@ -34,7 +34,7 @@ src/ui/       Table.tsx         o layout
               CombatArrows.tsx  gesto e overlay SVG de bloqueador → atacante
               blockAssign.ts    decisão visual e geometria pura das setas
               usePrompt.tsx     um prompt por DecisionRequest.kind
-              Controls.tsx      god view, segurar prioridade, velocidade, conceder, reiniciar
+              Controls.tsx      god view, controle total, velocidade, conceder, reiniciar
               ManualPanel.tsx   ações manual.* (papelão)
               format.ts         rótulos e a descrição dos eventos para o log
 src-tauri/    o shell nativo

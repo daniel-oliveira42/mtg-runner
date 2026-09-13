@@ -10,10 +10,10 @@
  *
  * Decklist format (comments double as section markers):
  *   // commander
- *   1 Terrian, World Tyrant
+ *   1 Aragorn, King of Gondor
  *   // deck
- *   37 Forest
- *   1 Grizzly Bears
+ *   7 Plains
+ *   1 Sol Ring
  */
 import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
@@ -98,8 +98,9 @@ function exportDeck(db: Db, listPath: string): void {
   const scripted = nonland.filter((d) => !!d.faces[0]?.script);
   const total = cards.reduce((n, c) => n + c.count, 0) + commanders.length;
 
+  const commanderDef = commanders[0] ? defs.get(commanders[0]) : undefined;
   const bundle = {
-    name: deckName,
+    name: commanderDef?.faces[0]?.name ?? commanderDef?.name ?? deckName,
     list: { cards, ...(commanders.length ? { commanders } : {}) },
     defs: [...defs.values()],
     art,

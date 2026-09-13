@@ -6,11 +6,11 @@
  */
 import { type PlayerController, type Seat } from '@mtg-runner/engine';
 import { LinearBot, RandomController } from '@mtg-runner/ai';
+import { parsePolicy } from './autoPass';
 import { Host } from './host';
 import type { FromWorker, ToWorker } from './protocol';
 
 let viewer: Seat | 'god' = 0;
-let holdPriority = false;
 const bots = new Map<Seat, PlayerController>();
 
 const post = (m: FromWorker) => (self as unknown as Worker).postMessage(m);
@@ -45,11 +45,10 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       return;
 
     case 'options': {
-      const was = holdPriority;
-      holdPriority = m.holdPriority;
-      host.setHoldPriority(holdPriority);
-      // turning auto-pass back on may unblock the window we are sitting in
-      if (was && !holdPriority) await host.resume();
+      const seat = typeof viewer === 'number' ? viewer : 0;
+      host.setPolicy(seat, parsePolicy(m.policy));
+      // a more yielding policy (F6, drop full control) may unblock this window
+      await host.resume();
       return;
     }
 

@@ -21,4 +21,10 @@ export type Action =
   | { type: 'manual.addModifier'; seat: Seat; objectId: ObjectId; modifier: Omit<Modifier, 'id' | 'source'> }
   | { type: 'manual.removeModifier'; seat: Seat; objectId: ObjectId; modifierId: number }
   | { type: 'manual.reveal'; seat: Seat; objectIds: ObjectId[]; to: Seat[] | 'all'; until: 'endOfTurn' | null }
-  | { type: 'manual.createToken'; seat: Seat; token: TokenSpec; controller?: Seat };
+  | { type: 'manual.createToken'; seat: Seat; token: TokenSpec; controller?: Seat }
+  /** remove a stack item without resolving it — the only legal way off the stack (ADR-027) */
+  | { type: 'manual.counter'; seat: Seat; stackId: number; to?: 'graveyard' | 'exile' }
+  | { type: 'manual.attach'; seat: Seat; objectId: ObjectId; to: ObjectId | null }
+  | { type: 'manual.setController'; seat: Seat; objectId: ObjectId; controller: Seat }
+  | { type: 'manual.mill'; seat: Seat; player: Seat; count: number }
+  | { type: 'manual.draw'; seat: Seat; player: Seat; count: number };

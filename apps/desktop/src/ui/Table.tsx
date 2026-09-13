@@ -13,7 +13,7 @@
  * Zones are labelled and the prompt bar shouts when it is your move: the table
  * should never leave you wondering what it wants from you.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import {
@@ -31,7 +31,10 @@ import { CombatArrows, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
 import { EventLog } from './EventLog';
-import { STEP_LABEL } from './format';
+import { PhaseBar } from './PhaseBar';
+import { CardActions, choosingTargets, lifeButtons } from './CardActions';
+import { ZoneOverlay } from './ZoneOverlay';
+import { artOf } from '../game/setup';
 
 export interface TableProps {
   table: TableModel;
@@ -49,6 +52,8 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
+  const [menu, setMenu] = useState<{ card: ObjectView; x: number; y: number } | null>(null);
+  const [pile, setPile] = useState<{ seat: Seat; zone: 'graveyard' | 'exile' } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const onBlockDrag = useCallback((d: BlockDrag | null) => setBlockDrag(d), []);
   const { onPointerDown: onBlockPointerDown } = useBlockPointer(bodyRef, interaction.block, onBlockDrag);
@@ -67,7 +72,25 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
     const cardId = cardIdOf(objectId);
     return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
   };
-  const zones = { interaction, layoutIdFor, hiddenLayoutId, view, onHoverCard: setInspected, blockDrag };
+  const onCardMenu = (card: ObjectView, e: MouseEvent) => {
+    setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) });
+    setMenu({ card, x: e.clientX, y: e.clientY });
+  };
+  const onOpenZone = (seat: Seat, zone: 'graveyard' | 'exile') => setPile({ seat, zone });
+  const onCounterStack = view.players[youSeat]?.manualAllowed
+    ? (stackId: number) => table.act({ type: 'manual.counter', seat: youSeat, stackId })
+    : undefined;
+  const zones = {
+    interaction,
+    layoutIdFor,
+    hiddenLayoutId,
+    view,
+    onHoverCard: setInspected,
+    blockDrag,
+    onCardMenu,
+    onOpenZone,
+    onCounterStack,
+  };
   const active = view.players[view.turn.active]?.name ?? '';
   const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
 
@@ -77,7 +100,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
         <span className="topbar__turn">
           turno {view.turn.number}
           <b>{active}</b>
-          <i>{STEP_LABEL[view.turn.step]}</i>
+          <PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />
         </span>
         {snapshot.queued > 0 && <span className="topbar__queue">{snapshot.queued} na fila</span>}
         {view.over && (
@@ -98,17 +121,17 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
       <div className="table__body" ref={bodyRef} onPointerDown={onBlockPointerDown}>
         <div className={`seats seats--${opponents.length}`}>
           {opponents.map((seat) => (
-            <SeatPanel key={seat} zones={zones} view={view} seat={seat} interaction={interaction} />
+            <SeatPanel key={seat} zones={zones} view={view} seat={seat} interaction={interaction} table={table} />
           ))}
         </div>
 
-        <SeatPanel zones={zones} view={view} seat={youSeat} interaction={interaction} you />
+        <SeatPanel zones={zones} view={view} seat={youSeat} interaction={interaction} table={table} you />
 
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
       </div>
 
       <aside className="sidebar">
-        <CardInspector inspected={inspected} />
+        <CardInspector inspected={inspected} table={table} view={view} />
         {aside}
 
         <div className="reference-zones">
@@ -123,6 +146,10 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
               <div className="asidezone">
                 <span className="asidezone__label">cemitério</span>
                 <Graveyard {...zones} seat={seat} />
+              </div>
+              <div className="asidezone asidezone--hit" onClick={() => setPile({ seat, zone: 'exile' })}>
+                <span className="asidezone__label">exílio</span>
+                <span className="asidezone__empty">{view.zones[seat]?.exile.length ?? 0}</span>
               </div>
               <div className="asidezone">
                 <span className="asidezone__label">comando</span>
@@ -149,6 +176,22 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
         </div>
       )}
 
+      {pile && (
+        <ZoneOverlay
+          table={table}
+          view={view}
+          seat={pile.seat}
+          zone={pile.zone}
+          onClose={() => setPile(null)}
+          onHover={(card) => setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+        />
+      )}
+      {menu && (
+        <div className="card-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>
+          <div className="card-menu__name">{menu.card.name}</div>
+          <CardActions card={menu.card} view={view} table={table} locked={choosingTargets(table)} />
+        </div>
+      )}
       <footer className={`promptbar ${yourMove ? 'promptbar--yours' : ''}`}>{prompt}</footer>
     </main>
   );
@@ -164,15 +207,27 @@ function SeatPanel({
   view,
   seat,
   interaction,
+  table,
   you,
 }: {
   zones: Omit<ZoneProps, 'seat'>;
   view: PlayerView;
   seat: Seat;
   interaction: Interaction;
+  table: TableModel;
   you?: boolean;
 }) {
-  const bar = <PlayerBar view={view} seat={seat} side={you ? 'bottom' : 'top'} you={you} interaction={interaction} />;
+  const bar = (
+    <PlayerBar
+      view={view}
+      seat={seat}
+      side={you ? 'bottom' : 'top'}
+      you={you}
+      interaction={interaction}
+      lifeControls={view.players[table.youSeat]?.manualAllowed ? lifeButtons(table, view, seat) : undefined}
+      onOpenExile={() => zones.onOpenZone?.(seat, 'exile')}
+    />
+  );
   const hand = (
     <div className="zone zone--hand">
       <span className="zone__label">mão</span>

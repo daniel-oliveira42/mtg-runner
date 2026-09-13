@@ -115,4 +115,25 @@ describe('card database', () => {
     expect(getDefinition(db, 'nope')).toBeNull();
     expect(getCardByName(db, 'Nope')).toBeNull();
   });
+
+  it('resolves a DFC by front-face name the way a decklist writes it', () => {
+    const mdfc: ScryfallCard = {
+      id: 'print-mdfc',
+      oracle_id: 'oracle-mdfc',
+      name: 'Front // Back',
+      layout: 'modal_dfc',
+      color_identity: ['U'],
+      keywords: [],
+      legalities: { commander: 'legal' },
+      set: 'tst',
+      collector_number: '3',
+      card_faces: [
+        { name: 'Front', mana_cost: '{1}{U}', type_line: 'Instant', oracle_text: 'Draw.', image_uris: { normal: 'https://example.invalid/2a.jpg' } },
+        { name: 'Back', type_line: 'Land', oracle_text: 'Tapped.', image_uris: { normal: 'https://example.invalid/2b.jpg' } },
+      ],
+    };
+    insertBatch(db, rowsOf(mdfc));
+    expect(getCardByName(db, 'Front')?.oracleId).toBe('oracle-mdfc');
+    expect(getCardByName(db, 'Front // Back')?.oracleId).toBe('oracle-mdfc');
+  });
 });

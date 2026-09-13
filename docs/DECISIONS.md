@@ -589,3 +589,32 @@ entre `manual.*` de assentos diferentes (ADR-004, decisão consciente de não fe
 "papelão é honra, não segurança"): uma é sobre a rede, a outra sobre confiança entre amigos na mesma
 mesa.
 
+## ADR-027 — Papelão jogável: counter na pilha, `resolveUnscripted`, gestos na carta
+
+Contexto: prioridade e Instant/Flash já existiam na engine (`canCastNow`), mas (1) `manual.moveCard`
+recusava a zona `stack` e permanentes resolviam para o campo *antes* do ramo unscripted, então um
+Counterspell de papelão não conseguia impedir ETB; (2) `unscriptedResolved` não abria `pending`, então
+o jogo seguia enquanto o humano tentava usar um painel de debug; (3) o cliente auto-passava combate e
+end com Instant na mão; (4) não havia attach, mill, `fromZone` além de mão/comando, nem `doesntUntap`.
+Quatro decks reais (Cloud, Teval, Prosper, Grist) dependem desses gestos, sem scriptar os comandantes.
+
+Decisão:
+
+1. **`manual.counter { stackId, to? }`** é o único caminho para tirar um item da pilha. Emite
+   `spellCountered`, move a mágica para GY/exílio (comandante → zona de comando, ADR-009), nunca
+   chama o resolve de permanente. `moveCard` da pilha continua ilegal.
+2. **`pending: 'resolveUnscripted'`** depois que instant/sorcery unscripted vai ao GY, e depois que
+   permanente unscripted entra. `Choice.done` retoma prioridade; `cancel` é recusado. `manual.*`
+   durante essa pendência reemite o mesmo kind (não cancela).
+3. **`doesntUntap`** é `ModifierFlag`; o step `untap` pula permanentes marcados.
+4. **`manual.attach` / `attachedTo`** é visual, sem SBA de aura órfã. **`fromZone`** passa a incluir
+   `exile` e `graveyard`. **`manual.mill` / `manual.draw` / `manual.setController`**. Treasure da
+   paleta tem `kind: 'mana'` `{T}` any-color; sacrifício continua papelão (sem `manual.addMana`).
+5. Auto-pass do cliente é yield estilo Arena: janelas vazias voam (combate/end inclusive). Para
+   na pilha, na sua main com jogada, numa **parada de fase** marcada na faixa, ou em **controle
+   total**. **Passar o turno** cede até a próxima main 1 e ainda para na pilha. Instant na mão
+   nunca é critério (vazaria pelo tempo). Menu contextual na carta + overlay de GY/exílio
+   substituem o dropdown do `ManualPanel`.
+
+Fora: camadas, substituição, lealdade de planeswalker, attach de regra, mana que não é `{T}`.
+

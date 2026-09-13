@@ -54,25 +54,25 @@ pnpm cards:deck decks/<nome>.txt     # um deck só
 Não há import na UI ainda (isso é a V1.4). Trocar de deck é escrever uma lista em texto e exportar um
 bundle. Precisa do banco já importado (`pnpm cards:import` + `pnpm cards:script`).
 
-1. Crie `decks/<nome>.txt` (veja `decks/verde-elfos.txt` e `decks/vermelho-pingers.txt`).
+1. Crie `decks/<nome>.txt` (veja `decks/aragorn.txt` e `decks/prosper.txt`).
 2. Rode `pnpm cards:deck decks/<nome>.txt`.
 3. Reinicie `pnpm dev` / `pnpm tauri dev` para a mesa recarregar os bundles.
 
 O exportador resolve cada nome contra `data/cards.sqlite` e grava
 `apps/desktop/src/decks/<nome>.json` com a `DeckList`, os `CardDefinition` e a URL de arte no CDN
-do Scryfall — o browser baixa o JPEG só quando a carta aparece (`<img loading="lazy">`). Os cinco
-decks de exemplo entram no git; arte de carta (copyright WotC) não. Sem pelo menos dois bundles, a
+do Scryfall — o browser baixa o JPEG só quando a carta aparece (`<img loading="lazy">`). Os decks
+dos amigos entram no git; arte de carta (copyright WotC) não. Sem pelo menos dois bundles, a
 mesa cai nos fixtures de teste em vez de quebrar.
 
 Formato da lista — comentários (`//` ou `#`) marcam seção; o resto é `quantidade nome`:
 
 ```
 // commander
-1 Terrian, World Tyrant
+1 Aragorn, King of Gondor
 // deck
-37 Forest
-1 Grizzly Bears
-4x Llanowar Elves
+7 Plains
+1 Sol Ring
+4x Path to Exile
 ```
 
 - `// commander` / `// comandante` põe as linhas seguintes na zona de comando.
@@ -82,10 +82,9 @@ Formato da lista — comentários (`//` ou `#`) marcam seção; o resto é `quan
 
 A mesa carrega todo `apps/desktop/src/decks/*.json` e sorteia entre eles pela seed da partida
 (`shuffleInPlace`, determinístico — nunca `Math.random`), sem repetir enquanto houver bundles
-suficientes para os quatro assentos. Com os cinco decks de exemplo (`verde-elfos`,
-`vermelho-pingers`, `branco-legiao`, `preto-zumbis`, `feature-kitchen`), cada assento recebe um
-deck distinto na maioria das seeds e um deck fica de fora naquela partida. Um deck por assento
-escolhido por cada amigo é a V1.4.
+suficientes para os quatro assentos. Com os sete decks dos amigos (Aragorn, Giada, Prosper, Cloud,
+Hearthhull, Sephiroth, Grist), cada assento recebe um deck distinto e três ficam de fora naquela
+partida. Escolher o deck de cada assento (não só o seu) continua V1.4.
 
 O bot só conjura não-terreno com script. Carta sem script entra como papelão e o humano resolve à
 mão (`manual.*`); fonte de mana que a engine não enxerga continua permanente morto — não existe

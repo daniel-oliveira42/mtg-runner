@@ -1,0 +1,2974 @@
+{
+  "name": "Prosper, Tome-Bound",
+  "list": {
+    "cards": [
+      {
+        "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+        "count": 1,
+        "printId": "1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd"
+      },
+      {
+        "oracleId": "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+        "count": 1,
+        "printId": "d2124603-d20e-40eb-97f0-a66323397ac2"
+      },
+      {
+        "oracleId": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+        "count": 1,
+        "printId": "3ef87948-0ad9-4757-a692-2262c8e24367"
+      },
+      {
+        "oracleId": "78b2b68d-6e27-49f3-8373-6e19faf6f679",
+        "count": 1,
+        "printId": "4f7e4c0a-683b-4b22-9ea5-ed6470b8b1d7"
+      },
+      {
+        "oracleId": "ca204b66-8d0c-431a-8d34-282f7c2d17da",
+        "count": 1,
+        "printId": "b61634ae-05be-4b56-8ebb-9d4ade902e42"
+      },
+      {
+        "oracleId": "c97361b5-af16-4a7b-af85-a429dbaf4ad2",
+        "count": 1,
+        "printId": "b30a8f92-ce42-4b27-a893-bcf97fde228d"
+      },
+      {
+        "oracleId": "3adb7681-977f-4a32-9ec8-51481b958268",
+        "count": 1,
+        "printId": "01cc9536-f710-4c47-9e3f-d7e83cc888f2"
+      },
+      {
+        "oracleId": "13575cf9-65c1-4861-b21e-eb2155e07766",
+        "count": 1,
+        "printId": "e5142b7a-e580-4737-a4aa-2590f6610ceb"
+      },
+      {
+        "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+        "count": 1,
+        "printId": "91fdb56b-54d5-4272-8319-505ff987fe9b"
+      },
+      {
+        "oracleId": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+        "count": 1,
+        "printId": "03f7e9fc-8e59-45c1-90fc-1d04d929b292"
+      },
+      {
+        "oracleId": "1d9aeaaa-66f6-41cb-9bac-162d6fd8662c",
+        "count": 1,
+        "printId": "ccacf88d-407d-465d-958a-1389b7d700e6"
+      },
+      {
+        "oracleId": "43985bbc-a0f6-4812-984e-392bc8562633",
+        "count": 1,
+        "printId": "1b7eb998-3ec0-4cbc-a416-5a1e3e5a7316"
+      },
+      {
+        "oracleId": "fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57",
+        "count": 1,
+        "printId": "579743fe-f71e-4cb2-8629-d6b02ed1591d"
+      },
+      {
+        "oracleId": "04b7362d-0490-4cb0-b5d7-2a7732f659ce",
+        "count": 1,
+        "printId": "55b5b094-9d2d-4d96-b90c-78fecdae725a"
+      },
+      {
+        "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+        "count": 1,
+        "printId": "0548fb60-c843-4f8f-a029-6f10efc63a41"
+      },
+      {
+        "oracleId": "63398c02-6fb1-481d-9d9f-81063532fbc0",
+        "count": 1,
+        "printId": "d20e433a-eb62-4301-bc20-bfe27468b033"
+      },
+      {
+        "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+        "count": 1,
+        "printId": "d11c5fe0-1528-4c94-a8cc-42bcab9d7487"
+      },
+      {
+        "oracleId": "5c87e2fa-77f1-4978-b25f-f14d227301d1",
+        "count": 1,
+        "printId": "76fdf6be-e13b-49ee-9d50-8625edb49951"
+      },
+      {
+        "oracleId": "e2a37967-4212-4553-9f77-bcb613405807",
+        "count": 1,
+        "printId": "a4e4966b-8963-4fac-a8bf-e778e063c7dd"
+      },
+      {
+        "oracleId": "819e1765-8325-4e6f-89c1-63ea86de369f",
+        "count": 1,
+        "printId": "3c409d1e-f634-44a2-8fcf-dcdcb0babc3f"
+      },
+      {
+        "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "count": 10,
+        "printId": "2a844b96-6616-4c39-8f4f-5d14a3b2bd55"
+      },
+      {
+        "oracleId": "0a023964-2905-4928-9c3e-dc63e6ebd218",
+        "count": 1,
+        "printId": "20c799a9-ab94-46e6-9111-00505e071c41"
+      },
+      {
+        "oracleId": "15687ee3-3cdb-4a8f-a726-46b73bceb792",
+        "count": 1,
+        "printId": "d7af1d6b-ff13-4886-a212-4a6e09153475"
+      },
+      {
+        "oracleId": "390f1b56-264e-4336-83be-dc1fe79bfdcf",
+        "count": 1,
+        "printId": "d707c477-440f-417c-970a-0e7426a58045"
+      },
+      {
+        "oracleId": "690c7f8e-fea2-4920-afa7-02ff120701a1",
+        "count": 1,
+        "printId": "11e4ba4b-62d1-43ed-82e8-cd45d7a62c65"
+      },
+      {
+        "oracleId": "f5c38c01-4a40-469f-91a0-7479daf4e8e7",
+        "count": 1,
+        "printId": "eedb9df2-20d3-4cfd-8aed-336edc37d5a9"
+      },
+      {
+        "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "count": 8,
+        "printId": "b7387103-1df1-4fd0-9e91-1544509792c7"
+      },
+      {
+        "oracleId": "b2bae7fc-0668-4b34-9cd6-0d80aea52275",
+        "count": 1,
+        "printId": "7e6f1a55-0fec-4b94-9640-9110ca8d0212"
+      },
+      {
+        "oracleId": "f36d1d8b-8303-44a9-ab56-531931641ea2",
+        "count": 1,
+        "printId": "76480f4d-ad6d-4ed6-82c6-fa12abc22557"
+      },
+      {
+        "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
+        "count": 1,
+        "printId": "44657ab1-0a6a-4a5f-9688-86f239083821"
+      },
+      {
+        "oracleId": "7ba550a5-81fc-42c2-8df8-ad455d938605",
+        "count": 1,
+        "printId": "2220ed60-3f8f-4dd2-8319-6a06896a5350"
+      },
+      {
+        "oracleId": "5996b1d0-7fe3-4fec-8730-9db901d887b1",
+        "count": 1,
+        "printId": "14a5cd7c-b0b1-4ffa-a806-bb0e73baffad"
+      },
+      {
+        "oracleId": "f1c2dbe2-fbe0-4058-bdf1-91d1b1832786",
+        "count": 1,
+        "printId": "3573b9a2-7911-475c-8ae7-25bd0dbb7159"
+      },
+      {
+        "oracleId": "5df44b8d-b337-49d8-8427-34253f52cb47",
+        "count": 1,
+        "printId": "315cbbf7-a2ad-4565-9877-1e903d7fd797"
+      },
+      {
+        "oracleId": "c8625113-0ce4-4454-83a1-25c31b8bfb9a",
+        "count": 1,
+        "printId": "4c539843-4e3f-47a7-92e1-412eaaa2d9c5"
+      },
+      {
+        "oracleId": "0ff7440b-b831-40a9-81c4-99d77bf93b8d",
+        "count": 1,
+        "printId": "ff1d88a6-a74d-44b5-b7a8-866e866807f1"
+      },
+      {
+        "oracleId": "078def07-ae5d-4591-8db6-d156834aab97",
+        "count": 1,
+        "printId": "b6af9894-95b5-4c8e-902f-a9ba70f02e4a"
+      },
+      {
+        "oracleId": "716b3ea2-45b7-4a8f-af72-de7f4e510eff",
+        "count": 1,
+        "printId": "848c1951-90fa-4f01-9aed-76f1afcd9995"
+      },
+      {
+        "oracleId": "d5be0ff6-39d9-4f9f-a028-e62dc38463f2",
+        "count": 1,
+        "printId": "fbbb3aef-af1f-4b77-b7d6-64cfd706a9d9"
+      },
+      {
+        "oracleId": "89738595-dafb-400a-bfba-91a53a37e717",
+        "count": 1,
+        "printId": "38326f48-548c-4b18-9ad2-0b7c23385deb"
+      },
+      {
+        "oracleId": "a0be9bb2-3234-4c6c-b8ce-0879b1f43003",
+        "count": 1,
+        "printId": "2cb16354-1211-4230-90e2-4858ba68f348"
+      },
+      {
+        "oracleId": "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+        "count": 1,
+        "printId": "d16f8670-f038-400a-83e7-a53a7f8c47ac"
+      },
+      {
+        "oracleId": "dabbf796-3b88-499e-8839-06fa36fe01ac",
+        "count": 1,
+        "printId": "dd21a925-c76f-4c1d-b5b8-8d3352730e5f"
+      },
+      {
+        "oracleId": "4709f11c-aef8-45ac-b2bf-e640c568dfac",
+        "count": 1,
+        "printId": "674f3a8a-4552-4289-b92a-06ce158f115c"
+      },
+      {
+        "oracleId": "0636b6c3-0662-420a-b30d-f0a14e7c512d",
+        "count": 1,
+        "printId": "15f035df-784a-4dc8-b7f5-77139a4e6e99"
+      },
+      {
+        "oracleId": "391978f6-0bbc-41e8-9246-f7d0e21c7900",
+        "count": 1,
+        "printId": "bc9926d7-91b7-4067-b590-a0430bf68d16"
+      },
+      {
+        "oracleId": "04152e7a-969c-4858-841b-0a569a9fc1bf",
+        "count": 1,
+        "printId": "42acbf52-b137-44f0-a815-2817fe8d2da2"
+      },
+      {
+        "oracleId": "180e1a7e-890d-477c-80a5-da8a5f2857b3",
+        "count": 1,
+        "printId": "63ffac51-62c4-4170-85b3-a43d7cfae7d7"
+      },
+      {
+        "oracleId": "20535126-f811-4386-bdce-d73f30691724",
+        "count": 1,
+        "printId": "19cc91f0-e724-41ac-b6d8-9a293bd63b42"
+      },
+      {
+        "oracleId": "a145ff8c-5812-4bcb-bd16-9839dc25121d",
+        "count": 1,
+        "printId": "da7ae8e0-cb6b-4386-8a30-9527d1af9be5"
+      },
+      {
+        "oracleId": "926d52a5-4db1-46ce-9567-17c28bf56ae7",
+        "count": 1,
+        "printId": "cddb48cc-8eb1-47ce-90f0-7aad1e93e2c4"
+      },
+      {
+        "oracleId": "a450ef56-8511-43e0-bdca-0c25f54ba338",
+        "count": 1,
+        "printId": "b5de7331-d0c6-46a5-b08d-0e032db63223"
+      },
+      {
+        "oracleId": "11d8fab8-93af-4291-80bd-cf9436e99f4b",
+        "count": 1,
+        "printId": "f73fdf76-e3a6-49d0-bfb0-4b7cdbd4271e"
+      },
+      {
+        "oracleId": "5a2dfff5-9dba-42f5-bcca-918c16f23807",
+        "count": 1,
+        "printId": "2fb8dace-c604-40fc-bbd4-5add5deb041a"
+      },
+      {
+        "oracleId": "9f50ec9f-78e6-403f-8f41-84d603fee0eb",
+        "count": 1,
+        "printId": "a128e6d1-b90f-45a1-b587-f8c29bd0ec8c"
+      },
+      {
+        "oracleId": "6299d18e-a6a7-414c-85c0-d57a8e7d2627",
+        "count": 1,
+        "printId": "bd5bbfa6-e5f4-413d-b132-ebae32d38657"
+      },
+      {
+        "oracleId": "ef1e2d3d-e977-4729-9430-eba6242e5dfe",
+        "count": 1,
+        "printId": "d633a188-f533-4d28-b3f0-a19f4d78cc40"
+      },
+      {
+        "oracleId": "cc3fcd26-c088-4335-9a35-0e11019e3d5b",
+        "count": 1,
+        "printId": "79b0e035-8716-469d-99ae-a530cd96ef09"
+      },
+      {
+        "oracleId": "b391a4ce-52ce-4a8c-bbe5-6053951ee1d4",
+        "count": 1,
+        "printId": "f0b88e4f-070f-48d1-a5f9-c22dfc7ab31b"
+      },
+      {
+        "oracleId": "bceecc64-96f1-4e7b-8904-0aef90377764",
+        "count": 1,
+        "printId": "985b9779-b8f6-4d7e-9490-5d2b91ee8db2"
+      },
+      {
+        "oracleId": "07a0cba9-8768-4fd9-a3d5-b0f83b4bf8e8",
+        "count": 1,
+        "printId": "fb8d8106-b9bd-405c-886e-72fc301c65e1"
+      },
+      {
+        "oracleId": "f4aa0f64-d202-42a1-af62-0e53bbe87782",
+        "count": 1,
+        "printId": "862771b6-8e82-45b7-922f-4f40322a607e"
+      },
+      {
+        "oracleId": "53f7c868-b03e-4fc2-8dcf-a75bbfa3272b",
+        "count": 1,
+        "printId": "11e12a84-e7be-4afc-a230-c2e644743fa8"
+      },
+      {
+        "oracleId": "457af74a-02b3-4659-846d-63e482667f34",
+        "count": 1,
+        "printId": "d86fa72c-25c1-43ef-9cb0-fe76f7568ed3"
+      },
+      {
+        "oracleId": "0456ec64-2c81-4763-a352-8ff64a4c3d6b",
+        "count": 1,
+        "printId": "0e13f735-54fa-42b6-aea4-ced33811d7d4"
+      },
+      {
+        "oracleId": "99915b5a-5092-4900-8824-6de2aab1b2c1",
+        "count": 1,
+        "printId": "e59903e3-a344-4218-9d41-8b19a9bc8311"
+      },
+      {
+        "oracleId": "4254c048-7207-4ca0-bd20-ebb418d9ed1a",
+        "count": 1,
+        "printId": "47a3321c-28ed-4cd7-84d8-c8cecc09348b"
+      },
+      {
+        "oracleId": "5e62b51d-faec-4aa0-9504-cf2c282d08ea",
+        "count": 1,
+        "printId": "64b67170-1602-4050-80c0-ade2a6cac211"
+      },
+      {
+        "oracleId": "6257c2fd-005f-41e3-8a72-af76df1eb134",
+        "count": 1,
+        "printId": "379ffc67-4142-4ead-a871-0f851523745e"
+      },
+      {
+        "oracleId": "467c526a-02a7-405d-98de-c632ea83519b",
+        "count": 1,
+        "printId": "0f2a95ae-feb2-42c3-99b4-9ea7a491d326"
+      },
+      {
+        "oracleId": "12cc800c-c7be-4811-8207-fd01a99cc892",
+        "count": 1,
+        "printId": "40cb22c8-cb03-45c9-bb0e-b8cabdcc43cd"
+      },
+      {
+        "oracleId": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+        "count": 1,
+        "printId": "7d4b1d44-126e-4987-9a9f-f0f9627a09cb"
+      },
+      {
+        "oracleId": "5825997b-10d7-4a36-972c-a80ddd90b8ed",
+        "count": 1,
+        "printId": "2246c098-1071-4cc3-a60a-802406e2827b"
+      },
+      {
+        "oracleId": "51545f6e-d0e3-4b4c-bc73-c731f85e26b0",
+        "count": 1,
+        "printId": "82c35cce-5b13-4870-8710-1b05af2c5c40"
+      },
+      {
+        "oracleId": "2283729c-11db-471c-9f63-46092c97bd00",
+        "count": 1,
+        "printId": "259bed47-1950-43ae-8efd-3009537529a8"
+      },
+      {
+        "oracleId": "915aa871-4c5e-4799-9a07-d7b855df4e7a",
+        "count": 1,
+        "printId": "58e82d3c-a7ec-4e0d-a17e-51ebd2f3f331"
+      },
+      {
+        "oracleId": "fd4f0315-567a-4cc5-bc7e-88a9d2cee910",
+        "count": 1,
+        "printId": "d01fe6e9-49ee-4708-833e-75cd5a9f167c"
+      },
+      {
+        "oracleId": "0fd114c4-092b-4e28-b0dc-ef529f3bc73e",
+        "count": 1,
+        "printId": "99e0c371-1024-4432-9fd9-3bc29c8d38e4"
+      },
+      {
+        "oracleId": "8d286376-f386-43ab-a9bd-8478fb9e2497",
+        "count": 1,
+        "printId": "912b94c9-7200-452d-940f-df0a7cceb377"
+      },
+      {
+        "oracleId": "928bf0d9-89be-462d-aeb7-74a65e95535c",
+        "count": 1,
+        "printId": "ba98a4bd-e217-4dba-aee9-315b4f843cdf"
+      },
+      {
+        "oracleId": "584cf0fd-112a-4ca6-9c0e-1f3228a7d325",
+        "count": 1,
+        "printId": "5bca43d8-7c69-47f4-8f82-48dd2b6a7cba"
+      },
+      {
+        "oracleId": "3567c3c8-b3c7-45b7-935b-b1fdbc973720",
+        "count": 1,
+        "printId": "71067239-d46f-4201-a91c-6aa4c41fa8b1"
+      },
+      {
+        "oracleId": "a7d8c99c-cd44-4bad-82e6-7c7cff9bd89f",
+        "count": 1,
+        "printId": "9a47999c-12d5-4e1a-a9c1-40a1757007f1"
+      }
+    ],
+    "commanders": [
+      "1e9b0fd6-5aae-401a-8df5-d94ce6442696"
+    ]
+  },
+  "defs": [
+    {
+      "oracleId": "1e9b0fd6-5aae-401a-8df5-d94ce6442696",
+      "name": "Prosper, Tome-Bound",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Prosper, Tome-Bound",
+          "manaCost": "{2}{B}{R}",
+          "typeLine": "Legendary Creature — Tiefling Warlock",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Tiefling",
+            "Warlock"
+          ],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "power": 1,
+          "toughness": 4,
+          "keywords": [
+            "treasure",
+            "deathtouch"
+          ],
+          "oracleText": "Deathtouch\nMystic Arcanum — At the beginning of your end step, exile the top card of your library. Until the end of your next turn, you may play that card.\nPact Boon — Whenever you play a card from exile, create a Treasure token."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+      "name": "Bolas's Citadel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bolas's Citadel",
+          "manaCost": "{3}{B}{B}{B}",
+          "typeLine": "Legendary Artifact",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "You may look at the top card of your library any time.\nYou may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.\n{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+      "name": "Fellwar Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fellwar Stone",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "lands",
+                      "controller": "opponents"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "78b2b68d-6e27-49f3-8373-6e19faf6f679",
+      "name": "Inspiring Statuary",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Inspiring Statuary",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "Nonartifact spells you cast have improvise. (Your artifacts can help cast those spells. Each artifact you tap after you're done activating mana abilities pays for {1}.)"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "ca204b66-8d0c-431a-8d34-282f7c2d17da",
+      "name": "Lightning Greaves",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lightning Greaves",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Equipment"
+          ],
+          "colors": [],
+          "keywords": [
+            "equip"
+          ],
+          "oracleText": "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "c97361b5-af16-4a7b-af85-a429dbaf4ad2",
+      "name": "Mind Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mind Stone",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{1}",
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 1
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "3adb7681-977f-4a32-9ec8-51481b958268",
+      "name": "Rakdos Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rakdos Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{1}, {T}: Add {B}{R}."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "13575cf9-65c1-4861-b21e-eb2155e07766",
+      "name": "Sensei's Divining Top",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sensei's Divining Top",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{1}: Look at the top three cards of your library, then put them back in any order.\n{T}: Draw a card, then put this artifact on top of its owner's library."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 2,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+      "name": "Swiftfoot Boots",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swiftfoot Boots",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Equipment"
+          ],
+          "colors": [],
+          "keywords": [
+            "equip"
+          ],
+          "oracleText": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "1d9aeaaa-66f6-41cb-9bac-162d6fd8662c",
+      "name": "Talisman of Indulgence",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Talisman of Indulgence",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {R}. This artifact deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "43985bbc-a0f6-4812-984e-392bc8562633",
+      "name": "Blood Crypt",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blood Crypt",
+          "typeLine": "Land — Swamp Mountain",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp",
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {B} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57",
+      "name": "Bloodstained Mire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bloodstained Mire",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "04b7362d-0490-4cb0-b5d7-2a7732f659ce",
+      "name": "Bojuka Bog",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bojuka Bog",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "63398c02-6fb1-481d-9d9f-81063532fbc0",
+      "name": "Dragonskull Summit",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dragonskull Summit",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped unless you control a Swamp or a Mountain.\n{T}: Add {B} or {R}."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "name": "Exotic Orchard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exotic Orchard",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "lands",
+                      "controller": "opponents"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "5c87e2fa-77f1-4978-b25f-f14d227301d1",
+      "name": "Foreboding Ruins",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Foreboding Ruins",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this land enters, you may reveal a Swamp or Mountain card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {R}."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "e2a37967-4212-4553-9f77-bcb613405807",
+      "name": "Haunted Ridge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Haunted Ridge",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped unless you control two or more other lands.\n{T}: Add {B} or {R}."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "819e1765-8325-4e6f-89c1-63ea86de369f",
+      "name": "Luxury Suite",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Luxury Suite",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {B} or {R}."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+      "name": "Mountain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mountain",
+          "typeLine": "Basic Land — Mountain",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {R}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "0a023964-2905-4928-9c3e-dc63e6ebd218",
+      "name": "Rakdos Carnarium",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rakdos Carnarium",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {B}{R}."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "15687ee3-3cdb-4a8f-a726-46b73bceb792",
+      "name": "Shadowblood Ridge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shadowblood Ridge",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{1}, {T}: Add {B}{R}."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "390f1b56-264e-4336-83be-dc1fe79bfdcf",
+      "name": "Smoldering Marsh",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Smoldering Marsh",
+          "typeLine": "Land — Swamp Mountain",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp",
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped unless you control two or more basic lands."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "690c7f8e-fea2-4920-afa7-02ff120701a1",
+      "name": "Spinerock Knoll",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Spinerock Knoll",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [
+            "hideaway"
+          ],
+          "oracleText": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "f5c38c01-4a40-469f-91a0-7479daf4e8e7",
+      "name": "Sulfurous Springs",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sulfurous Springs",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {R}. This land deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "name": "Swamp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swamp",
+          "typeLine": "Basic Land — Swamp",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Swamp"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {B}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "b2bae7fc-0668-4b34-9cd6-0d80aea52275",
+      "name": "Tainted Peak",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tainted Peak",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {R}. Activate only if you control a Swamp."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "f36d1d8b-8303-44a9-ab56-531931641ea2",
+      "name": "Academy Manufactor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Academy Manufactor",
+          "manaCost": "{3}",
+          "typeLine": "Artifact Creature — Assembly-Worker",
+          "supertypes": [],
+          "types": [
+            "Artifact",
+            "Creature"
+          ],
+          "subtypes": [
+            "Assembly-Worker"
+          ],
+          "colors": [],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [
+            "treasure",
+            "food"
+          ],
+          "oracleText": "If you would create a Clue, Food, or Treasure token, instead create one of each."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
+      "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+      "layout": "modal_dfc",
+      "faces": [
+        {
+          "name": "Birgi, God of Storytelling",
+          "manaCost": "{2}{R}",
+          "typeLine": "Legendary Creature — God",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "God"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever you cast a spell, add {R}. Until end of turn, you don't lose this mana as steps and phases end.\nCreatures you control can boast twice during each of your turns rather than once."
+        },
+        {
+          "name": "Harnfel, Horn of Bounty",
+          "manaCost": "{4}{R}",
+          "typeLine": "Legendary Artifact",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Discard a card: Exile the top two cards of your library. You may play those cards this turn."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "7ba550a5-81fc-42c2-8df8-ad455d938605",
+      "name": "Bonehoard Dracosaur",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bonehoard Dracosaur",
+          "manaCost": "{3}{R}{R}",
+          "typeLine": "Creature — Dinosaur Dragon",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dinosaur",
+            "Dragon"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 5,
+          "toughness": 5,
+          "keywords": [
+            "flying",
+            "first strike",
+            "treasure"
+          ],
+          "oracleText": "Flying, first strike\nAt the beginning of your upkeep, exile the top two cards of your library. You may play them this turn. If you exiled a land card this way, create a 3/1 red Dinosaur creature token. If you exiled a nonland card this way, create a Treasure token."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "5996b1d0-7fe3-4fec-8730-9db901d887b1",
+      "name": "Crime Novelist",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Crime Novelist",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Goblin Bard",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Goblin",
+            "Bard"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever you sacrifice an artifact, put a +1/+1 counter on this creature and add {R}."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "f1c2dbe2-fbe0-4058-bdf1-91d1b1832786",
+      "name": "Dauthi Voidwalker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dauthi Voidwalker",
+          "manaCost": "{B}{B}",
+          "typeLine": "Creature — Dauthi Rogue",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dauthi",
+            "Rogue"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [
+            "shadow"
+          ],
+          "oracleText": "Shadow (This creature can block or be blocked by only creatures with shadow.)\nIf a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.\n{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "5df44b8d-b337-49d8-8427-34253f52cb47",
+      "name": "Decadent Dragon // Expensive Taste",
+      "layout": "adventure",
+      "faces": [
+        {
+          "name": "Decadent Dragon",
+          "manaCost": "{2}{R}{R}",
+          "typeLine": "Creature — Dragon",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dragon"
+          ],
+          "colors": [],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [
+            "flying",
+            "treasure",
+            "trample"
+          ],
+          "oracleText": "Flying, trample\nWhenever this creature attacks, create a Treasure token."
+        },
+        {
+          "name": "Expensive Taste",
+          "manaCost": "{2}{B}",
+          "typeLine": "Instant — Adventure",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [
+            "Adventure"
+          ],
+          "colors": [],
+          "keywords": [
+            "flying",
+            "treasure",
+            "trample"
+          ],
+          "oracleText": "Exile the top two cards of target opponent's library face down. You may look at and play those cards for as long as they remain exiled."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "c8625113-0ce4-4454-83a1-25c31b8bfb9a",
+      "name": "Disciple of the Vault",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Disciple of the Vault",
+          "manaCost": "{B}",
+          "typeLine": "Creature — Human Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Cleric"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "Whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "0ff7440b-b831-40a9-81c4-99d77bf93b8d",
+      "name": "Dream Devourer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dream Devourer",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Demon Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Demon",
+            "Cleric"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 0,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}. (During your turn, you may pay {2} and exile it from your hand face down. Cast it on a later turn for its foretell cost.)\nWhenever you foretell a card, this creature gets +2/+0 until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "078def07-ae5d-4591-8db6-d156834aab97",
+      "name": "Etali, Primal Storm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Etali, Primal Storm",
+          "manaCost": "{4}{R}{R}",
+          "typeLine": "Legendary Creature — Elder Dinosaur",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elder",
+            "Dinosaur"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 6,
+          "toughness": 6,
+          "keywords": [],
+          "oracleText": "Whenever Etali attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "716b3ea2-45b7-4a8f-af72-de7f4e510eff",
+      "name": "Goldspan Dragon",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Goldspan Dragon",
+          "manaCost": "{3}{R}{R}",
+          "typeLine": "Creature — Dragon",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dragon"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [
+            "flying",
+            "treasure",
+            "haste"
+          ],
+          "oracleText": "Flying, haste\nWhenever this creature attacks or becomes the target of a spell, create a Treasure token.\nTreasures you control have \"{T}, Sacrifice this artifact: Add two mana of any one color.\""
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "d5be0ff6-39d9-4f9f-a028-e62dc38463f2",
+      "name": "Gonti, Lord of Luxury",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Gonti, Lord of Luxury",
+          "manaCost": "{2}{B}{B}",
+          "typeLine": "Legendary Creature — Aetherborn Rogue",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Aetherborn",
+            "Rogue"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "deathtouch"
+          ],
+          "oracleText": "Deathtouch\nWhen Gonti enters, look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "89738595-dafb-400a-bfba-91a53a37e717",
+      "name": "Grim Hireling",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Grim Hireling",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Tiefling Rogue",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Tiefling",
+            "Rogue"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [
+            "treasure"
+          ],
+          "oracleText": "Whenever one or more creatures you control deal combat damage to a player, create two Treasure tokens.\n{B}, Sacrifice X Treasures: Target creature gets -X/-X until end of turn. Activate only as a sorcery."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "a0be9bb2-3234-4c6c-b8ce-0879b1f43003",
+      "name": "Laelia, the Blade Reforged",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Laelia, the Blade Reforged",
+          "manaCost": "{2}{R}",
+          "typeLine": "Legendary Creature — Spirit Warrior",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Spirit",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [
+            "haste"
+          ],
+          "oracleText": "Haste\nWhenever Laelia attacks, exile the top card of your library. You may play that card this turn.\nWhenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+      "name": "Marionette Apprentice",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Marionette Apprentice",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Human Artificer",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Artificer"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 2,
+          "keywords": [
+            "fabricate"
+          ],
+          "oracleText": "Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)\nWhenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "dabbf796-3b88-499e-8839-06fa36fe01ac",
+      "name": "Marionette Master",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Marionette Master",
+          "manaCost": "{4}{B}{B}",
+          "typeLine": "Creature — Human Artificer",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Artificer"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [
+            "fabricate"
+          ],
+          "oracleText": "Fabricate 3 (When this creature enters, put three +1/+1 counters on it or create three 1/1 colorless Servo artifact creature tokens.)\nWhenever an artifact you control is put into a graveyard from the battlefield, target opponent loses life equal to this creature's power."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "4709f11c-aef8-45ac-b2bf-e640c568dfac",
+      "name": "Mayhem Devil",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mayhem Devil",
+          "manaCost": "{1}{B}{R}",
+          "typeLine": "Creature — Devil",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Devil"
+          ],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever a player sacrifices a permanent, this creature deals 1 damage to any target."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "0636b6c3-0662-420a-b30d-f0a14e7c512d",
+      "name": "Mirkwood Bats",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mirkwood Bats",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Bat",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Bat"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhenever you create or sacrifice a token, each opponent loses 1 life."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "391978f6-0bbc-41e8-9246-f7d0e21c7900",
+      "name": "Nadier's Nightblade",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nadier's Nightblade",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Elf Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elf",
+            "Warrior"
+          ],
+          "colors": [
+            "B"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "04152e7a-969c-4858-841b-0a569a9fc1bf",
+      "name": "Professional Face-Breaker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Professional Face-Breaker",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Human Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "treasure",
+            "menace"
+          ],
+          "oracleText": "Menace\nWhenever one or more creatures you control deal combat damage to a player, create a Treasure token.\nSacrifice a Treasure: Exile the top card of your library. You may play that card this turn."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "180e1a7e-890d-477c-80a5-da8a5f2857b3",
+      "name": "Reckless Fireweaver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reckless Fireweaver",
+          "manaCost": "{1}{R}",
+          "typeLine": "Creature — Human Artificer",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Artificer"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 1,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever an artifact you control enters, this creature deals 1 damage to each opponent."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "20535126-f811-4386-bdce-d73f30691724",
+      "name": "Smaug, Wicked Worm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Smaug, Wicked Worm",
+          "manaCost": "{3}{B}{R}",
+          "typeLine": "Legendary Creature — Dragon",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dragon"
+          ],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "power": 5,
+          "toughness": 5,
+          "keywords": [
+            "flying",
+            "treasure"
+          ],
+          "oracleText": "Flying\nWhen Smaug enters, create X tapped Treasure tokens, where X is the number of artifacts your opponents control.\nWhenever you cast a spell, if mana from a Treasure was spent to cast it, you draw a card and lose 1 life."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "a145ff8c-5812-4bcb-bd16-9839dc25121d",
+      "name": "Storm-Kiln Artist",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Storm-Kiln Artist",
+          "manaCost": "{3}{R}",
+          "typeLine": "Creature — Dwarf Shaman",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Dwarf",
+            "Shaman"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [
+            "treasure",
+            "magecraft"
+          ],
+          "oracleText": "This creature gets +1/+0 for each artifact you control.\nMagecraft — Whenever you cast or copy an instant or sorcery spell, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "926d52a5-4db1-46ce-9567-17c28bf56ae7",
+      "name": "Weftstalker Ardent",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Weftstalker Ardent",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Drix Artificer",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Drix",
+            "Artificer"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [
+            "warp"
+          ],
+          "oracleText": "Whenever another creature or artifact you control enters, this creature deals 1 damage to each opponent.\nWarp {R} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "a450ef56-8511-43e0-bdca-0c25f54ba338",
+      "name": "Wild-Magic Sorcerer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wild-Magic Sorcerer",
+          "manaCost": "{3}{R}",
+          "typeLine": "Creature — Orc Shaman Sorcerer",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Orc",
+            "Shaman",
+            "Sorcerer"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 4,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "The first spell you cast from exile each turn has cascade. (When you cast your first spell from exile, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "11d8fab8-93af-4291-80bd-cf9436e99f4b",
+      "name": "Xorn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Xorn",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Elemental",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Elemental"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 3,
+          "toughness": 2,
+          "keywords": [
+            "treasure"
+          ],
+          "oracleText": "If you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "5a2dfff5-9dba-42f5-bcca-918c16f23807",
+      "name": "Alchemist's Talent",
+      "layout": "other",
+      "faces": [
+        {
+          "name": "Alchemist's Talent",
+          "manaCost": "{3}{R}",
+          "typeLine": "Enchantment — Class",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Class"
+          ],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "treasure"
+          ],
+          "oracleText": "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create two tapped Treasure tokens.\n{1}{R}: Level 2\nTreasures you control have \"{T}, Sacrifice this artifact: Add two mana of any one color.\"\n{4}{R}: Level 3\nWhenever you cast a spell, if mana from a Treasure was spent to cast it, this Class deals damage equal to that spell's mana value to each opponent."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "9f50ec9f-78e6-403f-8f41-84d603fee0eb",
+      "name": "Charred Foyer // Warped Space",
+      "layout": "split",
+      "faces": [
+        {
+          "name": "Charred Foyer",
+          "manaCost": "{3}{R}",
+          "typeLine": "Enchantment — Room",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Room"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "At the beginning of your upkeep, exile the top card of your library. You may play it this turn.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)"
+        },
+        {
+          "name": "Warped Space",
+          "manaCost": "{4}{R}{R}",
+          "typeLine": "Enchantment — Room",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Room"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast from exile.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "6299d18e-a6a7-414c-85c0-d57a8e7d2627",
+      "name": "Passionate Archaeologist",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Passionate Archaeologist",
+          "manaCost": "{1}{R}",
+          "typeLine": "Legendary Enchantment — Background",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Background"
+          ],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Commander creatures you own have \"Whenever you cast a spell from exile, this creature deals damage equal to that spell's mana value to target opponent.\""
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "ef1e2d3d-e977-4729-9430-eba6242e5dfe",
+      "name": "Rain of Riches",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rain of Riches",
+          "manaCost": "{3}{R}{R}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "treasure"
+          ],
+          "oracleText": "When this enchantment enters, create two Treasure tokens.\nThe first spell you cast each turn that mana from a Treasure was spent to cast has cascade. (When you cast the spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "cc3fcd26-c088-4335-9a35-0e11019e3d5b",
+      "name": "Revel in Riches",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Revel in Riches",
+          "manaCost": "{4}{B}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [
+            "treasure"
+          ],
+          "oracleText": "Whenever a creature an opponent controls dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nAt the beginning of your upkeep, if you control ten or more Treasures, you win the game."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "b391a4ce-52ce-4a8c-bbe5-6053951ee1d4",
+      "name": "Theater of Horrors",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Theater of Horrors",
+          "manaCost": "{1}{B}{R}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "At the beginning of your upkeep, exile the top card of your library.\nDuring your turn, if an opponent lost life this turn, you may play lands and cast spells from among cards exiled with this enchantment.\n{3}{R}: This enchantment deals 1 damage to target opponent or planeswalker."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "bceecc64-96f1-4e7b-8904-0aef90377764",
+      "name": "Bedevil",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bedevil",
+          "manaCost": "{B}{B}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target artifact, creature, or planeswalker."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "07a0cba9-8768-4fd9-a3d5-b0f83b4bf8e8",
+      "name": "Chaos Warp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Chaos Warp",
+          "manaCost": "{2}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "f4aa0f64-d202-42a1-af62-0e53bbe87782",
+      "name": "Commune with Lava",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Commune with Lava",
+          "manaCost": "{X}{R}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Exile the top X cards of your library. Until the end of your next turn, you may play those cards."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "53f7c868-b03e-4fc2-8dcf-a75bbfa3272b",
+      "name": "Dark Ritual",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dark Ritual",
+          "manaCost": "{B}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "Add {B}{B}{B}."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "457af74a-02b3-4659-846d-63e482667f34",
+      "name": "Deadly Dispute",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Deadly Dispute",
+          "manaCost": "{1}{B}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [
+            "treasure"
+          ],
+          "oracleText": "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "0456ec64-2c81-4763-a352-8ff64a4c3d6b",
+      "name": "Deadly Rollick",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Deadly Rollick",
+          "manaCost": "{3}{B}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nExile target creature."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "99915b5a-5092-4900-8824-6de2aab1b2c1",
+      "name": "Delayed Blast Fireball",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Delayed Blast Fireball",
+          "manaCost": "{1}{R}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "foretell"
+          ],
+          "oracleText": "Delayed Blast Fireball deals 2 damage to each opponent and each creature they control. If this spell was cast from exile, it deals 5 damage to each opponent and each creature they control instead.\nForetell {4}{R}{R} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "4254c048-7207-4ca0-bd20-ebb418d9ed1a",
+      "name": "Hurl Through Hell",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hurl Through Hell",
+          "manaCost": "{2}{B}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Exile target creature. Until the end of your next turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "5e62b51d-faec-4aa0-9504-cf2c282d08ea",
+      "name": "Rakdos Charm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rakdos Charm",
+          "manaCost": "{B}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Choose one —\n• Exile target player's graveyard.\n• Destroy target artifact.\n• Each creature deals 1 damage to its controller."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "6257c2fd-005f-41e3-8a72-af76df1eb134",
+      "name": "Terminate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Terminate",
+          "manaCost": "{B}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target creature. It can't be regenerated."
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "467c526a-02a7-405d-98de-c632ea83519b",
+      "name": "You Find Some Prisoners",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "You Find Some Prisoners",
+          "manaCost": "{1}{R}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Choose one —\n• Break Their Chains — Destroy target artifact.\n• Interrogate Them — Exile the top three cards of target opponent's library. Choose one of them. Until the end of your next turn, you may play that card, and you may spend mana as though it were mana of any color to cast it."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "12cc800c-c7be-4811-8207-fd01a99cc892",
+      "name": "Chandra, Torch of Defiance",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Chandra, Torch of Defiance",
+          "manaCost": "{2}{R}{R}",
+          "typeLine": "Legendary Planeswalker — Chandra",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Planeswalker"
+          ],
+          "subtypes": [
+            "Chandra"
+          ],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.\n+1: Add {R}{R}.\n−3: Chandra deals 4 damage to target creature.\n−7: You get an emblem with \"Whenever you cast a spell, this emblem deals 5 damage to any target.\""
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+      "name": "Blasphemous Act",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blasphemous Act",
+          "manaCost": "{8}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "5825997b-10d7-4a36-972c-a80ddd90b8ed",
+      "name": "Feed the Swarm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Feed the Swarm",
+          "manaCost": "{1}{B}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value."
+        }
+      ],
+      "colorIdentity": [
+        "B"
+      ]
+    },
+    {
+      "oracleId": "51545f6e-d0e3-4b4c-bc73-c731f85e26b0",
+      "name": "Fevered Suspicion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fevered Suspicion",
+          "manaCost": "{6}{B}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "B",
+            "R"
+          ],
+          "keywords": [
+            "rebound"
+          ],
+          "oracleText": "Each opponent exiles cards from the top of their library until they exile a nonland card. You may cast any number of spells from among those nonland cards without paying their mana costs.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)"
+        }
+      ],
+      "colorIdentity": [
+        "B",
+        "R"
+      ]
+    },
+    {
+      "oracleId": "2283729c-11db-471c-9f63-46092c97bd00",
+      "name": "Hex Magic",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hex Magic",
+          "manaCost": "{2}{R}",
+          "typeLine": "Sorcery — Arcane",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [
+            "Arcane"
+          ],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Exile all the cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "915aa871-4c5e-4799-9a07-d7b855df4e7a",
+      "name": "Ignite the Future",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ignite the Future",
+          "manaCost": "{3}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "flashback"
+          ],
+          "oracleText": "Exile the top three cards of your library. Until the end of your next turn, you may play those cards. If this spell was cast from a graveyard, you may play cards this way without paying their mana costs.\nFlashback {7}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "fd4f0315-567a-4cc5-bc7e-88a9d2cee910",
+      "name": "Improvisation Capstone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Improvisation Capstone",
+          "manaCost": "{5}{R}{R}",
+          "typeLine": "Sorcery — Lesson",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [
+            "Lesson"
+          ],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "paradigm"
+          ],
+          "oracleText": "Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs.\nParadigm (Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases.)"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "0fd114c4-092b-4e28-b0dc-ef529f3bc73e",
+      "name": "Jeska's Will",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Jeska's Will",
+          "manaCost": "{2}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Add {R} for each card in target opponent's hand.\n• Exile the top three cards of your library. You may play them this turn."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "8d286376-f386-43ab-a9bd-8478fb9e2497",
+      "name": "Light Up the Stage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Light Up the Stage",
+          "manaCost": "{2}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "spectacle"
+          ],
+          "oracleText": "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nExile the top two cards of your library. Until the end of your next turn, you may play those cards."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "928bf0d9-89be-462d-aeb7-74a65e95535c",
+      "name": "Reckless Endeavor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reckless Endeavor",
+          "manaCost": "{5}{R}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "treasure"
+          ],
+          "oracleText": "Roll two d12 and choose one result. Reckless Endeavor deals damage equal to that result to each creature. Then create a number of Treasure tokens equal to the other result."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "584cf0fd-112a-4ca6-9c0e-1f3228a7d325",
+      "name": "Reckless Impulse",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reckless Impulse",
+          "manaCost": "{1}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "3567c3c8-b3c7-45b7-935b-b1fdbc973720",
+      "name": "Vandalblast",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vandalblast",
+          "manaCost": "{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [
+            "overload"
+          ],
+          "oracleText": "Destroy target artifact you don't control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "a7d8c99c-cd44-4bad-82e6-7c7cff9bd89f",
+      "name": "Wrenn's Resolve",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wrenn's Resolve",
+          "manaCost": "{1}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    }
+  ],
+  "art": {
+    "1e9b0fd6-5aae-401a-8df5-d94ce6442696": "https://cards.scryfall.io/normal/front/d/7/d743336e-d5c7-4053-a23d-92ec7581f74e.jpg?1783926259",
+    "0bc7f093-bef0-4f1a-852c-4b75ebf54838": "https://cards.scryfall.io/normal/front/1/c/1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd.jpg?1783903222",
+    "2bd111bb-ce02-414c-b5b7-e0e037d8d96b": "https://cards.scryfall.io/normal/front/d/2/d2124603-d20e-40eb-97f0-a66323397ac2.jpg?1783933451",
+    "95560508-7ac9-4be9-8a3f-3c7d5b52807b": "https://cards.scryfall.io/normal/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354",
+    "78b2b68d-6e27-49f3-8373-6e19faf6f679": "https://cards.scryfall.io/normal/front/4/f/4f7e4c0a-683b-4b22-9ea5-ed6470b8b1d7.jpg?1783912973",
+    "ca204b66-8d0c-431a-8d34-282f7c2d17da": "https://cards.scryfall.io/normal/front/b/6/b61634ae-05be-4b56-8ebb-9d4ade902e42.jpg?1783903217",
+    "c97361b5-af16-4a7b-af85-a429dbaf4ad2": "https://cards.scryfall.io/normal/front/b/3/b30a8f92-ce42-4b27-a893-bcf97fde228d.jpg?1785759375",
+    "3adb7681-977f-4a32-9ec8-51481b958268": "https://cards.scryfall.io/normal/front/0/1/01cc9536-f710-4c47-9e3f-d7e83cc888f2.jpg?1783909583",
+    "13575cf9-65c1-4861-b21e-eb2155e07766": "https://cards.scryfall.io/normal/front/e/5/e5142b7a-e580-4737-a4aa-2590f6610ceb.jpg?1783921788",
+    "6ad8011d-3471-4369-9d68-b264cc027487": "https://cards.scryfall.io/normal/front/9/1/91fdb56b-54d5-4272-8319-505ff987fe9b.jpg?1783903215",
+    "c8b143ad-43ec-4e0d-a440-e348daa31391": "https://cards.scryfall.io/normal/front/0/3/03f7e9fc-8e59-45c1-90fc-1d04d929b292.jpg?1785759388",
+    "1d9aeaaa-66f6-41cb-9bac-162d6fd8662c": "https://cards.scryfall.io/normal/front/c/c/ccacf88d-407d-465d-958a-1389b7d700e6.jpg?1783903211",
+    "43985bbc-a0f6-4812-984e-392bc8562633": "https://cards.scryfall.io/normal/front/1/b/1b7eb998-3ec0-4cbc-a416-5a1e3e5a7316.jpg?1784036817",
+    "fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57": "https://cards.scryfall.io/normal/front/5/7/579743fe-f71e-4cb2-8629-d6b02ed1591d.jpg?1783911241",
+    "04b7362d-0490-4cb0-b5d7-2a7732f659ce": "https://cards.scryfall.io/normal/front/5/5/55b5b094-9d2d-4d96-b90c-78fecdae725a.jpg?1783903734",
+    "0895c9b7-ae7d-4bb3-af17-3b75deb50a25": "https://cards.scryfall.io/normal/front/0/5/0548fb60-c843-4f8f-a029-6f10efc63a41.jpg?1783903206",
+    "63398c02-6fb1-481d-9d9f-81063532fbc0": "https://cards.scryfall.io/normal/front/d/2/d20e433a-eb62-4301-bc20-bfe27468b033.jpg?1783903203",
+    "27b047e3-0d41-45e2-98e9-9391d7923a1e": "https://cards.scryfall.io/normal/front/d/1/d11c5fe0-1528-4c94-a8cc-42bcab9d7487.jpg?1787743263",
+    "5c87e2fa-77f1-4978-b25f-f14d227301d1": "https://cards.scryfall.io/normal/front/7/6/76fdf6be-e13b-49ee-9d50-8625edb49951.jpg?1783903200",
+    "e2a37967-4212-4553-9f77-bcb613405807": "https://cards.scryfall.io/normal/front/a/4/a4e4966b-8963-4fac-a8bf-e778e063c7dd.jpg?1788878241",
+    "819e1765-8325-4e6f-89c1-63ea86de369f": "https://cards.scryfall.io/normal/front/3/c/3c409d1e-f634-44a2-8fcf-dcdcb0babc3f.jpg?1783903199",
+    "a3fb7228-e76b-4e96-a40e-20b5fed75685": "https://cards.scryfall.io/normal/front/2/a/2a844b96-6616-4c39-8f4f-5d14a3b2bd55.jpg?1785981666",
+    "0a023964-2905-4928-9c3e-dc63e6ebd218": "https://cards.scryfall.io/normal/front/2/0/20c799a9-ab94-46e6-9111-00505e071c41.jpg?1783904522",
+    "15687ee3-3cdb-4a8f-a726-46b73bceb792": "https://cards.scryfall.io/normal/front/d/7/d7af1d6b-ff13-4886-a212-4a6e09153475.jpg?1783909568",
+    "390f1b56-264e-4336-83be-dc1fe79bfdcf": "https://cards.scryfall.io/normal/front/d/7/d707c477-440f-417c-970a-0e7426a58045.jpg?1783903193",
+    "690c7f8e-fea2-4920-afa7-02ff120701a1": "https://cards.scryfall.io/normal/front/1/1/11e4ba4b-62d1-43ed-82e8-cd45d7a62c65.jpg?1783909567",
+    "f5c38c01-4a40-469f-91a0-7479daf4e8e7": "https://cards.scryfall.io/normal/front/e/e/eedb9df2-20d3-4cfd-8aed-336edc37d5a9.jpg?1783906003",
+    "56719f6a-1a6c-4c0a-8d21-18f7d7350b68": "https://cards.scryfall.io/normal/front/b/7/b7387103-1df1-4fd0-9e91-1544509792c7.jpg?1785981659",
+    "b2bae7fc-0668-4b34-9cd6-0d80aea52275": "https://cards.scryfall.io/normal/front/7/e/7e6f1a55-0fec-4b94-9640-9110ca8d0212.jpg?1783909566",
+    "f36d1d8b-8303-44a9-ab56-531931641ea2": "https://cards.scryfall.io/normal/front/7/6/76480f4d-ad6d-4ed6-82c6-fa12abc22557.jpg?1783911891",
+    "fb81e4d3-1d8c-4779-be62-87cf49277e51": "https://cards.scryfall.io/normal/front/4/4/44657ab1-0a6a-4a5f-9688-86f239083821.jpg?1783928241",
+    "7ba550a5-81fc-42c2-8df8-ad455d938605": "https://cards.scryfall.io/normal/front/2/2/2220ed60-3f8f-4dd2-8319-6a06896a5350.jpg?1783913768",
+    "5996b1d0-7fe3-4fec-8730-9db901d887b1": "https://cards.scryfall.io/normal/front/1/4/14a5cd7c-b0b1-4ffa-a806-bb0e73baffad.jpg?1783912882",
+    "f1c2dbe2-fbe0-4058-bdf1-91d1b1832786": "https://cards.scryfall.io/normal/front/3/5/3573b9a2-7911-475c-8ae7-25bd0dbb7159.jpg?1783907090",
+    "5df44b8d-b337-49d8-8427-34253f52cb47": "https://cards.scryfall.io/normal/front/3/1/315cbbf7-a2ad-4565-9877-1e903d7fd797.jpg?1783915066",
+    "c8625113-0ce4-4454-83a1-25c31b8bfb9a": "https://cards.scryfall.io/normal/front/4/c/4c539843-4e3f-47a7-92e1-412eaaa2d9c5.jpg?1783930183",
+    "0ff7440b-b831-40a9-81c4-99d77bf93b8d": "https://cards.scryfall.io/normal/front/f/f/ff1d88a6-a74d-44b5-b7a8-866e866807f1.jpg?1783928250",
+    "078def07-ae5d-4591-8db6-d156834aab97": "https://cards.scryfall.io/normal/front/b/6/b6af9894-95b5-4c8e-902f-a9ba70f02e4a.jpg?1783909067",
+    "716b3ea2-45b7-4a8f-af72-de7f4e510eff": "https://cards.scryfall.io/normal/front/8/4/848c1951-90fa-4f01-9aed-76f1afcd9995.jpg?1783903774",
+    "d5be0ff6-39d9-4f9f-a028-e62dc38463f2": "https://cards.scryfall.io/normal/front/f/b/fbbb3aef-af1f-4b77-b7d6-64cfd706a9d9.jpg?1783911930",
+    "89738595-dafb-400a-bfba-91a53a37e717": "https://cards.scryfall.io/normal/front/3/8/38326f48-548c-4b18-9ad2-0b7c23385deb.jpg?1783922451",
+    "a0be9bb2-3234-4c6c-b8ce-0879b1f43003": "https://cards.scryfall.io/normal/front/2/c/2cb16354-1211-4230-90e2-4858ba68f348.jpg?1783903774",
+    "726d9d2c-736a-4852-9938-a0f50d8fd89f": "https://cards.scryfall.io/normal/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+    "dabbf796-3b88-499e-8839-06fa36fe01ac": "https://cards.scryfall.io/normal/front/d/d/dd21a925-c76f-4c1d-b5b8-8d3352730e5f.jpg?1783926217",
+    "4709f11c-aef8-45ac-b2bf-e640c568dfac": "https://cards.scryfall.io/normal/front/6/7/674f3a8a-4552-4289-b92a-06ce158f115c.jpg?1783906026",
+    "0636b6c3-0662-420a-b30d-f0a14e7c512d": "https://cards.scryfall.io/normal/front/1/5/15f035df-784a-4dc8-b7f5-77139a4e6e99.jpg?1783916303",
+    "391978f6-0bbc-41e8-9246-f7d0e21c7900": "https://cards.scryfall.io/normal/front/b/c/bc9926d7-91b7-4067-b590-a0430bf68d16.jpg?1783911216",
+    "04152e7a-969c-4858-841b-0a569a9fc1bf": "https://cards.scryfall.io/normal/front/4/2/42acbf52-b137-44f0-a815-2817fe8d2da2.jpg?1783923119",
+    "180e1a7e-890d-477c-80a5-da8a5f2857b3": "https://cards.scryfall.io/normal/front/6/3/63ffac51-62c4-4170-85b3-a43d7cfae7d7.jpg?1783937190",
+    "20535126-f811-4386-bdce-d73f30691724": "https://cards.scryfall.io/normal/front/1/9/19cc91f0-e724-41ac-b6d8-9a293bd63b42.jpg?1785323313",
+    "a145ff8c-5812-4bcb-bd16-9839dc25121d": "https://cards.scryfall.io/normal/front/d/a/da7ae8e0-cb6b-4386-8a30-9527d1af9be5.jpg?1783903773",
+    "926d52a5-4db1-46ce-9567-17c28bf56ae7": "https://cards.scryfall.io/normal/front/c/d/cddb48cc-8eb1-47ce-90f0-7aad1e93e2c4.jpg?1783905943",
+    "a450ef56-8511-43e0-bdca-0c25f54ba338": "https://cards.scryfall.io/normal/front/b/5/b5de7331-d0c6-46a5-b08d-0e032db63223.jpg?1783922412",
+    "11d8fab8-93af-4291-80bd-cf9436e99f4b": "https://cards.scryfall.io/normal/front/f/7/f73fdf76-e3a6-49d0-bfb0-4b7cdbd4271e.jpg?1783926470",
+    "5a2dfff5-9dba-42f5-bcca-918c16f23807": "https://cards.scryfall.io/normal/front/2/f/2fb8dace-c604-40fc-bbd4-5add5deb041a.jpg?1783910731",
+    "9f50ec9f-78e6-403f-8f41-84d603fee0eb": "https://cards.scryfall.io/normal/front/a/1/a128e6d1-b90f-45a1-b587-f8c29bd0ec8c.jpg?1783909470",
+    "6299d18e-a6a7-414c-85c0-d57a8e7d2627": "https://cards.scryfall.io/normal/front/b/d/bd5bbfa6-e5f4-413d-b132-ebae32d38657.jpg?1783922513",
+    "ef1e2d3d-e977-4729-9430-eba6242e5dfe": "https://cards.scryfall.io/normal/front/d/6/d633a188-f533-4d28-b3f0-a19f4d78cc40.jpg?1783911917",
+    "cc3fcd26-c088-4335-9a35-0e11019e3d5b": "https://cards.scryfall.io/normal/front/7/9/79b0e035-8716-469d-99ae-a530cd96ef09.jpg?1783935756",
+    "b391a4ce-52ce-4a8c-bbe5-6053951ee1d4": "https://cards.scryfall.io/normal/front/f/0/f0b88e4f-070f-48d1-a5f9-c22dfc7ab31b.jpg?1783909588",
+    "bceecc64-96f1-4e7b-8904-0aef90377764": "https://cards.scryfall.io/normal/front/9/8/985b9779-b8f6-4d7e-9490-5d2b91ee8db2.jpg?1783903227",
+    "07a0cba9-8768-4fd9-a3d5-b0f83b4bf8e8": "https://cards.scryfall.io/normal/front/f/b/fb8d8106-b9bd-405c-886e-72fc301c65e1.jpg?1787743253",
+    "f4aa0f64-d202-42a1-af62-0e53bbe87782": "https://cards.scryfall.io/normal/front/8/6/862771b6-8e82-45b7-922f-4f40322a607e.jpg?1783926211",
+    "53f7c868-b03e-4fc2-8dcf-a75bbfa3272b": "https://cards.scryfall.io/normal/front/1/1/11e12a84-e7be-4afc-a230-c2e644743fa8.jpg?1783903013",
+    "457af74a-02b3-4659-846d-63e482667f34": "https://cards.scryfall.io/normal/front/d/8/d86fa72c-25c1-43ef-9cb0-fe76f7568ed3.jpg?1783903013",
+    "0456ec64-2c81-4763-a352-8ff64a4c3d6b": "https://cards.scryfall.io/normal/front/0/e/0e13f735-54fa-42b6-aea4-ced33811d7d4.jpg?1783915679",
+    "99915b5a-5092-4900-8824-6de2aab1b2c1": "https://cards.scryfall.io/normal/front/e/5/e59903e3-a344-4218-9d41-8b19a9bc8311.jpg?1783922501",
+    "4254c048-7207-4ca0-bd20-ebb418d9ed1a": "https://cards.scryfall.io/normal/front/4/7/47a3321c-28ed-4cd7-84d8-c8cecc09348b.jpg?1783926240",
+    "5e62b51d-faec-4aa0-9504-cf2c282d08ea": "https://cards.scryfall.io/normal/front/6/4/64b67170-1602-4050-80c0-ade2a6cac211.jpg?1783906024",
+    "6257c2fd-005f-41e3-8a72-af76df1eb134": "https://cards.scryfall.io/normal/front/3/7/379ffc67-4142-4ead-a871-0f851523745e.jpg?1783903230",
+    "467c526a-02a7-405d-98de-c632ea83519b": "https://cards.scryfall.io/normal/front/0/f/0f2a95ae-feb2-42c3-99b4-9ea7a491d326.jpg?1783926469",
+    "12cc800c-c7be-4811-8207-fd01a99cc892": "https://cards.scryfall.io/normal/front/4/0/40cb22c8-cb03-45c9-bb0e-b8cabdcc43cd.jpg?1788329325",
+    "7a2484a9-04fd-41a0-8224-610c1c07ed10": "https://cards.scryfall.io/normal/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234",
+    "5825997b-10d7-4a36-972c-a80ddd90b8ed": "https://cards.scryfall.io/normal/front/2/2/2246c098-1071-4cc3-a60a-802406e2827b.jpg?1783904770",
+    "51545f6e-d0e3-4b4c-bc73-c731f85e26b0": "https://cards.scryfall.io/normal/front/8/2/82c35cce-5b13-4870-8710-1b05af2c5c40.jpg?1783926240",
+    "2283729c-11db-471c-9f63-46092c97bd00": "https://cards.scryfall.io/normal/front/2/5/259bed47-1950-43ae-8efd-3009537529a8.jpg?1783902932",
+    "915aa871-4c5e-4799-9a07-d7b855df4e7a": "https://cards.scryfall.io/normal/front/5/8/58e82d3c-a7ec-4e0d-a17e-51ebd2f3f331.jpg?1783922422",
+    "fd4f0315-567a-4cc5-bc7e-88a9d2cee910": "https://cards.scryfall.io/normal/front/d/0/d01fe6e9-49ee-4708-833e-75cd5a9f167c.jpg?1783903667",
+    "0fd114c4-092b-4e28-b0dc-ef529f3bc73e": "https://cards.scryfall.io/normal/front/9/9/99e0c371-1024-4432-9fd9-3bc29c8d38e4.jpg?1783912996",
+    "8d286376-f386-43ab-a9bd-8478fb9e2497": "https://cards.scryfall.io/normal/front/9/1/912b94c9-7200-452d-940f-df0a7cceb377.jpg?1783909612",
+    "928bf0d9-89be-462d-aeb7-74a65e95535c": "https://cards.scryfall.io/normal/front/b/a/ba98a4bd-e217-4dba-aee9-315b4f843cdf.jpg?1783926245",
+    "584cf0fd-112a-4ca6-9c0e-1f3228a7d325": "https://cards.scryfall.io/normal/front/5/b/5bca43d8-7c69-47f4-8f82-48dd2b6a7cba.jpg?1785981560",
+    "3567c3c8-b3c7-45b7-935b-b1fdbc973720": "https://cards.scryfall.io/normal/front/7/1/71067239-d46f-4201-a91c-6aa4c41fa8b1.jpg?1783903232",
+    "a7d8c99c-cd44-4bad-82e6-7c7cff9bd89f": "https://cards.scryfall.io/normal/front/9/a/9a47999c-12d5-4e1a-a9c1-40a1757007f1.jpg?1783916978"
+  },
+  "stats": {
+    "total": 100,
+    "distinct": 84,
+    "scripted": 4,
+    "unscripted": 63
+  }
+}

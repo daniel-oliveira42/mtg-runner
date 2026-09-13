@@ -1,0 +1,2940 @@
+{
+  "name": "Aragorn, King of Gondor",
+  "list": {
+    "cards": [
+      {
+        "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+        "count": 1,
+        "printId": "1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd"
+      },
+      {
+        "oracleId": "f95021cf-14c4-4792-8746-432bf9e7c1a9",
+        "count": 1,
+        "printId": "00127acd-a284-4bc8-bdfa-895914e3cd49"
+      },
+      {
+        "oracleId": "9b6d3dcf-aa5a-4516-bd48-a0723e86bfd1",
+        "count": 1,
+        "printId": "1d0d80c7-87b5-47cc-b2fd-7defd281e1a2"
+      },
+      {
+        "oracleId": "c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2",
+        "count": 1,
+        "printId": "4bfa71d4-4125-4404-9c24-979401bae592"
+      },
+      {
+        "oracleId": "88777fc0-286d-47fc-8e94-1e289b4964c4",
+        "count": 1,
+        "printId": "b14eaeec-d7ce-462a-90d3-2ae5ff605fdb"
+      },
+      {
+        "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+        "count": 1,
+        "printId": "91fdb56b-54d5-4272-8319-505ff987fe9b"
+      },
+      {
+        "oracleId": "6c326439-5620-4ec6-a56a-fe9c3d5d2a46",
+        "count": 1,
+        "printId": "a365885c-f7d9-4ea1-9125-5265055e5570"
+      },
+      {
+        "oracleId": "14d2979d-5728-42d7-a027-0eb1f754655d",
+        "count": 1,
+        "printId": "3ed13229-bbbb-41a7-933e-8975a6b64226"
+      },
+      {
+        "oracleId": "00e35322-1a9a-41e3-9ce1-359c8eaa3bc7",
+        "count": 1,
+        "printId": "b356ee36-1c62-4097-87d7-fef6a6dad067"
+      },
+      {
+        "oracleId": "9965d9c5-2ebf-4a6c-930e-55c5890979be",
+        "count": 1,
+        "printId": "ad077996-6b5e-4eb8-bb6e-93d43c5efa8f"
+      },
+      {
+        "oracleId": "8cf38025-5821-45a0-9483-266353b7e82d",
+        "count": 1,
+        "printId": "efa6944e-b5e2-4584-ae37-f5b59a8ec75e"
+      },
+      {
+        "oracleId": "6b75b94e-83b7-457e-ac41-7ca90b5a59aa",
+        "count": 1,
+        "printId": "c47c1bf5-f11e-4f86-b20b-5d899a11dc56"
+      },
+      {
+        "oracleId": "d7faa3c8-46cf-46b2-bfa4-89000307cf18",
+        "count": 1,
+        "printId": "4a7f7767-1959-4812-8654-0a22634096b1"
+      },
+      {
+        "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+        "count": 1,
+        "printId": "0548fb60-c843-4f8f-a029-6f10efc63a41"
+      },
+      {
+        "oracleId": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+        "count": 1,
+        "printId": "c0318a48-30e4-4ef7-be3d-5e561c5ce428"
+      },
+      {
+        "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+        "count": 1,
+        "printId": "d11c5fe0-1528-4c94-a8cc-42bcab9d7487"
+      },
+      {
+        "oracleId": "651dea9c-2375-4e44-8e65-ba8e40f0c0ef",
+        "count": 1,
+        "printId": "afc12892-4978-4442-ace5-c4dea5c0ee00"
+      },
+      {
+        "oracleId": "027dd013-baa7-4111-b3c9-f4d1414e9c45",
+        "count": 1,
+        "printId": "d673a2d5-0c61-48dc-8c8d-06f0c7b6b8bf"
+      },
+      {
+        "oracleId": "f1750962-a87c-49f6-b731-02ae971ac6ea",
+        "count": 1,
+        "printId": "b7285986-7e08-4969-86ef-452dc5bfdd9f"
+      },
+      {
+        "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+        "count": 5,
+        "printId": "f3cc07cd-cc79-4745-b0b7-eade60175cc3"
+      },
+      {
+        "oracleId": "7b0d7e62-0287-454a-8702-b0bfa7b41245",
+        "count": 1,
+        "printId": "b38b6760-616f-4b11-8ce7-ac1223c7fd53"
+      },
+      {
+        "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "count": 5,
+        "printId": "2a844b96-6616-4c39-8f4f-5d14a3b2bd55"
+      },
+      {
+        "oracleId": "834b8f71-9a45-42ae-9e99-e749fa6fb45e",
+        "count": 1,
+        "printId": "bc23343a-3a01-4975-8430-17bf15fa639d"
+      },
+      {
+        "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+        "count": 1,
+        "printId": "b1aaa7b0-1cac-4a92-b880-7ef1ac00618f"
+      },
+      {
+        "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "count": 7,
+        "printId": "8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c"
+      },
+      {
+        "oracleId": "458d2b12-f578-4392-98d3-c3bc83f316c4",
+        "count": 1,
+        "printId": "3f962cab-c058-41f5-b7e1-5b063f374eb0"
+      },
+      {
+        "oracleId": "5330e24a-8568-446e-840a-594cd08bd1bc",
+        "count": 1,
+        "printId": "b2e133b4-2263-4ac2-8d16-7bf307d5e104"
+      },
+      {
+        "oracleId": "f29dc596-2121-4421-8463-15f6c2e8b9b3",
+        "count": 1,
+        "printId": "4493b62b-f354-47ff-9dcf-cc6e29de77c6"
+      },
+      {
+        "oracleId": "45181cb8-2090-4471-ba90-e5a8f04d525f",
+        "count": 1,
+        "printId": "a7758cc6-4e18-48a5-8720-5f42b5cd9d31"
+      },
+      {
+        "oracleId": "79ba18fd-f184-43c1-86df-56ee18ce806c",
+        "count": 1,
+        "printId": "c0d17d04-cf0b-4918-bfec-b34b0d98a602"
+      },
+      {
+        "oracleId": "17039058-822d-409f-938c-b727a366ba63",
+        "count": 1,
+        "printId": "a83903c7-fd51-4526-aed2-359e946fea36"
+      },
+      {
+        "oracleId": "6a6c5e17-6465-4a1f-9d63-8a3ce2edc522",
+        "count": 1,
+        "printId": "c762f475-7e58-4477-839b-b3c55434b88f"
+      },
+      {
+        "oracleId": "9684447a-5955-4bc7-8ad0-8bb8b316873b",
+        "count": 1,
+        "printId": "6aac7a6d-90c7-4fe7-b6d3-f63a7170ee96"
+      },
+      {
+        "oracleId": "3589bcfc-42b0-414a-adce-bc690dc631c8",
+        "count": 1,
+        "printId": "df441bae-3b9c-46a9-8287-870c00d58a64"
+      },
+      {
+        "oracleId": "38515f89-348b-4cf3-b7bd-1f6fe4ce2fba",
+        "count": 1,
+        "printId": "1de30c12-2011-495a-be25-f7a46b23e142"
+      },
+      {
+        "oracleId": "a086f7a5-1319-4c5d-b23f-41bec2f81027",
+        "count": 1,
+        "printId": "ec691418-1075-477f-b0df-f0d064588baf"
+      },
+      {
+        "oracleId": "61f55e39-4028-4c91-910e-16b88c73beb5",
+        "count": 1,
+        "printId": "2c306cf7-da52-4cc4-9272-bd7d78f1175d"
+      },
+      {
+        "oracleId": "858f53ef-3fec-4aa0-867d-b7f040614b3c",
+        "count": 1,
+        "printId": "1582488a-ad15-487e-9271-6d9330b46fb4"
+      },
+      {
+        "oracleId": "8ea50101-8392-471e-8523-b12045a7b95b",
+        "count": 1,
+        "printId": "6aad41a6-e894-43f8-a4b5-abc206836306"
+      },
+      {
+        "oracleId": "5bb5e4e5-c3b4-4f67-83e1-bde9ce9f18c4",
+        "count": 1,
+        "printId": "3c9b154f-808f-4338-ad95-a0a478460ad8"
+      },
+      {
+        "oracleId": "d72b57e5-1c6e-4f02-968f-7e2dd24f0d3c",
+        "count": 1,
+        "printId": "f6bc3720-2892-4dda-8f30-079a1ac8e1e2"
+      },
+      {
+        "oracleId": "464a930a-79d5-4436-864d-3ce9f29475ae",
+        "count": 1,
+        "printId": "34301efe-7085-476b-90e6-7ecd778b2970"
+      },
+      {
+        "oracleId": "5e15ff93-99a0-4000-918e-4bd2c257188d",
+        "count": 1,
+        "printId": "28b63c3d-2e55-4343-b49a-11fa602ec473"
+      },
+      {
+        "oracleId": "9f6fc734-4935-42d9-93a0-1b5ad8d8d277",
+        "count": 1,
+        "printId": "d786f05d-78a2-41b6-a185-111e8c1b216b"
+      },
+      {
+        "oracleId": "8cac919f-3bb8-49cb-b4e4-4dd0dcd7746c",
+        "count": 1,
+        "printId": "38f81e68-cddd-47f4-b1d1-a297c3298c25"
+      },
+      {
+        "oracleId": "8a8c7c20-beb7-4352-99ea-7f64a30b9f52",
+        "count": 1,
+        "printId": "8700923a-e9ff-4ced-87fe-1ab26554623a"
+      },
+      {
+        "oracleId": "466af6da-52e8-4ac5-b659-7492e3594ff8",
+        "count": 1,
+        "printId": "5c3e8a30-de2a-4d8f-a929-5abeaea2e65a"
+      },
+      {
+        "oracleId": "9cb741ae-14d6-4a8d-bfad-703abfe3682c",
+        "count": 1,
+        "printId": "824aa845-0523-4434-8992-bce42f5b2bcb"
+      },
+      {
+        "oracleId": "36a3c910-95b8-45a2-9f84-5681336d868c",
+        "count": 1,
+        "printId": "3e9ad9ce-f862-4663-9a36-caf0844eb416"
+      },
+      {
+        "oracleId": "27e83bae-0ffe-4cc7-a6c0-cbca25f2ba4e",
+        "count": 1,
+        "printId": "07efe592-5851-4577-b73f-0bb232feb68b"
+      },
+      {
+        "oracleId": "1251691e-3c4c-4e45-9f59-f156852f2268",
+        "count": 1,
+        "printId": "08b78cd2-7c52-4dcd-b063-1ac5e96420d4"
+      },
+      {
+        "oracleId": "180eda7c-fca2-403b-85cd-8ffebaf9f408",
+        "count": 1,
+        "printId": "3a8c2a84-e0f2-4611-af3d-42f4578ad4e3"
+      },
+      {
+        "oracleId": "4c66e0ca-2d8a-4f68-ad15-55d75959d6e8",
+        "count": 1,
+        "printId": "7d486def-7c3f-41e9-bb28-4582450a7b9e"
+      },
+      {
+        "oracleId": "688a559d-249f-4d03-98e6-581843e7ddc3",
+        "count": 1,
+        "printId": "e76a2b11-a087-42cf-8356-ef9edbac244a"
+      },
+      {
+        "oracleId": "7d079c78-b2a9-444f-ab54-c61c041baa6d",
+        "count": 1,
+        "printId": "8b8f4489-3d07-4e57-9b94-afa52fa984f8"
+      },
+      {
+        "oracleId": "e739e3ce-4c5e-4172-a9de-adf66ca6588c",
+        "count": 1,
+        "printId": "f6dcd1ca-4943-46e4-bb5d-c14949e21e23"
+      },
+      {
+        "oracleId": "aece819e-3678-48bc-9677-d06ebfa58b4e",
+        "count": 1,
+        "printId": "c63a5253-b3b7-48d0-8c2c-700fbd0e4c3f"
+      },
+      {
+        "oracleId": "1093fdb6-bd4f-46a8-92e3-5aa46b52bb4f",
+        "count": 1,
+        "printId": "09656d96-c366-49ec-b687-cad903de1385"
+      },
+      {
+        "oracleId": "4f8191e6-a6aa-4426-9014-eff4e0efee9e",
+        "count": 1,
+        "printId": "5f48930a-d7bd-410b-995a-4e2837aabb25"
+      },
+      {
+        "oracleId": "dcc349e9-399d-4f33-8131-d1801272466a",
+        "count": 1,
+        "printId": "adffb389-c9a3-41c4-b078-292a2bcf870d"
+      },
+      {
+        "oracleId": "98a2a642-a30a-43e7-b47f-4776c22d1cb0",
+        "count": 1,
+        "printId": "dd4a00ff-2206-4e12-a0ab-61ed82c9e6c5"
+      },
+      {
+        "oracleId": "be14d3be-295e-431c-b891-590164b730dd",
+        "count": 1,
+        "printId": "4bd87c87-885c-4e30-9bbc-eccd75af5fbc"
+      },
+      {
+        "oracleId": "87a82441-9dfb-49bd-8b9e-eaab2c552843",
+        "count": 1,
+        "printId": "aa68004f-66b6-460e-836c-05e8acd8651f"
+      },
+      {
+        "oracleId": "f63c2438-27d4-449a-828f-f0a2ea86ff16",
+        "count": 1,
+        "printId": "02f0be1b-554e-4b61-b495-6e2a7369cdb1"
+      },
+      {
+        "oracleId": "13f58292-9b78-4cd1-a16e-b1779a170d33",
+        "count": 1,
+        "printId": "73ca0dcc-7a87-49da-8011-8c11a8835df2"
+      },
+      {
+        "oracleId": "c0128941-240a-4ca1-9816-b32f47523fdb",
+        "count": 1,
+        "printId": "017a5dbf-5773-448d-abf3-9a3d42bde9e5"
+      },
+      {
+        "oracleId": "3cda958a-f777-433d-850e-a6c8f581db4e",
+        "count": 1,
+        "printId": "2203b2cd-48e5-471a-85fe-dc81012e5d61"
+      },
+      {
+        "oracleId": "3f8f72d8-5c3a-4f31-8741-3c1a55d9b739",
+        "count": 1,
+        "printId": "1ffc7f95-daed-452e-a114-859b8798055b"
+      },
+      {
+        "oracleId": "a27445db-33f2-4571-98b5-83206b797484",
+        "count": 1,
+        "printId": "1bd77ae9-c5ba-44af-80e9-7c852722ef6c"
+      },
+      {
+        "oracleId": "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37",
+        "count": 1,
+        "printId": "5eb843ef-b223-40d0-a461-54b16d188d0e"
+      },
+      {
+        "oracleId": "2679d0dd-ba30-4a1c-b6a0-b3ac6c790496",
+        "count": 1,
+        "printId": "e0d8c9f6-cbbd-4694-b100-01cfb81036cc"
+      },
+      {
+        "oracleId": "cc187110-1148-4090-bbb8-e205694a39f5",
+        "count": 1,
+        "printId": "4f616706-ec97-4923-bb1e-11a69fbaa1f8"
+      },
+      {
+        "oracleId": "1b388371-f9ef-45b4-82a3-ca20a8cd7807",
+        "count": 1,
+        "printId": "5d6b5054-2224-4f68-9d82-3ed17c5dacc4"
+      },
+      {
+        "oracleId": "4e183439-17d2-47ff-9d99-5e22821d91e3",
+        "count": 1,
+        "printId": "ab12f69e-1491-47a8-8c46-d85bbf637ff6"
+      },
+      {
+        "oracleId": "fae37e28-e137-4177-b973-fa8b4dd8f409",
+        "count": 1,
+        "printId": "c3f9b454-97e9-4c77-b37a-e974221ae385"
+      },
+      {
+        "oracleId": "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+        "count": 1,
+        "printId": "95ca89ea-1200-4bb4-ae4b-af35d3ccd35b"
+      },
+      {
+        "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
+        "count": 1,
+        "printId": "b4e9c870-23c0-413a-ae39-265f09da16d1"
+      },
+      {
+        "oracleId": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+        "count": 1,
+        "printId": "483fa1cb-1e35-44f2-a143-98c0f107f5ca"
+      },
+      {
+        "oracleId": "97435e03-2fff-4fe0-8fa9-69ab0a046a33",
+        "count": 1,
+        "printId": "06e1cc7b-9319-4f6f-88ee-2e6b6d2efbc6"
+      },
+      {
+        "oracleId": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+        "count": 1,
+        "printId": "7d4b1d44-126e-4987-9a9f-f0f9627a09cb"
+      },
+      {
+        "oracleId": "6d650eef-1156-4e3b-8fa8-90a6ee04d9a8",
+        "count": 1,
+        "printId": "7072b75a-64ab-4894-943e-fc0b779ca60e"
+      },
+      {
+        "oracleId": "35807c14-4647-482f-9ba1-6d640fd5e8d8",
+        "count": 1,
+        "printId": "06c053d3-028e-4961-93a5-5b7bb5a8601c"
+      },
+      {
+        "oracleId": "7a5ff4d4-27b7-47d4-ba88-970c63c4e3fb",
+        "count": 1,
+        "printId": "0c786c28-1085-4b3e-9164-5fa3adfa5010"
+      },
+      {
+        "oracleId": "0230de18-8d15-4cfa-9d42-7ccddd9f9570",
+        "count": 1,
+        "printId": "3892f1c5-937e-4ef4-b6f9-e0c0ded070d0"
+      },
+      {
+        "oracleId": "9138a768-d01d-4603-9bae-d3bff6cd2f61",
+        "count": 1,
+        "printId": "ad79ee29-dd86-484f-bd70-8ecd9d90ef75"
+      }
+    ],
+    "commanders": [
+      "be97c400-c690-426d-a39e-4082080a3823"
+    ]
+  },
+  "defs": [
+    {
+      "oracleId": "be97c400-c690-426d-a39e-4082080a3823",
+      "name": "Aragorn, King of Gondor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Aragorn, King of Gondor",
+          "manaCost": "{1}{U}{R}{W}",
+          "typeLine": "Legendary Creature — Human Noble",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Noble"
+          ],
+          "colors": [
+            "R",
+            "U",
+            "W"
+          ],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [
+            "lifelink",
+            "vigilance"
+          ],
+          "oracleText": "Vigilance, lifelink\nWhen Aragorn enters, you become the monarch.\nWhenever Aragorn attacks, up to one target creature can't block this turn. If you're the monarch, creatures can't block this turn."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "f95021cf-14c4-4792-8746-432bf9e7c1a9",
+      "name": "Crown of Gondor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Crown of Gondor",
+          "manaCost": "{3}",
+          "typeLine": "Legendary Artifact — Equipment",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [
+            "Equipment"
+          ],
+          "colors": [],
+          "keywords": [
+            "equip"
+          ],
+          "oracleText": "Equipped creature gets +1/+1 for each creature you control.\nWhen a legendary creature you control enters, if there is no monarch, you become the monarch.\nEquip {4}. This ability costs {3} less to activate if you're the monarch."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "9b6d3dcf-aa5a-4516-bd48-a0723e86bfd1",
+      "name": "Door of Destinies",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Door of Destinies",
+          "manaCost": "{4}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this artifact enters, choose a creature type.\nWhenever you cast a spell of the chosen type, put a charge counter on this artifact.\nCreatures you control of the chosen type get +1/+1 for each charge counter on this artifact."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2",
+      "name": "Herald's Horn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Herald's Horn",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.\nAt the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "88777fc0-286d-47fc-8e94-1e289b4964c4",
+      "name": "Horn of Gondor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Horn of Gondor",
+          "manaCost": "{3}",
+          "typeLine": "Legendary Artifact",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "When Horn of Gondor enters, create a 1/1 white Human Soldier creature token.\n{3}, {T}: Create X 1/1 white Human Soldier creature tokens, where X is the number of Humans you control."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}{C}.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 2,
+                    "types": [
+                      "C"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "6c326439-5620-4ec6-a56a-fe9c3d5d2a46",
+      "name": "Talisman of Conviction",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Talisman of Conviction",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {W}. This artifact deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "14d2979d-5728-42d7-a027-0eb1f754655d",
+      "name": "Talisman of Creativity",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Talisman of Creativity",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {U} or {R}. This artifact deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "U"
+      ]
+    },
+    {
+      "oracleId": "00e35322-1a9a-41e3-9ce1-359c8eaa3bc7",
+      "name": "Talisman of Progress",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Talisman of Progress",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {U}. This artifact deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "9965d9c5-2ebf-4a6c-930e-55c5890979be",
+      "name": "Thought Vessel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thought Vessel",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "You have no maximum hand size.\n{T}: Add {C}."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "8cf38025-5821-45a0-9483-266353b7e82d",
+      "name": "Vanquisher's Banner",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vanquisher's Banner",
+          "manaCost": "{5}",
+          "typeLine": "Artifact",
+          "supertypes": [],
+          "types": [
+            "Artifact"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\nWhenever you cast a creature spell of the chosen type, draw a card."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "6b75b94e-83b7-457e-ac41-7ca90b5a59aa",
+      "name": "Battlefield Forge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Battlefield Forge",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "d7faa3c8-46cf-46b2-bfa4-89000307cf18",
+      "name": "Clifftop Retreat",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Clifftop Retreat",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped unless you control a Mountain or a Plains.\n{T}: Add {R} or {W}."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "commanderIdentity"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+      "name": "Evolving Wilds",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Evolving Wilds",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "name": "Exotic Orchard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exotic Orchard",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "mana",
+                "cost": {
+                  "tap": true
+                },
+                "produces": [
+                  {
+                    "amount": 1,
+                    "types": {
+                      "kind": "lands",
+                      "controller": "opponents"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "651dea9c-2375-4e44-8e65-ba8e40f0c0ef",
+      "name": "Furycalm Snarl",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Furycalm Snarl",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {R} or {W}."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "027dd013-baa7-4111-b3c9-f4d1414e9c45",
+      "name": "Glacial Fortress",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glacial Fortress",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "f1750962-a87c-49f6-b731-02ae971ac6ea",
+      "name": "Hallowed Fountain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hallowed Fountain",
+          "typeLine": "Land — Plains Island",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Plains",
+            "Island"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+      "name": "Island",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Island",
+          "typeLine": "Basic Land — Island",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Island"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {U}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "7b0d7e62-0287-454a-8702-b0bfa7b41245",
+      "name": "Minas Tirith",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Minas Tirith",
+          "typeLine": "Legendary Land",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "Minas Tirith enters tapped unless you control a legendary creature.\n{T}: Add {W}.\n{1}{W}, {T}: Draw a card. Activate only if you attacked with two or more creatures this turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+      "name": "Mountain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mountain",
+          "typeLine": "Basic Land — Mountain",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {R}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "834b8f71-9a45-42ae-9e99-e749fa6fb45e",
+      "name": "Mystic Monastery",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mystic Monastery",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped.\n{T}: Add {U}, {R}, or {W}."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "name": "Path of Ancestry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path of Ancestry",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [
+            "scry"
+          ],
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)"
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+      "name": "Plains",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plains",
+          "typeLine": "Basic Land — Plains",
+          "supertypes": [
+            "Basic"
+          ],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Plains"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {W}.)",
+          "script": {
+            "abilities": []
+          }
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "458d2b12-f578-4392-98d3-c3bc83f316c4",
+      "name": "Port Town",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Port Town",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {U}."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "5330e24a-8568-446e-840a-594cd08bd1bc",
+      "name": "Prairie Stream",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Prairie Stream",
+          "typeLine": "Land — Plains Island",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Plains",
+            "Island"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {W} or {U}.)\nThis land enters tapped unless you control two or more basic lands."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "f29dc596-2121-4421-8463-15f6c2e8b9b3",
+      "name": "Rogue's Passage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rogue's Passage",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{4}, {T}: Target creature can't be blocked this turn."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "45181cb8-2090-4471-ba90-e5a8f04d525f",
+      "name": "Sacred Foundry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sacred Foundry",
+          "typeLine": "Land — Mountain Plains",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Mountain",
+            "Plains"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "79ba18fd-f184-43c1-86df-56ee18ce806c",
+      "name": "Secluded Courtyard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Secluded Courtyard",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "17039058-822d-409f-938c-b727a366ba63",
+      "name": "Steam Vents",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Steam Vents",
+          "typeLine": "Land — Island Mountain",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [
+            "Island",
+            "Mountain"
+          ],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "U"
+      ]
+    },
+    {
+      "oracleId": "6a6c5e17-6465-4a1f-9d63-8a3ce2edc522",
+      "name": "Sulfur Falls",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sulfur Falls",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "This land enters tapped unless you control an Island or a Mountain.\n{T}: Add {U} or {R}."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "U"
+      ]
+    },
+    {
+      "oracleId": "9684447a-5955-4bc7-8ad0-8bb8b316873b",
+      "name": "Throne of the High City",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Throne of the High City",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [],
+          "oracleText": "{T}: Add {C}.\n{4}, {T}, Sacrifice this land: You become the monarch."
+        }
+      ],
+      "colorIdentity": []
+    },
+    {
+      "oracleId": "3589bcfc-42b0-414a-adce-bc690dc631c8",
+      "name": "Windbrisk Heights",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Windbrisk Heights",
+          "typeLine": "Land",
+          "supertypes": [],
+          "types": [
+            "Land"
+          ],
+          "subtypes": [],
+          "colors": [],
+          "keywords": [
+            "hideaway"
+          ],
+          "oracleText": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {W}.\n{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "38515f89-348b-4cf3-b7bd-1f6fe4ce2fba",
+      "name": "Adeline, Resplendent Cathar",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Adeline, Resplendent Cathar",
+          "manaCost": "{1}{W}{W}",
+          "typeLine": "Legendary Creature — Human Knight",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "W"
+          ],
+          "toughness": 4,
+          "keywords": [
+            "vigilance"
+          ],
+          "oracleText": "Vigilance\nAdeline's power is equal to the number of creatures you control.\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "a086f7a5-1319-4c5d-b23f-41bec2f81027",
+      "name": "Archivist of Gondor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Archivist of Gondor",
+          "manaCost": "{2}{U}",
+          "typeLine": "Creature — Human Advisor",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Advisor"
+          ],
+          "colors": [
+            "U"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "When your commander deals combat damage to a player, if there is no monarch, you become the monarch.\nAt the beginning of the monarch's end step, that player draws a card."
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "61f55e39-4028-4c91-910e-16b88c73beb5",
+      "name": "Archon of Coronation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Archon of Coronation",
+          "manaCost": "{4}{W}{W}",
+          "typeLine": "Creature — Archon",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Archon"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 5,
+          "toughness": 5,
+          "keywords": [
+            "flying"
+          ],
+          "oracleText": "Flying\nWhen this creature enters, you become the monarch.\nAs long as you're the monarch, damage doesn't cause you to lose life. (When a creature deals combat damage to you, its controller still becomes the monarch.)"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "858f53ef-3fec-4aa0-867d-b7f040614b3c",
+      "name": "Bastion Protector",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bastion Protector",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Commander creatures you control get +2/+2 and have indestructible."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "8ea50101-8392-471e-8523-b12045a7b95b",
+      "name": "Beregond of the Guard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Beregond of the Guard",
+          "manaCost": "{3}{W}",
+          "typeLine": "Legendary Creature — Human Soldier",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever Beregond or another Human you control enters, creatures you control get +1/+1 and gain vigilance until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "5bb5e4e5-c3b4-4f67-83e1-bde9ce9f18c4",
+      "name": "Boromir, Gondor's Hope",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Boromir, Gondor's Hope",
+          "manaCost": "{2}{W}{U}",
+          "typeLine": "Legendary Creature — Human Warrior",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Warrior"
+          ],
+          "colors": [
+            "U",
+            "W"
+          ],
+          "power": 3,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "Whenever Boromir enters or attacks, look at the top six cards of your library. You may reveal a Human or artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "d72b57e5-1c6e-4f02-968f-7e2dd24f0d3c",
+      "name": "Boromir, Warden of the Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Boromir, Warden of the Tower",
+          "manaCost": "{2}{W}",
+          "typeLine": "Legendary Creature — Human Soldier",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [
+            "vigilance"
+          ],
+          "oracleText": "Vigilance\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.\nSacrifice Boromir: Creatures you control gain indestructible until end of turn. The Ring tempts you."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "464a930a-79d5-4436-864d-3ce9f29475ae",
+      "name": "Champions of Minas Tirith",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Champions of Minas Tirith",
+          "manaCost": "{5}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 4,
+          "toughness": 6,
+          "keywords": [],
+          "oracleText": "When this creature enters, you become the monarch.\nAt the beginning of combat on each opponent's turn, if you're the monarch, that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "5e15ff93-99a0-4000-918e-4bd2c257188d",
+      "name": "Combat Celebrant",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Combat Celebrant",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Human Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 4,
+          "toughness": 1,
+          "keywords": [
+            "exert"
+          ],
+          "oracleText": "If this creature hasn't been exerted this turn, you may exert it as it attacks. When you do, untap all other creatures you control and after this phase, there is an additional combat phase. (An exerted creature won't untap during your next untap step.)"
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "9f6fc734-4935-42d9-93a0-1b5ad8d8d277",
+      "name": "Coppercoat Vanguard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Coppercoat Vanguard",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "Each other Human you control gets +1/+0 and has ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "8cac919f-3bb8-49cb-b4e4-4dd0dcd7746c",
+      "name": "Erkenbrand, Lord of Westfold",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Erkenbrand, Lord of Westfold",
+          "manaCost": "{3}{R}",
+          "typeLine": "Legendary Creature — Human Soldier",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever Erkenbrand or another Human you control enters, creatures you control get +1/+0 until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "8a8c7c20-beb7-4352-99ea-7f64a30b9f52",
+      "name": "Faramir, Prince of Ithilien",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Faramir, Prince of Ithilien",
+          "manaCost": "{2}{W}{U}",
+          "typeLine": "Legendary Creature — Human Noble",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Noble"
+          ],
+          "colors": [
+            "U",
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "At the beginning of your end step, choose an opponent. At the beginning of that player's next end step, you draw a card if they didn't attack you that turn. Otherwise, create three 1/1 white Human Soldier creature tokens."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "466af6da-52e8-4ac5-b659-7492e3594ff8",
+      "name": "Faramir, Steward of Gondor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Faramir, Steward of Gondor",
+          "manaCost": "{1}{W}{U}",
+          "typeLine": "Legendary Creature — Human Noble",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Noble"
+          ],
+          "colors": [
+            "U",
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "Whenever a legendary creature you control with mana value 4 or greater enters, you become the monarch.\nAt the beginning of your end step, if you're the monarch, create two 1/1 white Human Soldier creature tokens."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "9cb741ae-14d6-4a8d-bfad-703abfe3682c",
+      "name": "Frontier Warmonger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Frontier Warmonger",
+          "manaCost": "{3}{R}",
+          "typeLine": "Creature — Human Warrior",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Warrior"
+          ],
+          "colors": [
+            "R"
+          ],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [],
+          "oracleText": "Whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "36a3c910-95b8-45a2-9f84-5681336d868c",
+      "name": "Frontline Medic",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Frontline Medic",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [
+            "battalion"
+          ],
+          "oracleText": "Battalion — Whenever this creature and at least two other creatures attack, creatures you control gain indestructible until end of turn.\nSacrifice this creature: Counter target spell with {X} in its mana cost unless its controller pays {3}."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "27e83bae-0ffe-4cc7-a6c0-cbca25f2ba4e",
+      "name": "Gilraen, Dúnedain Protector",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Gilraen, Dúnedain Protector",
+          "manaCost": "{2}{W}",
+          "typeLine": "Legendary Creature — Human Noble",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Noble"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "{2}, {T}: Exile another target creature you control. You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "1251691e-3c4c-4e45-9f59-f156852f2268",
+      "name": "Lossarnach Captain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lossarnach Captain",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 1,
+          "keywords": [
+            "first strike"
+          ],
+          "oracleText": "First strike\nWhenever this creature or another Human you control enters, tap target creature an opponent controls.\nAt the beginning of your upkeep, create a 1/1 white Human Soldier creature token."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "180eda7c-fca2-403b-85cd-8ffebaf9f408",
+      "name": "Palace Jailer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Palace Jailer",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "When this creature enters, you become the monarch.\nWhen this creature enters, exile target creature an opponent controls until an opponent becomes the monarch."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4c66e0ca-2d8a-4f68-ad15-55d75959d6e8",
+      "name": "Prince Imrahil the Fair",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Prince Imrahil the Fair",
+          "manaCost": "{W}{U}",
+          "typeLine": "Legendary Creature — Human Noble",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Noble"
+          ],
+          "colors": [
+            "U",
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [],
+          "oracleText": "Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "688a559d-249f-4d03-98e6-581843e7ddc3",
+      "name": "Riders of Rohan",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Riders of Rohan",
+          "manaCost": "{3}{R}{W}",
+          "typeLine": "Creature — Human Knight",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "R",
+            "W"
+          ],
+          "power": 4,
+          "toughness": 4,
+          "keywords": [
+            "dash"
+          ],
+          "oracleText": "When this creature enters, create two 2/2 red Human Knight creature tokens with trample and haste.\nDash {4}{R}{W} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)"
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "7d079c78-b2a9-444f-ab54-c61c041baa6d",
+      "name": "Selfless Squire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Selfless Squire",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Soldier"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [
+            "flash"
+          ],
+          "oracleText": "Flash\nWhen this creature enters, prevent all damage that would be dealt to you this turn.\nWhenever damage that would be dealt to you is prevented, put that many +1/+1 counters on this creature."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "e739e3ce-4c5e-4172-a9de-adf66ca6588c",
+      "name": "Théoden, King of Rohan",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Théoden, King of Rohan",
+          "manaCost": "{1}{R}{W}",
+          "typeLine": "Legendary Creature — Human Noble",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Noble"
+          ],
+          "colors": [
+            "R",
+            "W"
+          ],
+          "power": 2,
+          "toughness": 3,
+          "keywords": [],
+          "oracleText": "Whenever Théoden or another Human you control enters, target creature gains double strike until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "aece819e-3678-48bc-9677-d06ebfa58b4e",
+      "name": "Verge Rangers",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Verge Rangers",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Scout Ranger",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Scout",
+            "Ranger"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 3,
+          "toughness": 3,
+          "keywords": [
+            "first strike"
+          ],
+          "oracleText": "First strike\nYou may look at the top card of your library any time.\nAs long as an opponent controls more lands than you, you may play lands from the top of your library. (You can play a land this way only if you have an available land play remaining.)"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "1093fdb6-bd4f-46a8-92e3-5aa46b52bb4f",
+      "name": "Weathered Wayfarer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Weathered Wayfarer",
+          "manaCost": "{W}",
+          "typeLine": "Creature — Human Nomad Cleric",
+          "supertypes": [],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Nomad",
+            "Cleric"
+          ],
+          "colors": [
+            "W"
+          ],
+          "power": 1,
+          "toughness": 1,
+          "keywords": [],
+          "oracleText": "{W}, {T}: Search your library for a land card, reveal it, put it into your hand, then shuffle. Activate only if an opponent controls more lands than you."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4f8191e6-a6aa-4426-9014-eff4e0efee9e",
+      "name": "Éomer, King of Rohan",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Éomer, King of Rohan",
+          "manaCost": "{3}{R}{W}",
+          "typeLine": "Legendary Creature — Human Noble",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Noble"
+          ],
+          "colors": [
+            "R",
+            "W"
+          ],
+          "power": 2,
+          "toughness": 2,
+          "keywords": [
+            "double strike"
+          ],
+          "oracleText": "Double strike\nÉomer enters with a +1/+1 counter on it for each other Human you control.\nWhen Éomer enters, target player becomes the monarch. Éomer deals damage equal to its power to any target."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "dcc349e9-399d-4f33-8131-d1801272466a",
+      "name": "Éowyn, Fearless Knight",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Éowyn, Fearless Knight",
+          "manaCost": "{2}{R}{W}",
+          "typeLine": "Legendary Creature — Human Knight",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "R",
+            "W"
+          ],
+          "power": 3,
+          "toughness": 4,
+          "keywords": [
+            "haste"
+          ],
+          "oracleText": "Haste\nWhen Éowyn enters, exile target creature an opponent controls with greater power. Legendary creatures you control gain protection from each of that creature's colors until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "98a2a642-a30a-43e7-b47f-4776c22d1cb0",
+      "name": "Éowyn, Shieldmaiden",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Éowyn, Shieldmaiden",
+          "manaCost": "{2}{U}{R}{W}",
+          "typeLine": "Legendary Creature — Human Knight",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Creature"
+          ],
+          "subtypes": [
+            "Human",
+            "Knight"
+          ],
+          "colors": [
+            "R",
+            "U",
+            "W"
+          ],
+          "power": 5,
+          "toughness": 4,
+          "keywords": [
+            "first strike"
+          ],
+          "oracleText": "First strike\nAt the beginning of combat on your turn, if another Human entered the battlefield under your control this turn, create two 2/2 red Human Knight creature tokens with trample and haste. Then if you control six or more Humans, draw a card."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "be14d3be-295e-431c-b891-590164b730dd",
+      "name": "Court of Ardenvale",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Court of Ardenvale",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, return target permanent card with mana value 3 or less from your graveyard to your hand. If you're the monarch, return that permanent card to the battlefield instead."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "87a82441-9dfb-49bd-8b9e-eaab2c552843",
+      "name": "Court of Embereth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Court of Embereth",
+          "manaCost": "{2}{R}{R}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 3/1 red Knight creature token. Then if you're the monarch, this enchantment deals X damage to each opponent, where X is the number of creatures you control."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "f63c2438-27d4-449a-828f-f0a2ea86ff16",
+      "name": "Court of Grace",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Court of Grace",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "13f58292-9b78-4cd1-a16e-b1779a170d33",
+      "name": "Court of Ire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Court of Ire",
+          "manaCost": "{3}{R}{R}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, this enchantment deals 2 damage to any target. If you're the monarch, it deals 7 damage instead."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "c0128941-240a-4ca1-9816-b32f47523fdb",
+      "name": "Fealty to the Realm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fealty to the Realm",
+          "manaCost": "{4}{U}",
+          "typeLine": "Enchantment — Aura",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Aura"
+          ],
+          "colors": [
+            "U"
+          ],
+          "keywords": [
+            "enchant"
+          ],
+          "oracleText": "Enchant creature\nWhen this Aura enters, you become the monarch.\nThe monarch controls enchanted creature.\nEnchanted creature attacks each combat if able and can't attack you."
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "3cda958a-f777-433d-850e-a6c8f581db4e",
+      "name": "Flowering of the White Tree",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Flowering of the White Tree",
+          "manaCost": "{W}{W}",
+          "typeLine": "Legendary Enchantment",
+          "supertypes": [
+            "Legendary"
+          ],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Legendary creatures you control get +2/+1 and have ward {1}.\nNonlegendary creatures you control get +1/+1."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "3f8f72d8-5c3a-4f31-8741-3c1a55d9b739",
+      "name": "Oath of Eorl",
+      "layout": "other",
+      "faces": [
+        {
+          "name": "Oath of Eorl",
+          "manaCost": "{3}{R}{W}",
+          "typeLine": "Enchantment — Saga",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [
+            "Saga"
+          ],
+          "colors": [
+            "R",
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create two 1/1 white Human Soldier creature tokens.\nII — Create two 2/2 red Human Knight creature tokens with trample and haste.\nIII — Put an indestructible counter on up to one target Human. You become the monarch."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "a27445db-33f2-4571-98b5-83206b797484",
+      "name": "Shared Animosity",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shared Animosity",
+          "manaCost": "{2}{R}",
+          "typeLine": "Enchantment",
+          "supertypes": [],
+          "types": [
+            "Enchantment"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37",
+      "name": "Arcane Denial",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Denial",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "U"
+          ],
+          "keywords": [],
+          "oracleText": "Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep.\nYou draw a card at the beginning of the next turn's upkeep."
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "2679d0dd-ba30-4a1c-b6a0-b3ac6c790496",
+      "name": "Boros Charm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Boros Charm",
+          "manaCost": "{R}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R",
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "cc187110-1148-4090-bbb8-e205694a39f5",
+      "name": "Counterspell",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Counterspell",
+          "manaCost": "{U}{U}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "U"
+          ],
+          "keywords": [],
+          "oracleText": "Counter target spell."
+        }
+      ],
+      "colorIdentity": [
+        "U"
+      ]
+    },
+    {
+      "oracleId": "1b388371-f9ef-45b4-82a3-ca20a8cd7807",
+      "name": "Dovin's Veto",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dovin's Veto",
+          "manaCost": "{W}{U}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "U",
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "This spell can't be countered.\nCounter target noncreature spell."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "4e183439-17d2-47ff-9d99-5e22821d91e3",
+      "name": "Flawless Maneuver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Flawless Maneuver",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "fae37e28-e137-4177-b973-fa8b4dd8f409",
+      "name": "Generous Gift",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Generous Gift",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+      "name": "Path to Exile",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path to Exile",
+          "manaCost": "{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
+      "name": "Swords to Plowshares",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swords to Plowshares",
+          "manaCost": "{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Exile target creature. Its controller gains life equal to its power."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+      "name": "Teferi's Protection",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Teferi's Protection",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "97435e03-2fff-4fe0-8fa9-69ab0a046a33",
+      "name": "Unbreakable Formation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Unbreakable Formation",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "supertypes": [],
+          "types": [
+            "Instant"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [
+            "addendum"
+          ],
+          "oracleText": "Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn."
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+      "name": "Blasphemous Act",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blasphemous Act",
+          "manaCost": "{8}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "6d650eef-1156-4e3b-8fa8-90a6ee04d9a8",
+      "name": "Call for Aid",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Call for Aid",
+          "manaCost": "{4}{R}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R"
+          ],
+          "keywords": [],
+          "oracleText": "Gain control of all creatures target opponent controls until end of turn. Untap those creatures. They gain haste until end of turn. You can't attack that player this turn. You can't sacrifice those creatures this turn."
+        }
+      ],
+      "colorIdentity": [
+        "R"
+      ]
+    },
+    {
+      "oracleId": "35807c14-4647-482f-9ba1-6d640fd5e8d8",
+      "name": "Forth Eorlingas!",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Forth Eorlingas!",
+          "manaCost": "{X}{R}{W}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R",
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "Create X 2/2 red Human Knight creature tokens with trample and haste.\nWhenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch."
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "7a5ff4d4-27b7-47d4-ba88-970c63c4e3fb",
+      "name": "Increasing Devotion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Increasing Devotion",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "W"
+          ],
+          "keywords": [
+            "flashback"
+          ],
+          "oracleText": "Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.\nFlashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"
+        }
+      ],
+      "colorIdentity": [
+        "W"
+      ]
+    },
+    {
+      "oracleId": "0230de18-8d15-4cfa-9d42-7ccddd9f9570",
+      "name": "Supreme Verdict",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Supreme Verdict",
+          "manaCost": "{1}{W}{W}{U}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "U",
+            "W"
+          ],
+          "keywords": [],
+          "oracleText": "This spell can't be countered.\nDestroy all creatures."
+        }
+      ],
+      "colorIdentity": [
+        "U",
+        "W"
+      ]
+    },
+    {
+      "oracleId": "9138a768-d01d-4603-9bae-d3bff6cd2f61",
+      "name": "Taunt from the Rampart",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Taunt from the Rampart",
+          "manaCost": "{3}{R}{W}",
+          "typeLine": "Sorcery",
+          "supertypes": [],
+          "types": [
+            "Sorcery"
+          ],
+          "subtypes": [],
+          "colors": [
+            "R",
+            "W"
+          ],
+          "keywords": [
+            "goad"
+          ],
+          "oracleText": "Goad all creatures your opponents control. Until your next turn, those creatures can't block. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)"
+        }
+      ],
+      "colorIdentity": [
+        "R",
+        "W"
+      ]
+    }
+  ],
+  "art": {
+    "be97c400-c690-426d-a39e-4082080a3823": "https://cards.scryfall.io/normal/front/1/c/1c7ac04c-8510-468b-aa6f-f249bde9ff87.jpg?1783916037",
+    "0bc7f093-bef0-4f1a-852c-4b75ebf54838": "https://cards.scryfall.io/normal/front/1/c/1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd.jpg?1783903222",
+    "f95021cf-14c4-4792-8746-432bf9e7c1a9": "https://cards.scryfall.io/normal/front/0/0/00127acd-a284-4bc8-bdfa-895914e3cd49.jpg?1783916012",
+    "9b6d3dcf-aa5a-4516-bd48-a0723e86bfd1": "https://cards.scryfall.io/normal/front/1/d/1d0d80c7-87b5-47cc-b2fd-7defd281e1a2.jpg?1783903221",
+    "c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2": "https://cards.scryfall.io/normal/front/4/b/4bfa71d4-4125-4404-9c24-979401bae592.jpg?1783913840",
+    "88777fc0-286d-47fc-8e94-1e289b4964c4": "https://cards.scryfall.io/normal/front/b/1/b14eaeec-d7ce-462a-90d3-2ae5ff605fdb.jpg?1783916239",
+    "6ad8011d-3471-4369-9d68-b264cc027487": "https://cards.scryfall.io/normal/front/9/1/91fdb56b-54d5-4272-8319-505ff987fe9b.jpg?1783903215",
+    "6c326439-5620-4ec6-a56a-fe9c3d5d2a46": "https://cards.scryfall.io/normal/front/a/3/a365885c-f7d9-4ea1-9125-5265055e5570.jpg?1783903211",
+    "14d2979d-5728-42d7-a027-0eb1f754655d": "https://cards.scryfall.io/normal/front/3/e/3ed13229-bbbb-41a7-933e-8975a6b64226.jpg?1783903211",
+    "00e35322-1a9a-41e3-9ce1-359c8eaa3bc7": "https://cards.scryfall.io/normal/front/b/3/b356ee36-1c62-4097-87d7-fef6a6dad067.jpg?1783903217",
+    "9965d9c5-2ebf-4a6c-930e-55c5890979be": "https://cards.scryfall.io/normal/front/a/d/ad077996-6b5e-4eb8-bb6e-93d43c5efa8f.jpg?1785759392",
+    "8cf38025-5821-45a0-9483-266353b7e82d": "https://cards.scryfall.io/normal/front/e/f/efa6944e-b5e2-4584-ae37-f5b59a8ec75e.jpg?1783913835",
+    "6b75b94e-83b7-457e-ac41-7ca90b5a59aa": "https://cards.scryfall.io/normal/front/c/4/c47c1bf5-f11e-4f86-b20b-5d899a11dc56.jpg?1783903735",
+    "d7faa3c8-46cf-46b2-bfa4-89000307cf18": "https://cards.scryfall.io/normal/front/4/a/4a7f7767-1959-4812-8654-0a22634096b1.jpg?1783903206",
+    "0895c9b7-ae7d-4bb3-af17-3b75deb50a25": "https://cards.scryfall.io/normal/front/0/5/0548fb60-c843-4f8f-a029-6f10efc63a41.jpg?1783903206",
+    "a75445d3-1303-4bb5-89ad-26ea93fecd48": "https://cards.scryfall.io/normal/front/c/0/c0318a48-30e4-4ef7-be3d-5e561c5ce428.jpg?1783903203",
+    "27b047e3-0d41-45e2-98e9-9391d7923a1e": "https://cards.scryfall.io/normal/front/d/1/d11c5fe0-1528-4c94-a8cc-42bcab9d7487.jpg?1787743263",
+    "651dea9c-2375-4e44-8e65-ba8e40f0c0ef": "https://cards.scryfall.io/normal/front/a/f/afc12892-4978-4442-ace5-c4dea5c0ee00.jpg?1783903200",
+    "027dd013-baa7-4111-b3c9-f4d1414e9c45": "https://cards.scryfall.io/normal/front/d/6/d673a2d5-0c61-48dc-8c8d-06f0c7b6b8bf.jpg?1783903199",
+    "f1750962-a87c-49f6-b731-02ae971ac6ea": "https://cards.scryfall.io/normal/front/b/7/b7285986-7e08-4969-86ef-452dc5bfdd9f.jpg?1784036830",
+    "b2c6aa39-2d2a-459c-a555-fb48ba993373": "https://cards.scryfall.io/normal/front/f/3/f3cc07cd-cc79-4745-b0b7-eade60175cc3.jpg?1785981645",
+    "7b0d7e62-0287-454a-8702-b0bfa7b41245": "https://cards.scryfall.io/normal/front/b/3/b38b6760-616f-4b11-8ce7-ac1223c7fd53.jpg?1783916236",
+    "a3fb7228-e76b-4e96-a40e-20b5fed75685": "https://cards.scryfall.io/normal/front/2/a/2a844b96-6616-4c39-8f4f-5d14a3b2bd55.jpg?1785981666",
+    "834b8f71-9a45-42ae-9e99-e749fa6fb45e": "https://cards.scryfall.io/normal/front/b/c/bc23343a-3a01-4975-8430-17bf15fa639d.jpg?1783903198",
+    "b473e293-59e3-4e04-acf2-622604aeb25f": "https://cards.scryfall.io/normal/front/b/1/b1aaa7b0-1cac-4a92-b880-7ef1ac00618f.jpg?1785759407",
+    "bc71ebf6-2056-41f7-be35-b2e5c34afa99": "https://cards.scryfall.io/normal/front/8/a/8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c.jpg?1785981632",
+    "458d2b12-f578-4392-98d3-c3bc83f316c4": "https://cards.scryfall.io/normal/front/3/f/3f962cab-c058-41f5-b7e1-5b063f374eb0.jpg?1783903197",
+    "5330e24a-8568-446e-840a-594cd08bd1bc": "https://cards.scryfall.io/normal/front/b/2/b2e133b4-2263-4ac2-8d16-7bf307d5e104.jpg?1783903196",
+    "f29dc596-2121-4421-8463-15f6c2e8b9b3": "https://cards.scryfall.io/normal/front/4/4/4493b62b-f354-47ff-9dcf-cc6e29de77c6.jpg?1785497634",
+    "45181cb8-2090-4471-ba90-e5a8f04d525f": "https://cards.scryfall.io/normal/front/a/7/a7758cc6-4e18-48a5-8720-5f42b5cd9d31.jpg?1784036842",
+    "79ba18fd-f184-43c1-86df-56ee18ce806c": "https://cards.scryfall.io/normal/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197",
+    "17039058-822d-409f-938c-b727a366ba63": "https://cards.scryfall.io/normal/front/a/8/a83903c7-fd51-4526-aed2-359e946fea36.jpg?1784036844",
+    "6a6c5e17-6465-4a1f-9d63-8a3ce2edc522": "https://cards.scryfall.io/normal/front/c/7/c762f475-7e58-4477-839b-b3c55434b88f.jpg?1783903193",
+    "9684447a-5955-4bc7-8ad0-8bb8b316873b": "https://cards.scryfall.io/normal/front/6/a/6aac7a6d-90c7-4fe7-b6d3-f63a7170ee96.jpg?1783903190",
+    "3589bcfc-42b0-414a-adce-bc690dc631c8": "https://cards.scryfall.io/normal/front/d/f/df441bae-3b9c-46a9-8287-870c00d58a64.jpg?1783906957",
+    "38515f89-348b-4cf3-b7bd-1f6fe4ce2fba": "https://cards.scryfall.io/normal/front/1/d/1de30c12-2011-495a-be25-f7a46b23e142.jpg?1783907131",
+    "a086f7a5-1319-4c5d-b23f-41bec2f81027": "https://cards.scryfall.io/normal/front/e/c/ec691418-1075-477f-b0df-f0d064588baf.jpg?1783916032",
+    "61f55e39-4028-4c91-910e-16b88c73beb5": "https://cards.scryfall.io/normal/front/2/c/2c306cf7-da52-4cc4-9272-bd7d78f1175d.jpg?1783923295",
+    "858f53ef-3fec-4aa0-867d-b7f040614b3c": "https://cards.scryfall.io/normal/front/1/5/1582488a-ad15-487e-9271-6d9330b46fb4.jpg?1783903254",
+    "8ea50101-8392-471e-8523-b12045a7b95b": "https://cards.scryfall.io/normal/front/6/a/6aad41a6-e894-43f8-a4b5-abc206836306.jpg?1783916037",
+    "5bb5e4e5-c3b4-4f67-83e1-bde9ce9f18c4": "https://cards.scryfall.io/normal/front/3/c/3c9b154f-808f-4338-ad95-a0a478460ad8.jpg?1783916022",
+    "d72b57e5-1c6e-4f02-968f-7e2dd24f0d3c": "https://cards.scryfall.io/normal/front/f/6/f6bc3720-2892-4dda-8f30-079a1ac8e1e2.jpg?1783916338",
+    "464a930a-79d5-4436-864d-3ce9f29475ae": "https://cards.scryfall.io/normal/front/3/4/34301efe-7085-476b-90e6-7ecd778b2970.jpg?1783916037",
+    "5e15ff93-99a0-4000-918e-4bd2c257188d": "https://cards.scryfall.io/normal/front/2/8/28b63c3d-2e55-4343-b49a-11fa602ec473.jpg?1783936491",
+    "9f6fc734-4935-42d9-93a0-1b5ad8d8d277": "https://cards.scryfall.io/normal/front/d/7/d786f05d-78a2-41b6-a185-111e8c1b216b.jpg?1783916531",
+    "8cac919f-3bb8-49cb-b4e4-4dd0dcd7746c": "https://cards.scryfall.io/normal/front/3/8/38f81e68-cddd-47f4-b1d1-a297c3298c25.jpg?1783916288",
+    "8a8c7c20-beb7-4352-99ea-7f64a30b9f52": "https://cards.scryfall.io/normal/front/8/7/8700923a-e9ff-4ced-87fe-1ab26554623a.jpg?1783916253",
+    "466af6da-52e8-4ac5-b659-7492e3594ff8": "https://cards.scryfall.io/normal/front/5/c/5c3e8a30-de2a-4d8f-a929-5abeaea2e65a.jpg?1783916020",
+    "9cb741ae-14d6-4a8d-bfad-703abfe3682c": "https://cards.scryfall.io/normal/front/8/2/824aa845-0523-4434-8992-bce42f5b2bcb.jpg?1783912998",
+    "36a3c910-95b8-45a2-9f84-5681336d868c": "https://cards.scryfall.io/normal/front/3/e/3e9ad9ce-f862-4663-9a36-caf0844eb416.jpg?1783922492",
+    "27e83bae-0ffe-4cc7-a6c0-cbca25f2ba4e": "https://cards.scryfall.io/normal/front/0/7/07efe592-5851-4577-b73f-0bb232feb68b.jpg?1783916036",
+    "1251691e-3c4c-4e45-9f59-f156852f2268": "https://cards.scryfall.io/normal/front/0/8/08b78cd2-7c52-4dcd-b063-1ac5e96420d4.jpg?1783916034",
+    "180eda7c-fca2-403b-85cd-8ffebaf9f408": "https://cards.scryfall.io/normal/front/3/a/3a8c2a84-e0f2-4611-af3d-42f4578ad4e3.jpg?1783903243",
+    "4c66e0ca-2d8a-4f68-ad15-55d75959d6e8": "https://cards.scryfall.io/normal/front/7/d/7d486def-7c3f-41e9-bb28-4582450a7b9e.jpg?1783916250",
+    "688a559d-249f-4d03-98e6-581843e7ddc3": "https://cards.scryfall.io/normal/front/e/7/e76a2b11-a087-42cf-8356-ef9edbac244a.jpg?1783916016",
+    "7d079c78-b2a9-444f-ab54-c61c041baa6d": "https://cards.scryfall.io/normal/front/8/b/8b8f4489-3d07-4e57-9b94-afa52fa984f8.jpg?1783913025",
+    "e739e3ce-4c5e-4172-a9de-adf66ca6588c": "https://cards.scryfall.io/normal/front/f/6/f6dcd1ca-4943-46e4-bb5d-c14949e21e23.jpg?1783916242",
+    "aece819e-3678-48bc-9677-d06ebfa58b4e": "https://cards.scryfall.io/normal/front/c/6/c63a5253-b3b7-48d0-8c2c-700fbd0e4c3f.jpg?1783909629",
+    "1093fdb6-bd4f-46a8-92e3-5aa46b52bb4f": "https://cards.scryfall.io/normal/front/0/9/09656d96-c366-49ec-b687-cad903de1385.jpg?1783921926",
+    "4f8191e6-a6aa-4426-9014-eff4e0efee9e": "https://cards.scryfall.io/normal/front/5/f/5f48930a-d7bd-410b-995a-4e2837aabb25.jpg?1783916021",
+    "dcc349e9-399d-4f33-8131-d1801272466a": "https://cards.scryfall.io/normal/front/a/d/adffb389-c9a3-41c4-b078-292a2bcf870d.jpg?1783916259",
+    "98a2a642-a30a-43e7-b47f-4776c22d1cb0": "https://cards.scryfall.io/normal/front/d/d/dd4a00ff-2206-4e12-a0ab-61ed82c9e6c5.jpg?1783916039",
+    "be14d3be-295e-431c-b891-590164b730dd": "https://cards.scryfall.io/normal/front/4/b/4bd87c87-885c-4e30-9bbc-eccd75af5fbc.jpg?1783914984",
+    "87a82441-9dfb-49bd-8b9e-eaab2c552843": "https://cards.scryfall.io/normal/front/a/a/aa68004f-66b6-460e-836c-05e8acd8651f.jpg?1787701612",
+    "f63c2438-27d4-449a-828f-f0a2ea86ff16": "https://cards.scryfall.io/normal/front/0/2/02f0be1b-554e-4b61-b495-6e2a7369cdb1.jpg?1783928885",
+    "13f58292-9b78-4cd1-a16e-b1779a170d33": "https://cards.scryfall.io/normal/front/7/3/73ca0dcc-7a87-49da-8011-8c11a8835df2.jpg?1783928819",
+    "c0128941-240a-4ca1-9816-b32f47523fdb": "https://cards.scryfall.io/normal/front/0/1/017a5dbf-5773-448d-abf3-9a3d42bde9e5.jpg?1783916032",
+    "3cda958a-f777-433d-850e-a6c8f581db4e": "https://cards.scryfall.io/normal/front/2/2/2203b2cd-48e5-471a-85fe-dc81012e5d61.jpg?1783916332",
+    "3f8f72d8-5c3a-4f31-8741-3c1a55d9b739": "https://cards.scryfall.io/normal/front/1/f/1ffc7f95-daed-452e-a114-859b8798055b.jpg?1783916016",
+    "a27445db-33f2-4571-98b5-83206b797484": "https://cards.scryfall.io/normal/front/1/b/1bd77ae9-c5ba-44af-80e9-7c852722ef6c.jpg?1783913862",
+    "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37": "https://cards.scryfall.io/normal/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242",
+    "2679d0dd-ba30-4a1c-b6a0-b3ac6c790496": "https://cards.scryfall.io/normal/front/e/0/e0d8c9f6-cbbd-4694-b100-01cfb81036cc.jpg?1783908890",
+    "cc187110-1148-4090-bbb8-e205694a39f5": "https://cards.scryfall.io/normal/front/4/f/4f616706-ec97-4923-bb1e-11a69fbaa1f8.jpg?1783909630",
+    "1b388371-f9ef-45b4-82a3-ca20a8cd7807": "https://cards.scryfall.io/normal/front/5/d/5d6b5054-2224-4f68-9d82-3ed17c5dacc4.jpg?1783933400",
+    "4e183439-17d2-47ff-9d99-5e22821d91e3": "https://cards.scryfall.io/normal/front/a/b/ab12f69e-1491-47a8-8c46-d85bbf637ff6.jpg?1783915723",
+    "fae37e28-e137-4177-b973-fa8b4dd8f409": "https://cards.scryfall.io/normal/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247",
+    "d683d985-9888-4d21-8b5f-69e69ce4a03b": "https://cards.scryfall.io/normal/front/9/5/95ca89ea-1200-4bb4-ae4b-af35d3ccd35b.jpg?1783903242",
+    "b1544f21-7e98-461b-aed5-e748b0168c52": "https://cards.scryfall.io/normal/front/b/4/b4e9c870-23c0-413a-ae39-265f09da16d1.jpg?1783903243",
+    "0d4ecdb1-ec90-497f-a7a4-1c68092b8757": "https://cards.scryfall.io/normal/front/4/8/483fa1cb-1e35-44f2-a143-98c0f107f5ca.jpg?1783921926",
+    "97435e03-2fff-4fe0-8fa9-69ab0a046a33": "https://cards.scryfall.io/normal/front/0/6/06e1cc7b-9319-4f6f-88ee-2e6b6d2efbc6.jpg?1783913340",
+    "7a2484a9-04fd-41a0-8224-610c1c07ed10": "https://cards.scryfall.io/normal/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234",
+    "6d650eef-1156-4e3b-8fa8-90a6ee04d9a8": "https://cards.scryfall.io/normal/front/7/0/7072b75a-64ab-4894-943e-fc0b779ca60e.jpg?1783916029",
+    "35807c14-4647-482f-9ba1-6d640fd5e8d8": "https://cards.scryfall.io/normal/front/0/6/06c053d3-028e-4961-93a5-5b7bb5a8601c.jpg?1783916020",
+    "7a5ff4d4-27b7-47d4-ba88-970c63c4e3fb": "https://cards.scryfall.io/normal/front/0/c/0c786c28-1085-4b3e-9164-5fa3adfa5010.jpg?1783931197",
+    "0230de18-8d15-4cfa-9d42-7ccddd9f9570": "https://cards.scryfall.io/normal/front/3/8/3892f1c5-937e-4ef4-b6f9-e0c0ded070d0.jpg?1783912514",
+    "9138a768-d01d-4603-9bae-d3bff6cd2f61": "https://cards.scryfall.io/normal/front/a/d/ad79ee29-dd86-484f-bd70-8ecd9d90ef75.jpg?1783903223"
+  },
+  "stats": {
+    "total": 100,
+    "distinct": 86,
+    "scripted": 2,
+    "unscripted": 61
+  }
+}

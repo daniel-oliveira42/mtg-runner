@@ -4,12 +4,16 @@
  * Choice. It also publishes an `Interaction` so the board can highlight the same
  * options and accept clicks on the cards themselves.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
+  INSECT_TOKEN,
+  TREASURE_TOKEN,
+  ZOMBIE_DRUID_TOKEN,
   isFullDecision,
   parseManaCost,
   paysCost,
   sameTarget,
+  type Action,
   type Choice,
   type DecisionRequest,
   type ObjectId,
@@ -67,6 +71,20 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     act({ type: 'decide', seat: youSeat, decisionId: pending.id, choice });
   };
 
+  useEffect(() => {
+    if (!pending || !isFullDecision(pending) || pending.seat !== youSeat || pending.kind !== 'priority') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      if (e.repeat) return;
+      const el = e.target;
+      if (el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
+      e.preventDefault();
+      decide({ kind: 'pass' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pending, youSeat, decide]);
+
   if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false };
 
   if (!pending) {
@@ -88,7 +106,10 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
 
   switch (pending.kind) {
     case 'priority':
-      return { ...priorityPrompt(pending, view, decide, reserved, setReserved, youSeat), yourMove: true };
+      return {
+        ...priorityPrompt(pending, view, decide, reserved, setReserved, youSeat, table.setPassTurn),
+        yourMove: true,
+      };
     case 'targets':
       return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true };
     case 'chooseX':
@@ -110,6 +131,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true };
     case 'discard':
       return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks, youSeat), yourMove: true };
+    case 'resolveUnscripted':
+      return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat), yourMove: true };
   }
 }
 
@@ -139,6 +162,7 @@ function priorityPrompt(
   reserved: ObjectId[],
   setReserved: (ids: ObjectId[]) => void,
   youSeat: Seat,
+  setPassTurn: (v: boolean) => void,
 ): { node: ReactNode; interaction: Interaction } {
   const playable = p.options.filter((o) => o.kind !== 'pass');
 
@@ -164,10 +188,9 @@ function priorityPrompt(
     setReserved(reserved.includes(objectId) ? reserved.filter((id) => id !== objectId) : [...reserved, objectId]);
   const pay = { prefer: reserved, confirmCreatures: true };
 
-  // Priority is asked at every step (upkeep, combat, end...), but the client
-  // only ever surfaces it as a real decision when there is something to react
-  // to on the stack or it's your own main phase (autoPass.ts). Naming what's on
-  // top of the stack here is what turns "sua vez" into an actual "responder?".
+  // Priority is asked at every step, but the client only surfaces it on the
+  // stack, your main, a phase stop, or full control (autoPass.ts). Naming the
+  // top of the stack is what turns "sua vez" into "responder?".
   const top = view.stack.at(-1);
   const label = top
     ? `Responder — ${top.name} de ${view.players[top.controller]?.name ?? `assento ${top.controller}`}`
@@ -234,6 +257,15 @@ function priorityPrompt(
           )}
           <button className="btn--primary" onClick={() => decide({ kind: 'pass' })}>
             Passar
+          </button>
+          <button
+            title="ceder até a sua próxima fase principal (F6 do Arena) — ainda para se algo for à pilha"
+            onClick={() => {
+              setPassTurn(true);
+              decide({ kind: 'pass' });
+            }}
+          >
+            Passar o turno
           </button>
         </div>
       </div>
@@ -766,6 +798,53 @@ function discardPrompt(
             onClick={() => decide({ kind: 'discard', objectIds: [...picked] })}
           >
             Confirmar
+          </button>
+        </div>
+      </div>
+    ),
+  };
+}
+
+function resolveUnscriptedPrompt(
+  p: Extract<DecisionRequest, { kind: 'resolveUnscripted' }>,
+  view: PlayerView,
+  decide: (c: Choice) => void,
+  act: (a: Action) => void,
+  youSeat: Seat,
+): { node: ReactNode; interaction: Interaction } {
+  const opponents = view.players.filter((pl) => !pl.lost && pl.seat !== youSeat);
+  const top = view.stack.at(-1);
+  return {
+    interaction: NO_INTERACTION,
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          Resolver papelão — {p.name}
+          {p.permanent ? ' entrou no campo' : ''}
+        </span>
+        {p.oracleText && <em className="prompt__hint">{p.oracleText}</em>}
+        <div className="prompt__actions">
+          {top && (
+            <button onClick={() => act({ type: 'manual.counter', seat: youSeat, stackId: top.stackId })}>
+              anular {top.name}
+            </button>
+          )}
+          <button onClick={() => act({ type: 'manual.mill', seat: youSeat, player: youSeat, count: 3 })}>moer 3</button>
+          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: TREASURE_TOKEN })}>Treasure</button>
+          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: INSECT_TOKEN })}>Inseto</button>
+          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: ZOMBIE_DRUID_TOKEN })}>Zumbi</button>
+          {opponents.length > 0 && (
+            <button
+              onClick={() => {
+                for (const pl of opponents) act({ type: 'manual.adjustLife', seat: youSeat, player: pl.seat, delta: -1 });
+                act({ type: 'manual.adjustLife', seat: youSeat, player: youSeat, delta: opponents.length });
+              }}
+            >
+              oponentes −1 / você +
+            </button>
+          )}
+          <button className="btn--primary" onClick={() => decide({ kind: 'done' })}>
+            Feito
           </button>
         </div>
       </div>

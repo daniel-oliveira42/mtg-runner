@@ -9,6 +9,9 @@ import type { Effect, TargetSpec } from './effects';
 import type { Step, Target } from './state';
 import type { ManaSource } from './options';
 
+/** Where a spell or land is being played from. Hand and command are the historic pair; exile/graveyard are cardboard play-from-zone (ADR-027). */
+export type CastFromZone = 'hand' | 'command' | 'exile' | 'graveyard';
+
 export type PriorityOption =
   | { kind: 'pass' }
   | { kind: 'playLand'; objectId: ObjectId; name: string }
@@ -17,7 +20,7 @@ export type PriorityOption =
       objectId: ObjectId;
       name: string;
       scripted: boolean;
-      fromZone: 'hand' | 'command';
+      fromZone: CastFromZone;
       manaValue: number;
       /** how many `{X}` symbols the printed cost has (ADR-025); 0 for a cost with no X */
       x: number;
@@ -57,7 +60,7 @@ export type TargetChoiceContext =
   | {
       kind: 'cast';
       objectId: ObjectId;
-      fromZone: 'hand' | 'command';
+      fromZone: CastFromZone;
       name: string;
       /** the spell's effect tree, so a bot can read polarity (hostile/friendly) before choosing */
       effect: Effect | null;
@@ -93,12 +96,12 @@ export type TargetChoiceContext =
 
 /** What `finishCast`/`finishActivate` still needs once targets (if any) are settled. */
 export type PaymentChoiceContext =
-  | { kind: 'cast'; objectId: ObjectId; fromZone: 'hand' | 'command'; name: string; targets: Target[]; x: number }
+  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; targets: Target[]; x: number }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; targets: Target[]; x: number };
 
 /** What a cast/activation still needs once X (if any) is chosen — CR 601.2b/602.2b comes first. */
 export type XChoiceContext =
-  | { kind: 'cast'; objectId: ObjectId; fromZone: 'hand' | 'command'; name: string; pay?: PaymentPreference }
+  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; pay?: PaymentPreference }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; pay?: PaymentPreference };
 
 export type DecisionRequest =
@@ -160,7 +163,22 @@ export type DecisionRequest =
    */
   | { id: number; seat: Seat; kind: 'order'; items: { id: number; label: string }[] }
   /** cleanup hand-size limit (CR 514.1): discard exactly `count` cards from `candidates` (the whole hand). */
-  | { id: number; seat: Seat; kind: 'discard'; count: number; candidates: ObjectId[] };
+  | { id: number; seat: Seat; kind: 'discard'; count: number; candidates: ObjectId[] }
+  /**
+   * An unscripted spell (or unscripted permanent ETB) just left the stack.
+   * The engine already moved the card; the controller now executes the oracle
+   * text with `manual.*` and answers `done` (ADR-027). Cancel is refused.
+   */
+  | {
+      id: number;
+      seat: Seat;
+      kind: 'resolveUnscripted';
+      name: string;
+      stackId: number;
+      objectId: ObjectId | null;
+      permanent: boolean;
+      oracleText: string;
+    };
 
 /** What another seat is allowed to know about a pending decision. */
 export interface PendingSummary {
@@ -188,4 +206,6 @@ export type Choice =
   /** a permutation of the pending order decision's `items[].id` */
   | { kind: 'order'; order: number[] }
   /** answers a `discard` decision: exactly `count` objectIds from `candidates` */
-  | { kind: 'discard'; objectIds: ObjectId[] };
+  | { kind: 'discard'; objectIds: ObjectId[] }
+  /** answers `resolveUnscripted`: the cardboard effect has been applied (or declined socially) */
+  | { kind: 'done' };

@@ -94,6 +94,8 @@ export class RandomController implements PlayerController {
         for (let i = 0; i < req.count && pool.length > 0; i++) objectIds.push(...pool.splice(nextInt(this.rng, pool.length), 1));
         return { kind: 'discard', objectIds };
       }
+      case 'resolveUnscripted':
+        return { kind: 'done' };
     }
   }
 }
@@ -138,6 +140,8 @@ export class LinearBot implements PlayerController {
         return { kind: 'order', order: req.items.map((i) => i.id) };
       case 'discard':
         return this.discard(view, req);
+      case 'resolveUnscripted':
+        return { kind: 'done' };
     }
   }
 

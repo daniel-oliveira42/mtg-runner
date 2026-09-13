@@ -2,10 +2,9 @@
  * Debug controls. `god view` is `project(state, 'god')` (ADR-007): the whole
  * point is being able to ask "why didn't the bot attack?".
  *
- * Only "segurar prioridade" gets used every few seconds during a real game —
- * everything else (god view, pular, velocidade, conceder, reiniciar) is
- * occasional or debug-only, so it lives behind the `TopMenu` dropdown instead
- * of sitting in the topbar all the time.
+ * Only "controle total" is a live yield knob — everything else (god view,
+ * pular, velocidade, conceder, reiniciar) is occasional or debug-only, so it
+ * lives behind the `TopMenu` dropdown instead of sitting in the topbar.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Table } from '../game/useTable';
@@ -22,10 +21,10 @@ export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: 
     <>
       <button
         className={holdPriority ? 'btn--picked' : ''}
-        title="parar em todo passo em vez de auto-passar as janelas vazias"
+        title="parar em toda janela de prioridade (controle total do Arena)"
         onClick={() => table.setHold(!holdPriority)}
       >
-        segurar prioridade
+        controle total
       </button>
       <TopMenu>
         {/* god view is project(state, 'god') — a real network host never sends

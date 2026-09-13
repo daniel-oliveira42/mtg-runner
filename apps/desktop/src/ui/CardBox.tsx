@@ -7,7 +7,7 @@
  * zones (ADR-006).
  */
 import { motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { manaSymbols } from './format';
 
@@ -36,6 +36,7 @@ export interface CardBoxProps {
   blockingPreview?: boolean;
   badge?: ReactNode;
   compact?: boolean;
+  onContextMenu?: (e: MouseEvent) => void;
 }
 
 export function CardBox({
@@ -56,16 +57,20 @@ export function CardBox({
   blockingPreview,
   badge,
   compact,
+  onContextMenu,
 }: CardBoxProps) {
   const cost = manaSymbols(def?.faces[0]?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
   const counters = Object.entries(card.counters).filter(([, n]) => n !== 0);
+  const doesntUntap = card.modifiers.some((m) => m.flags?.includes('doesntUntap'));
 
   const cls = [
     'card',
     art ? 'card--art' : 'card--text',
     compact ? 'card--compact' : '',
     card.tapped ? 'card--tapped' : '',
+    card.attachedTo !== null ? 'card--attached' : '',
+    doesntUntap ? 'card--stuck' : '',
     selected ? 'card--selected' : '',
     choosable ? 'card--choosable' : '',
     dimmed ? 'card--dimmed' : '',
@@ -88,6 +93,7 @@ export function CardBox({
       data-object-id={card.objectId}
       onClick={onClick}
       onMouseEnter={onHover}
+      onContextMenu={onContextMenu}
       transition={{ duration: 0.22 }}
       title={card.name}
     >
@@ -134,6 +140,7 @@ export function CardBox({
         {card.isToken && <span className="card__tag">ficha</span>}
         {!card.scripted && <span className="card__tag card__tag--paper">papelão</span>}
         {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
+        {doesntUntap && <span className="card__stuck" title="não desvira" />}
         {badge && <div className="card__badge">{badge}</div>}
       </div>
     </motion.div>

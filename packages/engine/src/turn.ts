@@ -1,10 +1,10 @@
-import type { GameState, Step, Target } from './state';
+import type { GameState, StackItem, Step, Target } from './state';
 import { STEP_ORDER } from './state';
 import type { CardId, ObjectId, Seat } from './ids';
 import type { DecisionRequest } from './decisions';
 import type { Effect, TargetSpec } from './effects';
 import { describeEffect } from './effects';
-import { computeCharacteristics } from './characteristics';
+import { computeCharacteristics, faceOf } from './characteristics';
 import {
   aliveSeats,
   dealDamage,
@@ -191,6 +191,7 @@ export function onPass(ctx: Ctx, seat: Seat): void {
     if (ctx.state.stack.length > 0) {
       resolveTop(ctx);
       if (ctx.state.over) return;
+      if (ctx.state.pending?.kind === 'resolveUnscripted') return;
       priorityTo(ctx, defaultPriorityHolder(ctx.state));
     } else if (ctx.state.turn.step === 'combatDamage' && ctx.state.turn.combatDamageSubstep === 'first') {
       dealCombatDamage(ctx, 'regular');
@@ -263,6 +264,7 @@ export function enterStep(ctx: Ctx, step: Step): void {
       for (const id of [...ctx.state.battlefield]) {
         const o = ctx.obj(id);
         if (!o || o.controller !== active) continue;
+        if (o.modifiers.some((m) => m.flags?.includes('doesntUntap'))) continue;
         if (o.tapped) tapObject(ctx, id, false);
       }
       ctx.set((d) => {
@@ -714,13 +716,15 @@ export function resolveTop(ctx: Ctx): void {
 
   const objectId = item.objectId as ObjectId;
   if (item.permanent) {
-    moveCard(ctx, objectId, 'battlefield', 'resolve', { controller: item.controller });
+    const newId = moveCard(ctx, objectId, 'battlefield', 'resolve', { controller: item.controller });
     ctx.emit({ type: 'spellResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+    if (!item.scripted) askResolveUnscripted(ctx, item, newId);
     return;
   }
   if (!item.scripted) {
-    moveCard(ctx, objectId, 'graveyard', 'resolve');
+    const newId = moveCard(ctx, objectId, 'graveyard', 'resolve');
     ctx.emit({ type: 'unscriptedResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+    askResolveUnscripted(ctx, item, newId);
     return;
   }
   const stillLegal = item.targetSpecs.map((spec, i) =>
@@ -737,4 +741,29 @@ export function resolveTop(ctx: Ctx): void {
   if (item.effect) runEffect(ctx, item.effect, { controller: item.controller, self: objectId, targets, x: item.x });
   if (ctx.obj(objectId)) moveCard(ctx, objectId, 'graveyard', 'resolve');
   ctx.emit({ type: 'spellResolved', stackId: item.stackId, name: item.name, controller: item.controller });
+}
+
+/** Pause so the controller can execute cardboard text (ADR-027). */
+export function askResolveUnscripted(ctx: Ctx, item: StackItem, objectId: ObjectId | null): void {
+  const o = objectId !== null ? ctx.obj(objectId) : undefined;
+  const oracleText = o ? faceOf(ctx.state, o).oracleText : '';
+  ctx.set((d) => {
+    d.pending = {
+      id: d.counters.decision++,
+      seat: item.controller,
+      kind: 'resolveUnscripted',
+      name: item.name,
+      stackId: item.stackId,
+      objectId,
+      permanent: item.permanent,
+      oracleText,
+    };
+  });
+}
+
+/** Re-ask the same cardboard resolution after a manual action (do not cancel — the spell already resolved). */
+export function reissueResolveUnscripted(ctx: Ctx, pending: Extract<DecisionRequest, { kind: 'resolveUnscripted' }>): void {
+  ctx.set((d) => {
+    d.pending = { ...pending, id: d.counters.decision++ };
+  });
 }

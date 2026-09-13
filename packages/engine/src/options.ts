@@ -1,5 +1,5 @@
 import type { GameObject, GameState } from './state';
-import type { PriorityOption } from './decisions';
+import type { CastFromZone, PriorityOption } from './decisions';
 import type { CardId, ObjectId, Seat } from './ids';
 import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, withX, type Color, type ManaCost, type ManaType } from './cards';
 import { manaUnits, type ComputedManaTypes, type ManaYield } from './effects';
@@ -330,7 +330,7 @@ export function canCastNow(state: GameState, seat: Seat, ch: Characteristics): b
   return t.active === seat && state.stack.length === 0 && (t.step === 'main1' || t.step === 'main2');
 }
 
-export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, fromZone: 'hand' | 'command'): PriorityOption | null {
+export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, fromZone: CastFromZone): PriorityOption | null {
   const o = state.objects[objectId];
   if (!o) return null;
   const ch = computeCharacteristics(state, o);
@@ -359,7 +359,7 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
 }
 
 /** Parses a face's mana cost and adds the commander tax (ADR-025: extracted so callers share it). */
-export function castCost(state: GameState, seat: Seat, cardId: CardId, fromZone: 'hand' | 'command', manaCost: string | undefined): ManaCost {
+export function castCost(state: GameState, seat: Seat, cardId: CardId, fromZone: CastFromZone, manaCost: string | undefined): ManaCost {
   const cost = parseManaCost(manaCost);
   if (fromZone === 'command') cost.generic += 2 * (state.players[seat]!.commanderCasts[cardId] ?? 0);
   return cost;
@@ -434,21 +434,23 @@ export function priorityOptions(state: GameState, seat: Seat): PriorityOption[] 
   const sorcerySpeed = t.active === seat && state.stack.length === 0 && (t.step === 'main1' || t.step === 'main2');
   const zones = state.zones[seat]!;
 
-  for (const id of zones.hand) {
-    const o = state.objects[id];
-    if (!o) continue;
-    const ch = computeCharacteristics(state, o);
-    if (ch.isLand) {
-      if (sorcerySpeed && player.landsPlayedThisTurn < 1) options.push({ kind: 'playLand', objectId: id, name: ch.name });
-      continue;
+  const offerZone = (ids: ObjectId[], fromZone: CastFromZone) => {
+    for (const id of ids) {
+      const o = state.objects[id];
+      if (!o) continue;
+      const ch = computeCharacteristics(state, o);
+      if (ch.isLand) {
+        if (sorcerySpeed && player.landsPlayedThisTurn < 1) options.push({ kind: 'playLand', objectId: id, name: ch.name });
+        continue;
+      }
+      const cast = castOptionFor(state, seat, id, fromZone);
+      if (cast) options.push(cast);
     }
-    const cast = castOptionFor(state, seat, id, 'hand');
-    if (cast) options.push(cast);
-  }
-  for (const id of zones.command) {
-    const cast = castOptionFor(state, seat, id, 'command');
-    if (cast) options.push(cast);
-  }
+  };
+  offerZone(zones.hand, 'hand');
+  offerZone(zones.command, 'command');
+  offerZone(zones.exile, 'exile');
+  offerZone(zones.graveyard, 'graveyard');
   for (const id of state.battlefield) {
     const o = state.objects[id];
     if (!o || o.controller !== seat) continue;

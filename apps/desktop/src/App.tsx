@@ -37,7 +37,7 @@ export function App() {
         <>
           <Controls table={table} onChangeDeck={() => setSource(null)} />
           <button className={manual ? 'btn--picked' : ''} onClick={() => setManual((m) => !m)}>
-            modo manual
+            atalhos
           </button>
         </>
       }
