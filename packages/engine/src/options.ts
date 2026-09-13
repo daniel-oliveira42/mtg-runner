@@ -573,6 +573,13 @@ export function priorityOptions(state: GameState, seat: Seat): PriorityOption[] 
   offerZone(zones.command, 'command');
   offerZone(zones.exile, 'exile');
   offerZone(zones.graveyard, 'graveyard');
+  // "You may play lands from the top of your library" (ADR-041: Oracle of Mul Daya)
+  const top = zones.library[0];
+  const fromTop = state.battlefield.some((id) => state.objects[id]?.controller === seat && faceOf(state, state.objects[id]!).script?.abilities.some((a) => a.kind === 'playLandsFromTop'));
+  if (top !== undefined && fromTop && sorcerySpeed && player.landsPlayedThisTurn < 1 + extraLandDrops(state, seat)) {
+    const o = state.objects[top];
+    if (o && computeCharacteristics(state, o).isLand) options.push({ kind: 'playLand', objectId: top, name: faceOf(state, o).name });
+  }
   // Another player's card this seat was allowed to play (ADR-029: Gonti, Hurl Through Hell).
   state.zones.forEach((z, owner) => {
     if (owner === seat) return;
@@ -600,7 +607,9 @@ export function extraLandDrops(state: GameState, seat: Seat): number {
   for (const id of state.battlefield) {
     const o = state.objects[id];
     if (!o || o.controller !== seat) continue;
-    for (const ab of faceOf(state, o).script?.abilities ?? []) if (ab.kind === 'extraLandDrop') n += ab.count;
+    for (const ab of faceOf(state, o).script?.abilities ?? []) {
+      if (ab.kind === 'extraLandDrop' && (!ab.condition || evalCondition(state, ab.condition, envFor(seat, id)))) n += ab.count;
+    }
   }
-  return n;
+  return n + (state.players[seat]?.extraLandsThisTurn ?? 0);
 }

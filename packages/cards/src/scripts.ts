@@ -16,6 +16,7 @@ import { CLOUD_SCRIPTS } from './decks/cloud';
 import { ARAGORN_SCRIPTS } from './decks/aragorn';
 import { GIADA_SCRIPTS } from './decks/giada';
 import { GRIST_SCRIPTS } from './decks/grist';
+import { HEARTHHULL_SCRIPTS } from './decks/hearthhull';
 import { PROSPER_SCRIPTS } from './decks/prosper';
 import { SEPHIROTH_SCRIPTS } from './decks/sephiroth';
 
@@ -483,4 +484,5 @@ export const CARD_SCRIPTS: Record<string, ScriptEntry> = {
   ...PROSPER_SCRIPTS,
   ...ARAGORN_SCRIPTS,
   ...GIADA_SCRIPTS,
+  ...HEARTHHULL_SCRIPTS,
 };

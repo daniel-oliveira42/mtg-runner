@@ -155,6 +155,8 @@ export interface StackItem {
   abilityIndex?: number;
   /** the number a trigger's event carried — `'eventAmount'` (ADR-036) */
   amount?: number;
+  /** objects the cost tapped, seen as `chosen` on resolution (ADR-041) */
+  chosen?: ObjectId[];
 }
 
 /** Everything an effect reads besides the state: who, what, which targets, X, and what the last decision picked. */
@@ -219,6 +221,8 @@ export interface PlayerState {
   lifeLostThisTurn?: number;
   /** the life total this player started the game with (ADR-040) */
   startingLife?: number;
+  /** additional land plays granted by effects this turn (ADR-041) */
+  extraLandsThisTurn?: number;
 }
 
 export interface PlayerZones {

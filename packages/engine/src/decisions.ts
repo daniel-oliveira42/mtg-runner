@@ -226,7 +226,7 @@ export type DecisionRequest =
       id: number;
       seat: Seat;
       kind: 'chooseObjects';
-      purpose: 'discard' | 'sacrifice' | 'move';
+      purpose: 'discard' | 'sacrifice' | 'move' | 'tap';
       candidates: ObjectId[];
       min: number;
       max: number;

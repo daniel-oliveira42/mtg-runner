@@ -123,7 +123,7 @@ export function finishActivate(
         candidates: step.ask.candidates,
         min: step.ask.count,
         max: step.ask.count,
-        label: `${ch.name}: ${step.ask.purpose === 'sacrifice' ? 'sacrifique' : 'descarte'} ${step.ask.count}`,
+        label: `${ch.name}: ${step.ask.purpose === 'sacrifice' ? 'sacrifique' : step.ask.purpose === 'tap' ? 'vire' : 'descarte'} ${step.ask.count}`,
         forCost: { kind: 'activate', objectId, abilityIndex, name: ch.name, targets, x, picks: given, ...(preference ? { pay: preference } : {}) },
       };
     });
@@ -170,6 +170,7 @@ export function finishActivate(
   }
   if (manaCost) payMana(ctx, seat, manaCost, manaTapped, exclude);
   payExtraCost(ctx, seat, ability.cost, picks);
+  for (const id of picks.tap ?? []) tapObject(ctx, id, true);
 
   const stackId = ctx.state.counters.stackItem;
   const name = ch.name;
@@ -191,6 +192,8 @@ export function finishActivate(
       targets,
       x,
       abilityIndex,
+      // what was tapped to pay is what the ability means by "it" (ADR-041: Station)
+      ...(picks.tap?.length ? { chosen: picks.tap } : {}),
     });
   });
 
