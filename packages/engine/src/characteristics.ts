@@ -98,7 +98,7 @@ export function computeCharacteristics(state: GameState, obj: GameObject): Chara
       if (ab.plus !== undefined) {
         const n = staticAmount(state, ab.plus, holder);
         p += n;
-        t += n;
+        if (ab.plusTo !== 'power') t += n;
       }
       p += ab.power ?? 0;
       t += ab.toughness ?? 0;
