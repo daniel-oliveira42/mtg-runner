@@ -3,52 +3,13 @@
  * (F6): the commander transforming from the graveyard, and one card for each
  * new piece of the algebra the deck needed (ADR-035).
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { fixtures, objectView, parseManaCost, autoPay, type CardDefinition, type DecisionRequest, type GameState, type Seat } from '@mtg-runner/engine';
-import { act, decide, passUntil, start, twoPlayerConfig } from '../../engine/test/helpers';
+import { objectView, parseManaCost, autoPay, type DecisionRequest, type GameState } from '@mtg-runner/engine';
+import { decide, passUntil } from '../../engine/test/helpers';
+import { cast, deckCards, deckGame, nameOf, onField, put, resolveAll } from './deckGame';
 
-const DIR = resolve(fileURLToPath(new URL('../../../apps/desktop/src/decks', import.meta.url)));
-const defs = new Map<string, CardDefinition>();
-for (const d of (JSON.parse(readFileSync(resolve(DIR, 'grist.json'), 'utf8')) as { defs: CardDefinition[] }).defs) defs.set(d.faces[0]!.name, d);
-const real = (name: string) => {
-  const d = defs.get(name);
-  if (!d) throw new Error(`${name} is not in the Grist deck`);
-  return d;
-};
-
-const nameOf = (s: GameState, id: number) => objectView(s, id).name;
-const onField = (s: GameState, name: string) => s.battlefield.filter((id) => nameOf(s, id) === name);
-
-function game(cards: string[], opponent: string[] = ['Forest']): GameState {
-  const mine = [...new Set(cards)].map((n) => real(n));
-  const theirs = [...new Set(opponent)].map((n) => real(n));
-  const all = new Map([...mine, ...theirs].map((d) => [d.oracleId, d]));
-  const deckOf = (names: string[]) => fixtures.deck([...new Set(names)].map((n) => [real(n), Math.max(1, Math.floor(40 / new Set(names).size))] as [CardDefinition, number]));
-  const r = start(twoPlayerConfig(deckOf(cards), deckOf(opponent), { defs: [...all.values()] }));
-  return passUntil(r.state, (x) => x.turn.active === 0 && x.turn.step === 'main1' && x.pending?.kind === 'priority');
-}
-
-function find(s: GameState, seat: Seat, name: string): number {
-  const z = s.zones[seat]!;
-  const id = [...z.hand, ...z.library, ...z.graveyard].find((o) => nameOf(s, o) === name);
-  if (id === undefined) throw new Error(`${name} not found`);
-  return id;
-}
-const put = (s: GameState, seat: Seat, name: string, to: 'hand' | 'graveyard' | 'battlefield') =>
-  act(s, { type: 'manual.moveCard', seat, objectId: find(s, seat, name), to }).state;
-function resolveAll(s: GameState): GameState {
-  while (s.pending?.kind === 'priority' && s.stack.length > 0) s = decide(s, { kind: 'pass' }).state;
-  return s;
-}
-function cast(s: GameState, name: string): GameState {
-  const p = s.pending as Extract<DecisionRequest, { kind: 'priority' }>;
-  const opt = p.options.find((o) => o.kind === 'cast' && o.name === name);
-  if (!opt || opt.kind !== 'cast') throw new Error(`cannot cast ${name}`);
-  return decide(s, { kind: 'cast', objectId: opt.objectId }).state;
-}
+const real = deckCards('grist');
+const game = (cards: string[], opponent?: string[]): GameState => deckGame(real, cards, opponent);
 
 describe('Grist, Voracious Larva', () => {
   it('transforms into the Plague Swarm when a reanimated creature enters and {G} is paid', () => {

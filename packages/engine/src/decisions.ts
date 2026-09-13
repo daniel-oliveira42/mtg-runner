@@ -99,6 +99,8 @@ export type TargetChoiceContext =
       subject?: ObjectId | null;
       subjectPlayer?: Seat | null;
       condition?: Condition;
+      abilityIndex?: number;
+      amount?: number;
     };
 
 /** What `finishCast`/`finishActivate` still needs once targets (if any) are settled. */

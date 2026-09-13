@@ -3442,7 +3442,46 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."
+          "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "battlefield",
+                      "tapped": true
+                    },
+                    {
+                      "op": "searchLibrary",
+                      "filter": {
+                        "types": [
+                          "Land"
+                        ],
+                        "supertypes": [
+                          "Basic"
+                        ]
+                      },
+                      "count": 1,
+                      "to": "hand"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3492,7 +3531,24 @@
             "G"
           ],
           "keywords": [],
-          "oracleText": "Search your library for a Forest card, put that card onto the battlefield, then shuffle."
+          "oracleText": "Search your library for a Forest card, put that card onto the battlefield, then shuffle.",
+          "script": {
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "searchLibrary",
+                  "filter": {
+                    "subtypes": [
+                      "Forest"
+                    ]
+                  },
+                  "count": 1,
+                  "to": "battlefield"
+                }
+              }
+            ]
+          }
         }
       ],
       "colorIdentity": [
@@ -3773,7 +3829,7 @@
   "stats": {
     "total": 100,
     "distinct": 88,
-    "scripted": 7,
-    "unscripted": 52
+    "scripted": 9,
+    "unscripted": 50
   }
 }

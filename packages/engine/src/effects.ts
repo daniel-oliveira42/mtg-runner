@@ -41,6 +41,11 @@ export interface Selector {
   colors?: string[];
   /** the permanent this ability's source is attached to — "equipped creature" / "enchanted creature" (ADR-031) */
   hostOfSelf?: boolean;
+  // --- ADR-036 ------------------------------------------------------------
+  /** a commander (CR 903.3) — "commander creatures you control" */
+  commander?: boolean;
+  /** modified (CR 700.9): has counters, or an Equipment/Aura its controller controls attached */
+  modified?: boolean;
 }
 
 /**
@@ -48,7 +53,16 @@ export interface Selector {
  * dealt combat damage). `{ seat }` is a concrete seat — the interpreter uses it
  * to expand "each opponent" into one decision per player (ADR-030).
  */
-export type PlayerRef = 'controller' | 'opponents' | 'each' | 'subjectPlayer' | { target: number } | { seat: number } | { controllerOf: number };
+export type PlayerRef =
+  | 'controller'
+  | 'opponents'
+  | 'each'
+  | 'subjectPlayer'
+  /** each opponent other than the trigger's player — "each other opponent" (ADR-036) */
+  | 'otherOpponents'
+  | { target: number }
+  | { seat: number }
+  | { controllerOf: number };
 /**
  * `'subject'` is the object a trigger is about (the creature that entered,
  * attacked or dealt damage; the spell that was cast). `'chosen'` is what the
@@ -64,7 +78,7 @@ export type ObjectRef =
   | { each: Selector }
   | { inZone: 'graveyard' | 'exile' | 'hand' | 'library'; of: PlayerRef; filter?: Selector };
 /** For effects that accept "any target" (creature or player). */
-export type AnyRef = 'self' | 'controller' | 'opponents' | 'each' | 'subjectPlayer' | { target: number } | { each: Selector };
+export type AnyRef = 'self' | 'controller' | 'opponents' | 'each' | 'subjectPlayer' | 'otherOpponents' | { target: number } | { each: Selector };
 
 /**
  * `'x'` is the value chosen for X when this spell/ability was put on the
@@ -95,7 +109,12 @@ export type Amount =
   /** how many of this player counter you have (experience, energy) */
   | { playerCounter: string }
   /** one amount times another ("gain life equal to the life lost this way" across opponents) */
-  | { product: [Amount, Amount] };
+  | { product: [Amount, Amount] }
+  // --- ADR-036 ------------------------------------------------------------
+  /** the number the trigger's event carried: the combat damage dealt ("create that many Treasure tokens") */
+  | 'eventAmount'
+  /** life the controller gained this turn */
+  | 'lifeGainedThisTurn';
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -114,7 +133,12 @@ export type Condition =
   /** at least one of what the last decision picked matches (ADR-035: "if a land card was milled this way") */
   | { kind: 'chosenIs'; selector: Selector }
   /** "as long as an opponent has 10 or less life" */
-  | { kind: 'opponentLifeAtMost'; life: number };
+  | { kind: 'opponentLifeAtMost'; life: number }
+  // --- ADR-036 ------------------------------------------------------------
+  /** "during your turn" */
+  | { kind: 'yourTurn' }
+  /** "if it's the first combat phase of the turn" */
+  | { kind: 'firstCombat' };
 
 export type SearchTo = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
 
@@ -147,7 +171,15 @@ export type Effect =
       transformed?: boolean;
     }
   /** the controller searches their own library for up to `count` cards matching `filter`, then shuffles */
-  | { op: 'searchLibrary'; filter: Selector; count: number; to: SearchTo; tapped?: boolean }
+  | {
+      op: 'searchLibrary';
+      filter: Selector;
+      count: number;
+      to: SearchTo;
+      tapped?: boolean;
+      /** whose library, and who searches it — "its controller may search their library" (ADR-036); default the controller */
+      player?: PlayerRef;
+    }
   | { op: 'shuffle'; player: PlayerRef }
   | { op: 'mill'; player: PlayerRef; count: Amount }
   | { op: 'scry'; count: Amount }
@@ -175,7 +207,12 @@ export type Effect =
    * matching `filter` and moves them to `to` — "you may put a land card from
    * among them into your hand"
    */
-  | { op: 'choose'; from: ObjectRef; filter?: Selector; min: number; max: number; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library'; prompt: string };
+  | { op: 'choose'; from: ObjectRef; filter?: Selector; min: number; max: number; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library'; prompt: string }
+  // --- ADR-036 ------------------------------------------------------------
+  /** "there is an additional combat phase after this phase" */
+  | { op: 'extraCombat' }
+  /** exile the top `count` cards of each player's library face up; the controller may play them until `until` */
+  | { op: 'exileTop'; player: PlayerRef; count: Amount; mayPlay?: 'endOfTurn' | 'yourNextTurn' };
 
 export type Trigger =
   | { on: 'entersBattlefield'; which: 'self' | Selector }
@@ -184,8 +221,11 @@ export type Trigger =
   | { on: 'attacks'; which: 'self' | Selector | { oneOrMore: Selector } }
   | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; whose: 'you' | 'each' | 'opponents' }
   // --- ADR-030 ------------------------------------------------------------
-  /** a creature deals combat damage to a player (subject = the creature, subjectPlayer = the player) */
-  | { on: 'dealsCombatDamage'; which: 'self' | Selector }
+  /**
+   * a creature deals combat damage to a player (subject = the creature, subjectPlayer = the player,
+   * eventAmount = the damage). `oneOrMore`: once per combat damage step (ADR-036)
+   */
+  | { on: 'dealsCombatDamage'; which: 'self' | Selector | { oneOrMore: Selector } }
   /** a spell is cast (subject = the spell on the stack) */
   | { on: 'castSpell'; which: Selector; by: 'you' | 'opponent' | 'any' }
   /** a permanent is sacrificed — matched against its last known characteristics */
@@ -352,6 +392,10 @@ export const SUPPORTED_KEYWORDS = new Set([
   'first strike',
   'double strike',
   'menace',
+  // ADR-036
+  'indestructible',
+  'hexproof',
+  'shroud',
 ]);
 
 /**
@@ -506,6 +550,10 @@ export function describeEffect(e: Effect): string {
       return 'create a token copy';
     case 'choose':
       return e.prompt;
+    case 'extraCombat':
+      return 'an additional combat phase';
+    case 'exileTop':
+      return `exile the top ${amountStr(e.count)} card(s)`;
   }
 }
 
@@ -516,6 +564,8 @@ function amountStr(a: Amount): string {
   if (a === 'chosenCount') return 'that many';
   if (a === 'resolvedThisTurn') return 'the times this resolved this turn';
   if (a === 'cardTypesInGraveyard') return 'the card types in your graveyard';
+  if (a === 'eventAmount') return 'that much';
+  if (a === 'lifeGainedThisTurn') return 'the life you gained this turn';
   if ('powerOf' in a) return 'its power';
   if ('countersOn' in a) return `its ${a.counter} counters`;
   if ('manaValueOf' in a) return 'its mana value';
