@@ -767,6 +767,18 @@ export function checkStateBasedActions(ctx: Ctx): void {
   let changed = true;
   while (changed) {
     changed = false;
+    // CR 704.5n: an Equipment attached to something that isn't a creature (any more) becomes unattached (ADR-031).
+    for (const id of [...ctx.state.battlefield]) {
+      const o = ctx.obj(id);
+      if (!o || o.attachedTo === null) continue;
+      if (!computeCharacteristics(ctx.state, o).subtypes.includes('Equipment')) continue;
+      const host = ctx.obj(o.attachedTo);
+      if (host && host.zone === 'battlefield' && computeCharacteristics(ctx.state, host).isCreature) continue;
+      ctx.emit({ type: 'attached', objectId: id, to: null }, (d) => {
+        d.objects[id]!.attachedTo = null;
+      });
+      changed = true;
+    }
     for (const id of [...ctx.state.battlefield]) {
       const o = ctx.obj(id);
       if (!o) continue;

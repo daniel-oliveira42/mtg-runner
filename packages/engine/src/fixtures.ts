@@ -3,7 +3,7 @@
  * Scryfall import (packages/cards); scripts for real cards are M1+ work.
  */
 import type { CardDefinition, CardFace, CardType, Color } from './cards';
-import type { FaceScript } from './effects';
+import type { Ability, FaceScript } from './effects';
 import type { DeckList } from './engine';
 
 function face(partial: Partial<CardFace> & { name: string; types: CardType[] }): CardFace {
@@ -883,6 +883,61 @@ export const TEST_TREASURE_MAKER = spellCard('test-treasure-maker', 'Test Gilded
   abilities: [{ kind: 'spell', effect: { op: 'createToken', player: 'controller', count: 2, token: TREASURE_SPEC } }],
 });
 
+// --- Equipment (ADR-031) --------------------------------------------------------
+
+const equipAbility = (mana: string): Ability => ({
+  kind: 'activated',
+  cost: { mana },
+  timing: 'sorcery',
+  targets: [{ kind: 'object', selector: { types: ['Creature'], controller: 'you' }, prompt: 'equipar qual criatura?' }],
+  effect: { op: 'attach', what: 'self', to: { target: 0 } },
+});
+
+const equipment = (id: string, name: string, manaCost: string, script: FaceScript) =>
+  card(id, face({ name, manaCost, types: ['Artifact'], subtypes: ['Equipment'], script }));
+
+/** "Equipped creature gets +2/+2 and has trample. Equip {2}" */
+export const TEST_BLADE = equipment('test-blade', 'Test Blade', '{2}', {
+  abilities: [{ kind: 'static', applies: { hostOfSelf: true }, power: 2, toughness: 2, keywords: ['trample'] }, equipAbility('{2}')],
+});
+
+/** "Equipped creature gets +6/+0. Equip {1}" */
+export const TEST_HAMMER = equipment('test-hammer', 'Test Hammer', '{1}', {
+  abilities: [{ kind: 'static', applies: { hostOfSelf: true }, power: 6 }, equipAbility('{1}')],
+});
+
+/**
+ * Cloud's shape, invented: "When this enters, attach up to one target
+ * Equipment you control to it. Whenever this attacks, draw a card for each
+ * equipped attacking creature you control. Then if its power is 7 or greater,
+ * create two Treasure tokens."
+ */
+export const TEST_CAPTAIN = creatureCard('test-captain', 'Test Captain', '{2}{R}', ['R'], [4, 4], {
+  abilities: [
+    {
+      kind: 'triggered',
+      trigger: { on: 'entersBattlefield', which: 'self' },
+      targets: [{ kind: 'object', selector: { subtypes: ['Equipment'], controller: 'you' } }],
+      effect: { op: 'attach', what: { target: 0 }, to: 'self' },
+    },
+    {
+      kind: 'triggered',
+      trigger: { on: 'attacks', which: 'self' },
+      effect: {
+        op: 'sequence',
+        effects: [
+          { op: 'draw', player: 'controller', count: { count: { controller: 'you', types: ['Creature'], attacking: true, equipped: true } } },
+          {
+            op: 'conditional',
+            if: { kind: 'compare', left: { powerOf: 'self' }, op: '>=', right: 7 },
+            then: { op: 'createToken', player: 'controller', count: 2, token: TREASURE_SPEC },
+          },
+        ],
+      },
+    },
+  ],
+});
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -958,6 +1013,9 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_COURTIER,
   TEST_SAGE,
   TEST_TREASURE_MAKER,
+  TEST_BLADE,
+  TEST_HAMMER,
+  TEST_CAPTAIN,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

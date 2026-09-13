@@ -216,6 +216,21 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       }
       break;
     }
+    case 'attach': {
+      const host = objectRefs(s(), effect.to, env).find((id) => {
+        const o = s().objects[id];
+        return o?.zone === 'battlefield' && computeCharacteristics(s(), o).isCreature;
+      });
+      if (host === undefined) break;
+      for (const id of objectRefs(s(), effect.what, env)) {
+        const o = s().objects[id];
+        if (!o || o.zone !== 'battlefield' || id === host || o.attachedTo === host) continue;
+        ctx.emit({ type: 'attached', objectId: id, to: host }, (d) => {
+          d.objects[id]!.attachedTo = host;
+        });
+      }
+      break;
+    }
     case 'searchLibrary':
       return askSearch(ctx, effect, env);
     case 'scry':
@@ -485,6 +500,7 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'untap':
     case 'createToken':
     case 'designate':
+    case 'attach':
       return 'friendly';
     case 'move':
       return e.to === 'battlefield' || e.to === 'hand' ? 'friendly' : 'hostile';
