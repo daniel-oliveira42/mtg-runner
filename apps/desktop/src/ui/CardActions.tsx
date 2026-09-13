@@ -43,6 +43,9 @@ export function CardActions({
             <button onClick={() => act({ type: 'manual.tap', seat: you, objectId: id, tapped: !card.tapped })}>
               {card.tapped ? 'desvirar' : 'virar'}
             </button>
+            {(view.defs[card.oracleId]?.faces.length ?? 1) > 1 && (
+              <button onClick={() => act({ type: 'manual.transform', seat: you, objectId: id })}>transformar</button>
+            )}
             <button onClick={() => bump('+1/+1', plus + 1)}>+1/+1</button>
             <button onClick={() => bump('+1/+1', Math.max(0, plus - 1))} disabled={plus === 0}>
               −1/+1

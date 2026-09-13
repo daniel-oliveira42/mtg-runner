@@ -446,6 +446,17 @@ function handleManual(ctx: Ctx, action: Action): void {
       });
       return;
     }
+    case 'manual.transform': {
+      const o = ctx.obj(action.objectId);
+      if (!o || o.zone !== 'battlefield') throw new Error('only a permanent on the battlefield can transform');
+      const def = ctx.state.defs[ctx.state.cards[o.cardId]!.oracleId];
+      if (!def || def.faces.length < 2) throw new Error('only a double-faced card can transform');
+      const faceIndex = o.faceIndex === 0 ? 1 : 0;
+      ctx.emit({ type: 'transformed', objectId: action.objectId, faceIndex, name: def.faces[faceIndex]!.name }, (d) => {
+        d.objects[action.objectId]!.faceIndex = faceIndex;
+      });
+      return;
+    }
     case 'manual.setController': {
       const o = ctx.obj(action.objectId);
       if (!o) throw new Error('no such object');

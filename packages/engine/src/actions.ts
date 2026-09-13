@@ -28,6 +28,8 @@ export type Action =
   /** remove a stack item without resolving it — the only legal way off the stack (ADR-027) */
   | { type: 'manual.counter'; seat: Seat; stackId: number; to?: 'graveyard' | 'exile' }
   | { type: 'manual.attach'; seat: Seat; objectId: ObjectId; to: ObjectId | null }
+  /** turn a double-faced permanent over, in place (ADR-037: a papelão transform) */
+  | { type: 'manual.transform'; seat: Seat; objectId: ObjectId }
   | { type: 'manual.setController'; seat: Seat; objectId: ObjectId; controller: Seat }
   | { type: 'manual.mill'; seat: Seat; player: Seat; count: number }
   | { type: 'manual.draw'; seat: Seat; player: Seat; count: number }

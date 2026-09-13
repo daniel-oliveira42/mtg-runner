@@ -923,7 +923,8 @@ export function resolveTop(ctx: Ctx): void {
       controller: item.controller,
       self: item.objectId,
       targets,
-      x: item.x,
+      // a permanent's triggered ability reads the X it was cast with (CR 107.3m, ADR-037)
+      x: item.kind === 'triggered' && item.objectId !== null ? (ctx.obj(item.objectId)?.xPaid ?? 0) : item.x,
       subject: item.subject ?? null,
       subjectPlayer: item.subjectPlayer ?? null,
       ...(item.abilityIndex !== undefined ? { abilityIndex: item.abilityIndex } : {}),
@@ -950,6 +951,7 @@ export function resolveTop(ctx: Ctx): void {
     const newId = moveCard(ctx, objectId, 'battlefield', 'resolve', {
       controller: item.controller,
       ...(item.castFrom ? { enteredFrom: item.castFrom } : {}),
+      ...(item.x ? { x: item.x } : {}),
     });
     ctx.emit({ type: 'spellResolved', stackId: item.stackId, name: item.name, controller: item.controller });
     if (!item.scripted) askResolveUnscripted(ctx, item, newId);

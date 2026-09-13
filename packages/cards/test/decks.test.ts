@@ -47,7 +47,7 @@ async function play(config: GameConfig, maxDecisions: number): Promise<{ decisio
   return { decisions, over: !!r.state.over };
 }
 
-describe.each(['grist', 'cloud'])('the %s deck at a table of four', (featured) => {
+describe.each(['grist', 'cloud', 'sephiroth'])('the %s deck at a table of four', (featured) => {
   it.each([1, 2, 3, 4, 5, 6])('seed %i plays without an engine error', async (seed) => {
     const { decisions } = await play(table(seed, featured), 1200);
     expect(decisions).toBeGreaterThan(50);

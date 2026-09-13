@@ -100,6 +100,8 @@ export interface GameObject {
   triggeredTurn?: Record<number, number>;
   /** a seat other than the usual one may play this card from its zone (ADR-029) */
   mayPlay?: PlayPermission;
+  /** the X its spell was cast with, read by its own triggered abilities (CR 107.3m, ADR-037) */
+  xPaid?: number;
 }
 
 export interface PlayPermission {

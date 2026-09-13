@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, decide, mono, multiplayerConfig, passUntil, place, start, twoPlayerConfig } from './helpers';
 import {
+  apply,
   copiedOracleId,
   fixtures,
   objectView,
@@ -298,5 +299,21 @@ describe('bots never open a library session', () => {
   it('refuses manual.* for a bot seat, search included', () => {
     const r = start(twoPlayerConfig(mono(FOREST), mono(MOUNTAIN), { players: [{ name: 'A', deck: mono(FOREST), manualAllowed: false }, { name: 'B', deck: mono(MOUNTAIN) }] }));
     expect(() => act(r.state, { type: 'manual.searchLibrary', seat: 0 as Seat })).toThrow();
+  });
+});
+
+describe('manual.transform', () => {
+  it('turns a double-faced permanent over and back, and refuses a single-faced one', () => {
+    const { TEST_SOLDIER_DFC: DFC, SWAMP } = fixtures;
+    const r = start(twoPlayerConfig(deck([[DFC, 1], [TEST_BEAR, 1], [SWAMP, 38]]), mono(MOUNTAIN)));
+    let s = place(place(r.state, 0, DFC.faces[0]!.name), 0, 'Test Bear');
+    const larva = s.battlefield.find((id) => s.cards[s.objects[id]!.cardId]!.oracleId === DFC.oracleId)!;
+    s = act(s, { type: 'manual.transform', seat: 0, objectId: larva }).state;
+    expect(s.objects[larva]!.faceIndex).toBe(1);
+    expect(nameOf(s, larva)).toBe(DFC.faces[1]!.name);
+    s = act(s, { type: 'manual.transform', seat: 0, objectId: larva }).state;
+    expect(s.objects[larva]!.faceIndex).toBe(0);
+    const bear = onField(s, 'Test Bear')[0]!;
+    expect(apply(s, { type: 'manual.transform', seat: 0, objectId: bear }).error).toBeDefined();
   });
 });

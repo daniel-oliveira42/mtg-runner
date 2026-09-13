@@ -153,7 +153,8 @@ export type Effect =
   | { op: 'draw'; player: PlayerRef; count: Amount }
   | { op: 'createToken'; player: PlayerRef; token: TokenSpec; count: Amount }
   /** until end of turn; `flags` like `cantBlock`/`unblockable` ride along (ADR-030) */
-  | { op: 'pump'; what: ObjectRef; power: number; toughness: number; keywords?: string[]; flags?: ModifierFlag[] }
+  /** `scale` multiplies power and toughness by an amount: "-X/-X" is `power: -1, toughness: -1, scale: 'x'` (ADR-037) */
+  | { op: 'pump'; what: ObjectRef; power: number; toughness: number; keywords?: string[]; flags?: ModifierFlag[]; scale?: Amount }
   | { op: 'addCounters'; what: ObjectRef; counter: string; count: Amount }
   | { op: 'tap'; what: ObjectRef }
   | { op: 'untap'; what: ObjectRef }
@@ -187,7 +188,8 @@ export type Effect =
   /** each referenced player discards `count` cards of their choice (or at random) */
   | { op: 'discard'; player: PlayerRef; count: Amount; random?: boolean }
   /** each referenced player sacrifices `count` permanents matching `what`, chosen by that player (an edict) */
-  | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount }
+  /** `upTo`: the player may sacrifice fewer, none included — "you may sacrifice any number of" (ADR-037) */
+  | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount; upTo?: boolean }
   /** "you may [pay {G}]. If you do, …" — asked of the controller; offered only when `requires` holds and the mana can be paid */
   | { op: 'optional'; prompt: string; cost?: string; requires?: Condition; then: Effect; else?: Effect }
   | { op: 'designate'; designation: 'monarch' | 'initiative'; player: PlayerRef }
