@@ -4,7 +4,7 @@
  * to its power, and a Spacecraft that becomes a creature at its threshold.
  * What stays with the table: extra mana (Lotus Cobra, Evendo Brushrazer), land
  * replacement effects ("lands enter untapped"), casting permanents from the
- * graveyard with conditions, devour, ward and modal spells. Playing lands from
+ * graveyard with conditions, devour and ward. Playing lands from
  * your own graveyard needs no rule: the table already allows it (ADR-027).
  */
 import type { Ability, Condition, Effect, Selector, TokenSpec } from '@mtg-runner/engine';

@@ -71,6 +71,8 @@ export type TargetChoiceContext =
       /** X as already chosen (CR 601.2b comes before 601.2c); 0 when the cost had no X (ADR-025) */
       x: number;
       pay?: PaymentPreference;
+      /** a modal spell's modes as already announced (CR 601.2b, ADR-042); `effect`/specs are already the composed ones */
+      modes?: number[];
     }
   | {
       kind: 'activate';
@@ -105,16 +107,35 @@ export type TargetChoiceContext =
 
 /** What `finishCast`/`finishActivate` still needs once targets (if any) are settled. */
 export type PaymentChoiceContext =
-  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; targets: Target[]; x: number; picks?: CostPicks }
+  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; targets: Target[]; x: number; picks?: CostPicks; modes?: number[] }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; targets: Target[]; x: number; picks?: CostPicks };
 
 /** What a cast/activation still needs once X (if any) is chosen — CR 601.2b/602.2b comes first. */
 export type XChoiceContext =
-  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; pay?: PaymentPreference }
+  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; pay?: PaymentPreference; modes?: number[] }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; pay?: PaymentPreference };
+
+/** What a modal spell's cast still needs once its modes are chosen — nothing is decided before them (ADR-042). */
+export type ModeChoiceContext = { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; pay?: PaymentPreference };
 
 export type DecisionRequest =
   | { id: number; seat: Seat; kind: 'priority'; step: Step; options: PriorityOption[] }
+  /**
+   * CR 601.2b/700.2: a modal spell's caster announces which modes it has —
+   * between `min` and `max` different ones, answered in printed order — before
+   * X and targets. `modes` lists every mode in printed order; `legal: false`
+   * is a mode that needs a target no object or player can be right now, which
+   * can't be chosen (CR 700.2a) (ADR-042).
+   */
+  | {
+      id: number;
+      seat: Seat;
+      kind: 'chooseModes';
+      context: ModeChoiceContext;
+      min: number;
+      max: number;
+      modes: { label: string; legal: boolean }[];
+    }
   /**
    * CR 601.2b/602.2b: the caster/activator announces a value for X before
    * targets are chosen and before the cost is determined or paid. `options` is
@@ -260,6 +281,8 @@ export type DecisionRequest =
       objectId: ObjectId | null;
       permanent: boolean;
       oracleText: string;
+      /** the card's own how-to for the table (`FaceScript.manualText`, ADR-034) — "Escolha um: …" */
+      manualText?: string[];
     };
 
 export type SearchDestination = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
@@ -280,7 +303,9 @@ export type Choice =
   | { kind: 'targets'; targets: Target[] }
   /** answers a `chooseX` decision: one of the enumerated `options` (ADR-025) */
   | { kind: 'chooseX'; x: number }
-  /** abort a cast or an activation while choosing X, choosing targets, or confirming payment */
+  /** answers `chooseModes`: indices of `legal` modes, ascending, no repeats, between `min` and `max` of them (ADR-042) */
+  | { kind: 'chooseModes'; modes: number[] }
+  /** abort a cast or an activation while choosing modes, choosing X, choosing targets, or confirming payment */
   | { kind: 'cancel' }
   /** `planeswalker`: attack that planeswalker, controlled by `defender`, instead of the player (ADR-033) */
   | { kind: 'attackers'; attackers: { objectId: ObjectId; defender: Seat; planeswalker?: ObjectId }[] }

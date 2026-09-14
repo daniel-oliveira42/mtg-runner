@@ -4806,10 +4806,71 @@
           "keywords": [],
           "oracleText": "Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn.",
           "script": {
-            "abilities": [],
-            "manualOnly": true,
-            "manualText": [
-              "Escolha um: 4 de dano a um jogador ou planeswalker alvo; seus permanentes ganham indestrutível até o fim do turno; ou uma criatura alvo ganha golpe duplo até o fim do turno."
+            "abilities": [
+              {
+                "kind": "spell",
+                "modes": {
+                  "min": 1,
+                  "max": 1,
+                  "list": [
+                    {
+                      "label": "4 de dano a um jogador ou planeswalker",
+                      "effect": {
+                        "op": "dealDamage",
+                        "amount": 4,
+                        "to": {
+                          "target": 0
+                        }
+                      },
+                      "targets": [
+                        {
+                          "kind": "playerOrPlaneswalker"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "seus permanentes ganham indestrutível",
+                      "effect": {
+                        "op": "pump",
+                        "what": {
+                          "each": {
+                            "controller": "you"
+                          }
+                        },
+                        "power": 0,
+                        "toughness": 0,
+                        "keywords": [
+                          "indestructible"
+                        ]
+                      }
+                    },
+                    {
+                      "label": "uma criatura ganha golpe duplo",
+                      "effect": {
+                        "op": "pump",
+                        "what": {
+                          "target": 0
+                        },
+                        "power": 0,
+                        "toughness": 0,
+                        "keywords": [
+                          "double strike"
+                        ]
+                      },
+                      "targets": [
+                        {
+                          "kind": "object",
+                          "selector": {
+                            "types": [
+                              "Creature"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
             ]
           }
         }
@@ -5713,7 +5774,7 @@
   "stats": {
     "total": 100,
     "distinct": 86,
-    "scripted": 58,
-    "unscripted": 5
+    "scripted": 59,
+    "unscripted": 4
   }
 }

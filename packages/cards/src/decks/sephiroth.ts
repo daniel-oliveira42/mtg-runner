@@ -3,11 +3,12 @@
  * outlets, drains on death and edicts: most of it is the algebra as it stands.
  * What stays with the table: extra mana (the altars, rituals, Crypt Ghast,
  * Cabal Coffers — there is no mana pool), cost reductions and alternative
- * costs, modal spells, and "triggers an additional time".
+ * costs, modal triggers, and "triggers an additional time". Modal spells are a
+ * rule (ADR-042).
  */
 import type { Ability, Effect, Selector, TokenSpec } from '@mtg-runner/engine';
 import type { ScriptEntry } from '../scripts';
-import { TREASURE_TOKEN, draw, etb, make, manual, s, spell, token, tutor } from './shared';
+import { TREASURE_TOKEN, draw, etb, make, manual, modal, mode, s, spell, token, tutor } from './shared';
 
 const creature: Selector = { types: ['Creature'] };
 const creatureYouControl: Selector = { types: ['Creature'], controller: 'you' };
@@ -513,7 +514,13 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   "Sheoldred's Edict": {
     oracleText:
       'Choose one —\n• Each opponent sacrifices a nontoken creature of their choice.\n• Each opponent sacrifices a creature token of their choice.\n• Each opponent sacrifices a planeswalker of their choice.',
-    script: manual(['Escolha um: cada oponente sacrifica uma criatura não-ficha, uma criatura ficha ou um planeswalker.']),
+    script: s([
+      modal(1, 1, [
+        mode('cada oponente sacrifica uma criatura não-ficha', { op: 'sacrifice', player: 'opponents', what: { types: ['Creature'], token: false }, count: 1 }),
+        mode('cada oponente sacrifica uma criatura ficha', { op: 'sacrifice', player: 'opponents', what: { types: ['Creature'], token: true }, count: 1 }),
+        mode('cada oponente sacrifica um planeswalker', { op: 'sacrifice', player: 'opponents', what: { types: ['Planeswalker'] }, count: 1 }),
+      ]),
+    ]),
   },
 
   'Withering Torment': {

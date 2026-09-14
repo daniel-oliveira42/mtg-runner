@@ -58,7 +58,7 @@ import {
   blockerCandidates,
   checkStateBasedActions,
 } from './turn';
-import { beginCast, cancelCast, chooseCastTargets, finishCast, playLand, validateTargets } from './cast';
+import { beginCast, cancelCast, chooseCastTargets, chooseCastX, finishCast, playLand, validateModes, validateTargets } from './cast';
 import { beginActivate, chooseActivateTargets, finishActivate } from './activate';
 import { beginMulligans, chooseBottom, decideMulligan, reissueBottom, reissueMulligan } from './mulligan';
 import { computeCharacteristics } from './characteristics';
@@ -282,7 +282,7 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       ctx.set((d) => {
         d.pending = null;
       });
-      if (c.kind === 'cast') return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.x, c.pay);
+      if (c.kind === 'cast') return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.x, c.pay, {}, c.modes);
       if (c.kind === 'activate') return finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets, c.x, c.pay);
       return finishTrigger(ctx, c, specs, choice.targets);
     }
@@ -294,7 +294,7 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         d.pending = null;
       });
       return c.kind === 'cast'
-        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, { exact: choice.sources }, c.picks)
+        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, { exact: choice.sources }, c.picks, c.modes)
         : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, c.x, { exact: choice.sources }, c.picks);
     }
     case 'chooseX': {
@@ -307,8 +307,20 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         d.pending = null;
       });
       return c.kind === 'cast'
-        ? chooseCastTargets(ctx, seat, c.objectId, c.fromZone, choice.x, c.pay)
+        ? chooseCastTargets(ctx, seat, c.objectId, c.fromZone, choice.x, c.pay, c.modes)
         : chooseActivateTargets(ctx, seat, c.objectId, c.abilityIndex, choice.x, c.pay);
+    }
+    case 'chooseModes': {
+      if (choice.kind === 'cancel') return cancelCast(ctx);
+      if (choice.kind !== 'chooseModes') throw new Error('expected a modes choice');
+      // ADR-003/ADR-042: only the enumerated, legal modes — anything else leaves the state untouched
+      validateModes(pending, choice.modes);
+      const c = pending.context;
+      const modes = [...choice.modes];
+      ctx.set((d) => {
+        d.pending = null;
+      });
+      return chooseCastX(ctx, seat, c.objectId, c.fromZone, c.pay, modes);
     }
     case 'attackers':
       if (choice.kind !== 'attackers') throw new Error('expected attackers');
@@ -355,7 +367,7 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         });
         const picks = { ...c.picks, [pending.purpose]: ids };
         return c.kind === 'cast'
-          ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, c.pay, picks)
+          ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, c.pay, picks, c.modes)
           : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, c.x, c.pay, picks);
       }
       if (choice.kind !== 'chooseObjects') throw new Error('expected a chooseObjects choice');
@@ -663,6 +675,7 @@ function reissuePending(ctx: Ctx): void {
       cancelCast(ctx);
       return;
     case 'chooseX':
+    case 'chooseModes':
       // Same as 'targets'/'payment': still in progress, recompute lazily by cancelling back to priority.
       cancelCast(ctx);
       return;

@@ -53,6 +53,7 @@ Por que um estado por evento e não `{events, nextState}`: se a UI renderiza o e
 A engine nunca pergunta "o que você quer fazer?". Pergunta "qual destes?":
 
 - `priority`: `pass`, `playLand(objectId)`, `cast(objectId, fromZone)` — só o que é legal e pagável agora.
+- `chooseModes`: os modos de uma mágica modal em ordem impressa, cada um com `legal` (tem alvo agora?), mais `min`/`max` — antes do X e dos alvos (ADR-042).
 - `targets`: `specs[]` + `legal[i][]` por slot, mais `context.effect` (a árvore JSON) para o bot ler a polaridade.
 - `attackers`: candidatos com os defensores possíveis.
 - `blockers`: atacantes que chegam e, para cada candidato, quais pode bloquear.

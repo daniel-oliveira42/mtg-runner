@@ -120,6 +120,16 @@ enumera, ADR-003), e `withX` dobra o valor escolhido em `generic` no mesmo ponto
 comandante já mexe no custo, nunca um modificador de custo genérico. `Amount` ganha a variante `'x'`,
 lida por `dealDamage`/`draw`/`loseLife`/`createToken`/`Condition.compare` de graça. Mágica e habilidade
 ativada, incluindo a combinação `{X}`+tap+sacrifício (Cinder Elemental).
+**Mágicas modais** (ADR-042): a variante `spell` de `Ability` virou união com
+`ModalSpellAbility { modes: { min, max, maxIf?, list: { label, targets?, effect }[] } }`; `kind:
+'chooseModes'` enumera os modos antes do X e dos alvos (CR 601.2b), com `legal: false` para modo sem
+alvo legal (CR 700.2a), e os modos escolhidos (crescentes, sem repetir) viajam pelos contextos como o
+X. `composeModes` achata os alvos e encadeia os efeitos em ordem impressa, deslocando os índices de
+alvo com `mapTargetRefs` (walker genérico; pula scripts de ficha/emblema) — um `env` por resolução,
+fizzle intacto. `TargetSpec` `playerOrPlaneswalker`. Boros Charm, Cleansing Nova, Farewell, Austere
+Command, Sheoldred's Edict e Akroma's Will (parcial, `maxIf` de comandante) saíram do papelão; ativada
+e gatilho modais, Tiered e spree ficam de fora. O prompt de papelão perdeu os cinco botões fixos que
+pareciam modos e mostra o `manualText` da carta.
 **Gatilhos com alvo e ordenados** (ADR-016 + ADR-018): `GameState.triggerBatches` agrupa gatilhos que
 dispararam juntos por controlador — lote de 1 empilha/enfileira direto como antes; lote maior abre
 `kind: 'order'` primeiro (CR 603.3b), com ou sem alvo dentro do lote —, drenado em `requestPriority`;
@@ -212,8 +222,8 @@ na main1 da mesa de quatro tem 8 cartas, não 7).
 Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/double strike/menace/
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
-alheio (ADR-024), X no custo de mana (ADR-025) e rede com host autoritativo, código completo passos
-1-5/5 (V1.2, ADR-026), já ENTREGUES.
+alheio (ADR-024), X no custo de mana (ADR-025), rede com host autoritativo, código completo passos
+1-5/5 (V1.2, ADR-026) e mágicas modais (ADR-042), já ENTREGUES.
 
 1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
    resolvido contra o banco do host) e deck builder sobre FTS5, quando `tauri-plugin-sql` entra

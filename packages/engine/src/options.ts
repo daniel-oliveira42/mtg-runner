@@ -2,7 +2,7 @@ import type { GameObject, GameState } from './state';
 import type { CastFromZone, PriorityOption } from './decisions';
 import type { CardId, ObjectId, Seat } from './ids';
 import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, withX, type Color, type ManaCost, type ManaType } from './cards';
-import { manaUnits, type Ability, type ComputedManaTypes, type Effect, type ManaYield } from './effects';
+import { manaUnits, type Ability, type ComputedManaTypes, type Effect, type ManaYield, type SpellModes } from './effects';
 import { computeCharacteristics, faceOf, type Characteristics } from './characteristics';
 import { evalCondition, envFor } from './conditions';
 import { canPayExtra } from './costs';
@@ -441,8 +441,17 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
   if (!autoPay(state, seat, withX(cost, 0))) return null;
   const spell = face.script?.abilities.find((a) => a.kind === 'spell');
   if (spell?.kind === 'spell' && spell.cost && !canPayExtra(state, seat, spell.cost, null, objectId)) return null;
-  const specs = spell?.kind === 'spell' ? (spell.targets ?? []) : [];
-  if (specs.some((spec) => legalTargets(state, spec, seat, objectId).length === 0)) return null;
+  let needsTargets: boolean;
+  if (spell?.kind === 'spell' && 'modes' in spell) {
+    // CR 700.2a: castable only while at least `min` modes can be chosen (ADR-042)
+    const legal = modeLegality(state, seat, objectId, spell.modes);
+    if (legal.filter(Boolean).length < spell.modes.min) return null;
+    needsTargets = spell.modes.list.some((m, i) => legal[i] && (m.targets?.length ?? 0) > 0);
+  } else {
+    const specs = spell?.kind === 'spell' && !('modes' in spell) ? (spell.targets ?? []) : [];
+    if (specs.some((spec) => legalTargets(state, spec, seat, objectId).length === 0)) return null;
+    needsTargets = specs.length > 0;
+  }
   return {
     kind: 'cast',
     objectId,
@@ -452,8 +461,19 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
     manaValue: manaValue(cost),
     x: cost.x,
     permanent: ch.isPermanent,
-    needsTargets: specs.length > 0,
+    needsTargets,
   };
+}
+
+/** CR 700.2a: a mode can be chosen only while every target it needs has a legal choice — one entry per mode, printed order (ADR-042). */
+export function modeLegality(state: GameState, seat: Seat, objectId: ObjectId, modes: SpellModes): boolean[] {
+  return modes.list.map((m) => (m.targets ?? []).every((spec) => legalTargets(state, spec, seat, objectId).length > 0));
+}
+
+/** How many modes may be chosen right now: `maxIf` is checked as the spell is cast ("if you control a commander as you cast this spell"). */
+export function modeMax(state: GameState, seat: Seat, objectId: ObjectId, modes: SpellModes): number {
+  const raised = modes.maxIf && evalCondition(state, modes.maxIf.condition, envFor(seat, objectId)) ? modes.maxIf.max : modes.max;
+  return Math.min(modes.list.length, raised);
 }
 
 /** Parses a face's mana cost and adds the commander tax (ADR-025: extracted so callers share it). */

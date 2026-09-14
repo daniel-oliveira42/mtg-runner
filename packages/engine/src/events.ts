@@ -63,6 +63,8 @@ export type GameEvent =
       targets: Target[];
       /** X as paid (ADR-025); 0 when the cost had no {X} */
       x: number;
+      /** a modal spell's chosen modes, by label, in printed order (ADR-042) */
+      modeLabels?: string[];
     }
   | { type: 'spellResolved'; stackId: number; name: string; controller: Seat }
   /** unscripted spell resolved: the engine did nothing, the human executes the effect on the table */

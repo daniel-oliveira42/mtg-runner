@@ -56,6 +56,21 @@ const LAND_DECK = fixtures.deck([
 ]);
 
 /** Every ADR-030 primitive: resolutions that stop to ask, edicts, discards, sacrifice/life costs, Treasures, new triggers. */
+/** The modal spells (ADR-042) with creatures, artifacts and a planeswalker for their modes to find — or not find — targets. */
+const MODAL_DECK = fixtures.deck([
+  [fixtures.MOUNTAIN, 6],
+  [fixtures.SWAMP, 5],
+  [fixtures.PLAINS, 4],
+  [fixtures.FOREST, 5],
+  [fixtures.TEST_TRIAD_CHARM, 4],
+  [fixtures.TEST_TWIN_COMMAND, 4],
+  [fixtures.TEST_OMEN_SWEEP, 3],
+  [fixtures.TEST_COMMAND_WILL, 3],
+  [fixtures.TEST_BEAR, 3],
+  [fixtures.TEST_OBELISK, 2],
+  [fixtures.TEST_WALKER, 1],
+]);
+
 const PRIMITIVES_DECK = fixtures.deck([
   [fixtures.SWAMP, 8],
   [fixtures.FOREST, 7],
@@ -235,6 +250,23 @@ describe('RandomController (fuzzer)', () => {
       expect(r.decisions).toBeLessThanOrEqual(3000);
     }
     expect([...seen]).toEqual(expect.arrayContaining(['librarySearch', 'chooseObjects']));
+  });
+
+  it('never produces an illegal choice casting modal spells (ADR-042)', async () => {
+    const seen = new Set<string>();
+    const counting = (inner: PlayerController): PlayerController => ({
+      decide: (view, req) => {
+        seen.add(req.kind);
+        return inner.decide(view, req);
+      },
+    });
+    for (const seed of [80, 81, 82, 83]) {
+      const r = await runGame(config(seed, MODAL_DECK, MODAL_DECK), [counting(new RandomController(seed, 0.1)), counting(new LinearBot(1))], {
+        maxDecisions: 3000,
+      });
+      expect(r.decisions).toBeLessThanOrEqual(3000);
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['chooseModes']));
   });
 
   it('never produces an illegal choice paying with multi-mana, colorless and any-color sources', async () => {
