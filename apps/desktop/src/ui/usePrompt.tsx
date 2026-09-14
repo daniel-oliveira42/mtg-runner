@@ -747,13 +747,13 @@ function mulliganPrompt(
     node: (
       <div className="prompt">
         <span className="prompt__label">
-          {p.mulligans === 0 ? 'Sua mão de abertura' : `Mão nova (mulligan ${p.mulligans}x)`} — ficar ou dar mulligan?
+          {p.mulligans === 0 ? 'Sua mão de abertura' : `Mão nova (mulligan ${p.mulligans}x)`} — Manter mão ou Mulligar?
         </span>
         <div className="prompt__actions">
           <button className="btn--primary" onClick={() => decide({ kind: 'mulligan', keep: true })}>
             Ficar com a mão
           </button>
-          <button onClick={() => decide({ kind: 'mulligan', keep: false })}>Mulligan (embaralhar e comprar 7)</button>
+          <button onClick={() => decide({ kind: 'mulligan', keep: false })}>Mulligan</button>
         </div>
       </div>
     ),
