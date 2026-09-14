@@ -152,11 +152,10 @@ button:disabled {
 .table {
   display: grid;
   grid-template-columns: 1fr 300px;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
-    'top    side'
-    'body   side'
-    'prompt prompt';
+    'top  side'
+    'body side';
   height: 100%;
   gap: 1px;
   background: var(--line);
@@ -166,8 +165,7 @@ button:disabled {
   grid-template-columns: 1fr;
   grid-template-areas:
     'top'
-    'body'
-    'prompt';
+    'body';
 }
 
 .table--aside-collapsed .sidebar {
@@ -1000,7 +998,7 @@ button:disabled {
   justify-self: end;
   position: relative;
   z-index: 25;
-  margin: 0 16px 52px 0;
+  margin: 0 16px 12px 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1093,7 +1091,7 @@ button:disabled {
   justify-self: start;
   position: relative;
   z-index: 25;
-  margin: 0 0 52px 16px;
+  margin: 0 0 12px 16px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1622,22 +1620,41 @@ kbd {
   opacity: 0.6;
 }
 
-/* e a sua vez: a barra para de ser mobilia */
-.promptbar {
-  grid-area: prompt;
+/* PromptPanel.tsx: floats near the card the decision is about, or in a
+   default slot above your hand when there isn't one — never a reserved grid
+   row any more, so the board keeps the space when nothing needs it. */
+.prompt-panel {
   background: var(--panel);
-  border-top: 1px solid var(--line);
-  min-height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px #000a;
   padding: 9px 14px;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: min(640px, calc(100vw - 32px));
 }
 
-/* é a sua vez: a barra deixa de ser mobília */
-.promptbar--yours {
+.prompt-panel--default {
+  grid-area: body;
+  position: relative;
+  justify-self: center;
+  align-self: end;
+  z-index: 28;
+  margin-bottom: 12px;
+}
+
+.prompt-panel--anchored {
+  position: fixed;
+  z-index: 28;
+}
+
+/* é a sua vez: o painel deixa de ser mobília */
+.prompt-panel--yours {
   background: linear-gradient(#1f2431, #1a1f2b);
-  border-top: 2px solid var(--accent);
-  box-shadow: 0 -6px 20px #d8a44a14;
+  border-color: var(--accent);
+  box-shadow: 0 16px 48px #000a, 0 0 20px #d8a44a2a;
 }
 
 .playerbar {
