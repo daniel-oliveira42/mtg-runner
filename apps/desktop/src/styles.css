@@ -1305,8 +1305,7 @@ button:disabled {
 
 /* ---------------------------------------------------------------- controls */
 
-.speed select,
-.manual select {
+.speed select {
   font: inherit;
   color: inherit;
   background: var(--panel-2);
@@ -1322,7 +1321,6 @@ button:disabled {
 
 /* ---------------------------------------------------------------- side panels */
 
-.manual,
 .godpanel {
   border-bottom: 1px solid var(--line);
   padding: 8px 10px;
@@ -1332,87 +1330,10 @@ button:disabled {
   overflow-y: auto;
 }
 
-.manual__title,
 .godpanel__title {
   font-weight: 700;
   color: var(--accent);
   margin-bottom: 6px;
-}
-
-.manual__section {
-  border: 0;
-  margin: 0 0 4px;
-  padding: 0;
-}
-
-.manual__section > summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-weight: 600;
-  list-style: none;
-  padding: 4px 0;
-  user-select: none;
-}
-
-.manual__section > summary::-webkit-details-marker {
-  display: none;
-}
-
-.manual__section > summary::before {
-  content: '▸ ';
-  color: var(--line);
-}
-
-.manual__section[open] > summary::before {
-  content: '▾ ';
-}
-
-.manual__section[open] > summary {
-  color: var(--accent);
-}
-
-.manual fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.manual fieldset:disabled {
-  opacity: 0.4;
-}
-
-.manual__warn {
-  color: var(--danger);
-  margin-bottom: 6px;
-}
-
-.manual__row {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-
-.manual__label {
-  color: var(--muted);
-  min-width: 62px;
-}
-
-.manual__group {
-  display: inline-flex;
-  gap: 3px;
-  align-items: center;
-}
-
-.manual__group b {
-  font-weight: 600;
-  margin-right: 2px;
-}
-
-.manual button {
-  padding: 2px 6px;
-  font-size: 11px;
 }
 
 .godpanel__search {
@@ -1449,8 +1370,7 @@ button:disabled {
 /* ---------------------------------------------------------------- inspector */
 
 /* The card gets the sidebar's full width; the text under it scrolls, the card
-   never shrinks. With the atalhos panel open both have to fit, so the card
-   steps down. */
+   never shrinks. */
 .inspector {
   display: flex;
   flex-direction: column;
@@ -1465,10 +1385,6 @@ button:disabled {
 
 .inspector .card {
   --w: min(100%, 30vh);
-}
-
-.sidebar:has(.manual) .inspector .card {
-  --w: min(100%, 22vh);
 }
 
 .inspector--empty {
@@ -1872,35 +1788,6 @@ kbd {
   gap: 2px;
 }
 
-.card-actions {
-  margin-top: 6px;
-  font-size: 11px;
-}
-
-.card-actions--locked {
-  opacity: 0.5;
-}
-
-.card-actions__warn {
-  display: block;
-  color: var(--danger);
-  margin-bottom: 4px;
-}
-
-.card-actions__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin-bottom: 4px;
-  align-items: center;
-}
-
-.card-actions__label {
-  color: var(--muted);
-  min-width: 48px;
-}
-
-.card-actions button,
 .life-btns button {
   padding: 2px 6px;
   font-size: 11px;
@@ -1912,21 +1799,174 @@ kbd {
   margin-left: 6px;
 }
 
+/* The card's own shortcuts inside the "resolver papelão" prompt (ADR-034). */
+.assists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.assists__label {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.assists .assist {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- card menu (right click) */
+
+/* No transform/filter on the menu: its submenus are position: fixed and would
+   otherwise be placed against the menu instead of the window. */
 .card-menu {
   position: fixed;
-  z-index: 40;
-  min-width: 220px;
-  max-width: 320px;
+  z-index: 45;
+  min-width: 210px;
+  max-width: 280px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 4px;
+  font-size: 12px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 8px;
-  box-shadow: 0 8px 24px #0008;
+  box-shadow: 0 12px 32px #000b, 0 0 0 1px #0006;
+  animation: card-menu-in 0.1s ease-out;
+}
+
+@keyframes card-menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.card-menu--sub {
+  min-width: 170px;
+  z-index: 46;
+}
+
+.card-menu__head {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 8px 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 3px;
 }
 
 .card-menu__name {
   font-weight: 700;
-  margin-bottom: 6px;
+  color: var(--text);
+}
+
+.card-menu__where {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.card-menu__warn {
+  display: block;
+  padding: 2px 8px 4px;
+  color: var(--danger);
+  font-size: 11px;
+}
+
+.card-menu__body {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.card-menu__body:disabled {
+  opacity: 0.45;
+}
+
+.card-menu__group + .card-menu__group {
+  border-top: 1px solid var(--line);
+  margin-top: 3px;
+  padding-top: 3px;
+}
+
+.card-menu__label {
+  display: block;
+  padding: 3px 8px 1px;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.card-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+}
+
+.card-menu__item:hover:not(:disabled),
+.card-menu__item.is-open {
+  background: var(--panel-2);
+}
+
+.card-menu__item > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-menu__hint,
+.card-menu__chevron {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.card-menu__item.is-picked {
+  color: var(--ok);
+}
+
+.card-menu__item--assist {
+  color: var(--accent);
+}
+
+.card-menu__item--assist:hover:not(:disabled) {
+  background: #d8a44a1f;
+}
+
+.card-menu__stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+}
+
+.card-menu__stepper > span {
+  flex: 1;
+}
+
+.card-menu__stepper > b {
+  min-width: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-menu__stepper button {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  line-height: 1;
 }
 
 .zone-overlay {
@@ -1970,15 +2010,21 @@ kbd {
   border: 1px solid transparent;
   border-radius: 8px;
   padding: 6px;
+}
+
+.zone-overlay__item.is-hit {
   cursor: pointer;
 }
 
-.zone-overlay__item.is-selected {
-  border-color: var(--accent);
-  background: #d8a44a14;
+.zone-overlay__item.is-hit:hover {
+  border-color: var(--line);
+  background: var(--panel-2);
 }
 
-.zone-overlay__side {
+.zone-overlay__hint {
+  margin-left: auto;
+  margin-right: 10px;
+  color: var(--muted);
   font-size: 11px;
 }
 
@@ -2003,50 +2049,156 @@ kbd {
   padding: 0;
 }
 
-/* ---------------------------------------------------------------- kit manual (ADR-029) */
+/* ---------------------------------------------------------------- atalhos: kit manual (ADR-029) */
 
-.manual__num input {
-  width: 42px;
-  font: inherit;
-  color: inherit;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 2px 4px;
+/* A modal of its own behind ⚡: sections as tiles, the per-player ones
+   (vida, marcadores) spanning the whole width. */
+.manual-modal {
+  width: min(760px, 94vw);
+  max-height: 88vh;
 }
 
-.manual__emblem input {
-  flex: 1;
-  min-width: 80px;
+.manual {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  border: 0;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.manual:disabled {
+  opacity: 0.45;
+}
+
+.manual__warn {
+  padding: 8px 14px 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.manual__section {
+  padding: 8px 10px 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.manual__section--wide {
+  grid-column: 1 / -1;
+}
+
+.manual__title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.manual__row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.manual button {
+  padding: 3px 8px;
+  font-size: 12px;
+  background: var(--panel);
+}
+
+.manual button.btn--picked {
+  border-color: var(--ok);
+}
+
+.manual__num {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.manual__num input {
+  width: 52px;
   font: inherit;
   color: inherit;
-  background: var(--panel-2);
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 3px 6px;
 }
 
-.manual {
-  overflow-x: hidden;
+.manual__emblem input {
+  flex: 1;
+  min-width: 70px;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+
+.manual__players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.manual__group {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.manual__group b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.manual__group em {
+  color: var(--muted);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  margin-right: 2px;
 }
 
 .manual__markers {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .manual__marker-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 6px;
+  gap: 4px 8px;
   align-items: center;
-  padding: 3px 0;
+  padding: 5px 0;
+}
+
+.manual__marker-row + .manual__marker-row {
   border-top: 1px solid var(--line);
 }
 
 .manual__marker-who {
-  flex-basis: 100%;
+  width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
 
@@ -2057,9 +2209,15 @@ kbd {
 }
 
 .manual__counter > span {
-  min-width: 36px;
+  min-width: 72px;
   text-align: center;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.manual__counter button {
+  width: 22px;
+  padding: 3px 0;
 }
 
 .libview__grid {
@@ -2204,12 +2362,6 @@ kbd {
   100% {
     opacity: 0;
   }
-}
-
-.zone-overlay__side {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .zone-overlay__facedown {
@@ -2463,11 +2615,6 @@ kbd {
 
 .prompt__loyalty.is-down {
   background: #8a2f3f;
-}
-
-.card-actions__assists .assist {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 .inspector__flip {

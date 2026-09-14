@@ -136,7 +136,9 @@ assento ativo, sempre antes do resto da limpeza (CR 514.1 antes de 514.2) — `T
 
 **Mesa (4 assentos, local)** — `apps/desktop` roda em Tauri 2 e no browser: Worker com a engine,
 `AnimationQueue` animando um evento por vez, prompts sobre as opções enumeradas (mulligan, bottom,
-ativar habilidade), god view, painel manual, auto-pass das janelas de prioridade vazias. O combate
+ativar habilidade), god view, kit manual (gestos numa carta no botão direito dela — campo, mão,
+cemitério, exílio, comando: `CardMenu.tsx`; o resto da mesa no modal ⚡ Atalhos; a lateral só mostra),
+auto-pass das janelas de prioridade vazias. O combate
 mantém atacantes destacados e declara bloqueadores no próprio campo por setas, com confirmação antes
 de enviar `Choice.blockers` (ADR-020). **Quatro assentos** (ADR-023): `SEATS`/`YOU`/`BOT_SEATS` em
 `setup.ts`, bot em todo assento sem gente, oponentes em linha no topo (`.seats--{n}`, contagem vinda

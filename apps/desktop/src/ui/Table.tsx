@@ -4,7 +4,9 @@
  * a two-seat config still draws a table instead of three empty fields.
  *
  * Graveyards, exile and command zones live inside the sidebar, below the card
- * inspector — no separate column for them. With four seats those zones can no
+ * inspector — no separate column for them. The sidebar only shows: every
+ * gesture on a card is its right-click menu (CardMenu.tsx), wherever the card
+ * is drawn, and the table-wide kit is the ⚡ modal. With four seats those zones can no
  * longer be told apart by position, so each group is labelled with the player's
  * name. The stack is a floating button over the field whose panel opens by
  * itself when something is cast (StackDock.tsx), and the event log is rare
@@ -37,7 +39,8 @@ import { CardZoom, useAltZoom } from './CardZoom';
 import { StackDock } from './StackDock';
 import { EventLog } from './EventLog';
 import { PhaseBar } from './PhaseBar';
-import { CardActions, choosingTargets, lifeButtons } from './CardActions';
+import { lifeButtons } from './CardActions';
+import { CardMenu, canOpenCardMenu, type CardMenuAt } from './CardMenu';
 import { ZoneOverlay } from './ZoneOverlay';
 import { artOf } from '../game/setup';
 import type { TableVista } from './Controls';
@@ -75,7 +78,7 @@ export function Table({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
   const [attackDrag, setAttackDrag] = useState<AttackDrag | null>(null);
-  const [menu, setMenu] = useState<{ card: ObjectView; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<CardMenuAt | null>(null);
   const [pile, setPile] = useState<{ seat: Seat; zone: 'graveyard' | 'exile' } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const onBlockDrag = useCallback((d: BlockDrag | null) => setBlockDrag(d), []);
@@ -83,6 +86,7 @@ export function Table({
   const { onPointerDown: onBlockPointerDown } = useBlockPointer(bodyRef, interaction.block, onBlockDrag);
   const { onPointerDown: onAttackPointerDown } = useAttackPointer(bodyRef, interaction.attack, onAttackDrag);
   const zoom = useAltZoom();
+  const closeMenu = useCallback(() => setMenu(null), []);
 
   useEffect(() => {
     if (!interaction.block) setBlockDrag(null);
@@ -101,12 +105,13 @@ export function Table({
     const cardId = cardIdOf(objectId);
     return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
   };
+  const manual = !!view.players[youSeat]?.manualAllowed;
   const onCardMenu = (card: ObjectView, e: MouseEvent) => {
     setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex) });
-    setMenu({ card, x: e.clientX, y: e.clientY });
+    setMenu(canOpenCardMenu(view, youSeat, card) ? { objectId: card.objectId, x: e.clientX, y: e.clientY } : null);
   };
   const onOpenZone = (seat: Seat, zone: 'graveyard' | 'exile') => setPile({ seat, zone });
-  const onCounterStack = view.players[youSeat]?.manualAllowed
+  const onCounterStack = manual
     ? (stackId: number) => table.act({ type: 'manual.counter', seat: youSeat, stackId })
     : undefined;
   const zones = {
@@ -205,7 +210,7 @@ export function Table({
       <StackDock {...zones} />
 
       <aside className="sidebar">
-        <CardInspector inspected={inspected} table={table} view={view} />
+        <CardInspector inspected={inspected} manual={manual} />
         {aside}
 
         <div className="reference-zones">
@@ -247,20 +252,15 @@ export function Table({
 
       {pile && (
         <ZoneOverlay
-          table={table}
           view={view}
           seat={pile.seat}
           zone={pile.zone}
           onClose={() => setPile(null)}
           onHover={(card) => setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+          onCardMenu={manual ? onCardMenu : undefined}
         />
       )}
-      {menu && (
-        <div className="card-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>
-          <div className="card-menu__name">{menu.card.name}</div>
-          <CardActions card={menu.card} view={view} table={table} locked={choosingTargets(table)} />
-        </div>
-      )}
+      {menu && <CardMenu key={`${menu.objectId}-${menu.x}-${menu.y}`} at={menu} view={view} table={table} onClose={closeMenu} />}
       {zoom.open && inspected && <CardZoom inspected={inspected} side={zoom.side} />}
       {snapshot.event?.type === 'dieRolled' && (
         <div className="dice-toast" key={`${snapshot.event.seat}-${log.length}`}>
