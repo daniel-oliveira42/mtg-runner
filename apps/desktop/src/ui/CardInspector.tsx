@@ -2,28 +2,28 @@
  * Sidebar preview of the card currently under the mouse — the only place on
  * the table where rules text is legible without holding Alt (CardZoom.tsx
  * blows the same card up over the table). Read-only: no onClick, no
- * game-decision wiring, just `card`/`def`/`art` handed to `CardBox`.
+ * game-decision wiring, just `card`/`def`/`art` handed to `CardBox`. What you
+ * can do to a card is on its right-click menu (CardMenu.tsx), not here.
  *
  * Sticky on purpose: it keeps showing the last-hovered card instead of
  * clearing on mouseleave, so it doesn't flash empty while the mouse crosses
  * gaps between cards.
  */
 import { useState, type ReactNode } from 'react';
-import type { CardDefinition, ObjectView, PlayerView } from '@mtg-runner/engine';
+import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
-import type { Table } from '../game/useTable';
 import { CardBox } from './CardBox';
-import { CardActions, choosingTargets } from './CardActions';
 import { manaSymbols } from './format';
 import type { InspectedCard } from './Board';
 
-export function CardInspector({ inspected, table, view }: { inspected: InspectedCard | null; table: Table; view: PlayerView }) {
+export function CardInspector({ inspected, manual }: { inspected: InspectedCard | null; manual?: boolean }) {
   const [peekKey, setPeekKey] = useState<string | null>(null);
   if (!inspected) {
     return (
       <div className="inspector inspector--empty">
         <span className="inspector__hint">
           passe o mouse sobre uma carta para ver os detalhes — segure <kbd>Alt</kbd> para ampliar
+          {manual && ', botão direito para mexer nela'}
         </span>
       </div>
     );
@@ -41,7 +41,7 @@ export function CardInspector({ inspected, table, view }: { inspected: Inspected
     <div className="inspector">
       <CardBox card={shown} def={def} art={art} layoutId="inspector-card" />
       <span className="inspector__zoomhint">
-        segure <kbd>Alt</kbd> sobre a carta para ampliar
+        <kbd>Alt</kbd> amplia{manual && ' · botão direito: ações'}
       </span>
       <div className="inspector__text">
         <CardDetails
@@ -55,7 +55,6 @@ export function CardInspector({ inspected, table, view }: { inspected: Inspected
             )
           }
         />
-        <CardActions card={card} view={view} table={table} locked={choosingTargets(table)} />
       </div>
     </div>
   );

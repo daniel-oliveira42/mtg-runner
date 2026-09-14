@@ -67,7 +67,7 @@ export function Controls({
       <button
         type="button"
         className={`btn--icon ${manual ? 'btn--picked' : ''}`}
-        title="atalhos — kit manual da mesa"
+        title="atalhos — kit manual da mesa (o que mexe numa carta está no botão direito dela)"
         aria-label="atalhos"
         onClick={onToggleManual}
       >

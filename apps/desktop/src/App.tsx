@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
 import type { ReportKind } from './game/bugReport';
@@ -18,6 +18,7 @@ export function App() {
   const table = useTable(source);
   const { node, interaction, yourMove } = usePrompt(table);
   const [manual, setManual] = useState(false);
+  const closeManual = useCallback(() => setManual(false), []);
   const [asideOpen, setAsideOpen] = useState(true);
   const [vista, setVista] = useState<TableVista>({ kind: 'mesa' });
   const [reportOpen, setReportOpen] = useState(false);
@@ -101,12 +102,7 @@ export function App() {
             onChangeDeck={() => setSource(null)}
             onReport={() => openReport()}
             manual={manual}
-            onToggleManual={() => {
-              setManual((m) => {
-                if (!m) setAsideOpen(true);
-                return !m;
-              });
-            }}
+            onToggleManual={() => setManual((m) => !m)}
             asideOpen={asideOpen}
             onToggleAside={() => setAsideOpen((o) => !o)}
             vista={vista}
@@ -114,15 +110,9 @@ export function App() {
             opponents={opponents}
           />
         }
-        aside={
-          view && (
-            <>
-              {manual && <ManualPanel table={table} view={view} />}
-              <GodPanel view={view} />
-            </>
-          )
-        }
+        aside={view && <GodPanel view={view} />}
       />
+      {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} />}
       {report}
     </>
   );
