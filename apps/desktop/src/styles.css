@@ -695,6 +695,13 @@ button:disabled {
   --w: 76px;
 }
 
+.card__tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease;
+}
+
 .card__inner {
   position: absolute;
   inset: 0;
@@ -702,15 +709,18 @@ button:disabled {
   overflow: hidden;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: box-shadow 0.18s ease;
 }
 
 .card--clickable {
   cursor: pointer;
 }
 
-.card--clickable:hover .card__inner {
+.card--clickable:hover .card__tilt {
   transform: translateY(-4px);
+}
+
+.card--clickable:hover .card__inner {
   box-shadow: 0 6px 16px #0008;
 }
 
@@ -734,8 +744,11 @@ button:disabled {
   box-shadow: 0 0 0 2px #5b86c9;
 }
 
-.card--tapped .card__inner {
+.card--tapped .card__tilt {
   transform: rotate(9deg);
+}
+
+.card--tapped .card__inner {
   filter: brightness(0.68);
 }
 
@@ -744,7 +757,7 @@ button:disabled {
   filter: brightness(0.9);
 }
 
-.card--tapped.card--clickable:hover .card__inner {
+.card--tapped.card--clickable:hover .card__tilt {
   transform: rotate(9deg) translateY(-4px);
 }
 
@@ -758,8 +771,11 @@ button:disabled {
   z-index: 4;
 }
 
-.card--dragging .card__inner {
+.card--dragging .card__tilt {
   transform: translateY(-8px);
+}
+
+.card--dragging .card__inner {
   box-shadow: 0 10px 24px #000a;
 }
 
@@ -768,11 +784,11 @@ button:disabled {
   box-shadow: 0 0 0 3px var(--ok), 0 0 16px #5aa46988;
 }
 
-.card--drop-hover .card__inner {
+.card--drop-hover .card__tilt {
   transform: translateY(4px) scale(1.05);
 }
 
-.card--tapped.card--drop-hover .card__inner {
+.card--tapped.card--drop-hover .card__tilt {
   transform: rotate(9deg) translateY(4px) scale(1.05);
 }
 
@@ -1536,18 +1552,25 @@ kbd {
 
 /* ---------------------------------------------------------------- clareza */
 
-.card--dimmed .card__inner {
+.card--dimmed .card__tilt {
   opacity: 0.34;
+}
+
+.card--dimmed .card__inner {
   filter: saturate(0.5);
+}
+
+.card--dimmed.card--attacking .card__tilt,
+.card--dimmed.card--blocking .card__tilt {
+  opacity: 1;
 }
 
 .card--dimmed.card--attacking .card__inner,
 .card--dimmed.card--blocking .card__inner {
-  opacity: 1;
   filter: none;
 }
 
-.card--dimmed.card--clickable:hover .card__inner {
+.card--dimmed.card--clickable:hover .card__tilt {
   opacity: 0.6;
 }
 

@@ -100,14 +100,17 @@ export function CardBox({
       transition={{ duration: 0.22 }}
       title={card.name}
     >
-      {/* keyed by face: a transform remounts the face with a flip, MTGA-style (ADR-032) */}
-      <motion.div
-        key={`face-${card.faceIndex}`}
-        className="card__inner"
-        initial={card.faceIndex > 0 ? { rotateY: -180, opacity: 0.4 } : false}
-        animate={{ rotateY: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
-      >
+      {/* Tilt lives outside Motion: the face flip owns `transform` on card__inner
+          (ADR-032), which would otherwise swallow the CSS tap rotate. */}
+      <div className="card__tilt">
+        {/* keyed by face: a transform remounts the face with a flip, MTGA-style (ADR-032) */}
+        <motion.div
+          key={`face-${card.faceIndex}`}
+          className="card__inner"
+          initial={card.faceIndex > 0 ? { rotateY: -180, opacity: 0.4 } : false}
+          animate={{ rotateY: 0, opacity: 1 }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
+        >
         {art ? (
           <img className="card__art" src={art} alt={card.name} draggable={false} loading="lazy" />
         ) : (
@@ -156,7 +159,8 @@ export function CardBox({
         {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
         {doesntUntap && <span className="card__stuck" title="não desvira" />}
         {badge && <div className="card__badge">{badge}</div>}
-      </motion.div>
+        </motion.div>
+      </div>
     </motion.div>
   );
 }
