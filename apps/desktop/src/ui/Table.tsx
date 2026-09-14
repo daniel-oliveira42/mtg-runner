@@ -40,7 +40,8 @@ import { StackDock } from './StackDock';
 import { EventLog } from './EventLog';
 import { PhaseBar } from './PhaseBar';
 import { lifeButtons } from './CardActions';
-import { CardMenu, canOpenCardMenu, type CardMenuAt } from './CardMenu';
+import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
+import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay } from './ZoneOverlay';
 import { artOf } from '../game/setup';
 import type { TableVista } from './Controls';
@@ -79,6 +80,8 @@ export function Table({
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
   const [attackDrag, setAttackDrag] = useState<AttackDrag | null>(null);
   const [menu, setMenu] = useState<CardMenuAt | null>(null);
+  const [batchSelect, setBatchSelect] = useState<Set<ObjectId>>(new Set());
+  const [batchMenuAt, setBatchMenuAt] = useState<BatchMenuAt | null>(null);
   const [pile, setPile] = useState<{ seat: Seat; zone: 'graveyard' | 'exile' } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const onBlockDrag = useCallback((d: BlockDrag | null) => setBlockDrag(d), []);
@@ -87,6 +90,16 @@ export function Table({
   const { onPointerDown: onAttackPointerDown } = useAttackPointer(bodyRef, interaction.attack, onAttackDrag);
   const zoom = useAltZoom();
   const closeMenu = useCallback(() => setMenu(null), []);
+  const closeBatchMenu = useCallback(() => setBatchMenuAt(null), []);
+  const clearBatchSelect = useCallback(() => setBatchSelect(new Set()), []);
+  const toggleBatch = useCallback((objectId: ObjectId) => {
+    setBatchSelect((prev) => {
+      const next = new Set(prev);
+      if (next.has(objectId)) next.delete(objectId);
+      else next.add(objectId);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (!interaction.block) setBlockDrag(null);
@@ -94,6 +107,16 @@ export function Table({
   useEffect(() => {
     if (!interaction.attack) setAttackDrag(null);
   }, [interaction.attack]);
+  // a card that changes zone (CR 400.7) or leaves the game is a new object: drop stale ids quietly.
+  // Escape is deliberately NOT wired to clear the selection here: CardMenu/BatchMenu already close
+  // on Escape, and since both listeners would fire on the same keypress, that would wipe a selection
+  // being built one card-menu at a time the moment you dismiss the very first menu you opened.
+  useEffect(() => {
+    if (!view || batchSelect.size === 0) return;
+    const next = new Set([...batchSelect].filter((id) => menuCard(view, id)));
+    if (next.size !== batchSelect.size) setBatchSelect(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
 
   if (!view) {
     return <main className="boot">{error ? <span className="boot__error">{error}</span> : 'embaralhando…'}</main>;
@@ -106,9 +129,22 @@ export function Table({
     return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
   };
   const manual = !!view.players[youSeat]?.manualAllowed;
+  // a card that's part of a 2+ selection opens the batch menu instead of its own; anything else,
+  // including a lone selected card, keeps the familiar single-card menu
   const onCardMenu = (card: ObjectView, e: MouseEvent) => {
     setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex) });
-    setMenu(canOpenCardMenu(view, youSeat, card) ? { objectId: card.objectId, x: e.clientX, y: e.clientY } : null);
+    if (!canOpenCardMenu(view, youSeat, card)) {
+      setMenu(null);
+      setBatchMenuAt(null);
+      return;
+    }
+    if (batchSelect.size > 1 && batchSelect.has(card.objectId)) {
+      setMenu(null);
+      setBatchMenuAt({ x: e.clientX, y: e.clientY });
+    } else {
+      setBatchMenuAt(null);
+      setMenu({ objectId: card.objectId, x: e.clientX, y: e.clientY });
+    }
   };
   const onOpenZone = (seat: Seat, zone: 'graveyard' | 'exile') => setPile({ seat, zone });
   const onCounterStack = manual
@@ -125,6 +161,8 @@ export function Table({
     onCardMenu,
     onOpenZone,
     onCounterStack,
+    batchSelect,
+    onToggleBatch: manual ? toggleBatch : undefined,
   };
   const active = view.players[view.turn.active]?.name ?? '';
   const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
@@ -208,6 +246,13 @@ export function Table({
       </div>
 
       <StackDock {...zones} />
+      {manual && (
+        <BatchDock
+          count={batchSelect.size}
+          onAct={(e) => setBatchMenuAt({ x: e.clientX, y: e.clientY })}
+          onClear={clearBatchSelect}
+        />
+      )}
 
       <aside className="sidebar">
         <CardInspector inspected={inspected} manual={manual} />
@@ -260,7 +305,28 @@ export function Table({
           onCardMenu={manual ? onCardMenu : undefined}
         />
       )}
-      {menu && <CardMenu key={`${menu.objectId}-${menu.x}-${menu.y}`} at={menu} view={view} table={table} onClose={closeMenu} />}
+      {menu && (
+        <CardMenu
+          key={`${menu.objectId}-${menu.x}-${menu.y}`}
+          at={menu}
+          view={view}
+          table={table}
+          onClose={closeMenu}
+          batchSelect={batchSelect}
+          onToggleBatch={toggleBatch}
+        />
+      )}
+      {batchMenuAt && (
+        <BatchMenu
+          key={`${[...batchSelect].join(',')}-${batchMenuAt.x}-${batchMenuAt.y}`}
+          at={batchMenuAt}
+          ids={[...batchSelect]}
+          view={view}
+          table={table}
+          onClose={closeBatchMenu}
+          onClear={clearBatchSelect}
+        />
+      )}
       {zoom.open && inspected && <CardZoom inspected={inspected} side={zoom.side} />}
       {snapshot.event?.type === 'dieRolled' && (
         <div className="dice-toast" key={`${snapshot.event.seat}-${log.length}`}>

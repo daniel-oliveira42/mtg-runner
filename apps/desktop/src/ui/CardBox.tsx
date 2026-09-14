@@ -38,6 +38,10 @@ export interface CardBoxProps {
   badge?: ReactNode;
   compact?: boolean;
   onContextMenu?: (e: MouseEvent) => void;
+  /** ctrl/cmd-click toggles this card into the multi-select batch (BatchMenu.tsx) */
+  onToggleBatch?: () => void;
+  /** part of the current batch selection — its own ring, distinct from `selected` (a decision pick) */
+  batchSelected?: boolean;
 }
 
 export function CardBox({
@@ -59,6 +63,8 @@ export function CardBox({
   badge,
   compact,
   onContextMenu,
+  onToggleBatch,
+  batchSelected,
 }: CardBoxProps) {
   const cost = manaSymbols((def?.faces[card.faceIndex] ?? def?.faces[0])?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
@@ -75,9 +81,11 @@ export function CardBox({
     card.attachedTo !== null ? 'card--attached' : '',
     doesntUntap ? 'card--stuck' : '',
     selected ? 'card--selected' : '',
+    batchSelected ? 'card--batchpicked' : '',
     choosable ? 'card--choosable' : '',
     dimmed ? 'card--dimmed' : '',
     onClick || grabbable ? 'card--clickable' : '',
+    onToggleBatch ? 'card--batchable' : '',
     grabbable ? 'card--grabbable' : '',
     droppable ? 'card--droppable' : '',
     dropHover ? 'card--drop-hover' : '',
@@ -88,13 +96,24 @@ export function CardBox({
     .filter(Boolean)
     .join(' ');
 
+  // ctrl/cmd-click always means "toggle the batch selection", ahead of whatever
+  // the card's plain click would otherwise do (a decision pick, most often)
+  const handleClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (onToggleBatch && (e.ctrlKey || e.metaKey)) {
+      e.stopPropagation();
+      onToggleBatch();
+      return;
+    }
+    onClick?.();
+  };
+
   return (
     <motion.div
       layout={!dragging}
       layoutId={layoutId}
       className={cls}
       data-object-id={card.objectId}
-      onClick={onClick}
+      onClick={onClick || onToggleBatch ? handleClick : undefined}
       onMouseEnter={onHover}
       onContextMenu={onContextMenu}
       transition={{ duration: 0.22 }}
