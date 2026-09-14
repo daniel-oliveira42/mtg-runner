@@ -1,0 +1,348 @@
+/**
+ * Bulk gestures on more than one card at once. A card joins the selection by
+ * ctrl/cmd-click (CardBox.tsx) or the "+ selecionar" toggle in its own
+ * right-click menu (CardMenu.tsx); the floating dock below tracks how many are
+ * picked. Right-clicking any selected card — or the dock's own button — opens
+ * this menu instead of the single-card one (Table.tsx decides which).
+ *
+ * Every row here is the same `manual.*` action as CardMenu.tsx, just looped
+ * over the selection (ADR-004/027) — nothing new on the engine side. Actions
+ * that only make sense for one card at a time (attach to a host, an absolute
+ * counter count, a card's own assists) stay out; counters move by delta here
+ * instead of to a fixed number, since the cards in the batch rarely start at
+ * the same count.
+ */
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from 'react';
+import type { Action, ObjectId, ObjectView, PlayerView } from '@mtg-runner/engine';
+import type { Table } from '../game/useTable';
+import { menuCard, MOVES, Flyout, MARGIN } from './CardMenu';
+import { choosingTargets } from './CardActions';
+import { COUNTER_LABEL } from './format';
+
+export interface BatchMenuAt {
+  x: number;
+  y: number;
+}
+
+type Sub = { key: string; anchor: DOMRect };
+type ItemOpts = { hint?: string; className?: string; title?: string; inSub?: boolean };
+
+/** The floating pill that tracks the current selection — a "Stack" dock for cards instead of the stack. */
+export function BatchDock({
+  count,
+  onAct,
+  onClear,
+}: {
+  count: number;
+  onAct: (e: ReactMouseEvent<HTMLButtonElement>) => void;
+  onClear: () => void;
+}) {
+  if (count === 0) return null;
+  return (
+    <div className="batch-dock">
+      <span className="batch-dock__count">
+        {count} {count === 1 ? 'selecionada' : 'selecionadas'}
+      </span>
+      <button type="button" className="batch-dock__cta" onClick={onAct}>
+        Ações
+      </button>
+      <button type="button" className="batch-dock__clear btn--quiet" title="limpar seleção" onClick={onClear}>
+        ✕
+      </button>
+    </div>
+  );
+}
+
+export function BatchMenu({
+  at,
+  ids,
+  view,
+  table,
+  onClose,
+  onClear,
+}: {
+  at: BatchMenuAt;
+  ids: ObjectId[];
+  view: PlayerView;
+  table: Table;
+  onClose: () => void;
+  /** drops the whole selection — offered alongside "clear" isn't the same as running an action */
+  onClear: () => void;
+}) {
+  const cards = ids.map((id) => menuCard(view, id)).filter((c): c is ObjectView => !!c);
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [sub, setSub] = useState<Sub | null>(null);
+
+  useEffect(() => {
+    if (cards.length < 2) onClose();
+  }, [cards.length, onClose]);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    setPos({
+      left: Math.max(MARGIN, Math.min(at.x, window.innerWidth - width - MARGIN)),
+      top: Math.max(MARGIN, Math.min(at.y, window.innerHeight - height - MARGIN)),
+    });
+  }, [at.x, at.y]);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onClose);
+    window.addEventListener('blur', onClose);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onClose);
+      window.removeEventListener('blur', onClose);
+    };
+  }, [onClose]);
+
+  if (cards.length < 2) return null;
+
+  const you = table.youSeat;
+  const locked = choosingTargets(table);
+  const alive = view.players.filter((p) => !p.lost);
+  const onBf = cards.filter((c) => c.zone === 'battlefield');
+  const stuckIds = new Set(onBf.filter((c) => c.modifiers.some((m) => m.flags?.includes('doesntUntap'))).map((c) => c.objectId));
+  const creatures = cards.filter((c) => c.types.includes('Creature'));
+  const transformable = cards.filter((c) => (view.defs[c.oracleId]?.faces.length ?? 1) > 1);
+  const zonesSeen = new Set(cards.map((c) => c.zone));
+
+  // like the single-card menu, counters only make sense on the battlefield: +1/+1 and −1/−1 belong to
+  // creatures there, loyalty to planeswalkers there; any counter already on a card there shows too
+  const counterKinds = [
+    ...new Set([
+      ...(onBf.some((c) => c.types.includes('Creature')) ? ['+1/+1', '-1/-1'] : []),
+      ...(onBf.some((c) => c.types.includes('Planeswalker')) ? ['loyalty'] : []),
+      ...onBf.flatMap((c) => Object.entries(c.counters).filter(([, n]) => n > 0).map(([k]) => k)),
+    ]),
+  ];
+  const counterEligible = (c: ObjectView, kind: string) =>
+    c.zone === 'battlefield' &&
+    (kind === '+1/+1' || kind === '-1/-1' ? c.types.includes('Creature') : kind === 'loyalty' ? c.types.includes('Planeswalker') : (c.counters[kind] ?? 0) > 0);
+
+  /** Runs `build` per card, skipping the ones it returns nothing for — a card outside the action's scope. */
+  const apply = (build: (c: ObjectView) => Action | Action[] | undefined) => {
+    for (const c of cards) {
+      const built = build(c);
+      if (!built) continue;
+      for (const a of Array.isArray(built) ? built : [built]) table.act(a);
+    }
+  };
+  const once = (build: (c: ObjectView) => Action | Action[] | undefined) => {
+    apply(build);
+    onClose();
+  };
+  const bump = (kind: string, delta: number) =>
+    apply((c) => {
+      if (!counterEligible(c, kind)) return undefined;
+      const now = c.counters[kind] ?? 0;
+      return { type: 'manual.setCounters', seat: you, objectId: c.objectId, counter: kind, count: Math.max(0, now + delta) };
+    });
+
+  const openSub = (key: string, e: ReactMouseEvent<HTMLElement>) => setSub({ key, anchor: e.currentTarget.getBoundingClientRect() });
+
+  const item = (key: string, label: ReactNode, onClick: () => void, opts: ItemOpts = {}) => (
+    <button
+      key={key}
+      type="button"
+      role="menuitem"
+      className={['card-menu__item', opts.className].filter(Boolean).join(' ')}
+      title={opts.title}
+      onMouseEnter={opts.inSub ? undefined : () => setSub(null)}
+      onClick={onClick}
+    >
+      <span>{label}</span>
+      {opts.hint && <em className="card-menu__hint">{opts.hint}</em>}
+    </button>
+  );
+
+  const submenu = (key: string, label: string, children: ReactNode) => (
+    <div className="card-menu__subwrap" key={key}>
+      <button
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={sub?.key === key}
+        className={`card-menu__item card-menu__item--sub ${sub?.key === key ? 'is-open' : ''}`}
+        onMouseEnter={(e) => openSub(key, e)}
+        onClick={(e) => (sub?.key === key ? setSub(null) : openSub(key, e))}
+      >
+        <span>{label}</span>
+        <em className="card-menu__chevron">▸</em>
+      </button>
+      {sub?.key === key && !locked && <Flyout anchor={sub.anchor}>{children}</Flyout>}
+    </div>
+  );
+
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      className={`card-menu card-menu--batch ${locked ? 'card-menu--locked' : ''}`}
+      style={pos ?? { left: at.x, top: at.y, visibility: 'hidden' }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <div className="card-menu__head">
+        <span className="card-menu__head-row">
+          <span className="card-menu__name">{cards.length} cartas selecionadas</span>
+        </span>
+        <span className="card-menu__where">
+          {[...zonesSeen].length > 1 ? 'múltiplas zonas' : ZONE_NAME[cards[0].zone] ?? cards[0].zone}
+        </span>
+      </div>
+      {locked && <em className="card-menu__warn">Indisponível enquanto você escolhe alvos</em>}
+
+      <fieldset className="card-menu__body" disabled={locked}>
+        {onBf.length > 0 && (
+          <div className="card-menu__group">
+            {onBf.some((c) => !c.tapped) &&
+              item('tap-all', `Virar (${onBf.filter((c) => !c.tapped).length})`, () =>
+                once((c) => (c.zone === 'battlefield' && !c.tapped ? { type: 'manual.tap', seat: you, objectId: c.objectId, tapped: true } : undefined)),
+              )}
+            {onBf.some((c) => c.tapped) &&
+              item('untap-all', `Desvirar (${onBf.filter((c) => c.tapped).length})`, () =>
+                once((c) => (c.zone === 'battlefield' && c.tapped ? { type: 'manual.tap', seat: you, objectId: c.objectId, tapped: false } : undefined)),
+              )}
+            {item('pump', `+2/+2 até o fim do turno (${onBf.length})`, () =>
+              once((c) =>
+                c.zone === 'battlefield'
+                  ? { type: 'manual.addModifier', seat: you, objectId: c.objectId, modifier: { power: 2, toughness: 2, until: 'endOfTurn', note: 'manual +2/+2' } }
+                  : undefined,
+              ),
+            )}
+            {onBf.some((c) => !stuckIds.has(c.objectId)) &&
+              item('stuck', 'Não desvira', () =>
+                once((c) =>
+                  c.zone === 'battlefield' && !stuckIds.has(c.objectId)
+                    ? { type: 'manual.addModifier', seat: you, objectId: c.objectId, modifier: { flags: ['doesntUntap'], until: null, note: 'does not untap' } }
+                    : undefined,
+                ),
+              )}
+            {stuckIds.size > 0 &&
+              item('unstuck', 'Pode desvirar de novo', () =>
+                once((c) => {
+                  const m = c.modifiers.find((m) => m.flags?.includes('doesntUntap'));
+                  return m ? { type: 'manual.removeModifier', seat: you, objectId: c.objectId, modifierId: m.id } : undefined;
+                }),
+              )}
+          </div>
+        )}
+
+        {counterKinds.length > 0 && (
+          <div className="card-menu__group" onMouseEnter={() => setSub(null)}>
+            <span className="card-menu__label">Marcadores</span>
+            {counterKinds.map((k) => (
+              <div key={k} className="card-menu__stepper">
+                <span>{COUNTER_LABEL[k] ?? k}</span>
+                <button type="button" aria-label={`tirar ${k} de cada`} onClick={() => bump(k, -1)}>
+                  −
+                </button>
+                <button type="button" aria-label={`pôr ${k} em cada`} onClick={() => bump(k, 1)}>
+                  +
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="card-menu__group">
+          {submenu(
+            'move',
+            'Mover para',
+            MOVES.map((m) =>
+              item(
+                m.label,
+                m.label,
+                () =>
+                  once((c) =>
+                    c.zone !== m.to
+                      ? {
+                          type: 'manual.moveCard',
+                          seat: you,
+                          objectId: c.objectId,
+                          to: m.to,
+                          ...(m.position ? { position: m.position } : {}),
+                          ...(m.faceDown ? { faceDown: true } : {}),
+                        }
+                      : undefined,
+                  ),
+                { inSub: true },
+              ),
+            ),
+          )}
+
+          {transformable.length > 0 &&
+            item('transform', `Transformar (${transformable.length})`, () =>
+              once((c) => ((view.defs[c.oracleId]?.faces.length ?? 1) > 1 ? { type: 'manual.transform', seat: you, objectId: c.objectId } : undefined)),
+            )}
+
+          {creatures.filter((c) => c.zone !== 'hand').length > 0 &&
+            item('copy', `Criar ficha cópia (${creatures.filter((c) => c.zone !== 'hand').length})`, () =>
+              once((c) => (c.types.includes('Creature') && c.zone !== 'hand' ? { type: 'manual.copyToken', seat: you, objectId: c.objectId } : undefined)),
+            )}
+
+          {onBf.length > 0 &&
+            alive.length > 1 &&
+            submenu(
+              'control',
+              'Dar controle de todas a',
+              alive.map((p) =>
+                item(
+                  String(p.seat),
+                  p.name,
+                  () =>
+                    once((c) =>
+                      c.zone === 'battlefield' && c.controller !== p.seat
+                        ? { type: 'manual.setController', seat: you, objectId: c.objectId, controller: p.seat }
+                        : undefined,
+                    ),
+                  { inSub: true },
+                ),
+              ),
+            )}
+
+          {cards.every((c) => c.zone === 'exile' || c.zone === 'graveyard') &&
+            alive.length > 1 &&
+            submenu(
+              'mayPlay',
+              'Pode jogar todas',
+              alive.map((p) =>
+                item(
+                  String(p.seat),
+                  p.name,
+                  () => once((c) => ({ type: 'manual.grantPlay', seat: you, objectId: c.objectId, to: p.seat, until: 'yourNextTurn' })),
+                  { inSub: true },
+                ),
+              ),
+            )}
+        </div>
+
+        <div className="card-menu__group">
+          {item('clear', 'Limpar seleção', () => {
+            onClear();
+            onClose();
+          })}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+const ZONE_NAME: Record<string, string> = {
+  battlefield: 'no campo',
+  hand: 'na mão',
+  graveyard: 'no cemitério',
+  exile: 'no exílio',
+  command: 'na zona de comando',
+};

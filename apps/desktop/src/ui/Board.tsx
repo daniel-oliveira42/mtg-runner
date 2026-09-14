@@ -36,6 +36,9 @@ export interface ZoneProps {
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
   onOpenZone?: (seat: Seat, zone: 'graveyard' | 'exile') => void;
   onCounterStack?: (stackId: number) => void;
+  /** cards ctrl/cmd-clicked into the current batch selection (BatchMenu.tsx) */
+  batchSelect?: Set<ObjectId>;
+  onToggleBatch?: (objectId: ObjectId) => void;
 }
 
 function cardProps(
@@ -47,6 +50,8 @@ function cardProps(
   blockDrag?: BlockDrag | null,
   attackDrag?: AttackDrag | null,
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void,
+  batchSelect?: Set<ObjectId>,
+  onToggleBatch?: (objectId: ObjectId) => void,
 ) {
   const choosable = i.choosable.has(card.objectId);
   const reservable = !!i.reservable?.has(card.objectId);
@@ -80,6 +85,9 @@ function cardProps(
 
   const def = view.defs[card.oracleId];
   const art = artOf(card.oracleId, card.faceIndex);
+  // the stack is the engine's to move (manual.counter lives on the stack item),
+  // so a spell there is never part of a batch selection either
+  const batchable = !!onToggleBatch && card.zone !== 'stack';
   return {
     card,
     def,
@@ -99,7 +107,9 @@ function cardProps(
     dimmed:
       !!i.dim && !choosable && !reservable && !spotlight && !inCombat && !droppable && !blockingPreview && !attackingPreview,
     selected: i.selected.has(card.objectId) || block?.armed === card.objectId || attack?.armed === card.objectId,
+    batchSelected: !!batchSelect?.has(card.objectId),
     onClick: (choosable || reservable) && i.onCard ? () => i.onCard!(card.objectId) : undefined,
+    onToggleBatch: batchable ? () => onToggleBatch!(card.objectId) : undefined,
     onHover: onHoverCard ? () => onHoverCard({ card, def, art }) : undefined,
     onContextMenu: onCardMenu
       ? (e: MouseEvent) => {
@@ -120,16 +130,16 @@ function rowWidth(hosts: ObjectView[], view: PlayerView): CSSProperties {
   return { '--n': Math.max(1, hosts.length + attached * 0.6) } as CSSProperties;
 }
 
-export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const rest = view.battlefield.filter((o) => o.controller === seat && !o.types.includes('Land') && o.attachedTo === null);
   const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
     <div className="row row--permanents" style={rowWidth(rest, view)}>
       {rest.map((o) => (
         <div key={o.objectId} className="card-stack">
-          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu)} />
+          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
           {attachedOf(o.objectId).map((a) => (
-            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
+            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
           ))}
         </div>
       ))}
@@ -138,16 +148,16 @@ export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard,
   );
 }
 
-export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const lands = view.battlefield.filter((o) => o.controller === seat && o.types.includes('Land') && o.attachedTo === null);
   const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
     <div className="row row--lands" style={rowWidth(lands, view)}>
       {lands.map((o) => (
         <div key={o.objectId} className="card-stack">
-          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
+          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
           {attachedOf(o.objectId).map((a) => (
-            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
+            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
           ))}
         </div>
       ))}
@@ -157,7 +167,7 @@ export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, block
 }
 
 /** Top of the pile (most recently buried) + how many are under it — not the full stack of cards. */
-export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onOpenZone }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onOpenZone, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const pile = view.zones[seat]?.graveyard ?? [];
   const top = pile[pile.length - 1];
   if (!top) {
@@ -169,24 +179,24 @@ export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, b
   }
   return (
     <div className="asidezone__hit" onClick={() => onOpenZone?.(seat, 'graveyard')}>
-      <CardBox {...cardProps(top, view, interaction, layoutIdFor(top), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact badge={pile.length} />
+      <CardBox {...cardProps(top, view, interaction, layoutIdFor(top), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact badge={pile.length} />
     </div>
   );
 }
 
-export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const cmd = view.zones[seat]?.command ?? [];
   if (cmd.length === 0) return <span className="asidezone__empty">em jogo</span>;
   return (
     <>
       {cmd.map((c) => (
-        <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
+        <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
       ))}
     </>
   );
 }
 
-export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu }: ZoneProps) {
+export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: ZoneProps) {
   const hand = view.zones[seat]?.hand ?? [];
   return (
     <div className="row row--hand" style={{ '--n': Math.max(1, hand.length) } as CSSProperties}>
@@ -194,7 +204,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
         'hidden' in c ? (
           <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
         ) : (
-          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu)} />
+          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
         ),
       )}
       {hand.length === 0 && <span className="row__empty">mão vazia</span>}

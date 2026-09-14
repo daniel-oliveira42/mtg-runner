@@ -27,7 +27,7 @@ export interface CardMenuAt {
 }
 
 /** Room kept between a menu and the window edge. */
-const MARGIN = 8;
+export const MARGIN = 8;
 
 /** The card behind an open menu, looked up in the live view wherever it can be seen. */
 export function menuCard(view: PlayerView, objectId: ObjectId): ObjectView | undefined {
@@ -43,7 +43,7 @@ export function canOpenCardMenu(view: PlayerView, seat: Seat, card: ObjectView):
   return !!view.players[seat]?.manualAllowed && card.zone !== 'stack';
 }
 
-const MOVES: { label: string; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }[] = [
+export const MOVES: { label: string; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }[] = [
   { label: 'Campo', to: 'battlefield' },
   { label: 'Mão', to: 'hand' },
   { label: 'Cemitério', to: 'graveyard' },
@@ -73,7 +73,22 @@ function whereLabel(view: PlayerView, you: Seat, card: ObjectView): string {
 type Sub = { key: string; anchor: DOMRect };
 type ItemOpts = { hint?: string; className?: string; title?: string; inSub?: boolean };
 
-export function CardMenu({ at, view, table, onClose }: { at: CardMenuAt; view: PlayerView; table: Table; onClose: () => void }) {
+export function CardMenu({
+  at,
+  view,
+  table,
+  onClose,
+  batchSelect,
+  onToggleBatch,
+}: {
+  at: CardMenuAt;
+  view: PlayerView;
+  table: Table;
+  onClose: () => void;
+  /** the shared multi-select (BatchMenu.tsx) — this card's own checkbox lives in the header */
+  batchSelect?: Set<ObjectId>;
+  onToggleBatch?: (objectId: ObjectId) => void;
+}) {
   const card = menuCard(view, at.objectId);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
@@ -191,7 +206,19 @@ export function CardMenu({ at, view, table, onClose }: { at: CardMenuAt; view: P
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="card-menu__head">
-        <span className="card-menu__name">{card.name}</span>
+        <span className="card-menu__head-row">
+          <span className="card-menu__name">{card.name}</span>
+          {onToggleBatch && (
+            <button
+              type="button"
+              className={`card-menu__batch-toggle ${batchSelect?.has(id) ? 'is-on' : ''}`}
+              title="ctrl/cmd-clique na carta faz o mesmo — junte várias para agir em lote (BatchMenu)"
+              onClick={() => onToggleBatch(id)}
+            >
+              {batchSelect?.has(id) ? '✓ selecionada' : '+ selecionar'}
+            </button>
+          )}
+        </span>
         <span className="card-menu__where">
           {whereLabel(view, you, card)}
           {card.faceDown ? ' · virada para baixo' : ''}
@@ -370,7 +397,7 @@ export function CardMenu({ at, view, table, onClose }: { at: CardMenuAt; view: P
 }
 
 /** A submenu beside its row, flipped to the left when the right edge has no room. */
-function Flyout({ anchor, children }: { anchor: DOMRect; children: ReactNode }) {
+export function Flyout({ anchor, children }: { anchor: DOMRect; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
