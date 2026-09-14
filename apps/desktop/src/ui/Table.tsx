@@ -23,7 +23,8 @@
  * Zones are labelled and a pending decision of yours always lands somewhere
  * that isn't the bottom of the screen (promptPlacement.ts): floating next to
  * the card it's about (PromptPanel.tsx/promptAnchor.ts), in the topbar's
- * "Sua vez" dock for priority/combat confirmation (PromptDock.tsx), or as a
+ * "Sua vez" dock for combat confirmation and the rare priority leftover
+ * (PromptDock.tsx — a highlighted land in hand does not pop it), or as a
  * centered modal for anything else (PromptModal.tsx) — with your own seat
  * bar glowing too, the table should never leave you wondering what it wants
  * from you.
@@ -65,6 +66,8 @@ export interface TableProps {
   prompt?: ReactNode;
   /** true when the prompt is a decision of yours, not a "waiting…" line */
   yourMove?: boolean;
+  /** PromptDock auto-opens only when clicking the board is not enough */
+  dockStartsOpen?: boolean;
   controls?: ReactNode;
   aside?: ReactNode;
   asideOpen?: boolean;
@@ -79,6 +82,7 @@ export function Table({
   interaction = NO_INTERACTION,
   prompt,
   yourMove,
+  dockStartsOpen = false,
   controls,
   aside,
   asideOpen = true,
@@ -215,7 +219,9 @@ export function Table({
         )}
         {placement === null && prompt && <span className="topbar__status">{prompt}</span>}
         <div className="topbar__controls">{controls}</div>
-        {placement === 'dock' && <PromptDock prompt={prompt} decisionId={snapshot.pending?.id ?? null} />}
+        {placement === 'dock' && (
+          <PromptDock prompt={prompt} decisionId={snapshot.pending?.id ?? null} startsOpen={dockStartsOpen} />
+        )}
       </header>
 
       {error && (

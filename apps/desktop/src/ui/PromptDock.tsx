@@ -1,24 +1,34 @@
 /**
- * The topbar's "it's your move" dock: priority (cast/activate/reserve mana)
- * and the attack/block confirmation step (pair chips + confirm button) hang
+ * The topbar's "it's your move" dock: priority leftovers (multi-activate,
+ * MDFC land face, reserved mana) and the attack/block confirmation step hang
  * here instead of floating over the board, since both need the field visible
  * underneath — combat itself is dragged straight on the cards
  * (CombatArrows.tsx), this is only the final confirm.
  *
- * Opens by itself on every new decision id and can be dismissed; unlike
- * StackDock it never reopens on its own for the SAME decision — only the
- * next one pops it back open.
+ * Opens by itself only when the board click is not the whole answer
+ * (`startsOpen` from usePrompt.tsx): a highlighted land in hand does not pop
+ * this. Combat confirmation and "which ability?" still do. Dismissing it
+ * never reopens on its own for the SAME decision — only the next one that
+ * wants to start open pops it back.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export function PromptDock({ prompt, decisionId }: { prompt: ReactNode; decisionId: number | null }) {
-  const [open, setOpen] = useState(true);
+export function PromptDock({
+  prompt,
+  decisionId,
+  startsOpen,
+}: {
+  prompt: ReactNode;
+  decisionId: number | null;
+  startsOpen: boolean;
+}) {
+  const [open, setOpen] = useState(startsOpen);
   const dismissedFor = useRef<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setOpen(dismissedFor.current !== decisionId);
-  }, [decisionId]);
+    setOpen(dismissedFor.current !== decisionId && startsOpen);
+  }, [decisionId, startsOpen]);
 
   if (!prompt) return null;
 

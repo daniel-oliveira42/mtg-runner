@@ -14,8 +14,13 @@ export interface QueueSnapshot {
   view: PlayerView | null;
   /** the event currently being animated (null when idle) */
   event: GameEvent | null;
-  /** only non-null when the queue is empty */
+  /** only non-null when the queue is empty — the prompt waits for this */
   pending: Pending;
+  /**
+   * The engine's latest pending, even while steps are still playing. Layout
+   * (mulligan zoom) may react to this; the prompt still waits for `pending`.
+   */
+  nextPending: Pending;
   queued: number;
 }
 
@@ -52,7 +57,7 @@ export function defaultDuration(e: GameEvent): number {
 export class AnimationQueue {
   private queue: ViewStep[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, queued: 0 };
+  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, nextPending: null, queued: 0 };
   private heldPending: Pending = null;
   private listeners = new Set<() => void>();
 
@@ -114,7 +119,7 @@ export class AnimationQueue {
   }
 
   private set(patch: Partial<QueueSnapshot>): void {
-    this.snapshot = { ...this.snapshot, ...patch };
+    this.snapshot = { ...this.snapshot, ...patch, nextPending: this.heldPending };
     for (const l of this.listeners) l();
   }
 }

@@ -1669,9 +1669,10 @@ kbd {
 
 /* ---------------------------------------------------------------- prompt dock */
 
-/* PromptDock.tsx: the topbar's "Sua vez" button — priority (cast/activate/
-   reserve mana) and the attack/block confirmation step hang here instead of
-   floating over the board, since both need the field visible underneath.
+/* PromptDock.tsx: the topbar's "Sua vez" button — combat confirmation and
+   the rare priority leftover (multi-activate, MDFC land face) hang here
+   instead of floating over the board. A highlighted card in hand does not
+   pop this; the button still glows so Space/pass hints stay one click away.
    Same disclosure idiom as .topmenu below. */
 .prompt-dock {
   position: relative;

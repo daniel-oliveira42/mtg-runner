@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
+import type { Pending } from './game/animationQueue';
 import type { ReportKind } from './game/bugReport';
 import { Table } from './ui/Table';
 import { usePrompt } from './ui/usePrompt';
@@ -10,13 +11,17 @@ import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
 import { ReportBug } from './ui/ReportBug';
 
+function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
+  return !!pending && (pending.kind === 'mulligan' || pending.kind === 'bottom') && pending.seat === youSeat;
+}
+
 export function App() {
   const [source, setSource] = useState<TableSource | null>(null);
   // Survives setSource(null) (the "sair da partida" path) so a dropped connection's
   // host+seat can pre-fill NetworkJoin instead of making the player retype it (V1.2 passo 4).
   const [lastNetwork, setLastNetwork] = useState<{ address: string; seat: Seat } | null>(null);
   const table = useTable(source);
-  const { node, interaction, yourMove } = usePrompt(table);
+  const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table);
   const [manual, setManual] = useState(false);
   const closeManual = useCallback(() => setManual(false), []);
   const [asideOpen, setAsideOpen] = useState(true);
@@ -26,6 +31,10 @@ export function App() {
   const [reportKind, setReportKind] = useState<ReportKind>('bug');
   const view = table.snapshot.view;
   const pending = table.snapshot.pending;
+  // Opening-hand review must zoom on first paint of the deal, not after the
+  // AnimationQueue drains — `pending` is gated, `nextPending` is not.
+  const handReview = reviewingOwnHand(table.snapshot.nextPending, table.youSeat);
+  const boardVista: TableVista = handReview ? { kind: 'you' } : vista;
 
   // Combat needs every defender visible — snap back to the classic table.
   useEffect(() => {
@@ -33,42 +42,6 @@ export function App() {
       setVista({ kind: 'mesa' });
     }
   }, [pending]);
-
-  // Opening hand review (mulligan, then bottoming if you mulliganed — ADR-013)
-  // focuses your own board. AnimationQueue holds the next pending and sets
-  // snapshot.pending to null while steps play — stay in `you` across a reshape
-  // (keep:false) so the table does not flash. Leaving is immediate when you
-  // finish: keep with no bottom (`mulligans === 0`) or after `cardsBottomed`.
-  // Someone else's mulligan (sequential by seat) never enters this flow.
-  const inMulliganFlow = useRef(false);
-  const animating = table.snapshot.event;
-  useEffect(() => {
-    const mine =
-      !!pending &&
-      (pending.kind === 'mulligan' || pending.kind === 'bottom') &&
-      pending.seat === table.youSeat;
-    if (mine) {
-      setVista({ kind: 'you' });
-      inMulliganFlow.current = true;
-      return;
-    }
-    if (inMulliganFlow.current && pending === null) {
-      const finished =
-        (animating?.type === 'mulliganDecided' &&
-          animating.seat === table.youSeat &&
-          animating.keep &&
-          animating.mulligans === 0) ||
-        (animating?.type === 'cardsBottomed' && animating.seat === table.youSeat);
-      if (!finished) return; // reshape (or keep→bottom) still animating
-      inMulliganFlow.current = false;
-      setVista({ kind: 'mesa' });
-      return;
-    }
-    if (inMulliganFlow.current) {
-      inMulliganFlow.current = false;
-      setVista({ kind: 'mesa' });
-    }
-  }, [pending, table.youSeat, animating]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -128,8 +101,9 @@ export function App() {
         interaction={interaction}
         prompt={node}
         yourMove={yourMove}
+        dockStartsOpen={dockStartsOpen}
         asideOpen={asideOpen}
-        vista={vista}
+        vista={boardVista}
         onVista={setVista}
         onReportError={(msg) => openReport({ what: msg, kind: 'bug' })}
         controls={
@@ -141,7 +115,7 @@ export function App() {
             onToggleManual={() => setManual((m) => !m)}
             asideOpen={asideOpen}
             onToggleAside={() => setAsideOpen((o) => !o)}
-            vista={vista}
+            vista={boardVista}
             onVista={setVista}
             opponents={opponents}
           />

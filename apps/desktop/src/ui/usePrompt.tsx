@@ -48,7 +48,13 @@ const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
   resolveUnscripted: 'papelão',
 };
 
-export function usePrompt(table: Table): { node: ReactNode; interaction: Interaction; yourMove: boolean } {
+export function usePrompt(table: Table): {
+  node: ReactNode;
+  interaction: Interaction;
+  yourMove: boolean;
+  /** PromptDock auto-opens only when the board click is not the whole answer. */
+  dockStartsOpen: boolean;
+} {
   const { snapshot, act, youSeat } = table;
   const pending = snapshot.pending;
   const view = snapshot.view;
@@ -114,13 +120,14 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     return () => window.removeEventListener('keydown', onKey);
   }, [pending, youSeat, decide, table.setPassTurn]);
 
-  if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false };
+  if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false, dockStartsOpen: false };
 
   if (!pending) {
     return {
       node: <span className="prompt__idle">{snapshot.queued > 0 ? 'Animando…' : 'Aguarde…'}</span>,
       interaction: NO_INTERACTION,
       yourMove: false,
+      dockStartsOpen: false,
     };
   }
 
@@ -130,6 +137,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       node: <span className="prompt__idle">Aguardando {who} — {KIND_LABEL[pending.kind]}</span>,
       interaction: NO_INTERACTION,
       yourMove: false,
+      dockStartsOpen: false,
     };
   }
 
@@ -140,32 +148,33 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
         yourMove: true,
       };
     case 'targets':
-      return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true };
+      return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true, dockStartsOpen: false };
     case 'chooseModes':
-      return { ...chooseModesPrompt(pending, decide, modePicks, setModePicks), yourMove: true };
+      return { ...chooseModesPrompt(pending, decide, modePicks, setModePicks), yourMove: true, dockStartsOpen: false };
     case 'chooseX':
-      return { ...chooseXPrompt(pending, decide), yourMove: true };
+      return { ...chooseXPrompt(pending, decide), yourMove: true, dockStartsOpen: false };
     case 'payment':
-      return { ...paymentPrompt(pending, view, decide, paymentPicks, setPaymentPicks), yourMove: true };
+      return { ...paymentPrompt(pending, view, decide, paymentPicks, setPaymentPicks), yourMove: true, dockStartsOpen: false };
     case 'attackers':
       return {
         ...attackersPrompt(pending, view, decide, attackers, setAttackers, attackWalkers, setAttackWalkers, armedAttacker, setArmedAttacker),
         yourMove: true,
+        dockStartsOpen: true,
       };
     case 'blockers':
-      return { ...blockersPrompt(pending, view, decide, blocks, setBlocks, armedBlocker, setArmedBlocker), yourMove: true };
+      return { ...blockersPrompt(pending, view, decide, blocks, setBlocks, armedBlocker, setArmedBlocker), yourMove: true, dockStartsOpen: true };
     case 'mulligan':
-      return { ...mulliganPrompt(pending, decide), yourMove: true };
+      return { ...mulliganPrompt(pending, decide), yourMove: true, dockStartsOpen: false };
     case 'bottom':
-      return { ...bottomPrompt(pending, view, decide, bottomPicks, setBottomPicks, youSeat), yourMove: true };
+      return { ...bottomPrompt(pending, view, decide, bottomPicks, setBottomPicks, youSeat), yourMove: true, dockStartsOpen: false };
     case 'order':
-      return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true };
+      return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true, dockStartsOpen: false };
     case 'discard':
-      return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks, youSeat), yourMove: true };
+      return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks, youSeat), yourMove: true, dockStartsOpen: false };
     case 'enterUntapped':
-      return { ...enterUntappedPrompt(pending, view, decide, youSeat), yourMove: true };
+      return { ...enterUntappedPrompt(pending, view, decide, youSeat), yourMove: true, dockStartsOpen: false };
     case 'chooseObjects':
-      return { ...chooseObjectsPrompt(pending, view, decide, discardPicks, setDiscardPicks), yourMove: true };
+      return { ...chooseObjectsPrompt(pending, view, decide, discardPicks, setDiscardPicks), yourMove: true, dockStartsOpen: false };
     case 'optional':
       return {
         node: (
@@ -181,6 +190,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
         ),
         interaction: NO_INTERACTION,
         yourMove: true,
+        dockStartsOpen: false,
       };
     case 'librarySearch':
       return {
@@ -192,6 +202,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
         ),
         interaction: NO_INTERACTION,
         yourMove: true,
+        dockStartsOpen: false,
       };
     case 'arrangeTop':
       return {
@@ -203,9 +214,10 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
         ),
         interaction: NO_INTERACTION,
         yourMove: true,
+        dockStartsOpen: false,
       };
     case 'resolveUnscripted':
-      return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat, table), yourMove: true };
+      return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat, table), yourMove: true, dockStartsOpen: false };
   }
 }
 
@@ -235,20 +247,35 @@ function priorityPrompt(
   reserved: ObjectId[],
   setReserved: (ids: ObjectId[]) => void,
   youSeat: Seat,
-): { node: ReactNode; interaction: Interaction } {
+): { node: ReactNode; interaction: Interaction; dockStartsOpen: boolean } {
   const playable = p.options.filter((o) => o.kind !== 'pass');
 
-  const costOf = (objectId: ObjectId) => {
-    const card = view.zones[youSeat]?.hand.find((c) => !('hidden' in c) && c.objectId === objectId);
-    if (!card || 'hidden' in card) return undefined;
-    return view.defs[card.oracleId]?.faces[0]?.manaCost;
-  };
-
-  // Only playLand/cast are click-the-card actions: a permanent can carry more
-  // than one activated ability, so those are only offered as their own buttons
-  // below — a card that's merely highlighted but does nothing on click would
-  // be worse than one that isn't highlighted at all.
+  // playLand/cast and a permanent with exactly one activated ability are
+  // click-the-card. Two or more activates on the same object stay as buttons:
+  // highlighting a card that does nothing on click would be worse than no
+  // highlight. A modal DFC offers both faces — click casts, the land face
+  // keeps its button (the only way to pick it).
   const clickable = playable.filter((o): o is Exclude<typeof o, { kind: 'activate' }> => o.kind !== 'activate');
+  const activatesByObject = new Map<ObjectId, Extract<(typeof playable)[number], { kind: 'activate' }>[]>();
+  for (const o of playable) {
+    if (o.kind !== 'activate') continue;
+    const list = activatesByObject.get(o.objectId) ?? [];
+    list.push(o);
+    activatesByObject.set(o.objectId, list);
+  }
+  const singleActivate = new Set([...activatesByObject.entries()].filter(([, list]) => list.length === 1).map(([id]) => id));
+  const clickOf = (objectId: ObjectId) =>
+    clickable.find((x) => x.objectId === objectId && x.kind === 'cast') ?? clickable.find((x) => x.objectId === objectId);
+
+  // Buttons the board click does not already cover — these are why the dock
+  // exists at priority. Everything else (play the highlighted land, pass)
+  // lives on the cards and on Space.
+  const extras = playable.filter((o) => {
+    if (o.kind === 'cast') return false;
+    if (o.kind === 'activate') return (activatesByObject.get(o.objectId)?.length ?? 0) > 1;
+    const click = clickOf(o.objectId);
+    return !(click?.kind === 'playLand' && (click.faceIndex ?? 0) === (o.faceIndex ?? 0));
+  });
 
   // Untapped mana sources (lands and dorks alike, ADR-015) are clickable too —
   // not a decision of their own, just a reservation for whatever gets cast or
@@ -269,16 +296,21 @@ function priorityPrompt(
     : `${STEP_LABEL[p.step]} — sua vez`;
 
   return {
+    dockStartsOpen: extras.length > 0,
     interaction: {
-      choosable: new Set(clickable.map((o) => o.objectId)),
+      choosable: new Set([...clickable.map((o) => o.objectId), ...singleActivate]),
       selected: new Set(reserved),
       reservable,
       dim: true,
       onCard: (objectId) => {
-        // a modal double-faced card offers both: clicking it casts, its land face has its own button
-        const o = clickable.find((x) => x.objectId === objectId && x.kind === 'cast') ?? clickable.find((x) => x.objectId === objectId);
+        const o = clickOf(objectId);
         if (o) {
           decide(o.kind === 'playLand' ? { kind: 'playLand', objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) } : { kind: 'cast', objectId, pay });
+          return;
+        }
+        const acts = activatesByObject.get(objectId);
+        if (acts?.length === 1) {
+          decide({ kind: 'activate', objectId, abilityIndex: acts[0].abilityIndex, pay });
           return;
         }
         if (reservable.has(objectId)) toggleReserve(objectId);
@@ -287,58 +319,54 @@ function priorityPrompt(
     node: (
       <div className="prompt prompt--stacked">
         <span className="prompt__label">{label}</span>
-        {sources.length > 0 && (
+        {reserved.length > 0 && (
           <div className="prompt__reserve">
-            {reserved.length > 0 ? (
-              <>
-                <span>
-                  Reservado:{' '}
-                  {reserved.map((id) => {
-                    const src = sources.find((s) => s.objectId === id);
-                    return <Pips key={id} symbols={src ? manaSourceSymbols(src) : []} />;
-                  })}
-                </span>
-                <em className="prompt__hint">Clique de novo para soltar</em>
-                <button onClick={() => setReserved([])}>Limpar</button>
-              </>
-            ) : (
-              <em className="prompt__hint">Clique num terreno ou numa criatura de mana para reservá-lo</em>
-            )}
+            <span>
+              Reservado:{' '}
+              {reserved.map((id) => {
+                const src = sources.find((s) => s.objectId === id);
+                return <Pips key={id} symbols={src ? manaSourceSymbols(src) : []} />;
+              })}
+            </span>
+            <em className="prompt__hint">Clique de novo para soltar</em>
+            <button onClick={() => setReserved([])}>Limpar</button>
           </div>
         )}
         <div className="prompt__actions">
-          <div className="prompt__cast-actions">
-            {playable.map((o) =>
-              o.kind === 'playLand' ? (
-                <button
-                  key={`l${o.objectId}-${o.faceIndex ?? 0}`}
-                  onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
-                >
-                  Jogar {o.name}
-                </button>
-              ) : o.kind === 'cast' ? (
-                <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>
-                  Conjurar {o.name} <Cost cost={costOf(o.objectId)} />
-                  {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
-                  {!o.scripted && <em className="prompt__hint"> (papelão)</em>}
-                </button>
-              ) : (
-                <button
-                  key={`a${o.objectId}-${o.abilityIndex}`}
-                  onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay })}
-                >
-                  Ativar {o.name}{' '}
-                  {o.loyalty !== undefined && (
-                    <b className={`prompt__loyalty ${o.loyalty > 0 ? 'is-up' : o.loyalty < 0 ? 'is-down' : ''}`}>
-                      {o.loyalty > 0 ? `+${o.loyalty}` : o.loyalty === 0 ? '0' : `−${-o.loyalty}`}
-                    </b>
-                  )}
-                  <Cost cost={o.manaCost} />
-                  {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
-                </button>
-              ),
-            )}
-          </div>
+          {extras.length > 0 && (
+            <div className="prompt__cast-actions">
+              {extras.map((o) =>
+                o.kind === 'playLand' ? (
+                  <button
+                    key={`l${o.objectId}-${o.faceIndex ?? 0}`}
+                    onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
+                  >
+                    Jogar {o.name}
+                  </button>
+                ) : o.kind === 'cast' ? (
+                  <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>
+                    Conjurar {o.name}
+                    {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
+                    {!o.scripted && <em className="prompt__hint"> (papelão)</em>}
+                  </button>
+                ) : (
+                  <button
+                    key={`a${o.objectId}-${o.abilityIndex}`}
+                    onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay })}
+                  >
+                    Ativar {o.name}{' '}
+                    {o.loyalty !== undefined && (
+                      <b className={`prompt__loyalty ${o.loyalty > 0 ? 'is-up' : o.loyalty < 0 ? 'is-down' : ''}`}>
+                        {o.loyalty > 0 ? `+${o.loyalty}` : o.loyalty === 0 ? '0' : `−${-o.loyalty}`}
+                      </b>
+                    )}
+                    <Cost cost={o.manaCost} />
+                    {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
           <div className="prompt__yield-actions">
             <em className="prompt__hint">Espaço · passar</em>
             <em className="prompt__hint" title="Ceder até a sua próxima fase principal (F6 do Arena) — ainda para se algo for à pilha">

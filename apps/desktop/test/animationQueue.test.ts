@@ -47,17 +47,39 @@ describe('AnimationQueue', () => {
 
   const queue = () => new AnimationQueue(() => FIXED);
 
+  it('surfaces the opening mulligan as nextPending on the first deal step', () => {
+    const r = createGame({
+      seed: 42,
+      format: 'freeform',
+      defs: fixtures.ALL_FIXTURES,
+      players: [
+        { name: 'A', deck: fixtures.RED_AGGRO },
+        { name: 'B', deck: fixtures.GREEN_STOMPY, manualAllowed: false },
+      ],
+    });
+    expect(r.pending).toMatchObject({ kind: 'mulligan', seat: 0 });
+    const opening = r.steps.map((s) => ({ event: s.event, view: project(s.state, 0) }));
+    const q = queue();
+    q.push(opening, r.pending);
+    expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().nextPending).toMatchObject({ kind: 'mulligan', seat: 0 });
+    expect(q.getSnapshot().view).not.toBeNull();
+  });
+
   it('holds the pending decision until the queue drains', () => {
     const q = queue();
     q.push(steps, PENDING);
 
     expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().nextPending).toBe(PENDING);
     vi.advanceTimersByTime(FIXED * (steps.length - 1));
     expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().nextPending).toBe(PENDING);
     expect(q.getSnapshot().queued).toBe(0);
 
     vi.advanceTimersByTime(FIXED); // the last step's dwell expires
     expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().nextPending).toBe(PENDING);
     expect(q.getSnapshot().event).toBeNull();
   });
 

@@ -23,9 +23,11 @@ const MODAL_KINDS = new Set<DecisionRequest['kind']>([
 
 // Decisions made *at* the board (casting, activating, attacking, blocking):
 // the board has to stay visible, so these live in the topbar dock instead of
-// an overlay. Combat itself is drag-and-drop straight on the cards
-// (attackAssign.ts/blockAssign.ts/CombatArrows.tsx) — the dock only holds the
-// confirmation step.
+// an overlay. Play/cast/single-activate are click-the-highlighted-card, so
+// the dock stays shut until something the click cannot cover shows up
+// (multi-activate, MDFC land face, combat confirm). Combat itself is
+// drag-and-drop straight on the cards (attackAssign.ts/blockAssign.ts/
+// CombatArrows.tsx) — the dock only holds the confirmation step.
 const DOCK_KINDS = new Set<DecisionRequest['kind']>(['priority', 'attackers', 'blockers']);
 
 /**
