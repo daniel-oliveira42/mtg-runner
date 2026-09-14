@@ -48,6 +48,9 @@ export function lifeButtons(table: Table, view: PlayerView, player: Seat) {
       <button disabled={locked} onClick={(e) => (e.stopPropagation(), bump(1))}>
         +1
       </button>
+      <button disabled={locked} onClick={(e) => (e.stopPropagation(), bump(5))}>
+        +5
+      </button>
     </span>
   );
 }

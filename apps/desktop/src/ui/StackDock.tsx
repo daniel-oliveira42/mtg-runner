@@ -9,7 +9,9 @@
  * the automatic behaviour back on.
  */
 import { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { Stack, type ZoneProps } from './Board';
+import { Icon } from './Icon';
 
 export function StackDock(zones: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
   const n = zones.view.stack.length;
@@ -42,7 +44,7 @@ export function StackDock(zones: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
               Stack <em>({n}){n > 1 ? ' — topo primeiro' : ''}</em>
             </span>
             <button type="button" className="btn--quiet" title="fechar" aria-label="fechar stack" onClick={close}>
-              ✕
+              <Icon icon={X} size={14} />
             </button>
           </div>
           <div className="stack-dock__list">

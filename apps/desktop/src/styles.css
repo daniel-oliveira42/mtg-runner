@@ -819,6 +819,7 @@ button:disabled {
 }
 
 .card--hidden .card__inner {
+  /* hatch until /card-back.jpg paints (or if the asset is missing) */
   background: repeating-linear-gradient(45deg, #232a38, #232a38 5px, #1c2230 5px, #1c2230 10px);
 }
 
@@ -905,20 +906,153 @@ button:disabled {
   margin-left: 2px;
 }
 
-.card__counters {
-  position: absolute;
-  left: 3px;
-  bottom: 3px;
-  display: flex;
-  gap: 2px;
+.card__pt.is-flash {
+  animation: pt-flash 0.4s ease-out;
 }
 
-.card__counters b {
+@keyframes pt-flash {
+  from {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.card-status {
+  position: absolute;
+  left: 3px;
+  top: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.card-status__chip,
+.card-status__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #12151eec;
+  border: 1px solid #ffffff22;
+  color: #e8eef8;
+  line-height: 1;
+}
+
+.card-status__chip--plus {
   background: var(--ok);
   color: #0d1410;
-  border-radius: 4px;
-  padding: 0 3px;
+  border-color: transparent;
   font-size: 9px;
+  font-weight: 700;
+}
+
+.card-status__chip--minus {
+  background: var(--danger);
+  color: #fff;
+  border-color: transparent;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.card-status__chip--pump {
+  background: #c9a227;
+  color: #1a1408;
+  border-color: transparent;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.card-status__chip--counter {
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.card-status__text {
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.card-status__more {
+  pointer-events: auto;
+  position: relative;
+  padding: 0 4px;
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: default;
+}
+
+.card-status__pop {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 120px;
+  padding: 6px 8px;
+  background: #12151ef2;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 8px 20px #0008;
+  pointer-events: none;
+}
+
+.card-status__pop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.card-status--compact .card-status__chip,
+.card-status--compact .card-status__more {
+  min-width: 14px;
+  height: 14px;
+}
+
+.card-fly {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.card-fly__item {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #12151ef0;
+  border: 1px solid #ffffff22;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.card-fly__item--good {
+  color: var(--ok);
+}
+
+.card-fly__item--bad {
+  color: var(--danger);
 }
 
 .card__tag {
@@ -1545,6 +1679,45 @@ kbd {
   font-size: 11px;
 }
 
+.inspector__effects {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.inspector__effects-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.inspector__effects-list,
+.inspector__mods {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.inspector__effects-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.inspector__mods {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .inspector__manual {
   margin: 2px 0 0;
   padding-left: 14px;
@@ -1784,23 +1957,80 @@ kbd {
 }
 
 .playerbar__life {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 21px;
   font-weight: 800;
   min-width: 32px;
   font-variant-numeric: tabular-nums;
 }
 
-.playerbar__mana {
-  display: flex;
-  gap: 3px;
+.playerbar__vitals {
+  display: inline-flex;
   align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
 }
 
-.playerbar__mana .pip {
+.playerbar__life-toggle,
+.playerbar__mana-toggle {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.playerbar__life-toggle:hover,
+.playerbar__mana-toggle:hover,
+.playerbar__life.is-open .playerbar__life-toggle,
+.playerbar__mana.is-open .playerbar__mana-toggle {
+  color: var(--accent);
+}
+
+.playerbar__life-value {
+  display: inline-block;
+}
+
+.playerbar__mana {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.playerbar__mana-total {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.2em;
+  text-align: center;
+}
+
+.playerbar__mana .pip,
+.playerbar__expand--mana .pip {
   width: 17px;
   height: 17px;
   font-size: 10px;
   font-weight: 700;
+}
+
+.playerbar__expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
 }
 
 .playerbar__nomana {
@@ -1952,14 +2182,8 @@ kbd {
   box-shadow: inset 0 0 0 2px #c9a227;
 }
 
-.card__stuck {
-  position: absolute;
-  right: 3px;
-  top: 16px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #c9a227;
+.btn--icon svg {
+  display: block;
 }
 
 .card-stack {
@@ -1977,7 +2201,6 @@ kbd {
 .life-btns {
   display: inline-flex;
   gap: 2px;
-  margin-left: 6px;
 }
 
 /* The card's own shortcuts inside the "resolver papelão" prompt (ADR-034). */
@@ -2318,6 +2541,9 @@ kbd {
   padding: 3px 8px;
   font-size: 12px;
   background: var(--panel);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .manual button.btn--picked {
@@ -2445,6 +2671,8 @@ kbd {
 }
 
 .playerbar__crown {
+  display: inline-flex;
+  align-items: center;
   color: #f3c969;
   border-color: #b8923a !important;
   box-shadow: 0 0 8px #f3c96955;
@@ -2825,6 +3053,9 @@ kbd {
   margin-left: auto;
   padding: 1px 6px;
   font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /* ---------------------------------------------------------------- feedback / report */

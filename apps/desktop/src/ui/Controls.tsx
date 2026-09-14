@@ -4,8 +4,10 @@
  * the layout state.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CircleDot, Ellipsis, LayoutGrid, PanelRight, Zap } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
+import { Icon } from './Icon';
 
 const SPEEDS = [0.5, 1, 2, 4];
 
@@ -62,7 +64,7 @@ export function Controls({
         aria-label="controle total"
         onClick={() => table.setHold(!holdPriority)}
       >
-        ◉
+        <Icon icon={CircleDot} size={15} />
       </button>
       <button
         type="button"
@@ -71,7 +73,7 @@ export function Controls({
         aria-label="atalhos"
         onClick={onToggleManual}
       >
-        ⚡
+        <Icon icon={Zap} size={15} />
       </button>
       <div className="topmenu" ref={vistaRef}>
         <button
@@ -81,7 +83,7 @@ export function Controls({
           aria-label={vistaTitle}
           onClick={() => setVistaOpen((o) => !o)}
         >
-          ⊞
+          <Icon icon={LayoutGrid} size={15} />
         </button>
         {vistaOpen && (
           <div className="topmenu__panel">
@@ -128,7 +130,7 @@ export function Controls({
         aria-label="painel"
         onClick={onToggleAside}
       >
-        ▐
+        <Icon icon={PanelRight} size={15} />
       </button>
       <TopMenu>
         {!isNetwork && (
@@ -181,7 +183,7 @@ function TopMenu({ children }: { children: ReactNode }) {
   return (
     <div className="topmenu" ref={ref}>
       <button type="button" className="btn--icon topmenu__btn" title="mais opções" aria-label="mais opções" onClick={() => setOpen((o) => !o)}>
-        ⋯
+        <Icon icon={Ellipsis} size={16} />
       </button>
       {open && <div className="topmenu__panel">{children}</div>}
     </div>

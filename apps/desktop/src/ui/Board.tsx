@@ -8,13 +8,15 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import type { CardDefinition, CardId, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { Crown, X } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
 import type { AttackDrag, BlockDrag, Interaction } from './interaction';
 import { isLegalAttack } from './attackAssign';
+import { Icon } from './Icon';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -320,6 +322,18 @@ export function PlayerBar({
    * floating anywhere near the board, so this bar carries its own always-in-place cue */
   yourMove?: boolean;
 }) {
+  const [open, setOpen] = useState<'life' | 'mana' | null>(null);
+  const vitalsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: globalThis.MouseEvent) => {
+      if (vitalsRef.current && !vitalsRef.current.contains(e.target as Node)) setOpen(null);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [open]);
+
   const p = view.players[seat];
   const z = view.zones[seat];
   if (!p || !z) return null;
@@ -345,6 +359,11 @@ export function PlayerBar({
   const dropHover = attackDrag?.hoverSeat === seat && legalDrop;
   const targeted = attack !== undefined && [...attack.assignments.values()].includes(seat);
   const focusable = !!onFocusSeat && !clickable;
+  const manaTitle = `${total} mana disponível — ${lands} terreno(s) + ${creatures} criatura(s)`;
+  const toggle = (which: 'life' | 'mana') => (e: MouseEvent) => {
+    e.stopPropagation();
+    setOpen((cur) => (cur === which ? null : which));
+  };
 
   return (
     <div
@@ -386,30 +405,65 @@ export function PlayerBar({
     >
       <span className="playerbar__name">
         {p.name}
-        {you && <em className="playerbar__you">Você</em>}
-      </span>
-      <span className="playerbar__life" title="vida">
-        {p.life}
-        {lifeControls}
+        {you && p.name !== 'Você' && <em className="playerbar__you">Você</em>}
       </span>
 
-      <span className="playerbar__mana" title={`${total} mana disponível — ${lands} terreno(s) + ${creatures} criatura(s)`}>
-        {total === 0 ? (
-          <em className="playerbar__nomana">sem mana</em>
-        ) : (
-          pips.map(([symbol, n]) => (
-            <b key={symbol} className={pipClass(symbol)} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol}`}>
-              {n}
-            </b>
-          ))
-        )}
-      </span>
+      <div className="playerbar__vitals" ref={vitalsRef}>
+        <span className={`playerbar__life${open === 'life' ? ' is-open' : ''}`} title="vida">
+          {lifeControls ? (
+            <button
+              type="button"
+              className="playerbar__life-toggle"
+              aria-expanded={open === 'life'}
+              aria-label={`vida ${p.life}, ajustar`}
+              onClick={toggle('life')}
+            >
+              {p.life}
+            </button>
+          ) : (
+            <span className="playerbar__life-value">{p.life}</span>
+          )}
+          {open === 'life' && lifeControls && (
+            <span className="playerbar__expand playerbar__expand--life" onClick={(e) => e.stopPropagation()}>
+              {lifeControls}
+            </span>
+          )}
+        </span>
+
+        <span className={`playerbar__mana${open === 'mana' ? ' is-open' : ''}`}>
+          {total === 0 ? (
+            <em className="playerbar__nomana" title={manaTitle}>
+              sem mana
+            </em>
+          ) : (
+            <button
+              type="button"
+              className="playerbar__mana-toggle"
+              title={manaTitle}
+              aria-expanded={open === 'mana'}
+              aria-label={`${total} mana disponível`}
+              onClick={toggle('mana')}
+            >
+              <b className="playerbar__mana-total">{total}</b>
+            </button>
+          )}
+          {open === 'mana' && total > 0 && (
+            <span className="playerbar__expand playerbar__expand--mana" onClick={(e) => e.stopPropagation()}>
+              {pips.map(([symbol, n]) => (
+                <b key={symbol} className={pipClass(symbol)} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol}`}>
+                  {n}
+                </b>
+              ))}
+            </span>
+          )}
+        </span>
+      </div>
 
       {(monarch || initiative || counters.length > 0 || emblems.length > 0) && (
         <span className="playerbar__marks">
           {monarch && (
             <b className="playerbar__crown" title="monarca: compra um card no começo da própria etapa final">
-              ♛
+              <Icon icon={Crown} size={13} />
             </b>
           )}
           {initiative && (
@@ -427,7 +481,7 @@ export function PlayerBar({
               emblema {e.name}
               {onRemoveEmblem && (
                 <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title="remover emblema">
-                  ×
+                  <Icon icon={X} size={11} />
                 </button>
               )}
             </b>

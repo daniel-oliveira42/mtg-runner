@@ -15,6 +15,8 @@ import { BEAR_TOKEN, INSECT_TOKEN, TREASURE_TOKEN, ZOMBIE_DRUID_TOKEN } from '@m
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { COUNTER_LABEL } from './format';
+import { Crown } from 'lucide-react';
+import { Icon } from './Icon';
 
 const TOKENS = [
   { spec: TREASURE_TOKEN, label: 'Treasure' },
@@ -190,7 +192,7 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
                     title="monarca"
                     onClick={() => setDesignation('monarch', p.seat)}
                   >
-                    ♛ monarca
+                    <Icon icon={Crown} size={13} /> monarca
                   </button>
                   <button
                     className={view.designations.initiative === p.seat ? 'btn--picked' : ''}

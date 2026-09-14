@@ -12,6 +12,8 @@
  * wants to start open pops it back.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { Icon } from './Icon';
 
 export function PromptDock({
   prompt,
@@ -50,7 +52,7 @@ export function PromptDock({
       {open && (
         <div className="prompt-dock__panel">
           <button type="button" className="btn--quiet prompt-dock__close" title="ocultar" aria-label="ocultar" onClick={close}>
-            ✕
+            <Icon icon={X} size={14} />
           </button>
           {prompt}
         </div>

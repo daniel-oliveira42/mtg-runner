@@ -11,6 +11,8 @@ import { motion } from 'motion/react';
 import type { MouseEvent, ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { manaSymbols } from './format';
+import { CardFlyovers, CardStatus, useCardFx } from './CardStatus';
+import { statusTitle } from './statusItems';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -70,8 +72,8 @@ export function CardBox({
   const creature = card.power !== null && card.toughness !== null;
   const walker = card.types.includes('Planeswalker') && !creature;
   const loyalty = card.counters.loyalty;
-  const counters = Object.entries(card.counters).filter(([k, n]) => n !== 0 && !(walker && k === 'loyalty'));
   const doesntUntap = card.modifiers.some((m) => m.flags?.includes('doesntUntap'));
+  const { flies, dismiss, ptPulse } = useCardFx(card);
 
   const cls = [
     'card',
@@ -117,7 +119,7 @@ export function CardBox({
       onMouseEnter={onHover}
       onContextMenu={onContextMenu}
       transition={{ duration: 0.22 }}
-      title={card.name}
+      title={statusTitle(card)}
     >
       {/* Tilt lives outside Motion: the face flip owns `transform` on card__inner
           (ADR-032), which would otherwise swallow the CSS tap rotate. */}
@@ -148,24 +150,14 @@ export function CardBox({
               {card.types.join(' ')}
               {card.subtypes.length ? ` — ${card.subtypes.join(' ')}` : ''}
             </div>
-            {card.keywords.length > 0 && <div className="card__keywords">{card.keywords.join(', ')}</div>}
           </div>
         )}
 
         {/* overlays: readable on art and on the text fallback alike */}
         {creature && (
-          <span className="card__pt">
+          <span key={ptPulse} className={`card__pt${ptPulse ? ' is-flash' : ''}`}>
             {card.power}/{card.toughness}
             {card.damage > 0 && <em>−{card.damage}</em>}
-          </span>
-        )}
-        {counters.length > 0 && (
-          <span className="card__counters">
-            {counters.map(([k, n]) => (
-              <b key={k}>
-                {k === '+1/+1' ? `+${n}` : `${k} ${n}`}
-              </b>
-            ))}
           </span>
         )}
         {walker && loyalty !== undefined && (
@@ -173,12 +165,13 @@ export function CardBox({
             {loyalty}
           </span>
         )}
+        <CardStatus card={card} compact={compact} />
         {card.isToken && <span className="card__tag">ficha</span>}
         {!card.scripted && <span className="card__tag card__tag--paper">papelão</span>}
         {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
-        {doesntUntap && <span className="card__stuck" title="não desvira" />}
         {badge && <div className="card__badge">{badge}</div>}
         </motion.div>
+        <CardFlyovers flies={flies} dismiss={dismiss} />
       </div>
     </motion.div>
   );
@@ -188,7 +181,9 @@ export function CardBox({
 export function HiddenBox({ layoutId }: { layoutId: string }) {
   return (
     <motion.div layout layoutId={layoutId} className="card card--hidden" transition={{ duration: 0.22 }}>
-      <div className="card__inner" />
+      <div className="card__inner">
+        <img className="card__art" src="/card-back.jpg" alt="" draggable={false} />
+      </div>
     </motion.div>
   );
 }

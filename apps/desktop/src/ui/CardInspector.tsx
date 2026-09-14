@@ -10,11 +10,15 @@
  * gaps between cards.
  */
 import { useState, type ReactNode } from 'react';
+import { RotateCcw } from 'lucide-react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
 import { CardBox } from './CardBox';
 import { manaSymbols } from './format';
 import type { InspectedCard } from './Board';
+import { Icon } from './Icon';
+import { StatusGlyph } from './CardStatus';
+import { cardStatusItems, describeModifier } from './statusItems';
 
 export function CardInspector({ inspected, manual }: { inspected: InspectedCard | null; manual?: boolean }) {
   const [peekKey, setPeekKey] = useState<string | null>(null);
@@ -50,7 +54,7 @@ export function CardInspector({ inspected, manual }: { inspected: InspectedCard 
           flip={
             (def?.faces.length ?? 0) > 1 && (
               <button className="inspector__flip" onClick={() => setPeekKey(peeking ? null : key)} title="ver a outra face">
-                ⟲ {peeking ? 'face atual' : 'outra face'}
+                <Icon icon={RotateCcw} size={12} /> {peeking ? 'face atual' : 'outra face'}
               </button>
             )
           }
@@ -100,6 +104,7 @@ export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardD
         </div>
       )}
       {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
+      <EffectsBlock card={card} />
       {/* a manualOnly card is papelão AND carries its how-to (ADR-034): show both */}
       {(!card.scripted || !!manualText.length) && (
         <div className="inspector__paper">
@@ -114,5 +119,35 @@ export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardD
         </div>
       )}
     </>
+  );
+}
+
+function EffectsBlock({ card }: { card: ObjectView }) {
+  const items = cardStatusItems(card);
+  if (items.length === 0 && card.modifiers.length === 0) return null;
+  return (
+    <div className="inspector__effects">
+      <span className="inspector__effects-label">Efeitos</span>
+      {items.length > 0 && (
+        <ul className="inspector__effects-list">
+          {items.map((item) => (
+            <li key={item.id}>
+              {(item.kind === 'keyword' || item.kind === 'flag') && <StatusGlyph item={item} size={13} />}
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {card.modifiers.length > 0 && (
+        <ul className="inspector__mods">
+          {card.modifiers.map((m) => (
+            <li key={m.id}>
+              {describeModifier(m)}
+              {m.source === 'manual' ? ' · manual' : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

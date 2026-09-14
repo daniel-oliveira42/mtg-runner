@@ -17,6 +17,8 @@ import {
   saveStoredWebhookUrl,
   type ReportKind,
 } from '../game/bugReport';
+import { X } from 'lucide-react';
+import { Icon } from './Icon';
 
 export interface ReportBugProps {
   open: boolean;
@@ -113,7 +115,7 @@ export function ReportBug({
         <div className="history-overlay__head">
           <span>Enviar feedback</span>
           <button type="button" onClick={onClose} title="fechar">
-            ×
+            <Icon icon={X} size={14} />
           </button>
         </div>
 

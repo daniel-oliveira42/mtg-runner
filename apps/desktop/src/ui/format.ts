@@ -1,5 +1,6 @@
 /** Presentation helpers: no rules here, only how things read on screen. */
 import type { GameEvent, ManaSource, Seat, Step, Target } from '@mtg-runner/engine';
+import { describeModifier } from './statusItems';
 
 export function manaSymbols(cost: string | undefined): string[] {
   if (!cost) return [];
@@ -88,11 +89,11 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
     case 'lifeChanged':
       return `${nameOf(e.seat)}: ${e.delta > 0 ? '+' : ''}${e.delta} de vida (${e.life})`;
     case 'countersChanged':
-      return `${e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (total ${e.total})`;
+      return `${targetName({ kind: 'object', objectId: e.objectId })}: ${e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (total ${e.total})`;
     case 'modifierAdded':
-      return null;
+      return `${targetName({ kind: 'object', objectId: e.objectId })} ganha ${describeModifier(e.modifier)}`;
     case 'modifierRemoved':
-      return null;
+      return `${targetName({ kind: 'object', objectId: e.objectId })} perde um efeito`;
     case 'attackersDeclared':
       return e.attackers.length ? `${nameOf(e.seat)} ataca com ${e.attackers.length}` : `${nameOf(e.seat)} não ataca`;
     case 'blockersDeclared':

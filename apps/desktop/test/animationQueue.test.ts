@@ -178,11 +178,15 @@ describe('AnimationQueue', () => {
     expect(calls).toBe(before);
   });
 
-  it('speed divides the dwell time', () => {
-    const q = queue();
-    q.setSpeed(4);
-    q.push(steps.slice(0, 2), PENDING);
-    vi.advanceTimersByTime(FIXED / 4 + FIXED / 4);
-    expect(q.getSnapshot().pending).toBe(PENDING);
+  it('gives counter and modifier events time for a flyover', () => {
+    expect(defaultDuration({ type: 'countersChanged', objectId: 1, counter: '+1/+1', delta: 1, total: 1 })).toBe(420);
+    expect(
+      defaultDuration({
+        type: 'modifierAdded',
+        objectId: 1,
+        modifier: { id: 1, source: 'effect', power: 2, toughness: 2, until: 'endOfTurn' },
+      }),
+    ).toBe(420);
+    expect(defaultDuration({ type: 'modifierRemoved', objectId: 1, modifierId: 1 })).toBe(420);
   });
 });

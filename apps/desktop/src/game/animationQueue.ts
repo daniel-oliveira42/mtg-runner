@@ -43,6 +43,10 @@ export function defaultDuration(e: GameEvent): number {
       return 1100;
     case 'libraryShuffled':
       return 450;
+    case 'countersChanged':
+    case 'modifierAdded':
+    case 'modifierRemoved':
+      return 420;
     case 'designationChanged':
     case 'emblemCreated':
       return 400;

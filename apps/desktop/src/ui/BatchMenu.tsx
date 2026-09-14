@@ -18,6 +18,8 @@ import type { Table } from '../game/useTable';
 import { menuCard, MOVES, Flyout, MARGIN } from './CardMenu';
 import { choosingTargets } from './CardActions';
 import { COUNTER_LABEL } from './format';
+import { X } from 'lucide-react';
+import { Icon } from './Icon';
 
 export interface BatchMenuAt {
   x: number;
@@ -47,7 +49,7 @@ export function BatchDock({
         Ações
       </button>
       <button type="button" className="batch-dock__clear btn--quiet" title="limpar seleção" onClick={onClear}>
-        ✕
+        <Icon icon={X} size={14} />
       </button>
     </div>
   );
