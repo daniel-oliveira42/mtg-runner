@@ -151,7 +151,7 @@ button:disabled {
 
 .table {
   display: grid;
-  grid-template-columns: 1fr 260px;
+  grid-template-columns: 1fr 300px;
   grid-template-rows: auto 1fr auto;
   grid-template-areas:
     'top    side'
@@ -328,11 +328,6 @@ button:disabled {
   overflow-y: auto;
 }
 
-.table__body--focus-you,
-.table__body--focus-other {
-  grid-template-rows: minmax(0, 1fr);
-}
-
 .sidebar {
   grid-area: side;
   background: var(--panel);
@@ -342,10 +337,9 @@ button:disabled {
   overflow: hidden;
 }
 
-/* Stack, graveyards and command zones: kept out of the board flow on
+/* Graveyards, exile and command zones: kept out of the board flow on
    purpose, so they never compete with campo/mão/terrenos for space. Live in
-   the sidebar, below the inspector — position (topo = oponente, embaixo =
-   você) already tells the two apart, so no "seu"/"dele" prefix needed. */
+   the sidebar, below the inspector, one labelled group per seat. */
 .reference-zones {
   flex: 1;
   min-height: 0;
@@ -393,20 +387,6 @@ button:disabled {
   color: var(--muted);
   font-size: 10px;
   font-style: italic;
-}
-
-.reference-zones__stack {
-  flex: 1 0 auto;
-  min-height: 96px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.reference-zones__stack .stack {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .history-cta {
@@ -494,34 +474,125 @@ button:disabled {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-/* table view modes: only the focused seat's board is in the body */
+/* ---- vista em foco: one seat's board gets the whole body, and its cards grow
+   into the room instead of keeping the classic table's size. */
+
+.table__body--focus-you,
+.table__body--focus-other {
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
 .table__body--focus-you .seats,
-.table__body--focus-other .seat--you {
+.table__body--focus-other .seat--you,
+.table__body--focus-other .seats .seat:not(.is-focused) {
   display: none;
-}
-
-.table__body--focus-other .seats .seat {
-  display: none;
-}
-
-.table__body--focus-other .seats .seat.is-focused {
-  display: flex;
 }
 
 .table__body--focus-other .seats {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   border-bottom: 0;
-  flex: 1;
-  min-height: 0;
 }
 
-.table__body--focus-other .seats .seat.is-focused {
-  flex: 1;
+.table__body--focus-you .seat--you,
+.table__body--focus-other .seat.is-focused {
+  padding: 12px 18px;
+  gap: 10px;
+  overflow: hidden;
+  border-top: 0;
 }
 
-.table__body--focus-you .seat--you {
-  flex: 1;
+.table__body--focus-you .seat--you > :first-child {
+  margin-top: 0;
+}
+
+/* undo the three-boards-in-one-width squeeze of .seats--2/3 */
+.table__body--focus-you .zone__label,
+.table__body--focus-other .zone__label {
+  flex: 0 0 62px;
+  font-size: 11px;
+}
+
+.table__body--focus-other .playerbar {
+  gap: 12px;
+  font-size: 12px;
+  flex-wrap: nowrap;
+}
+
+.table__body--focus-other .playerbar__name {
+  font-size: 15px;
+}
+
+.table__body--focus-you .playerbar__life,
+.table__body--focus-other .playerbar__life {
+  font-size: 26px;
+  min-width: 36px;
+}
+
+/* Each zone takes a share of the height instead of its content's height.
+   Your own hand is what you read most; an opponent's is card backs, so the
+   field takes that room. */
+.table__body--focus-you .zone,
+.table__body--focus-other .zone {
   min-height: 0;
+  align-items: stretch;
+}
+
+.table__body--focus-you .zone--field {
+  flex: 1.3 1 0;
+}
+
+.table__body--focus-you .zone--lands {
+  flex: 0.7 1 0;
+}
+
+.table__body--focus-you .zone--hand {
+  flex: 1.2 1 0;
+}
+
+.table__body--focus-other .zone--field {
+  flex: 1.5 1 0;
+}
+
+.table__body--focus-other .zone--lands {
+  flex: 0.75 1 0;
+}
+
+.table__body--focus-other .zone--hand {
+  flex: 0.45 1 0;
+}
+
+/* Each row is the box its cards measure: as tall as the row allows, and no
+   wider than `--n` cards sharing the row's width allow (Board.tsx sets it).
+   Still one row — past the floor it scrolls sideways. */
+.table__body--focus-you .row,
+.table__body--focus-other .row {
+  container-type: size;
+  align-items: center;
+}
+
+.table__body--focus-you .row .card,
+.table__body--focus-other .row .card {
+  --fit: min(calc((100cqh - 14px) / 1.4), calc((100cqw - (var(--n, 1) - 1) * 7px) / var(--n, 1)));
+  --w: clamp(64px, var(--fit), 300px);
+}
+
+.table__body--focus-you .row--lands .card,
+.table__body--focus-other .row--lands .card {
+  --w: clamp(48px, var(--fit), 300px);
+}
+
+/* the row has a fixed height here, so an aura sits beside its host, smaller */
+.table__body--focus-you .card-stack,
+.table__body--focus-other .card-stack {
+  flex-direction: row;
+  align-items: center;
+}
+
+.table__body--focus-you .row .card--attached,
+.table__body--focus-other .row .card--attached {
+  --w: clamp(40px, calc(var(--fit) * 0.6), 180px);
 }
 
 .seat--opponent .row__empty {
@@ -897,6 +968,101 @@ button:disabled {
   margin-top: 5px;
 }
 
+/* The stack floats over the field (StackDock.tsx). A grid item of .table in
+   the body's own area, so it overlays the board without scrolling with it,
+   raised above your player bar so it never covers "Turno dele"/"Prioridade".
+   The wrapper lets clicks through; only the button and panel take them. */
+.stack-dock {
+  grid-area: body;
+  align-self: end;
+  justify-self: end;
+  position: relative;
+  z-index: 25;
+  margin: 0 16px 52px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.stack-dock > * {
+  pointer-events: auto;
+}
+
+.stack-dock__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel-2);
+  box-shadow: 0 6px 18px #0009;
+}
+
+.stack-dock__cta b {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  text-align: center;
+  background: var(--line);
+  color: var(--text);
+}
+
+.stack-dock__cta.has-items {
+  color: var(--text);
+  border-color: var(--accent);
+  animation: stack-glow 1.8s ease-in-out infinite;
+}
+
+.stack-dock__cta.has-items b {
+  background: var(--accent);
+  color: #1b1e27;
+}
+
+@keyframes stack-glow {
+  50% {
+    box-shadow: 0 6px 18px #0009, 0 0 16px #d8a44a66;
+  }
+}
+
+.stack-dock__panel {
+  width: 320px;
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px #000a;
+  overflow: hidden;
+}
+
+.stack-dock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.stack-dock__head em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.stack-dock__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+}
+
 
 /* ---------------------------------------------------------------- log */
 
@@ -1205,12 +1371,6 @@ button:disabled {
   color: var(--accent);
 }
 
-.reference-zones__stack.has-items {
-  outline: 1px solid var(--accent);
-  border-radius: 6px;
-  padding: 4px;
-}
-
 .manual fieldset {
   border: 0;
   margin: 0;
@@ -1288,19 +1448,27 @@ button:disabled {
 
 /* ---------------------------------------------------------------- inspector */
 
+/* The card gets the sidebar's full width; the text under it scrolls, the card
+   never shrinks. With the atalhos panel open both have to fit, so the card
+   steps down. */
 .inspector {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 10px;
   border-bottom: 1px solid var(--line);
-  flex-shrink: 0;
-  max-height: 42%;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 78%;
 }
 
 .inspector .card {
-  --w: 190px;
+  --w: min(100%, 30vh);
+}
+
+.sidebar:has(.manual) .inspector .card {
+  --w: min(100%, 22vh);
 }
 
 .inspector--empty {
@@ -1316,10 +1484,29 @@ button:disabled {
   padding: 0 6px;
 }
 
+.inspector__zoomhint {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0 4px;
+  font: 600 10px/1.5 ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  font-style: normal;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+}
+
 .inspector__text {
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .inspector__head {
@@ -1331,7 +1518,7 @@ button:disabled {
 
 .inspector__name {
   font-weight: 700;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .inspector__cost {
@@ -1346,7 +1533,7 @@ button:disabled {
   align-items: baseline;
   gap: 6px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   margin-top: 2px;
 }
 
@@ -1366,13 +1553,68 @@ button:disabled {
 .inspector__paper {
   margin: 6px 0 0;
   color: var(--accent);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .inspector__manual {
   margin: 2px 0 0;
   padding-left: 14px;
   color: var(--text);
+}
+
+/* ---------------------------------------------------------------- zoom (Alt) */
+
+/* Over everything, but never in the way of the pointer: the card under the
+   mouse keeps its hover while Alt is held. */
+.card-zoom {
+  position: fixed;
+  top: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  background: #10131af2;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px #000c;
+  pointer-events: none;
+  transform: translateY(-50%);
+  animation: zoom-in 0.12s ease-out;
+}
+
+.card-zoom--left {
+  left: 24px;
+}
+
+.card-zoom--right {
+  right: 24px;
+}
+
+.card-zoom .card {
+  --w: min(460px, 34vw, calc(80vh / 1.4));
+  border-radius: 14px;
+}
+
+.card-zoom__text {
+  width: 280px;
+  max-height: calc(80vh);
+  font-size: 13px;
+}
+
+.card-zoom__text .inspector__name {
+  font-size: 17px;
+}
+
+.card-zoom__text .inspector__type {
+  font-size: 12px;
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.96);
+  }
 }
 
 
