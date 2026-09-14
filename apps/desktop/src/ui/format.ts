@@ -2,6 +2,21 @@
 import type { GameEvent, ManaSource, Seat, Step, Target } from '@mtg-runner/engine';
 import { describeModifier } from './statusItems';
 
+/**
+ * Gold tag on a player bar. Driven by the *settled* decision (`pending`, or
+ * `nextPending` while the queue is still playing) — never `view.turn.priority`,
+ * which flickers through every auto-passed window.
+ */
+export function priorityCue(
+  deciding: { seat: Seat; kind: string } | null | undefined,
+  seat: Seat,
+  you: boolean,
+): 'priority' | 'yours' | null {
+  if (!deciding || deciding.seat !== seat) return null;
+  if (deciding.kind === 'priority') return 'priority';
+  return you ? 'yours' : 'priority';
+}
+
 export function manaSymbols(cost: string | undefined): string[] {
   if (!cost) return [];
   return [...cost.matchAll(/\{([^}]+)\}/g)].map((m) => m[1] as string);

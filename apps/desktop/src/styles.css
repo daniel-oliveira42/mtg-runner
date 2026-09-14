@@ -2057,8 +2057,14 @@ kbd {
   margin-left: 0;
 }
 
-.playerbar__turn {
+.playerbar__cues {
   margin-left: auto;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.playerbar__turn {
   font-size: 11px;
   color: var(--accent);
   border: 1px solid var(--accent);

@@ -154,15 +154,38 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().view).toBe(godView);
   });
 
-  it('drains zero-duration events too (priorityPassed, stepBegan)', () => {
+  it('drains zero-duration events synchronously (priorityPassed, stepBegan)', () => {
     const q = new AnimationQueue(defaultDuration);
     const zero = steps.filter((s) => defaultDuration(s.event) === 0);
     expect(zero.length).toBeGreaterThan(0);
 
     q.push(zero, PENDING);
-    vi.advanceTimersByTime(1 * zero.length);
+    // no timer: a paint per auto-pass was the flicker
     expect(q.getSnapshot().pending).toBe(PENDING);
     expect(q.getSnapshot().queued).toBe(0);
+    expect(q.getSnapshot().event).toBeNull();
+    expect(q.getSnapshot().view).toBe(zero[zero.length - 1]!.view);
+  });
+
+  it('does not paint zero-duration events between visuals', () => {
+    const q = new AnimationQueue(defaultDuration);
+    const visual = steps.filter((s) => defaultDuration(s.event) > 0);
+    const zero = steps.filter((s) => defaultDuration(s.event) === 0);
+    expect(visual.length).toBeGreaterThan(1);
+    expect(zero.length).toBeGreaterThan(0);
+
+    const painted: Array<string | 'idle'> = [];
+    q.subscribe(() => {
+      painted.push(q.getSnapshot().event?.type ?? 'idle');
+    });
+    q.push([zero[0]!, visual[0]!, ...zero.slice(1, 3), visual[1]!], PENDING);
+
+    expect(q.getSnapshot().event).toBe(visual[0]!.event);
+    expect(painted).toEqual([visual[0]!.event.type]);
+
+    vi.advanceTimersByTime(defaultDuration(visual[0]!.event));
+    expect(q.getSnapshot().event).toBe(visual[1]!.event);
+    expect(painted).toEqual([visual[0]!.event.type, visual[1]!.event.type]);
   });
 
   it('notifies subscribers and stops after unsubscribe', () => {

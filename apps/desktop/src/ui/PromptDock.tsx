@@ -10,6 +10,10 @@
  * this. Combat confirmation and "which ability?" still do. Dismissing it
  * never reopens on its own for the SAME decision — only the next one that
  * wants to start open pops it back.
+ *
+ * The CTA stays mounted even with `prompt` null: Table.tsx holds the button
+ * while the animation queue plays toward the next dock decision, so "Sua vez"
+ * does not unmount and remount (and restart its glow) between actions.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
@@ -32,8 +36,6 @@ export function PromptDock({
     setOpen(dismissedFor.current !== decisionId && startsOpen);
   }, [decisionId, startsOpen]);
 
-  if (!prompt) return null;
-
   const close = () => {
     dismissedFor.current = decisionId;
     setOpen(false);
@@ -49,7 +51,7 @@ export function PromptDock({
       >
         Sua vez
       </button>
-      {open && (
+      {open && prompt && (
         <div className="prompt-dock__panel">
           <button type="button" className="btn--quiet prompt-dock__close" title="ocultar" aria-label="ocultar" onClick={close}>
             <Icon icon={X} size={14} />

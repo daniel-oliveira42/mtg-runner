@@ -58,6 +58,7 @@ import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay } from './ZoneOverlay';
 import { artOf } from '../game/setup';
+import { priorityCue } from './format';
 import type { TableVista } from './Controls';
 
 export interface TableProps {
@@ -190,7 +191,14 @@ export function Table({
   const youIndex = (seatRows - 1) * seatCols;
   const allSeats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
-  const placement = yourMove ? placementFor(snapshot.pending) : null;
+  const deciding = snapshot.pending ?? snapshot.nextPending;
+  const livePlacement = yourMove ? placementFor(snapshot.pending) : null;
+  // Keep the topbar "Sua vez" button mounted while the queue plays toward a
+  // dock decision of yours — otherwise it unmounts (pending is held) and the
+  // glow restarts on drain, which is the flicker.
+  const keepDock =
+    !yourMove && deciding?.seat === youSeat && placementFor(deciding) === 'dock';
+  const showDock = livePlacement === 'dock' || keepDock;
   const bodyFocusClass =
     vista.kind === 'you' ? 'table__body--focus-you' : vista.kind === 'focus' ? 'table__body--focus-other' : '';
   const isFocused = (seat: Seat) =>
@@ -217,10 +225,14 @@ export function Table({
             fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
           </span>
         )}
-        {placement === null && prompt && <span className="topbar__status">{prompt}</span>}
+        {livePlacement === null && !keepDock && prompt && <span className="topbar__status">{prompt}</span>}
         <div className="topbar__controls">{controls}</div>
-        {placement === 'dock' && (
-          <PromptDock prompt={prompt} decisionId={snapshot.pending?.id ?? null} startsOpen={dockStartsOpen} />
+        {showDock && (
+          <PromptDock
+            prompt={livePlacement === 'dock' ? prompt : null}
+            decisionId={deciding?.id ?? null}
+            startsOpen={livePlacement === 'dock' && dockStartsOpen}
+          />
         )}
       </header>
 
@@ -254,7 +266,6 @@ export function Table({
               you={seat === youSeat}
               focused={isFocused(seat)}
               onFocusSeat={onVista ? focusSeat : undefined}
-              yourMove={seat === youSeat ? !!yourMove : undefined}
             />
           ))}
         </div>
@@ -355,8 +366,8 @@ export function Table({
           </b>
         </div>
       )}
-      {placement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
-      {placement === 'modal' && <PromptModal prompt={prompt} />}
+      {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
+      {livePlacement === 'modal' && <PromptModal prompt={prompt} />}
     </main>
   );
 }
@@ -376,7 +387,6 @@ function SeatPanel({
   you,
   focused,
   onFocusSeat,
-  yourMove,
 }: {
   zones: Omit<ZoneProps, 'seat'>;
   view: PlayerView;
@@ -387,8 +397,8 @@ function SeatPanel({
   you?: boolean;
   focused?: boolean;
   onFocusSeat?: (seat: Seat) => void;
-  yourMove?: boolean;
 }) {
+  const deciding = table.snapshot.pending ?? table.snapshot.nextPending;
   const bar = (
     <PlayerBar
       view={view}
@@ -407,7 +417,7 @@ function SeatPanel({
       shuffling={table.snapshot.event?.type === 'libraryShuffled' && table.snapshot.event.seat === seat}
       onFocusSeat={onFocusSeat}
       focused={focused}
-      yourMove={yourMove}
+      cue={priorityCue(deciding, seat, !!you)}
     />
   );
   const hand = (

@@ -301,7 +301,7 @@ export function PlayerBar({
   shuffling,
   onFocusSeat,
   focused,
-  yourMove,
+  cue,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -318,9 +318,8 @@ export function PlayerBar({
   onFocusSeat?: (seat: Seat) => void;
   /** this seat's board is the one in focus: clicking the bar goes back to the table */
   focused?: boolean;
-  /** you (and only you) have a pending decision right now — PromptPanel.tsx may be
-   * floating anywhere near the board, so this bar carries its own always-in-place cue */
-  yourMove?: boolean;
+  /** settled (or upcoming) decision cue — not `view.turn.priority`, which flickers */
+  cue?: 'priority' | 'yours' | null;
 }) {
   const [open, setOpen] = useState<'life' | 'mana' | null>(null);
   const vitalsRef = useRef<HTMLDivElement>(null);
@@ -338,7 +337,6 @@ export function PlayerBar({
   const z = view.zones[seat];
   if (!p || !z) return null;
   const active = view.turn.active === seat;
-  const priority = view.turn.priority === seat;
   const { pips, lands, creatures, total } = availableMana(view, seat);
   const cmdDamage = commanderDamage(view, seat);
   const monarch = view.designations.monarch === seat;
@@ -512,10 +510,11 @@ export function PlayerBar({
         )}
       </span>
 
-      {active && <span className="playerbar__turn">Turno dele</span>}
-      {(priority || yourMove) && (
-        <span className="playerbar__turn playerbar__turn--prio">{priority ? 'Prioridade' : 'Sua vez'}</span>
-      )}
+      <span className="playerbar__cues">
+        {active && !cue && <span className="playerbar__turn">{you ? 'Seu turno' : 'Turno dele'}</span>}
+        {cue === 'priority' && <span className="playerbar__turn playerbar__turn--prio">Prioridade</span>}
+        {cue === 'yours' && <span className="playerbar__turn playerbar__turn--prio">Sua vez</span>}
+      </span>
       {p.lost && <span className="playerbar__lost">Perdeu</span>}
     </div>
   );

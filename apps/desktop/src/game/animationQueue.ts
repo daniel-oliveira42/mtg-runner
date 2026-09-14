@@ -52,7 +52,7 @@ export function defaultDuration(e: GameEvent): number {
       return 400;
     case 'priorityPassed':
     case 'stepBegan':
-      return 0; // no visual, just state
+      return 0; // no visual — AnimationQueue collapses these without a paint
     default:
       return 120;
   }
@@ -111,15 +111,31 @@ export class AnimationQueue {
   }
 
   private next(): void {
-    const step = this.queue.shift();
-    if (!step) {
-      this.timer = null;
-      this.set({ event: null, pending: this.heldPending, queued: 0 });
-      return;
+    while (true) {
+      const step = this.queue.shift();
+      if (!step) {
+        this.timer = null;
+        this.set({ event: null, pending: this.heldPending, queued: 0 });
+        return;
+      }
+      const ms = this.duration(step.event) / this.speed;
+      if (ms > 0) {
+        this.set({ view: step.view, event: step.event, pending: null, queued: this.queue.length });
+        this.timer = setTimeout(() => this.next(), ms);
+        return;
+      }
+      // Zero-duration events still advance the held view (so drain shows the
+      // real board) but must not notify: setTimeout(0) used to yield a paint
+      // of each auto-passed window, flashing "Prioridade" around the table.
+      this.snapshot = {
+        ...this.snapshot,
+        view: step.view,
+        event: step.event,
+        pending: null,
+        queued: this.queue.length,
+        nextPending: this.heldPending,
+      };
     }
-    this.set({ view: step.view, event: step.event, pending: null, queued: this.queue.length });
-    const ms = this.duration(step.event) / this.speed;
-    this.timer = setTimeout(() => this.next(), ms);
   }
 
   private set(patch: Partial<QueueSnapshot>): void {
