@@ -20,8 +20,10 @@
  * one seat (vista) hands that board the whole body, and styles.css scales its
  * cards to the room it now has.
  *
- * Zones are labelled and the prompt bar shouts when it is your move: the table
- * should never leave you wondering what it wants from you.
+ * Zones are labelled and PromptPanel.tsx floats the pending decision near the
+ * card it's about (or a default slot above your hand when there isn't one),
+ * with your own seat bar glowing too: the table should never leave you
+ * wondering what it wants from you.
  */
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
@@ -43,6 +45,7 @@ import { CardZoom, useAltZoom } from './CardZoom';
 import { StackDock } from './StackDock';
 import { EventLog } from './EventLog';
 import { PhaseBar } from './PhaseBar';
+import { PromptPanel } from './PromptPanel';
 import { lifeButtons } from './CardActions';
 import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
@@ -236,6 +239,7 @@ export function Table({
               you={seat === youSeat}
               focused={isFocused(seat)}
               onFocusSeat={onVista ? focusSeat : undefined}
+              yourMove={seat === youSeat ? !!yourMove : undefined}
             />
           ))}
         </div>
@@ -336,7 +340,7 @@ export function Table({
           </b>
         </div>
       )}
-      <footer className={`promptbar ${yourMove ? 'promptbar--yours' : ''}`}>{prompt}</footer>
+      <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />
     </main>
   );
 }
@@ -356,6 +360,7 @@ function SeatPanel({
   you,
   focused,
   onFocusSeat,
+  yourMove,
 }: {
   zones: Omit<ZoneProps, 'seat'>;
   view: PlayerView;
@@ -366,6 +371,7 @@ function SeatPanel({
   you?: boolean;
   focused?: boolean;
   onFocusSeat?: (seat: Seat) => void;
+  yourMove?: boolean;
 }) {
   const bar = (
     <PlayerBar
@@ -385,6 +391,7 @@ function SeatPanel({
       shuffling={table.snapshot.event?.type === 'libraryShuffled' && table.snapshot.event.seat === seat}
       onFocusSeat={onFocusSeat}
       focused={focused}
+      yourMove={yourMove}
     />
   );
   const hand = (

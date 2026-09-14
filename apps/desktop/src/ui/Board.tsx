@@ -299,6 +299,7 @@ export function PlayerBar({
   shuffling,
   onFocusSeat,
   focused,
+  yourMove,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -315,6 +316,9 @@ export function PlayerBar({
   onFocusSeat?: (seat: Seat) => void;
   /** this seat's board is the one in focus: clicking the bar goes back to the table */
   focused?: boolean;
+  /** you (and only you) have a pending decision right now — PromptPanel.tsx may be
+   * floating anywhere near the board, so this bar carries its own always-in-place cue */
+  yourMove?: boolean;
 }) {
   const p = view.players[seat];
   const z = view.zones[seat];
@@ -455,7 +459,9 @@ export function PlayerBar({
       </span>
 
       {active && <span className="playerbar__turn">Turno dele</span>}
-      {priority && !active && <span className="playerbar__turn playerbar__turn--prio">Prioridade</span>}
+      {(priority || yourMove) && (
+        <span className="playerbar__turn playerbar__turn--prio">{priority ? 'Prioridade' : 'Sua vez'}</span>
+      )}
       {p.lost && <span className="playerbar__lost">Perdeu</span>}
     </div>
   );
