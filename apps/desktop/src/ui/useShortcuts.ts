@@ -1,0 +1,103 @@
+/**
+ * Table-wide keyboard shortcuts. Prompt Space/Shift+Space stay in usePrompt;
+ * this hook owns the rest and coordinates Escape with batch clear when no
+ * overlay is open.
+ */
+import { useEffect } from 'react';
+import type { Table } from '../game/useTable';
+import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
+
+function typingTarget(el: EventTarget | null): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+function overlayOpen(): boolean {
+  return !!document.querySelector(
+    '.history-overlay, .card-menu, .zone-overlay, .topmenu__panel, .help-modal',
+  );
+}
+
+export function useShortcuts({
+  table,
+  onToggleManual,
+  onToggleHelp,
+  clearBatchSelect,
+  batchCount,
+}: {
+  table: Table;
+  onToggleManual: () => void;
+  onToggleHelp: () => void;
+  clearBatchSelect: () => void;
+  batchCount: number;
+}): void {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (typingTarget(e.target)) return;
+
+      if (e.key === '?' || e.key === 'F1') {
+        e.preventDefault();
+        onToggleHelp();
+        return;
+      }
+
+      if (e.key === 'F6') {
+        e.preventDefault();
+        table.setPassTurn(true);
+        const pending = table.snapshot.pending;
+        if (pending && pending.seat === table.youSeat && pending.kind === 'priority') {
+          table.act({ type: 'decide', seat: table.youSeat, decisionId: pending.id, choice: { kind: 'pass' } });
+        }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        if (runPromptPrimary()) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      if (e.key === 'm' || e.key === 'M') {
+        if (runPromptMulligan()) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        table.setHold(!table.holdPriority);
+        return;
+      }
+
+      if (e.key === 'f' || e.key === 'F') {
+        if (table.snapshot.queued > 0) {
+          e.preventDefault();
+          table.flush();
+        }
+        return;
+      }
+
+      if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        onToggleManual();
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        // Menus/panels close themselves; only clear batch when nothing is open
+        // so dismissing CardMenu does not wipe a selection mid-build.
+        if (!overlayOpen() && batchCount > 0) {
+          e.preventDefault();
+          clearBatchSelect();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [table, onToggleManual, onToggleHelp, clearBatchSelect, batchCount]);
+}

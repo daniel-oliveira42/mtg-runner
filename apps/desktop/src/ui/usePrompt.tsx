@@ -25,6 +25,22 @@ import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
 import { ArrangeTopOverlay, LibrarySearchOverlay } from './LibraryOverlays';
 import { AssistButtons } from './CardActions';
+import { usePromptMulligan, usePromptPrimary } from './promptShortcuts';
+
+/** Registers Enter / M against the same handlers as the on-screen buttons. */
+function PromptKeybinds({
+  primary,
+  ready = true,
+  mulligan,
+}: {
+  primary?: (() => void) | null;
+  ready?: boolean;
+  mulligan?: (() => void) | null;
+}) {
+  usePromptPrimary(primary ?? null, ready);
+  usePromptMulligan(mulligan ?? null);
+  return null;
+}
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
@@ -179,6 +195,7 @@ export function usePrompt(table: Table): {
       return {
         node: (
           <div className="prompt">
+            <PromptKeybinds primary={() => decide({ kind: 'optional', accept: true })} />
             <span className="prompt__label">{pending.prompt}</span>
             <div className="prompt__actions">
               <button className="btn--primary" onClick={() => decide({ kind: 'optional', accept: true })}>
@@ -447,6 +464,10 @@ function targetsPrompt(
           ))}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds
+            primary={() => decide({ kind: 'targets', targets: chosen.filter((t): t is Target => !!t) })}
+            ready={complete}
+          />
           <button
             className="btn--primary"
             disabled={!complete}
@@ -507,13 +528,19 @@ function chooseModesPrompt(
         </div>
         <div className="prompt__actions">
           {!single && (
-            <button
-              className="btn--primary"
-              disabled={picked.size < p.min || picked.size > p.max}
-              onClick={() => decide({ kind: 'chooseModes', modes: [...picked].sort((a, b) => a - b) })}
-            >
-              Confirmar
-            </button>
+            <>
+              <PromptKeybinds
+                primary={() => decide({ kind: 'chooseModes', modes: [...picked].sort((a, b) => a - b) })}
+                ready={picked.size >= p.min && picked.size <= p.max}
+              />
+              <button
+                className="btn--primary"
+                disabled={picked.size < p.min || picked.size > p.max}
+                onClick={() => decide({ kind: 'chooseModes', modes: [...picked].sort((a, b) => a - b) })}
+              >
+                Confirmar
+              </button>
+            </>
           )}
           <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>
         </div>
@@ -605,6 +632,7 @@ function paymentPrompt(
           ))}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'payment', sources: [...picked] })} ready={complete} />
           <button className="btn--primary" disabled={!complete} onClick={() => decide({ kind: 'payment', sources: [...picked] })}>
             Confirmar
           </button>
@@ -719,6 +747,7 @@ function attackersPrompt(
           <button className="btn--primary" onClick={send}>
             {picked.size ? `Atacar com ${picked.size}` : 'Não atacar'}
           </button>
+          <PromptKeybinds primary={send} />
         </div>
       </div>
     ),
@@ -814,6 +843,14 @@ function blockersPrompt(
           >
             {blocks.size ? `Confirmar ${blocks.size} bloqueio${blocks.size > 1 ? 's' : ''}` : 'Não bloquear'}
           </button>
+          <PromptKeybinds
+            primary={() =>
+              decide({
+                kind: 'blockers',
+                blockers: [...blocks.entries()].map(([blocker, attacker]) => ({ blocker, attacker })),
+              })
+            }
+          />
         </div>
       </div>
     ),
@@ -837,6 +874,10 @@ function mulliganPrompt(
           {p.canMulligan ? ' — Manter mão ou Mulligar?' : ' — limite de mulligans; só dá para manter'}
         </span>
         <div className="prompt__actions">
+          <PromptKeybinds
+            primary={() => decide({ kind: 'mulligan', keep: true })}
+            mulligan={p.canMulligan ? () => decide({ kind: 'mulligan', keep: false }) : null}
+          />
           <button className="btn--primary" onClick={() => decide({ kind: 'mulligan', keep: true })}>
             Ficar com a mão
           </button>
@@ -893,6 +934,7 @@ function bottomPrompt(
           })}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'bottom', objectIds: [...picked] })} ready={picked.size === p.count} />
           <button
             className="btn--primary"
             disabled={picked.size !== p.count}
@@ -934,6 +976,7 @@ function orderPrompt(
           })}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'order', order: picked })} ready={complete} />
           <button className="btn--primary" disabled={!complete} onClick={() => decide({ kind: 'order', order: picked })}>
             Confirmar
           </button>
@@ -988,6 +1031,7 @@ function discardPrompt(
           })}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'discard', objectIds: [...picked] })} ready={picked.size === p.count} />
           <button
             className="btn--primary"
             disabled={picked.size !== p.count}
@@ -1038,6 +1082,7 @@ function chooseObjectsPrompt(
           ))}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'chooseObjects', objectIds: [...picked] })} ready={ok} />
           <button className="btn--primary" disabled={!ok} onClick={() => decide({ kind: 'chooseObjects', objectIds: [...picked] })}>
             Confirmar
           </button>
@@ -1083,9 +1128,12 @@ function enterUntappedPrompt(
         </div>
         <div className="prompt__actions">
           {p.payLife !== undefined && (
-            <button className="btn--primary" onClick={() => decide({ kind: 'enterUntapped', with: 'payLife' })}>
-              Pagar {p.payLife} de vida
-            </button>
+            <>
+              <PromptKeybinds primary={() => decide({ kind: 'enterUntapped', with: 'payLife' })} />
+              <button className="btn--primary" onClick={() => decide({ kind: 'enterUntapped', with: 'payLife' })}>
+                Pagar {p.payLife} de vida
+              </button>
+            </>
           )}
           <button onClick={() => decide({ kind: 'enterUntapped', with: 'decline' })}>Deixar virado</button>
         </div>
@@ -1137,6 +1185,7 @@ function resolveUnscriptedPrompt(
           <button className="btn--primary" onClick={() => decide({ kind: 'done' })}>
             Feito
           </button>
+          <PromptKeybinds primary={() => decide({ kind: 'done' })} />
         </div>
       </div>
     ),

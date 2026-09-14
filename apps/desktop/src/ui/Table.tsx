@@ -29,7 +29,7 @@
  * bar glowing too, the table should never leave you wondering what it wants
  * from you.
  */
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import {
@@ -60,6 +60,10 @@ import { ZoneOverlay } from './ZoneOverlay';
 import { artOf } from '../game/setup';
 import { priorityCue } from './format';
 import type { TableVista } from './Controls';
+import { useMarqueeSelect } from './useMarqueeSelect';
+import { useShortcuts } from './useShortcuts';
+
+const noop = () => {};
 
 export interface TableProps {
   table: TableModel;
@@ -76,6 +80,8 @@ export interface TableProps {
   onVista?: (v: TableVista) => void;
   /** Opens the feedback modal with the banner error pre-filled. */
   onReportError?: (message: string) => void;
+  onToggleManual?: () => void;
+  onToggleHelp?: () => void;
 }
 
 export function Table({
@@ -90,6 +96,8 @@ export function Table({
   vista = { kind: 'mesa' },
   onVista,
   onReportError,
+  onToggleManual,
+  onToggleHelp,
 }: TableProps) {
   const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason } = table;
   const view = snapshot.view;
@@ -118,6 +126,20 @@ export function Table({
       return next;
     });
   }, []);
+  const marqueeEnabled = !!view?.players[youSeat]?.manualAllowed && !interaction.attack && !interaction.block;
+  const { onPointerDown: onMarqueePointerDown, marqueeRect } = useMarqueeSelect(
+    bodyRef,
+    marqueeEnabled,
+    setBatchSelect,
+    clearBatchSelect,
+  );
+  useShortcuts({
+    table,
+    onToggleManual: onToggleManual ?? noop,
+    onToggleHelp: onToggleHelp ?? noop,
+    clearBatchSelect,
+    batchCount: batchSelect.size,
+  });
 
   useEffect(() => {
     if (!interaction.block) setBlockDrag(null);
@@ -126,9 +148,8 @@ export function Table({
     if (!interaction.attack) setAttackDrag(null);
   }, [interaction.attack]);
   // a card that changes zone (CR 400.7) or leaves the game is a new object: drop stale ids quietly.
-  // Escape is deliberately NOT wired to clear the selection here: CardMenu/BatchMenu already close
-  // on Escape, and since both listeners would fire on the same keypress, that would wipe a selection
-  // being built one card-menu at a time the moment you dismiss the very first menu you opened.
+  // Escape clears the selection only when no menu/overlay is open (useShortcuts) — dismissing
+  // CardMenu must not wipe a selection mid-build.
   useEffect(() => {
     if (!view || batchSelect.size === 0) return;
     const next = new Set([...batchSelect].filter((id) => menuCard(view, id)));
@@ -191,6 +212,10 @@ export function Table({
   const youIndex = (seatRows - 1) * seatCols;
   const allSeats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
+  const onBodyPointerDown = (e: ReactPointerEvent) => {
+    onCombatPointerDown?.(e);
+    onMarqueePointerDown?.(e);
+  };
   const deciding = snapshot.pending ?? snapshot.nextPending;
   const livePlacement = yourMove ? placementFor(snapshot.pending) : null;
   // Keep the topbar "Sua vez" button mounted while the queue plays toward a
@@ -252,7 +277,7 @@ export function Table({
         </div>
       )}
 
-      <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onCombatPointerDown}>
+      <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onBodyPointerDown}>
         <div className={`seats seats--${allSeats.length}`}>
           {allSeats.map((seat) => (
             <SeatPanel
@@ -272,6 +297,17 @@ export function Table({
 
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
         {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} />}
+        {marqueeRect && (
+          <div
+            className="marquee"
+            style={{
+              left: marqueeRect.left,
+              top: marqueeRect.top,
+              width: marqueeRect.right - marqueeRect.left,
+              height: marqueeRect.bottom - marqueeRect.top,
+            }}
+          />
+        )}
       </div>
 
       <StackDock {...zones} />

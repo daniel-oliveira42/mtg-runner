@@ -4,7 +4,7 @@
  * the layout state.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleDot, Ellipsis, LayoutGrid, PanelRight, Zap } from 'lucide-react';
+import { CircleDot, CircleHelp, Ellipsis, LayoutGrid, PanelRight, Zap } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { Icon } from './Icon';
@@ -19,6 +19,8 @@ export function Controls({
   onReport,
   manual,
   onToggleManual,
+  help,
+  onToggleHelp,
   asideOpen,
   onToggleAside,
   vista,
@@ -30,6 +32,8 @@ export function Controls({
   onReport: () => void;
   manual: boolean;
   onToggleManual: () => void;
+  help: boolean;
+  onToggleHelp: () => void;
   asideOpen: boolean;
   onToggleAside: () => void;
   vista: TableVista;
@@ -69,11 +73,20 @@ export function Controls({
       <button
         type="button"
         className={`btn--icon ${manual ? 'btn--picked' : ''}`}
-        title="atalhos — kit manual da mesa (o que mexe numa carta está no botão direito dela)"
-        aria-label="atalhos"
+        title="kit manual da mesa (o que mexe numa carta está no botão direito dela)"
+        aria-label="kit manual"
         onClick={onToggleManual}
       >
         <Icon icon={Zap} size={15} />
+      </button>
+      <button
+        type="button"
+        className={`btn--icon ${help ? 'btn--picked' : ''}`}
+        title="ajuda — gestos e atalhos de teclado"
+        aria-label="ajuda"
+        onClick={onToggleHelp}
+      >
+        <Icon icon={CircleHelp} size={15} />
       </button>
       <div className="topmenu" ref={vistaRef}>
         <button

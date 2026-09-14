@@ -9,6 +9,7 @@ import { Controls, type TableVista } from './ui/Controls';
 import { GodPanel } from './ui/Inspector';
 import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
+import { HelpPanel } from './ui/HelpPanel';
 import { ReportBug } from './ui/ReportBug';
 
 function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
@@ -24,6 +25,8 @@ export function App() {
   const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table);
   const [manual, setManual] = useState(false);
   const closeManual = useCallback(() => setManual(false), []);
+  const [help, setHelp] = useState(false);
+  const closeHelp = useCallback(() => setHelp(false), []);
   const [asideOpen, setAsideOpen] = useState(true);
   const [vista, setVista] = useState<TableVista>({ kind: 'mesa' });
   const [reportOpen, setReportOpen] = useState(false);
@@ -58,6 +61,7 @@ export function App() {
     setVista({ kind: 'mesa' });
     setAsideOpen(true);
     setManual(false);
+    setHelp(false);
   };
 
   const openReport = (opts?: { what?: string; kind?: ReportKind }) => {
@@ -65,6 +69,19 @@ export function App() {
     setReportKind(opts?.kind ?? 'bug');
     setReportOpen(true);
   };
+
+  const toggleManual = useCallback(() => {
+    setManual((m) => {
+      if (!m) setHelp(false);
+      return !m;
+    });
+  }, []);
+  const toggleHelp = useCallback(() => {
+    setHelp((h) => {
+      if (!h) setManual(false);
+      return !h;
+    });
+  }, []);
 
   const report = (
     <ReportBug
@@ -106,13 +123,17 @@ export function App() {
         vista={boardVista}
         onVista={setVista}
         onReportError={(msg) => openReport({ what: msg, kind: 'bug' })}
+        onToggleManual={toggleManual}
+        onToggleHelp={toggleHelp}
         controls={
           <Controls
             table={table}
             onChangeDeck={() => setSource(null)}
             onReport={() => openReport()}
             manual={manual}
-            onToggleManual={() => setManual((m) => !m)}
+            onToggleManual={toggleManual}
+            help={help}
+            onToggleHelp={toggleHelp}
             asideOpen={asideOpen}
             onToggleAside={() => setAsideOpen((o) => !o)}
             vista={boardVista}
@@ -123,6 +144,7 @@ export function App() {
         aside={view && <GodPanel view={view} />}
       />
       {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} />}
+      {help && <HelpPanel onClose={closeHelp} />}
       {report}
     </>
   );

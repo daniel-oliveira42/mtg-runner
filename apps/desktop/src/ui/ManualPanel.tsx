@@ -68,11 +68,11 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
         className="history-overlay__panel manual-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Atalhos"
+        aria-label="Kit manual"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="history-overlay__head">
-          <span>Atalhos</span>
+          <span>Kit manual</span>
           <button onClick={onClose}>Fechar</button>
         </div>
         {locked && <div className="manual__warn">Indisponível enquanto você escolhe</div>}
