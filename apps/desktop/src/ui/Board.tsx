@@ -8,7 +8,7 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import type { MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import type { CardDefinition, CardId, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
@@ -110,11 +110,21 @@ function cardProps(
   };
 }
 
+/**
+ * How many card widths a row holds, as `--n` on the row: the focused vista
+ * (styles.css) sizes cards to share the row's width instead of scrolling. An
+ * attachment is drawn at 0.6 of its host there. No effect on the classic table.
+ */
+function rowWidth(hosts: ObjectView[], view: PlayerView): CSSProperties {
+  const attached = view.battlefield.filter((o) => hosts.some((h) => h.objectId === o.attachedTo)).length;
+  return { '--n': Math.max(1, hosts.length + attached * 0.6) } as CSSProperties;
+}
+
 export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const rest = view.battlefield.filter((o) => o.controller === seat && !o.types.includes('Land') && o.attachedTo === null);
   const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
-    <div className="row row--permanents">
+    <div className="row row--permanents" style={rowWidth(rest, view)}>
       {rest.map((o) => (
         <div key={o.objectId} className="card-stack">
           <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu)} />
@@ -132,7 +142,7 @@ export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, block
   const lands = view.battlefield.filter((o) => o.controller === seat && o.types.includes('Land') && o.attachedTo === null);
   const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
-    <div className="row row--lands">
+    <div className="row row--lands" style={rowWidth(lands, view)}>
       {lands.map((o) => (
         <div key={o.objectId} className="card-stack">
           <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
@@ -179,7 +189,7 @@ export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blo
 export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu }: ZoneProps) {
   const hand = view.zones[seat]?.hand ?? [];
   return (
-    <div className="row row--hand">
+    <div className="row row--hand" style={{ '--n': Math.max(1, hand.length) } as CSSProperties}>
       {hand.map((c) =>
         'hidden' in c ? (
           <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
@@ -278,6 +288,7 @@ export function PlayerBar({
   onRemoveEmblem,
   shuffling,
   onFocusSeat,
+  focused,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -292,6 +303,8 @@ export function PlayerBar({
   shuffling?: boolean;
   /** click the bar to focus this seat's board (vista) when not picking an attack target */
   onFocusSeat?: (seat: Seat) => void;
+  /** this seat's board is the one in focus: clicking the bar goes back to the table */
+  focused?: boolean;
 }) {
   const p = view.players[seat];
   const z = view.zones[seat];
@@ -349,9 +362,11 @@ export function PlayerBar({
           : droppable
             ? 'solte aqui para atacar'
             : focusable
-              ? you
-                ? 'focar: só eu'
-                : `focar ${p.name}`
+              ? focused
+                ? 'voltar à mesa (Esc)'
+                : you
+                  ? 'focar: só eu'
+                  : `focar ${p.name}`
               : undefined
       }
     >

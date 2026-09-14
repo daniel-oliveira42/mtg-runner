@@ -3,12 +3,16 @@
  * takes however many opponents the VIEW has, not however many `SEATS` has, so
  * a two-seat config still draws a table instead of three empty fields.
  *
- * Stack, graveyards and command zones live inside the sidebar, below the card
+ * Graveyards, exile and command zones live inside the sidebar, below the card
  * inspector — no separate column for them. With four seats those zones can no
  * longer be told apart by position, so each group is labelled with the player's
- * name. The event log is rare enough in normal play that it hides behind a
- * "histórico" button instead of sitting on screen all the time; opening it
- * floats a panel over the board.
+ * name. The stack is a floating button over the field whose panel opens by
+ * itself when something is cast (StackDock.tsx), and the event log is rare
+ * enough in normal play that it hides behind a "histórico" button.
+ *
+ * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
+ * one seat (vista) hands that board the whole body, and styles.css scales its
+ * cards to the room it now has.
  *
  * Zones are labelled and the prompt bar shouts when it is your move: the table
  * should never leave you wondering what it wants from you.
@@ -23,13 +27,14 @@ import {
   Hand,
   Lands,
   PlayerBar,
-  Stack,
   type InspectedCard,
   type ZoneProps,
 } from './Board';
 import { AttackArrows, CombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
+import { CardZoom, useAltZoom } from './CardZoom';
+import { StackDock } from './StackDock';
 import { EventLog } from './EventLog';
 import { PhaseBar } from './PhaseBar';
 import { CardActions, choosingTargets, lifeButtons } from './CardActions';
@@ -77,6 +82,7 @@ export function Table({
   const onAttackDrag = useCallback((d: AttackDrag | null) => setAttackDrag(d), []);
   const { onPointerDown: onBlockPointerDown } = useBlockPointer(bodyRef, interaction.block, onBlockDrag);
   const { onPointerDown: onAttackPointerDown } = useAttackPointer(bodyRef, interaction.attack, onAttackDrag);
+  const zoom = useAltZoom();
 
   useEffect(() => {
     if (!interaction.block) setBlockDrag(null);
@@ -120,9 +126,13 @@ export function Table({
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
   const bodyFocusClass =
     vista.kind === 'you' ? 'table__body--focus-you' : vista.kind === 'focus' ? 'table__body--focus-other' : '';
+  const isFocused = (seat: Seat) =>
+    seat === youSeat ? vista.kind === 'you' : vista.kind === 'focus' && vista.seat === seat;
+  // the bar of the board in focus is the way back to the table
   const focusSeat = (seat: Seat) => {
     if (!onVista) return;
-    if (seat === youSeat) onVista({ kind: 'you' });
+    if (isFocused(seat)) onVista({ kind: 'mesa' });
+    else if (seat === youSeat) onVista({ kind: 'you' });
     else onVista({ kind: 'focus', seat });
   };
 
@@ -135,11 +145,6 @@ export function Table({
           <PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />
         </span>
         {snapshot.queued > 0 && <span className="topbar__queue">{snapshot.queued} na fila</span>}
-        {!asideOpen && view.stack.length > 0 && (
-          <span className="topbar__queue" title="cartas na stack — abra o painel">
-            stack {view.stack.length}
-          </span>
-        )}
         {view.over && (
           <span className="topbar__over">
             fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
@@ -175,7 +180,7 @@ export function Table({
               interaction={interaction}
               attackDrag={attackDrag}
               table={table}
-              focused={vista.kind === 'focus' && vista.seat === seat}
+              focused={isFocused(seat)}
               onFocusSeat={onVista ? focusSeat : undefined}
             />
           ))}
@@ -189,7 +194,7 @@ export function Table({
           attackDrag={attackDrag}
           table={table}
           you
-          focused={vista.kind === 'you'}
+          focused={isFocused(youSeat)}
           onFocusSeat={onVista ? focusSeat : undefined}
         />
 
@@ -197,16 +202,13 @@ export function Table({
         {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} />}
       </div>
 
+      <StackDock {...zones} />
+
       <aside className="sidebar">
         <CardInspector inspected={inspected} table={table} view={view} />
         {aside}
 
         <div className="reference-zones">
-          <div className={`reference-zones__stack ${view.stack.length > 0 ? 'has-items' : ''}`}>
-            <span className="zone__label">Stack</span>
-            <Stack {...zones} />
-          </div>
-
           {[youSeat, ...opponents].map((seat) => (
             <div className="asidezone-group" key={seat}>
               <span className="asidezone-group__who">{view.players[seat]?.name}</span>
@@ -259,6 +261,7 @@ export function Table({
           <CardActions card={menu.card} view={view} table={table} locked={choosingTargets(table)} />
         </div>
       )}
+      {zoom.open && inspected && <CardZoom inspected={inspected} side={zoom.side} />}
       {snapshot.event?.type === 'dieRolled' && (
         <div className="dice-toast" key={`${snapshot.event.seat}-${log.length}`}>
           <span className="dice-toast__who">{view.players[snapshot.event.seat]?.name}</span>
@@ -316,6 +319,7 @@ function SeatPanel({
       }
       shuffling={table.snapshot.event?.type === 'libraryShuffled' && table.snapshot.event.seat === seat}
       onFocusSeat={onFocusSeat}
+      focused={focused}
     />
   );
   const hand = (
