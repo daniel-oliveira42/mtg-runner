@@ -35,16 +35,40 @@ export function App() {
   }, [pending]);
 
   // Opening hand review (mulligan, then bottoming if you mulliganed — ADR-013)
-  // is the one moment worth focusing your own board for: switch to it the
-  // instant your mulligan decision starts, back to the full table the
-  // instant it's resolved. Someone else's mulligan (sequential by seat)
-  // leaves your vista alone.
+  // focuses your own board. AnimationQueue holds the next pending and sets
+  // snapshot.pending to null while steps play — stay in `you` across a reshape
+  // (keep:false) so the table does not flash. Leaving is immediate when you
+  // finish: keep with no bottom (`mulligans === 0`) or after `cardsBottomed`.
+  // Someone else's mulligan (sequential by seat) never enters this flow.
   const inMulliganFlow = useRef(false);
+  const animating = table.snapshot.event;
   useEffect(() => {
-    const now = !!pending && (pending.kind === 'mulligan' || pending.kind === 'bottom') && pending.seat === table.youSeat;
-    if (now !== inMulliganFlow.current) setVista({ kind: now ? 'you' : 'mesa' });
-    inMulliganFlow.current = now;
-  }, [pending, table.youSeat]);
+    const mine =
+      !!pending &&
+      (pending.kind === 'mulligan' || pending.kind === 'bottom') &&
+      pending.seat === table.youSeat;
+    if (mine) {
+      setVista({ kind: 'you' });
+      inMulliganFlow.current = true;
+      return;
+    }
+    if (inMulliganFlow.current && pending === null) {
+      const finished =
+        (animating?.type === 'mulliganDecided' &&
+          animating.seat === table.youSeat &&
+          animating.keep &&
+          animating.mulligans === 0) ||
+        (animating?.type === 'cardsBottomed' && animating.seat === table.youSeat);
+      if (!finished) return; // reshape (or keep→bottom) still animating
+      inMulliganFlow.current = false;
+      setVista({ kind: 'mesa' });
+      return;
+    }
+    if (inMulliganFlow.current) {
+      inMulliganFlow.current = false;
+      setVista({ kind: 'mesa' });
+    }
+  }, [pending, table.youSeat, animating]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

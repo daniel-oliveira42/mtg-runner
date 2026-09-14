@@ -1,9 +1,10 @@
 /**
  * London mulligan (CR 103.4 / 103.5): draw a hand, keep it or shuffle it back
  * and draw a fresh one; once you keep, put one card on the bottom of your
- * library per mulligan you took. Sequential per seat, not simultaneous — a
- * fine M0 simplification, since hidden information already keeps one seat's
- * decision from depending on another's.
+ * library per mulligan you took. You may mulligan at most `handSize` times —
+ * one more would ask you to bottom more cards than you hold. Sequential per
+ * seat, not simultaneous — a fine M0 simplification, since hidden information
+ * already keeps one seat's decision from depending on another's.
  *
  * `createGame` starts this instead of drawing hands directly; `beginTurn` only
  * runs once every seat has kept a hand (`state.mulligan` goes back to null).
@@ -21,16 +22,32 @@ export function beginMulligans(ctx: Ctx): void {
   dealMulliganHand(ctx, 0);
 }
 
+function canMulliganAgain(state: GameState, mulligans: number): boolean {
+  // After `handSize` mulligans, keeping bottoms the whole hand; one more would
+  // require bottoming handSize+1 cards from a handSize-card hand.
+  return mulligans < state.handSize;
+}
+
 function dealMulliganHand(ctx: Ctx, seat: Seat): void {
   drawCards(ctx, seat, ctx.state.handSize);
   const mulligans = ctx.state.players[seat]!.mulligans;
   ctx.set((d) => {
-    d.pending = { id: d.counters.decision++, seat, kind: 'mulligan', mulligans };
+    d.pending = {
+      id: d.counters.decision++,
+      seat,
+      kind: 'mulligan',
+      mulligans,
+      canMulligan: canMulliganAgain(d, mulligans),
+    };
   });
 }
 
 export function decideMulligan(ctx: Ctx, seat: Seat, keep: boolean): void {
   if (!keep) {
+    const taken = ctx.state.players[seat]!.mulligans;
+    if (!canMulliganAgain(ctx.state, taken)) {
+      throw new Error(`cannot mulligan more than ${ctx.state.handSize} time(s)`);
+    }
     const hand = [...ctx.state.zones[seat]!.hand];
     for (const id of hand) moveCard(ctx, id, 'library', 'mulligan');
     ctx.set((d) => {
@@ -50,6 +67,13 @@ export function decideMulligan(ctx: Ctx, seat: Seat, keep: boolean): void {
   });
   if (mulligans > 0) {
     const candidates = [...ctx.state.zones[seat]!.hand];
+    // After handSize mulligans the only legal set is the whole hand — skip the
+    // prompt (CR still allows any order; we keep current hand order). The UI
+    // never offered intentional ordering for multi-card bottom anyway.
+    if (mulligans >= candidates.length) {
+      chooseBottom(ctx, seat, candidates);
+      return;
+    }
     ctx.set((d) => {
       d.mulligan = { seat, phase: 'bottom' };
       d.pending = { id: d.counters.decision++, seat, kind: 'bottom', count: mulligans, candidates };
@@ -105,7 +129,13 @@ export function reissueMulligan(ctx: Ctx, seat: Seat): void {
   }
   const mulligans = ctx.state.players[seat]!.mulligans;
   ctx.set((d) => {
-    d.pending = { id: d.counters.decision++, seat, kind: 'mulligan', mulligans };
+    d.pending = {
+      id: d.counters.decision++,
+      seat,
+      kind: 'mulligan',
+      mulligans,
+      canMulligan: canMulliganAgain(d, mulligans),
+    };
   });
 }
 

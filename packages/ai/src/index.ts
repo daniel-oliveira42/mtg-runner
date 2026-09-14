@@ -90,7 +90,9 @@ export class RandomController implements PlayerController {
         return { kind: 'blockers', blockers };
       }
       case 'mulligan':
-        // mostly keeps — a fuzzer that mulligans forever would just be slow, not more thorough
+        // mostly keeps — a fuzzer that mulligans forever would just be slow, not more thorough;
+        // never take an illegal 8th+ mulligan (engine refuses when !canMulligan).
+        if (!req.canMulligan) return { kind: 'mulligan', keep: true };
         return { kind: 'mulligan', keep: nextInt(this.rng, 100) >= 20 };
       case 'bottom': {
         const pool = [...req.candidates];
@@ -409,6 +411,7 @@ export class LinearBot implements PlayerController {
 
   /** Mulligan a hand with no lands or all lands, up to twice; otherwise keep. */
   private mulligan(view: PlayerView, req: Extract<DecisionRequest, { kind: 'mulligan' }>): Choice {
+    if (!req.canMulligan) return { kind: 'mulligan', keep: true };
     const hand = view.zones[this.seat]?.hand.filter((c): c is ObjectView => !('hidden' in c)) ?? [];
     const lands = hand.filter((c) => c.types.includes('Land')).length;
     const bad = hand.length > 0 && (lands === 0 || lands === hand.length);

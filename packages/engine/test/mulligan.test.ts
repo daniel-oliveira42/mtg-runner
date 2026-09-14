@@ -18,7 +18,13 @@ function begin(): StepResult {
 describe('mulligan', () => {
   it('opens on seat 0 choosing to keep or mulligan a 7-card hand', () => {
     const r = begin();
-    expect(r.pending).toEqual({ id: expect.any(Number), seat: 0, kind: 'mulligan', mulligans: 0 });
+    expect(r.pending).toEqual({
+      id: expect.any(Number),
+      seat: 0,
+      kind: 'mulligan',
+      mulligans: 0,
+      canMulligan: true,
+    });
     expect(r.state.zones[0]!.hand).toHaveLength(7);
     expect(r.state.mulligan).toEqual({ seat: 0, phase: 'decide' });
   });
@@ -195,7 +201,31 @@ describe('mulligan', () => {
   it('respects a configured hand size', () => {
     const r = createGame({ ...config(), handSize: 4 });
     expect(r.state.zones[0]!.hand).toHaveLength(4);
-    expect(r.pending).toMatchObject({ kind: 'mulligan', mulligans: 0 });
+    expect(r.pending).toMatchObject({ kind: 'mulligan', mulligans: 0, canMulligan: true });
+  });
+
+  it('refuses a mulligan past handSize — keeping then bottoms the whole hand', () => {
+    const r = createGame({ ...config(), handSize: 3 });
+    let s = r.state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    expect(s.pending).toMatchObject({ kind: 'mulligan', mulligans: 3, canMulligan: false });
+    expect(s.zones[0]!.hand).toHaveLength(3);
+
+    const tooMany = apply(s, {
+      type: 'decide',
+      seat: 0,
+      decisionId: s.pending!.id,
+      choice: { kind: 'mulligan', keep: false },
+    });
+    expect(tooMany.error).toMatch(/cannot mulligan more than 3/);
+    expect(tooMany.state.players[0]!.mulligans).toBe(3); // atomic
+
+    s = decide(s, { kind: 'mulligan', keep: true }).state;
+    // whole-hand bottom is automatic — no `kind: 'bottom'` prompt to click through
+    expect(s.zones[0]!.hand).toHaveLength(0);
+    expect(s.pending).toMatchObject({ seat: 1, kind: 'mulligan' });
   });
 
   it('a lost player is skipped entirely, not asked to mulligan at all', () => {

@@ -803,13 +803,18 @@ function mulliganPrompt(
     node: (
       <div className="prompt">
         <span className="prompt__label">
-          {p.mulligans === 0 ? 'Sua mão de abertura' : `Mão nova (mulligan ${p.mulligans}x)`} — Manter mão ou Mulligar?
+          {p.mulligans === 0
+            ? 'Sua mão de abertura'
+            : `Mão nova (mulligan ${p.mulligans}x)`}
+          {p.canMulligan ? ' — Manter mão ou Mulligar?' : ' — limite de mulligans; só dá para manter'}
         </span>
         <div className="prompt__actions">
           <button className="btn--primary" onClick={() => decide({ kind: 'mulligan', keep: true })}>
             Ficar com a mão
           </button>
-          <button onClick={() => decide({ kind: 'mulligan', keep: false })}>Mulligan</button>
+          {p.canMulligan && (
+            <button onClick={() => decide({ kind: 'mulligan', keep: false })}>Mulligan</button>
+          )}
         </div>
       </div>
     ),

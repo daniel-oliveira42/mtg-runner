@@ -168,8 +168,12 @@ export type DecisionRequest =
       attackers: { objectId: ObjectId; name: string; attacking: Seat }[];
       candidates: { objectId: ObjectId; name: string; canBlock: ObjectId[] }[];
     }
-  /** London mulligan: keep this 7-card hand, or shuffle it back and draw 7 again. */
-  | { id: number; seat: Seat; kind: 'mulligan'; mulligans: number }
+  /**
+   * London mulligan: keep this hand, or shuffle it back and draw again.
+   * `canMulligan` is false once further mulligans would bottom more cards than
+   * the hand holds (`mulligans >= handSize`) — only keep remains legal.
+   */
+  | { id: number; seat: Seat; kind: 'mulligan'; mulligans: number; canMulligan: boolean }
   /** kept a hand after mulliganing: put `count` cards from it on the bottom, in any order. */
   | { id: number; seat: Seat; kind: 'bottom'; count: number; candidates: ObjectId[] }
   /**
