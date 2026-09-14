@@ -73,6 +73,7 @@ export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardD
   const face = def?.faces[card.faceIndex] ?? def?.faces[0];
   const cost = manaSymbols(face?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
+  const manualText = face?.script?.manualText ?? [];
 
   return (
     <>
@@ -100,15 +101,17 @@ export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardD
         </div>
       )}
       {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
-      {!card.scripted && <p className="inspector__paper">papelão — sem script, resolva manualmente</p>}
-      {card.scripted && !!face?.script?.manualText?.length && (
+      {/* a manualOnly card is papelão AND carries its how-to (ADR-034): show both */}
+      {(!card.scripted || !!manualText.length) && (
         <div className="inspector__paper">
-          automático em parte — fica com a mesa:
-          <ul className="inspector__manual">
-            {face.script.manualText.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
+          {card.scripted ? 'automático em parte — fica com a mesa:' : 'papelão — sem script, resolva manualmente'}
+          {!!manualText.length && (
+            <ul className="inspector__manual">
+              {manualText.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </>

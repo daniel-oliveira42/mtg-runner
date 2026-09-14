@@ -117,3 +117,17 @@ describe('the aristocrats, on real cards', () => {
     expect(objectView(s, onField(s, 'Zombie')[0]!).power).toBe(2);
   });
 });
+
+describe('modal spells (ADR-042)', () => {
+  it("Sheoldred's Edict takes the chosen kind of permanent: a creature token, not the nontoken creature", () => {
+    let s = game(["Sheoldred's Edict", 'Swamp'], ['Nine-Lives Familiar', 'Swamp']);
+    for (let i = 0; i < 3; i++) s = put(s, 0, 'Swamp', 'battlefield');
+    s = put(s, 1, 'Nine-Lives Familiar', 'battlefield');
+    s = act(s, { type: 'manual.createToken', seat: 1, token: { name: 'Zombie', colors: ['B'], types: ['Creature'], subtypes: ['Zombie'], keywords: [], power: 2, toughness: 2 } }).state;
+    s = cast(put(s, 0, "Sheoldred's Edict", 'hand'), "Sheoldred's Edict");
+    expect((s.pending as Extract<DecisionRequest, { kind: 'chooseModes' }>).modes.map((m) => m.legal)).toEqual([true, true, true]);
+    s = settle(decide(s, { kind: 'chooseModes', modes: [1] }).state);
+    expect(onField(s, 'Zombie')).toHaveLength(0);
+    expect(onField(s, 'Nine-Lives Familiar')).toHaveLength(1);
+  });
+});

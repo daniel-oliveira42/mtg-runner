@@ -683,6 +683,12 @@ export function legalTargets(state: GameState, spec: TargetSpec, you: Seat, self
         .map((objectId) => ({ kind: 'object', objectId }));
       return [...creatures, ...seats.map((seat): Target => ({ kind: 'player', seat }))];
     }
+    case 'playerOrPlaneswalker':
+      // Boros Charm (ADR-042): the two halves of "any target" without creatures
+      return [
+        ...legalTargets(state, { kind: 'object', selector: { types: ['Planeswalker'] } }, you, self),
+        ...legalTargets(state, { kind: 'player', who: 'any' }, you, self),
+      ];
   }
 }
 

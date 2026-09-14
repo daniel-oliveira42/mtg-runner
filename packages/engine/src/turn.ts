@@ -991,7 +991,9 @@ export function resolveTop(ctx: Ctx): void {
 /** Pause so the controller can execute cardboard text (ADR-027). */
 export function askResolveUnscripted(ctx: Ctx, item: StackItem, objectId: ObjectId | null): void {
   const o = objectId !== null ? ctx.obj(objectId) : undefined;
-  const oracleText = o ? faceOf(ctx.state, o).oracleText : '';
+  const face = o ? faceOf(ctx.state, o) : undefined;
+  const oracleText = face?.oracleText ?? '';
+  const manualText = face?.script?.manualText ?? [];
   ctx.set((d) => {
     d.pending = {
       id: d.counters.decision++,
@@ -1002,6 +1004,7 @@ export function askResolveUnscripted(ctx: Ctx, item: StackItem, objectId: Object
       objectId,
       permanent: item.permanent,
       oracleText,
+      ...(manualText.length ? { manualText: [...manualText] } : {}),
     };
   });
 }

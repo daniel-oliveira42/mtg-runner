@@ -6,9 +6,6 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  INSECT_TOKEN,
-  TREASURE_TOKEN,
-  ZOMBIE_DRUID_TOKEN,
   isFullDecision,
   parseManaCost,
   paysCost,
@@ -34,6 +31,7 @@ const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.obje
 const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
   priority: 'prioridade',
   targets: 'alvos',
+  chooseModes: 'escolher modos',
   chooseX: 'escolher X',
   payment: 'pagamento',
   attackers: 'atacantes',
@@ -68,6 +66,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   /** trigger order picked so far, in click order (item ids, not objectIds) */
   const [orderPicks, setOrderPicks] = useState<number[]>([]);
   const [discardPicks, setDiscardPicks] = useState<Set<ObjectId>>(new Set());
+  /** a modal spell's modes picked so far, by index (ADR-042) */
+  const [modePicks, setModePicks] = useState<Set<number>>(new Set());
   /** mana sources reserved at the priority prompt, in click order (ADR-015) */
   const [reserved, setReserved] = useState<ObjectId[]>([]);
   const [paymentPicks, setPaymentPicks] = useState<Set<ObjectId>>(new Set());
@@ -85,6 +85,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     setBottomPicks(new Set());
     setOrderPicks([]);
     setDiscardPicks(new Set());
+    setModePicks(new Set());
     // a fresh priority prompt clears the reservation too — it belonged to the
     // cast/activation that just finished (or was cancelled back to priority)
     if (pending.kind === 'priority') setReserved([]);
@@ -137,6 +138,8 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       };
     case 'targets':
       return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true };
+    case 'chooseModes':
+      return { ...chooseModesPrompt(pending, decide, modePicks, setModePicks), yourMove: true };
     case 'chooseX':
       return { ...chooseXPrompt(pending, decide), yourMove: true };
     case 'payment':
@@ -432,6 +435,67 @@ function targetsPrompt(
             Confirmar
           </button>
           {p.context.kind !== 'trigger' && <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>}
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- chooseModes
+
+/**
+ * CR 601.2b/700.2: a modal spell's modes are announced first, before X and
+ * targets (ADR-042). One button per mode the card prints, disabled when the
+ * engine said it has no legal target right now. "Choose one" decides on the
+ * click; anything wider toggles modes and confirms once the count is within
+ * `min..max` — sent in printed order, which is the order they resolve in.
+ */
+function chooseModesPrompt(
+  p: Extract<DecisionRequest, { kind: 'chooseModes' }>,
+  decide: (c: Choice) => void,
+  picked: Set<number>,
+  setPicked: (s: Set<number>) => void,
+): { node: ReactNode; interaction: Interaction } {
+  const single = p.max === 1;
+  const toggle = (i: number) => {
+    if (single) return decide({ kind: 'chooseModes', modes: [i] });
+    const next = new Set(picked);
+    if (next.has(i)) next.delete(i);
+    else if (next.size < p.max) next.add(i);
+    setPicked(next);
+  };
+  const count = p.min !== p.max ? `de ${p.min} a ${p.max} modos` : p.min === 1 ? 'um modo' : `${p.min} modos`;
+  return {
+    interaction: NO_INTERACTION,
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          {p.context.name}: escolha {count}
+        </span>
+        <div className="prompt__slots">
+          {p.modes.map((m, i) => (
+            <button
+              key={m.label}
+              className={picked.has(i) ? 'btn--picked' : ''}
+              disabled={!m.legal || (!single && !picked.has(i) && picked.size >= p.max)}
+              title={m.legal ? undefined : 'sem alvo legal agora'}
+              onClick={() => toggle(i)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <div className="prompt__actions">
+          {!single && (
+            <button
+              className="btn--primary"
+              disabled={picked.size < p.min || picked.size > p.max}
+              onClick={() => decide({ kind: 'chooseModes', modes: [...picked].sort((a, b) => a - b) })}
+            >
+              Confirmar
+            </button>
+          )}
+          <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>
         </div>
       </div>
     ),
@@ -1013,7 +1077,6 @@ function resolveUnscriptedPrompt(
   youSeat: Seat,
   table: Table,
 ): { node: ReactNode; interaction: Interaction } {
-  const opponents = view.players.filter((pl) => !pl.lost && pl.seat !== youSeat);
   const top = view.stack.at(-1);
   // the card's own shortcuts right where its text is being resolved (ADR-034)
   const resolvedCard =
@@ -1031,25 +1094,19 @@ function resolveUnscriptedPrompt(
           {p.permanent ? ' entrou no campo' : ''}
         </span>
         {p.oracleText && <em className="prompt__hint">{p.oracleText}</em>}
+        {/* the card's own how-to and shortcuts, never a generic row that could pass for its options (ADR-034/ADR-042) */}
+        {!!p.manualText?.length && (
+          <ul className="inspector__manual">
+            {p.manualText.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
         {resolvedCard && <AssistButtons card={resolvedCard} view={view} table={table} />}
         <div className="prompt__actions">
           {top && (
             <button onClick={() => act({ type: 'manual.counter', seat: youSeat, stackId: top.stackId })}>
               Anular {top.name}
-            </button>
-          )}
-          <button onClick={() => act({ type: 'manual.mill', seat: youSeat, player: youSeat, count: 3 })}>Moer 3</button>
-          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: TREASURE_TOKEN })}>Treasure</button>
-          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: INSECT_TOKEN })}>Inseto</button>
-          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: ZOMBIE_DRUID_TOKEN })}>Zumbi</button>
-          {opponents.length > 0 && (
-            <button
-              onClick={() => {
-                for (const pl of opponents) act({ type: 'manual.adjustLife', seat: youSeat, player: pl.seat, delta: -1 });
-                act({ type: 'manual.adjustLife', seat: youSeat, player: youSeat, delta: opponents.length });
-              }}
-            >
-              Oponentes −1 / você +
             </button>
           )}
           <button className="btn--primary" onClick={() => decide({ kind: 'done' })}>

@@ -144,6 +144,8 @@ export interface StackItem {
   targets: Target[];
   /** the value chosen for X when this went on the stack (CR 601.2b/602.2b); 0 when the cost had no {X} (ADR-025) */
   x: number;
+  /** a modal spell's chosen modes, ascending — `effect`/`targetSpecs` are already those modes composed (ADR-042) */
+  modes?: number[];
   /** a triggered ability's subject: the object and/or player the trigger is about (ADR-030) */
   subject?: ObjectId | null;
   subjectPlayer?: Seat | null;

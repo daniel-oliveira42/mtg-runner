@@ -3,11 +3,11 @@
  * you gain life" and "if you gained N life this turn" are rules now (ADR-040).
  * What stays with the table: restricted mana (Giada's own {T}), replacement
  * effects (Angel of Vitality, Serra's emblem), cost reductions, protection,
- * meld, modal spells and "can't lose the game".
+ * meld and "can't lose the game". Modal spells are a rule (ADR-042).
  */
 import type { Ability, Amount, Effect, Selector } from '@mtg-runner/engine';
 import type { ScriptEntry } from '../scripts';
-import { TREASURE_TOKEN, draw, etb, make, manual, s, spell, token } from './shared';
+import { TREASURE_TOKEN, draw, etb, make, manual, modal, mode, s, spell, token } from './shared';
 
 const creature: Selector = { types: ['Creature'] };
 const creatureYouControl: Selector = { types: ['Creature'], controller: 'you' };
@@ -389,8 +389,19 @@ export const GIADA_SCRIPTS: Record<string, ScriptEntry> = {
   "Akroma's Will": {
     oracleText:
       'Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Creatures you control gain flying, vigilance, and double strike until end of turn.\n• Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.',
-    script: manual(
-      ['Escolha um (os dois com um comandante): suas criaturas ganham voar, vigilância e golpe duplo; e/ou vínculo com a vida, indestrutível e proteção contra cada cor, até o fim do turno.'],
+    script: s(
+      [
+        modal(
+          1,
+          1,
+          [
+            mode('voar, vigilância e golpe duplo', { op: 'pump', what: { each: creatureYouControl }, power: 0, toughness: 0, keywords: ['flying', 'vigilance', 'double strike'] }),
+            mode('vínculo com a vida, indestrutível e proteção', { op: 'pump', what: { each: creatureYouControl }, power: 0, toughness: 0, keywords: ['lifelink', 'indestructible'] }),
+          ],
+          { maxIf: { condition: { kind: 'compare', left: { count: { commander: true, controller: 'you' } }, op: '>=', right: 1 }, max: 2 } },
+        ),
+      ],
+      { manualText: ['Segundo modo: suas criaturas também ganham proteção contra cada cor até o fim do turno (manual).'] },
     ),
   },
 
@@ -441,7 +452,12 @@ export const GIADA_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Cleansing Nova': {
     oracleText: 'Choose one —\n• Destroy all creatures.\n• Destroy all artifacts and enchantments.',
-    script: manual(['Escolha um: destrua todas as criaturas; ou destrua todos os artefatos e encantamentos.']),
+    script: s([
+      modal(1, 1, [
+        mode('destrua todas as criaturas', { op: 'destroy', what: { each: creature } }),
+        mode('destrua artefatos e encantamentos', { op: 'destroy', what: { each: { types: ['Artifact', 'Enchantment'] } } }),
+      ]),
+    ]),
   },
 
   'Entreat the Angels': {
@@ -452,7 +468,14 @@ export const GIADA_SCRIPTS: Record<string, ScriptEntry> = {
 
   Farewell: {
     oracleText: 'Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.',
-    script: manual(['Escolha um ou mais: exile todos os artefatos; todas as criaturas; todos os encantamentos; todos os cemitérios.']),
+    script: s([
+      modal(1, 4, [
+        mode('exile os artefatos', { op: 'exile', what: { each: { types: ['Artifact'] } } }),
+        mode('exile as criaturas', { op: 'exile', what: { each: creature } }),
+        mode('exile os encantamentos', { op: 'exile', what: { each: { types: ['Enchantment'] } } }),
+        mode('exile os cemitérios', { op: 'exile', what: { inZone: 'graveyard', of: 'each' } }),
+      ]),
+    ]),
   },
 
   'Wrath of God': {

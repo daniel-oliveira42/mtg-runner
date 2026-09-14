@@ -5870,10 +5870,70 @@
           "keywords": [],
           "oracleText": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater.",
           "script": {
-            "abilities": [],
-            "manualOnly": true,
-            "manualText": [
-              "Escolha dois: destrua todos os artefatos; todos os encantamentos; todas as criaturas de valor de mana 3 ou menos; todas as de 4 ou mais."
+            "abilities": [
+              {
+                "kind": "spell",
+                "modes": {
+                  "min": 2,
+                  "max": 2,
+                  "list": [
+                    {
+                      "label": "destrua os artefatos",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Artifact"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "destrua os encantamentos",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Enchantment"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "destrua as criaturas de valor 3 ou menos",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Creature"
+                            ],
+                            "maxManaValue": 3
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "destrua as criaturas de valor 4 ou mais",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Creature"
+                            ],
+                            "minManaValue": 4
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
             ]
           }
         }
@@ -6349,7 +6409,7 @@
   "stats": {
     "total": 100,
     "distinct": 92,
-    "scripted": 61,
-    "unscripted": 4
+    "scripted": 62,
+    "unscripted": 3
   }
 }

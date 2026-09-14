@@ -75,3 +75,40 @@ describe('the lifegain pieces, on real cards', () => {
     expect(s.objects[onField(s, 'Human')[0]!]!.controller).toBe(1);
   });
 });
+
+describe('modal spells (ADR-042)', () => {
+  const plains = (s: GameState, n: number) => {
+    for (let i = 0; i < n; i++) s = put(s, 0, 'Plains', 'battlefield');
+    return s;
+  };
+
+  it('Farewell exiles only the chosen groups: creatures and graveyards, not artifacts', () => {
+    let s = plains(game(['Farewell', 'Plains'], ['Baneslayer Angel', 'Pearl Medallion', 'Segovian Angel', 'Plains']), 6);
+    s = put(put(s, 1, 'Baneslayer Angel', 'battlefield'), 1, 'Pearl Medallion', 'battlefield');
+    s = put(s, 1, 'Segovian Angel', 'graveyard');
+    s = cast(put(s, 0, 'Farewell', 'hand'), 'Farewell');
+    expect(s.pending).toMatchObject({ kind: 'chooseModes', min: 1, max: 4 });
+    s = settle(decide(s, { kind: 'chooseModes', modes: [1, 3] }).state);
+    expect(onField(s, 'Baneslayer Angel')).toHaveLength(0);
+    expect(onField(s, 'Pearl Medallion')).toHaveLength(1);
+    expect(s.zones[1]!.graveyard).toHaveLength(0);
+    expect(s.zones[1]!.exile.map((id) => objectView(s, id).name)).toEqual(expect.arrayContaining(['Baneslayer Angel', 'Segovian Angel']));
+  });
+
+  it("Akroma's Will offers one mode without a commander, and its creatures gain the keywords", () => {
+    let s = plains(game(["Akroma's Will", 'Segovian Angel', 'Plains']), 4);
+    s = put(put(s, 0, 'Segovian Angel', 'battlefield'), 0, "Akroma's Will", 'hand');
+    s = cast(s, "Akroma's Will");
+    expect(s.pending).toMatchObject({ kind: 'chooseModes', min: 1, max: 1 });
+    s = settle(decide(s, { kind: 'chooseModes', modes: [0] }).state);
+    expect(objectView(s, onField(s, 'Segovian Angel')[0]!).keywords).toEqual(expect.arrayContaining(['flying', 'vigilance', 'double strike']));
+  });
+
+  it('Cleansing Nova destroys either the creatures or the artifacts and enchantments', () => {
+    let s = plains(game(['Cleansing Nova', 'Plains'], ['Baneslayer Angel', 'Pearl Medallion', 'Plains']), 5);
+    s = put(put(s, 1, 'Baneslayer Angel', 'battlefield'), 1, 'Pearl Medallion', 'battlefield');
+    s = settle(decide(cast(put(s, 0, 'Cleansing Nova', 'hand'), 'Cleansing Nova'), { kind: 'chooseModes', modes: [1] }).state);
+    expect(onField(s, 'Pearl Medallion')).toHaveLength(0);
+    expect(onField(s, 'Baneslayer Angel')).toHaveLength(1);
+  });
+});

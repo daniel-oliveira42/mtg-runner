@@ -98,6 +98,7 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
         choice = { kind: 'cancel' };
         break;
       case 'chooseX':
+      case 'chooseModes':
         choice = { kind: 'cancel' };
         break;
       case 'order':

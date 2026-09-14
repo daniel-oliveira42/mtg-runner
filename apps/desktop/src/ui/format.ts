@@ -66,7 +66,7 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
     case 'landPlayed':
       return `${nameOf(e.seat)} joga um terreno`;
     case 'spellCast':
-      return `${nameOf(e.seat)} conjura ${e.name}${e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : ''}`;
+      return `${nameOf(e.seat)} conjura ${e.name}${e.modeLabels?.length ? ` (${e.modeLabels.join(' + ')})` : ''}${e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : ''}`;
     case 'spellResolved':
       return `${e.name} resolve`;
     case 'unscriptedResolved':

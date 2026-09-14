@@ -148,7 +148,9 @@ export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
   | { kind: 'player'; who: 'any' | 'opponent'; prompt?: string }
   /** "any target": a creature or a player (planeswalkers/battles: M1). */
-  | { kind: 'any'; prompt?: string };
+  | { kind: 'any'; prompt?: string }
+  /** "target player or planeswalker" — Boros Charm's damage mode (ADR-042) */
+  | { kind: 'playerOrPlaneswalker'; prompt?: string };
 
 export type Condition =
   | { kind: 'compare'; left: Amount; op: '>=' | '<=' | '==' | '>' | '<'; right: Amount }
@@ -360,9 +362,52 @@ export function manaUnits(produces: ManaYield[]): (ManaType[] | ComputedManaType
   return units;
 }
 
+/** An ADDITIONAL cost (sacrifice/life/discard) paid on casting a spell. */
+export type SpellCost = Pick<Cost, 'sacrifice' | 'life' | 'discard'>;
+
+/** instants/sorceries: what happens on resolution. */
+export interface SimpleSpellAbility {
+  kind: 'spell';
+  targets?: TargetSpec[];
+  effect: Effect;
+  cost?: SpellCost;
+}
+
+/**
+ * One mode of a modal spell (ADR-042). `targets` are the mode's own: its
+ * effect's `{ target: 0 }` is the first target OF THIS MODE — `composeModes`
+ * shifts them when more than one mode is chosen. `label` is table text.
+ */
+export interface SpellMode {
+  label: string;
+  targets?: TargetSpec[];
+  effect: Effect;
+}
+
+/**
+ * "Choose one —" / "Choose two —" / "Choose one or more —" (CR 700.2): the
+ * caster picks between `min` and `max` different modes as the spell is cast
+ * (CR 601.2b), before X and targets. `maxIf` raises `max` while a condition
+ * holds when it is cast — "If you control a commander as you cast this spell,
+ * you may choose both instead" (ADR-042).
+ */
+export interface SpellModes {
+  min: number;
+  max: number;
+  maxIf?: { condition: Condition; max: number };
+  list: SpellMode[];
+}
+
+export interface ModalSpellAbility {
+  kind: 'spell';
+  modes: SpellModes;
+  cost?: SpellCost;
+}
+
 export type Ability =
-  /** instants/sorceries: what happens on resolution. `cost` is an ADDITIONAL cost (sacrifice/life/discard) paid on casting */
-  | { kind: 'spell'; targets?: TargetSpec[]; effect: Effect; cost?: Pick<Cost, 'sacrifice' | 'life' | 'discard'> }
+  /** a modal spell has no top-level `effect`/`targets`: code that reads them must narrow with `'modes' in` first (ADR-042) */
+  | SimpleSpellAbility
+  | ModalSpellAbility
   /**
    * `condition` is an intervening "if" (CR 603.4): checked when it triggers and again on resolution.
    * `zone: 'graveyard'` triggers from its owner's graveyard (Bloodghast). `oncePerTurn` (ADR-035).
@@ -547,7 +592,78 @@ export function unsupportedScriptFeatures(script: FaceScript): string[] {
     for (const sym of parseManaCost(ab.cost.mana).unsupported) problems.push(`unsupported mana symbol {${sym}} in an activated ability cost`);
   }
 
+  for (const ab of script.abilities) {
+    if (ab.kind === 'spell' && 'modes' in ab) problems.push(...modalSpellProblems(ab));
+  }
+
   return problems;
+}
+
+/** A modal spell's shape (ADR-042): the decision it asks must always have an answer, and each mode's target refs stay inside that mode. */
+function modalSpellProblems(ab: ModalSpellAbility): string[] {
+  const problems: string[] = [];
+  const { min, max, maxIf, list } = ab.modes;
+  // JSON from a bundle isn't checked by the compiler: a modal spell's effect lives in its modes only.
+  if ('effect' in ab || 'targets' in ab) problems.push('a modal spell keeps its effect and targets inside its modes');
+  if (list.length < 2) problems.push('a modal spell needs at least two modes');
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || min > max || max > list.length)
+    problems.push(`modal spell must choose between 1 and ${list.length} modes with min <= max, got ${min}..${max}`);
+  if (maxIf && (!Number.isInteger(maxIf.max) || maxIf.max <= max || maxIf.max > list.length))
+    problems.push(`modal spell maxIf must raise max above ${max} and up to ${list.length}, got ${maxIf.max}`);
+  const labels = list.map((m) => m.label.trim());
+  if (labels.some((l) => !l)) problems.push('every mode needs a label');
+  if (new Set(labels).size !== labels.length) problems.push('mode labels must be distinct');
+  list.forEach((mode, i) => {
+    const count = mode.targets?.length ?? 0;
+    const used: number[] = [];
+    mapTargetRefs(mode.effect, (t) => (used.push(t), t));
+    if (used.some((t) => !Number.isInteger(t) || t < 0 || t >= count)) problems.push(`mode ${i} ("${mode.label}") refers to a target it doesn't have`);
+  });
+  return problems;
+}
+
+/** Keys whose value is ANOTHER script — a token's, an emblem's — with target refs of its own. */
+const OWN_SCRIPT_KEYS = new Set(['token', 'script']);
+
+/**
+ * Rewrites every target index in an effect tree through `f`: `{ target: i }`
+ * object/player/any refs (Amounts and conditions included — `targetIs` has the
+ * same key) and `{ controllerOf: i }`. Nested token and emblem scripts are left
+ * alone. Generic over the JSON on purpose: an op added later with the standard
+ * refs is covered without touching this (ADR-042).
+ */
+export function mapTargetRefs<T>(node: T, f: (i: number) => number): T {
+  if (Array.isArray(node)) return node.map((n) => mapTargetRefs(n, f)) as T;
+  if (node === null || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node)) {
+    if ((k === 'target' || k === 'controllerOf') && typeof v === 'number') out[k] = f(v);
+    else if (OWN_SCRIPT_KEYS.has(k)) out[k] = v;
+    else out[k] = mapTargetRefs(v, f);
+  }
+  return out as T;
+}
+
+/**
+ * The spell a modal spell becomes once `chosen` (ascending, validated) is
+ * announced: the chosen modes' targets one after another, and their effects in
+ * printed order (CR 700.2) with each mode's target indices shifted past the
+ * modes before it. A single mode stays its bare effect. One resolution has one
+ * `env.targets`, so the modes are composed rather than resolved apart (ADR-042).
+ */
+export function composeModes(modes: SpellModes, chosen: readonly number[]): { targets: TargetSpec[]; effect: Effect; labels: string[] } {
+  const targets: TargetSpec[] = [];
+  const effects: Effect[] = [];
+  const labels: string[] = [];
+  for (const i of chosen) {
+    const mode = modes.list[i];
+    if (!mode) throw new Error(`no mode ${i}`);
+    const offset = targets.length;
+    effects.push(offset ? mapTargetRefs(mode.effect, (t) => t + offset) : mode.effect);
+    targets.push(...(mode.targets ?? []));
+    labels.push(mode.label);
+  }
+  return { targets, effect: effects.length === 1 ? effects[0]! : { op: 'sequence', effects }, labels };
 }
 
 const ASKING_OPS = new Set<Effect['op']>(['searchLibrary', 'scry', 'surveil', 'arrange', 'discard', 'sacrifice', 'optional', 'choose', 'dig']);

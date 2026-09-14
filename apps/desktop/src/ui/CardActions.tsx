@@ -223,7 +223,7 @@ export function AssistButtons({ card, view, table }: { card: ObjectView; view: P
 
 export function choosingTargets(table: Table): boolean {
   const kind = table.snapshot.pending?.kind;
-  return kind === 'targets' || kind === 'payment' || kind === 'chooseX';
+  return kind === 'targets' || kind === 'payment' || kind === 'chooseX' || kind === 'chooseModes';
 }
 
 export function lifeButtons(table: Table, view: PlayerView, player: Seat) {

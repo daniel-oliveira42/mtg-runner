@@ -2,7 +2,21 @@
  * Pieces reused across the friends' decks (F6): token specs and small script
  * builders. Nothing here is a card by itself.
  */
-import { TREASURE_TOKEN, type Ability, type Amount, type CardType, type Color, type Effect, type FaceScript, type Selector, type TokenSpec } from '@mtg-runner/engine';
+import {
+  TREASURE_TOKEN,
+  type Ability,
+  type Amount,
+  type CardType,
+  type Color,
+  type Effect,
+  type FaceScript,
+  type Selector,
+  type SimpleSpellAbility,
+  type SpellMode,
+  type SpellModes,
+  type TargetSpec,
+  type TokenSpec,
+} from '@mtg-runner/engine';
 
 export { TREASURE_TOKEN };
 
@@ -45,7 +59,16 @@ export const etb = (effect: Effect, extra: Partial<Extract<Ability, { kind: 'tri
   ...extra,
 });
 
-export const spell = (effect: Effect, extra: Partial<Extract<Ability, { kind: 'spell' }>> = {}): Ability => ({ kind: 'spell', effect, ...extra });
+export const spell = (effect: Effect, extra: Partial<Omit<SimpleSpellAbility, 'kind' | 'effect'>> = {}): Ability => ({ kind: 'spell', effect, ...extra });
+
+/** One mode of a modal spell: its table label, its effect, and the targets that effect's `{ target: i }` count from (ADR-042). */
+export const mode = (label: string, effect: Effect, targets: TargetSpec[] = []): SpellMode => ({ label, effect, ...(targets.length ? { targets } : {}) });
+
+/** "Choose one —" (min = max = 1), "Choose two —", "Choose one or more —" (ADR-042). */
+export const modal = (min: number, max: number, list: SpellMode[], extra: Pick<SpellModes, 'maxIf'> = {}): Ability => ({
+  kind: 'spell',
+  modes: { min, max, list, ...(extra.maxIf ? { maxIf: extra.maxIf } : {}) },
+});
 
 export const you = (sel: Selector = {}): Selector => ({ controller: 'you', ...sel });
 export const creatureCardsInYourGraveyard: Amount = { count: { zone: 'graveyard', controller: 'you', types: ['Creature'] } };
