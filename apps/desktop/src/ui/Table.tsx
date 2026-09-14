@@ -1,7 +1,11 @@
 /**
- * Layout: opponents in a row on top, you on the bottom (ADR-023). The seat row
- * takes however many opponents the VIEW has, not however many `SEATS` has, so
- * a two-seat config still draws a table instead of three empty fields.
+ * Layout: every seat, you included, is one equal-size quadrant of the same
+ * grid (ADR-023) — `.seats--N` sizes N tracks (2/3 seats: one row; 4 seats:
+ * 2x2), N coming from the VIEW's player count, not however many `SEATS` has,
+ * so a two-seat config still draws a table instead of three empty fields. You
+ * always sit at the start of the last row of `allSeats` — the leftmost seat,
+ * and (at 4 seats, the only case with two rows) still the bottom one, same as
+ * before this became a grid.
  *
  * Graveyards, exile and command zones live inside the sidebar, below the card
  * inspector — no separate column for them. The sidebar only shows: every
@@ -166,6 +170,12 @@ export function Table({
   };
   const active = view.players[view.turn.active]?.name ?? '';
   const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
+  // you always land at the start of the grid's last row: leftmost seat, and — at 4
+  // seats, the only layout with two rows (.seats--4) — still the bottom one.
+  const seatCols = view.players.length === 4 ? 2 : view.players.length;
+  const seatRows = view.players.length === 4 ? 2 : 1;
+  const youIndex = (seatRows - 1) * seatCols;
+  const allSeats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
   const bodyFocusClass =
     vista.kind === 'you' ? 'table__body--focus-you' : vista.kind === 'focus' ? 'table__body--focus-other' : '';
@@ -213,8 +223,8 @@ export function Table({
       )}
 
       <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onCombatPointerDown}>
-        <div className={`seats seats--${opponents.length}`}>
-          {opponents.map((seat) => (
+        <div className={`seats seats--${allSeats.length}`}>
+          {allSeats.map((seat) => (
             <SeatPanel
               key={seat}
               zones={zones}
@@ -223,23 +233,12 @@ export function Table({
               interaction={interaction}
               attackDrag={attackDrag}
               table={table}
+              you={seat === youSeat}
               focused={isFocused(seat)}
               onFocusSeat={onVista ? focusSeat : undefined}
             />
           ))}
         </div>
-
-        <SeatPanel
-          zones={zones}
-          view={view}
-          seat={youSeat}
-          interaction={interaction}
-          attackDrag={attackDrag}
-          table={table}
-          you
-          focused={isFocused(youSeat)}
-          onFocusSeat={onVista ? focusSeat : undefined}
-        />
 
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
         {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} />}

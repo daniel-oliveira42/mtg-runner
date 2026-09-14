@@ -318,10 +318,7 @@ button:disabled {
   grid-area: body;
   position: relative;
   display: grid;
-  /* Opponents share the top row however many they are, and it gets the smaller
-     share: their cards are drawn smaller, and your own three zones (campo,
-     terrenos, mão) are the ones that must stay readable. */
-  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   background: var(--bg);
@@ -396,17 +393,18 @@ button:disabled {
   color: var(--muted);
 }
 
-/* The opponents' row: one column per opponent, side by side (ADR-023). The
-   count comes from the view, so a 1v1 config still gets a single wide field. */
+/* Every seat — yours included — is one equal-size quadrant of the same grid
+   (ADR-023). The count comes from the view, so a 1v1 config still gets two
+   wide fields side by side instead of a lopsided row+row split. Divider
+   lines are drawn by the grid gap showing the container's own background
+   through it, which works for both the single-row (2/3 seats) and the 2x2
+   (4 seats) case without separate border-left/border-top rules. */
 .seats {
   display: grid;
+  gap: 1px;
+  background: var(--line);
   min-width: 0;
   min-height: 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.seats--1 {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .seats--2 {
@@ -417,44 +415,45 @@ button:disabled {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.seats .seat + .seat {
-  border-left: 1px solid var(--line);
+.seats--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
-/* Three boards in the width of one: smaller cards and a tighter label column,
-   or nothing fits. Your own board keeps the full size. */
+/* Three or four boards sharing the body: smaller cards and a tighter label
+   column, or nothing fits. Two boards still get the full size. */
 .seats--3 .card,
-.seats--2 .card {
+.seats--4 .card {
   --w: 74px;
 }
 
 .seats--3 .zone__label,
-.seats--2 .zone__label {
+.seats--4 .zone__label {
   flex: 0 0 42px;
   font-size: 8px;
 }
 
 .seats--3 .seat,
-.seats--2 .seat {
+.seats--4 .seat {
   padding: 7px 9px;
   gap: 4px;
 }
 
 .seats--3 .playerbar,
-.seats--2 .playerbar {
+.seats--4 .playerbar {
   gap: 7px;
   font-size: 11px;
   flex-wrap: wrap;
 }
 
 .seats--3 .playerbar__life,
-.seats--2 .playerbar__life {
+.seats--4 .playerbar__life {
   font-size: 17px;
   min-width: 24px;
 }
 
 .seats--3 .playerbar__name,
-.seats--2 .playerbar__name {
+.seats--4 .playerbar__name {
   font-size: 12px;
 }
 
@@ -466,6 +465,8 @@ button:disabled {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  /* opaque, so the 1px gap on .seats shows through as a divider line */
+  background: var(--bg);
 }
 
 /* whose turn it is, without having to read the topbar */
@@ -483,31 +484,29 @@ button:disabled {
   overflow: hidden;
 }
 
-.table__body--focus-you .seats,
-.table__body--focus-other .seat--you,
+.table__body--focus-you .seats .seat:not(.is-focused),
 .table__body--focus-other .seats .seat:not(.is-focused) {
   display: none;
 }
 
+.table__body--focus-you .seats,
 .table__body--focus-other .seats {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  border-bottom: 0;
 }
 
-.table__body--focus-you .seat--you,
+.table__body--focus-you .seat.is-focused,
 .table__body--focus-other .seat.is-focused {
   padding: 12px 18px;
   gap: 10px;
   overflow: hidden;
-  border-top: 0;
 }
 
 .table__body--focus-you .seat--you > :first-child {
   margin-top: 0;
 }
 
-/* undo the three-boards-in-one-width squeeze of .seats--2/3 */
+/* undo the three/four-boards-in-one-body squeeze of .seats--3/4 */
 .table__body--focus-you .zone__label,
 .table__body--focus-other .zone__label {
   flex: 0 0 62px;
@@ -599,11 +598,6 @@ button:disabled {
   display: none;
 }
 
-.seats--3 .seat--opponent .zone--hand .row__empty,
-.seats--2 .seat--opponent .zone--hand .row__empty {
-  display: none;
-}
-
 .playerbar.is-focusable {
   cursor: pointer;
 }
@@ -612,9 +606,12 @@ button:disabled {
   outline: 1px solid var(--line);
 }
 
+/* Just an accent now — every seat is an equal quadrant of .seats, so this no
+   longer marks off a bigger area of its own. background-image (not the
+   shorthand) layers over .seat's own opaque background instead of replacing
+   it, which would otherwise let the grid's divider-line color bleed through. */
 .seat--you {
-  border-top: 1px solid var(--line);
-  background: linear-gradient(#0000, #ffffff05);
+  background-image: linear-gradient(#0000, #ffffff05);
 }
 
 /* Your zones hug the player bar when there is room to spare. An auto margin
@@ -625,7 +622,7 @@ button:disabled {
 }
 
 .seat--you.is-active {
-  background: linear-gradient(#0000, #ffffff0a);
+  background-image: linear-gradient(#0000, #ffffff0a);
 }
 
 /* ---------------------------------------------------------------- zones */
