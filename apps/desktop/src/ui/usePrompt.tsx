@@ -105,11 +105,14 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       const el = e.target;
       if (el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
       e.preventDefault();
+      // Shift+Space yields to your next main phase (the old "Passar o turno"
+      // button) — still stops early if something goes to the stack.
+      if (e.shiftKey) table.setPassTurn(true);
       decide({ kind: 'pass' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pending, youSeat, decide]);
+  }, [pending, youSeat, decide, table.setPassTurn]);
 
   if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false };
 
@@ -133,7 +136,7 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   switch (pending.kind) {
     case 'priority':
       return {
-        ...priorityPrompt(pending, view, decide, reserved, setReserved, youSeat, table.setPassTurn),
+        ...priorityPrompt(pending, view, decide, reserved, setReserved, youSeat),
         yourMove: true,
       };
     case 'targets':
@@ -232,7 +235,6 @@ function priorityPrompt(
   reserved: ObjectId[],
   setReserved: (ids: ObjectId[]) => void,
   youSeat: Seat,
-  setPassTurn: (v: boolean) => void,
 ): { node: ReactNode; interaction: Interaction } {
   const playable = p.options.filter((o) => o.kind !== 'pass');
 
@@ -338,20 +340,10 @@ function priorityPrompt(
             )}
           </div>
           <div className="prompt__yield-actions">
-            <button className="btn--primary" onClick={() => decide({ kind: 'pass' })}>
-              Passar
-            </button>
-            <button
-              className="btn--quiet"
-              title="Ceder até a sua próxima fase principal (F6 do Arena) — ainda para se algo for à pilha"
-              onClick={() => {
-                setPassTurn(true);
-                decide({ kind: 'pass' });
-              }}
-            >
-              Passar o turno
-            </button>
             <em className="prompt__hint">Espaço · passar</em>
+            <em className="prompt__hint" title="Ceder até a sua próxima fase principal (F6 do Arena) — ainda para se algo for à pilha">
+              Shift+Espaço · passar o turno
+            </em>
           </div>
         </div>
       </div>

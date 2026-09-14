@@ -245,6 +245,17 @@ button:disabled {
   font-weight: 700;
 }
 
+/* "aguardando Fulano — atacantes" etc: never a floating panel, just a quiet
+   line in the topbar for a decision that isn't yours. */
+.topbar__status {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
 .topbar__controls {
   margin-left: auto;
   display: flex;
@@ -1620,9 +1631,10 @@ kbd {
   opacity: 0.6;
 }
 
-/* PromptPanel.tsx: floats near the card the decision is about, or in a
-   default slot above your hand when there isn't one — never a reserved grid
-   row any more, so the board keeps the space when nothing needs it. */
+/* PromptPanel.tsx: floats near the card the decision is about
+   (promptAnchor.ts). Never the bottom of the screen — the rare case where
+   the anchor card isn't in the DOM falls back to a small fixed panel in a
+   top corner instead (--fallback), not a reserved row or a bottom overlay. */
 .prompt-panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -1636,17 +1648,15 @@ kbd {
   max-width: min(640px, calc(100vw - 32px));
 }
 
-.prompt-panel--default {
-  grid-area: body;
-  position: relative;
-  justify-self: center;
-  align-self: end;
-  z-index: 28;
-  margin-bottom: 12px;
-}
-
 .prompt-panel--anchored {
   position: fixed;
+  z-index: 28;
+}
+
+.prompt-panel--fallback {
+  position: fixed;
+  top: 56px;
+  right: 16px;
   z-index: 28;
 }
 
@@ -1655,6 +1665,88 @@ kbd {
   background: linear-gradient(#1f2431, #1a1f2b);
   border-color: var(--accent);
   box-shadow: 0 16px 48px #000a, 0 0 20px #d8a44a2a;
+}
+
+/* ---------------------------------------------------------------- prompt dock */
+
+/* PromptDock.tsx: the topbar's "Sua vez" button — priority (cast/activate/
+   reserve mana) and the attack/block confirmation step hang here instead of
+   floating over the board, since both need the field visible underneath.
+   Same disclosure idiom as .topmenu below. */
+.prompt-dock {
+  position: relative;
+  display: inline-flex;
+}
+
+.prompt-dock__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  box-shadow: 0 6px 18px #0009;
+}
+
+.prompt-dock__cta--glow {
+  border-color: var(--accent);
+  animation: stack-glow 1.8s ease-in-out infinite;
+}
+
+.prompt-dock__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 28;
+  min-width: 280px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 14px;
+  background: linear-gradient(#1f2431, #1a1f2b);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px #000a, 0 0 20px #d8a44a2a;
+}
+
+.prompt-dock__close {
+  float: right;
+  margin: -2px -4px 4px 8px;
+}
+
+/* ---------------------------------------------------------------- prompt modal */
+
+/* PromptModal.tsx: same centered-overlay language as .history-overlay
+   (ManualPanel.tsx) for decisions that don't need the board visible —
+   mulligan, bottom N, order triggers, discard, optional, library search,
+   arrange top. No backdrop/Escape dismissal: the engine is waiting on it. */
+/* Unlike .history-overlay this is NOT a click-catcher: the backdrop is
+   pointer-events:none so hovering/Alt-zooming/right-clicking your own hand
+   or anything else on the board still works while a decision (mulligan,
+   discard, ...) is pending — CardZoom.tsx renders above this (z-index 60)
+   on purpose, for exactly that. Only the panel itself takes pointer events. */
+.prompt-modal {
+  position: fixed;
+  inset: 0;
+  background: #00000055;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.prompt-modal__panel {
+  pointer-events: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px #000a;
+  padding: 14px 18px;
+  max-width: min(640px, calc(100vw - 32px));
+  max-height: 80vh;
+  overflow-y: auto;
 }
 
 .playerbar {

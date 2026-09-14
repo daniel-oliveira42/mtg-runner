@@ -20,10 +20,13 @@
  * one seat (vista) hands that board the whole body, and styles.css scales its
  * cards to the room it now has.
  *
- * Zones are labelled and PromptPanel.tsx floats the pending decision near the
- * card it's about (or a default slot above your hand when there isn't one),
- * with your own seat bar glowing too: the table should never leave you
- * wondering what it wants from you.
+ * Zones are labelled and a pending decision of yours always lands somewhere
+ * that isn't the bottom of the screen (promptPlacement.ts): floating next to
+ * the card it's about (PromptPanel.tsx/promptAnchor.ts), in the topbar's
+ * "Sua vez" dock for priority/combat confirmation (PromptDock.tsx), or as a
+ * centered modal for anything else (PromptModal.tsx) — with your own seat
+ * bar glowing too, the table should never leave you wondering what it wants
+ * from you.
  */
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
@@ -46,6 +49,9 @@ import { StackDock } from './StackDock';
 import { EventLog } from './EventLog';
 import { PhaseBar } from './PhaseBar';
 import { PromptPanel } from './PromptPanel';
+import { PromptDock } from './PromptDock';
+import { PromptModal } from './PromptModal';
+import { placementFor } from './promptPlacement';
 import { lifeButtons } from './CardActions';
 import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
@@ -180,6 +186,7 @@ export function Table({
   const youIndex = (seatRows - 1) * seatCols;
   const allSeats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
+  const placement = yourMove ? placementFor(snapshot.pending) : null;
   const bodyFocusClass =
     vista.kind === 'you' ? 'table__body--focus-you' : vista.kind === 'focus' ? 'table__body--focus-other' : '';
   const isFocused = (seat: Seat) =>
@@ -206,7 +213,9 @@ export function Table({
             fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
           </span>
         )}
+        {placement === null && prompt && <span className="topbar__status">{prompt}</span>}
         <div className="topbar__controls">{controls}</div>
+        {placement === 'dock' && <PromptDock prompt={prompt} decisionId={snapshot.pending?.id ?? null} />}
       </header>
 
       {error && (
@@ -340,7 +349,8 @@ export function Table({
           </b>
         </div>
       )}
-      <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />
+      {placement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
+      {placement === 'modal' && <PromptModal prompt={prompt} />}
     </main>
   );
 }

@@ -1,8 +1,9 @@
 /**
  * Where a pending decision's floating panel should sit: the card it's about,
- * or null when there isn't one (PromptPanel then falls back to its default
- * slot). This is presentation only — it never changes what usePrompt.tsx
- * renders, only where PromptPanel puts it.
+ * or null when there isn't one (PromptPanel then falls back to a small fixed
+ * panel in a top corner — see `.prompt-panel--fallback`). This is
+ * presentation only — it never changes what usePrompt.tsx renders, only
+ * where PromptPanel puts it.
  */
 import { isFullDecision, type DecisionRequest, type ObjectId, type PendingSummary } from '@mtg-runner/engine';
 

@@ -1,15 +1,17 @@
 /**
- * Where `usePrompt.tsx`'s content lands: floating near the card the pending
- * decision is about (`promptAnchor.ts`), or in a default slot above your own
- * hand when there isn't one to anchor to. Content is untouched — this file
- * only decides placement, never what's rendered or what a button does.
+ * Table.tsx only mounts this for the "anchored" placement kinds
+ * (promptPlacement.ts) — targets/chooseModes/chooseX/payment/enterUntapped/
+ * resolveUnscripted/chooseObjects — floating this content next to the card
+ * the decision is about (`promptAnchor.ts`). Content is untouched — this
+ * file only decides placement, never what's rendered or what a button does.
  *
  * A cast's card lives on the stack, which only renders while `StackDock` is
  * open (or a `ZoneOverlay` happens to show it) — `document.querySelector`
  * looks everywhere, not just the board, but the card can still be genuinely
- * absent from the DOM. When that happens this falls back to the default slot
- * instead of floating invisibly forever, and keeps polling at a low rate so
- * reopening the dock mid-decision promotes it back to anchored.
+ * absent from the DOM. When that happens this falls back to a small fixed
+ * panel in a top corner (never the bottom of the screen) instead of floating
+ * invisibly forever, and keeps polling at a low rate so reopening the dock
+ * mid-decision promotes it back to anchored.
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { DecisionRequest, ObjectId, PendingSummary } from '@mtg-runner/engine';
@@ -113,7 +115,7 @@ export function PromptPanel({
       ref={panelRef}
       className={[
         'prompt-panel',
-        anchored ? 'prompt-panel--anchored' : 'prompt-panel--default',
+        anchored ? 'prompt-panel--anchored' : 'prompt-panel--fallback',
         yourMove ? 'prompt-panel--yours' : '',
       ]
         .filter(Boolean)

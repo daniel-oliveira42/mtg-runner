@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
 import type { ReportKind } from './game/bugReport';
@@ -33,6 +33,18 @@ export function App() {
       setVista({ kind: 'mesa' });
     }
   }, [pending]);
+
+  // Opening hand review (mulligan, then bottoming if you mulliganed — ADR-013)
+  // is the one moment worth focusing your own board for: switch to it the
+  // instant your mulligan decision starts, back to the full table the
+  // instant it's resolved. Someone else's mulligan (sequential by seat)
+  // leaves your vista alone.
+  const inMulliganFlow = useRef(false);
+  useEffect(() => {
+    const now = !!pending && (pending.kind === 'mulligan' || pending.kind === 'bottom') && pending.seat === table.youSeat;
+    if (now !== inMulliganFlow.current) setVista({ kind: now ? 'you' : 'mesa' });
+    inMulliganFlow.current = now;
+  }, [pending, table.youSeat]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
