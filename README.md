@@ -1,7 +1,7 @@
 # Mesão
 
 Mesa de Magic: The Gathering para Commander (**Mesão**), feita para quatro amigos jogarem juntos — cada
-um na sua máquina, com o banco de cartas local. Substituto do EDHPlay. O repositório ainda se chama
+um na sua máquina, com o banco de cartas local. O repositório ainda se chama
 `mtg-runner`. Bots existem como ferramenta de teste e para preencher assento vazio, não como o caso de
 uso (ver ADR-021 em `docs/DECISIONS.md`).
 
