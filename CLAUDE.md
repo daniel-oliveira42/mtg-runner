@@ -219,6 +219,18 @@ segredo) junto com a capability do Tauri e `VITE_DISCORD_WEBHOOK_URL`. `__APP_VE
 `vite.config.ts` (package.json + short SHA) — era `'0.0.1'` chumbado. Fases 2 (novidades no deploy +
 status de volta pro autor) e 3 (votação por reação) estão no ROADMAP.
 
+**Jogo que voa + voltar a fita (ADR-045, supersede item 5 da ADR-027)** — `yieldOthers` (padrão
+ligado) auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive; no próprio turno com
+pilha, ainda para, exceto com `passTurn`/F6, que agora atravessa a própria pilha também (F6 virou
+"terminei mesmo esta rodada", como no Arena de verdade). Nada disso olha para a mão — só de quem é o
+turno e o que foi marcado — então não há canal de tempo para vazar (a proibição da ADR-027, "Instant
+na mão nunca é critério", continua valendo ao pé da letra). `Host` mantém um anel de estados em
+memória (um por evento, podado por turno) e `Host.rewind(seat, to)` volta a mesa para antes de
+qualquer ponto do turno corrente — unilateral, sem aprovação alheia, com um banner "fulano voltou a
+fita" para todo mundo e o log como antídoto, mesmo princípio do papelão. `Ctrl+Z` mira a última
+decisão do próprio assento. Rewind não sobrevive a deploy/hibernação do DO (mesma fronteira da I4);
+log de ações persistido e replay continuam fora, reservados para ADR própria (ADR-026).
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
@@ -290,7 +302,9 @@ Pendências conhecidas da mesa:
   `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. Falta o caminho
   de volta inteiro (fases 2 e 3 da ADR-044): nada anuncia deploy, nada avisa quem relatou que foi
   corrigido, e votar ainda não existe.
-- **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois; falta a UI.
+- **Undo é só dentro do turno, e não sobrevive a deploy.** `Host.rewind` (ADR-045) usa um anel em
+  memória podado por turno — cruzar para o turno anterior ou sobreviver a uma hibernação/deploy do DO
+  fica de fora. Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
   responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).
 - **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte

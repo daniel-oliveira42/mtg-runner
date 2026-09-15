@@ -355,6 +355,19 @@ export function Table({
           </span>
         </div>
       )}
+      {table.rewound && (
+        <div className="banner banner--warning">
+          <span>
+            {view.players[table.rewound.by]?.name ?? `assento ${table.rewound.by}`} voltou a fita — desfez{' '}
+            {table.rewound.undone.length} {table.rewound.undone.length === 1 ? 'evento' : 'eventos'}
+          </span>
+          <span className="banner__actions">
+            <button type="button" className="banner__report" onClick={() => table.clearRewound()}>
+              Ok
+            </button>
+          </span>
+        </div>
+      )}
 
       <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onBodyPointerDown}>
         <div className={`seats seats--${allSeats.length}`}>

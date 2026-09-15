@@ -29,7 +29,7 @@ function realSteps(): ViewStep[] {
       { name: 'B', deck: fixtures.GREEN_STOMPY, manualAllowed: false },
     ],
   });
-  return keepBothHands(r).map((s) => ({ event: s.event, view: project(s.state, 0) }));
+  return keepBothHands(r).map((s, i) => ({ event: s.event, view: project(s.state, 0), seq: i }));
 }
 
 const PENDING = { id: 9, seat: 0, kind: 'priority' } as unknown as NonNullable<Pending>;
@@ -58,7 +58,7 @@ describe('AnimationQueue', () => {
       ],
     });
     expect(r.pending).toMatchObject({ kind: 'mulligan', seat: 0 });
-    const opening = r.steps.map((s) => ({ event: s.event, view: project(s.state, 0) }));
+    const opening = r.steps.map((s, i) => ({ event: s.event, view: project(s.state, 0), seq: i }));
     const q = queue();
     q.push(opening, r.pending);
     expect(q.getSnapshot().pending).toBeNull();
@@ -142,7 +142,7 @@ describe('AnimationQueue', () => {
     vi.advanceTimersByTime(FIXED);
     expect(q.getSnapshot().queued).toBeGreaterThan(0);
 
-    const godView = steps[0]!.view;
+    const godView = steps[0]!.view ?? null;
     q.replace(godView, null);
     expect(q.getSnapshot().view).toBe(godView);
     expect(q.getSnapshot().queued).toBe(0);
@@ -199,6 +199,20 @@ describe('AnimationQueue', () => {
     const before = calls;
     vi.advanceTimersByTime(FIXED * 3);
     expect(calls).toBe(before);
+  });
+
+  it('ADR-045: a step with no view keeps whatever view is already showing', () => {
+    const q = queue();
+    const first = steps[0]!;
+    q.push([first], null);
+    vi.advanceTimersByTime(FIXED);
+    expect(q.getSnapshot().view).toBe(first.view);
+
+    // the host skips project() for events that never paint (priorityPassed,
+    // stepBegan) — the queue must not blank the board when `view` is absent
+    const noView: ViewStep = { event: steps[1]!.event, seq: steps[1]!.seq };
+    q.push([noView], null);
+    expect(q.getSnapshot().view).toBe(first.view);
   });
 
   it('gives counter and modifier events time for a flyover', () => {

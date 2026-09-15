@@ -12,6 +12,7 @@ import {
   project,
   type Action,
   type GameConfig,
+  type GameEvent,
   type GameState,
   type PlayerController,
   type Seat,
@@ -19,12 +20,29 @@ import {
 } from '@mtg-runner/engine';
 import { DEFAULT_YIELD, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
-import type { AwayOp, FromWorker, ViewStep } from './protocol';
+import type { AwayOp, FromWorker, RewindAnchor, ViewStep } from './protocol';
 
 export type Sink = (message: FromWorker) => void;
 
 /** Skip the presence fan-out while reattaching sinks after hibernation. */
 export type ConnectOpts = { silent?: boolean };
+
+/** These never paint (AnimationQueue collapses them, animationQueue.ts) — skip project() for them too. */
+const SILENT_EVENTS = new Set(['priorityPassed', 'stepBegan']);
+
+/** Cheap for now — event kind only. The UI already has describeEvent() for display prose. */
+function labelFor(event: GameEvent): string {
+  return event.type;
+}
+
+interface HistoryEntry {
+  seq: number;
+  /** state just BEFORE this entry's event fired — rewinding here undoes that event and everything after */
+  state: GameState;
+  label: string;
+  /** the seat whose submitted Action started this batch — only the batch's first entry carries it */
+  seat?: Seat;
+}
 
 /** JSON-safe Host internals for Durable Object hibernation (ADR-043). */
 export interface HostSnapshot {
@@ -46,6 +64,15 @@ export class Host {
   private readonly sinks = new Map<Seat | 'god', Sink>();
   /** Human seats that have held a sink at least once this game. */
   private readonly seen = new Set<Seat>();
+  /**
+   * Rewind ring (ADR-045), pruned to the current turn plus a hard cap. Not in
+   * HostSnapshot on purpose: these states don't share JSON structure the way
+   * they share memory, so persisting the ring would multiply snapshot size by
+   * its length. Rewind does not survive hibernation or a Worker restart.
+   */
+  private history: HistoryEntry[] = [];
+  private nextSeq = 0;
+  private static readonly HISTORY_CAP = 500;
 
   constructor(deps: { bots?: Map<Seat, PlayerController>; holdPriority?: boolean } = {}) {
     this.bots = deps.bots ?? new Map();
@@ -58,7 +85,7 @@ export class Host {
     if (typeof viewer === 'number' && !this.bots.has(viewer)) this.seen.add(viewer);
     if (this.state) {
       const view = project(this.state, viewer);
-      sink({ type: 'view', view, pending: view.pending });
+      sink({ type: 'view', view, pending: view.pending, anchors: this.anchors() });
     }
     if (!opts?.silent) this.broadcastPresence();
   }
@@ -146,6 +173,39 @@ export class Host {
     else this.passTurnFromTurn.delete(seat);
   }
 
+  private anchors(): RewindAnchor[] {
+    return this.history.map(({ seq, label, seat }) => (seat === undefined ? { seq, label } : { seq, label, seat }));
+  }
+
+  /**
+   * Rewind to just before history entry `to` (ADR-045): unilateral, the table
+   * gets a `rewound` broadcast naming what was undone, and the log is the
+   * antidote (ADR-021) — nobody has to approve it first.
+   */
+  async rewind(seat: Seat, to: number): Promise<void> {
+    if (!this.state) return this.sinks.get(seat)?.({ type: 'error', message: 'no game' });
+    if (!this.sinks.has(seat)) return this.sinks.get(seat)?.({ type: 'error', message: 'not your seat' });
+    const idx = this.history.findIndex((h) => h.seq === to);
+    if (idx < 0) {
+      this.sinks.get(seat)?.({ type: 'error', message: 'fora do alcance — só dentro do turno' });
+      return;
+    }
+    const undone = this.history.slice(idx).map((h) => h.label);
+    const entry = this.history[idx];
+    this.history = this.history.slice(0, idx);
+    this.state = entry.state;
+    // the re-drive below is deterministic (same RNG, same bots) and would
+    // otherwise auto-pass this seat's own window right back to where it was
+    this.policies.set(seat, { ...this.policyFor(seat), holdOnce: true });
+    this.broadcast({ type: 'rewound', by: seat, to, undone });
+    const anchors = this.anchors();
+    for (const [viewer, sink] of this.sinks) {
+      const view = project(this.state, viewer);
+      sink({ type: 'view', view, pending: view.pending, anchors });
+    }
+    await this.resume();
+  }
+
   /** @deprecated use setPolicy — kept so older call sites still compile */
   setHoldPriority(holdPriority: boolean): void {
     this.defaultFullControl = holdPriority;
@@ -179,6 +239,8 @@ export class Host {
     this.sinks.clear();
     this.seen.clear();
     for (const seat of snap.seen ?? []) this.seen.add(seat);
+    // rewind ring is not part of the snapshot (ADR-045) — starts empty on wake
+    this.history = [];
   }
 
   private policyFor(seat: Seat): YieldPolicy {
@@ -209,9 +271,16 @@ export class Host {
 
   async submit(action: Action): Promise<void> {
     if (!this.state) return this.broadcast({ type: 'error', message: 'no game' });
+    // a real decision from this seat means any armed holdOnce has done its job
+    if (action.type === 'decide') this.clearHoldOnce(action.seat);
     const r = apply(this.state, action);
     if (r.error) return this.broadcast({ type: 'error', message: r.error });
-    await this.run(r);
+    await this.run(r, action.seat);
+  }
+
+  private clearHoldOnce(seat: Seat): void {
+    const cur = this.policies.get(seat);
+    if (cur?.holdOnce) this.policies.set(seat, { ...cur, holdOnce: false });
   }
 
   /** Re-drives the current pending decision — e.g. auto-pass was toggled back on mid-window. */
@@ -220,17 +289,46 @@ export class Host {
     await this.run({ steps: [], state: this.state, pending: this.state.pending });
   }
 
-  private async run(start: StepResult): Promise<void> {
+  /**
+   * `actorSeat` is whoever submitted the Action that started this batch — only
+   * the batch's FIRST history entry gets tagged with it. That entry is exactly
+   * "state right before this seat's decision fired," which is what a Ctrl+Z
+   * ("undo my last decision") wants; the auto-passed filler after it is not
+   * anyone's decision to undo individually (ADR-045).
+   */
+  private async run(start: StepResult, actorSeat?: Seat): Promise<void> {
     const out = await drive(start, {
       bots: this.bots,
       policyFor: (seat) => this.policyFor(seat),
       clearPassTurn: (seat) => this.clearPassTurn(seat),
     });
+
+    // History entry i stores the state just BEFORE out.steps[i] fired — the
+    // off-by-one that lets rewind land you back at your own priority window
+    // instead of replaying straight past it (ADR-045).
+    const startSeq = this.nextSeq;
+    let prev = this.state ?? start.state;
+    out.steps.forEach((step, i) => {
+      this.history.push({ seq: this.nextSeq++, state: prev, label: labelFor(step.event), seat: i === 0 ? actorSeat : undefined });
+      prev = step.state;
+    });
+    const turnNumber = out.state.turn.number;
+    while (this.history.length && this.history[0].state.turn.number < turnNumber) this.history.shift();
+    while (this.history.length > Host.HISTORY_CAP) this.history.shift();
+
     this.state = out.state;
     if (out.error) this.broadcast({ type: 'error', message: out.error });
+    const anchors = this.anchors();
     for (const [viewer, sink] of this.sinks) {
-      const steps: ViewStep[] = out.steps.map((s) => ({ event: s.event, view: project(s.state, viewer) }));
-      sink({ type: 'steps', steps, pending: project(out.state, viewer).pending });
+      const steps: ViewStep[] = out.steps.map((s, i) => ({
+        event: s.event,
+        seq: startSeq + i,
+        // priorityPassed/stepBegan never paint (AnimationQueue collapses them);
+        // projecting a full PlayerView for each was the expensive part of a
+        // yield burst, not the history ring (see ADR-045's perf note)
+        view: SILENT_EVENTS.has(s.event.type) ? undefined : project(s.state, viewer),
+      }));
+      sink({ type: 'steps', steps, pending: project(out.state, viewer).pending, anchors });
     }
     if (out.state.over) this.broadcast({ type: 'over', winner: out.state.over.winner });
   }

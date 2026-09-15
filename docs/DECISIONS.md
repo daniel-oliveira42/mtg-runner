@@ -1284,3 +1284,72 @@ jogador nunca se perde). Secrets novos no Worker: `GITHUB_TOKEN` (PAT fine-grain
 `Issues: write`), `GITHUB_REPO`, e os opcionais `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`,
 `DISCORD_FORUM_CHANNEL_ID`, `DISCORD_TAG_OPEN` — sem eles o relato vira issue e o Discord é pulado.
 `tauri-plugin-http` continua registrado no Rust mas nenhum código JS o usa mais.
+
+## ADR-045 — Jogo que voa + voltar a fita (yield agressivo e rewind, supersede item 5 da ADR-027)
+
+Contexto: com quatro humanos na mesa, prioridade rigorosa (ADR-004) significa que toda mágica, toda
+habilidade ativada, todo gatilho gera uma rodada de "passar" pelos quatro assentos antes de resolver.
+O auto-pass da ADR-027 item 5 (`packages/host/src/autoPass.ts`) já resolvia as janelas vazias, mas
+tinha um portão duro — `if (stackSize > 0) return false` — que mandava QUALQUER coisa na pilha
+perguntar aos quatro assentos, em série. Duas alternativas foram descartadas antes desta: um auto-pass
+que olhasse `pending.options`/a mão para decidir se para (vaza pelo relógio — exatamente o que a
+ADR-027 já proibia: "Instant na mão nunca é critério") e uma janela de resposta uniforme de alguns
+segundos por objeto na pilha (não vaza, mas troca "muitos prompts curtos" por "muitas pausas curtas" —
+ainda atrasa o jogo). A decisão foi inverter o problema: o jogo nunca espera, e quem quis agir sobre
+algo que já aconteceu volta a fita.
+
+Decisão:
+
+1. **`YieldPolicy` ganha `yieldOthers` (padrão `true`) e `holdOnce`** (`packages/host/src/autoPass.ts`).
+   `yieldOthers` auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive — é o "sempre
+   passar no turno alheio". No seu PRÓPRIO turno, pilha não-vazia ainda para (você é quem está
+   dirigindo); a exceção é `passTurn` (F6), que agora também atravessa a sua própria pilha — F6 passa
+   a significar "terminei mesmo esta rodada", igual ao Arena de verdade, não só "não olhe minha main
+   vazia". `holdOnce` é one-shot: força uma parada real na próxima janela do assento, armado só por
+   `Host.rewind` e limpo assim que essa janela é servida (`Host.submit`). Nada aqui olha para a mão —
+   a proibição da ADR-027 continua valendo ao pé da letra, e por construção: como nada nunca espera
+   por ninguém, não existe canal de tempo para vazar.
+2. **`Host` mantém um anel de histórico** (`{seq, state, label, seat?}[]`, `packages/host/src/host.ts`),
+   um estado por evento de `drive()`, com o off-by-one deliberado de guardar o estado **anterior** ao
+   evento — rewind para aí desfaz o evento e tudo depois; guardar o posterior faria você voltar e ser
+   auto-passado de novo no mesmo instante. Só a PRIMEIRA entrada do lote de um `submit()` carrega o
+   assento que agiu (as demais são auto-pass de outros assentos, não decisão de ninguém) — é o que
+   permite Ctrl+Z mirar "minha última decisão" sem precisar atribuir autor a cada tipo de evento.
+   Podado no início de cada turno mais um teto rígido (500); **não entra em `HostSnapshot`** (ADR-043
+   já persiste `GameState`+policies a cada `submit`, mas serializar o anel multiplicaria o tamanho do
+   snapshot pelo comprimento dele) — rewind não sobrevive a hibernação do DO nem a deploy, mesma
+   fronteira que a I4 da ADR-043 já deixa em aberto para o log de ações.
+3. **`Host.rewind(seat, to)`** é unilateral: qualquer assento volta quando quiser, sem espera nem
+   votação — coerente com a ADR-021/027 (papelão já confia no humano e usa o log como antídoto, não
+   trava o jogo pedindo aprovação). Restaura o estado, arma `holdOnce` no assento que pediu (sem isso
+   o re-drive é determinístico — mesmo RNG, mesmos bots — e auto-passaria esse assento de volta ao
+   mesmo lugar), transmite `{type:'rewound', by, to, undone}` para a mesa inteira e reprojeta `view`
+   fresco por assento. Alcance limitado ao turno corrente pela mesma poda do item 2. Protocolo aditivo
+   em `packages/host/src/protocol.ts`: `ToWorker.rewind`/`FromWorker.rewound`/`isRewind` (mesma regra
+   de identidade do `awayAct` — o assento vem da conexão, nunca do payload); `ViewStep.seq` e
+   `anchors: {seq, label, seat?}[]` (pontos de retorno do turno, mandados junto de toda projeção).
+4. **`ViewStep.view` vira opcional**, e o host pula `project()` para `priorityPassed`/`stepBegan`
+   (nunca pintam — `AnimationQueue` já os colapsa sem paint desde a ADR-027). Isso não é sobre o anel
+   de histórico — guardar um estado retido é barato (Immer compartilha estrutura; é só um estado a
+   mais vivo na árvore) — é sobre o fan-out de projeção em `Host.run()`, que roda `sinks × steps`
+   vezes: sem este corte, deixar `yieldOthers` de fato atravessar uma pilha cheia multiplicaria
+   exatamente essas chamadas de `project()`, a maioria delas descartadas pelo cliente de qualquer
+   jeito. `AnimationQueue` mantém a view corrente quando `view` vem ausente em vez de apagar o tabuleiro.
+5. **UI**: `Controls.tsx` ganha o toggle de `yieldOthers` ao lado do de controle total; `Ctrl+Z` mira
+   a entrada mais recente do anel marcada com o seu assento; a mesa mostra um banner "fulano voltou a
+   fita — desfez N eventos" com botão de dispensar; a política persiste em `localStorage` (antes,
+   Worker novo sempre voltava para `DEFAULT_YIELD`). De caminho, corrigido um bug antigo:
+   `engine.worker.ts` aplicava a política ao `viewer` em vez do assento — quebrava em god view, caindo
+   no assento 0.
+
+Fora: janela de veto ou consentimento para o rewind; rewind cruzando turno; log de ações persistido e
+replay (continua reservado para ADR própria, ADR-026); sobrevivência a deploy/hibernação (I4 da
+ADR-043); qualquer afrouxamento de prioridade na engine — `packages/engine` não muda nesta ADR, só
+`packages/host` e o cliente.
+
+Consequências: rewind não desfaz informação já revelada (quem viu, viu) nem sobrevive a uma queda do
+processo host/DO — é uma rede de segurança de sessão, não um log de partida. F6 mudou de
+comportamento (agora atravessa a própria pilha também): `apps/desktop/test/autoPass.test.ts` foi
+reescrito para a semântica nova. `DEFAULT_YIELD.yieldOthers = true` é a mudança de comportamento
+visível — mesa nova já sobe com o jogo voando; quem quer controle total continua tendo o botão de
+sempre.

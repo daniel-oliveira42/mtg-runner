@@ -83,6 +83,27 @@ Humano (UI), `LinearBot`, `RandomController` (fuzzer) e `HordeController` implem
 
 O retorno é `Promise<Choice>` desde o dia 1, então **um controlador remoto cabe aqui sem mudar a assinatura**: a latência da rede ocupa o mesmo lugar que a latência de um humano pensando. O host não precisa saber se o assento é gente na sala, gente na rede ou bot.
 
+## Yield e rewind (ADR-027 item 5, ADR-045)
+
+A engine pede prioridade a cada assento em cada janela (CR rigoroso, ADR-004); sem ajuda, quatro
+humanos veriam um "passar" por objeto na pilha. `drive()` (`packages/host/src/drive.ts`) é o laço que
+carrega o jogo de uma decisão humana à próxima: bots respondem os próprios assentos, e para todo
+assento sem bot, `shouldAutoPass` (`packages/host/src/autoPass.ts`) decide se essa janela é
+respondida automaticamente por uma `YieldPolicy` por assento (`fullControl`, `passTurn`,
+`yieldOthers`, `holdOnce`, `stops`) ou se `drive()` para ali para um humano decidir de verdade. Nada
+nessa política olha para o conteúdo da mão — só para de quem é o turno, o tamanho da pilha e o que o
+assento marcou — porque parar (ou não) com base no que a mão contém vazaria informação pelo relógio.
+Todo auto-pass ainda passa por `apply()`: emite `priorityPassed` e aparece no log como qualquer
+decisão, só que decidida pela política em vez de por um clique.
+
+`Host` mantém, só em memória, um anel dos estados por onde o jogo passou nesta partida
+(`{seq, state, label, seat?}[]`, podado no início de cada turno). `Host.rewind(seat, to)` volta o
+estado autoritativo para antes da entrada `to`, arma um `holdOnce` de uma janela no assento que pediu
+(sem isso o re-drive, determinístico, auto-passaria esse assento de volta ao mesmo lugar) e transmite
+`{type:'rewound'}` para a mesa inteira — unilateral, sem aprovação alheia, com o log como antídoto
+(mesmo princípio do papelão, ADR-021/027). O anel **não** entra em `HostSnapshot`: sobrevive à sessão
+do host, não a uma hibernação do Durable Object nem a um deploy.
+
 ## Enforcement híbrido por carta
 
 | | carta com `script` | carta sem script ("papelão") |

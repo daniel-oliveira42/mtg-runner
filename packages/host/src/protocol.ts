@@ -12,8 +12,18 @@ export type ToWorker =
   | { type: 'setViewer'; viewer: Seat | 'god' }
   /** bots run inside the Worker: which seats are bots and with which profile */
   | { type: 'bots'; seats: { seat: Seat; profile: 'linear' | 'random' | 'horde'; seed?: number }[] }
-  /** per-seat yield (see autoPass.ts). Network: host applies it to the claimed seat. */
-  | { type: 'options'; policy: YieldPolicyWire }
+  /**
+   * per-seat yield (see autoPass.ts). `seat` is only read by the local Worker,
+   * where the viewer may be 'god' and is not the seat being played. Network:
+   * the host ignores it and applies the policy to the claimed seat.
+   */
+  | { type: 'options'; policy: YieldPolicyWire; seat?: Seat }
+  /**
+   * Rewind the table to just before history entry `to` (ADR-045). The seat is
+   * the connection's, never the payload's — same rule as `awayAct`. Unilateral
+   * on purpose: the host announces what it undid and the log keeps it.
+   */
+  | { type: 'rewind'; to: number }
   /**
    * network.worker.ts only (V1.2 passo 3a): dial a real host over WebSocket
    * instead of running a local game. The URL already carries the seat
@@ -39,17 +49,45 @@ export function isAwayAct(msg: unknown): msg is { type: 'awayAct'; seat: Seat; o
   return m.op === 'pass' || m.op === 'bot' || m.op === 'concede';
 }
 
+export function isRewind(msg: unknown): msg is { type: 'rewind'; to: number } {
+  if (!msg || typeof msg !== 'object') return false;
+  const m = msg as { type?: unknown; to?: unknown };
+  if (m.type !== 'rewind') return false;
+  return typeof m.to === 'number' && Number.isInteger(m.to) && m.to >= 0;
+}
+
 export interface ViewStep {
   event: GameEvent;
-  view: PlayerView;
+  /**
+   * Absent for an event the table does not paint (`priorityPassed`,
+   * `stepBegan`): the host skips `project()` for those, and the queue keeps the
+   * view it already has. With ADR-045 yielding through whole stacks, these are
+   * most of the events in a burst — projecting them was the expensive loop.
+   */
+  view?: PlayerView;
+  /** history anchor: where `rewind` goes to land just BEFORE this event */
+  seq: number;
+}
+
+/** A point this turn the table can be rewound to (ADR-045). */
+export interface RewindAnchor {
+  seq: number;
+  label: string;
+  /** the seat whose submitted action produced this point, when it was a human/bot decision */
+  seat?: Seat;
 }
 
 export type Pending = DecisionRequest | PendingSummary | null;
 
 export type FromWorker =
-  | { type: 'steps'; steps: ViewStep[]; pending: Pending }
-  /** the board as it is NOW, discarding anything still queued (viewer changed, new game) */
-  | { type: 'view'; view: PlayerView; pending: Pending }
+  | { type: 'steps'; steps: ViewStep[]; pending: Pending; anchors: RewindAnchor[] }
+  /** the board as it is NOW, discarding anything still queued (viewer changed, new game, rewind) */
+  | { type: 'view'; view: PlayerView; pending: Pending; anchors: RewindAnchor[] }
+  /**
+   * A seat rewound the table (ADR-045). Everyone gets it, with what was undone,
+   * because the rewind is unilateral and the log is the antidote (ADR-021).
+   */
+  | { type: 'rewound'; by: Seat; to: number; undone: string[] }
   | { type: 'error'; message: string }
   /**
    * network.worker.ts only (V1.2 passo 4): the socket dropped or never sent
