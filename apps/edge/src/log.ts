@@ -28,6 +28,10 @@ export type EdgeLogFields = {
   version?: string;
   closed?: number;
   threadId?: string;
+  /** reaction voting tally (V1.6 fase 3) */
+  reports?: number;
+  labeled?: number;
+  ranked?: boolean;
 };
 
 const SECRET_KEY =

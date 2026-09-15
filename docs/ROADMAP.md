@@ -206,10 +206,10 @@ Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Tr
   assento). Faltou: cruzar turno, e sobreviver a deploy/hibernação do DO (mesma fronteira da I4).
   Replay pelo log de ações + seed continua em aberto, reservado para ADR própria (ADR-026).
 
-### V1.6 — Feedback e integração dos jogadores (ADR-044)
+### V1.6 — Feedback e integração dos jogadores (ADR-044) — ENTREGUE no código, falta o playtest
 
-O relato deixou de ser mensagem no chat do Discord e virou registro com estado. Três fases; a
-primeira entregou.
+O relato deixou de ser mensagem no chat do Discord e virou registro com estado. Três fases, todas
+entregues.
 
 - ~~**Fase 1 — o relato vai pro lugar certo.**~~ ENTREGUE (ADR-044): `POST /feedback` no edge
   Worker abre issue no GitHub (labels `tipo:*` + `via:mesa`, diagnóstico em `<details>`) e espelha
@@ -224,9 +224,18 @@ primeira entregou.
   reconstruir o bundle com a entrada nova. O app compara `/changelog.json` contra
   `localStorage` e abre o modal "novidades" (`ui/Changelog.tsx`) só com o que ainda não foi visto.
   `[skip announce]` no commit do changelog evita que o push se autodispare.
-- **Fase 3 — votação vira prioridade.** O bot reage 👍 no primeiro post de cada thread (votar é um
-  clique); um cron lê as reações, escreve `votos:N` como label na issue e atualiza uma mensagem
-  fixada em `#relatos` com o ranking.
+- ~~**Fase 3 — votação vira prioridade.**~~ ENTREGUE (ADR-047): `reactStarter`
+  (`apps/edge/src/votes.ts`) reage 👍 na mensagem inicial de cada thread assim que `fileFeedback`
+  (ADR-044) a cria — votar é um clique, sem conta nova. Um Cron Trigger no mesmo Worker
+  (`[triggers] crons` no `wrangler.toml`, `scheduled()` em `index.ts`, a cada 30 min — mesmo
+  raciocínio "bot sem processo" da ADR-044) chama `tallyVotes`: soma `reactions[].count` (descontando
+  a própria reação do bot) de cada relato aberto, escreve `votos:N` na issue só quando muda (sem
+  `votos:0` permanente), e mantém um POST fixado (flag `PINNED`, já que um canal Forum não aceita
+  mensagem solta) em `#relatos` com o ranking — achado de novo a cada corrida por nome entre as
+  threads ativas da guild, sem armazenamento novo.
+- **falta, e só o Daniel pode fazer isso**: nenhuma sessão de código roda o cron de verdade contra um
+  `#relatos` real — o playtest confirma se "Gerenciar tópicos" está concedido ao bot (pin) e se o
+  fórum aceita post sem tag (item 6 da ADR-047).
 
 ## V2 — IA (adiado)
 

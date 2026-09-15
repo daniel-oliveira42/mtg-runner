@@ -9,6 +9,7 @@
  * the thread to mark "corrigido".
  */
 import { edgeLog } from './log';
+import { reactStarter } from './votes';
 
 export const KINDS = ['bug', 'regra', 'ui', 'sugestão'] as const;
 export type FeedbackKind = (typeof KINDS)[number];
@@ -184,7 +185,11 @@ export async function fileFeedback(
 ): Promise<FeedbackResult> {
   const issue = await createIssue(env, req);
   const thread = await createThread(env, req, issue);
-  if (thread) await linkThread(env, req, issue, thread);
+  if (thread) {
+    await linkThread(env, req, issue, thread);
+    // Votar é um clique: a reação do próprio bot já deixa o botão 👍 pronto (V1.6 fase 3, ADR-047).
+    await reactStarter(env, thread.id);
+  }
   return {
     issueNumber: issue.number,
     issueUrl: issue.url,
