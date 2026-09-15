@@ -18,6 +18,7 @@ import {
 import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig } from './bundles';
 import {
   autoClaim,
+  dropSeat,
   occupancyOf,
   occupiedSeats,
   planStart,
@@ -273,12 +274,13 @@ export class Room implements DurableObject {
           result.error === 'started' || result.error === 'taken' || result.error === 'full' ? 409 : 400;
         return Response.json({ error: result.error }, { status });
       }
-      // Moving seats: drop occupancy + pick on the old seat when switching.
+      // Moving seats: apply the new claim first, then drop the old seat
+      // (autoClaim spreads lastSeen and would otherwise revive the delete).
+      this.meta.lastSeen = result.lastSeen;
       if (refreshSeat !== undefined && refreshSeat !== result.seat) {
-        delete this.meta.lastSeen[String(refreshSeat)];
+        this.meta.lastSeen = dropSeat(this.meta.lastSeen, refreshSeat);
         delete this.meta.deckPicks[String(refreshSeat)];
       }
-      this.meta.lastSeen = result.lastSeen;
       if (isBundleIndex(body.deckIndex)) {
         this.meta.deckPicks[String(result.seat)] = body.deckIndex;
       }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   autoClaim,
   botsAtStart,
+  dropSeat,
   firstFreeSeat,
   isFresh,
   occupancyOf,
@@ -86,6 +87,27 @@ describe('waiting-room occupancy', () => {
     expect(b.seat).toBe(1);
     const c = autoClaim('lobby', b.lastSeen, now, { prefer: 3 });
     expect(c).toEqual({ ok: true, seat: 3, lastSeen: { ...b.lastSeen, '3': now } });
+  });
+
+  it('releases the old seat when moving after a claim', () => {
+    const now = 30_000;
+    const held = autoClaim('lobby', {}, now, {});
+    expect(held).toEqual({ ok: true, seat: 0, lastSeen: { '0': now } });
+    if (!held.ok) return;
+    const moved = autoClaim('lobby', held.lastSeen, now + 1, { seat: 2 });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+    expect(moved.seat).toBe(2);
+    // autoClaim alone keeps the old seat — dropSeat is what the DO must apply.
+    expect(moved.lastSeen).toEqual({ '0': now, '2': now + 1 });
+    const released = dropSeat(moved.lastSeen, 0);
+    expect(released).toEqual({ '2': now + 1 });
+    expect(occupancyOf(released, now + 1).map((s) => s.occupied)).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
   });
 
   it('reports full when every seat is occupied', () => {

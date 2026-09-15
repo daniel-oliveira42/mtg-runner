@@ -47,6 +47,16 @@ export function firstFreeSeat(
   return null;
 }
 
+/** Drop a seat from occupancy without mutating the input map. */
+export function dropSeat(
+  lastSeen: Record<string, number>,
+  seat: number,
+): Record<string, number> {
+  const next = { ...lastSeen };
+  delete next[String(seat)];
+  return next;
+}
+
 /** Empty seats become LinearBots at start — never earlier. */
 export function botsAtStart(occupied: readonly Seat[]): Seat[] {
   const taken = new Set(occupied);
