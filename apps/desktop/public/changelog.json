@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.0.1+de43643",
+    "date": "2026-09-15T23:07:39.637Z",
+    "notes": [
+      "refactor: update Controls component UI and functionality",
+      "refactor: remove unused button from Controls component",
+      "feat: add table restart functionality and UI updates",
+      "feat: implement hold priority and refine auto-pass behavior"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/42cca71b2429ff8aca072567f9981c69b782de1e...de43643d0532be95d828b4d4c2dd195cc2258cba"
+  },
+  {
     "version": "0.0.1+267efd6",
     "date": "2026-09-15T21:32:18.332Z",
     "notes": [
