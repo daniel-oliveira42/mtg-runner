@@ -14,6 +14,7 @@ export { MAX_DECISIONS_PER_DRIVE, drive, type DriveDeps, type DriveOutcome } fro
 export { Host, type ConnectOpts, type HostSnapshot, type Sink } from './host';
 export {
   isAwayAct,
+  isRestart,
   isRewind,
   type AwayOp,
   type FromWorker,

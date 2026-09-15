@@ -25,6 +25,12 @@ export type ToWorker =
    */
   | { type: 'rewind'; to: number }
   /**
+   * Start a fresh game on the same table (same decks, new seed). Network only:
+   * the host owns the config, the seat is the connection's. Solo remounts the
+   * Worker instead. Unilateral, like rewind — the table hears `restarted`.
+   */
+  | { type: 'restart' }
+  /**
    * network.worker.ts only (V1.2 passo 3a): dial a real host over WebSocket
    * instead of running a local game. The URL already carries the seat
    * (`?seat=<n>`, see hostServer.ts) — the host decides everything else
@@ -54,6 +60,10 @@ export function isRewind(msg: unknown): msg is { type: 'rewind'; to: number } {
   const m = msg as { type?: unknown; to?: unknown };
   if (m.type !== 'rewind') return false;
   return typeof m.to === 'number' && Number.isInteger(m.to) && m.to >= 0;
+}
+
+export function isRestart(msg: unknown): msg is { type: 'restart' } {
+  return !!msg && typeof msg === 'object' && (msg as { type?: unknown }).type === 'restart';
 }
 
 export interface ViewStep {
@@ -88,6 +98,12 @@ export type FromWorker =
    * because the rewind is unilateral and the log is the antidote (ADR-021).
    */
   | { type: 'rewound'; by: Seat; to: number; undone: string[] }
+  /**
+   * A seat started a fresh game on this table (same decks, new seed). Everyone
+   * gets it, then a `steps` burst of the new deal — the client drops the old
+   * queue on this message the same way rewind drops it on `view`.
+   */
+  | { type: 'restarted'; by: Seat }
   | { type: 'error'; message: string }
   /**
    * network.worker.ts only (V1.2 passo 4): the socket dropped or never sent

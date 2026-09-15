@@ -91,6 +91,8 @@ export interface TableProps {
   onToggleHelp?: () => void;
   /** Leave boot / cancel before the first view arrives — returns to the lobby. */
   onLeave?: () => void;
+  /** Restart the table (solo = new seed; network = host-wide). */
+  onRestart?: () => void;
 }
 
 export function Table({
@@ -108,6 +110,7 @@ export function Table({
   onToggleManual,
   onToggleHelp,
   onLeave,
+  onRestart,
 }: TableProps) {
   const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason, awaySeats } = table;
   const view = snapshot.view;
@@ -173,7 +176,7 @@ export function Table({
         {error ? <span className="boot__error">{error}</span> : 'embaralhando…'}
         {onLeave ? (
           <button type="button" onClick={onLeave}>
-            Voltar
+            Voltar ao lobby
           </button>
         ) : null}
       </main>
@@ -272,6 +275,11 @@ export function Table({
         {view.over && (
           <span className="topbar__over">
             fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
+            {onRestart && (
+              <button type="button" className="topbar__restart" onClick={onRestart}>
+                Reiniciar
+              </button>
+            )}
           </span>
         )}
         {livePlacement === null && !keepDock && prompt && <span className="topbar__status">{prompt}</span>}
@@ -363,6 +371,18 @@ export function Table({
           </span>
           <span className="banner__actions">
             <button type="button" className="banner__report" onClick={() => table.clearRewound()}>
+              Ok
+            </button>
+          </span>
+        </div>
+      )}
+      {table.restarted && (
+        <div className="banner banner--warning">
+          <span>
+            {view.players[table.restarted.by]?.name ?? `assento ${table.restarted.by}`} reiniciou a partida
+          </span>
+          <span className="banner__actions">
+            <button type="button" className="banner__report" onClick={() => table.clearRestarted()}>
               Ok
             </button>
           </span>

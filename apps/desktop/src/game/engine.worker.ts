@@ -64,6 +64,7 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
     }
     case 'awayAct':
     case 'connect':
+    case 'restart':
       return;
   }
 };

@@ -4,7 +4,7 @@
  * the layout state.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleDot, CircleHelp, Ellipsis, FastForward, LayoutGrid, PanelRight, Zap } from 'lucide-react';
+import { CircleDot, CircleHelp, DoorOpen, Ellipsis, FastForward, LayoutGrid, PanelRight, Zap } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { Icon } from './Icon';
@@ -15,7 +15,8 @@ export type TableVista = { kind: 'mesa' } | { kind: 'you' } | { kind: 'focus'; s
 
 export function Controls({
   table,
-  onChangeDeck,
+  onLeave,
+  onRestart,
   onReport,
   manual,
   onToggleManual,
@@ -28,7 +29,8 @@ export function Controls({
   opponents,
 }: {
   table: Table;
-  onChangeDeck: () => void;
+  onLeave: () => void;
+  onRestart: () => void;
   onReport: () => void;
   manual: boolean;
   onToggleManual: () => void;
@@ -179,12 +181,19 @@ export function Controls({
         <button className="btn--danger" disabled={over} onClick={() => table.act({ type: 'concede', seat: youSeat })}>
           Conceder
         </button>
-        {!isNetwork && <button onClick={table.restart}>Reiniciar</button>}
-        <button onClick={onChangeDeck}>{isNetwork ? 'Sair da partida' : 'Trocar deck'}</button>
+        <button
+          title={isNetwork ? 'nova partida para todo mundo — mesmos decks, novas mãos' : 'nova partida neste assento'}
+          onClick={onRestart}
+        >
+          Reiniciar
+        </button>
         <button title="bug, regra, UI ou sugestão — vira um relato com acompanhamento" onClick={onReport}>
           Enviar feedback
         </button>
       </TopMenu>
+      <button type="button" className="btn--icon" title="voltar ao lobby" aria-label="voltar ao lobby" onClick={onLeave}>
+        <Icon icon={DoorOpen} size={15} />
+      </button>
     </>
   );
 }

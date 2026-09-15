@@ -23,6 +23,9 @@ export function App() {
   // Survives setSource(null) (the "sair da partida" path) so a dropped connection's
   // host+seat can pre-fill NetworkJoin instead of making the player retype it (V1.2 passo 4).
   const [lastNetwork, setLastNetwork] = useState<{ address: string; seat: Seat } | null>(null);
+  // Leaving a table with `?room=&lobby=` still in the URL must land on choose,
+  // not auto-rejoin the waiting room (which would bounce back into the game).
+  const [stayOnLanding, setStayOnLanding] = useState(false);
   const table = useTable(source);
   const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table);
   const [manual, setManual] = useState(false);
@@ -78,10 +81,23 @@ export function App() {
   const chooseSource = (s: TableSource) => {
     if (s.mode === 'network') setLastNetwork({ address: s.address, seat: s.seat });
     setSource(s);
+    setStayOnLanding(false);
     setVista({ kind: 'mesa' });
     setAsideOpen(true);
     setManual(false);
     setHelp(false);
+  };
+
+  const leaveTable = () => {
+    setSource(null);
+    setStayOnLanding(true);
+  };
+
+  const requestRestart = () => {
+    if (table.mode === 'network' && !window.confirm('Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos.')) {
+      return;
+    }
+    table.restart();
   };
 
   const openReport = (opts?: { what?: string; kind?: ReportKind }) => {
@@ -122,7 +138,7 @@ export function App() {
   if (source === null) {
     return (
       <>
-        <Lobby onSource={chooseSource} initialNetwork={lastNetwork ?? undefined} onReport={openReport} />
+        <Lobby onSource={chooseSource} initialNetwork={lastNetwork ?? undefined} onReport={openReport} skipInvite={stayOnLanding} />
         {report}
         {news}
       </>
@@ -148,11 +164,13 @@ export function App() {
         onReportError={(msg) => openReport({ what: msg, kind: 'bug' })}
         onToggleManual={toggleManual}
         onToggleHelp={toggleHelp}
-        onLeave={() => setSource(null)}
+        onLeave={leaveTable}
+        onRestart={requestRestart}
         controls={
           <Controls
             table={table}
-            onChangeDeck={() => setSource(null)}
+            onLeave={leaveTable}
+            onRestart={requestRestart}
             onReport={() => openReport()}
             manual={manual}
             onToggleManual={toggleManual}

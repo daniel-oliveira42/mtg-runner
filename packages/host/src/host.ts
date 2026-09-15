@@ -73,6 +73,8 @@ export class Host {
   private history: HistoryEntry[] = [];
   private nextSeq = 0;
   private static readonly HISTORY_CAP = 500;
+  /** Last `create()` config — `restart()` reuses decks and bumps the seed. */
+  private lastConfig: GameConfig | null = null;
 
   constructor(deps: { bots?: Map<Seat, PlayerController>; holdPriority?: boolean } = {}) {
     this.bots = deps.bots ?? new Map();
@@ -257,10 +259,40 @@ export class Host {
   }
 
   async create(config: GameConfig): Promise<void> {
+    this.lastConfig = config;
+    this.resetGameBookkeeping();
     try {
       await this.start(createGame(config));
     } catch (e) {
       this.broadcast({ type: 'error', message: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  /**
+   * Fresh game, same table: keep sinks/bots/yield prefs, drop history and F6.
+   * `config` wins when the room rebuilt it (new seed); otherwise bump the last
+   * create's seed. Unilateral, like rewind — everyone hears `restarted`.
+   */
+  async restart(by: Seat, config?: GameConfig): Promise<void> {
+    if (!this.sinks.has(by)) return;
+    const next =
+      config ??
+      (this.lastConfig ? { ...this.lastConfig, seed: (this.lastConfig.seed + 1) >>> 0 } : null);
+    if (!next) {
+      this.sinks.get(by)?.({ type: 'error', message: 'no game to restart' });
+      return;
+    }
+    this.broadcast({ type: 'restarted', by });
+    await this.create(next);
+  }
+
+  private resetGameBookkeeping(): void {
+    this.history = [];
+    this.nextSeq = 0;
+    this.passTurnFromTurn.clear();
+    for (const [seat, policy] of this.policies) {
+      if (!policy.passTurn && !policy.holdOnce) continue;
+      this.policies.set(seat, { ...policy, passTurn: false, holdOnce: false, stops: new Set(policy.stops) });
     }
   }
 

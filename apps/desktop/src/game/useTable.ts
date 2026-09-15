@@ -73,6 +73,8 @@ export interface Table {
   anchors: RewindAnchor[];
   /** last rewind the table saw, for a "fulano voltou a fita" banner — null once dismissed */
   rewound: { by: Seat; undone: string[] } | null;
+  /** last table-wide restart (network), for a "fulano reiniciou" banner — null once dismissed */
+  restarted: { by: Seat } | null;
   /** CardId of an object we have seen move — lets hidden cards keep a stable layoutId */
   cardIdOf(objectId: ObjectId): CardId | undefined;
   act(action: Action): void;
@@ -89,6 +91,7 @@ export interface Table {
   /** ADR-045: undo everything from history entry `to` onward, table-wide */
   rewind(to: number): void;
   clearRewound(): void;
+  clearRestarted(): void;
 }
 
 export function useTable(source: TableSource | null): Table {
@@ -115,15 +118,18 @@ export function useTable(source: TableSource | null): Table {
   const [log, setLog] = useState<GameEvent[]>([]);
   const [anchors, setAnchors] = useState<RewindAnchor[]>([]);
   const [rewound, setRewound] = useState<{ by: Seat; undone: string[] } | null>(null);
+  const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
+
+  const sourceRef = useRef(source);
+  sourceRef.current = source;
 
   const subscribe = useCallback((fn: () => void) => queue.subscribe(fn), [queue]);
   const getSnapshot = useCallback(() => queue.getSnapshot(), [queue]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
 
-  // One Worker per game. `seed` in the deps is what makes restart() a new solo
-  // game (meaningless for 'network' — the host owns the seed — but nothing
-  // calls restart() there yet). No source chosen yet (the lobby is still up)
-  // means no game to create.
+  // One Worker per game. `seed` in the deps is what makes solo restart() a new
+  // game; network restart() asks the host instead (same Worker, new deal).
+  // No source chosen yet (the lobby is still up) means no game to create.
   useEffect(() => {
     if (source === null) return;
     // Vite statically detects `new Worker(new URL('literal', import.meta.url))` to split
@@ -139,6 +145,7 @@ export function useTable(source: TableSource | null): Table {
     setLog([]);
     setAnchors([]);
     setRewound(null);
+    setRestarted(null);
     setError(null);
     setConnected(true);
     setDisconnectReason(null);
@@ -177,6 +184,22 @@ export function useTable(source: TableSource | null): Table {
           return;
         case 'rewound':
           setRewound({ by: m.by, undone: m.undone });
+          return;
+        case 'restarted':
+          cardIds.current = new Map();
+          queue.replace(null, null);
+          setLog([]);
+          setAnchors([]);
+          setRewound(null);
+          setError(null);
+          setRestarted({ by: m.by });
+          passTurnArmedOn.current = null;
+          setYieldState((cur) => {
+            if (!cur.passTurn) return cur;
+            const next = { ...cur, passTurn: false, stops: new Set(cur.stops) };
+            savePolicy(next);
+            return next;
+          });
           return;
         case 'error':
           setError(m.message);
@@ -315,7 +338,13 @@ export function useTable(source: TableSource | null): Table {
     [applyPolicy],
   );
 
-  const restart = useCallback(() => setSeed(Math.floor(Math.random() * 1_000_000)), []);
+  const restart = useCallback(() => {
+    if (sourceRef.current?.mode === 'network') {
+      workerRef.current?.postMessage({ type: 'restart' } satisfies ToWorker);
+      return;
+    }
+    setSeed(Math.floor(Math.random() * 1_000_000));
+  }, []);
   const flush = useCallback(() => queue.flush(), [queue]);
   const cardIdOf = useCallback((objectId: ObjectId) => cardIds.current.get(objectId), []);
 
@@ -325,6 +354,7 @@ export function useTable(source: TableSource | null): Table {
   }, []);
 
   const clearRewound = useCallback(() => setRewound(null), []);
+  const clearRestarted = useCallback(() => setRestarted(null), []);
 
   // F6 expires on a later turn's own main 1 (same rule as Host.clearPassTurn)
   const view = snapshot.view;
@@ -354,6 +384,7 @@ export function useTable(source: TableSource | null): Table {
     yieldOthers: yieldPolicy.yieldOthers,
     anchors,
     rewound,
+    restarted,
     cardIdOf,
     act,
     awayAct,
@@ -368,5 +399,6 @@ export function useTable(source: TableSource | null): Table {
     restart,
     rewind,
     clearRewound,
+    clearRestarted,
   };
 }

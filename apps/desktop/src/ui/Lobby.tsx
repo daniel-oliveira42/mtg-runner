@@ -41,14 +41,17 @@ export function Lobby({
   onSource,
   initialNetwork,
   onReport,
+  skipInvite,
 }: {
   onSource: (source: TableSource) => void;
   /** last host+seat this client used (V1.2 passo 4) — lets a rejoin skip retyping the address */
   initialNetwork?: { address: string; seat: Seat };
   onReport: (opts?: { what?: string; kind?: ReportKind }) => void;
+  /** leaving a table must not auto-rejoin via `?room=&lobby=` still in the URL */
+  skipInvite?: boolean;
 }) {
   const [invite] = useState(() => (typeof window === 'undefined' ? null : parseLocationInvite(window.location.href)));
-  const [screen, setScreen] = useState<Screen>(invite ? 'network' : 'choose');
+  const [screen, setScreen] = useState<Screen>(invite && !skipInvite ? 'network' : 'choose');
   const [quip] = useState(pickQuip);
 
   if (screen === 'solo') {

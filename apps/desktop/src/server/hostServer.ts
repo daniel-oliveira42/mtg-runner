@@ -14,7 +14,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import type { IncomingMessage } from 'node:http';
 import { LinearBot } from '@mtg-runner/ai';
 import type { Action, Seat } from '@mtg-runner/engine';
-import { isAwayAct, isRewind, parsePolicy, type YieldPolicyWire } from '@mtg-runner/host';
+import { isAwayAct, isRestart, isRewind, parsePolicy, type YieldPolicyWire } from '@mtg-runner/host';
 import type { Host } from '../game/host';
 
 export interface HostServerOptions {
@@ -95,6 +95,10 @@ export function createHostServer(host: Host, opts: HostServerOptions): Promise<H
           if (isRewind(msg)) {
             // seat is the connection's, same identity rule as a submitted Action below
             await host.rewind(seat, msg.to);
+            return;
+          }
+          if (isRestart(msg)) {
+            await host.restart(seat);
             return;
           }
           const action = msg as Action;

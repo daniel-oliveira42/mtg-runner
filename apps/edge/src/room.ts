@@ -12,6 +12,7 @@ import type { Action, PlayerController, Seat } from '@mtg-runner/engine';
 import {
   Host,
   isAwayAct,
+  isRestart,
   isRewind,
   parsePolicy,
   type FromWorker,
@@ -606,6 +607,16 @@ export class Room implements DurableObject {
       // hibernation between the spell and the rewind loses the ability to undo it
       await this.host.rewind(seat, msg.to);
       edgeLog('room.rewind', { roomId: roomIdOf(this.ctx), seat });
+      await this.persist();
+      return;
+    }
+    if (isRestart(msg)) {
+      const n = this.meta.playerCount ?? 4;
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      this.meta.seed = buf[0]! % 1_000_000;
+      await this.host.restart(seat, roomConfig(this.meta.seed, n, this.meta.botSeats, this.meta.deckPicks));
+      edgeLog('room.restart', { roomId: roomIdOf(this.ctx), seat, seed: this.meta.seed });
       await this.persist();
       return;
     }

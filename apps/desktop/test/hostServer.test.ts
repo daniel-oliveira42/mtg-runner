@@ -218,4 +218,27 @@ describe('hostServer (real WebSocket transport)', () => {
     expect(away?.away).toContain(1);
     a.socket.close();
   });
+
+  it('restarts the live table for every connected seat (new seed, same decks)', async () => {
+    const host = new Host({ bots: botsOnly() });
+    await host.create(tableConfig(42, 0));
+    handle = await createHostServer(host, { port: 0, seatCount: SEATS.length });
+    const url = `ws://127.0.0.1:${handle.port}`;
+
+    const mine = new TestClient(`${url}/?seat=${YOU}`);
+    await mine.waitOpen();
+    await mine.waitForType('view');
+
+    mine.send({ type: 'restart' });
+    const notice = await mine.waitForType('restarted');
+    expect(notice.by).toBe(YOU);
+    await mine.waitForType('steps');
+
+    const after = host.getState();
+    expect(after).not.toBeNull();
+    expect(after!.pending?.kind).toBe('mulligan');
+    expect(after!.seed).not.toBe(42);
+
+    mine.socket.close();
+  });
 });
