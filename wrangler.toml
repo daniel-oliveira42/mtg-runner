@@ -1,0 +1,8 @@
+# Cloudflare Pages (Git build na raiz do monorepo).
+# Local deploy continua em apps/desktop (lá o output é dist/).
+name = "mtg-runner"
+pages_build_output_dir = "apps/desktop/dist"
+compatibility_date = "2025-09-01"
+
+[vars]
+EDGE_URL = "https://mtg-runner-edge.dazible-xd.workers.dev"
