@@ -1284,3 +1284,61 @@ jogador nunca se perde). Secrets novos no Worker: `GITHUB_TOKEN` (PAT fine-grain
 `Issues: write`), `GITHUB_REPO`, e os opcionais `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`,
 `DISCORD_FORUM_CHANNEL_ID`, `DISCORD_TAG_OPEN` — sem eles o relato vira issue e o Discord é pulado.
 `tauri-plugin-http` continua registrado no Rust mas nenhum código JS o usa mais.
+
+## ADR-045 — Feedback fase 2: o caminho de volta (CI anuncia, changelog.json avisa)
+
+Contexto: a fase 1 (ADR-044) fechou metade do laço — o relato vira issue e thread — mas nada volta
+pro autor quando o bug é corrigido, e `APP_VERSION` andar sozinho (ADR-044 item 7) não servia pra
+nada sem alguém lendo essa versão em algum lugar. `docs/ROADMAP.md` já previa "job de CI depois do
+deploy verde... posta as notas em `#novidades`... comenta na thread, troca a tag pra `corrigido` e
+menciona quem relatou... changelog.json no bundle... modal de novidades quando a versão muda".
+
+Decisão:
+
+1. **`POST /release` é a continuação de `POST /feedback`, no mesmo Worker.** `apps/edge/src/
+   release.ts` reusa o raciocínio da ADR-044 (PAT e bot token nunca saem do Worker) em vez de dar
+   ao GitHub Actions seus próprios segredos de GitHub/Discord — CI só precisa saber falar com o
+   Worker, não com as duas APIs. O gate é o mesmo `gateAccess` de sempre: CI chama o Worker direto
+   (não pelo proxy do Pages) com `X-Mesao-Proxy-Secret`, que também precisa existir como secret do
+   **repositório** GitHub (valor igual ao secret do Worker) — são dois cofres diferentes com o
+   mesmo segredo dentro.
+2. **O endpoint faz duas coisas, as duas best-effort.** Posta as notas em `#novidades` (canal de
+   texto comum, não o fórum `#relatos`); e, pra cada issue com label `via:mesa` fechada desde
+   `since` (busca por `GET /search/issues`), acha a thread pelo `<!-- discord-thread: … -->` que a
+   ADR-044 já escreve no corpo, comenta "corrigido em `<versão>`" nela, troca a tag pra
+   `DISCORD_TAG_FIXED` e menciona quem relatou — lido do fato `- quem: …` que `bugReport.ts` já
+   grava no corpo, resolvido contra `DISCORD_REPORTER_IDS` (JSON `nome → id do Discord`, secret
+   novo do Worker; sem mapa, ou sem o nome nele, cai pro nome em texto puro, sem menção real).
+3. **`since` mora no próprio changelog, não num processo ou Durable Object novo.** O script de CI
+   (`scripts/announce-release.ts`) usa a `date` da entrada mais recente de `apps/desktop/public/
+   changelog.json` como o corte de "issues fechadas desde o último anúncio" — o arquivo já é a
+   fonte da verdade de "quando foi o último anúncio", então não precisa de outro lugar pra
+   lembrar disso.
+4. **`changelog.json` é um arquivo estático no bundle do Pages, não uma rota do Worker.** O
+   roadmap pedia "no bundle", e servir por rota exigiria o mesmo Access/proxy-secret que o app já
+   tenta evitar pra um dado que não é sensível. Em vez disso, o script de CI escreve o arquivo,
+   comita com `git commit`/`git push` pra `develop` — usando o `GITHUB_TOKEN` que o próprio Actions
+   já injeta pro job (`permissions: contents: write`), nenhum PAT novo — e é ESSE push (não o
+   deploy) que faz o Cloudflare Pages reconstruir o bundle com a entrada nova dentro. A mensagem do
+   commit carrega `[skip announce]`; o job `announce` do `ci.yml` recusa rodar de novo quando o
+   commit que o disparou já tem essa marca, senão o próprio push viraria um novo push.
+5. **O app só faz `fetch('/changelog.json')` e compara contra `localStorage`.** Sem "seen version"
+   guardado (primeiro lançamento deste navegador), mostra só a entrada mais nova, nunca o
+   histórico inteiro. `unseenEntries` (`apps/desktop/src/game/changelog.ts`) é puro o bastante pra
+   testar sem tocar em `localStorage`/`fetch` de verdade.
+6. **Notas do changelog vêm do `git log`, não das issues fechadas.** São coisas técnicas diferentes
+   — "o que mudou nesse deploy" (commits) vs. "quais relatos esse deploy resolve" (issues) — e
+   nada garante que todo commit fecha uma issue nem vice-versa. `git log --no-merges` entre o SHA
+   anterior e o atual, sem merges, é o texto mais barato que já existe pra "o que mudou".
+
+Fora (fase 3, ver `docs/ROADMAP.md`): votação por reação virando `votos:N` na issue e um ranking
+fixado em `#relatos`.
+
+Consequências: dois secrets novos precisam existir nos dois lugares — `EDGE_PROXY_SECRET` também
+como secret do **repositório** GitHub (Settings → Secrets → Actions), além do já existente no
+Worker; e "Workflow permissions" do repositório precisa permitir leitura/escrita pro
+`GITHUB_TOKEN` do Actions, senão o `git push` do changelog falha. Sem `DISCORD_NOVIDADES_CHANNEL_ID`
+o anúncio é pulado (mas o changelog.json ainda é escrito); sem `DISCORD_TAG_FIXED` a thread recebe
+o comentário mas não muda de tag; sem `DISCORD_REPORTER_IDS` (ou sem o nome nele) a thread menciona
+o nome em texto, não a pessoa de verdade. Sem commit novo desde o último anúncio (`git log` vazio),
+o job não publica nada — não existe "changelog vazio" no ar.

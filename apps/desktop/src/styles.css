@@ -3621,3 +3621,48 @@ kbd {
   margin: 0;
   font-size: 13px;
 }
+
+.changelog {
+  width: min(480px, 94vw);
+  max-height: 90vh;
+}
+
+.changelog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 14px 14px;
+  overflow: auto;
+}
+
+.changelog__entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.changelog__entry-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.changelog__entry ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.changelog__entry a {
+  font-size: 12px;
+  align-self: flex-start;
+}
+
+.changelog__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 14px 14px;
+}

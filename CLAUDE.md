@@ -216,8 +216,17 @@ do GitHub não pode viajar no bundle; entra pelo catch-all `/api/edge` já exist
 `limit`/`windowMs` do chamador). Discord fora do ar ainda responde 200: a issue é o registro. Morreu
 o proxy aberto `functions/__discord_webhook` (encaminhava qualquer webhook, sem allowlist nem
 segredo) junto com a capability do Tauri e `VITE_DISCORD_WEBHOOK_URL`. `__APP_VERSION__` vem do
-`vite.config.ts` (package.json + short SHA) — era `'0.0.1'` chumbado. Fases 2 (novidades no deploy +
-status de volta pro autor) e 3 (votação por reação) estão no ROADMAP.
+`vite.config.ts` (package.json + short SHA) — era `'0.0.1'` chumbado. **Fase 2 — o caminho de volta
+(ADR-045)** — job `announce` do `ci.yml`, depois do deploy verde em `develop`, roda
+`scripts/announce-release.ts`: chama `POST /release` (`apps/edge/src/release.ts`, mesmos segredos
+do Worker da fase 1) que posta as notas em `#novidades` e, pra cada issue `via:mesa` fechada desde
+o último anúncio, comenta na thread (achada pelo `<!-- discord-thread: … -->` da fase 1), troca a
+tag pra `corrigido` e menciona quem relatou (`DISCORD_REPORTER_IDS`, mapa nome → id, opcional); e
+escreve/comita `apps/desktop/public/changelog.json` — o push é o que faz o Pages reconstruir o
+bundle com a entrada nova, `[skip announce]` no commit evita autodisparo. O app compara
+`/changelog.json` contra `localStorage` (`game/changelog.ts`) e abre o modal "novidades"
+(`ui/Changelog.tsx`) só com o que ainda não foi visto. Fase 3 (votação por reação) está no
+ROADMAP.
 
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
@@ -287,9 +296,10 @@ Pendências conhecidas da mesa:
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).
 
 - **Feedback só registra com o Worker no ar.** `pnpm dev` puro cai no clipboard; precisa de
-  `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. Falta o caminho
-  de volta inteiro (fases 2 e 3 da ADR-044): nada anuncia deploy, nada avisa quem relatou que foi
-  corrigido, e votar ainda não existe.
+  `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. O caminho de
+  volta (fase 2, ADR-045) já anuncia deploy e avisa quem relatou — falta o playtest real (o job
+  `announce` nunca rodou contra um `develop` de verdade) e a fase 3 (votação por reação) ainda não
+  existe.
 - **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois; falta a UI.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
   responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).
