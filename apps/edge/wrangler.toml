@@ -33,3 +33,7 @@ new_sqlite_classes = ["Room"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Limiter"]
+
+# V1.6 fase 3 (ADR-047): soma reações 👍 em votos:N + ranking fixado em #relatos.
+[triggers]
+crons = ["*/30 * * * *"]

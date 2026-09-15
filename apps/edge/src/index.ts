@@ -14,6 +14,7 @@ import { edgeLog } from './log';
 import { identityKind, rateLimitIdentity, type ConsumeResult } from './rateLimit';
 import { announceRelease, parseRelease } from './release';
 import { Room, type Env } from './room';
+import { tallyVotes } from './votes';
 
 export { Limiter, Room };
 
@@ -287,5 +288,14 @@ export default {
     }
 
     return json(request, env, { error: 'not found' }, 404);
+  },
+
+  /** Cron Trigger (V1.6 fase 3, ADR-047): tally 👍 reactions into `votos:N` labels and the ranking post. */
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      tallyVotes(env)
+        .then((result) => edgeLog('votes.tallied', result))
+        .catch((e) => edgeLog('votes.failed', { error: e instanceof Error ? e.message : 'erro' })),
+    );
   },
 } satisfies ExportedHandler<Env>;
