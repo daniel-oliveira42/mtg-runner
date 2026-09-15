@@ -1,0 +1,139 @@
+/**
+ * Run by CI right after a green deploy on `develop` (V1.6 fase 2, ADR-046).
+ * Two things happen here, in order:
+ *
+ * 1. Calls the edge Worker's `POST /release`, which posts the notes to
+ *    #novidades and closes the loop on every report fixed since the last
+ *    announcement (comment + retag + ping — see `apps/edge/src/release.ts`).
+ *    This script never touches `GITHUB_TOKEN`/`DISCORD_BOT_TOKEN` itself —
+ *    those stay Worker secrets, same reasoning as ADR-044.
+ * 2. Prepends an entry to `apps/desktop/public/changelog.json` and pushes it
+ *    to `develop` — that push is what makes Cloudflare Pages rebuild the
+ *    bundle with the new entry in it, which is what the app's "novidades"
+ *    modal reads.
+ *
+ * The commit this script makes carries `[skip announce]`, which the CI job
+ * checks for before running — otherwise the push would retrigger itself.
+ *
+ * "Since" for both the Discord/GitHub sweep and the git log range is the date
+ * of the previous changelog entry — no separate state store, the changelog
+ * file already remembers where the last run left off.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const CHANGELOG_PATH = resolve(ROOT, 'apps/desktop/public/changelog.json');
+const MAX_ENTRIES = 30;
+const MAX_NOTES = 20;
+const DEFAULT_EDGE_URL = 'https://mtg-runner-edge.dazible-xd.workers.dev';
+
+interface ChangelogEntry {
+  version: string;
+  date: string;
+  notes: string[];
+  compareUrl: string | null;
+}
+
+function git(...args: string[]): string {
+  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+}
+
+function isRealSha(sha: string): boolean {
+  return /^[0-9a-f]{40}$/i.test(sha) && !/^0+$/.test(sha);
+}
+
+function readChangelog(): ChangelogEntry[] {
+  if (!existsSync(CHANGELOG_PATH)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync(CHANGELOG_PATH, 'utf8')) as unknown;
+    return Array.isArray(parsed) ? (parsed as ChangelogEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function appVersion(sha: string): string {
+  const pkg = JSON.parse(readFileSync(resolve(ROOT, 'apps/desktop/package.json'), 'utf8')) as {
+    version?: string;
+  };
+  return `${pkg.version ?? '0.0.0'}+${sha.slice(0, 7)}`;
+}
+
+/** Commit subjects since `before`, or the last few when there is no usable range (first run). */
+function collectNotes(before: string, sha: string): string[] {
+  const args = isRealSha(before)
+    ? ['log', '--no-merges', '--pretty=format:%s', `${before}..${sha}`]
+    : ['log', '--no-merges', '-n', String(MAX_NOTES), '--pretty=format:%s'];
+  const out = git(...args);
+  if (!out) return [];
+  return out
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('chore: changelog da versão'))
+    .slice(0, MAX_NOTES);
+}
+
+async function postRelease(entry: ChangelogEntry, since: string): Promise<void> {
+  const secret = process.env.EDGE_PROXY_SECRET;
+  if (!secret) {
+    console.log('EDGE_PROXY_SECRET não configurado neste runner — pulando #novidades e o fechamento de issues.');
+    return;
+  }
+  const edgeUrl = (process.env.EDGE_URL || DEFAULT_EDGE_URL).replace(/\/$/, '');
+  try {
+    const res = await fetch(`${edgeUrl}/release`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Mesao-Proxy-Secret': secret },
+      body: JSON.stringify({ ...entry, since }),
+    });
+    if (!res.ok) {
+      console.error(`POST /release respondeu ${res.status} — changelog.json ainda vai ser escrito.`);
+      return;
+    }
+    const data = (await res.json()) as { announced?: boolean; closed?: { issueNumber: number }[] };
+    console.log(`#novidades: ${data.announced ? 'publicado' : 'pulado'}; issues fechadas notificadas: ${data.closed?.length ?? 0}`);
+  } catch (e) {
+    console.error(`falha ao chamar POST /release: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+async function main(): Promise<void> {
+  const before = process.env.BEFORE_SHA ?? '';
+  const sha = process.env.SHA || git('rev-parse', 'HEAD');
+  const repo = process.env.REPO ?? '';
+
+  const changelog = readChangelog();
+  const since = changelog[0]?.date ?? new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const notes = collectNotes(before, sha);
+  if (notes.length === 0) {
+    console.log('nada novo desde o último anúncio — pulando.');
+    return;
+  }
+
+  const entry: ChangelogEntry = {
+    version: appVersion(sha),
+    date: new Date().toISOString(),
+    notes,
+    compareUrl: repo && isRealSha(before) ? `https://github.com/${repo}/compare/${before}...${sha}` : null,
+  };
+
+  await postRelease(entry, since);
+
+  writeFileSync(CHANGELOG_PATH, JSON.stringify([entry, ...changelog].slice(0, MAX_ENTRIES), null, 2) + '\n');
+
+  git('config', 'user.name', 'github-actions[bot]');
+  git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com');
+  git('add', CHANGELOG_PATH);
+  if (!git('status', '--porcelain', '--', CHANGELOG_PATH)) {
+    console.log('changelog.json sem mudança — nada pra commitar.');
+    return;
+  }
+  git('commit', '-m', `chore: changelog da versão ${entry.version} [skip announce]`);
+  git('push', 'origin', 'HEAD:develop');
+  console.log(`changelog.json atualizado para ${entry.version} e publicado em develop.`);
+}
+
+await main();

@@ -239,6 +239,34 @@ No Discord, uma vez: criar o canal Forum `#relatos` com as tags `aberto`, `em an
 Em `pnpm dev` puro o relato não é registrado: o endpoint mora no Worker, então suba
 `pnpm edge:dev` junto (o proxy `/api/edge` do Vite já aponta pro `127.0.0.1:8787`).
 
+### O caminho de volta (ADR-046)
+
+Depois de todo deploy verde em `develop`, o job `announce` do `ci.yml` roda `pnpm announce`
+(`scripts/announce-release.ts`): posta as novidades desse deploy em `#novidades`, fecha o laço de
+todo relato corrigido desde o último anúncio (comenta na thread, troca a tag pra `corrigido`,
+menciona quem relatou) e comita `apps/desktop/public/changelog.json` — esse push é o que faz o
+Pages reconstruir o bundle com a entrada nova, que o app lê pra abrir o modal "novidades".
+
+Segredos novos no Worker, todos opcionais (sem eles o anúncio no Discord é pulado, mas o
+`changelog.json` ainda é escrito):
+
+```bash
+wrangler secret put DISCORD_NOVIDADES_CHANNEL_ID   # canal de texto comum "#novidades"
+wrangler secret put DISCORD_TAG_FIXED              # id da tag "corrigido" do fórum #relatos
+wrangler secret put DISCORD_REPORTER_IDS           # JSON {"Nome": "id do Discord", ...}
+```
+
+E um segredo do **repositório** GitHub (Settings → Secrets and variables → Actions — é um cofre
+diferente do Worker, mesmo valor):
+
+```
+EDGE_PROXY_SECRET   # o mesmo valor que já está no Worker (wrangler secret put EDGE_PROXY_SECRET)
+```
+
+Sem ele, o CI ainda escreve `changelog.json` — só pula o anúncio no Discord e o fechamento das
+issues. O job também precisa que "Workflow permissions" do repositório permita leitura/escrita pro
+`GITHUB_TOKEN` do Actions (Settings → Actions → General), senão o `git push` do changelog falha.
+
 ## Git flow
 
 `develop` é o ambiente de staging — todo trabalho nasce dela. `main` só recebe snapshots de release.

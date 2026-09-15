@@ -215,11 +215,15 @@ primeira entregou.
   Worker abre issue no GitHub (labels `tipo:*` + `via:mesa`, diagnóstico em `<details>`) e espelha
   numa thread do canal Forum `#relatos`; o modal mostra "registrado como #N" com link. Morreu o
   proxy aberto `__discord_webhook`; `__APP_VERSION__` passou a vir do build.
-- **Fase 2 — o caminho de volta.** Job de CI depois do deploy verde em `develop`: posta as notas em
-  `#novidades`; para cada issue fechada no intervalo, comenta na thread, troca a tag pra `corrigido`
-  e menciona quem relatou (o `<!-- discord-thread: … -->` no corpo da issue é o vínculo). Escreve
-  `changelog.json` no bundle e o app abre um modal "novidades" quando a versão muda. Precisa de um
-  mapa `quem` → id de usuário do Discord nas vars do Worker.
+- ~~**Fase 2 — o caminho de volta.**~~ ENTREGUE (ADR-046): job `announce` no `ci.yml`, depois do
+  deploy verde em `develop`, roda `scripts/announce-release.ts`, que chama `POST /release` no edge
+  Worker (`apps/edge/src/release.ts`) — posta as notas em `#novidades`; para cada issue `via:mesa`
+  fechada desde o último anúncio, comenta na thread, troca a tag pra `corrigido` (`DISCORD_TAG_
+  FIXED`) e menciona quem relatou via `DISCORD_REPORTER_IDS` (mapa `nome → id do Discord`, opcional)
+  — e escreve/comita `apps/desktop/public/changelog.json`, cujo próprio push é o que faz o Pages
+  reconstruir o bundle com a entrada nova. O app compara `/changelog.json` contra
+  `localStorage` e abre o modal "novidades" (`ui/Changelog.tsx`) só com o que ainda não foi visto.
+  `[skip announce]` no commit do changelog evita que o push se autodispare.
 - **Fase 3 — votação vira prioridade.** O bot reage 👍 no primeiro post de cada thread (votar é um
   clique); um cron lê as reações, escreve `votos:N` como label na issue e atualiza uma mensagem
   fixada em `#relatos` com o ranking.

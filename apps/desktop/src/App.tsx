@@ -3,6 +3,7 @@ import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
 import type { Pending } from './game/animationQueue';
 import type { ReportKind } from './game/bugReport';
+import { fetchChangelog, markSeen, seenVersion, unseenEntries, type ChangelogEntry } from './game/changelog';
 import { Table } from './ui/Table';
 import { usePrompt } from './ui/usePrompt';
 import { Controls, type TableVista } from './ui/Controls';
@@ -11,6 +12,7 @@ import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
 import { HelpPanel } from './ui/HelpPanel';
 import { ReportBug } from './ui/ReportBug';
+import { Changelog } from './ui/Changelog';
 
 function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
   return !!pending && (pending.kind === 'mulligan' || pending.kind === 'bottom') && pending.seat === youSeat;
@@ -32,6 +34,7 @@ export function App() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportWhat, setReportWhat] = useState('');
   const [reportKind, setReportKind] = useState<ReportKind>('bug');
+  const [newsEntries, setNewsEntries] = useState<ChangelogEntry[]>([]);
   const view = table.snapshot.view;
   const pending = table.snapshot.pending;
   // Opening-hand review must zoom on first paint of the deal, not after the
@@ -54,6 +57,23 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchChangelog().then((entries) => {
+      if (cancelled) return;
+      const unseen = unseenEntries(entries, seenVersion());
+      if (unseen.length > 0) setNewsEntries(unseen);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const closeNews = () => {
+    if (newsEntries[0]) markSeen(newsEntries[0].version);
+    setNewsEntries([]);
+  };
 
   const chooseSource = (s: TableSource) => {
     if (s.mode === 'network') setLastNetwork({ address: s.address, seat: s.seat });
@@ -97,11 +117,14 @@ export function App() {
     />
   );
 
+  const news = newsEntries.length > 0 && <Changelog entries={newsEntries} onClose={closeNews} />;
+
   if (source === null) {
     return (
       <>
         <Lobby onSource={chooseSource} initialNetwork={lastNetwork ?? undefined} onReport={openReport} />
         {report}
+        {news}
       </>
     );
   }
@@ -147,6 +170,7 @@ export function App() {
       {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} />}
       {help && <HelpPanel onClose={closeHelp} />}
       {report}
+      {news}
     </>
   );
 }

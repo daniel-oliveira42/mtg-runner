@@ -24,6 +24,10 @@ export type EdgeLogFields = {
   issue?: number;
   /** lobby vs game WebSocket attachment */
   kind?: 'lobby' | 'game';
+  /** release announcement (V1.6 fase 2) */
+  version?: string;
+  closed?: number;
+  threadId?: string;
 };
 
 const SECRET_KEY =

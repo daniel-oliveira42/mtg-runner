@@ -12,6 +12,7 @@ import { Limiter } from './limiter';
 import { seatJoinUrl, wsOriginFromHttp } from './lobby';
 import { edgeLog } from './log';
 import { identityKind, rateLimitIdentity, type ConsumeResult } from './rateLimit';
+import { announceRelease, parseRelease } from './release';
 import { Room, type Env } from './room';
 
 export { Limiter, Room };
@@ -191,6 +192,32 @@ export default {
           error: e instanceof Error ? e.message : 'erro',
         });
         return json(request, env, { error: 'não deu pra registrar o relato' }, 502);
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/release') {
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
+        edgeLog('release.unconfigured', { status: 501 });
+        return json(request, env, { error: 'release não configurado' }, 501);
+      }
+      let raw: unknown;
+      try {
+        raw = await request.json();
+      } catch {
+        return json(request, env, { error: 'corpo inválido' }, 400);
+      }
+      const parsed = parseRelease(raw);
+      if ('error' in parsed) {
+        edgeLog('release.rejected', { status: 400, reason: parsed.error });
+        return json(request, env, { error: parsed.error }, 400);
+      }
+      try {
+        const result = await announceRelease(env, parsed);
+        edgeLog('release.announced', { ok: true, version: parsed.version, closed: result.closed.length });
+        return json(request, env, result);
+      } catch (e) {
+        edgeLog('release.failed', { status: 502, error: e instanceof Error ? e.message : 'erro' });
+        return json(request, env, { error: 'não deu pra anunciar' }, 502);
       }
     }
 

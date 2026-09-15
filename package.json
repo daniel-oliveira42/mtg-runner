@@ -20,6 +20,7 @@
     "cf:edge-verify-open": "tsx scripts/verify-edge-open.ts",
     "cf:access-edge-clear": "tsx scripts/cf-access-edge.ts delete-edge",
     "cf:proxy-secrets": "tsx scripts/set-edge-proxy-secrets.ts",
+    "announce": "tsx scripts/announce-release.ts",
     "cards:import": "tsx scripts/import-cards.ts",
     "cards:script": "tsx scripts/script-cards.ts",
     "cards:deck": "tsx scripts/build-deck.ts",

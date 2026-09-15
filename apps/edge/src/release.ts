@@ -1,0 +1,221 @@
+/**
+ * POST /release: called by CI after a green deploy on `develop` (V1.6 fase 2,
+ * ADR-046) — the caminho de volta that ADR-044 left open. Two jobs, same
+ * "Discord never holds state" split as ADR-044:
+ *
+ * 1. Post the release notes to #novidades — a notification, not a record.
+ * 2. For every report closed since the last announcement, comment on its
+ *    Discord thread, retag it "corrigido" and ping whoever reported it — the
+ *    `<!-- discord-thread: … -->` backlink ADR-044 writes into the issue body
+ *    is how this finds the thread; a `- quem: …` fact in that same body plus
+ *    an optional name→id map is how it finds who to ping.
+ *
+ * Best-effort throughout: a quiet Discord never fails the request, because
+ * the caller (the CI script) still needs to write `changelog.json` either way.
+ */
+import { edgeLog } from './log';
+
+export interface ReleaseEnv {
+  /** fine-grained PAT, Issues: write (shared with ADR-044's /feedback) */
+  GITHUB_TOKEN?: string;
+  /** "owner/repo" */
+  GITHUB_REPO?: string;
+  DISCORD_BOT_TOKEN?: string;
+  /** plain text channel, not the #relatos forum */
+  DISCORD_NOVIDADES_CHANNEL_ID?: string;
+  /** forum tag applied when a report's issue closes ("corrigido") */
+  DISCORD_TAG_FIXED?: string;
+  /** JSON map from the free-text "quem" name to a Discord user id */
+  DISCORD_REPORTER_IDS?: string;
+}
+
+export interface ReleaseRequest {
+  version: string;
+  date: string;
+  notes: string[];
+  compareUrl: string | null;
+  /** ISO instant: only issues closed at/after this count as "since the last announcement" */
+  since: string;
+}
+
+const TITLE_MAX = 240;
+const NOTE_MAX = 240;
+const NOTES_MAX = 30;
+
+const THREAD_ID_RE = /<!--\s*discord-thread:\s*(\d+)\s*-->/;
+const REPORTER_RE = /^-\s*quem:\s*(.+)$/m;
+
+function str(v: unknown, max: number): string | null {
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  if (!s) return null;
+  return s.length > max ? s.slice(0, max) : s;
+}
+
+/** Pure validation, so the route's contract is testable without a Worker. */
+export function parseRelease(raw: unknown): ReleaseRequest | { error: string } {
+  if (!raw || typeof raw !== 'object') return { error: 'corpo inválido' };
+  const o = raw as Record<string, unknown>;
+  const version = str(o.version, TITLE_MAX);
+  if (!version) return { error: 'versão obrigatória' };
+  const since = str(o.since, 60);
+  if (!since) return { error: 'since obrigatório' };
+  const notes = Array.isArray(o.notes)
+    ? o.notes
+        .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
+        .map((n) => n.trim().slice(0, NOTE_MAX))
+        .slice(0, NOTES_MAX)
+    : [];
+  return {
+    version,
+    date: str(o.date, 60) ?? new Date().toISOString(),
+    notes,
+    compareUrl: str(o.compareUrl, 300),
+    since,
+  };
+}
+
+function githubHeaders(token: string): HeadersInit {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'mtg-runner-edge',
+    'Content-Type': 'application/json',
+  };
+}
+
+function discordHeaders(token: string): HeadersInit {
+  return {
+    Authorization: `Bot ${token}`,
+    'Content-Type': 'application/json',
+    'User-Agent': 'mtg-runner-edge',
+  };
+}
+
+function releaseMessage(req: ReleaseRequest): string {
+  const lines = [`**novidades — \`${req.version}\`**`, ''];
+  lines.push(...(req.notes.length ? req.notes.map((n) => `- ${n}`) : ['- ajustes internos']));
+  if (req.compareUrl) lines.push('', `diff: ${req.compareUrl}`);
+  return lines.join('\n').slice(0, 2000);
+}
+
+/** Best-effort: returns false when unconfigured or Discord refuses — never throws. */
+export async function postNovidades(env: ReleaseEnv, req: ReleaseRequest): Promise<boolean> {
+  if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_NOVIDADES_CHANNEL_ID) return false;
+  try {
+    const res = await fetch(
+      `https://discord.com/api/v10/channels/${env.DISCORD_NOVIDADES_CHANNEL_ID}/messages`,
+      {
+        method: 'POST',
+        headers: discordHeaders(env.DISCORD_BOT_TOKEN),
+        body: JSON.stringify({ content: releaseMessage(req) }),
+      },
+    );
+    if (!res.ok) {
+      edgeLog('release.novidades-failed', { status: res.status });
+      return false;
+    }
+    return true;
+  } catch (e) {
+    edgeLog('release.novidades-failed', { error: e instanceof Error ? e.message : 'erro' });
+    return false;
+  }
+}
+
+interface ClosedIssue {
+  number: number;
+  body: string;
+}
+
+async function searchClosedSince(env: ReleaseEnv, since: string): Promise<ClosedIssue[]> {
+  const q = `repo:${env.GITHUB_REPO} is:issue label:via:mesa is:closed closed:>=${since}`;
+  const res = await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(q)}&per_page=50`, {
+    headers: githubHeaders(env.GITHUB_TOKEN!),
+  });
+  if (!res.ok) throw new Error(`github search ${res.status}`);
+  const data = (await res.json()) as { items?: { number: number; body?: string | null }[] };
+  return (data.items ?? []).map((i) => ({ number: i.number, body: i.body ?? '' }));
+}
+
+function safeParseMap(raw: string): Record<string, string> | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>;
+    }
+  } catch {
+    /* unset/misconfigured map: fall back to plain name */
+  }
+  return null;
+}
+
+function reporterMention(env: ReleaseEnv, body: string): string {
+  const name = body.match(REPORTER_RE)?.[1]?.trim();
+  if (!name) return 'valeu pelo relato';
+  const id = env.DISCORD_REPORTER_IDS ? safeParseMap(env.DISCORD_REPORTER_IDS)?.[name] : undefined;
+  return id ? `valeu, <@${id}>` : `valeu, **${name}**`;
+}
+
+/** Comment + retag one thread. Best-effort: a failure here still lets the loop continue. */
+async function notifyThread(env: ReleaseEnv, threadId: string, req: ReleaseRequest, body: string): Promise<boolean> {
+  try {
+    const content = `✅ corrigido em \`${req.version}\` — ${reporterMention(env, body)}!`;
+    const res = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages`, {
+      method: 'POST',
+      headers: discordHeaders(env.DISCORD_BOT_TOKEN!),
+      body: JSON.stringify({ content }),
+    });
+    if (!res.ok) {
+      edgeLog('release.thread-failed', { threadId, status: res.status });
+      return false;
+    }
+    if (env.DISCORD_TAG_FIXED) {
+      await fetch(`https://discord.com/api/v10/channels/${threadId}`, {
+        method: 'PATCH',
+        headers: discordHeaders(env.DISCORD_BOT_TOKEN!),
+        body: JSON.stringify({ applied_tags: [env.DISCORD_TAG_FIXED] }),
+      });
+    }
+    return true;
+  } catch (e) {
+    edgeLog('release.thread-failed', { threadId, error: e instanceof Error ? e.message : 'erro' });
+    return false;
+  }
+}
+
+export interface ClosedReport {
+  issueNumber: number;
+  threadId: string | null;
+  notified: boolean;
+}
+
+/** Never throws: a search or notify failure just means fewer threads get closed out this run. */
+export async function closeReportedIssues(env: ReleaseEnv, req: ReleaseRequest): Promise<ClosedReport[]> {
+  if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return [];
+  let issues: ClosedIssue[];
+  try {
+    issues = await searchClosedSince(env, req.since);
+  } catch (e) {
+    edgeLog('release.search-failed', { error: e instanceof Error ? e.message : 'erro' });
+    return [];
+  }
+  const results: ClosedReport[] = [];
+  for (const issue of issues) {
+    const threadId = issue.body.match(THREAD_ID_RE)?.[1] ?? null;
+    const notified =
+      threadId !== null && !!env.DISCORD_BOT_TOKEN ? await notifyThread(env, threadId, req, issue.body) : false;
+    results.push({ issueNumber: issue.number, threadId, notified });
+  }
+  return results;
+}
+
+export interface ReleaseResult {
+  announced: boolean;
+  closed: ClosedReport[];
+}
+
+export async function announceRelease(env: ReleaseEnv, req: ReleaseRequest): Promise<ReleaseResult> {
+  const [announced, closed] = await Promise.all([postNovidades(env, req), closeReportedIssues(env, req)]);
+  return { announced, closed };
+}
