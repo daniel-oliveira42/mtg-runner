@@ -3,8 +3,9 @@
  * clients connected while the isolate sleeps between EDH priority windows;
  * GameState is snapshotted to SQLite storage after every drive so eviction is safe.
  *
- * I2: create opens a waiting room (no Host yet). Humans claim seats with a
- * heartbeat; `POST /start` fills the rest with LinearBots and then createGame.
+ * I2: create opens a waiting room (no Host yet). Humans claim a fixed seat and
+ * keep a lobby WebSocket for presence + push; `POST /start` fills the rest with
+ * LinearBots and then createGame.
  */
 import { LinearBot } from '@mtg-runner/ai';
 import type { Action, PlayerController, Seat } from '@mtg-runner/engine';
@@ -19,10 +20,12 @@ import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig } from './bun
 import {
   autoClaim,
   dropSeat,
+  LOBBY_GRACE_MS,
+  nextAlarmAt,
   occupancyOf,
   occupiedSeats,
   planStart,
-  tryClaimOrRefresh,
+  seatsPastGrace,
   type RoomPhase,
 } from './lobby';
 import { edgeLog } from './log';
@@ -37,6 +40,8 @@ export interface RoomMeta {
   lobbyToken: string;
   phase: RoomPhase;
   lastSeen: Record<string, number>;
+  /** lobby seat → drop-at timestamp after lobby WS close (reconnect grace) */
+  lobbyGrace?: Record<string, number>;
   /** lobby seat → index into bundleCatalog() (lobby phase); remapped to game seats after start */
   deckPicks: Record<string, number>;
   /** lobby seat → dense game seat, set at start */
@@ -44,9 +49,9 @@ export interface RoomMeta {
   playerCount?: number;
 }
 
-interface SeatAttachment {
-  seat: Seat;
-}
+type SeatAttachment =
+  | { kind: 'lobby'; seat: Seat }
+  | { kind: 'game'; seat: Seat };
 
 function roomIdOf(ctx: DurableObjectState): string {
   return ctx.id.toString();
@@ -76,6 +81,14 @@ function timingSafeEqual(a: string, b: string): boolean {
   return mismatch === 0;
 }
 
+function readAttachment(ws: WebSocket): SeatAttachment | null {
+  const att = ws.deserializeAttachment() as SeatAttachment | { seat: Seat } | null;
+  if (!att || typeof att.seat !== 'number') return null;
+  if ('kind' in att && (att.kind === 'lobby' || att.kind === 'game')) return att;
+  // Legacy game sockets from before kind was stored
+  return { kind: 'game', seat: att.seat };
+}
+
 export class Room implements DurableObject {
   private host: Host | null = null;
   private meta: RoomMeta | null = null;
@@ -92,6 +105,7 @@ export class Room implements DurableObject {
         this.meta.lobbyToken = this.meta.lobbyToken ?? '';
         this.meta.lastSeen = this.meta.lastSeen ?? {};
         this.meta.deckPicks = this.meta.deckPicks ?? {};
+        this.meta.lobbyGrace = this.meta.lobbyGrace ?? {};
       }
       const snap = await this.ctx.storage.get<HostSnapshot>('host');
       if (this.meta?.phase === 'playing' && snap) {
@@ -106,13 +120,53 @@ export class Room implements DurableObject {
     return new Host({ bots });
   }
 
+  private liveLobbySeats(): Set<Seat> {
+    const seats = new Set<Seat>();
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = readAttachment(ws);
+      if (att?.kind === 'lobby') seats.add(att.seat);
+    }
+    return seats;
+  }
+
+  private hasLobbyWs(seat: Seat): boolean {
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = readAttachment(ws);
+      if (att?.kind === 'lobby' && att.seat === seat) return true;
+    }
+    return false;
+  }
+
+  private hasGameWs(seat: Seat): boolean {
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = readAttachment(ws);
+      if (att?.kind === 'game' && att.seat === seat) return true;
+    }
+    return false;
+  }
+
+  private broadcastLobby(): void {
+    const payload = this.lobbyPayload();
+    if (!payload) return;
+    const msg = JSON.stringify({ type: 'lobby', ...payload });
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = readAttachment(ws);
+      if (att?.kind !== 'lobby') continue;
+      try {
+        ws.send(msg);
+      } catch {
+        /* closing */
+      }
+    }
+  }
+
   private reattachSinks(): void {
     if (!this.host || !this.meta) return;
     const n = this.meta.playerCount ?? 4;
     for (let seat = 0; seat < n; seat++) this.host.disconnect(seat as Seat);
     for (const ws of this.ctx.getWebSockets()) {
-      const att = ws.deserializeAttachment() as SeatAttachment | null;
-      if (!att || typeof att.seat !== 'number') continue;
+      const att = readAttachment(ws);
+      if (!att || att.kind !== 'game') continue;
       const seat = att.seat;
       this.host.connect(seat, (message: FromWorker) => {
         try {
@@ -130,6 +184,13 @@ export class Room implements DurableObject {
     this.reattachSinks();
   }
 
+  private async scheduleNextAlarm(): Promise<void> {
+    if (!this.meta) return;
+    await this.ctx.storage.setAlarm(
+      nextAlarmAt(this.meta.lastActiveAt, this.meta.lobbyGrace, ROOM_TTL_MS),
+    );
+  }
+
   private async persist(): Promise<void> {
     if (!this.meta) return;
     if (this.host) {
@@ -138,7 +199,7 @@ export class Room implements DurableObject {
     }
     this.meta.lastActiveAt = Date.now();
     await this.ctx.storage.put('meta', this.meta);
-    await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
+    await this.scheduleNextAlarm();
   }
 
   private lobbyPayload(now = Date.now()) {
@@ -148,12 +209,45 @@ export class Room implements DurableObject {
       seed: this.meta.seed,
       labels: labelsFromPicks(this.meta.deckPicks),
       botSeats: this.meta.botSeats,
-      occupancy: occupancyOf(this.meta.lastSeen, now),
+      occupancy: occupancyOf(this.meta.lastSeen, now, this.liveLobbySeats()),
       catalog: bundleCatalog(),
       deckPicks: this.meta.deckPicks,
       seatMap: this.meta.seatMap ?? null,
       playerCount: this.meta.playerCount ?? null,
     };
+  }
+
+  private async applyExpiredGraces(now = Date.now()): Promise<boolean> {
+    if (!this.meta || this.meta.phase !== 'lobby') return false;
+    const grace = this.meta.lobbyGrace ?? {};
+    const expired = seatsPastGrace(grace, now, this.liveLobbySeats());
+    if (expired.length === 0) {
+      // Clear grace entries for seats that reconnected
+      let cleaned = false;
+      for (const key of Object.keys(grace)) {
+        if (this.hasLobbyWs(Number(key) as Seat)) {
+          delete grace[key];
+          cleaned = true;
+        }
+      }
+      if (cleaned) {
+        this.meta.lobbyGrace = grace;
+        await this.ctx.storage.put('meta', this.meta);
+        await this.scheduleNextAlarm();
+      }
+      return false;
+    }
+    for (const seat of expired) {
+      this.meta.lastSeen = dropSeat(this.meta.lastSeen, seat);
+      delete this.meta.deckPicks[String(seat)];
+      this.meta.tokens[String(seat)] = randomToken();
+      delete grace[String(seat)];
+      edgeLog('room.lobby.drop', { roomId: roomIdOf(this.ctx), seat });
+    }
+    this.meta.lobbyGrace = grace;
+    await this.persist();
+    this.broadcastLobby();
+    return true;
   }
 
   async alarm(): Promise<void> {
@@ -162,15 +256,21 @@ export class Room implements DurableObject {
       await this.ctx.storage.deleteAll();
       return;
     }
-    if (Date.now() - meta.lastActiveAt >= ROOM_TTL_MS) {
-      edgeLog('room.expired', { roomId: roomIdOf(this.ctx), phase: meta.phase });
+    this.meta = meta;
+    this.meta.lobbyGrace = this.meta.lobbyGrace ?? {};
+
+    await this.applyExpiredGraces();
+
+    if (!this.meta) return;
+    if (Date.now() - this.meta.lastActiveAt >= ROOM_TTL_MS) {
+      edgeLog('room.expired', { roomId: roomIdOf(this.ctx), phase: this.meta.phase });
       for (const ws of this.ctx.getWebSockets()) ws.close(1001, 'room expired');
       await this.ctx.storage.deleteAll();
       this.host = null;
       this.meta = null;
       this.live = false;
     } else {
-      await this.ctx.storage.setAlarm(meta.lastActiveAt + ROOM_TTL_MS);
+      await this.scheduleNextAlarm();
     }
   }
 
@@ -198,6 +298,7 @@ export class Room implements DurableObject {
         lobbyToken: randomToken(),
         phase: 'lobby',
         lastSeen: {},
+        lobbyGrace: {},
         deckPicks: {},
       };
       await this.persist();
@@ -222,22 +323,8 @@ export class Room implements DurableObject {
       if (!timingSafeEqual(lobby, this.meta.lobbyToken)) {
         return Response.json({ error: 'invalid lobby token' }, { status: 403 });
       }
-      const now = Date.now();
-      const seatRaw = url.searchParams.get('seat');
-      const token = url.searchParams.get('token') ?? '';
-      if (seatRaw !== null && this.meta.phase === 'lobby') {
-        const seat = Number(seatRaw);
-        const expected = this.meta.tokens[String(seat)];
-        if (expected && timingSafeEqual(token, expected)) {
-          const result = tryClaimOrRefresh(this.meta.phase, this.meta.lastSeen, seat, now, true);
-          if (result.ok) {
-            this.meta.lastSeen = result.lastSeen;
-            this.meta.lastActiveAt = now;
-            await this.ctx.storage.put('meta', this.meta);
-          }
-        }
-      }
-      return Response.json(this.lobbyPayload(now));
+      // Read-only — presence is lobby WebSocket, not GET heartbeat.
+      return Response.json(this.lobbyPayload());
     }
 
     if (request.method === 'POST' && url.pathname === '/claim') {
@@ -252,7 +339,8 @@ export class Room implements DurableObject {
         return Response.json({ error: 'invalid lobby token' }, { status: 403 });
       }
       const now = Date.now();
-      // Refresh if the client already holds a seat token (any seat).
+      const live = this.liveLobbySeats();
+      // Refresh if the client already holds a seat token (seat is fixed).
       let refreshSeat: number | undefined;
       if (body.token) {
         for (const [s, tok] of Object.entries(this.meta.tokens)) {
@@ -262,29 +350,37 @@ export class Room implements DurableObject {
           }
         }
       }
+      if (refreshSeat !== undefined && body.seat !== undefined && body.seat !== refreshSeat) {
+        return Response.json({ error: 'fixed-seat' }, { status: 409 });
+      }
       const result =
-        refreshSeat !== undefined && (body.seat === undefined || body.seat === refreshSeat)
-          ? autoClaim(this.meta.phase, this.meta.lastSeen, now, { seat: refreshSeat, refresh: true })
-          : autoClaim(this.meta.phase, this.meta.lastSeen, now, {
-              seat: body.seat,
-              prefer: body.prefer,
-            });
+        refreshSeat !== undefined
+          ? autoClaim(this.meta.phase, this.meta.lastSeen, now, { seat: refreshSeat, refresh: true }, undefined, live)
+          : autoClaim(
+              this.meta.phase,
+              this.meta.lastSeen,
+              now,
+              { seat: body.seat, prefer: body.prefer },
+              undefined,
+              live,
+            );
       if (!result.ok) {
         const status =
-          result.error === 'started' || result.error === 'taken' || result.error === 'full' ? 409 : 400;
+          result.error === 'started' ||
+          result.error === 'taken' ||
+          result.error === 'full' ||
+          result.error === 'fixed-seat'
+            ? 409
+            : 400;
         return Response.json({ error: result.error }, { status });
       }
-      // Moving seats: apply the new claim first, then drop the old seat
-      // (autoClaim spreads lastSeen and would otherwise revive the delete).
       this.meta.lastSeen = result.lastSeen;
-      if (refreshSeat !== undefined && refreshSeat !== result.seat) {
-        this.meta.lastSeen = dropSeat(this.meta.lastSeen, refreshSeat);
-        delete this.meta.deckPicks[String(refreshSeat)];
-      }
+      if (this.meta.lobbyGrace) delete this.meta.lobbyGrace[String(result.seat)];
       if (isBundleIndex(body.deckIndex)) {
         this.meta.deckPicks[String(result.seat)] = body.deckIndex;
       }
       await this.persist();
+      this.broadcastLobby();
       edgeLog('room.claim', { roomId: roomIdOf(this.ctx), seat: result.seat, phase: this.meta.phase });
       return Response.json({
         seat: result.seat,
@@ -306,10 +402,12 @@ export class Room implements DurableObject {
         return Response.json({ error: 'invalid lobby token' }, { status: 403 });
       }
       if (this.meta.phase === 'playing') {
-        return Response.json(this.lobbyPayload(), { status: 200 });
+        const payload = this.lobbyPayload();
+        this.broadcastLobby();
+        return Response.json(payload, { status: 200 });
       }
       const now = Date.now();
-      const occupied = occupiedSeats(this.meta.lastSeen, now);
+      const occupied = occupiedSeats(this.meta.lastSeen, now, this.liveLobbySeats());
       const empty = 4 - occupied.length;
       const botCount = body.botCount === undefined ? empty : Number(body.botCount);
       const plan = planStart(occupied, botCount);
@@ -338,10 +436,23 @@ export class Room implements DurableObject {
       this.meta.seatMap = plan.seatMap;
       this.meta.playerCount = plan.playerCount;
       this.meta.deckPicks = deckByGame;
+      this.meta.lobbyGrace = {};
       this.meta.phase = 'playing';
       this.host = this.buildHost(plan.botGameSeats);
       await this.host.create(roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame));
       await this.persist();
+      this.broadcastLobby();
+      // Lobby sockets are done — clients close and open game WS.
+      for (const ws of this.ctx.getWebSockets()) {
+        const att = readAttachment(ws);
+        if (att?.kind === 'lobby') {
+          try {
+            ws.close(1000, 'started');
+          } catch {
+            /* ignore */
+          }
+        }
+      }
       edgeLog('room.start', {
         roomId: roomIdOf(this.ctx),
         phase: this.meta.phase,
@@ -353,12 +464,49 @@ export class Room implements DurableObject {
 
     if (request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
       if (!this.meta) return new Response('no room', { status: 404 });
-      if ((this.meta.phase ?? 'playing') !== 'playing' || !this.host) {
-        return new Response('not started', { status: 409 });
-      }
       const seatRaw = url.searchParams.get('seat');
       const token = url.searchParams.get('token') ?? '';
       const seat = Number(seatRaw);
+
+      if (this.meta.phase === 'lobby') {
+        if (!Number.isInteger(seat) || seat < 0 || seat > 3) {
+          return new Response('invalid seat', { status: 400 });
+        }
+        const expected = this.meta.tokens[String(seat)];
+        if (!expected || !timingSafeEqual(token, expected)) {
+          return new Response('invalid token', { status: 403 });
+        }
+        if (this.hasLobbyWs(seat as Seat)) {
+          return new Response('seat already taken', { status: 409 });
+        }
+
+        const pair = new WebSocketPair();
+        const client = pair[0];
+        const server = pair[1];
+        this.ctx.acceptWebSocket(server);
+        server.serializeAttachment({ kind: 'lobby', seat: seat as Seat } satisfies SeatAttachment);
+
+        const now = Date.now();
+        this.meta.lastSeen = { ...this.meta.lastSeen, [String(seat)]: now };
+        if (this.meta.lobbyGrace) delete this.meta.lobbyGrace[String(seat)];
+        this.meta.lastActiveAt = now;
+        await this.ctx.storage.put('meta', this.meta);
+        await this.scheduleNextAlarm();
+
+        const payload = this.lobbyPayload(now);
+        try {
+          server.send(JSON.stringify({ type: 'lobby', ...payload }));
+        } catch {
+          /* ignore */
+        }
+        this.broadcastLobby();
+        edgeLog('room.ws.open', { roomId: roomIdOf(this.ctx), seat, kind: 'lobby' });
+        return new Response(null, { status: 101, webSocket: client });
+      }
+
+      if (!this.host) {
+        return new Response('not started', { status: 409 });
+      }
       const maxSeat = (this.meta.playerCount ?? 4) - 1;
       if (!Number.isInteger(seat) || seat < 0 || seat > maxSeat) {
         return new Response('invalid seat', { status: 400 });
@@ -370,18 +518,15 @@ export class Room implements DurableObject {
       if (this.meta.botSeats.includes(seat as Seat)) {
         return new Response('bot seat', { status: 403 });
       }
-      for (const ws of this.ctx.getWebSockets()) {
-        const att = ws.deserializeAttachment() as SeatAttachment | null;
-        if (att?.seat === seat) {
-          return new Response('seat already taken', { status: 409 });
-        }
+      if (this.hasGameWs(seat as Seat)) {
+        return new Response('seat already taken', { status: 409 });
       }
 
       const pair = new WebSocketPair();
       const client = pair[0];
       const server = pair[1];
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ seat } satisfies SeatAttachment);
+      server.serializeAttachment({ kind: 'game', seat: seat as Seat } satisfies SeatAttachment);
       this.ensureLive();
       this.host.connect(seat as Seat, (message: FromWorker) => {
         try {
@@ -392,7 +537,8 @@ export class Room implements DurableObject {
       });
       this.meta.lastActiveAt = Date.now();
       await this.ctx.storage.put('meta', this.meta);
-      edgeLog('room.ws.open', { roomId: roomIdOf(this.ctx), seat });
+      await this.scheduleNextAlarm();
+      edgeLog('room.ws.open', { roomId: roomIdOf(this.ctx), seat, kind: 'game' });
       return new Response(null, { status: 101, webSocket: client });
     }
 
@@ -400,14 +546,18 @@ export class Room implements DurableObject {
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const att = readAttachment(ws);
+    if (!att) {
+      ws.close(4000, 'no seat');
+      return;
+    }
+    if (att.kind === 'lobby') {
+      // Lobby is push-only; claim/deck/start stay on HTTP.
+      return;
+    }
     this.ensureLive();
     if (!this.host || !this.meta) {
       ws.close(1011, 'no room');
-      return;
-    }
-    const att = ws.deserializeAttachment() as SeatAttachment | null;
-    if (!att) {
-      ws.close(4000, 'no seat');
       return;
     }
     const seat = att.seat;
@@ -436,16 +586,31 @@ export class Room implements DurableObject {
   }
 
   async webSocketClose(ws: WebSocket, _code: number, _reason: string, _wasClean: boolean): Promise<void> {
-    const att = ws.deserializeAttachment() as SeatAttachment | null;
-    if (att) edgeLog('room.ws.close', { roomId: roomIdOf(this.ctx), seat: att.seat });
-    if (att && this.host) this.host.disconnect(att.seat);
-    this.live = false;
+    const att = readAttachment(ws);
+    if (!att) return;
+    edgeLog('room.ws.close', { roomId: roomIdOf(this.ctx), seat: att.seat, kind: att.kind });
+    if (att.kind === 'game') {
+      if (this.host) this.host.disconnect(att.seat);
+      this.live = false;
+      return;
+    }
+    if (!this.meta || this.meta.phase !== 'lobby') return;
+    // Reconnect grace — F5 keeps the seat; closing the tab drops after LOBBY_GRACE_MS.
+    if (this.hasLobbyWs(att.seat)) return;
+    const dropAt = Date.now() + LOBBY_GRACE_MS;
+    this.meta.lobbyGrace = { ...(this.meta.lobbyGrace ?? {}), [String(att.seat)]: dropAt };
+    this.meta.lastSeen = { ...this.meta.lastSeen, [String(att.seat)]: Date.now() };
+    await this.ctx.storage.put('meta', this.meta);
+    await this.scheduleNextAlarm();
+    this.broadcastLobby();
   }
 
   async webSocketError(ws: WebSocket, _error: unknown): Promise<void> {
-    const att = ws.deserializeAttachment() as SeatAttachment | null;
-    if (att && this.host) this.host.disconnect(att.seat);
-    this.live = false;
+    const att = readAttachment(ws);
+    if (att?.kind === 'game' && this.host) {
+      this.host.disconnect(att.seat);
+      this.live = false;
+    }
   }
 }
 

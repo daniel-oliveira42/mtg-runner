@@ -135,9 +135,9 @@ Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fro
 - **Online (ADR-043):** Access no **Pages** (OTP + whitelist). HTTP do cliente via proxy
   `/api/edge` + `EDGE_PROXY_SECRET` no Worker (sem Access no hostname do Worker — cookie
   cross-site `pages.dev`↔`workers.dev` quebra o SPA). WS com token por assento. Nunca Access
-  Worker-destination (quebra WebSocket). A sala nasce em espera (`lobby`); `start` preenche
-  vazios com LinearBot. I3: `POST /rooms` limitado (5/15 min); logs sem mão/`pending`/token;
-  JWT Access opcional no Worker; sala ~6 h.
+  Worker-destination (quebra WebSocket). A sala nasce em espera (`lobby`); presença via WebSocket
+  hibernável (sem poll HTTP); `start` preenche vazios com LinearBot. I3: `POST /rooms` limitado
+  (5/15 min); logs sem mão/`pending`/token; JWT Access opcional no Worker; sala ~6 h.
 
 Enforcement híbrido (abaixo) só fecha socialmente porque os quatro assentos são amigos: papelão resolvido à mão é confiável entre pessoas que se conhecem. O antídoto técnico disponível é o log — toda ação `manual.*` gera evento e aparece no histórico de todos.
 

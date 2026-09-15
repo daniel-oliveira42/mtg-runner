@@ -1198,11 +1198,13 @@ Decisão:
    ainda derruba WS (sobrevivência mid-deploy fica para iteração futura / log de ações).
 
 5. **UX**: `POST /rooms` (via `/api/edge`) abre uma sala de espera (ainda sem `createGame`). Um
-   convite (`?room=&lobby=`) basta; quem entra recebe o próximo assento livre e escolhe o deck
-   entre os bundles Commander já scriptados (mini-picker; import de lista é V1.4). Quem sobe a
-   sala escolhe quantos bots preenchem vazios (0..vazios); a mesa empacota em 2–4 assentos
-   densos. `POST /rooms/:id/start` cria a partida. `VITE_EDGE_URL` é o hostname do Worker para
-   WebSocket; HTTP usa o proxy do Pages.
+   convite (`?room=&lobby=`) basta; quem entra recebe o próximo assento livre (fixo — sem trocar)
+   e escolhe o deck entre os bundles Commander já scriptados (mini-picker; import de lista é V1.4).
+   Presença e snapshot da espera vão por **WebSocket hibernável** no Worker (`VITE_EDGE_URL`,
+   mesmo caminho da partida); `claim`/`start`/deck continuam HTTP no proxy. Sem poll GET. Fechar
+   o socket inicia grace (~25 s) para F5; depois o assento libera. Quem sobe a sala escolhe quantos
+   bots preenchem vazios (0..vazios); a mesa empacota em 2–4 assentos densos.
+   `POST /rooms/:id/start` cria a partida e empurra `phase: playing` nos sockets de lobby.
 
 Fora: Tunnel/`cloudflared`, WebRTC para estado do jogo, Containers (plano B se o isolate bloquear),
 identidade forte por conta além do Access, picker de deck por assento no create (MVP embaralha os

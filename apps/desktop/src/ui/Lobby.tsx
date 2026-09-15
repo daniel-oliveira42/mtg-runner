@@ -23,13 +23,13 @@ const LANDING_QUIPS = [
   'Land destruction builds character',
   'Vamo fazer um acordo...',
   'É só um Sol Ring, pessoal',
-  'Counterspell não é pessoal',
+  'Counterspell é sujeito a paulada',
   'Isso gera trigger?',
   'Board wipe só pra garantir',
   'Minha mana base é um ato de fé',
   'Combo no turno 3? Sem querer',
   'Política: você não me ataca, eu não te mato',
-  'Gravey é extensão da mão',
+  'Grave é extensão da mão',
   'Quem joga azul não tem amigos, tem alvos',
 ] as const;
 

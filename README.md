@@ -114,8 +114,14 @@ proxy `/api/edge` + `EDGE_PROXY_SECRET`; WebSocket autentica com token de assent
 
 **Uma vez (quem administra a Cloudflare):**
 
-1. `pnpm install` na raiz; `pnpm --filter @mtg-runner/edge run deploy`.
+1. `pnpm install` na raiz; primeiro deploy: `pnpm edge:deploy` (depois o CD cobre).
 2. Hostname do Worker: `https://mtg-runner-edge.<account>.workers.dev` (ou custom).
+   No GitHub → Settings → Secrets and variables → Actions, crie:
+   - `CLOUDFLARE_API_TOKEN` — token com *Edit Cloudflare Workers* (e Account read)
+   - `CLOUDFLARE_ACCOUNT_ID` — Account ID da Cloudflare (dashboard → overview)
+   Push em `develop` roda `wrangler deploy` do edge depois do typecheck/test
+   (ver [`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Deploy ainda derruba
+   salas ao vivo (I4).
 3. **Access no Pages** (`mtg-runner.pages.dev`): self-hosted + e-mails + One-time PIN.
 4. **Remova Access do hostname do Worker** (Zero Trust → Access → Applications → app de
    `mtg-runner-edge…workers.dev` → Delete). **Mantenha** Access no Pages. Cookie Access entre
@@ -213,5 +219,6 @@ relatório e colar no Discord na mão.
 
 1. Feature branch a partir de `develop` (nunca a partir de `main`).
 2. Valida local: `pnpm typecheck && pnpm test` verdes antes de abrir PR.
-3. PR da feature branch para `develop`. CI/CD publica `develop` em staging a cada merge.
+3. PR da feature branch para `develop`. Checks (typecheck + test) no PR; no merge,
+   Cloudflare Pages publica o client e o GitHub Actions faz deploy do Worker edge.
 4. Quando `develop` está estável o suficiente para release, corta-se um snapshot dela para `main`.

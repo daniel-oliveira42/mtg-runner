@@ -25,7 +25,9 @@ pnpm tauri dev       # a janela nativa (precisa de rustup + MSVC C++)
 
 1. Feature branch a partir de `develop` (nunca a partir de `main`).
 2. Valida local: `pnpm typecheck && pnpm test` verdes antes de abrir PR.
-3. PR da feature branch para `develop`. CI/CD publica `develop` em staging a cada merge.
+3. PR da feature branch para `develop`. Checks (typecheck + test) no PR; no merge,
+   Pages publica o client e `.github/workflows/ci.yml` faz `wrangler deploy` do edge
+   (`CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` nos secrets do repo).
 4. Com o PR aberto e os checks verdes, o merge para `develop` é automático — não espera aprovação
    manual a cada vez.
 5. Quando `develop` está estável o suficiente para release, corta-se um snapshot dela para `main`.
@@ -196,7 +198,8 @@ máquinas** — o único pedaço que não é código — e o resto listado em "P
 é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no **Pages**
 (PIN + whitelist); HTTP via `/api/edge` + `EDGE_PROXY_SECRET`; WS com token por assento;
 `VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre espera
-(`phase: lobby`, sem `createGame`); um convite `?room=&lobby=`; ocupação por heartbeat; `POST /start`
+(`phase: lobby`, sem `createGame`); um convite `?room=&lobby=`; ocupação por WebSocket de lobby
+(sem poll HTTP); `POST /start`
 preenche vazios com LinearBot e só então sobe a mesa. **I3:** rate limit em `POST /rooms` (5/15 min),
 logs sem vazar mão, JWT Access opcional no Worker (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`), TTL ~6 h.
 LAN (`pnpm host`) continua para dev, bots decididos na subida. I4 (sobrevivência a deploy) ainda

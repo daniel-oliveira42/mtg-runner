@@ -5,17 +5,20 @@ import {
   dropSeat,
   firstFreeSeat,
   isFresh,
+  LOBBY_GRACE_MS,
+  nextAlarmAt,
   occupancyOf,
   occupiedSeats,
   OCCUPANCY_MS,
   planStart,
   seatJoinUrl,
+  seatsPastGrace,
   tryClaimOrRefresh,
   wsOriginFromHttp,
 } from '../src/lobby';
 
 describe('waiting-room occupancy', () => {
-  it('treats a heartbeat inside the window as occupied', () => {
+  it('treats lastSeen inside the occupancy window as occupied', () => {
     const now = 1_000_000;
     expect(isFresh(now - OCCUPANCY_MS + 1, now)).toBe(true);
     expect(isFresh(now - OCCUPANCY_MS, now)).toBe(false);
@@ -28,6 +31,20 @@ describe('waiting-room occupancy', () => {
     expect(occupiedSeats(lastSeen, now)).toEqual([0, 2]);
     expect(occupancyOf(lastSeen, now).map((s) => s.occupied)).toEqual([true, false, true, false]);
     expect(firstFreeSeat(lastSeen, now)).toBe(1);
+  });
+
+  it('keeps a live lobby socket occupied even when lastSeen is stale', () => {
+    const now = 100_000;
+    const lastSeen = { '1': 0 };
+    const live = new Set<0 | 1 | 2 | 3>([1]);
+    expect(isFresh(lastSeen['1'], now)).toBe(false);
+    expect(occupancyOf(lastSeen, now, live).map((s) => s.occupied)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(firstFreeSeat(lastSeen, now, live)).toBe(0);
   });
 
   it('fills bots only on the empty seats at start', () => {
@@ -89,25 +106,29 @@ describe('waiting-room occupancy', () => {
     expect(c).toEqual({ ok: true, seat: 3, lastSeen: { ...b.lastSeen, '3': now } });
   });
 
-  it('releases the old seat when moving after a claim', () => {
+  it('can drop a seat from occupancy (lobby WS grace expiry)', () => {
     const now = 30_000;
     const held = autoClaim('lobby', {}, now, {});
     expect(held).toEqual({ ok: true, seat: 0, lastSeen: { '0': now } });
     if (!held.ok) return;
-    const moved = autoClaim('lobby', held.lastSeen, now + 1, { seat: 2 });
-    expect(moved.ok).toBe(true);
-    if (!moved.ok) return;
-    expect(moved.seat).toBe(2);
-    // autoClaim alone keeps the old seat — dropSeat is what the DO must apply.
-    expect(moved.lastSeen).toEqual({ '0': now, '2': now + 1 });
-    const released = dropSeat(moved.lastSeen, 0);
-    expect(released).toEqual({ '2': now + 1 });
-    expect(occupancyOf(released, now + 1).map((s) => s.occupied)).toEqual([
-      false,
-      false,
-      true,
-      false,
-    ]);
+    const released = dropSeat(held.lastSeen, 0);
+    expect(released).toEqual({});
+    expect(occupancyOf(released, now).map((s) => s.occupied)).toEqual([false, false, false, false]);
+  });
+
+  it('schedules the earliest lobby grace before room TTL', () => {
+    const lastActive = 1_000_000;
+    const ttl = 6 * 60 * 60 * 1000;
+    const graceAt = lastActive + LOBBY_GRACE_MS;
+    expect(nextAlarmAt(lastActive, { '0': graceAt }, ttl, lastActive)).toBe(graceAt);
+    expect(nextAlarmAt(lastActive, {}, ttl, lastActive)).toBe(lastActive + ttl);
+  });
+
+  it('lists seats whose reconnect grace has elapsed without a live socket', () => {
+    const now = 50_000;
+    const grace = { '0': now - 1, '2': now + LOBBY_GRACE_MS };
+    expect(seatsPastGrace(grace, now, new Set())).toEqual([0]);
+    expect(seatsPastGrace(grace, now, new Set([0]))).toEqual([]);
   });
 
   it('reports full when every seat is occupied', () => {

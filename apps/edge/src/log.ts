@@ -20,6 +20,8 @@ export type EdgeLogFields = {
   identityKind?: 'email' | 'ip';
   ok?: boolean;
   error?: string;
+  /** lobby vs game WebSocket attachment */
+  kind?: 'lobby' | 'game';
 };
 
 const SECRET_KEY =

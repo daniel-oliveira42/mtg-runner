@@ -158,6 +158,7 @@ export function NetworkJoin({
         {room && onlineReady ? (
           <WaitingRoom
             edgeUrl={httpBase}
+            workerUrl={workerUrl}
             roomId={room.roomId}
             lobbyToken={room.lobbyToken}
             preferSeat={room.preferSeat}

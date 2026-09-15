@@ -1,6 +1,7 @@
 /**
  * Online waiting room (V1.2.1 I2): auto-seat on join, mini deck picker from the
  * seven scripted Commander bundles, start fills empty seats with LinearBots.
+ * Presence and lobby state arrive over a hibernatable WebSocket (no HTTP poll).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
@@ -31,7 +32,7 @@ export type LobbyState = {
   playerCount?: number | null;
 };
 
-const POLL_MS = 4_000;
+const RECONNECT_MS = 1_500;
 
 async function edgeFetch(url: string, init?: RequestInit): Promise<Response> {
   return fetch(url, { credentials: 'same-origin', ...init });
@@ -39,6 +40,16 @@ async function edgeFetch(url: string, init?: RequestInit): Promise<Response> {
 
 function accessError(res: Response): string | null {
   return edgeHttpError(res);
+}
+
+function toWsUrl(workerHttpOrigin: string, roomId: string, seat: number, token: string): string {
+  const u = new URL(workerHttpOrigin.replace(/\/$/, ''));
+  u.protocol = u.protocol === 'http:' ? 'ws:' : 'wss:';
+  u.pathname = `/rooms/${roomId}`;
+  u.search = '';
+  u.searchParams.set('seat', String(seat));
+  u.searchParams.set('token', token);
+  return u.toString();
 }
 
 /** After start, lobby seats pack into dense game seats — rewrite the join URL. */
@@ -58,13 +69,17 @@ function withGameSeat(claimed: ClaimedSeat, seatMap: Record<string, number> | nu
 
 export function WaitingRoom({
   edgeUrl,
+  workerUrl,
   roomId,
   lobbyToken,
   preferSeat,
   onJoin,
   onBack,
 }: {
+  /** same-origin `/api/edge` base for claim/start */
   edgeUrl: string;
+  /** Worker origin (`VITE_EDGE_URL`) for lobby WebSocket */
+  workerUrl: string;
   roomId: string;
   lobbyToken: string;
   /** optional seat hint from invite (?seat=); taken if free, else first free */
@@ -89,11 +104,16 @@ export function WaitingRoom({
   const [botCount, setBotCount] = useState<number | null>(null);
   const joined = useRef(false);
   const autoClaimed = useRef(false);
+  const claimedRef = useRef<ClaimedSeat | null>(claimed);
+  const socketRef = useRef<WebSocket | null>(null);
+  const reconnectTimer = useRef<number | null>(null);
+  const intentionalClose = useRef(false);
 
   const roomInvite = buildClientInvite(window.location.origin, window.location.pathname, roomId, lobbyToken);
   const roomApi = `${edgeUrl}/rooms/${roomId}`;
 
   const remember = (next: ClaimedSeat) => {
+    claimedRef.current = next;
     saveClaimedSeat(roomId, next);
     setClaimed(next);
   };
@@ -102,6 +122,17 @@ export function WaitingRoom({
     (mine: ClaimedSeat) => {
       if (joined.current) return;
       joined.current = true;
+      intentionalClose.current = true;
+      if (reconnectTimer.current !== null) {
+        window.clearTimeout(reconnectTimer.current);
+        reconnectTimer.current = null;
+      }
+      try {
+        socketRef.current?.close();
+      } catch {
+        /* ignore */
+      }
+      socketRef.current = null;
       onJoin({
         mode: 'network',
         url: mine.url,
@@ -122,39 +153,65 @@ export function WaitingRoom({
         seatMap: data.seatMap ?? null,
         playerCount: data.playerCount ?? null,
       });
-      const mine = join ?? claimed;
+      const mine = join ?? claimedRef.current;
       if (data.phase === 'playing' && mine) {
         const resolved = withGameSeat(mine, data.seatMap);
         remember(resolved);
         enterTable(resolved);
       }
     },
-    [claimed, enterTable],
+    [enterTable],
   );
 
-  const pull = useCallback(async () => {
-    const q = new URLSearchParams({ lobby: lobbyToken });
-    if (claimed) {
-      q.set('seat', String(claimed.seat));
-      q.set('token', claimed.token);
-    }
-    const res = await edgeFetch(`${roomApi}?${q}`);
-    const denied = accessError(res);
-    if (denied) {
-      setError(denied);
-      return;
-    }
-    if (!res.ok) {
-      setError(res.status === 404 ? 'Sala não encontrada ou já expirou.' : `Falha ao ler a sala (${res.status}).`);
-      return;
-    }
-    const data = (await res.json()) as LobbyState;
-    setError(null);
-    applyLobby(data);
-  }, [applyLobby, claimed, lobbyToken, roomApi]);
+  const connectLobbyWs = useCallback(
+    (mine: ClaimedSeat) => {
+      if (joined.current || intentionalClose.current) return;
+      if (!workerUrl) {
+        setError('VITE_EDGE_URL não configurada neste build.');
+        return;
+      }
+      try {
+        socketRef.current?.close();
+      } catch {
+        /* ignore */
+      }
+      const url = toWsUrl(workerUrl, roomId, mine.seat, mine.token);
+      const ws = new WebSocket(url);
+      socketRef.current = ws;
+      ws.onmessage = (ev) => {
+        let msg: unknown;
+        try {
+          msg = JSON.parse(String(ev.data));
+        } catch {
+          return;
+        }
+        if (!msg || typeof msg !== 'object' || (msg as { type?: string }).type !== 'lobby') return;
+        const { type: _t, ...rest } = msg as { type: 'lobby' } & LobbyState;
+        setError(null);
+        applyLobby(rest);
+      };
+      ws.onopen = () => setError(null);
+      ws.onerror = () => {
+        /* onclose handles reconnect */
+      };
+      ws.onclose = (ev) => {
+        if (socketRef.current === ws) socketRef.current = null;
+        if (joined.current || intentionalClose.current) return;
+        // Server closed lobby sockets after start — enterTable / lobby push handles join.
+        if (ev.code === 1000 && ev.reason === 'started') return;
+        if (reconnectTimer.current !== null) window.clearTimeout(reconnectTimer.current);
+        reconnectTimer.current = window.setTimeout(() => {
+          reconnectTimer.current = null;
+          const still = claimedRef.current;
+          if (still && !joined.current && !intentionalClose.current) connectLobbyWs(still);
+        }, RECONNECT_MS);
+      };
+    },
+    [applyLobby, roomId, workerUrl],
+  );
 
   const claim = useCallback(
-    async (opts: { seat?: Seat; prefer?: Seat; deckIndex?: number } = {}) => {
+    async (opts: { prefer?: Seat; deckIndex?: number } = {}) => {
       setClaiming(true);
       setError(null);
       try {
@@ -163,8 +220,7 @@ export function WaitingRoom({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             lobbyToken,
-            token: claimed?.token,
-            seat: opts.seat,
+            token: claimedRef.current?.token,
             prefer: opts.prefer,
             deckIndex: opts.deckIndex,
           }),
@@ -181,9 +237,10 @@ export function WaitingRoom({
               ? 'Sala cheia — os quatro assentos já estão ocupados.'
               : body.error === 'taken'
                 ? 'Esse assento já está ocupado.'
-                : 'Não foi possível sentar agora.',
+                : body.error === 'fixed-seat'
+                  ? 'Seu assento já está fixo nesta sala.'
+                  : 'Não foi possível sentar agora.',
           );
-          void pull();
           return null;
         }
         if (!res.ok) {
@@ -193,35 +250,48 @@ export function WaitingRoom({
         const data = (await res.json()) as ClaimedSeat & { deckIndex?: number | null };
         const next = { seat: data.seat, token: data.token, url: data.url };
         remember(next);
-        void pull();
+        const open = socketRef.current?.readyState === WebSocket.OPEN;
+        if (!open) connectLobbyWs(next);
         return next;
       } finally {
         setClaiming(false);
       }
     },
-    [claimed?.token, lobbyToken, pull, roomApi],
+    [connectLobbyWs, lobbyToken, roomApi],
   );
 
   useEffect(() => {
-    void pull();
-    const id = window.setInterval(() => void pull(), POLL_MS);
-    return () => window.clearInterval(id);
-  }, [pull]);
-
-  useEffect(() => {
-    if (autoClaimed.current || loadClaimedSeat(roomId)) {
+    intentionalClose.current = false;
+    const existing = loadClaimedSeat(roomId);
+    if (existing) {
+      claimedRef.current = existing;
+      setClaimed(existing);
+      connectLobbyWs(existing);
       autoClaimed.current = true;
-      return;
+    } else if (!autoClaimed.current) {
+      autoClaimed.current = true;
+      void claim({ prefer: preferSeat }).then((next) => {
+        if (!next) autoClaimed.current = false;
+      });
     }
-    autoClaimed.current = true;
-    void claim({ prefer: preferSeat }).then((next) => {
-      if (!next) autoClaimed.current = false;
-    });
-  }, [claim, preferSeat, roomId]);
+    return () => {
+      intentionalClose.current = true;
+      if (reconnectTimer.current !== null) {
+        window.clearTimeout(reconnectTimer.current);
+        reconnectTimer.current = null;
+      }
+      try {
+        socketRef.current?.close();
+      } catch {
+        /* ignore */
+      }
+      socketRef.current = null;
+    };
+  }, [claim, connectLobbyWs, preferSeat, roomId]);
 
   const pickDeck = (deckIndex: number) => {
     if (!claimed) return;
-    void claim({ seat: claimed.seat, deckIndex });
+    void claim({ deckIndex });
   };
 
   const start = async () => {
@@ -373,17 +443,6 @@ export function WaitingRoom({
                 <div className="waiting__seat-deck">{label}</div>
               </div>
               <div className="waiting__seat-status">{mine ? 'você' : occupied ? 'ocupado' : 'vazio'}</div>
-              <div className="waiting__seat-actions">
-                {mine || occupied || !claimed ? null : (
-                  <button
-                    type="button"
-                    disabled={claiming}
-                    onClick={() => void claim({ seat })}
-                  >
-                    Trocar pra cá
-                  </button>
-                )}
-              </div>
             </div>
           );
         })}

@@ -132,7 +132,7 @@ para dev. Critérios de entrega numerados (uma I por sessão de código):
 | **I4 — sobrevivência / folga** | pendente | Partida sobrevive a *deploy* mid-game (hoje deploy derruba WS); Workers Paid (~US$5) **só** se quotas Free apertarem | Partida longa estável |
 
 - ~~I1 código: DO `Room`, `packages/host`, Access+token, NetworkJoin, alias Vite `@mtg-runner/host`~~ ENTREGUE
-- ~~I2 código: sala de espera (`phase: lobby` até `POST /start`); um convite (`?room=&lobby=`); ocupação com heartbeat; LinearBot só nos vazios na subida~~ ENTREGUE
+- ~~I2 código: sala de espera (`phase: lobby` até `POST /start`); um convite (`?room=&lobby=`); ocupação por WebSocket de lobby (sem poll HTTP); LinearBot só nos vazios na subida~~ ENTREGUE
 - ~~I3 código: rate limit `POST /rooms` (Limiter DO, 5/15 min por e-mail Access ou IP); logs estruturados sem mão/`pending`/token; JWT Access opcional (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`); TTL ~6 h documentado~~ ENTREGUE
 - **falta (humano):** playtest real com Access + `.env.local` `VITE_EDGE_URL` + 2+ browsers/amigos
 - **próxima sessão de código:** I4 (sobrevivência a deploy) — ou correção pontual se o playtest falhar
