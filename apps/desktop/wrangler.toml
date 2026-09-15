@@ -9,4 +9,5 @@ compatibility_date = "2025-09-01"
 [vars]
 # Public Worker origin (also a Pages secret historically — delete secret if deploy
 # says "Binding name EDGE_URL already in use").
+# Client Online tab: apps/desktop/.env.production (VITE_EDGE_URL) — not this var.
 EDGE_URL = "https://mtg-runner-edge.dazible-xd.workers.dev"

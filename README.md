@@ -135,12 +135,14 @@ proxy `/api/edge` + `EDGE_PROXY_SECRET`; WebSocket autentica com token de assent
    ```bash
    pnpm --filter @mtg-runner/edge exec wrangler secret put EDGE_PROXY_SECRET
    ```
-   No Pages → Settings → Environment variables (Production, **encrypt** só o secret):
+   No Pages → Settings → Environment variables (Production, **encrypt** só secrets):
    - `EDGE_PROXY_SECRET` = o mesmo valor do Wrangler
-   - `VITE_EDGE_URL` = o hostname do Worker (build-time; WebSocket)
-   - `EDGE_URL` fica no [`wrangler.toml`](wrangler.toml) da raiz (Git build do Pages;
-     output em `apps/desktop/dist`) e em [`apps/desktop/wrangler.toml`](apps/desktop/wrangler.toml)
-     (deploy local com `dist/` — público; não coloque como secret — conflita com o var no deploy)
+   - Vars públicas (`EDGE_URL`) ficam no [`wrangler.toml`](wrangler.toml) da raiz
+     (Git build → output `apps/desktop/dist`) e em [`apps/desktop/wrangler.toml`](apps/desktop/wrangler.toml)
+     (deploy local com `dist/`). Não coloque `EDGE_URL` como secret — conflita com o var.
+   - `VITE_EDGE_URL` (aba Online no client) vem de
+     [`apps/desktop/.env.production`](apps/desktop/.env.production) no `vite build` —
+     o dashboard não injeta isso via `EDGE_URL`.
 6. Redeploy do **Pages** depois de mudar env (Functions + build Vite).
 7. (Opcional) Se quiser manter Access no Worker: crie um **Service Token** no Zero Trust,
    policy **Service Auth** na app do Worker, e no Pages acrescente
