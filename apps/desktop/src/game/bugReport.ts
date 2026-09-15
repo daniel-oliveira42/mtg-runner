@@ -1,11 +1,13 @@
 /**
- * Build and send playtest feedback (bugs, rules, UI, suggestions) to a Discord
- * webhook. Only client-visible diagnostics — never GameState or other hands.
+ * Build playtest feedback (bugs, rules, UI, suggestions) and file it through the
+ * edge Worker, which opens a GitHub issue and mirrors it into the Discord forum
+ * (ADR-044). Only client-visible diagnostics — never GameState or other hands.
  */
 import type { GameEvent, Seat, Target } from '@mtg-runner/engine';
 import { describeEvent } from '../ui/format';
+import { edgeHttpBase } from './edgeBase';
 
-export const APP_VERSION = '0.0.1';
+export const APP_VERSION = __APP_VERSION__;
 
 export const REPORT_KINDS = ['bug', 'regra', 'ui', 'sugestão'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
@@ -17,9 +19,14 @@ export const REPORT_KIND_LABEL: Record<ReportKind, string> = {
   sugestão: 'sugestão',
 };
 
-const DISCORD_FIELD_MAX = 1024;
-const DISCORD_DESC_MAX = 4096;
 const LOG_LINES = 40;
+// Each part is capped on its own so the issue body can never be cut mid-`<details>`.
+const TITLE_MAX = 240;
+const WHAT_MAX = 20_000;
+const ERROR_MAX = 4_000;
+const LOG_MAX = 12_000;
+// Discord messages cap at 2000; leave room for the header and the issue link.
+const SUMMARY_MAX = 1_200;
 
 export interface ReportContext {
   mode: 'solo' | 'network' | null;
@@ -34,37 +41,30 @@ export interface ReportInput {
   kind: ReportKind;
   /** free-text description — required before send */
   what: string;
-  name?: string;
+  /** who is reporting, so the fix can be announced back to them */
+  reporter?: string;
   context: ReportContext;
 }
 
-export interface DiscordEmbed {
+/** What the edge Worker needs to open the issue and the forum thread. */
+export interface FeedbackPayload {
+  kind: ReportKind;
   title: string;
-  description: string;
-  color: number;
-  fields: { name: string; value: string; inline?: boolean }[];
-  footer?: { text: string };
-}
-
-export interface DiscordWebhookBody {
-  content?: string;
-  embeds: DiscordEmbed[];
+  /** markdown issue body, diagnostics already folded into `<details>` */
+  body: string;
+  /** free text alone, for the Discord thread — the log never goes there */
+  summary: string;
+  reporter: string | null;
+  version: string;
 }
 
 export interface BuiltReport {
-  body: DiscordWebhookBody;
-  /** plain markdown for clipboard fallback */
+  payload: FeedbackPayload;
+  /** flat markdown for the clipboard fallback — no HTML, pasteable into a chat */
   markdown: string;
   seed: number | null;
   logText: string;
 }
-
-const KIND_COLOR: Record<ReportKind, number> = {
-  bug: 0xe74c3c,
-  regra: 0xf39c12,
-  ui: 0x3498db,
-  sugestão: 0x2ecc71,
-};
 
 export function seedFromLog(log: GameEvent[]): number | null {
   for (const e of log) {
@@ -96,133 +96,106 @@ function truncate(s: string, max: number): string {
 function titleOf(kind: ReportKind, what: string): string {
   const label = REPORT_KIND_LABEL[kind];
   const clip = what.trim().replace(/\s+/g, ' ').slice(0, 60);
-  return clip ? `[${label}] ${clip}` : `[${label}]`;
+  return truncate(clip ? `[${label}] ${clip}` : `[${label}]`, TITLE_MAX);
 }
 
-/** Pure: assemble Discord embed + markdown clipboard text. */
-export function buildBugReport(input: ReportInput): BuiltReport {
-  const { kind, what, name, context } = input;
+function fence(body: string): string {
+  return '```\n' + body + '\n```';
+}
+
+/** Pure: assemble the issue payload plus flat markdown for the clipboard. */
+export function buildFeedback(input: ReportInput): BuiltReport {
+  const { kind, what, reporter, context } = input;
   const seed = seedFromLog(context.log);
   const nameOf = context.nameOf ?? ((s: Seat) => `assento ${s}`);
-  const logText = formatLogLines(context.log, nameOf);
-  const description = truncate(what.trim() || '(sem descrição)', DISCORD_DESC_MAX);
+  const logText = truncate(formatLogLines(context.log, nameOf), LOG_MAX);
+  const text = truncate(what.trim() || '(sem descrição)', WHAT_MAX);
+  const error = context.error ? truncate(context.error, ERROR_MAX) : null;
+  const who = reporter?.trim() || null;
 
-  const fields: DiscordEmbed['fields'] = [
-    { name: 'tipo', value: REPORT_KIND_LABEL[kind], inline: true },
-    { name: 'versão', value: APP_VERSION, inline: true },
-    {
-      name: 'modo',
-      value: context.mode ?? 'lobby',
-      inline: true,
+  const facts = [
+    `- tipo: ${REPORT_KIND_LABEL[kind]}`,
+    `- versão: \`${APP_VERSION}\``,
+    `- modo: ${context.mode ?? 'lobby'}`,
+    context.seat !== null ? `- assento: ${context.seat}` : null,
+    seed !== null ? `- seed: \`${seed}\`` : null,
+    who ? `- quem: ${who}` : null,
+  ].filter((l): l is string => l !== null);
+
+  const annex = [
+    ...facts,
+    error ? `\n**erro na mesa**\n\n${fence(error)}` : null,
+    logText ? `\n**últimos eventos**\n\n${fence(logText)}` : null,
+  ].filter((l): l is string => l !== null);
+
+  const body = [text, '', '<details>', '<summary>diagnóstico</summary>', '', ...annex, '', '</details>'].join('\n');
+
+  const markdown = [`**[${REPORT_KIND_LABEL[kind]}]** ${text}`, '', ...annex].join('\n');
+
+  return {
+    payload: {
+      kind,
+      title: titleOf(kind, what),
+      body,
+      summary: truncate(text, SUMMARY_MAX),
+      reporter: who,
+      version: APP_VERSION,
     },
-  ];
-  if (context.seat !== null) {
-    fields.push({ name: 'assento', value: String(context.seat), inline: true });
-  }
-  if (seed !== null) {
-    fields.push({ name: 'seed', value: String(seed), inline: true });
-  }
-  if (name?.trim()) {
-    fields.push({ name: 'quem', value: name.trim(), inline: true });
-  }
-  if (context.error) {
-    fields.push({ name: 'erro na mesa', value: truncate(context.error, DISCORD_FIELD_MAX) });
-  }
-  if (logText) {
-    fields.push({
-      name: 'últimos eventos',
-      value: truncate('```\n' + logText + '\n```', DISCORD_FIELD_MAX),
-    });
-  }
-
-  const body: DiscordWebhookBody = {
-    embeds: [
-      {
-        title: truncate(titleOf(kind, what), 256),
-        description,
-        color: KIND_COLOR[kind],
-        fields,
-        footer: { text: 'Mesão feedback' },
-      },
-    ],
+    markdown,
+    seed,
+    logText,
   };
-
-  const markdown = [
-    `**[${REPORT_KIND_LABEL[kind]}]** ${what.trim()}`,
-    name?.trim() ? `quem: ${name.trim()}` : null,
-    `versão: ${APP_VERSION}`,
-    `modo: ${context.mode ?? 'lobby'}`,
-    context.seat !== null ? `assento: ${context.seat}` : null,
-    seed !== null ? `seed: ${seed}` : null,
-    context.error ? `erro: ${context.error}` : null,
-    logText ? `\núltimos eventos:\n\`\`\`\n${logText}\n\`\`\`` : null,
-  ]
-    .filter(Boolean)
-    .join('\n');
-
-  return { body, markdown, seed, logText };
-}
-
-export function envWebhookUrl(): string | null {
-  const v = import.meta.env.VITE_DISCORD_WEBHOOK_URL;
-  return typeof v === 'string' && v.trim() ? v.trim() : null;
-}
-
-/** Path-only form of a Discord webhook URL, for the Vite dev proxy. */
-export function webhookProxyPath(url: string): string | null {
-  const m = url.match(/^https:\/\/discord\.com\/api\/webhooks\/(.+)$/i);
-  if (!m) return null;
-  return `/__discord_webhook/${m[1]}`;
-}
-
-function isTauri(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
 export type SendResult =
-  | { ok: true }
+  | { ok: true; issueNumber: number; issueUrl: string; threadUrl: string | null }
   | { ok: false; error: string; copied: boolean };
 
+function errorFor(status: number): string {
+  if (status === 429) return 'muitos relatos seguidos — espere alguns minutos';
+  if (status === 401 || status === 302) return 'sessão do Access expirou — abra a mesa de novo';
+  if (status === 501) return 'o servidor de feedback não está configurado';
+  return `servidor respondeu ${status}`;
+}
+
+async function withClipboard(error: string, markdown: string): Promise<SendResult> {
+  return { ok: false, error, copied: await copyMarkdown(markdown) };
+}
+
 /**
- * POST the report. In Tauri uses plugin-http (no CORS). In Vite browser uses
- * the `/__discord_webhook` proxy. On failure copies markdown and reports it.
+ * POST the report to the edge Worker. On any failure copies the markdown so the
+ * report is never lost — the table may be mid-game and the text unrepeatable.
  */
-export async function postWebhook(
-  url: string,
-  body: DiscordWebhookBody,
+export async function postFeedback(
+  payload: FeedbackPayload,
   markdown: string,
 ): Promise<SendResult> {
+  const base = edgeHttpBase();
+  if (!base) return withClipboard('feedback não configurado neste build', markdown);
   try {
-    if (isTauri()) {
-      const { fetch } = await import('@tauri-apps/plugin-http');
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(`Discord ${res.status}`);
-      return { ok: true };
-    }
-
-    const proxy = webhookProxyPath(url);
-    const target = proxy ?? url;
-    const res = await fetch(target, {
+    const res = await fetch(`${base}/feedback`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error(`Discord ${res.status}`);
-    return { ok: true };
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(markdown);
-      copied = true;
-    } catch {
-      /* clipboard may be denied */
+    if (!res.ok) return withClipboard(errorFor(res.status), markdown);
+    const data = (await res.json()) as {
+      issueNumber?: number;
+      issueUrl?: string;
+      threadUrl?: string | null;
+    };
+    if (typeof data.issueNumber !== 'number' || !data.issueUrl) {
+      return withClipboard('resposta inesperada do servidor', markdown);
     }
-    return { ok: false, error, copied };
+    return {
+      ok: true,
+      issueNumber: data.issueNumber,
+      issueUrl: data.issueUrl,
+      threadUrl: data.threadUrl ?? null,
+    };
+  } catch (e) {
+    return withClipboard(e instanceof Error ? e.message : String(e), markdown);
   }
 }
 

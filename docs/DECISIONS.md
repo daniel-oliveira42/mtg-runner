@@ -1223,3 +1223,64 @@ rate limit em `POST /rooms` (DO `Limiter`, 5/15 min por e-mail Access ou IP), lo
 `pending`/token, JWT Access opcional no processo (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`; wrangler
 local continua aberto). Iterações I1–I4 (critérios de entrega) vivem em `docs/ROADMAP.md` § V1.2.1
 — não nesta ADR.
+
+## ADR-044 — Feedback: GitHub Issues é o registro, o Discord é a notificação
+
+Contexto: o "Enviar feedback" da mesa montava um embed do Discord — com dump dos últimos 40
+eventos do log — e publicava num canal único (`VITE_DISCORD_WEBHOOK_URL`). Os quatro tipos de
+relato caíam todos no mesmo lugar, diferenciados só pela cor. Esse canal é onde os quatro amigos
+conversam: o espaço social virou depósito de log. Pior, mensagem de chat não tem estado — não
+fecha, não prioriza, não tem dono e não volta pro autor. Não havia caminho de volta nenhum: o CI
+não anunciava nada, não havia changelog, e `APP_VERSION` estava chumbado em `'0.0.1'`, então todo
+relato reportava a mesma versão. A feature nunca teve ADR.
+
+Decisão:
+
+1. **GitHub Issues é a fonte da verdade.** O relato vira issue com labels `tipo:<kind>` e
+   `via:mesa`; o texto livre abre o corpo e o diagnóstico (versão, modo, assento, seed, erro,
+   últimos eventos) fica dobrado num `<details>`. É onde triagem, milestone e fechamento junto do
+   commit já acontecem. O Discord nunca guarda estado; ele reflete o estado.
+
+2. **Três superfícies no Discord, e o chat não é uma delas.** O canal de conversa dos jogadores
+   não recebe nada automatizado, nunca. `#relatos` é um canal **Forum**: uma thread por relato,
+   com tags espelhando o estado da issue (`aberto`/`em andamento`/`corrigido`/`não é bug`). Post
+   de fórum não entra na timeline do chat, então o barulho some por construção, cada bug ganha
+   thread pra discussão e a tag dá o display de status de graça. `#novidades` recebe uma mensagem
+   por deploy. A thread é um ponteiro: leva o texto livre e o link da issue, nunca o log.
+
+3. **Bot sem processo.** Tudo que o bot faz é REST (`POST /channels/:id/threads` e, nas fases
+   seguintes, `PATCH` de tags e `GET` de reações). Sem gateway, sem host, sem uptime pra cuidar.
+
+4. **O endpoint mora no edge Worker** (`POST /feedback`, `apps/edge/src/feedback.ts`). Um PAT do
+   GitHub nunca pode viajar no bundle — `VITE_*` é público —, mesmo raciocínio do
+   `EDGE_PROXY_SECRET` da ADR-043. `functions/api/edge/[[path]].ts` já é catch-all, então
+   `POST /api/edge/feedback` chega no Worker sem Pages Function nova. Herda `gateAccess` e ganha
+   bucket próprio no `Limiter` (`post-feedback`, 10/10 min), o que exigiu o DO aceitar
+   `limit`/`windowMs` do chamador em vez das constantes fixas de `POST /rooms`.
+
+5. **Falha parcial é sucesso.** Criada a issue, um Discord fora do ar ainda responde 200: o relato
+   está salvo e a mesa está no meio de uma partida. O id da thread é escrito de volta no corpo da
+   issue (`<!-- discord-thread: … -->`), que é como o job de deploy acha a thread pra marcar
+   "corrigido".
+
+6. **Morre o proxy aberto.** `functions/__discord_webhook/[[path]].ts` (duas cópias) encaminhava
+   qualquer `<id>/<token>` pra qualquer webhook do Discord, sem allowlist, sem segredo e sem rate
+   limit. Some junto o proxy do Vite, a capability `http:default` do Tauri para
+   `discord.com/api/webhooks/*`, a env `VITE_DISCORD_WEBHOOK_URL` e o guard do arquivo no CI.
+
+7. **A versão passa a se mover sozinha**: `vite.config.ts` injeta `__APP_VERSION__` de
+   `package.json` + short SHA. Sem isso o campo "versão" do relato é ruído e a fase 2 não consegue
+   dizer "corrigido na versão X".
+
+Fora (fases seguintes, ver `docs/ROADMAP.md`): o job de deploy que posta em `#novidades`, comenta
+"corrigido" na thread e menciona o autor; o modal de novidades in-app; e a votação por reação
+virando prioridade. Fora também: OAuth do Discord — quem relata é um nome lembrado no
+`localStorage` (`mesao.reporter`), prefilado com o nome do assento, o que basta num grupo de quatro
+amigos e não inventa um cadastro.
+
+Consequências: `pnpm dev` puro não registra relato — precisa do `wrangler dev` no `apps/edge`; sem
+ele o modal cai no fallback de clipboard, que continua existindo pra qualquer falha (o texto do
+jogador nunca se perde). Secrets novos no Worker: `GITHUB_TOKEN` (PAT fine-grained, só
+`Issues: write`), `GITHUB_REPO`, e os opcionais `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`,
+`DISCORD_FORUM_CHANNEL_ID`, `DISCORD_TAG_OPEN` — sem eles o relato vira issue e o Discord é pulado.
+`tauri-plugin-http` continua registrado no Rust mas nenhum código JS o usa mais.

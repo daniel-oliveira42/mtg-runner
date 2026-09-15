@@ -20,6 +20,8 @@ export type EdgeLogFields = {
   identityKind?: 'email' | 'ip';
   ok?: boolean;
   error?: string;
+  /** GitHub issue number for a filed report — the free text never gets logged */
+  issue?: number;
   /** lobby vs game WebSocket attachment */
   kind?: 'lobby' | 'game';
 };

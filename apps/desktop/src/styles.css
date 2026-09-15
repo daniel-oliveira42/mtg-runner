@@ -3598,3 +3598,26 @@ kbd {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.report-bug__actions a.btn--primary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.report-bug__hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.report-bug__filed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.report-bug__filed p {
+  margin: 0;
+  font-size: 13px;
+}

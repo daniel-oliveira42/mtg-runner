@@ -7,6 +7,7 @@
  */
 import { gateAccess } from './access';
 import { corsHeadersFor } from './cors';
+import { FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS, fileFeedback, parseFeedback } from './feedback';
 import { Limiter } from './limiter';
 import { seatJoinUrl, wsOriginFromHttp } from './lobby';
 import { edgeLog } from './log';
@@ -32,14 +33,22 @@ function withCors(request: Request, env: Env, res: Response): Response {
   return new Response(res.body, { status: res.status, headers });
 }
 
-async function allowRoomCreate(env: Env, key: string, now = Date.now()): Promise<ConsumeResult | { error: 'limiter' }> {
+/** One named Limiter instance per bucket, each with its own window. */
+async function allow(
+  env: Env,
+  bucket: string,
+  key: string,
+  limit?: number,
+  windowMs?: number,
+  now = Date.now(),
+): Promise<ConsumeResult | { error: 'limiter' }> {
   try {
-    const stub = env.LIMITER.get(env.LIMITER.idFromName('post-rooms'));
+    const stub = env.LIMITER.get(env.LIMITER.idFromName(bucket));
     const res = await stub.fetch(
       new Request('https://limiter/consume', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key, now }),
+        body: JSON.stringify({ key, now, limit, windowMs }),
       }),
     );
     if (!res.ok) return { error: 'limiter' };
@@ -47,6 +56,17 @@ async function allowRoomCreate(env: Env, key: string, now = Date.now()): Promise
   } catch {
     return { error: 'limiter' };
   }
+}
+
+function limitedResponse(request: Request, env: Env, retryAfterMs: number): Response {
+  return new Response(JSON.stringify({ error: 'rate limit', retryAfterMs }), {
+    status: 429,
+    headers: {
+      'Content-Type': 'application/json',
+      'Retry-After': String(Math.ceil(retryAfterMs / 1000)),
+      ...corsHeaders(request, env),
+    },
+  });
 }
 
 export default {
@@ -72,26 +92,18 @@ export default {
 
     if (request.method === 'POST' && url.pathname === '/rooms') {
       const key = rateLimitIdentity(request, access.email);
-      const limited = await allowRoomCreate(env, key);
+      const limited = await allow(env, 'post-rooms', key);
       if ('error' in limited) {
         edgeLog('rooms.limiter-error', { status: 503, identityKind: identityKind(key) });
         return json(request, env, { error: 'rate limiter unavailable' }, 503);
       }
       if (!limited.ok) {
-        const retryAfter = Math.ceil(limited.retryAfterMs / 1000);
         edgeLog('rooms.limited', {
           status: 429,
           retryAfterMs: limited.retryAfterMs,
           identityKind: identityKind(key),
         });
-        return new Response(JSON.stringify({ error: 'rate limit', retryAfterMs: limited.retryAfterMs }), {
-          status: 429,
-          headers: {
-            'Content-Type': 'application/json',
-            'Retry-After': String(retryAfter),
-            ...corsHeaders(request, env),
-          },
-        });
+        return limitedResponse(request, env, limited.retryAfterMs);
       }
       let body: { seed?: number } = {};
       try {
@@ -136,6 +148,50 @@ export default {
           url: seatJoinUrl(wsOrigin, roomId, s.seat, s.token),
         })),
       });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/feedback') {
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
+        edgeLog('feedback.unconfigured', { status: 501 });
+        return json(request, env, { error: 'feedback não configurado' }, 501);
+      }
+      const key = rateLimitIdentity(request, access.email);
+      const limited = await allow(env, 'post-feedback', key, FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS);
+      if ('error' in limited) {
+        edgeLog('feedback.limiter-error', { status: 503, identityKind: identityKind(key) });
+        return json(request, env, { error: 'rate limiter unavailable' }, 503);
+      }
+      if (!limited.ok) {
+        edgeLog('feedback.limited', {
+          status: 429,
+          retryAfterMs: limited.retryAfterMs,
+          identityKind: identityKind(key),
+        });
+        return limitedResponse(request, env, limited.retryAfterMs);
+      }
+      let raw: unknown;
+      try {
+        raw = await request.json();
+      } catch {
+        return json(request, env, { error: 'corpo inválido' }, 400);
+      }
+      const parsed = parseFeedback(raw);
+      if ('error' in parsed) {
+        edgeLog('feedback.rejected', { status: 400, reason: parsed.error });
+        return json(request, env, { error: parsed.error }, 400);
+      }
+      try {
+        const filed = await fileFeedback(env, parsed);
+        // Never log title/body/summary — free text can quote a hand.
+        edgeLog('feedback.filed', { ok: true, issue: filed.issueNumber });
+        return json(request, env, filed);
+      } catch (e) {
+        edgeLog('feedback.failed', {
+          status: 502,
+          error: e instanceof Error ? e.message : 'erro',
+        });
+        return json(request, env, { error: 'não deu pra registrar o relato' }, 502);
+      }
     }
 
     const roomMatch = url.pathname.match(/^\/rooms\/([^/]+)(?:\/(claim|start))?$/);

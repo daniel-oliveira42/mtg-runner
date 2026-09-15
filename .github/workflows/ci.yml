@@ -28,7 +28,6 @@ jobs:
       - name: Pages Function at repo root
         run: |
           test -f "functions/api/edge/[[path]].ts"
-          test -f "functions/__discord_webhook/[[path]].ts"
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
 

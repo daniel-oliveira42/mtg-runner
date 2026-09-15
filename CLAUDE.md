@@ -207,6 +207,18 @@ logs sem vazar mão, JWT Access opcional no Worker (`ACCESS_TEAM_DOMAIN` + `ACCE
 LAN (`pnpm host`) continua para dev, bots decididos na subida. I4 (sobrevivência a deploy) ainda
 aberto.
 
+**Feedback com registro de verdade (ADR-044)** — relato da mesa vira **issue no GitHub** (a fonte da
+verdade: labels `tipo:*` + `via:mesa`, diagnóstico dobrado em `<details>`) e ganha uma **thread num
+canal Forum do Discord** (a notificação, com tag de status); o canal onde os amigos conversam nunca
+recebe nada automatizado. `POST /feedback` no edge Worker (`apps/edge/src/feedback.ts`) porque o PAT
+do GitHub não pode viajar no bundle; entra pelo catch-all `/api/edge` já existente, herda
+`gateAccess` e ganha bucket próprio no `Limiter` (`post-feedback`, 10/10 min — o DO passou a aceitar
+`limit`/`windowMs` do chamador). Discord fora do ar ainda responde 200: a issue é o registro. Morreu
+o proxy aberto `functions/__discord_webhook` (encaminhava qualquer webhook, sem allowlist nem
+segredo) junto com a capability do Tauri e `VITE_DISCORD_WEBHOOK_URL`. `__APP_VERSION__` vem do
+`vite.config.ts` (package.json + short SHA) — era `'0.0.1'` chumbado. Fases 2 (novidades no deploy +
+status de volta pro autor) e 3 (votação por reação) estão no ROADMAP.
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
@@ -274,6 +286,10 @@ Pendências conhecidas da mesa:
   dizer o que a barra já diz em número; um leque compacto precisa resolver o `layoutId` da carta que
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).
 
+- **Feedback só registra com o Worker no ar.** `pnpm dev` puro cai no clipboard; precisa de
+  `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. Falta o caminho
+  de volta inteiro (fases 2 e 3 da ADR-044): nada anuncia deploy, nada avisa quem relatou que foi
+  corrigido, e votar ainda não existe.
 - **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois; falta a UI.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
   responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).

@@ -202,6 +202,24 @@ Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Tr
 - log de partida legível por todos — é o que torna o enforcement híbrido auditável entre amigos
 - undo pelos estados retidos; replay pelo log de ações + seed
 
+### V1.6 — Feedback e integração dos jogadores (ADR-044)
+
+O relato deixou de ser mensagem no chat do Discord e virou registro com estado. Três fases; a
+primeira entregou.
+
+- ~~**Fase 1 — o relato vai pro lugar certo.**~~ ENTREGUE (ADR-044): `POST /feedback` no edge
+  Worker abre issue no GitHub (labels `tipo:*` + `via:mesa`, diagnóstico em `<details>`) e espelha
+  numa thread do canal Forum `#relatos`; o modal mostra "registrado como #N" com link. Morreu o
+  proxy aberto `__discord_webhook`; `__APP_VERSION__` passou a vir do build.
+- **Fase 2 — o caminho de volta.** Job de CI depois do deploy verde em `develop`: posta as notas em
+  `#novidades`; para cada issue fechada no intervalo, comenta na thread, troca a tag pra `corrigido`
+  e menciona quem relatou (o `<!-- discord-thread: … -->` no corpo da issue é o vínculo). Escreve
+  `changelog.json` no bundle e o app abre um modal "novidades" quando a versão muda. Precisa de um
+  mapa `quem` → id de usuário do Discord nas vars do Worker.
+- **Fase 3 — votação vira prioridade.** O bot reage 👍 no primeiro post de cada thread (votar é um
+  clique); um cron lê as reações, escreve `votos:N` como label na issue e atualiza uma mensagem
+  fixada em `#relatos` com o ranking.
+
 ## V2 — IA (adiado)
 
 Nada aqui está no caminho crítico de jogar com os amigos.
