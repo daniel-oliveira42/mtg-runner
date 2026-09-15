@@ -119,8 +119,10 @@ proxy `/api/edge` + `EDGE_PROXY_SECRET`; WebSocket autentica com token de assent
    No GitHub → Settings → Secrets and variables → Actions, crie:
    - `CLOUDFLARE_API_TOKEN` — token com *Edit Cloudflare Workers* (e Account read)
    - `CLOUDFLARE_ACCOUNT_ID` — Account ID da Cloudflare (dashboard → overview)
-   Push em `develop` roda `wrangler deploy` do edge depois do typecheck
-   (ver [`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Deploy ainda derruba
+   Push em `develop` roda `wrangler deploy` do edge depois do typecheck **só se**
+   mudou path relevante (`apps/edge`, `packages/{engine,ai,host}`,
+   `apps/desktop/src/decks`, `pnpm-lock.yaml` — ver
+   [`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Deploy ainda derruba
    salas ao vivo (I4).
 3. **Access no Pages** (`mtg-runner.pages.dev`): self-hosted + e-mails + One-time PIN.
 4. **Remova Access do hostname do Worker** (Zero Trust → Access → Applications → app de
@@ -225,6 +227,7 @@ relatório e colar no Discord na mão.
 1. Feature branch a partir de `develop` (nunca a partir de `main`).
 2. Valida local: `pnpm typecheck && pnpm test` verdes antes de abrir PR.
 3. PR da feature branch para `develop`. Check (typecheck) no PR; no merge,
-   Cloudflare Pages publica o client e o GitHub Actions faz deploy do Worker edge.
-   `pnpm test` continua obrigatório localmente antes do PR.
+   Cloudflare Pages publica o client e o GitHub Actions faz deploy do Worker edge
+   só quando o push toca paths do Worker. `pnpm test` continua obrigatório
+   localmente antes do PR.
 4. Quando `develop` está estável o suficiente para release, corta-se um snapshot dela para `main`.

@@ -27,7 +27,9 @@ pnpm tauri dev       # a janela nativa (precisa de rustup + MSVC C++)
 2. Valida local: `pnpm typecheck && pnpm test` verdes antes de abrir PR.
 3. PR da feature branch para `develop`. Check (typecheck) no PR; no merge,
    Pages publica o client e `.github/workflows/ci.yml` faz `wrangler deploy` do edge
-   (`CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` nos secrets do repo).
+   só se mudou path relevante (`apps/edge`, `packages/{engine,ai,host}`,
+   `apps/desktop/src/decks`, `pnpm-lock.yaml` — `CLOUDFLARE_API_TOKEN` +
+   `CLOUDFLARE_ACCOUNT_ID` nos secrets do repo).
 4. Com o PR aberto e os checks verdes, o merge para `develop` é automático — não espera aprovação
    manual a cada vez.
 5. Quando `develop` está estável o suficiente para release, corta-se um snapshot dela para `main`.
