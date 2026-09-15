@@ -229,11 +229,13 @@ bundle com a entrada nova, `[skip announce]` no commit evita autodisparo. O app 
 ROADMAP.
 
 **Jogo que voa + voltar a fita (ADR-045, supersede item 5 da ADR-027)** — `yieldOthers` (padrão
-ligado) auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive; no próprio turno com
-pilha, ainda para, exceto com `passTurn`/F6, que agora atravessa a própria pilha também (F6 virou
-"terminei mesmo esta rodada", como no Arena de verdade). Nada disso olha para a mão — só de quem é o
-turno e o que foi marcado — então não há canal de tempo para vazar (a proibição da ADR-027, "Instant
-na mão nunca é critério", continua valendo ao pé da letra). `Host` mantém um anel de estados em
+ligado) auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive; no próprio turno,
+objeto de outro assento ainda para, mas a **sua** mágica/habilidade/gatilho no topo cede — responder
+a si mesmo só com `fullControl` (segurar prioridade, H) ou `holdOnce`. `passTurn`/F6 atravessa a
+própria pilha também (F6 virou "terminei mesmo esta rodada", como no Arena de verdade). Nada disso
+olha para a mão — só de quem é o turno, quem controla o topo e o que foi marcado — então não há
+canal de tempo para vazar (a proibição da ADR-027, "Instant na mão nunca é critério", continua
+valendo ao pé da letra). `Host` mantém um anel de estados em
 memória (um por evento, podado por turno) e `Host.rewind(seat, to)` volta a mesa para antes de
 qualquer ponto do turno corrente — unilateral, sem aprovação alheia, com um banner "fulano voltou a
 fita" para todo mundo e o log como antídoto, mesmo princípio do papelão. `Ctrl+Z` mira a última

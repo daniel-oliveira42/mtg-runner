@@ -70,7 +70,7 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
         ...DEFAULT_YIELD,
         fullControl: deps.holdPriority ?? false,
       };
-      if (shouldAutoPass(cur.state.turn, cur.state.stack.length, req, policy)) {
+      if (shouldAutoPass(cur.state.turn, cur.state.stack.at(-1)?.controller ?? null, req, policy)) {
         choice = { kind: 'pass' as const };
       } else {
         break; // a human has a real decision to take

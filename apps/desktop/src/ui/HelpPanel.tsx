@@ -29,10 +29,10 @@ const GESTURES: { title: string; body: string }[] = [
 
 const KEYS: { key: string; body: string }[] = [
   { key: 'Espaço', body: 'Passar prioridade' },
-  { key: 'Shift+Espaço / F6', body: 'Passar o turno (até a próxima fase principal; ainda para se algo for à pilha)' },
+  { key: 'Shift+Espaço / F6', body: 'Passar o turno (até a próxima fase principal, pilha inclusive)' },
   { key: 'Enter', body: 'Confirmar o botão principal do prompt (Confirmar / Feito / manter mão)' },
   { key: 'M', body: 'Mulligan (quando a decisão estiver aberta)' },
-  { key: 'H', body: 'Controle total — parar em toda janela de prioridade' },
+  { key: 'H', body: 'Segurar prioridade — responder às próprias mágicas e parar em toda janela' },
   { key: 'F', body: 'Pular animações enfileiradas' },
   { key: 'Z', body: 'Abrir / fechar o kit manual' },
   { key: '? / F1', body: 'Abrir / fechar esta ajuda' },

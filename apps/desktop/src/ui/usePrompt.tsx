@@ -310,9 +310,10 @@ function priorityPrompt(
     setReserved(reserved.includes(objectId) ? reserved.filter((id) => id !== objectId) : [...reserved, objectId]);
   const pay = { prefer: reserved, confirmCreatures: true };
 
-  // Priority is asked at every step, but the client only surfaces it on the
-  // stack, your main, a phase stop, or full control (autoPass.ts). Naming the
-  // top of the stack is what turns "sua vez" into "Responder?".
+  // Priority is asked at every step, but the client only surfaces it on an
+  // opponent's stack object, your empty main, a phase stop, or hold priority
+  // (autoPass.ts). Naming the top of the stack is what turns "sua vez" into
+  // "Responder?".
   const top = view.stack.at(-1);
   const label = top
     ? `Responder — ${top.name} de ${view.players[top.controller]?.name ?? `assento ${top.controller}`}`
@@ -392,7 +393,7 @@ function priorityPrompt(
           )}
           <div className="prompt__yield-actions">
             <em className="prompt__hint">Espaço · passar</em>
-            <em className="prompt__hint" title="Ceder até a sua próxima fase principal (F6 do Arena) — ainda para se algo for à pilha">
+            <em className="prompt__hint" title="Ceder até a sua próxima fase principal (F6 do Arena), pilha inclusive">
               Shift+Espaço · passar o turno
             </em>
           </div>

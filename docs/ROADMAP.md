@@ -28,7 +28,8 @@ deixada para o fim.
 
 A engine e a UI já sabiam lidar com "responder à pilha" (prioridade rigorosa desde o M0, o client já
 não auto-passa com a pilha não-vazia — `apps/desktop/src/game/autoPass.ts`; revisto pela ADR-045, que
-passou a auto-passar pilha cheia no turno de OUTRO assento, mantendo o próprio turno intacto), mas os
+passou a auto-passar pilha cheia no turno de OUTRO assento e a própria mágica no topo, salvo
+segurar prioridade), mas os
 dois decks que os bots realmente jogam (`decks/verde-elfos.txt`, `decks/vermelho-pingers.txt`) eram só criaturas e mana
 dorks — nunca havia nada pra responder numa partida real. ~~`Giant Growth`/`Titanic Growth` no
 mono-verde, `Lightning Bolt`/`Shock`/`Lava Spike` no mono-vermelho~~ ENTREGUE: sete spells já

@@ -64,8 +64,8 @@ export function Controls({
       <button
         type="button"
         className={`btn--icon ${holdPriority ? 'btn--picked' : ''}`}
-        title="controle total — parar em toda janela de prioridade"
-        aria-label="controle total"
+        title="segurar prioridade — responder às próprias mágicas e parar em toda janela"
+        aria-label="segurar prioridade"
         onClick={() => table.setHold(!holdPriority)}
       >
         <Icon icon={CircleDot} size={15} />

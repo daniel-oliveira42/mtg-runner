@@ -91,10 +91,12 @@ carrega o jogo de uma decisão humana à próxima: bots respondem os próprios a
 assento sem bot, `shouldAutoPass` (`packages/host/src/autoPass.ts`) decide se essa janela é
 respondida automaticamente por uma `YieldPolicy` por assento (`fullControl`, `passTurn`,
 `yieldOthers`, `holdOnce`, `stops`) ou se `drive()` para ali para um humano decidir de verdade. Nada
-nessa política olha para o conteúdo da mão — só para de quem é o turno, o tamanho da pilha e o que o
-assento marcou — porque parar (ou não) com base no que a mão contém vazaria informação pelo relógio.
-Todo auto-pass ainda passa por `apply()`: emite `priorityPassed` e aparece no log como qualquer
-decisão, só que decidida pela política em vez de por um clique.
+nessa política olha para o conteúdo da mão — só para de quem é o turno, quem controla o topo da
+pilha e o que o assento marcou — porque parar (ou não) com base no que a mão contém vazaria
+informação pelo relógio. A própria mágica no topo cede (não pergunta "Responder?" a você mesmo)
+salvo `fullControl` (segurar prioridade). Todo auto-pass ainda passa por `apply()`: emite
+`priorityPassed` e aparece no log como qualquer decisão, só que decidida pela política em vez de por
+um clique.
 
 `Host` mantém, só em memória, um anel dos estados por onde o jogo passou nesta partida
 (`{seq, state, label, seat?}[]`, podado no início de cada turno). `Host.rewind(seat, to)` volta o

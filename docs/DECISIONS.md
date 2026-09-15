@@ -1303,13 +1303,13 @@ Decisão:
 
 1. **`YieldPolicy` ganha `yieldOthers` (padrão `true`) e `holdOnce`** (`packages/host/src/autoPass.ts`).
    `yieldOthers` auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive — é o "sempre
-   passar no turno alheio". No seu PRÓPRIO turno, pilha não-vazia ainda para (você é quem está
-   dirigindo); a exceção é `passTurn` (F6), que agora também atravessa a sua própria pilha — F6 passa
-   a significar "terminei mesmo esta rodada", igual ao Arena de verdade, não só "não olhe minha main
-   vazia". `holdOnce` é one-shot: força uma parada real na próxima janela do assento, armado só por
-   `Host.rewind` e limpo assim que essa janela é servida (`Host.submit`). Nada aqui olha para a mão —
-   a proibição da ADR-027 continua valendo ao pé da letra, e por construção: como nada nunca espera
-   por ninguém, não existe canal de tempo para vazar.
+   passar no turno alheio". No seu PRÓPRIO turno, um objeto de OUTRO assento no topo ainda para
+   (responder ao oponente); o objeto que **você** acabou de pôr na pilha cede, no mesmo espírito do
+   Arena — responder a si mesmo só com `fullControl` (segurar prioridade, tecla H) ou `holdOnce`.
+   `passTurn` (F6) atravessa a própria pilha também — "terminei mesmo esta rodada". `holdOnce` é
+   one-shot: força uma parada real na próxima janela do assento, armado só por `Host.rewind` e limpo
+   assim que essa janela é servida (`Host.submit`). Nada aqui olha para a mão — controlador do topo
+   da pilha é informação pública, e a proibição da ADR-027 continua valendo ao pé da letra.
 2. **`Host` mantém um anel de histórico** (`{seq, state, label, seat?}[]`, `packages/host/src/host.ts`),
    um estado por evento de `drive()`, com o off-by-one deliberado de guardar o estado **anterior** ao
    evento — rewind para aí desfaz o evento e tudo depois; guardar o posterior faria você voltar e ser
@@ -1353,7 +1353,9 @@ processo host/DO — é uma rede de segurança de sessão, não um log de partid
 comportamento (agora atravessa a própria pilha também): `apps/desktop/test/autoPass.test.ts` foi
 reescrito para a semântica nova. `DEFAULT_YIELD.yieldOthers = true` é a mudança de comportamento
 visível — mesa nova já sobe com o jogo voando; quem quer controle total continua tendo o botão de
-sempre.
+sempre. Revisão posterior: o próprio objeto no topo também cede (não pergunta "Responder?" a você
+mesmo), salvo `fullControl` / parada de fase / `holdOnce` — `shouldAutoPass` passou a receber o
+controlador do topo em vez do tamanho da pilha.
 
 ## ADR-046 — Feedback fase 2: o caminho de volta (CI anuncia, changelog.json avisa)
 

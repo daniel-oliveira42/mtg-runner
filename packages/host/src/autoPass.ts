@@ -53,7 +53,7 @@ export function phaseOf(step: Step): Phase | null {
 }
 
 export interface YieldPolicy {
-  /** stop at every priority window for this seat (Arena Ctrl / "controle total") */
+  /** stop at every priority window, including your own spells (Arena Ctrl / "segurar prioridade") */
   fullControl: boolean;
   /** yield until this seat's next main 1, through a non-empty stack too (Arena F6) */
   passTurn: boolean;
@@ -113,7 +113,12 @@ export function parsePolicy(wire: YieldPolicyWire): YieldPolicy {
 
 export function shouldAutoPass(
   turn: { active: Seat; step: Step },
-  stackSize: number,
+  /**
+   * Controller of the stack top, or `null` when the stack is empty. Public
+   * information — looking at who owns the object is not a timing leak (ADR-027
+   * forbids keying on the hand, not on the stack).
+   */
+  topController: Seat | null,
   pending: DecisionRequest,
   policy: YieldPolicy,
 ): boolean {
@@ -122,17 +127,21 @@ export function shouldAutoPass(
   if (policy.fullControl) return false;
   // a rewind armed this seat: it asked for this window on purpose
   if (policy.holdOnce) return false;
-  // Something is resolving. Yielding through it is what makes a four-human
-  // table flow (ADR-045), but only where the seat opted in: on your own turn
-  // you are the one driving the stack, so you still get asked.
-  if (stackSize > 0 && !policy.passTurn) {
-    if (!policy.yieldOthers || turn.active === pending.seat) return false;
+  // Something is resolving. Yield through another seat's turn (ADR-045) and
+  // through your own object unless you held priority (`fullControl`): after you
+  // cast, the table should not ask you to respond to yourself. An opponent's
+  // object on your turn still stops — that is responding to them, not to you.
+  if (topController !== null && !policy.passTurn) {
+    const ownObject = topController === pending.seat;
+    if (!ownObject && (!policy.yieldOthers || turn.active === pending.seat)) return false;
   }
   const phase = phaseOf(turn.step);
   // passTurn skips opted-in phase stops until the next main 1
   if (phase && policy.stops.has(phase) && !policy.passTurn) return false;
-  // your own main: always confirm end of turn (even with only pass) — unless F6
+  // your own main, empty stack: always confirm (even with only pass) — unless F6.
+  // A non-empty own stack already fell through above; do not let this implicit
+  // main stop pull you back into "Responder?" on your own spell.
   const ownMain = turn.active === pending.seat && (turn.step === 'main1' || turn.step === 'main2');
-  if (ownMain && !policy.passTurn) return false;
+  if (ownMain && topController === null && !policy.passTurn) return false;
   return true;
 }

@@ -52,6 +52,7 @@ export interface Table {
   youSeat: Seat;
   snapshot: QueueSnapshot;
   viewer: Seat | 'god';
+  /** hold priority (`fullControl`): respond to your own spells and stop at every window */
   holdPriority: boolean;
   passTurn: boolean;
   stops: ReadonlySet<Phase>;
