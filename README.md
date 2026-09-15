@@ -117,8 +117,15 @@ Zero Trust que o grupo já usa (PIN no e-mail + whitelist) protege o hostname.
 2. Aponte um hostname (custom domain ou `*.workers.dev`) ao Worker `mtg-runner-edge`.
 3. No Zero Trust → Access: aplicação **self-hosted no hostname** (não o botão “Enable Access” do
    Worker — esse modo quebra WebSocket com 403). Policy: e-mails dos amigos + One-time PIN.
-4. No build do cliente: `VITE_EDGE_URL=https://<hostname-do-edge>` (ver `apps/desktop/.env.example`).
-5. (Opcional, I3) No Worker, secrets `ACCESS_TEAM_DOMAIN` (`<time>.cloudflareaccess.com`) e
+   Cliente `*.pages.dev` → Worker `*.workers.dev` é cross-origin: o browser manda `OPTIONS` sem
+   cookie e o Access devolve **403** (UI: “Não alcançou o edge”). Na app Access do **edge** →
+   Advanced → CORS: ligue **Bypass options requests to origin** (o Worker já responde CORS), ou
+   configure origin `https://mtg-runner.pages.dev`, methods `GET, POST, OPTIONS`, header
+   `Content-Type`, credentials on. Login no Pages não autentica o edge — abra o Worker numa aba
+   e faça o PIN também.
+4. No build do cliente (Pages → Environment variables): `VITE_EDGE_URL=https://<hostname-do-edge>`
+   sem barra no fim (ver `apps/desktop/.env.example`). Mudou o env → **rebuild** do Pages.
+5. (Opcional, I3) No Worker, secrets `ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`) e
    `ACCESS_AUD` (audience tag da app Access) — o Worker revalida o JWT. Sem eles, só o Access no
    hostname vale, e `wrangler dev` local continua aberto. `POST /rooms` aceita no máximo 5 salas
    por e-mail/IP a cada 15 min.

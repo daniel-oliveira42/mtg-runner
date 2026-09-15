@@ -139,7 +139,11 @@ export function NetworkJoin({
         lobbyToken: data.lobbyToken,
       });
     } catch {
-      setError('Não alcançou o edge. Abra o host no Access numa aba e confira VITE_EDGE_URL.');
+      setError(
+        'Não alcançou o edge (rede/CORS). Abra o hostname do Worker numa aba e faça o Access; ' +
+          'na app Access do edge, em CORS, ligue “Bypass options requests to origin” ' +
+          '(Pages→Worker é cross-origin — OPTIONS sem cookie recebe 403). Confira VITE_EDGE_URL no build.',
+      );
     } finally {
       setCreating(false);
     }
