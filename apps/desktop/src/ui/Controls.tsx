@@ -166,9 +166,6 @@ export function Controls({
             god view
           </button>
         )}
-        <button disabled={snapshot.queued === 0} title="pular as animações enfileiradas" onClick={table.flush}>
-          {snapshot.queued > 0 ? `Pular ${snapshot.queued}` : 'Pular'}
-        </button>
         <label className="speed" title="velocidade da fila de animação">
           <select value={speed} onChange={(e) => table.setSpeed(Number(e.target.value))}>
             {SPEEDS.map((s) => (
