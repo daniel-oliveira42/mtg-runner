@@ -9,6 +9,8 @@
 export interface AccessEnv {
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
+  /** Shared with Pages Function (`X-Mesao-Proxy-Secret`); required for HTTP when set. */
+  EDGE_PROXY_SECRET?: string;
 }
 
 export interface AccessConfig {
@@ -157,10 +159,21 @@ export function shouldGateAccess(method: string, pathname: string): boolean {
 }
 
 export async function gateAccess(request: Request, env: AccessEnv, cfg = accessConfigFromEnv(env)): Promise<AccessResult> {
-  if (!cfg) return { ok: true, skipped: true };
   const url = new URL(request.url);
   if (!shouldGateAccess(request.method, url.pathname)) return { ok: true, skipped: true };
+
+  const proxySecret = env.EDGE_PROXY_SECRET?.trim();
+  if (proxySecret) {
+    const got = request.headers.get('X-Mesao-Proxy-Secret')?.trim();
+    if (got && got === proxySecret) return { ok: true, email: 'proxy' };
+  }
+
+  if (!cfg) {
+    // Secret configured but missing on request → refuse (do not leave /rooms open).
+    if (proxySecret) return { ok: false, error: 'proxy-secret' };
+    return { ok: true, skipped: true };
+  }
   const token = accessJwtFromRequest(request);
-  if (!token) return { ok: false, error: 'missing' };
+  if (!token) return { ok: false, error: proxySecret ? 'proxy-secret-or-jwt' : 'missing' };
   return verifyAccessJwt(token, cfg);
 }

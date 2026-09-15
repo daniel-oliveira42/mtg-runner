@@ -450,6 +450,10 @@ export class Room implements DurableObject {
 export interface Env {
   ROOMS: DurableObjectNamespace;
   LIMITER: DurableObjectNamespace;
+  /** Comma-separated SPA origins allowed for credentialed CORS (Pages + local Vite). */
+  CORS_ORIGINS?: string;
+  /** Pages Function shared secret (`X-Mesao-Proxy-Secret`). */
+  EDGE_PROXY_SECRET?: string;
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
 }

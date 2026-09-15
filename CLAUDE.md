@@ -193,8 +193,9 @@ rede" com o passo a passo pra hospedar/entrar. **Falta só o playtest real com o
 máquinas** — o único pedaço que não é código — e o resto listado em "Pendências conhecidas".
 
 **Rede na internet (V1.2.1 I1–I3, ADR-043)** — `packages/host` é a fronteira compartilhada; `apps/edge`
-é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no hostname
-(PIN + whitelist), token por assento, `VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre espera
+é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no **Pages**
+(PIN + whitelist); HTTP via `/api/edge` + `EDGE_PROXY_SECRET`; WS com token por assento;
+`VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre espera
 (`phase: lobby`, sem `createGame`); um convite `?room=&lobby=`; ocupação por heartbeat; `POST /start`
 preenche vazios com LinearBot e só então sobe a mesa. **I3:** rate limit em `POST /rooms` (5/15 min),
 logs sem vazar mão, JWT Access opcional no Worker (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`), TTL ~6 h.

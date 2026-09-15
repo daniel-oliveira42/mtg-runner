@@ -63,6 +63,17 @@ describe('Access JWT gate', () => {
     expect(shouldGateAccess('GET', '/rooms/abc')).toBe(true);
   });
 
+  it('accepts EDGE_PROXY_SECRET and refuses when secret is set but missing', async () => {
+    const env = { EDGE_PROXY_SECRET: 's3cret' };
+    const ok = await gateAccess(
+      new Request('https://e/rooms', { method: 'POST', headers: { 'X-Mesao-Proxy-Secret': 's3cret' } }),
+      env,
+    );
+    expect(ok).toEqual({ ok: true, email: 'proxy' });
+    const denied = await gateAccess(new Request('https://e/rooms', { method: 'POST' }), env);
+    expect(denied.ok).toBe(false);
+  });
+
   it('reads the assertion header or CF_Authorization cookie', () => {
     expect(accessJwtFromRequest(new Request('https://e', { headers: { 'Cf-Access-Jwt-Assertion': 'abc.def.ghi' } }))).toBe(
       'abc.def.ghi',

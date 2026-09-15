@@ -34,7 +34,7 @@ export type LobbyState = {
 const POLL_MS = 4_000;
 
 async function edgeFetch(url: string, init?: RequestInit): Promise<Response> {
-  return fetch(url, { credentials: 'include', ...init });
+  return fetch(url, { credentials: 'same-origin', ...init });
 }
 
 function accessError(res: Response): string | null {

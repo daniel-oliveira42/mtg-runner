@@ -1,10 +1,11 @@
 /**
  * Edge entry: create rooms and proxy HTTP/WebSocket to a Room Durable Object.
- * Auth: Cloudflare Access on the public hostname (ADR-043) plus optional
- * in-Worker JWT when ACCESS_TEAM_DOMAIN + ACCESS_AUD are set (V1.2.1 I3).
+ * Auth: Pages Access + /api/edge proxy secret (ADR-043); optional in-Worker
+ * JWT when ACCESS_TEAM_DOMAIN + ACCESS_AUD are set (V1.2.1 I3).
  * POST /rooms is rate-limited per Access email / IP.
  */
 import { gateAccess } from './access';
+import { corsHeadersFor } from './cors';
 import { Limiter } from './limiter';
 import { seatJoinUrl, wsOriginFromHttp } from './lobby';
 import { edgeLog } from './log';
@@ -13,32 +14,20 @@ import { Room, type Env } from './room';
 
 export { Limiter, Room };
 
-function corsHeaders(request: Request): HeadersInit {
-  const origin = request.headers.get('Origin');
-  const base: Record<string, string> = {
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-  };
-  if (origin) {
-    base['Access-Control-Allow-Origin'] = origin;
-    base['Access-Control-Allow-Credentials'] = 'true';
-    base.Vary = 'Origin';
-  } else {
-    base['Access-Control-Allow-Origin'] = '*';
-  }
-  return base;
+function corsHeaders(request: Request, env: Env): HeadersInit {
+  return corsHeadersFor(request, env.CORS_ORIGINS);
 }
 
-function json(request: Request, data: unknown, status = 200): Response {
+function json(request: Request, env: Env, data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...corsHeaders(request) },
+    headers: { 'Content-Type': 'application/json', ...corsHeaders(request, env) },
   });
 }
 
-function withCors(request: Request, res: Response): Response {
+function withCors(request: Request, env: Env, res: Response): Response {
   const headers = new Headers(res.headers);
-  for (const [k, v] of Object.entries(corsHeaders(request))) headers.set(k, v);
+  for (const [k, v] of Object.entries(corsHeaders(request, env))) headers.set(k, v);
   return new Response(res.body, { status: res.status, headers });
 }
 
@@ -62,7 +51,7 @@ async function allowRoomCreate(env: Env, key: string, now = Date.now()): Promise
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(request) });
+      return new Response(null, { status: 204, headers: corsHeaders(request, env) });
     }
 
     const url = new URL(request.url);
@@ -77,7 +66,7 @@ export default {
         method: request.method,
         path: url.pathname,
       });
-      return json(request, { error: 'unauthorized' }, 401);
+      return json(request, env, { error: 'unauthorized' }, 401);
     }
 
     if (request.method === 'POST' && url.pathname === '/rooms') {
@@ -85,7 +74,7 @@ export default {
       const limited = await allowRoomCreate(env, key);
       if ('error' in limited) {
         edgeLog('rooms.limiter-error', { status: 503, identityKind: identityKind(key) });
-        return json(request, { error: 'rate limiter unavailable' }, 503);
+        return json(request, env, { error: 'rate limiter unavailable' }, 503);
       }
       if (!limited.ok) {
         const retryAfter = Math.ceil(limited.retryAfterMs / 1000);
@@ -99,7 +88,7 @@ export default {
           headers: {
             'Content-Type': 'application/json',
             'Retry-After': String(retryAfter),
-            ...corsHeaders(request),
+            ...corsHeaders(request, env),
           },
         });
       }
@@ -120,7 +109,7 @@ export default {
       );
       if (!init.ok) {
         const err = await init.text();
-        return json(request, { error: err || 'failed to create room' }, init.status);
+        return json(request, env, { error: err || 'failed to create room' }, init.status);
       }
       const created = (await init.json()) as {
         seed: number;
@@ -132,7 +121,7 @@ export default {
       };
       const roomId = id.toString();
       edgeLog('rooms.created', { roomId, seed: created.seed, phase: created.phase });
-      return json(request, {
+      return json(request, env, {
         roomId,
         seed: created.seed,
         lobbyToken: created.lobbyToken,
@@ -156,7 +145,7 @@ export default {
       try {
         id = env.ROOMS.idFromString(roomId);
       } catch {
-        return json(request, { error: 'invalid room id' }, 400);
+        return json(request, env, { error: 'invalid room id' }, 400);
       }
       const stub = env.ROOMS.get(id);
 
@@ -172,9 +161,9 @@ export default {
             body: await request.text(),
           }),
         );
-        if (!res.ok) return withCors(request, res);
+        if (!res.ok) return withCors(request, env, res);
         const claimed = (await res.json()) as { seat: number; token: string; phase: string };
-        return json(request, {
+        return json(request, env, {
           ...claimed,
           url: seatJoinUrl(wsOrigin, roomId, claimed.seat, claimed.token),
         });
@@ -188,12 +177,12 @@ export default {
             body: await request.text(),
           }),
         );
-        return withCors(request, res);
+        return withCors(request, env, res);
       }
 
       if (!action && request.method === 'GET') {
         const res = await stub.fetch(new Request(`https://room/lobby${url.search}`));
-        return withCors(request, res);
+        return withCors(request, env, res);
       }
     }
 
@@ -201,18 +190,18 @@ export default {
       const accept = request.headers.get('Accept') ?? '';
       if (accept.includes('text/html')) {
         return new Response(
-          `<!doctype html><meta charset=utf-8><title>mtg-runner edge</title>
+          `<!doctype html><meta charset=utf-8><title>Mesão edge</title>
            <body style="font-family:system-ui;max-width:36rem;margin:2rem auto;padding:0 1rem">
-           <h1>mtg-runner edge</h1>
-           <p>Access OK — pode voltar ao cliente e criar/entrar numa sala.</p>
+           <h1>Mesão edge</h1>
+           <p>Worker OK — HTTP autenticado pelo proxy do Pages (<code>EDGE_PROXY_SECRET</code>); WS por token de assento.</p>
            <p><code>POST /rooms</code> abre a sala de espera; <code>POST /rooms/:id/start</code> sobe a partida (vazios viram bot).</p>
            </body>`,
-          { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', ...corsHeaders(request) } },
+          { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', ...corsHeaders(request, env) } },
         );
       }
-      return json(request, { ok: true, service: 'mtg-runner-edge' });
+      return json(request, env, { ok: true, service: 'mtg-runner-edge' });
     }
 
-    return json(request, { error: 'not found' }, 404);
+    return json(request, env, { error: 'not found' }, 404);
   },
 } satisfies ExportedHandler<Env>;

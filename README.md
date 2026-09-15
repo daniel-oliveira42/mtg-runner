@@ -109,36 +109,45 @@ reorganização manual do campo está fora da UI por enquanto.
 ### Online (ADR-043) — amigos em casas diferentes, US$0
 
 Ninguém roda host em casa. A partida vive num Durable Object na Cloudflare (Workers Free); o Access
-Zero Trust que o grupo já usa (PIN no e-mail + whitelist) protege o hostname.
+Zero Trust protege o **Pages** (PIN + whitelist). O Worker fica sem Access no browser — HTTP via
+proxy `/api/edge` + `EDGE_PROXY_SECRET`; WebSocket autentica com token de assento.
 
 **Uma vez (quem administra a Cloudflare):**
 
-1. `pnpm install` na raiz; `pnpm --filter @mtg-runner/edge deploy` (Wrangler / conta CF).
-2. Aponte um hostname (custom domain ou `*.workers.dev`) ao Worker `mtg-runner-edge`.
-3. No Zero Trust → Access: aplicação **self-hosted no hostname** (não o botão “Enable Access” do
-   Worker — esse modo quebra WebSocket com 403). Policy: e-mails dos amigos + One-time PIN.
-   Cliente `*.pages.dev` → Worker `*.workers.dev` é cross-origin: o browser manda `OPTIONS` sem
-   cookie e o Access devolve **403** (UI: “Não alcançou o edge”). Na app Access do **edge** →
-   Advanced → CORS: ligue **Bypass options requests to origin** (o Worker já responde CORS), ou
-   configure origin `https://mtg-runner.pages.dev`, methods `GET, POST, OPTIONS`, header
-   `Content-Type`, credentials on. Login no Pages não autentica o edge — abra o Worker numa aba
-   e faça o PIN também.
-4. No build do cliente (Pages → Environment variables): `VITE_EDGE_URL=https://<hostname-do-edge>`
-   sem barra no fim (ver `apps/desktop/.env.example`). Mudou o env → **rebuild** do Pages.
-5. (Opcional, I3) No Worker, secrets `ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`) e
-   `ACCESS_AUD` (audience tag da app Access) — o Worker revalida o JWT. Sem eles, só o Access no
-   hostname vale, e `wrangler dev` local continua aberto. `POST /rooms` aceita no máximo 5 salas
-   por e-mail/IP a cada 15 min.
+1. `pnpm install` na raiz; `pnpm --filter @mtg-runner/edge run deploy`.
+2. Hostname do Worker: `https://mtg-runner-edge.<account>.workers.dev` (ou custom).
+3. **Access no Pages** (`mtg-runner.pages.dev`): self-hosted + e-mails + One-time PIN.
+4. **Remova Access do hostname do Worker** (Zero Trust → Access → Applications → app de
+   `mtg-runner-edge…workers.dev` → Delete). **Mantenha** Access no Pages. Cookie Access entre
+   `pages.dev` e `workers.dev` é third-party — o Firefox/Chrome reporta como CORS
+   (`403` sem `Allow-Origin`). O browser só fala HTTP com o Worker via proxy
+   same-origin `/api/edge` (Pages Function). Confira: `curl -sI https://<edge>/health` deve
+   ser **200**, não 302 para `cloudflareaccess.com`.
+   (`pnpm exec tsx scripts/cf-access-edge.ts delete-edge` se tiver `CLOUDFLARE_API_TOKEN` com
+   Access: Edit; o OAuth do `wrangler login` não lista apps Access.)
+5. **Secret do proxy** (Worker + Pages):
+   ```bash
+   pnpm --filter @mtg-runner/edge exec wrangler secret put EDGE_PROXY_SECRET
+   ```
+   No Pages → Settings → Environment variables (Production, **encrypt**):
+   - `EDGE_URL` = `https://mtg-runner-edge.<account>.workers.dev` (sem barra final)
+   - `EDGE_PROXY_SECRET` = o mesmo valor do Wrangler
+   - `VITE_EDGE_URL` = o mesmo hostname (build-time; WebSocket / links)
+6. Redeploy do **Pages** depois de mudar env (Functions + build Vite).
+7. (Opcional) Se quiser manter Access no Worker: crie um **Service Token** no Zero Trust,
+   policy **Service Auth** na app do Worker, e no Pages acrescente
+   `CF_ACCESS_CLIENT_ID` + `CF_ACCESS_CLIENT_SECRET`. Mesmo assim o WebSocket do browser
+   continua sem cookie — o caminho suportado é **sem Access no Worker** + secret.
+8. (Opcional, I3) `ACCESS_TEAM_DOMAIN` + `ACCESS_AUD` no Worker. `POST /rooms` ≤ 5 / 15 min.
 
 **Na mesa:**
 
-1. Cada um abre o cliente web publicado (ou `pnpm dev` com o env).
-2. Abra o hostname do edge numa aba e complete o PIN do Access (uma vez por sessão).
-3. Lobby → “Conectar numa rede” → **Online** → “Criar sala”. A sala atribui um assento
+1. Cada um abre o cliente web publicado (PIN do Access no **Pages**).
+2. Lobby → “Conectar numa rede” → **Online** → “Criar sala”. A sala atribui um assento
    automaticamente; escolha seu deck e quantos bots entram (0 é válido — mesa de só gente,
    mínimo 2 jogadores no total). Copie **um** convite (`?room=&lobby=`). “Começar” empacota
    a mesa (assentos densos) e sobe a partida.
-4. Reconexão no meio do jogo continua manual (sair → o lobby lembra o último assento).
+3. Reconexão no meio do jogo continua manual (sair → o lobby lembra o último assento).
 
 Decks online são os bundles Commander reais (embaralhados pela seed). Reconexão manual como na LAN.
 Sala expira ~6 h sem atividade. Logs do Worker não incluem mão, `pending` nem token.

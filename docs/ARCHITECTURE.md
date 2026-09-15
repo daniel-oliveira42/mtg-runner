@@ -132,7 +132,12 @@ Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fro
   não replay do histórico. Log de ações + seed continua sendo a fonte de verdade da tabela em
   "Contrato 1" e é o que salva a mesa se o PRÓPRIO host cair de vez (deploy do Worker ainda derruba WS —
   ADR própria se/quando entrar), mas não é o mecanismo usado por uma reconexão comum.
-- **Online (ADR-043):** Access no hostname do Worker (OTP + whitelist) + token por assento. Nunca Access Worker-destination (quebra WebSocket). A sala nasce em espera (`lobby`): um convite `?room=&lobby=` mostra ocupação; `start` preenche vazios com LinearBot e só então a engine sobe. I3: `POST /rooms` limitado (5/15 min); logs do Worker não carregam mão/`pending`/token; JWT Access opcional no Worker; sala expira ~6 h sem atividade.
+- **Online (ADR-043):** Access no **Pages** (OTP + whitelist). HTTP do cliente via proxy
+  `/api/edge` + `EDGE_PROXY_SECRET` no Worker (sem Access no hostname do Worker — cookie
+  cross-site `pages.dev`↔`workers.dev` quebra o SPA). WS com token por assento. Nunca Access
+  Worker-destination (quebra WebSocket). A sala nasce em espera (`lobby`); `start` preenche
+  vazios com LinearBot. I3: `POST /rooms` limitado (5/15 min); logs sem mão/`pending`/token;
+  JWT Access opcional no Worker; sala ~6 h.
 
 Enforcement híbrido (abaixo) só fecha socialmente porque os quatro assentos são amigos: papelão resolvido à mão é confiável entre pessoas que se conhecem. O antídoto técnico disponível é o log — toda ação `manual.*` gera evento e aparece no histórico de todos.
 

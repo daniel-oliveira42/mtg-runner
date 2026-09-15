@@ -1,0 +1,74 @@
+/**
+ * Same-origin HTTP proxy to the edge Worker (Cloudflare Pages Functions).
+ * Avoids cross-site Access cookies between `*.pages.dev` and `*.workers.dev`
+ * (browser reports those failures as CORS). WebSocket still uses VITE_EDGE_URL.
+ */
+type Env = {
+  EDGE_URL: string;
+  EDGE_PROXY_SECRET?: string;
+  CF_ACCESS_CLIENT_ID?: string;
+  CF_ACCESS_CLIENT_SECRET?: string;
+};
+
+type PagesContext = {
+  request: Request;
+  env: Env;
+  params: { path?: string | string[] };
+};
+
+const HOP_BY_HOP = new Set([
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailers',
+  'transfer-encoding',
+  'upgrade',
+  'host',
+  'cf-connecting-ip',
+  'cf-ray',
+  'content-length',
+]);
+
+export async function onRequest(context: PagesContext): Promise<Response> {
+  const edgeBase = (context.env.EDGE_URL ?? '').replace(/\/$/, '');
+  if (!edgeBase) {
+    return new Response(JSON.stringify({ error: 'EDGE_URL not configured on Pages' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  const pathParams = context.params.path;
+  const parts = Array.isArray(pathParams) ? pathParams : pathParams ? [pathParams] : [];
+  const suffix = parts.join('/');
+  const incoming = new URL(context.request.url);
+  const target = `${edgeBase}/${suffix}${incoming.search}`;
+
+  const headers = new Headers();
+  for (const [k, v] of context.request.headers) {
+    if (HOP_BY_HOP.has(k.toLowerCase())) continue;
+    if (k.toLowerCase() === 'cookie') continue;
+    headers.set(k, v);
+  }
+  const secret = context.env.EDGE_PROXY_SECRET?.trim();
+  if (secret) headers.set('X-Mesao-Proxy-Secret', secret);
+  const id = context.env.CF_ACCESS_CLIENT_ID?.trim();
+  const sec = context.env.CF_ACCESS_CLIENT_SECRET?.trim();
+  if (id && sec) {
+    headers.set('CF-Access-Client-Id', id);
+    headers.set('CF-Access-Client-Secret', sec);
+  }
+
+  const method = context.request.method;
+  const upstream = await fetch(target, {
+    method,
+    headers,
+    body: method === 'GET' || method === 'HEAD' ? undefined : context.request.body,
+    redirect: 'manual',
+  });
+  const out = new Headers(upstream.headers);
+  out.delete('set-cookie');
+  return new Response(upstream.body, { status: upstream.status, headers: out });
+}

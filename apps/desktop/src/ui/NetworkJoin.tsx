@@ -1,18 +1,16 @@
 /**
  * Join a network host: LAN (`ws://ip:port`) or an online waiting room
- * (`?room=&lobby=`, ADR-043 I2). Access OTP gates the edge hostname.
+ * (`?room=&lobby=`, ADR-043 I2). HTTP goes via same-origin `/api/edge` on Pages;
+ * Access OTP still gates the Pages app (and optionally the Worker via service token).
  */
 import { useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
+import { edgeHttpBase, edgeWorkerUrl } from '../game/edgeBase';
 import { edgeHttpError } from '../game/edgeHttp';
 import { buildClientInvite, parseOnlineInvite, type LobbyInvite } from '../game/onlineInvite';
 import { SEATS } from '../game/setup';
 import type { TableSource } from '../game/useTable';
 import { WaitingRoom } from './WaitingRoom';
-
-const EDGE_URL =
-  (import.meta.env.VITE_EDGE_URL as string | undefined)?.replace(/\/$/, '') ||
-  (import.meta.env.DEV ? 'http://127.0.0.1:8787' : '');
 
 type Tab = 'join' | 'online';
 
@@ -29,7 +27,11 @@ export function NetworkJoin({
   /** deep link `?room=&lobby=` (I2) */
   initialInvite?: LobbyInvite | null;
 }) {
-  const [tab, setTab] = useState<Tab>(EDGE_URL && (initialInvite || !initial) ? 'online' : 'join');
+  const workerUrl = edgeWorkerUrl();
+  const httpBase = edgeHttpBase();
+  const onlineReady = Boolean(workerUrl && httpBase);
+
+  const [tab, setTab] = useState<Tab>(onlineReady && (initialInvite || !initial) ? 'online' : 'join');
   const [address, setAddress] = useState(initial?.address ?? 'localhost:8787');
   const [seat, setSeat] = useState<Seat>(initial?.seat ?? SEATS[0]!);
   const [invite, setInvite] = useState('');
@@ -73,7 +75,7 @@ export function NetworkJoin({
       return;
     }
     if (parsed.kind === 'lobby') {
-      if (!EDGE_URL) {
+      if (!onlineReady) {
         setError('VITE_EDGE_URL não configurada neste build.');
         return;
       }
@@ -101,16 +103,16 @@ export function NetworkJoin({
   };
 
   const createRoom = async () => {
-    if (!EDGE_URL) {
+    if (!onlineReady) {
       setError('VITE_EDGE_URL não configurada neste build.');
       return;
     }
     setCreating(true);
     setError(null);
     try {
-      const res = await fetch(`${EDGE_URL}/rooms`, {
+      const res = await fetch(`${httpBase}/rooms`, {
         method: 'POST',
-        credentials: 'include',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       });
@@ -120,7 +122,9 @@ export function NetworkJoin({
         return;
       }
       if (!res.ok) {
-        setError(`Falha ao criar sala (${res.status}). Confirme o Access e o deploy do edge.`);
+        setError(
+          `Falha ao criar sala (${res.status}). Confira o proxy /api/edge (EDGE_URL + service token ou EDGE_PROXY_SECRET no Pages).`,
+        );
         return;
       }
       const data = (await res.json()) as {
@@ -140,9 +144,8 @@ export function NetworkJoin({
       });
     } catch {
       setError(
-        'Não alcançou o edge (rede/CORS). Abra o hostname do Worker numa aba e faça o Access; ' +
-          'na app Access do edge, em CORS, ligue “Bypass options requests to origin” ' +
-          '(Pages→Worker é cross-origin — OPTIONS sem cookie recebe 403). Confira VITE_EDGE_URL no build.',
+        'Não alcançou o edge via /api/edge. No Pages: EDGE_URL + CF_ACCESS_CLIENT_ID/SECRET (service token) ' +
+          'ou remova Access do Worker e use EDGE_PROXY_SECRET. Redeploy do Pages depois do env.',
       );
     } finally {
       setCreating(false);
@@ -152,9 +155,9 @@ export function NetworkJoin({
   return (
     <main className="deckpicker">
       <div className={`deckpicker__panel${room ? ' deckpicker__panel--waiting' : ''}`}>
-        {room && EDGE_URL ? (
+        {room && onlineReady ? (
           <WaitingRoom
-            edgeUrl={EDGE_URL}
+            edgeUrl={httpBase}
             roomId={room.roomId}
             lobbyToken={room.lobbyToken}
             preferSeat={room.preferSeat}
@@ -168,7 +171,7 @@ export function NetworkJoin({
         ) : (
           <>
             <div className="deckpicker__title">Conectar numa rede</div>
-            {EDGE_URL ? (
+            {onlineReady ? (
               <div className="networkjoin__tabs">
                 <button type="button" className={tab === 'online' ? 'btn--primary' : ''} onClick={() => setTab('online')}>
                   Online
@@ -179,15 +182,15 @@ export function NetworkJoin({
               </div>
             ) : null}
 
-            {tab === 'online' && EDGE_URL ? (
+            {tab === 'online' && onlineReady ? (
               <>
                 <p className="networkjoin__hint">
-                  Host Cloudflare (Access com PIN no e-mail). Abra{' '}
-                  <a href={EDGE_URL} target="_blank" rel="noreferrer">
-                    {EDGE_URL}
-                  </a>{' '}
-                  numa aba se ainda não autenticou. Ao criar ou entrar, a sala atribui um assento;
-                  cada um escolhe o deck na espera. Bots só entram nos vazios ao Começar.
+                  HTTP passa pelo proxy same-origin (<code>/api/edge</code>). WebSocket usa{' '}
+                  <a href={workerUrl} target="_blank" rel="noreferrer">
+                    {workerUrl}
+                  </a>
+                  . Access no Pages; no Worker use service token no proxy (ou secret se o Access do
+                  Worker foi removido).
                 </p>
                 <label className="networkjoin__field">
                   Convite da sala
@@ -217,55 +220,38 @@ export function NetworkJoin({
                     className="networkjoin__input"
                     value={invite || address}
                     onChange={(e) => {
-                      const v = e.target.value;
-                      if (/^(ws|wss|http):\/\//i.test(v) || v.includes('token=') || v.includes('lobby=')) {
-                        setInvite(v);
-                      } else {
-                        setInvite('');
-                        setAddress(v);
-                      }
+                      setInvite(e.target.value);
+                      setAddress(e.target.value);
                     }}
-                    onKeyDown={(e) => {
-                      if (e.key !== 'Enter') return;
-                      const raw = (invite || address).trim();
-                      if (parseOnlineInvite(raw)) joinParsed(raw);
-                      else joinLan();
-                    }}
-                    placeholder={EDGE_URL ? 'convite da sala, wss://… ou 192.168.0.5:8787' : '192.168.0.5:8787'}
-                    autoFocus
+                    onKeyDown={(e) => e.key === 'Enter' && (invite.trim() ? joinInvite() : joinLan())}
+                    placeholder={onlineReady ? 'convite da sala, wss://… ou 192.168.0.5:8787' : '192.168.0.5:8787'}
                   />
                 </label>
-                {!invite.includes('token=') && !invite.includes('lobby=') ? (
-                  <label className="networkjoin__field">
-                    Assento
-                    <select className="networkjoin__input" value={seat} onChange={(e) => setSeat(Number(e.target.value) as Seat)}>
-                      {SEATS.map((s) => (
-                        <option key={s} value={s}>
-                          Assento {s}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                <div className="networkjoin__actions">
-                  <button
-                    className="btn--primary"
-                    onClick={() => {
-                      const raw = (invite || address).trim();
-                      if (parseOnlineInvite(raw)) joinParsed(raw);
-                      else joinLan();
-                    }}
-                    disabled={!(invite || address).trim()}
+                <label className="networkjoin__field">
+                  Assento
+                  <select
+                    className="networkjoin__input"
+                    value={seat}
+                    onChange={(e) => setSeat(Number(e.target.value) as Seat)}
                   >
+                    {SEATS.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="networkjoin__actions">
+                  <button className="btn--primary" onClick={() => (invite.trim() ? joinInvite() : joinLan())}>
                     Conectar
                   </button>
                   <button onClick={onBack}>Voltar</button>
                 </div>
               </>
             )}
+            {error ? <p className="networkjoin__error">{error}</p> : null}
           </>
         )}
-        {error && !room ? <div className="networkjoin__error">{error}</div> : null}
       </div>
     </main>
   );

@@ -1186,21 +1186,23 @@ Decisão:
 2. **Custo US$0 no MVP**: Workers Free + DO SQLite Free + Access Free (≤50 users). Hibernation
    WebSocket entre ações de EDH. Workers Paid (~US$5) só se as quotas Free apertarem — mesmo código.
 
-3. **Auth em duas camadas**: (a) Cloudflare Access no **hostname** do Worker (PIN + allowlist) —
-   nunca Access “Worker destination”, que responde 403 no upgrade WebSocket; (b) `roomId`
-   aleatório + **token por assento** no DO, para um amigo autenticado não roubar o assento do outro.
+3. **Auth**: (a) Cloudflare Access no **Pages** (`mtg-runner.pages.dev` — PIN + allowlist);
+   (b) HTTP do browser → proxy same-origin `/api/edge` (Pages Function) com
+   `EDGE_PROXY_SECRET` no Worker — **sem** Access no hostname do Worker (cookie Access
+   `pages.dev`↔`workers.dev` é third-party e quebra o SPA; o browser reporta como CORS);
+   (c) `roomId` aleatório + **token por assento** no DO para WS/assento. Nunca Access
+   “Worker destination” (403 no upgrade WebSocket).
 
 4. **Persistência para hibernação**: `Host.snapshot()` / `restore()` grava `GameState` + policies no
    storage do DO após cada `submit`/`create`. TTL por alarm (~6 h sem atividade). Deploy do Worker
    ainda derruba WS (sobrevivência mid-deploy fica para iteração futura / log de ações).
 
-5. **UX**: `POST /rooms` abre uma sala de espera (ainda sem `createGame`). Um convite
-   (`?room=&lobby=`) basta; quem entra recebe o próximo assento livre e escolhe o deck entre
-   os bundles Commander já scriptados (mini-picker; import de lista é V1.4). Quem sobe a
+5. **UX**: `POST /rooms` (via `/api/edge`) abre uma sala de espera (ainda sem `createGame`). Um
+   convite (`?room=&lobby=`) basta; quem entra recebe o próximo assento livre e escolhe o deck
+   entre os bundles Commander já scriptados (mini-picker; import de lista é V1.4). Quem sobe a
    sala escolhe quantos bots preenchem vazios (0..vazios); a mesa empacota em 2–4 assentos
-   densos. `POST /rooms/:id/start` cria a partida. `VITE_EDGE_URL` aponta o cliente ao
-   Worker. Abrir o hostname do edge no browser completa o login Access antes do
-   `fetch`/`wss` com cookie.
+   densos. `POST /rooms/:id/start` cria a partida. `VITE_EDGE_URL` é o hostname do Worker para
+   WebSocket; HTTP usa o proxy do Pages.
 
 Fora: Tunnel/`cloudflared`, WebRTC para estado do jogo, Containers (plano B se o isolate bloquear),
 identidade forte por conta além do Access, picker de deck por assento no create (MVP embaralha os
