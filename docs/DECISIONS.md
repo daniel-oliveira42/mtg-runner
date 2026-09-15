@@ -557,7 +557,10 @@ Decisão, em cinco partes:
    promove quem não entrou". `Host.disconnect(seat)` só remove o `Sink`; um assento sem `Sink` já era
    tratado como "sem decisão manual disponível" desde o passo 1, então bot-fill (passo 3c-iii) não
    precisou mudar nada em `Host`/`hostServer.ts`. Consequência direta, usada no passo 5: um assento
-   HUMANO que cai também não vira bot — ele só fica parado até reconectar.
+   HUMANO que cai também não vira bot automaticamente — ele só fica parado até reconectar.
+   Os que ficaram na mesa podem destravar com `{type:'awayAct', op:'pass'|'bot'|'concede'}`
+   (o Host injeta a ação; o cliente não forja `action.seat`). `pass` só na `priority` deles;
+   `bot` instala um LinearBot no assento (token gira); `concede` é o `concede` da engine.
 5. **Reconexão reusa a projeção ao vivo; não é replay do log de ações (passo 4, corrige
    `ARCHITECTURE.md`)**: `Host.connect(viewer, sink)` já mandava um `{type:'view', view, pending}` de
    `project(state, viewer)` toda vez que qualquer `Sink` se registra — inclusive uma segunda vez para
@@ -1205,6 +1208,9 @@ Decisão:
    o socket inicia grace (~25 s) para F5; depois o assento libera. Quem sobe a sala escolhe quantos
    bots preenchem vazios (0..vazios); a mesa empacota em 2–4 assentos densos.
    `POST /rooms/:id/start` cria a partida e empurra `phase: playing` nos sockets de lobby.
+   Durante a partida, `Host.connect`/`disconnect` emite `{type:'presence', away}` (humanos que
+   já sentaram e cairam). A mesa mostra chip/banner após ~2,5 s (F5 não pisca) e oferece
+   `awayAct` para passar prioridade, pôr um bot ou eliminar. Nome na mesa é o do deck.
 
 Fora: Tunnel/`cloudflared`, WebRTC para estado do jogo, Containers (plano B se o isolate bloquear),
 identidade forte por conta além do Access, picker de deck por assento no create (MVP embaralha os

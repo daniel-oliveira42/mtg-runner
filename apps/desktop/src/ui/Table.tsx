@@ -1,7 +1,7 @@
 /**
  * Layout: every seat, you included, is one equal-size quadrant of the same
- * grid (ADR-023) — `.seats--N` sizes N tracks (2/3 seats: one row; 4 seats:
- * 2x2), N coming from the VIEW's player count, not however many `SEATS` has,
+ * grid (ADR-023) — `.seats--N` sizes N tracks (2 seats: two rows; 3 seats: one
+ * row; 4 seats: 2x2). N coming from the VIEW's player count, not however many `SEATS` has,
  * so a two-seat config still draws a table instead of three empty fields. You
  * always sit at the start of the last row of `allSeats` — the leftmost seat,
  * and (at 4 seats, the only case with two rows) still the bottom one, same as
@@ -66,6 +66,12 @@ import { useShortcuts } from './useShortcuts';
 
 const noop = () => {};
 
+function joinPt(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length === 2) return `${names[0]} e ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
+
 export interface TableProps {
   table: TableModel;
   interaction?: Interaction;
@@ -103,7 +109,7 @@ export function Table({
   onToggleHelp,
   onLeave,
 }: TableProps) {
-  const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason } = table;
+  const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason, awaySeats } = table;
   const view = snapshot.view;
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -218,10 +224,11 @@ export function Table({
   };
   const active = view.players[view.turn.active]?.name ?? '';
   const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
-  // you always land at the start of the grid's last row: leftmost seat, and — at 4
-  // seats, the only layout with two rows (.seats--4) — still the bottom one.
-  const seatCols = view.players.length === 4 ? 2 : view.players.length;
-  const seatRows = view.players.length === 4 ? 2 : 1;
+  // you always land at the start of the grid's last row. Two seats are stacked
+  // (opponent on top) — side-by-side columns fight the campo-to-campo axis.
+  const nSeats = view.players.length;
+  const seatCols = nSeats === 4 ? 2 : nSeats === 2 ? 1 : nSeats;
+  const seatRows = nSeats === 4 || nSeats === 2 ? 2 : 1;
   const youIndex = (seatRows - 1) * seatCols;
   const allSeats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
@@ -230,6 +237,9 @@ export function Table({
     onMarqueePointerDown?.(e);
   };
   const deciding = snapshot.pending ?? snapshot.nextPending;
+  const visibleAway = [...awaySeats].filter(
+    (seat) => seat !== youSeat && !view.players[seat]?.lost,
+  );
   const livePlacement = yourMove ? placementFor(snapshot.pending) : null;
   // Keep the topbar "Sua vez" button mounted while the queue plays toward a
   // dock decision of yours — otherwise it unmounts (pending is held) and the
@@ -287,7 +297,62 @@ export function Table({
       )}
       {mode === 'network' && !connected && (
         <div className="banner banner--warning">
-          desconectado do host{disconnectReason ? ` — ${disconnectReason}` : ''} — volte ao lobby para reconectar
+          <span>desconectado do host{disconnectReason ? ` — ${disconnectReason}` : ''}</span>
+          <span className="banner__actions">
+            <button type="button" className="banner__report" onClick={() => table.reconnect()}>
+              Reconectar
+            </button>
+            {onLeave && (
+              <button type="button" className="banner__report" onClick={onLeave}>
+                Voltar ao lobby
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+      {mode === 'network' && connected && visibleAway.length > 0 && (
+        <div className="banner banner--warning">
+          <span>
+            {joinPt(visibleAway.map((s) => view.players[s]?.name ?? `assento ${s}`))}{' '}
+            {visibleAway.length === 1 ? 'está ausente' : 'estão ausentes'} — esperando reconectar
+          </span>
+          <span className="banner__actions">
+            {visibleAway.map((seat) => {
+              const name = view.players[seat]?.name ?? `assento ${seat}`;
+              const canPass = deciding?.seat === seat && deciding.kind === 'priority';
+              return (
+                <span key={seat} className="banner__away-ops">
+                  {canPass && (
+                    <button type="button" className="banner__report" onClick={() => table.awayAct(seat, 'pass')}>
+                      Passar prioridade
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="banner__report"
+                    onClick={() => {
+                      if (window.confirm(`${name} passa a ser jogado por um bot. Continuar?`)) {
+                        table.awayAct(seat, 'bot');
+                      }
+                    }}
+                  >
+                    Bot no lugar
+                  </button>
+                  <button
+                    type="button"
+                    className="banner__report"
+                    onClick={() => {
+                      if (window.confirm(`Eliminar ${name} da partida (concede). Continuar?`)) {
+                        table.awayAct(seat, 'concede');
+                      }
+                    }}
+                  >
+                    Eliminar
+                  </button>
+                </span>
+              );
+            })}
+          </span>
         </div>
       )}
 
@@ -303,6 +368,7 @@ export function Table({
               attackDrag={attackDrag}
               table={table}
               you={seat === youSeat}
+              away={awaySeats.has(seat) && seat !== youSeat && !view.players[seat]?.lost}
               focused={isFocused(seat)}
               onFocusSeat={onVista ? focusSeat : undefined}
             />
@@ -435,6 +501,7 @@ function SeatPanel({
   attackDrag,
   table,
   you,
+  away,
   focused,
   onFocusSeat,
 }: {
@@ -445,6 +512,7 @@ function SeatPanel({
   attackDrag?: AttackDrag | null;
   table: TableModel;
   you?: boolean;
+  away?: boolean;
   focused?: boolean;
   onFocusSeat?: (seat: Seat) => void;
 }) {
@@ -467,6 +535,7 @@ function SeatPanel({
       shuffling={table.snapshot.event?.type === 'libraryShuffled' && table.snapshot.event.seat === seat}
       onFocusSeat={onFocusSeat}
       focused={focused}
+      away={away}
       cue={priorityCue(deciding, seat, !!you)}
     />
   );

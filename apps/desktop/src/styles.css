@@ -662,6 +662,34 @@ button:disabled {
   border-bottom: 1px solid var(--accent);
 }
 
+.banner__actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.banner__away-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.playerbar.is-away {
+  opacity: 0.78;
+}
+
+.playerbar__away {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f0dcaa;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: #d8a44a22;
+}
+
 .table__body {
   grid-area: body;
   position: relative;
@@ -756,7 +784,8 @@ button:disabled {
 }
 
 .seats--2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
 .seats--3 {

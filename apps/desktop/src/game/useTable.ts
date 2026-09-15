@@ -6,11 +6,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Action, CardId, GameEvent, ObjectId, Seat } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
-import type { FromWorker, ToWorker } from './protocol';
+import type { AwayOp, FromWorker, ToWorker } from './protocol';
 import { DEFAULT_YIELD, wirePolicy, type Phase, type YieldPolicy } from './autoPass';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
 
 const LOG_LIMIT = 200;
+/** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
+const AWAY_GRACE_MS = 2_500;
 
 /**
  * Where the game comes from: a local Worker running the engine itself, or a
@@ -38,10 +40,17 @@ export interface Table {
   /** network mode only (V1.2 passo 4) — always true for 'solo' */
   connected: boolean;
   disconnectReason: string | null;
+  /**
+   * Human seats that dropped their game socket (network only). Empty in solo.
+   * Populated from `{type:'presence'}` after a short grace so F5 does not flash.
+   */
+  awaySeats: ReadonlySet<Seat>;
   log: GameEvent[];
   /** CardId of an object we have seen move — lets hidden cards keep a stable layoutId */
   cardIdOf(objectId: ObjectId): CardId | undefined;
   act(action: Action): void;
+  awayAct(seat: Seat, op: AwayOp): void;
+  reconnect(): void;
   setViewer(v: Seat | 'god'): void;
   setHold(v: boolean): void;
   setPassTurn(v: boolean): void;
@@ -68,6 +77,10 @@ export function useTable(source: TableSource | null): Table {
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(true);
   const [disconnectReason, setDisconnectReason] = useState<string | null>(null);
+  const [awaySeats, setAwaySeats] = useState<ReadonlySet<Seat>>(() => new Set());
+  const awayShownRef = useRef<Set<Seat>>(new Set());
+  const awayTimersRef = useRef<Map<Seat, ReturnType<typeof setTimeout>>>(new Map());
+  const [reconnectNonce, setReconnectNonce] = useState(0);
   const [log, setLog] = useState<GameEvent[]>([]);
 
   const subscribe = useCallback((fn: () => void) => queue.subscribe(fn), [queue]);
@@ -94,6 +107,10 @@ export function useTable(source: TableSource | null): Table {
     setError(null);
     setConnected(true);
     setDisconnectReason(null);
+    awayShownRef.current = new Set();
+    for (const t of awayTimersRef.current.values()) clearTimeout(t);
+    awayTimersRef.current.clear();
+    setAwaySeats(new Set());
     setYouSeat(source.mode === 'solo' ? YOU : source.seat);
     setViewerState(source.mode === 'solo' ? YOU : source.seat);
 
@@ -128,6 +145,31 @@ export function useTable(source: TableSource | null): Table {
           setConnected(false);
           setDisconnectReason(m.reason);
           return;
+        case 'presence':
+          if (source.mode !== 'network') return;
+          {
+            const next = new Set(m.away);
+            for (const s of [...awayShownRef.current]) {
+              if (!next.has(s)) awayShownRef.current.delete(s);
+            }
+            for (const [s, t] of awayTimersRef.current) {
+              if (!next.has(s)) {
+                clearTimeout(t);
+                awayTimersRef.current.delete(s);
+              }
+            }
+            for (const s of next) {
+              if (awayShownRef.current.has(s) || awayTimersRef.current.has(s)) continue;
+              const timer = setTimeout(() => {
+                awayTimersRef.current.delete(s);
+                awayShownRef.current.add(s);
+                setAwaySeats(new Set(awayShownRef.current));
+              }, AWAY_GRACE_MS);
+              awayTimersRef.current.set(s, timer);
+            }
+            setAwaySeats(new Set(awayShownRef.current));
+          }
+          return;
         case 'over':
           return;
       }
@@ -149,10 +191,12 @@ export function useTable(source: TableSource | null): Table {
       worker.onmessage = null;
       worker.terminate();
       workerRef.current = null;
+      for (const t of awayTimersRef.current.values()) clearTimeout(t);
+      awayTimersRef.current.clear();
     };
     // yield policy is pushed by its own helpers; re-creating the game on it would be wrong
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, source, queue]);
+  }, [seed, source, queue, reconnectNonce]);
 
   // The log follows the ANIMATION, not the arrival of the steps: a line must not
   // appear before the board shows it (same reason the queue exists at all).
@@ -169,6 +213,15 @@ export function useTable(source: TableSource | null): Table {
   const act = useCallback((action: Action) => {
     setError(null);
     workerRef.current?.postMessage({ type: 'apply', action } satisfies ToWorker);
+  }, []);
+
+  const awayAct = useCallback((seat: Seat, op: AwayOp) => {
+    setError(null);
+    workerRef.current?.postMessage({ type: 'awayAct', seat, op } satisfies ToWorker);
+  }, []);
+
+  const reconnect = useCallback(() => {
+    setReconnectNonce((n) => n + 1);
   }, []);
 
   const setViewer = useCallback((v: Seat | 'god') => {
@@ -231,9 +284,12 @@ export function useTable(source: TableSource | null): Table {
     error,
     connected,
     disconnectReason,
+    awaySeats,
     log,
     cardIdOf,
     act,
+    awayAct,
+    reconnect,
     setViewer,
     setHold,
     setPassTurn,

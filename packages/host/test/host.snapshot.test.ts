@@ -22,6 +22,7 @@ describe('Host snapshot (ADR-043 hibernation)', () => {
     host2.restore(snap!);
     host2.connect(0 as Seat, (m) => views.push(m));
     expect(views[0]).toMatchObject({ type: 'view' });
+    expect(views.some((m) => m && typeof m === 'object' && (m as { type?: string }).type === 'presence')).toBe(true);
     expect(host2.getState()?.turn.number).toBe(snap!.state.turn.number);
   });
 });

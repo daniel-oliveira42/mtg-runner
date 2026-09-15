@@ -88,7 +88,7 @@ export function roomConfig(
     format: 'commander',
     defs: [...defs.values()],
     players: seats.map((seat) => ({
-      name: botSeats.includes(seat) ? `LinearBot ${seat}` : `Assento ${seat}`,
+      name: botSeats.includes(seat) ? `LinearBot ${seat}` : (seatBundle.get(seat)?.name ?? `Assento ${seat}`),
       deck: seatBundle.get(seat)!.list,
       manualAllowed: !botSeats.includes(seat),
     })),

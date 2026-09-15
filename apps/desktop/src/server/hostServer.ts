@@ -12,8 +12,9 @@
  */
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { IncomingMessage } from 'node:http';
+import { LinearBot } from '@mtg-runner/ai';
 import type { Action, Seat } from '@mtg-runner/engine';
-import { parsePolicy, type YieldPolicyWire } from '../game/autoPass';
+import { isAwayAct, parsePolicy, type YieldPolicyWire } from '@mtg-runner/host';
 import type { Host } from '../game/host';
 
 export interface HostServerOptions {
@@ -81,6 +82,14 @@ export function createHostServer(host: Host, opts: HostServerOptions): Promise<H
           if (isYieldOptions(msg)) {
             host.setPolicy(seat, parsePolicy(msg.policy));
             await host.resume();
+            return;
+          }
+          if (isAwayAct(msg)) {
+            if (msg.op === 'bot') {
+              await host.awayAct(seat, msg.seat as Seat, 'bot', new LinearBot(msg.seat as Seat));
+            } else {
+              await host.awayAct(seat, msg.seat as Seat, msg.op);
+            }
             return;
           }
           const action = msg as Action;

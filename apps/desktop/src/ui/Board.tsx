@@ -302,6 +302,7 @@ export function PlayerBar({
   onFocusSeat,
   focused,
   cue,
+  away,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -320,6 +321,7 @@ export function PlayerBar({
   focused?: boolean;
   /** settled (or upcoming) decision cue — not `view.turn.priority`, which flickers */
   cue?: 'priority' | 'yours' | null;
+  away?: boolean;
 }) {
   const [open, setOpen] = useState<'life' | 'mana' | null>(null);
   const vitalsRef = useRef<HTMLDivElement>(null);
@@ -377,6 +379,7 @@ export function PlayerBar({
         droppable ? 'is-droppable' : '',
         dropHover ? 'is-drop-hover' : '',
         targeted ? 'is-attack-target' : '',
+        away ? 'is-away' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -511,6 +514,7 @@ export function PlayerBar({
       </span>
 
       <span className="playerbar__cues">
+        {away && <span className="playerbar__away">ausente</span>}
         {active && !cue && <span className="playerbar__turn">{you ? 'Seu turno' : 'Turno dele'}</span>}
         {cue === 'priority' && <span className="playerbar__turn playerbar__turn--prio">Prioridade</span>}
         {cue === 'yours' && <span className="playerbar__turn playerbar__turn--prio">Sua vez</span>}

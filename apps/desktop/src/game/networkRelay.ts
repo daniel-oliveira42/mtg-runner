@@ -51,6 +51,9 @@ export class NetworkRelay {
       case 'options':
         if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m));
         return;
+      case 'awayAct':
+        if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m));
+        return;
       case 'create':
       case 'setViewer':
       case 'bots':

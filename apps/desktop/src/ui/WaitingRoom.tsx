@@ -319,7 +319,9 @@ export function WaitingRoom({
               ? 'Alguém precisa estar na sala antes de começar.'
               : body.error === 'invalid botCount'
                 ? 'Quantidade de bots inválida.'
-                : 'Não deu para começar com essa configuração.',
+                : body.error === 'need-decks'
+                  ? 'Todo mundo na sala precisa escolher um deck.'
+                  : 'Não deu para começar com essa configuração.',
         );
         return;
       }
@@ -344,11 +346,13 @@ export function WaitingRoom({
     }
   };
 
-  const occupiedCount = lobby.occupancy.filter((s) => s.occupied).length;
+  const occupiedSeatsList = lobby.occupancy.filter((s) => s.occupied).map((s) => s.seat);
+  const occupiedCount = occupiedSeatsList.length;
+  const allDecksPicked = occupiedSeatsList.every((seat) => Number.isInteger(lobby.deckPicks[String(seat)]));
   const emptyCount = 4 - occupiedCount;
   const botsChosen = botCount === null ? emptyCount : Math.min(botCount, emptyCount);
   const tableSize = occupiedCount + botsChosen;
-  const canStart = tableSize >= 2 && (occupiedCount > 0 || !!claimed);
+  const canStart = tableSize >= 2 && (occupiedCount > 0 || !!claimed) && allDecksPicked;
   const myDeck = claimed ? lobby.deckPicks[String(claimed.seat)] : undefined;
   const takenDecks = new Set(
     Object.entries(lobby.deckPicks)
@@ -388,6 +392,7 @@ export function WaitingRoom({
           type="button"
           onClick={() => void start()}
           disabled={starting || claiming || !canStart}
+          title={!allDecksPicked ? 'Todo mundo na sala precisa escolher um deck' : undefined}
         >
           {starting ? 'Subindo…' : `Começar (${tableSize} jogador${tableSize === 1 ? '' : 'es'})`}
         </button>

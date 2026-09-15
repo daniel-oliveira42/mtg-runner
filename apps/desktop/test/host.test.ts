@@ -4,7 +4,7 @@
  * seat's hidden information or full decision options.
  */
 import { describe, expect, it } from 'vitest';
-import { apply, createGame, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
+import { apply, createGame, fixtures, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { Host } from '../src/game/host';
 import type { FromWorker } from '../src/game/protocol';
@@ -87,7 +87,65 @@ describe('Host (multi-client projection fan-out)', () => {
     const late: FromWorker[] = [];
     host.connect(1, (m) => late.push(m));
 
-    expect(late).toHaveLength(1);
     expect(late[0]!.type).toBe('view');
+    expect(late.some((m) => m.type === 'presence')).toBe(true);
+  });
+
+  function twoHumans() {
+    return createGame({
+      seed: 1,
+      format: 'freeform',
+      defs: fixtures.ALL_FIXTURES,
+      players: [
+        { name: 'a', deck: fixtures.RED_AGGRO },
+        { name: 'b', deck: fixtures.GREEN_STOMPY },
+      ],
+    });
+  }
+
+  it('lists a disconnected human in presence.away and lets the other pass their priority', async () => {
+    const host = new Host();
+    const inbox0: FromWorker[] = [];
+    const inbox1: FromWorker[] = [];
+    await host.start(keepAllHands(twoHumans()));
+    host.connect(0, (m) => inbox0.push(m));
+    host.connect(1, (m) => inbox1.push(m));
+
+    const pendingSeat = host.getState()!.pending!.seat;
+    const other = (pendingSeat === 0 ? 1 : 0) as Seat;
+    host.disconnect(pendingSeat);
+
+    const otherInbox = other === 0 ? inbox0 : inbox1;
+    const away = [...otherInbox]
+      .reverse()
+      .find((m): m is Extract<FromWorker, { type: 'presence' }> => m.type === 'presence' && m.away.includes(pendingSeat));
+    expect(away?.away).toEqual([pendingSeat]);
+
+    const before = host.getState()!.pending!.id;
+    await host.awayAct(other, pendingSeat, 'pass');
+    expect(host.getState()!.pending?.id).not.toBe(before);
+  });
+
+  it('remaining player can concede an away seat', async () => {
+    const host = new Host();
+    await host.start(keepAllHands(twoHumans()));
+    host.connect(0, () => {});
+    host.connect(1, () => {});
+    host.disconnect(0);
+    await host.awayAct(1, 0, 'concede');
+    expect(host.getState()!.players[0]!.lost).toBe(true);
+  });
+
+  it('remaining player can install a LinearBot on an away seat', async () => {
+    const host = new Host();
+    await host.start(keepAllHands(twoHumans()));
+    host.connect(0, () => {});
+    host.connect(1, () => {});
+    const pendingSeat = host.getState()!.pending!.seat;
+    const other = (pendingSeat === 0 ? 1 : 0) as Seat;
+    host.disconnect(pendingSeat);
+    await host.awayAct(other, pendingSeat, 'bot', new LinearBot(pendingSeat));
+    expect(host.hasBot(pendingSeat)).toBe(true);
+    expect(host.getState()!.pending?.seat).not.toBe(pendingSeat);
   });
 });

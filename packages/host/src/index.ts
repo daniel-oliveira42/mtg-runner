@@ -11,5 +11,5 @@ export {
   type YieldPolicyWire,
 } from './autoPass';
 export { MAX_DECISIONS_PER_DRIVE, drive, type DriveDeps, type DriveOutcome } from './drive';
-export { Host, type HostSnapshot, type Sink } from './host';
-export type { FromWorker, Pending, ToWorker, ViewStep } from './protocol';
+export { Host, type ConnectOpts, type HostSnapshot, type Sink } from './host';
+export { isAwayAct, type AwayOp, type FromWorker, type Pending, type ToWorker, type ViewStep } from './protocol';

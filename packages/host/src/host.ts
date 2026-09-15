@@ -19,9 +19,12 @@ import {
 } from '@mtg-runner/engine';
 import { DEFAULT_YIELD, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
-import type { FromWorker, ViewStep } from './protocol';
+import type { AwayOp, FromWorker, ViewStep } from './protocol';
 
 export type Sink = (message: FromWorker) => void;
+
+/** Skip the presence fan-out while reattaching sinks after hibernation. */
+export type ConnectOpts = { silent?: boolean };
 
 /** JSON-safe Host internals for Durable Object hibernation (ADR-043). */
 export interface HostSnapshot {
@@ -29,6 +32,8 @@ export interface HostSnapshot {
   policies: { seat: Seat; policy: YieldPolicyWire }[];
   passTurnFromTurn: { seat: Seat; turn: number }[];
   defaultFullControl: boolean;
+  /** Human seats that have connected at least once — drives `presence.away`. */
+  seen?: Seat[];
 }
 
 export class Host {
@@ -39,6 +44,8 @@ export class Host {
   private readonly passTurnFromTurn = new Map<Seat, number>();
   private defaultFullControl: boolean;
   private readonly sinks = new Map<Seat | 'god', Sink>();
+  /** Human seats that have held a sink at least once this game. */
+  private readonly seen = new Set<Seat>();
 
   constructor(deps: { bots?: Map<Seat, PlayerController>; holdPriority?: boolean } = {}) {
     this.bots = deps.bots ?? new Map();
@@ -46,16 +53,87 @@ export class Host {
   }
 
   /** Registers a sink for a seat (or 'god'); if a game is already running, sends it the current board right away. */
-  connect(viewer: Seat | 'god', sink: Sink): void {
+  connect(viewer: Seat | 'god', sink: Sink, opts?: ConnectOpts): void {
     this.sinks.set(viewer, sink);
+    if (typeof viewer === 'number' && !this.bots.has(viewer)) this.seen.add(viewer);
     if (this.state) {
       const view = project(this.state, viewer);
       sink({ type: 'view', view, pending: view.pending });
     }
+    if (!opts?.silent) this.broadcastPresence();
   }
 
-  disconnect(viewer: Seat | 'god'): void {
+  disconnect(viewer: Seat | 'god', opts?: ConnectOpts): void {
     this.sinks.delete(viewer);
+    if (!opts?.silent) this.broadcastPresence();
+  }
+
+  /**
+   * Human seats that connected earlier and currently have no sink. Bots and
+   * never-joined seats stay off the list — "ausente" means they left, not that
+   * they have not sat down yet.
+   */
+  broadcastPresence(): void {
+    if (!this.state) return;
+    this.broadcast({ type: 'presence', away: this.awaySeats() });
+  }
+
+  private awaySeats(): Seat[] {
+    const away: Seat[] = [];
+    for (const seat of this.seen) {
+      if (this.bots.has(seat)) continue;
+      if (!this.sinks.has(seat)) away.push(seat);
+    }
+    return away.sort((a, b) => a - b);
+  }
+
+  hasBot(seat: Seat): boolean {
+    return this.bots.has(seat);
+  }
+
+  /**
+   * Unstick a human who dropped. `from` must still have a sink; `target` must
+   * be in `presence.away`. Auto-promotion is still forbidden (ADR-026) — this
+   * is a remaining player choosing pass / LinearBot / concede.
+   */
+  async awayAct(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): Promise<void> {
+    const err = this.awayActError(from, target, op, bot);
+    if (err) {
+      this.sinks.get(from)?.({ type: 'error', message: err });
+      return;
+    }
+    if (op === 'bot') {
+      const next = new Map(this.bots);
+      next.set(target, bot!);
+      this.bots = next;
+      this.broadcastPresence();
+      await this.resume();
+      return;
+    }
+    if (op === 'concede') {
+      await this.submit({ type: 'concede', seat: target });
+      this.broadcastPresence();
+      return;
+    }
+    const pending = this.state!.pending!;
+    await this.submit({
+      type: 'decide',
+      seat: target,
+      decisionId: pending.id,
+      choice: { kind: 'pass' },
+    });
+  }
+
+  private awayActError(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): string | null {
+    if (!this.state) return 'no game';
+    if (from === target) return 'not away';
+    if (!this.sinks.has(from)) return 'not your seat';
+    if (!this.seen.has(target) || this.bots.has(target) || this.sinks.has(target)) return 'not away';
+    if (op === 'bot') return bot ? null : 'bot controller required';
+    if (op === 'concede') return null;
+    const pending = this.state.pending;
+    if (!pending || pending.seat !== target || pending.kind !== 'priority') return 'cannot pass that decision';
+    return null;
   }
 
   setBots(bots: Map<Seat, PlayerController>): void {
@@ -86,6 +164,7 @@ export class Host {
       policies: [...this.policies.entries()].map(([seat, policy]) => ({ seat, policy: wirePolicy(policy) })),
       passTurnFromTurn: [...this.passTurnFromTurn.entries()].map(([seat, turn]) => ({ seat, turn })),
       defaultFullControl: this.defaultFullControl,
+      seen: [...this.seen],
     };
   }
 
@@ -98,6 +177,8 @@ export class Host {
     this.passTurnFromTurn.clear();
     for (const { seat, turn } of snap.passTurnFromTurn) this.passTurnFromTurn.set(seat, turn);
     this.sinks.clear();
+    this.seen.clear();
+    for (const seat of snap.seen ?? []) this.seen.add(seat);
   }
 
   private policyFor(seat: Seat): YieldPolicy {

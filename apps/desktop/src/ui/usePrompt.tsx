@@ -71,7 +71,7 @@ export function usePrompt(table: Table): {
   /** PromptDock auto-opens only when the board click is not the whole answer. */
   dockStartsOpen: boolean;
 } {
-  const { snapshot, act, youSeat } = table;
+  const { snapshot, act, youSeat, awaySeats } = table;
   const pending = snapshot.pending;
   const view = snapshot.view;
 
@@ -149,8 +149,14 @@ export function usePrompt(table: Table): {
 
   if (!isFullDecision(pending) || pending.seat !== youSeat) {
     const who = view.players[pending.seat]?.name ?? `assento ${pending.seat}`;
+    const away = awaySeats.has(pending.seat);
     return {
-      node: <span className="prompt__idle">Aguardando {who} — {KIND_LABEL[pending.kind]}</span>,
+      node: (
+        <span className="prompt__idle">
+          Aguardando {who}
+          {away ? ' (ausente)' : ''} — {KIND_LABEL[pending.kind]}
+        </span>
+      ),
       interaction: NO_INTERACTION,
       yourMove: false,
       dockStartsOpen: false,

@@ -55,5 +55,8 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
     case 'apply':
       await host.submit(m.action);
       return;
+    case 'awayAct':
+    case 'connect':
+      return;
   }
 };

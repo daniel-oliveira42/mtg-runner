@@ -11,6 +11,7 @@ import { LinearBot } from '@mtg-runner/ai';
 import type { Action, PlayerController, Seat } from '@mtg-runner/engine';
 import {
   Host,
+  isAwayAct,
   parsePolicy,
   type FromWorker,
   type HostSnapshot,
@@ -163,20 +164,25 @@ export class Room implements DurableObject {
   private reattachSinks(): void {
     if (!this.host || !this.meta) return;
     const n = this.meta.playerCount ?? 4;
-    for (let seat = 0; seat < n; seat++) this.host.disconnect(seat as Seat);
+    for (let seat = 0; seat < n; seat++) this.host.disconnect(seat as Seat, { silent: true });
     for (const ws of this.ctx.getWebSockets()) {
       const att = readAttachment(ws);
       if (!att || att.kind !== 'game') continue;
       const seat = att.seat;
-      this.host.connect(seat, (message: FromWorker) => {
-        try {
-          ws.send(JSON.stringify(message));
-        } catch {
-          /* socket already closing */
-        }
-      });
+      this.host.connect(
+        seat,
+        (message: FromWorker) => {
+          try {
+            ws.send(JSON.stringify(message));
+          } catch {
+            /* socket already closing */
+          }
+        },
+        { silent: true },
+      );
     }
     this.live = true;
+    this.host.broadcastPresence();
   }
 
   private ensureLive(): void {
@@ -408,6 +414,10 @@ export class Room implements DurableObject {
       }
       const now = Date.now();
       const occupied = occupiedSeats(this.meta.lastSeen, now, this.liveLobbySeats());
+      const missingDecks = occupied.filter((s) => !isBundleIndex(this.meta!.deckPicks[String(s)]));
+      if (missingDecks.length > 0) {
+        return Response.json({ error: 'need-decks' }, { status: 400 });
+      }
       const empty = 4 - occupied.length;
       const botCount = body.botCount === undefined ? empty : Number(body.botCount);
       const plan = planStart(occupied, botCount);
@@ -572,6 +582,21 @@ export class Room implements DurableObject {
     if (isYieldOptions(msg)) {
       this.host.setPolicy(seat, parsePolicy(msg.policy));
       await this.host.resume();
+      await this.persist();
+      return;
+    }
+    if (isAwayAct(msg)) {
+      if (msg.op === 'bot') {
+        await this.host.awayAct(seat, msg.seat as Seat, 'bot', new LinearBot(msg.seat as Seat));
+        if (!this.meta.botSeats.includes(msg.seat as Seat)) {
+          this.meta.botSeats = [...this.meta.botSeats, msg.seat as Seat];
+        }
+        this.meta.tokens[String(msg.seat)] = randomToken();
+        edgeLog('room.away.bot', { roomId: roomIdOf(this.ctx), seat: msg.seat, actionType: 'bot' });
+      } else {
+        await this.host.awayAct(seat, msg.seat as Seat, msg.op);
+        edgeLog('room.away', { roomId: roomIdOf(this.ctx), seat: msg.seat, actionType: msg.op });
+      }
       await this.persist();
       return;
     }

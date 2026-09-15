@@ -22,6 +22,9 @@ describe('edge roomConfig', () => {
     expect(catalog.length).toBe(7);
     const cfg = roomConfig(1, 4, [2, 3], { '0': 0, '1': 1 });
     expect(cfg.players[0]?.deck).not.toEqual(cfg.players[1]?.deck);
+    expect(cfg.players[0]?.name).toBe(catalog[0]!.name);
+    expect(cfg.players[1]?.name).toBe(catalog[1]!.name);
+    expect(cfg.players[2]?.name).toMatch(/^LinearBot /);
     expect(labelsFromPicks({ '0': 0, '1': 1 })).toEqual([
       catalog[0]!.name,
       catalog[1]!.name,

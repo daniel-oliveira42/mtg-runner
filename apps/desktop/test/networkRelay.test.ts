@@ -79,9 +79,9 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
     if (view.type !== 'view' || !view.pending) throw new Error('expected an initial view with a pending decision');
 
     relay.handle({ type: 'apply', action: { type: 'decide', seat: YOU, decisionId: view.pending.id, choice: { kind: 'pass' } } });
-    await waitFor(() => received.length >= 2);
+    await waitFor(() => received.some((m) => m.type === 'steps'));
 
-    const reply = received[1]!;
+    const reply = received.find((m) => m.type === 'steps')!;
     expect(reply.type).toBe('steps');
   });
 
@@ -90,7 +90,7 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
     expect(() => relay!.handle({ type: 'setViewer', viewer: 'god' })).not.toThrow();
     expect(() => relay!.handle({ type: 'bots', seats: [] })).not.toThrow();
     expect(() =>
-      relay!.handle({ type: 'options', policy: { fullControl: true, passTurn: false, stops: [] } }),
+      relay!.handle({ type: 'awayAct', seat: 1, op: 'pass' }),
     ).not.toThrow();
   });
 

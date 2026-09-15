@@ -61,6 +61,19 @@ class TestClient {
     }
   }
 
+  async waitForType<T extends FromWorker['type']>(
+    type: T,
+    timeoutMs = 2000,
+  ): Promise<Extract<FromWorker, { type: T }>> {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      const found = this.messages.find((m): m is Extract<FromWorker, { type: T }> => m.type === type);
+      if (found) return found;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw new Error(`timed out waiting for ${type}, got ${this.messages.map((m) => m.type).join(',') || 'nothing'}`);
+  }
+
   waitClosed(timeoutMs = 2000): Promise<{ code: number; reason: string }> {
     if (this.closeInfo) return Promise.resolve(this.closeInfo);
     return new Promise((resolve, reject) => {
@@ -132,15 +145,13 @@ describe('hostServer (real WebSocket transport)', () => {
     const url = await startServer();
     const first = new TestClient(`${url}/?seat=${YOU}`);
     await first.waitOpen();
-    await first.waitForMessages(1);
-    const initial = first.messages[0]!;
-    if (initial.type !== 'view') throw new Error(`expected a 'view' message, got ${initial.type}`);
+    const initial = await first.waitForType('view');
     const firstDecisionId = initial.pending!.id;
 
     // Advance the game once before dropping — a reconnect that got a FRESH game
     // instead of the live one would echo this same pre-drop decision back.
     first.send({ type: 'decide', seat: YOU, decisionId: firstDecisionId, choice: { kind: 'pass' } });
-    await first.waitForMessages(2);
+    await first.waitForType('steps');
     first.socket.close();
     await first.waitClosed();
 
@@ -157,9 +168,7 @@ describe('hostServer (real WebSocket transport)', () => {
     }
     if (!second) throw new Error('timed out reclaiming the seat');
 
-    await second.waitForMessages(1);
-    const reconnected = second.messages[0]!;
-    if (reconnected.type !== 'view') throw new Error(`expected a 'view' catch-up, got ${reconnected.type}`);
+    const reconnected = await second.waitForType('view');
     expect(reconnected.pending).not.toBeNull();
     expect(reconnected.pending!.id).not.toBe(firstDecisionId);
 
@@ -170,15 +179,43 @@ describe('hostServer (real WebSocket transport)', () => {
     const url = await startServer();
     const impostor = new TestClient(`${url}/?seat=${BOT_SEATS[0]}`);
     await impostor.waitOpen();
-    await impostor.waitForMessages(1); // the initial catch-up view
+    await impostor.waitForType('view');
 
     impostor.send({ type: 'decide', seat: YOU, decisionId: 0, choice: { kind: 'pass' } });
-    await impostor.waitForMessages(2);
-
-    const reply = impostor.messages[1]!;
-    if (reply.type !== 'error') throw new Error(`expected an 'error' message, got ${reply.type}`);
+    const reply = await impostor.waitForType('error');
     expect(reply.message).toMatch(/not your seat/);
 
     impostor.socket.close();
+  });
+
+  it('broadcasts presence when a human seat drops', async () => {
+    const host = new Host({
+      bots: new Map([
+        [2 as Seat, new LinearBot(2)],
+        [3 as Seat, new LinearBot(3)],
+      ]),
+    });
+    await host.start(keepAllHands(createGame(tableConfig(42, 0))));
+    handle = await createHostServer(host, { port: 0, seatCount: SEATS.length });
+    const url = `ws://127.0.0.1:${handle.port}`;
+
+    const a = new TestClient(`${url}/?seat=0`);
+    const b = new TestClient(`${url}/?seat=1`);
+    await Promise.all([a.waitOpen(), b.waitOpen()]);
+    await a.waitForType('view');
+    await b.waitForType('view');
+
+    b.socket.close();
+    await b.waitClosed();
+
+    const start = Date.now();
+    let away: Extract<FromWorker, { type: 'presence' }> | undefined;
+    while (Date.now() - start < 2000) {
+      away = [...a.messages].reverse().find((m): m is Extract<FromWorker, { type: 'presence' }> => m.type === 'presence');
+      if (away?.away.includes(1)) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(away?.away).toContain(1);
+    a.socket.close();
   });
 });
