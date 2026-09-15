@@ -2,7 +2,7 @@
  * Modal for playtest feedback: bugs, rules quirks, UI issues, or suggestions.
  * Free-text "o que aconteceu" is required; diagnostics (seed/log) are an annex.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameEvent, Seat } from '@mtg-runner/engine';
 import {
   APP_VERSION,
@@ -48,6 +48,15 @@ export function ReportBug({
   const [diagOpen, setDiagOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  // Snapshot at open — in-game log ticks must not rebuild the report while typing.
+  const [frozenLog, setFrozenLog] = useState(log);
+  const [frozenError, setFrozenError] = useState(error);
+  const logRef = useRef(log);
+  const errorRef = useRef(error);
+  const nameOfRef = useRef(nameOf);
+  logRef.current = log;
+  errorRef.current = error;
+  nameOfRef.current = nameOf;
 
   const webhookUrl = envWebhookUrl();
 
@@ -58,6 +67,8 @@ export function ReportBug({
     setStatus(null);
     setBusy(false);
     setDiagOpen(false);
+    setFrozenLog(logRef.current);
+    setFrozenError(errorRef.current);
   }, [open, initialWhat, initialKind]);
 
   const built = useMemo(
@@ -66,9 +77,15 @@ export function ReportBug({
         kind,
         what,
         name,
-        context: { mode, seat, error, log, nameOf },
+        context: {
+          mode,
+          seat,
+          error: frozenError,
+          log: frozenLog,
+          nameOf: nameOfRef.current,
+        },
       }),
-    [kind, what, name, mode, seat, error, log, nameOf],
+    [kind, what, name, mode, seat, frozenError, frozenLog],
   );
 
   if (!open) return null;
@@ -79,7 +96,12 @@ export function ReportBug({
     if (!what.trim()) return;
     const url = webhookUrl;
     if (!url) {
-      setStatus('webhook não configurado — use Copiar e cole no Discord');
+      const ok = await copyMarkdown(built.markdown);
+      setStatus(
+        ok
+          ? 'webhook não configurado — relatório copiado; cole no Discord'
+          : 'webhook não configurado — use Copiar e cole no Discord',
+      );
       return;
     }
     setBusy(true);
@@ -153,7 +175,7 @@ export function ReportBug({
                 built.seed !== null ? `seed ${built.seed}` : 'sem seed',
                 `modo ${mode ?? 'lobby'}`,
                 seat !== null ? `assento ${seat}` : null,
-                error ? `erro: ${error}` : null,
+                frozenError ? `erro: ${frozenError}` : null,
                 built.logText || null,
               ]
                 .filter(Boolean)
@@ -164,7 +186,7 @@ export function ReportBug({
           {status && <p className="report-bug__status">{status}</p>}
 
           <div className="report-bug__actions">
-            <button type="button" className="btn--primary" disabled={!canSend || !webhookUrl} onClick={onSend}>
+            <button type="button" className="btn--primary" disabled={!canSend} onClick={onSend}>
               {busy ? 'enviando…' : 'enviar'}
             </button>
             <button type="button" disabled={!what.trim() || busy} onClick={onCopy}>
