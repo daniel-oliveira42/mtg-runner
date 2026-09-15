@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.1+267efd6",
+    "date": "2026-09-15T21:32:18.332Z",
+    "notes": [
+      "feat: votação por reação vira prioridade (V1.6 fase 3, ADR-047)"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/b455b2e3c17b7ea05c93070126d0b279074b4a67...267efd6a2542c85b95ef5ec307d96d3819abf315"
+  },
+  {
     "version": "0.0.1+046f865",
     "date": "2026-09-15T21:08:47.109Z",
     "notes": [
