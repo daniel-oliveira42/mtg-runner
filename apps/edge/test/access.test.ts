@@ -63,6 +63,28 @@ describe('Access JWT gate', () => {
     expect(shouldGateAccess('GET', '/rooms/abc')).toBe(true);
   });
 
+  it('does not gate browser WebSocket upgrades (seat token is the auth)', async () => {
+    expect(shouldGateAccess('GET', '/rooms/abc', 'websocket')).toBe(false);
+    expect(shouldGateAccess('GET', '/rooms/abc', 'WebSocket')).toBe(false);
+    // POST with a spoofed Upgrade still requires the proxy secret / JWT.
+    expect(shouldGateAccess('POST', '/rooms', 'websocket')).toBe(true);
+
+    const env = { EDGE_PROXY_SECRET: 's3cret' };
+    const ws = await gateAccess(
+      new Request('https://e/rooms/abc?seat=0&token=t', {
+        headers: { Upgrade: 'websocket', Connection: 'Upgrade' },
+      }),
+      env,
+    );
+    expect(ws).toEqual({ ok: true, skipped: true });
+
+    const spoofedPost = await gateAccess(
+      new Request('https://e/rooms', { method: 'POST', headers: { Upgrade: 'websocket' } }),
+      env,
+    );
+    expect(spoofedPost.ok).toBe(false);
+  });
+
   it('accepts EDGE_PROXY_SECRET and refuses when secret is set but missing', async () => {
     const env = { EDGE_PROXY_SECRET: 's3cret' };
     const ok = await gateAccess(

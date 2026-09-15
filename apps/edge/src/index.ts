@@ -1,7 +1,8 @@
 /**
  * Edge entry: create rooms and proxy HTTP/WebSocket to a Room Durable Object.
- * Auth: Pages Access + /api/edge proxy secret (ADR-043); optional in-Worker
- * JWT when ACCESS_TEAM_DOMAIN + ACCESS_AUD are set (V1.2.1 I3).
+ * HTTP auth: Pages Access + /api/edge proxy secret (ADR-043); optional in-Worker
+ * JWT when ACCESS_TEAM_DOMAIN + ACCESS_AUD are set (V1.2.1 I3). WebSocket
+ * upgrades skip that gate — Room authenticates with seat token.
  * POST /rooms is rate-limited per Access email / IP.
  */
 import { gateAccess } from './access';

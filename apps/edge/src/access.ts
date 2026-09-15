@@ -1,10 +1,13 @@
 /**
- * Optional in-Worker Cloudflare Access JWT check (V1.2.1 I3). Hostname Access
- * is still the real gate (and the only one that works for WebSocket upgrade);
- * this is defense in depth when ACCESS_TEAM_DOMAIN + ACCESS_AUD are set, so a
- * forgotten workers.dev hostname without Access still refuses /rooms.
+ * HTTP gate (ADR-043): Pages Access + `/api/edge` `EDGE_PROXY_SECRET`; optional
+ * in-Worker JWT when ACCESS_TEAM_DOMAIN + ACCESS_AUD are set (I3).
  *
- * Unset vars (wrangler local, I1/I2 deploys) skip verification.
+ * WebSocket upgrades skip this gate. Browsers cannot send `X-Mesao-Proxy-Secret`
+ * on `new WebSocket()`, and Access cookies are not on `*.workers.dev`. The Room
+ * Durable Object authenticates the socket with seat + token. Never put hostname
+ * Access on this Worker — that 403s the upgrade before we run.
+ *
+ * Unset vars (wrangler local) skip HTTP verification too.
  */
 export interface AccessEnv {
   ACCESS_TEAM_DOMAIN?: string;
@@ -153,14 +156,18 @@ export async function verifyAccessJwt(token: string, cfg: AccessConfig): Promise
   return { ok: true, email: typeof payload.email === 'string' ? payload.email : undefined };
 }
 
-export function shouldGateAccess(method: string, pathname: string): boolean {
+export function shouldGateAccess(method: string, pathname: string, upgrade?: string | null): boolean {
   if (method === 'OPTIONS') return false;
+  // GET + Upgrade: websocket — Room seat token is the auth (browser cannot send the proxy secret).
+  if (method === 'GET' && upgrade?.toLowerCase() === 'websocket') return false;
   return pathname !== '/' && pathname !== '/health';
 }
 
 export async function gateAccess(request: Request, env: AccessEnv, cfg = accessConfigFromEnv(env)): Promise<AccessResult> {
   const url = new URL(request.url);
-  if (!shouldGateAccess(request.method, url.pathname)) return { ok: true, skipped: true };
+  if (!shouldGateAccess(request.method, url.pathname, request.headers.get('Upgrade'))) {
+    return { ok: true, skipped: true };
+  }
 
   const proxySecret = env.EDGE_PROXY_SECRET?.trim();
   if (proxySecret) {
