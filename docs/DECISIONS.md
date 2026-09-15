@@ -1412,3 +1412,62 @@ o anúncio é pulado (mas o changelog.json ainda é escrito); sem `DISCORD_TAG_F
 o comentário mas não muda de tag; sem `DISCORD_REPORTER_IDS` (ou sem o nome nele) a thread menciona
 o nome em texto, não a pessoa de verdade. Sem commit novo desde o último anúncio (`git log` vazio),
 o job não publica nada — não existe "changelog vazio" no ar.
+
+## ADR-047 — Feedback fase 3: votação por reação vira prioridade
+
+Contexto: as fases 1 e 2 (ADR-044, ADR-046) fecham o relato e o retorno, mas nada diz qual relato
+importa mais pros quatro amigos — hoje a única ordem é "o que a issue lista", sem sinal de quantas
+pessoas bateram no mesmo problema. `docs/ROADMAP.md` já previa a peça que falta: "o bot reage 👍 no
+primeiro post de cada thread... um cron lê as reações, escreve `votos:N` como label na issue e
+atualiza uma mensagem fixada em `#relatos` com o ranking."
+
+Decisão:
+
+1. **Votar é reagir.** `reactStarter` (`apps/edge/src/votes.ts`) roda dentro de `fileFeedback`
+   (ADR-044) assim que a thread é criada: o bot reage 👍 na mensagem inicial dela. Num canal Forum a
+   mensagem inicial de uma thread SEMPRE compartilha o id da própria thread, então um único id (o que
+   `createThread` já devolve) basta pra reagir e, depois, pra contar. Nenhum comando novo, nenhuma
+   conta nova — clicar no emoji que o próprio bot deixou pronto é o voto.
+2. **Um cron no mesmo Worker, não um job de CI novo.** Mesmo raciocínio do item 3 da ADR-044 ("bot
+   sem processo", que já previa "PATCH de tags e GET de reações" como o resto do trabalho): um Cron
+   Trigger do Cloudflare Workers (`[triggers] crons` no `wrangler.toml`, `scheduled()` em
+   `apps/edge/src/index.ts`) chama `tallyVotes`, que reusa os mesmos `GITHUB_TOKEN`/
+   `DISCORD_BOT_TOKEN` do Worker — nenhum segredo novo, nenhum runner de CI precisando falar com
+   GitHub ou Discord. Free tier cobre cron triggers; `*/30 * * * *` (a cada 30 min) é conservador o
+   bastante pra uma mesa de quatro amigos sem estourar o rate limit de `/search/issues` do GitHub
+   (30/min autenticado).
+3. **A contagem lê a mensagem, não lista reagentes.** `GET /channels/{id}/messages/{id}` já devolve
+   `reactions[].count` e `reactions[].me` por emoji — não precisa paginar `GET .../reactions/{emoji}`
+   pra somar gente. `me: true` é a própria reação do bot (item 1), descontada da contagem final; sem
+   isso todo relato nasceria com um voto fantasma.
+4. **`votos:N` é escrito só quando há voto, e só quando muda.** Um relato sem reação não ganha
+   `votos:0` (ruído permanente na issue); um relato cujo `N` já está correto não sofre PATCH
+   nenhum — `syncVoteLabel` compara o conjunto de labels antes de chamar o GitHub. A label em si é
+   criada sob demanda (`POST /repos/.../labels`, best-effort, uma tentativa por nome por corrida):
+   como o placar sobe e desce, o repositório acumula uma `votos:N` por contagem já vista — é o preço
+   literal de "a label é o contador", não um bug.
+5. **"Mensagem fixada em #relatos" é um post de fórum fixado, não uma mensagem solta.** Um canal
+   Forum não aceita mensagem fora de uma thread, então "fixar uma mensagem" só existe como fixar um
+   POST (thread) — a flag `PINNED` (`1 << 1`) do canal-thread, a mesma usada pelo cliente oficial do
+   Discord no botão "fixar post". `tallyVotes` acha esse post de novo a cada corrida por nome
+   (`📊 ranking de votos`) entre as threads ativas da guild (`GET /guilds/{id}/threads/active`,
+   filtrado por `parent_id`) — sem DO, sem KV, sem estado novo pra lembrar o id. Ele nasce na
+   primeira corrida com voto nenhum (mensagem "ainda sem votos") e depois só tem o conteúdo
+   reescrito; edita só quando o texto muda, pelo mesmo motivo do item 4 — sem isso, cada corrida do
+   cron reeditaria a mensagem à toa.
+6. **Sem tag no post do ranking.** As tags do fórum espelham estado de UM relato (`aberto`/
+   `corrigido`, ADR-044); o ranking não é um relato, então não carrega `DISCORD_TAG_OPEN` nem tag
+   nenhuma. Se o fórum um dia exigir tag obrigatória pra postar, a criação desse post passa a falhar
+   silenciosamente (best-effort, como todo o resto desta ADR) até alguém desmarcar essa opção no
+   Discord.
+
+Fora: notificar quem seria "dono" do ranking; decair voto por tempo; exigir reação de assento
+específico (um 👍 de qualquer conta no servidor conta — mesmo espírito de "não inventa cadastro" da
+ADR-044); paginar mais de 10 relatos no ranking (`RANKING_TOP_N`); mover o placar pra uma Durable
+Object própria — sem necessidade enquanto o Discord já guarda a contagem de graça.
+
+Consequências: pinar o post do ranking exige a permissão "Gerenciar tópicos" pro bot no canal
+`#relatos` — sem ela, a criação/edição do conteúdo ainda funciona, só o post não fica no topo depois
+de inativo. `DISCORD_GUILD_ID` passa a ser obrigatório pro ranking (já era opcional só pra montar a
+URL de convite da thread, ADR-044) — sem ele, `tallyVotes` ainda escreve `votos:N` nas issues,
+só pula o post fixado. Nenhum secret novo: reusa os mesmos do Worker desde a ADR-044/046.

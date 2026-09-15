@@ -125,6 +125,12 @@ describe('fileFeedback', () => {
     const patch = calls.find((c) => c.method === 'PATCH')!;
     expect(patch.url).toBe('https://api.github.com/repos/daniel/mtg-runner/issues/42');
     expect((patch.body as { body: string }).body).toContain('<!-- discord-thread: 999 -->');
+
+    // Votar é reagir (V1.6 fase 3, ADR-047): o bot já deixa o 👍 pronto na mensagem inicial da thread.
+    const react = calls.find((c) => c.method === 'PUT' && c.url.includes('/reactions/'))!;
+    expect(react.url).toBe(
+      'https://discord.com/api/v10/channels/999/messages/999/reactions/%F0%9F%91%8D/@me',
+    );
   });
 
   it('still succeeds when Discord fails — the issue is the record', async () => {

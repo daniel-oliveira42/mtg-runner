@@ -225,8 +225,13 @@ tag pra `corrigido` e menciona quem relatou (`DISCORD_REPORTER_IDS`, mapa nome �
 escreve/comita `apps/desktop/public/changelog.json` — o push é o que faz o Pages reconstruir o
 bundle com a entrada nova, `[skip announce]` no commit evita autodisparo. O app compara
 `/changelog.json` contra `localStorage` (`game/changelog.ts`) e abre o modal "novidades"
-(`ui/Changelog.tsx`) só com o que ainda não foi visto. Fase 3 (votação por reação) está no
-ROADMAP.
+(`ui/Changelog.tsx`) só com o que ainda não foi visto. **Fase 3 — votação vira prioridade
+(ADR-047)** — `reactStarter` reage 👍 na mensagem inicial de cada thread assim que ela nasce (mesmo
+id de thread e mensagem num Forum); um Cron Trigger no mesmo Worker (`wrangler.toml`, sem job de CI
+novo) chama `tallyVotes` a cada 30 min: soma `reactions[].count` descontando a própria reação do bot,
+escreve `votos:N` na issue só quando muda, e mantém um post fixado (flag `PINNED` — Forum não aceita
+mensagem solta) em `#relatos` com o ranking, reencontrado por nome entre as threads ativas da guild a
+cada corrida, sem armazenamento novo.
 
 **Jogo que voa + voltar a fita (ADR-045, supersede item 5 da ADR-027)** — `yieldOthers` (padrão
 ligado) auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive; no próprio turno com
@@ -308,10 +313,11 @@ Pendências conhecidas da mesa:
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).
 
 - **Feedback só registra com o Worker no ar.** `pnpm dev` puro cai no clipboard; precisa de
-  `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. O caminho de
-  volta (fase 2, ADR-046) já anuncia deploy e avisa quem relatou — falta o playtest real (o job
-  `announce` nunca rodou contra um `develop` de verdade) e a fase 3 (votação por reação) ainda não
-  existe.
+  `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. As três fases
+  (ADR-044/046/047) são código e testes, verdes; nenhuma rodou contra um `#relatos`/`develop` de
+  verdade ainda — falta o playtest real: o job `announce` nunca disparou contra um deploy de
+  verdade, e o Cron Trigger da fase 3 precisa confirmar que o bot tem "Gerenciar tópicos" no fórum
+  (pin) e que postar sem tag é aceito lá.
 - **Undo é só dentro do turno, e não sobrevive a deploy.** `Host.rewind` (ADR-045) usa um anel em
   memória podado por turno — cruzar para o turno anterior ou sobreviver a uma hibernação/deploy do DO
   fica de fora. Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.
