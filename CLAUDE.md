@@ -88,7 +88,7 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede com host autoritativo V1.2 código completo)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I3)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
@@ -192,6 +192,15 @@ que mão alheia continua oculta e `pending` completo só chega pro decisor; outr
 rede" com o passo a passo pra hospedar/entrar. **Falta só o playtest real com os amigos em 2+
 máquinas** — o único pedaço que não é código — e o resto listado em "Pendências conhecidas".
 
+**Rede na internet (V1.2.1 I1–I3, ADR-043)** — `packages/host` é a fronteira compartilhada; `apps/edge`
+é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no hostname
+(PIN + whitelist), token por assento, `VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre espera
+(`phase: lobby`, sem `createGame`); um convite `?room=&lobby=`; ocupação por heartbeat; `POST /start`
+preenche vazios com LinearBot e só então sobe a mesa. **I3:** rate limit em `POST /rooms` (5/15 min),
+logs sem vazar mão, JWT Access opcional no Worker (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`), TTL ~6 h.
+LAN (`pnpm host`) continua para dev, bots decididos na subida. I4 (sobrevivência a deploy) ainda
+aberto.
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
@@ -225,14 +234,16 @@ Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/doub
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
 alheio (ADR-024), X no custo de mana (ADR-025), rede com host autoritativo, código completo passos
-1-5/5 (V1.2, ADR-026) e mágicas modais (ADR-042), já ENTREGUES.
+1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042) e rede na internet I1–I3 (ADR-043), já ENTREGUES.
 
-1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
+1. **V1.2.1 I4 — sobrevivência a deploy** — partida sobrevive a deploy mid-game (hoje derruba WS);
+ Workers Paid só se quotas Free apertarem. Playtest humano da I1–I3 continua em aberto.
+2. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
    resolvido contra o banco do host) e deck builder sobre FTS5, quando `tauri-plugin-sql` entra
    (ADR-011).
-2. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
+3. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
-3. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar
+4. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar
    (`ManaCost.unsupported` continua recusando; híbrido de duas cores ENTREGOU na ADR-035), e fonte cujo custo não é exatamente `{T}` (Signets,
    Lotus Petal), mana filtrado. X no custo já ENTREGOU (ADR-025), assim como fontes computadas por
    identidade de cor do comandante (Command Tower, Arcane Signet) e por terreno alheio (Fellwar Stone,
@@ -247,16 +258,12 @@ Pendências conhecidas da mesa:
 
 - **Modo solo continua um humano só.** `BOT_SEATS` põe `LinearBot` em todo assento que não é `YOU`
   quando `mode: 'solo'`; uma mesa com mais de um humano de verdade precisa do modo rede.
-- **Rede é LAN, seat estático, reconexão manual.** Sem NAT traversal/sinalização (WebRTC fica para
-  quando a mesa precisar de internet de verdade); assento sem gente vira bot decidido na subida do
-  `pnpm host`, nunca por promoção dinâmica em tempo real; um cliente que cai não reconecta sozinho —
-  o jogador reabre `NetworkJoin` (que pelo menos lembra o último host+assento). Sem log de ações
-  persistido: se o PRÓPRIO processo do host cair, a partida se perde — reconexão hoje só cobre o
-  cliente caindo, não o host (ver ADR-026).
-- **Rede nunca jogou uma partida real com pessoas de verdade em máquinas diferentes.** O isolamento
-  e o binding na LAN estão provados por teste (`networkIsolation.test.ts`); o passo que falta —
-  abrir `pnpm host`, três amigos conectando de casa deles — é o único item do V1.2 que não é código,
-  e por isso nenhuma sessão de código pode marcá-lo como feito sozinha.
+- **Rede LAN: seat estático, reconexão manual.** Online (I2) espera na sala e só põe LinearBot nos
+  vazios na subida; `pnpm host` ainda decide bots na subida. Sem NAT/WebRTC. Cliente que cai não
+  reconecta sozinho. Sem log persistido: se o host LAN ou o DO cair (deploy do Worker ainda derruba
+  WS — I4), a partida se perde (ADR-026 / ADR-043).
+- **Rede nunca jogou uma partida real com pessoas de verdade em máquinas diferentes.** Isolamento LAN
+  está testado; online I1–I3 é código — o playtest com Access + amigos não é sessão de código.
 - **Mão de oponente ainda é uma linha de cartas viradas.** Com três oponentes isso gasta altura para
   dizer o que a barra já diz em número; um leque compacto precisa resolver o `layoutId` da carta que
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).

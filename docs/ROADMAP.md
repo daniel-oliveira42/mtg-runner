@@ -118,6 +118,27 @@ fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não 
   entrando pelo próprio `pnpm dev`). Uma sessão de código não pode marcar isso como feito sozinha;
   quando isso acontecer de verdade, V1.2 fecha por completo
 
+### V1.2.1 — Rede na internet (ADR-043)
+
+Autoridade num Durable Object na Cloudflare (Workers Free + hibernação); Access no hostname
+(OTP + whitelist); token por assento; cliente com `VITE_EDGE_URL`. LAN (`pnpm host`) continua
+para dev. Critérios de entrega numerados (uma I por sessão de código):
+
+| Iteração | Status | Entrega | Critério “amigos jogam” |
+|---|---|---|---|
+| **I1 — jogável a US$0** | código + deploy | `packages/host`; `apps/edge` (Worker Free + DO `Room`); Access hostname; tokens; `wss`; `NetworkJoin` Online; snapshot/persistência; bundles Commander | PIN Access → criar sala → 4 links → mesa Commander; $0 (Free) |
+| **I2 — sala de espera** | código | UI: criar sala, copiar convites, assentos ocupados visíveis, bots só nos vazios na subida da sala | Menos fricção que colar 4 links crus |
+| **I3 — endurecer** | código | TTL agressivo documentado (~6 h já no DO); rate limit `POST /rooms` (5/15 min); logs sem vazar mão; opcional validar JWT Access no Worker | Abuse/scrape mitigado |
+| **I4 — sobrevivência / folga** | pendente | Partida sobrevive a *deploy* mid-game (hoje deploy derruba WS); Workers Paid (~US$5) **só** se quotas Free apertarem | Partida longa estável |
+
+- ~~I1 código: DO `Room`, `packages/host`, Access+token, NetworkJoin, alias Vite `@mtg-runner/host`~~ ENTREGUE
+- ~~I2 código: sala de espera (`phase: lobby` até `POST /start`); um convite (`?room=&lobby=`); ocupação com heartbeat; LinearBot só nos vazios na subida~~ ENTREGUE
+- ~~I3 código: rate limit `POST /rooms` (Limiter DO, 5/15 min por e-mail Access ou IP); logs estruturados sem mão/`pending`/token; JWT Access opcional (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`); TTL ~6 h documentado~~ ENTREGUE
+- **falta (humano):** playtest real com Access + `.env.local` `VITE_EDGE_URL` + 2+ browsers/amigos
+- **próxima sessão de código:** I4 (sobrevivência a deploy) — ou correção pontual se o playtest falhar
+
+Fora de V1.2.1 (não misturar): WebRTC/voz, Tunnel/`cloudflared`, Containers, identidade por conta além do Access.
+
 ### V1.3 — Mana de EDH real — ENTREGUE, menos híbrido (ADR-022, ADR-025)
 
 Era o bloqueio duro: sem isso, toda fonte de mana que não é terreno básico é um permanente morto na

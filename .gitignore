@@ -23,3 +23,7 @@ apps/desktop/public/cards/
 # então sem esta linha um `git add -A` na raiz os grava como gitlink (submódulo)
 # em vez de ignorá-los — foi o que aconteceu com dois deles antes desta linha.
 .claude/worktrees/
+
+# Wrangler/Miniflare local state + build tmp (Durable Object SQLite, cache, etc.)
+.wrangler/
+**/.wrangler/

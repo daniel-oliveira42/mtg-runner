@@ -1,0 +1,30 @@
+# mtg-runner-edge — Free-tier Durable Object rooms (ADR-043).
+# Protect the *hostname* with Cloudflare Access (email OTP + allowlist).
+# Never use Worker-destination Access (403 on WebSocket upgrade).
+#
+# I3 (optional in-Worker JWT, defense in depth): set in the dashboard or
+#   pnpm --filter @mtg-runner/edge exec wrangler secret put ACCESS_TEAM_DOMAIN
+#   pnpm --filter @mtg-runner/edge exec wrangler secret put ACCESS_AUD
+# ACCESS_TEAM_DOMAIN = "<team>.cloudflareaccess.com"
+# ACCESS_AUD = "<application audience tag>"
+# Leave unset for wrangler local — hostname Access still gates production.
+name = "mtg-runner-edge"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Limiter"]

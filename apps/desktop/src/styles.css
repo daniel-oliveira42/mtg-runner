@@ -147,6 +147,134 @@ button:disabled {
   margin-top: 4px;
 }
 
+.networkjoin__tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.networkjoin__hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+
+.networkjoin__error {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #c44;
+}
+
+.networkjoin__invites {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.networkjoin__invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.networkjoin__invite {
+  flex: 1 1 200px;
+  font-size: 11px;
+  word-break: break-all;
+  background: var(--panel-2);
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.deckpicker__panel--waiting {
+  width: min(720px, 92vw);
+}
+
+.waiting__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.waiting__seats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.waiting__seat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.waiting__seat.is-you {
+  border-color: var(--accent);
+}
+
+.waiting__seat.is-taken {
+  border-color: var(--line);
+  opacity: 0.92;
+}
+
+.waiting__seat-info {
+  flex: 1 1 140px;
+}
+
+.waiting__seat-name {
+  font-weight: 600;
+}
+
+.waiting__seat-deck {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.waiting__seat-status {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 4.5rem;
+}
+
+.waiting__seat-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.waiting__deck {
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
+.waiting__bots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.waiting__bots-select {
+  width: auto;
+  margin-top: 0;
+  min-width: 7rem;
+}
+
+.lobby__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* ---------------------------------------------------------------- layout */
 
 .table {

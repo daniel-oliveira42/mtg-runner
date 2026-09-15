@@ -6,9 +6,8 @@
  * Every other seat — including the hosting player's own — connects over
  * WebSocket as just another client (see apps/desktop/src/server/hostServer.ts);
  * join with `ws://<host-ip>:<port>/?seat=<n>`. Bot seats are decided upfront,
- * here, by whoever runs the host — there is no live lobby that waits and
- * auto-promotes a seat nobody joined (V1.2 passo 3c-iii keeps it this simple
- * on purpose; a real waiting-room protocol is future work, not this).
+ * here, by whoever runs the host. The online waiting room (V1.2.1 I2) lives on
+ * the edge Durable Object, not in this LAN process.
  *
  * Decks are the engine's test fixtures, not real Commander bundles: those
  * come from `apps/desktop/src/game/setup.ts`, which needs Vite's
@@ -17,7 +16,7 @@
  */
 import { fixtures, type GameConfig, type PlayerController, type Seat } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
-import { Host } from '../apps/desktop/src/game/host';
+import { Host } from '@mtg-runner/host';
 import { createHostServer } from '../apps/desktop/src/server/hostServer';
 
 const seed = Number(process.argv[2] ?? 1);

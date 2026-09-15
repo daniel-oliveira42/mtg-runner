@@ -1169,3 +1169,47 @@ ficam como registro do que era verdade quando foram escritas; os cabeçalhos dos
 atualizados. Fica de fora, cada um esperando a própria ADR: habilidade ativada modal (Cankerbloom já é
 duas ativadas), gatilho modal (CR 700.2b, escolhido ao empilhar — Black Market Connections segue com
 atalhos), custo por modo (Tiered), modo repetível e spree/escalate.
+
+## ADR-043 — Rede na internet: Durable Object autoritativo + Access Free (US$0)
+
+Contexto: a ADR-026 entregou host autoritativo por WebSocket **LAN**. Amigos em casas diferentes
+precisam de um host alcançável sem instalar `cloudflared`/`pnpm host` em casa, com segurança à
+frente do custo. O cliente web já está publicado; o círculo de amigos já usa Cloudflare Zero Trust
+(Access com OTP por e-mail + whitelist).
+
+Decisão:
+
+1. **Autoridade na Cloudflare**: um Worker + Durable Object `Room` por partida. O `Host`
+   transport-agnóstico (agora em `packages/host`) roda dentro do DO; clientes só recebem
+   `project(state, seat)`. LAN (`pnpm host` + `hostServer.ts`) permanece para dev.
+
+2. **Custo US$0 no MVP**: Workers Free + DO SQLite Free + Access Free (≤50 users). Hibernation
+   WebSocket entre ações de EDH. Workers Paid (~US$5) só se as quotas Free apertarem — mesmo código.
+
+3. **Auth em duas camadas**: (a) Cloudflare Access no **hostname** do Worker (PIN + allowlist) —
+   nunca Access “Worker destination”, que responde 403 no upgrade WebSocket; (b) `roomId`
+   aleatório + **token por assento** no DO, para um amigo autenticado não roubar o assento do outro.
+
+4. **Persistência para hibernação**: `Host.snapshot()` / `restore()` grava `GameState` + policies no
+   storage do DO após cada `submit`/`create`. TTL por alarm (~6 h sem atividade). Deploy do Worker
+   ainda derruba WS (sobrevivência mid-deploy fica para iteração futura / log de ações).
+
+5. **UX**: `POST /rooms` abre uma sala de espera (ainda sem `createGame`). Um convite
+   (`?room=&lobby=`) basta; quem entra recebe o próximo assento livre e escolhe o deck entre
+   os bundles Commander já scriptados (mini-picker; import de lista é V1.4). Quem sobe a
+   sala escolhe quantos bots preenchem vazios (0..vazios); a mesa empacota em 2–4 assentos
+   densos. `POST /rooms/:id/start` cria a partida. `VITE_EDGE_URL` aponta o cliente ao
+   Worker. Abrir o hostname do edge no browser completa o login Access antes do
+   `fetch`/`wss` com cookie.
+
+Fora: Tunnel/`cloudflared`, WebRTC para estado do jogo, Containers (plano B se o isolate bloquear),
+identidade forte por conta além do Access, picker de deck por assento no create (MVP embaralha os
+bundles Commander pela seed como o setup solo).
+
+Consequências: `packages/host` é a fronteira compartilhada desktop/edge; testes LAN existentes
+continuam; playtest online exige deploy `pnpm --filter @mtg-runner/edge run deploy` + app Access
+self-hosted no hostname + emails dos amigos na policy. I3 endurece o Worker sem mudar o contrato:
+rate limit em `POST /rooms` (DO `Limiter`, 5/15 min por e-mail Access ou IP), logs JSON sem mão/
+`pending`/token, JWT Access opcional no processo (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`; wrangler
+local continua aberto). Iterações I1–I4 (critérios de entrega) vivem em `docs/ROADMAP.md` § V1.2.1
+— não nesta ADR.

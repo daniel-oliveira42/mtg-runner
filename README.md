@@ -103,11 +103,42 @@ uma criatura sua até um atacante (ou clique primeiro no bloqueador e depois no 
 setas e confirme a declaração na barra inferior. Terrenos e não-terrenos permanecem em linhas fixas;
 reorganização manual do campo está fora da UI por enquanto.
 
-## Jogando em rede (V1.2)
+## Jogando em rede
+
+### Online (ADR-043) — amigos em casas diferentes, US$0
+
+Ninguém roda host em casa. A partida vive num Durable Object na Cloudflare (Workers Free); o Access
+Zero Trust que o grupo já usa (PIN no e-mail + whitelist) protege o hostname.
+
+**Uma vez (quem administra a Cloudflare):**
+
+1. `pnpm install` na raiz; `pnpm --filter @mtg-runner/edge deploy` (Wrangler / conta CF).
+2. Aponte um hostname (custom domain ou `*.workers.dev`) ao Worker `mtg-runner-edge`.
+3. No Zero Trust → Access: aplicação **self-hosted no hostname** (não o botão “Enable Access” do
+   Worker — esse modo quebra WebSocket com 403). Policy: e-mails dos amigos + One-time PIN.
+4. No build do cliente: `VITE_EDGE_URL=https://<hostname-do-edge>` (ver `apps/desktop/.env.example`).
+5. (Opcional, I3) No Worker, secrets `ACCESS_TEAM_DOMAIN` (`<time>.cloudflareaccess.com`) e
+   `ACCESS_AUD` (audience tag da app Access) — o Worker revalida o JWT. Sem eles, só o Access no
+   hostname vale, e `wrangler dev` local continua aberto. `POST /rooms` aceita no máximo 5 salas
+   por e-mail/IP a cada 15 min.
+
+**Na mesa:**
+
+1. Cada um abre o cliente web publicado (ou `pnpm dev` com o env).
+2. Abra o hostname do edge numa aba e complete o PIN do Access (uma vez por sessão).
+3. Lobby → “Conectar numa rede” → **Online** → “Criar sala”. A sala atribui um assento
+   automaticamente; escolha seu deck e quantos bots entram (0 é válido — mesa de só gente,
+   mínimo 2 jogadores no total). Copie **um** convite (`?room=&lobby=`). “Começar” empacota
+   a mesa (assentos densos) e sobe a partida.
+4. Reconexão no meio do jogo continua manual (sair → o lobby lembra o último assento).
+
+Decks online são os bundles Commander reais (embaralhados pela seed). Reconexão manual como na LAN.
+Sala expira ~6 h sem atividade. Logs do Worker não incluem mão, `pending` nem token.
+
+### LAN (V1.2 / ADR-026) — mesma Wi-Fi
 
 Um dos amigos hospeda a partida rodando um processo à parte; os outros conectam de dentro da mesa
-normal (`pnpm dev`), sem instalar nada a mais. LAN apenas — todo mundo precisa estar na mesma rede
-(mesmo Wi-Fi/roteador); internet de verdade (fora da LAN) é trabalho futuro.
+normal (`pnpm dev`), sem instalar nada a mais. Só LAN.
 
 **Quem hospeda:**
 
@@ -130,15 +161,13 @@ normal (`pnpm dev`), sem instalar nada a mais. LAN apenas — todo mundo precisa
 2. Na tela inicial, "conectar numa rede" → digite `<ip-de-quem-hospeda>:<porta>` → escolha o assento
    combinado → "conectar".
 
-Se cair no meio da partida, a reconexão é sempre manual (V1.2 passo 4): "sair da partida" volta pro
-lobby, que já lembra o último host+assento usado — só clicar em "conectar" de novo. O jogo continua
-de onde estava (o processo do host mantém o estado enquanto ninguém o encerra); só se o PRÓPRIO
-processo do host cair é que a partida se perde de verdade (log de ações persistido pra esse caso
-ainda não existe — ver `docs/ROADMAP.md`).
+Se cair no meio da partida, a reconexão é sempre manual: "sair da partida" volta pro lobby, que já
+lembra o último host+assento — só clicar em "conectar" de novo. O jogo continua de onde estava
+enquanto o processo do host (ou o Durable Object online) viver; se o host LAN cair, a partida se
+perde (log persistido ainda não existe — ver `docs/ROADMAP.md`).
 
-Hoje `pnpm host` usa decks de teste da engine (fixtures), não os bundles reais de Commander — decks
-de verdade por assento é a V1.4. "jogar sozinho" (sem host nenhum, contra `LinearBot`) continua
-funcionando exatamente como sempre — a rede é só um caminho a mais, nunca um requisito.
+Hoje `pnpm host` (LAN) usa decks de teste da engine (fixtures). Online usa bundles Commander.
+"Jogar sozinho" continua 100% offline.
 
 ## Enviar feedback (bugs e sugestões)
 

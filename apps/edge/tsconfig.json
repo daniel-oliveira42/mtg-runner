@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@mtg-runner/engine": ["../../packages/engine/src/index.ts"],
+      "@mtg-runner/ai": ["../../packages/ai/src/index.ts"],
+      "@mtg-runner/host": ["../../packages/host/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

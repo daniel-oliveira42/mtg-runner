@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
+import { parseLocationInvite } from '../game/onlineInvite';
 import { deckOptions } from '../game/setup';
 import type { TableSource } from '../game/useTable';
 import type { ReportKind } from '../game/bugReport';
@@ -23,13 +24,21 @@ export function Lobby({
   initialNetwork?: { address: string; seat: Seat };
   onReport: (opts?: { what?: string; kind?: ReportKind }) => void;
 }) {
-  const [screen, setScreen] = useState<Screen>('choose');
+  const [invite] = useState(() => (typeof window === 'undefined' ? null : parseLocationInvite(window.location.href)));
+  const [screen, setScreen] = useState<Screen>(invite ? 'network' : 'choose');
 
   if (screen === 'solo') {
     return <DeckPicker options={deckOptions()} onPick={(yourDeckIndex) => onSource({ mode: 'solo', yourDeckIndex })} />;
   }
   if (screen === 'network') {
-    return <NetworkJoin onJoin={onSource} onBack={() => setScreen('choose')} initial={initialNetwork} />;
+    return (
+      <NetworkJoin
+        onJoin={onSource}
+        onBack={() => setScreen('choose')}
+        initial={initialNetwork}
+        initialInvite={invite}
+      />
+    );
   }
   return (
     <main className="deckpicker">
@@ -41,6 +50,7 @@ export function Lobby({
         <button className="lobby__option" onClick={() => setScreen('network')}>
           Conectar numa rede
         </button>
+        <p className="lobby__hint">Rede: LAN local ou Online (sala de espera no edge, Access no hostname).</p>
         <button className="lobby__feedback" type="button" onClick={() => onReport({ kind: 'sugestão' })}>
           Enviar feedback
         </button>

@@ -1,0 +1,21 @@
+{
+  "name": "@mtg-runner/edge",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@mtg-runner/ai": "workspace:*",
+    "@mtg-runner/engine": "workspace:*",
+    "@mtg-runner/host": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260911.1",
+    "typescript": "^5.7.0",
+    "wrangler": "^4.34.0"
+  }
+}

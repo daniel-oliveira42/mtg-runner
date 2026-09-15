@@ -1,0 +1,103 @@
+/**
+ * Commander deck bundles for cloud rooms — same JSON the desktop ships
+ * (ADR-011). Explicit imports so Wrangler bundles them without Vite glob.
+ */
+import type { CardDefinition, DeckList, GameConfig, OracleId, Seat } from '@mtg-runner/engine';
+import { seedRng, shuffleInPlace } from '@mtg-runner/engine';
+import aragorn from '../../desktop/src/decks/aragorn.json';
+import cloud from '../../desktop/src/decks/cloud.json';
+import giada from '../../desktop/src/decks/giada.json';
+import grist from '../../desktop/src/decks/grist.json';
+import hearthhull from '../../desktop/src/decks/hearthhull.json';
+import prosper from '../../desktop/src/decks/prosper.json';
+import sephiroth from '../../desktop/src/decks/sephiroth.json';
+
+interface DeckBundle {
+  name: string;
+  list: DeckList;
+  defs: CardDefinition[];
+  art: Record<string, string>;
+  artBack?: Record<string, string>;
+  stats: { total: number; distinct: number; scripted: number; unscripted: number };
+}
+
+const BUNDLES: DeckBundle[] = [aragorn, cloud, giada, grist, hearthhull, prosper, sephiroth] as DeckBundle[];
+
+const LOBBY_SEATS: Seat[] = [0, 1, 2, 3];
+
+export type BundleOption = {
+  index: number;
+  name: string;
+  stats: DeckBundle['stats'];
+};
+
+/** Mini-picker catalog — the seven scripted Commander lists, fixed order. */
+export function bundleCatalog(): BundleOption[] {
+  return BUNDLES.map((b, index) => ({ index, name: b.name, stats: b.stats }));
+}
+
+export function isBundleIndex(n: unknown): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < BUNDLES.length;
+}
+
+/** Labels shown in the waiting room from live picks (empty → placeholder). */
+export function labelsFromPicks(deckBySeat: Readonly<Record<string, number>>): string[] {
+  return LOBBY_SEATS.map((seat) => {
+    const idx = deckBySeat[String(seat)];
+    return isBundleIndex(idx) ? BUNDLES[idx]!.name : '—';
+  });
+}
+
+/**
+ * Build the game for `playerCount` dense seats (0..n-1). Human seats use
+ * `deckBySeat` when set; bots and humans without a pick get seed-shuffled leftovers.
+ */
+export function roomConfig(
+  seed: number,
+  playerCount: number,
+  botSeats: readonly Seat[],
+  deckBySeat: Readonly<Record<string, number>> = {},
+): GameConfig {
+  const seats = Array.from({ length: playerCount }, (_, i) => i as Seat);
+  const used = new Set<number>();
+  const seatBundle = new Map<Seat, DeckBundle>();
+
+  for (const seat of seats) {
+    if (botSeats.includes(seat)) continue;
+    const idx = deckBySeat[String(seat)];
+    if (!isBundleIndex(idx) || used.has(idx)) continue;
+    used.add(idx);
+    seatBundle.set(seat, BUNDLES[idx]!);
+  }
+
+  const remaining = BUNDLES.map((_, i) => i).filter((i) => !used.has(i));
+  shuffleInPlace(seedRng(seed), remaining);
+  let ri = 0;
+  for (const seat of seats) {
+    if (seatBundle.has(seat)) continue;
+    const idx = remaining.length > 0 ? remaining[ri % remaining.length]! : ri % BUNDLES.length;
+    ri++;
+    seatBundle.set(seat, BUNDLES[idx]!);
+  }
+
+  const defs = new Map<OracleId, CardDefinition>();
+  for (const b of BUNDLES) for (const d of b.defs) defs.set(d.oracleId, d);
+
+  return {
+    seed,
+    format: 'commander',
+    defs: [...defs.values()],
+    players: seats.map((seat) => ({
+      name: botSeats.includes(seat) ? `LinearBot ${seat}` : `Assento ${seat}`,
+      deck: seatBundle.get(seat)!.list,
+      manualAllowed: !botSeats.includes(seat),
+    })),
+  };
+}
+
+/** @deprecated prefer labelsFromPicks in lobby; kept for tests of seed shuffle */
+export function deckLabels(seed: number): string[] {
+  const shuffled = [...BUNDLES];
+  shuffleInPlace(seedRng(seed), shuffled);
+  return LOBBY_SEATS.map((_, i) => shuffled[i % shuffled.length]!.name);
+}

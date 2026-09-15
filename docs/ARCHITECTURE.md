@@ -124,14 +124,15 @@ UUIDs quebrariam o determinismo (replay, fork de bot): os contadores vivem em `s
 
 Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fronteira de segurança: o que não atravessa `project` é exatamente o que um cliente não consegue trapacear. Três consequências que deixam de ser boas práticas e viram compromissos:
 
-- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`.
+- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`. Na LAN o host é o processo Node (`pnpm host`); na internet (ADR-043) é um Durable Object `Room` no Worker — mesmo `Host` em `packages/host`.
 - **`pending` é endereçado.** Mandar o `pending` inteiro para todo mundo entregaria a mão do assento decisor junto com as opções de `cast` dele.
-- **Reconexão reusa a projeção, não reconstrói o estado (ADR-026).** O processo do host mantém o
-  `GameState` inteiro em memória entre uma ação e outra (`Host.state`); um assento que cai e
-  reconecta com o mesmo `?seat=` simplesmente recebe `project(state, seat)` de novo — dump do agora,
+- **Reconexão reusa a projeção, não reconstrói o estado (ADR-026).** O host mantém o
+  `GameState` (LAN: RAM do processo; online: snapshot no storage do DO para hibernação) entre uma ação e outra; um assento que cai e
+  reconecta com o mesmo `?seat=` (e token online) simplesmente recebe `project(state, seat)` de novo — dump do agora,
   não replay do histórico. Log de ações + seed continua sendo a fonte de verdade da tabela em
-  "Contrato 1" e é o que salva a mesa se o PRÓPRIO processo do host cair (nada disso persiste hoje —
-  fica para uma ADR própria se/quando entrar), mas não é o mecanismo usado por uma reconexão comum.
+  "Contrato 1" e é o que salva a mesa se o PRÓPRIO host cair de vez (deploy do Worker ainda derruba WS —
+  ADR própria se/quando entrar), mas não é o mecanismo usado por uma reconexão comum.
+- **Online (ADR-043):** Access no hostname do Worker (OTP + whitelist) + token por assento. Nunca Access Worker-destination (quebra WebSocket). A sala nasce em espera (`lobby`): um convite `?room=&lobby=` mostra ocupação; `start` preenche vazios com LinearBot e só então a engine sobe. I3: `POST /rooms` limitado (5/15 min); logs do Worker não carregam mão/`pending`/token; JWT Access opcional no Worker; sala expira ~6 h sem atividade.
 
 Enforcement híbrido (abaixo) só fecha socialmente porque os quatro assentos são amigos: papelão resolvido à mão é confiável entre pessoas que se conhecem. O antídoto técnico disponível é o log — toda ação `manual.*` gera evento e aparece no histórico de todos.
 
