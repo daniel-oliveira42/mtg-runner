@@ -125,6 +125,7 @@ export function App() {
         onReportError={(msg) => openReport({ what: msg, kind: 'bug' })}
         onToggleManual={toggleManual}
         onToggleHelp={toggleHelp}
+        onLeave={() => setSource(null)}
         controls={
           <Controls
             table={table}

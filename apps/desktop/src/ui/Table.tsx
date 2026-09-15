@@ -83,6 +83,8 @@ export interface TableProps {
   onReportError?: (message: string) => void;
   onToggleManual?: () => void;
   onToggleHelp?: () => void;
+  /** Leave boot / cancel before the first view arrives — returns to the lobby. */
+  onLeave?: () => void;
 }
 
 export function Table({
@@ -99,6 +101,7 @@ export function Table({
   onReportError,
   onToggleManual,
   onToggleHelp,
+  onLeave,
 }: TableProps) {
   const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason } = table;
   const view = snapshot.view;
@@ -159,7 +162,16 @@ export function Table({
   }, [view]);
 
   if (!view) {
-    return <main className="boot">{error ? <span className="boot__error">{error}</span> : 'embaralhando…'}</main>;
+    return (
+      <main className="boot">
+        {error ? <span className="boot__error">{error}</span> : 'embaralhando…'}
+        {onLeave ? (
+          <button type="button" onClick={onLeave}>
+            Voltar
+          </button>
+        ) : null}
+      </main>
+    );
   }
 
   const layoutIdFor = (card: ObjectView) => `card-${card.cardId}`;

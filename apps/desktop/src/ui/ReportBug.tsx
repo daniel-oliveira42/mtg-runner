@@ -11,10 +11,7 @@ import {
   buildBugReport,
   copyMarkdown,
   envWebhookUrl,
-  loadStoredWebhookUrl,
   postWebhook,
-  resolveWebhookUrl,
-  saveStoredWebhookUrl,
   type ReportKind,
 } from '../game/bugReport';
 import { X } from 'lucide-react';
@@ -48,12 +45,11 @@ export function ReportBug({
   const [kind, setKind] = useState<ReportKind>(initialKind);
   const [what, setWhat] = useState(initialWhat);
   const [name, setName] = useState('');
-  const [webhookDraft, setWebhookDraft] = useState('');
   const [diagOpen, setDiagOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
-  const configured = !!(envWebhookUrl() || loadStoredWebhookUrl() || webhookDraft.trim());
+  const webhookUrl = envWebhookUrl();
 
   useEffect(() => {
     if (!open) return;
@@ -62,7 +58,6 @@ export function ReportBug({
     setStatus(null);
     setBusy(false);
     setDiagOpen(false);
-    setWebhookDraft(loadStoredWebhookUrl() ?? '');
   }, [open, initialWhat, initialKind]);
 
   const built = useMemo(
@@ -82,12 +77,11 @@ export function ReportBug({
 
   const onSend = async () => {
     if (!what.trim()) return;
-    const url = resolveWebhookUrl(webhookDraft);
+    const url = webhookUrl;
     if (!url) {
-      setStatus('cole a URL do webhook do Discord abaixo (ou em apps/desktop/.env.local)');
+      setStatus('webhook não configurado — use Copiar e cole no Discord');
       return;
     }
-    if (webhookDraft.trim()) saveStoredWebhookUrl(webhookDraft);
     setBusy(true);
     setStatus(null);
     const result = await postWebhook(url, built.body, built.markdown);
@@ -151,21 +145,6 @@ export function ReportBug({
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="opcional" />
           </label>
 
-          {!envWebhookUrl() && (
-            <label className="report-bug__field">
-              <span>URL do webhook Discord</span>
-              <input
-                value={webhookDraft}
-                onChange={(e) => setWebhookDraft(e.target.value)}
-                placeholder="https://discord.com/api/webhooks/…"
-                spellCheck={false}
-              />
-              <em className="report-bug__hint">
-                uma vez basta — fica neste navegador. Ou coloque em apps/desktop/.env.local
-              </em>
-            </label>
-          )}
-
           <details className="report-bug__diag" open={diagOpen} onToggle={(e) => setDiagOpen((e.target as HTMLDetailsElement).open)}>
             <summary>diagnóstico (vai junto)</summary>
             <pre className="report-bug__pre">
@@ -185,7 +164,7 @@ export function ReportBug({
           {status && <p className="report-bug__status">{status}</p>}
 
           <div className="report-bug__actions">
-            <button type="button" className="btn--primary" disabled={!canSend || !configured} onClick={onSend}>
+            <button type="button" className="btn--primary" disabled={!canSend || !webhookUrl} onClick={onSend}>
               {busy ? 'enviando…' : 'enviar'}
             </button>
             <button type="button" disabled={!what.trim() || busy} onClick={onCopy}>

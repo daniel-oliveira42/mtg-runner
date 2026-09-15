@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "mtg-runner",
+  "productName": "Mesão",
   "version": "0.0.1",
   "identifier": "com.mtgrunner.desktop",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "mtg-runner",
+        "title": "Mesão",
         "width": 1440,
         "height": 900,
         "resizable": true,

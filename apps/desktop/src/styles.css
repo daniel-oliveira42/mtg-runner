@@ -51,6 +51,8 @@ button:disabled {
 .boot {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 12px;
   height: 100%;
   color: var(--muted);
 }
@@ -97,29 +99,166 @@ button:disabled {
   font-size: 11px;
 }
 
-.lobby__choice {
+.deckpicker__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- landing (Lobby choose) */
+
+.landing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(216, 164, 74, 0.14), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 85% 90%, rgba(44, 52, 68, 0.55), transparent 50%),
+    radial-gradient(ellipse 45% 35% at 10% 80%, rgba(23, 27, 36, 0.9), transparent 45%),
+    var(--bg);
+}
+
+.landing__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(223, 228, 238, 0.035) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+}
+
+.landing__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(420px, 90vw);
+  text-align: center;
+  animation: landing-in 0.55s ease-out both;
+}
+
+.landing__brand {
+  margin: 0;
+  font-family: Fraunces, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  font-size: clamp(3.2rem, 9vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  text-shadow: 0 0 40px rgba(216, 164, 74, 0.25);
+  animation: landing-brand 0.7s ease-out both;
+}
+
+.landing__quip {
+  margin: 0.85rem 0 0;
+  max-width: 28rem;
+  font-size: 1.05rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--muted);
+  animation: landing-quip 0.65s ease-out 0.12s both;
+}
+
+.landing__actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
+  margin-top: 2rem;
+  animation: landing-actions 0.6s ease-out 0.22s both;
 }
 
-.lobby__option {
-  padding: 14px;
-  text-align: left;
+.landing__cta {
+  width: 100%;
+  padding: 16px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
-.lobby__feedback {
+.landing__cta:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--panel-2);
+  transform: translateY(-1px);
+}
+
+.landing__feedback {
+  width: 100%;
   margin-top: 6px;
-  padding: 8px;
-  font-size: 12px;
-  color: var(--muted);
-  background: transparent;
-  border: 1px dashed var(--line);
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+  background: #2a251c;
+  border: 1px solid #6a5530;
+  border-radius: 8px;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 
-.lobby__feedback:hover {
+.landing__feedback:hover:not(:disabled) {
   color: var(--accent);
   border-color: var(--accent);
+  background: #342c1f;
+  transform: translateY(-1px);
+}
+
+@keyframes landing-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes landing-brand {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-quip {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-actions {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .networkjoin__field {
@@ -267,12 +406,6 @@ button:disabled {
   width: auto;
   margin-top: 0;
   min-width: 7rem;
-}
-
-.lobby__hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -3400,12 +3533,6 @@ kbd {
 .report-bug__field textarea {
   min-height: 96px;
   color: var(--text, #e8e4dc);
-}
-
-.report-bug__hint {
-  font-size: 11px;
-  font-style: normal;
-  color: var(--muted);
 }
 
 .report-bug__diag {

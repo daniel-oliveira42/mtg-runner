@@ -5,7 +5,15 @@
  */
 import type { DeckOption } from '../game/setup';
 
-export function DeckPicker({ options, onPick }: { options: DeckOption[]; onPick: (index: number) => void }) {
+export function DeckPicker({
+  options,
+  onPick,
+  onBack,
+}: {
+  options: DeckOption[];
+  onPick: (index: number) => void;
+  onBack: () => void;
+}) {
   return (
     <main className="deckpicker">
       <div className="deckpicker__panel">
@@ -21,6 +29,11 @@ export function DeckPicker({ options, onPick }: { options: DeckOption[]; onPick:
               )}
             </button>
           ))}
+        </div>
+        <div className="deckpicker__actions">
+          <button type="button" onClick={onBack}>
+            Voltar
+          </button>
         </div>
       </div>
     </main>

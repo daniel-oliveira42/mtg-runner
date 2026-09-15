@@ -1,8 +1,9 @@
-# mtg-runner
+# Mesão
 
-Mesa de Magic: The Gathering para Commander, feita para quatro amigos jogarem juntos — cada um na sua
-máquina, com o banco de cartas local. Substituto do EDHPlay. Bots existem como ferramenta de teste e
-para preencher assento vazio, não como o caso de uso (ver ADR-021 em `docs/DECISIONS.md`).
+Mesa de Magic: The Gathering para Commander (**Mesão**), feita para quatro amigos jogarem juntos — cada
+um na sua máquina, com o banco de cartas local. Substituto do EDHPlay. O repositório ainda se chama
+`mtg-runner`. Bots existem como ferramenta de teste e para preencher assento vazio, não como o caso de
+uso (ver ADR-021 em `docs/DECISIONS.md`).
 
 - `docs/ARCHITECTURE.md` — os contratos
 - `docs/DECISIONS.md` — por que as coisas são assim
@@ -180,7 +181,6 @@ Os amigos reportam bugs, problemas de regra/UI ou **sugestões** direto pra um c
 VITE_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
 ```
 
-   Quem não tiver o `.env.local` pode colar a URL uma vez no próprio modal (fica no `localStorage`).
    Se a URL vazar, regenere o webhook no Discord.
 
 3. Na mesa: menu **⋯ → enviar feedback**. No lobby: link **enviar feedback** (abre já como sugestão).

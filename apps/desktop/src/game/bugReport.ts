@@ -17,7 +17,6 @@ export const REPORT_KIND_LABEL: Record<ReportKind, string> = {
   sugestão: 'sugestão',
 };
 
-const WEBHOOK_STORAGE_KEY = 'mtg-runner.discordWebhook';
 const DISCORD_FIELD_MAX = 1024;
 const DISCORD_DESC_MAX = 4096;
 const LOG_LINES = 40;
@@ -143,7 +142,7 @@ export function buildBugReport(input: ReportInput): BuiltReport {
         description,
         color: KIND_COLOR[kind],
         fields,
-        footer: { text: 'mtg-runner feedback' },
+        footer: { text: 'Mesão feedback' },
       },
     ],
   };
@@ -167,29 +166,6 @@ export function buildBugReport(input: ReportInput): BuiltReport {
 export function envWebhookUrl(): string | null {
   const v = import.meta.env.VITE_DISCORD_WEBHOOK_URL;
   return typeof v === 'string' && v.trim() ? v.trim() : null;
-}
-
-export function loadStoredWebhookUrl(): string | null {
-  try {
-    const v = localStorage.getItem(WEBHOOK_STORAGE_KEY);
-    return v?.trim() || null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveStoredWebhookUrl(url: string): void {
-  try {
-    localStorage.setItem(WEBHOOK_STORAGE_KEY, url.trim());
-  } catch {
-    /* ignore quota / private mode */
-  }
-}
-
-export function resolveWebhookUrl(override?: string): string | null {
-  const fromOverride = override?.trim();
-  if (fromOverride) return fromOverride;
-  return envWebhookUrl() ?? loadStoredWebhookUrl();
 }
 
 /** Path-only form of a Discord webhook URL, for the Vite dev proxy. */
