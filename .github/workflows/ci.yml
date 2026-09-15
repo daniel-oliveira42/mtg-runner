@@ -25,6 +25,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Pages Function at repo root
+        run: test -f "functions/api/edge/[[path]].ts"
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test

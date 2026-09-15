@@ -16,6 +16,7 @@
     "host": "tsx scripts/host.ts",
     "edge:dev": "pnpm --filter @mtg-runner/edge run dev",
     "edge:deploy": "pnpm --filter @mtg-runner/edge run deploy",
+    "pages:deploy": "pnpm --filter @mtg-runner/desktop build && pnpm --dir apps/edge exec wrangler pages deploy ../../apps/desktop/dist --project-name=mtg-runner",
     "cf:edge-verify-open": "tsx scripts/verify-edge-open.ts",
     "cf:access-edge-clear": "tsx scripts/cf-access-edge.ts delete-edge",
     "cf:proxy-secrets": "tsx scripts/set-edge-proxy-secrets.ts",

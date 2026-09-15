@@ -2,6 +2,11 @@
  * Same-origin HTTP proxy to the edge Worker (Cloudflare Pages Functions).
  * Avoids cross-site Access cookies between `*.pages.dev` and `*.workers.dev`
  * (browser reports those failures as CORS). WebSocket still uses VITE_EDGE_URL.
+ *
+ * Two copies, keep in sync:
+ * - `functions/api/edge/[[path]].ts` — Git Pages (root wrangler.toml)
+ * - `apps/desktop/functions/api/edge/[[path]].ts` — `wrangler pages deploy` from apps/desktop
+ * Missing either → POST /api/edge/rooms hits static assets and returns 405.
  */
 type Env = {
   EDGE_URL: string;
@@ -75,4 +80,3 @@ export async function onRequest(context: PagesContext): Promise<Response> {
 export const onRequestPost = onRequest;
 export const onRequestGet = onRequest;
 export const onRequestOptions = onRequest;
-

@@ -38,7 +38,7 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/__discord_webhook/, '/api/webhooks'),
       },
-      // Same-origin edge proxy (mirrors Pages Function `functions/api/edge`).
+      // Same-origin edge proxy (mirrors repo-root Pages Function `functions/api/edge`).
       '/api/edge': {
         target: 'http://127.0.0.1:8787',
         changeOrigin: true,

@@ -1,5 +1,6 @@
-# Cloudflare Pages (SPA + /api/edge proxy). Deploy from apps/desktop:
-#   pnpm build && wrangler pages deploy dist --project-name=mtg-runner
+# Cloudflare Pages — prefer deploy from repo root (wrangler.toml + functions/):
+#   pnpm --filter @mtg-runner/desktop build && wrangler pages deploy apps/desktop/dist
+# This file keeps EDGE_URL for local `wrangler pages dev` from apps/desktop if needed.
 # Do NOT use --branch unless you intend a preview; mtg-runner.pages.dev is the
 # default Production deploy. EDGE_PROXY_SECRET: wrangler pages secret put.
 name = "mtg-runner"

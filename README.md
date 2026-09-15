@@ -139,10 +139,12 @@ proxy `/api/edge` + `EDGE_PROXY_SECRET`; WebSocket autentica com token de assent
    - `EDGE_PROXY_SECRET` = o mesmo valor do Wrangler
    - Vars públicas (`EDGE_URL`) ficam no [`wrangler.toml`](wrangler.toml) da raiz
      (Git build → output `apps/desktop/dist`) e em [`apps/desktop/wrangler.toml`](apps/desktop/wrangler.toml)
-     (deploy local com `dist/`). Não coloque `EDGE_URL` como secret — conflita com o var.
+     (deploy local). Não coloque `EDGE_URL` como secret — conflita com o var.
    - `VITE_EDGE_URL` (aba Online no client) vem de
      [`apps/desktop/.env.production`](apps/desktop/.env.production) no `vite build` —
      o dashboard não injeta isso via `EDGE_URL`.
+   - Proxy `/api/edge` é a Pages Function em [`functions/api/edge/`](functions/api/edge/)
+     (raiz do monorepo — senão o Git build ignora e `POST /rooms` vira 405).
 6. Redeploy do **Pages** depois de mudar env (Functions + build Vite).
 7. (Opcional) Se quiser manter Access no Worker: crie um **Service Token** no Zero Trust,
    policy **Service Auth** na app do Worker, e no Pages acrescente
