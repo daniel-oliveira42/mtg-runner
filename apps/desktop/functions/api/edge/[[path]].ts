@@ -32,13 +32,11 @@ const HOP_BY_HOP = new Set([
 ]);
 
 export async function onRequest(context: PagesContext): Promise<Response> {
-  const edgeBase = (context.env.EDGE_URL ?? '').replace(/\/$/, '');
-  if (!edgeBase) {
-    return new Response(JSON.stringify({ error: 'EDGE_URL not configured on Pages' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
+  // Prefer env (Pages [vars] / secrets); fall back so mis-bound previews still work.
+  const edgeBase = (
+    context.env.EDGE_URL ||
+    'https://mtg-runner-edge.dazible-xd.workers.dev'
+  ).replace(/\/$/, '');
 
   const pathParams = context.params.path;
   const parts = Array.isArray(pathParams) ? pathParams : pathParams ? [pathParams] : [];
@@ -72,3 +70,9 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   out.delete('set-cookie');
   return new Response(upstream.body, { status: upstream.status, headers: out });
 }
+
+/** Explicit POST binding — some Pages setups only wire method-specific exports. */
+export const onRequestPost = onRequest;
+export const onRequestGet = onRequest;
+export const onRequestOptions = onRequest;
+

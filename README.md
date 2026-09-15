@@ -129,10 +129,11 @@ proxy `/api/edge` + `EDGE_PROXY_SECRET`; WebSocket autentica com token de assent
    ```bash
    pnpm --filter @mtg-runner/edge exec wrangler secret put EDGE_PROXY_SECRET
    ```
-   No Pages → Settings → Environment variables (Production, **encrypt**):
-   - `EDGE_URL` = `https://mtg-runner-edge.<account>.workers.dev` (sem barra final)
+   No Pages → Settings → Environment variables (Production, **encrypt** só o secret):
    - `EDGE_PROXY_SECRET` = o mesmo valor do Wrangler
-   - `VITE_EDGE_URL` = o mesmo hostname (build-time; WebSocket / links)
+   - `VITE_EDGE_URL` = o hostname do Worker (build-time; WebSocket)
+   - `EDGE_URL` fica em [`apps/desktop/wrangler.toml`](apps/desktop/wrangler.toml) `[vars]` (público;
+     não coloque como secret — conflita com o var no deploy)
 6. Redeploy do **Pages** depois de mudar env (Functions + build Vite).
 7. (Opcional) Se quiser manter Access no Worker: crie um **Service Token** no Zero Trust,
    policy **Service Auth** na app do Worker, e no Pages acrescente

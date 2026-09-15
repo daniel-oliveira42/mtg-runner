@@ -33,9 +33,7 @@ try {
   putWorkerSecret();
   console.log('Setting Pages EDGE_PROXY_SECRET…');
   putPagesSecret('EDGE_PROXY_SECRET', secret);
-  console.log('Setting Pages EDGE_URL…');
-  putPagesSecret('EDGE_URL', edgeUrl);
-  console.log('Done (secret not printed).');
+  console.log('Done (secret not printed). EDGE_URL comes from apps/desktop/wrangler.toml [vars].');
 } finally {
   try {
     unlinkSync(tmp);
