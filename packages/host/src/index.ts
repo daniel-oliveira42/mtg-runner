@@ -12,4 +12,13 @@ export {
 } from './autoPass';
 export { MAX_DECISIONS_PER_DRIVE, drive, type DriveDeps, type DriveOutcome } from './drive';
 export { Host, type ConnectOpts, type HostSnapshot, type Sink } from './host';
-export { isAwayAct, type AwayOp, type FromWorker, type Pending, type ToWorker, type ViewStep } from './protocol';
+export {
+  isAwayAct,
+  isRewind,
+  type AwayOp,
+  type FromWorker,
+  type Pending,
+  type RewindAnchor,
+  type ToWorker,
+  type ViewStep,
+} from './protocol';

@@ -42,6 +42,17 @@ describe('Host (multi-client projection fan-out)', () => {
       return steps[steps.length - 1]!;
     };
 
+    // ADR-045: the host skips project() for events that never paint
+    // (priorityPassed/stepBegan), so the batch's LAST step may have no view —
+    // scan back for the last one that does.
+    const lastView = (msg: Extract<FromWorker, { type: 'steps' }>) => {
+      for (let i = msg.steps.length - 1; i >= 0; i--) {
+        const v = msg.steps[i]!.view;
+        if (v) return v;
+      }
+      throw new Error('no view in steps batch');
+    };
+
     // drive() stops at YOU's first real decision (main1 priority, per drive.test.ts)
     const mine = last(YOU);
     expect(mine.pending).not.toBeNull();
@@ -56,14 +67,14 @@ describe('Host (multi-client projection fan-out)', () => {
     }
 
     // own hand visible to yourself, hidden to everyone else; god sees all
-    const myHandInMyInbox = last(YOU).steps.at(-1)!.view.zones[YOU]!.hand;
+    const myHandInMyInbox = lastView(last(YOU)).zones[YOU]!.hand;
     expect(myHandInMyInbox.every((c) => !('hidden' in c))).toBe(true);
 
     const otherSeat = BOT_SEATS[0]!;
-    const myHandInTheirInbox = last(otherSeat).steps.at(-1)!.view.zones[YOU]!.hand;
+    const myHandInTheirInbox = lastView(last(otherSeat)).zones[YOU]!.hand;
     expect(myHandInTheirInbox.every((c) => 'hidden' in c)).toBe(true);
 
-    const myHandInGodInbox = last('god').steps.at(-1)!.view.zones[YOU]!.hand;
+    const myHandInGodInbox = lastView(last('god')).zones[YOU]!.hand;
     expect(myHandInGodInbox.every((c) => !('hidden' in c))).toBe(true);
   });
 

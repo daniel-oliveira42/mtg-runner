@@ -27,8 +27,9 @@ deixada para o fim.
 ### Conteúdo interativo: spells reais nos decks jogados — ENTREGUE
 
 A engine e a UI já sabiam lidar com "responder à pilha" (prioridade rigorosa desde o M0, o client já
-não auto-passa com a pilha não-vazia — `apps/desktop/src/game/autoPass.ts`), mas os dois decks que os
-bots realmente jogam (`decks/verde-elfos.txt`, `decks/vermelho-pingers.txt`) eram só criaturas e mana
+não auto-passa com a pilha não-vazia — `apps/desktop/src/game/autoPass.ts`; revisto pela ADR-045, que
+passou a auto-passar pilha cheia no turno de OUTRO assento, mantendo o próprio turno intacto), mas os
+dois decks que os bots realmente jogam (`decks/verde-elfos.txt`, `decks/vermelho-pingers.txt`) eram só criaturas e mana
 dorks — nunca havia nada pra responder numa partida real. ~~`Giant Growth`/`Titanic Growth` no
 mono-verde, `Lightning Bolt`/`Shock`/`Lava Spike` no mono-vermelho~~ ENTREGUE: sete spells já
 scriptados (`packages/cards/src/scripts.ts`) agora entram nos decks reais, e o prompt de prioridade
@@ -200,7 +201,10 @@ Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Tr
   veneno/energia/experiência, monarca/iniciativa, dado pelo RNG, ficha cópia, exílio face para baixo,
   "pode jogar" para outro jogador, desvirar tudo, combate extra, emblemas
 - log de partida legível por todos — é o que torna o enforcement híbrido auditável entre amigos
-- undo pelos estados retidos; replay pelo log de ações + seed
+- ~~undo pelos estados retidos~~ ENTREGUE em parte (ADR-045): `Host.rewind` volta a fita dentro do
+  turno corrente (anel de histórico em memória, unilateral, Ctrl+Z mira a última decisão do próprio
+  assento). Faltou: cruzar turno, e sobreviver a deploy/hibernação do DO (mesma fronteira da I4).
+  Replay pelo log de ações + seed continua em aberto, reservado para ADR própria (ADR-026).
 
 ### V1.6 — Feedback e integração dos jogadores (ADR-044)
 

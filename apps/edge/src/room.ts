@@ -12,6 +12,7 @@ import type { Action, PlayerController, Seat } from '@mtg-runner/engine';
 import {
   Host,
   isAwayAct,
+  isRewind,
   parsePolicy,
   type FromWorker,
   type HostSnapshot,
@@ -597,6 +598,14 @@ export class Room implements DurableObject {
         await this.host.awayAct(seat, msg.seat as Seat, msg.op);
         edgeLog('room.away', { roomId: roomIdOf(this.ctx), seat: msg.seat, actionType: msg.op });
       }
+      await this.persist();
+      return;
+    }
+    if (isRewind(msg)) {
+      // rewind ring lives only in this DO's memory, not in HostSnapshot — a
+      // hibernation between the spell and the rewind loses the ability to undo it
+      await this.host.rewind(seat, msg.to);
+      edgeLog('room.rewind', { roomId: roomIdOf(this.ctx), seat });
       await this.persist();
       return;
     }
