@@ -4,7 +4,7 @@
  * the layout state.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleDot, CircleHelp, DoorOpen, Ellipsis, FastForward, LayoutGrid, PanelRight, Zap } from 'lucide-react';
+import { CircleHelp, Ellipsis, FastForward, LayoutGrid, PanelRight, Pause, Zap } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { Icon } from './Icon';
@@ -70,7 +70,7 @@ export function Controls({
         aria-label="segurar prioridade"
         onClick={() => table.setHold(!holdPriority)}
       >
-        <Icon icon={CircleDot} size={15} />
+        <Icon icon={Pause} size={15} />
       </button>
       <button
         type="button"
@@ -187,10 +187,10 @@ export function Controls({
         <button title="bug, regra, UI ou sugestão — vira um relato com acompanhamento" onClick={onReport}>
           Enviar feedback
         </button>
+        <button title="voltar ao lobby" onClick={onLeave}>
+          Voltar ao lobby
+        </button>
       </TopMenu>
-      <button type="button" className="btn--icon" title="voltar ao lobby" aria-label="voltar ao lobby" onClick={onLeave}>
-        <Icon icon={DoorOpen} size={15} />
-      </button>
     </>
   );
 }
