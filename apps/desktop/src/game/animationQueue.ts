@@ -118,9 +118,13 @@ export class AnimationQueue {
         this.set({ event: null, pending: this.heldPending, queued: 0 });
         return;
       }
+      // ADR-045: the host skips project() for events that never paint
+      // (priorityPassed/stepBegan) — most of a yield burst. Keep the view we
+      // already have instead of blanking the board.
+      const view = step.view ?? this.snapshot.view;
       const ms = this.duration(step.event) / this.speed;
       if (ms > 0) {
-        this.set({ view: step.view, event: step.event, pending: null, queued: this.queue.length });
+        this.set({ view, event: step.event, pending: null, queued: this.queue.length });
         this.timer = setTimeout(() => this.next(), ms);
         return;
       }
@@ -129,7 +133,7 @@ export class AnimationQueue {
       // of each auto-passed window, flashing "Prioridade" around the table.
       this.snapshot = {
         ...this.snapshot,
-        view: step.view,
+        view,
         event: step.event,
         pending: null,
         queued: this.queue.length,

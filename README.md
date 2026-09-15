@@ -239,7 +239,7 @@ No Discord, uma vez: criar o canal Forum `#relatos` com as tags `aberto`, `em an
 Em `pnpm dev` puro o relato não é registrado: o endpoint mora no Worker, então suba
 `pnpm edge:dev` junto (o proxy `/api/edge` do Vite já aponta pro `127.0.0.1:8787`).
 
-### O caminho de volta (ADR-045)
+### O caminho de volta (ADR-046)
 
 Depois de todo deploy verde em `develop`, o job `announce` do `ci.yml` roda `pnpm announce`
 (`scripts/announce-release.ts`): posta as novidades desse deploy em `#novidades`, fecha o laço de

@@ -1,5 +1,5 @@
 /**
- * Run by CI right after a green deploy on `develop` (V1.6 fase 2, ADR-045).
+ * Run by CI right after a green deploy on `develop` (V1.6 fase 2, ADR-046).
  * Two things happen here, in order:
  *
  * 1. Calls the edge Worker's `POST /release`, which posts the notes to

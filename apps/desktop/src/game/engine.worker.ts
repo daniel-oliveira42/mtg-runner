@@ -45,7 +45,9 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       return;
 
     case 'options': {
-      const seat = typeof viewer === 'number' ? viewer : 0;
+      // the policy is a player's, not the viewer's — god view must not fall
+      // back to seat 0 (that bug predates ADR-045; fixed alongside it)
+      const seat = m.seat ?? (typeof viewer === 'number' ? viewer : 0);
       host.setPolicy(seat, parsePolicy(m.policy));
       // a more yielding policy (F6, drop full control) may unblock this window
       await host.resume();
@@ -55,6 +57,11 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
     case 'apply':
       await host.submit(m.action);
       return;
+    case 'rewind': {
+      const seat = typeof viewer === 'number' ? viewer : 0;
+      await host.rewind(seat, m.to);
+      return;
+    }
     case 'awayAct':
     case 'connect':
       return;

@@ -1,5 +1,5 @@
 /**
- * "Novidades" modal (V1.6 fase 2, ADR-045): shown once per new build, listing
+ * "Novidades" modal (V1.6 fase 2, ADR-046): shown once per new build, listing
  * what changed since the version this browser last acknowledged. Closing it
  * marks the newest entry as seen so it doesn't reappear.
  */

@@ -4,7 +4,7 @@
  * the layout state.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleDot, CircleHelp, Ellipsis, LayoutGrid, PanelRight, Zap } from 'lucide-react';
+import { CircleDot, CircleHelp, Ellipsis, FastForward, LayoutGrid, PanelRight, Zap } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { Icon } from './Icon';
@@ -40,7 +40,7 @@ export function Controls({
   onVista: (v: TableVista) => void;
   opponents: { seat: Seat; name: string }[];
 }) {
-  const { viewer, holdPriority, speed, snapshot, youSeat, mode } = table;
+  const { viewer, holdPriority, yieldOthers, speed, snapshot, youSeat, mode } = table;
   const god = viewer === 'god';
   const over = !!snapshot.view?.over;
   const isNetwork = mode === 'network';
@@ -69,6 +69,15 @@ export function Controls({
         onClick={() => table.setHold(!holdPriority)}
       >
         <Icon icon={CircleDot} size={15} />
+      </button>
+      <button
+        type="button"
+        className={`btn--icon ${yieldOthers ? 'btn--picked' : ''}`}
+        title="sempre passar no turno alheio — se der ruim, Ctrl+Z volta a fita (ADR-045)"
+        aria-label="sempre passar no turno alheio"
+        onClick={() => table.setYieldOthers(!yieldOthers)}
+      >
+        <Icon icon={FastForward} size={15} />
       </button>
       <button
         type="button"

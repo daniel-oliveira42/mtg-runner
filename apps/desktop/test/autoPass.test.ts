@@ -56,9 +56,25 @@ describe('shouldAutoPass', () => {
     expect(shouldAutoPass(turn(0, 'main2'), 0, priority(0, 'main2', [PASS]), open)).toBe(false);
   });
 
-  it('stops whenever something is on the stack', () => {
-    expect(shouldAutoPass(turn(1, 'main1'), 1, priority(0, 'main1', [PASS, CAST]), open)).toBe(false);
+  it('ADR-045: yields through a non-empty stack on another seat\'s turn by default', () => {
+    expect(shouldAutoPass(turn(1, 'main1'), 1, priority(0, 'main1', [PASS, CAST]), open)).toBe(true);
+    expect(shouldAutoPass(turn(1, 'declareBlockers'), 3, priority(0, 'declareBlockers', [PASS]), open)).toBe(true);
+  });
+
+  it('ADR-045: still stops on the stack during your own turn — you are the one driving it', () => {
+    expect(shouldAutoPass(turn(0, 'main1'), 1, priority(0, 'main1', [PASS, CAST]), open)).toBe(false);
     expect(shouldAutoPass(turn(0, 'end'), 2, priority(0, 'end', [PASS, CAST]), open)).toBe(false);
+  });
+
+  it('ADR-045: yieldOthers:false opts back into stopping on another seat\'s stack', () => {
+    const noYield: YieldPolicy = { ...DEFAULT_YIELD, yieldOthers: false };
+    expect(shouldAutoPass(turn(1, 'main1'), 1, priority(0, 'main1', [PASS, CAST]), noYield)).toBe(false);
+  });
+
+  it('ADR-045: holdOnce forces a real decision at the next priority window, any phase or stack', () => {
+    const held: YieldPolicy = { ...DEFAULT_YIELD, holdOnce: true };
+    expect(shouldAutoPass(turn(0, 'upkeep'), 0, priority(0, 'upkeep', [PASS]), held)).toBe(false);
+    expect(shouldAutoPass(turn(1, 'main1'), 1, priority(0, 'main1', [PASS, CAST]), held)).toBe(false);
   });
 
   it('still flies through upkeep and draw with an instant on offer', () => {
@@ -73,14 +89,14 @@ describe('shouldAutoPass', () => {
     expect(shouldAutoPass(turn(0, 'declareBlockers'), 0, priority(0, 'declareBlockers', [PASS]), combatStop)).toBe(false);
   });
 
-  it('passTurn flies own main 2 with plays but still stops on the stack', () => {
+  it('ADR-045: passTurn flies own main 2 with plays, and through its own stack too — F6 means truly done this cycle', () => {
     const f6: YieldPolicy = { ...DEFAULT_YIELD, passTurn: true };
     expect(shouldAutoPass(turn(0, 'main2'), 0, priority(0, 'main2', [PASS, CAST]), f6)).toBe(true);
-    expect(shouldAutoPass(turn(0, 'end'), 1, priority(0, 'end', [PASS, CAST]), f6)).toBe(false);
+    expect(shouldAutoPass(turn(0, 'end'), 1, priority(0, 'end', [PASS, CAST]), f6)).toBe(true);
   });
 
   it('passTurn skips opted-in phase stops', () => {
-    const f6: YieldPolicy = { fullControl: false, passTurn: true, stops: new Set(['end']) };
+    const f6: YieldPolicy = { ...DEFAULT_YIELD, passTurn: true, stops: new Set(['end']) };
     expect(shouldAutoPass(turn(1, 'end'), 0, priority(0, 'end', [PASS]), f6)).toBe(true);
   });
 

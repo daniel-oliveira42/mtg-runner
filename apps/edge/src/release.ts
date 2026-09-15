@@ -1,6 +1,6 @@
 /**
  * POST /release: called by CI after a green deploy on `develop` (V1.6 fase 2,
- * ADR-045) — the caminho de volta that ADR-044 left open. Two jobs, same
+ * ADR-046) — the caminho de volta that ADR-044 left open. Two jobs, same
  * "Discord never holds state" split as ADR-044:
  *
  * 1. Post the release notes to #novidades — a notification, not a record.

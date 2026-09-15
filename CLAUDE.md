@@ -217,7 +217,7 @@ do GitHub não pode viajar no bundle; entra pelo catch-all `/api/edge` já exist
 o proxy aberto `functions/__discord_webhook` (encaminhava qualquer webhook, sem allowlist nem
 segredo) junto com a capability do Tauri e `VITE_DISCORD_WEBHOOK_URL`. `__APP_VERSION__` vem do
 `vite.config.ts` (package.json + short SHA) — era `'0.0.1'` chumbado. **Fase 2 — o caminho de volta
-(ADR-045)** — job `announce` do `ci.yml`, depois do deploy verde em `develop`, roda
+(ADR-046)** — job `announce` do `ci.yml`, depois do deploy verde em `develop`, roda
 `scripts/announce-release.ts`: chama `POST /release` (`apps/edge/src/release.ts`, mesmos segredos
 do Worker da fase 1) que posta as notas em `#novidades` e, pra cada issue `via:mesa` fechada desde
 o último anúncio, comenta na thread (achada pelo `<!-- discord-thread: … -->` da fase 1), troca a
@@ -227,6 +227,18 @@ bundle com a entrada nova, `[skip announce]` no commit evita autodisparo. O app 
 `/changelog.json` contra `localStorage` (`game/changelog.ts`) e abre o modal "novidades"
 (`ui/Changelog.tsx`) só com o que ainda não foi visto. Fase 3 (votação por reação) está no
 ROADMAP.
+
+**Jogo que voa + voltar a fita (ADR-045, supersede item 5 da ADR-027)** — `yieldOthers` (padrão
+ligado) auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive; no próprio turno com
+pilha, ainda para, exceto com `passTurn`/F6, que agora atravessa a própria pilha também (F6 virou
+"terminei mesmo esta rodada", como no Arena de verdade). Nada disso olha para a mão — só de quem é o
+turno e o que foi marcado — então não há canal de tempo para vazar (a proibição da ADR-027, "Instant
+na mão nunca é critério", continua valendo ao pé da letra). `Host` mantém um anel de estados em
+memória (um por evento, podado por turno) e `Host.rewind(seat, to)` volta a mesa para antes de
+qualquer ponto do turno corrente — unilateral, sem aprovação alheia, com um banner "fulano voltou a
+fita" para todo mundo e o log como antídoto, mesmo princípio do papelão. `Ctrl+Z` mira a última
+decisão do próprio assento. Rewind não sobrevive a deploy/hibernação do DO (mesma fronteira da I4);
+log de ações persistido e replay continuam fora, reservados para ADR própria (ADR-026).
 
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
@@ -297,10 +309,12 @@ Pendências conhecidas da mesa:
 
 - **Feedback só registra com o Worker no ar.** `pnpm dev` puro cai no clipboard; precisa de
   `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. O caminho de
-  volta (fase 2, ADR-045) já anuncia deploy e avisa quem relatou — falta o playtest real (o job
+  volta (fase 2, ADR-046) já anuncia deploy e avisa quem relatou — falta o playtest real (o job
   `announce` nunca rodou contra um `develop` de verdade) e a fase 3 (votação por reação) ainda não
   existe.
-- **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois; falta a UI.
+- **Undo é só dentro do turno, e não sobrevive a deploy.** `Host.rewind` (ADR-045) usa um anel em
+  memória podado por turno — cruzar para o turno anterior ou sobreviver a uma hibernação/deploy do DO
+  fica de fora. Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
   responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).
 - **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte

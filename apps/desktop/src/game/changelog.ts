@@ -1,5 +1,5 @@
 /**
- * "Novidades" modal data (V1.6 fase 2, ADR-045): `changelog.json` is a static
+ * "Novidades" modal data (V1.6 fase 2, ADR-046): `changelog.json` is a static
  * file in the Pages bundle — CI (`scripts/announce-release.ts`) prepends an
  * entry and pushes it after every announced deploy, so there is no Worker
  * round-trip to see it. The app just diffs it against the last version the

@@ -12,6 +12,7 @@ import type { Action, PlayerController, Seat } from '@mtg-runner/engine';
 import {
   Host,
   isAwayAct,
+  isRewind,
   parsePolicy,
   type FromWorker,
   type HostSnapshot,
@@ -600,6 +601,14 @@ export class Room implements DurableObject {
       await this.persist();
       return;
     }
+    if (isRewind(msg)) {
+      // rewind ring lives only in this DO's memory, not in HostSnapshot — a
+      // hibernation between the spell and the rewind loses the ability to undo it
+      await this.host.rewind(seat, msg.to);
+      edgeLog('room.rewind', { roomId: roomIdOf(this.ctx), seat });
+      await this.persist();
+      return;
+    }
     const action = msg as Action;
     if (action.seat !== seat) {
       ws.send(JSON.stringify({ type: 'error', message: 'not your seat' }));
@@ -656,7 +665,7 @@ export interface Env {
   DISCORD_GUILD_ID?: string;
   DISCORD_FORUM_CHANNEL_ID?: string;
   DISCORD_TAG_OPEN?: string;
-  /** Release announcements (V1.6 fase 2, ADR-045). */
+  /** Release announcements (V1.6 fase 2, ADR-046). */
   DISCORD_NOVIDADES_CHANNEL_ID?: string;
   DISCORD_TAG_FIXED?: string;
   DISCORD_REPORTER_IDS?: string;
