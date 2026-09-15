@@ -172,7 +172,7 @@ export function Controls({
         </button>
         {!isNetwork && <button onClick={table.restart}>Reiniciar</button>}
         <button onClick={onChangeDeck}>{isNetwork ? 'Sair da partida' : 'Trocar deck'}</button>
-        <button title="bug, regra, UI ou sugestão — vai pro Discord do grupo" onClick={onReport}>
+        <button title="bug, regra, UI ou sugestão — vira um relato com acompanhamento" onClick={onReport}>
           Enviar feedback
         </button>
       </TopMenu>

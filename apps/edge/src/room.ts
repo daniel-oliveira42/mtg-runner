@@ -648,4 +648,12 @@ export interface Env {
   EDGE_PROXY_SECRET?: string;
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
+  /** Feedback routing (ADR-044): GitHub is the record, Discord the notification. */
+  GITHUB_TOKEN?: string;
+  /** "owner/repo" */
+  GITHUB_REPO?: string;
+  DISCORD_BOT_TOKEN?: string;
+  DISCORD_GUILD_ID?: string;
+  DISCORD_FORUM_CHANNEL_ID?: string;
+  DISCORD_TAG_OPEN?: string;
 }

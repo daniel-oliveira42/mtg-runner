@@ -202,23 +202,42 @@ Hoje `pnpm host` (LAN) usa decks de teste da engine (fixtures). Online usa bundl
 
 ## Enviar feedback (bugs e sugestões)
 
-Os amigos reportam bugs, problemas de regra/UI ou **sugestões** direto pra um canal do Discord.
+Relato da mesa vira **issue no GitHub** — que é o registro, com estado, dono e fechamento junto do
+commit — e ganha uma **thread num canal Forum do Discord**, que é a notificação. O canal onde os
+amigos conversam nunca recebe nada automatizado (ADR-044).
 
-1. No Discord do grupo: Editar canal → Integrações → Webhooks → Novo webhook (ex.: `#feedback`).
-2. Copie a URL e cole em `apps/desktop/.env.local` (gitignorado; veja `.env.example`):
+Na mesa: menu **⋯ → enviar feedback**. No lobby: link **enviar feedback** (abre já como sugestão).
+Se aparecer um banner de erro, use **reportar** nele. O app manda o texto digitado (obrigatório)
+mais diagnóstico — versão, seed, modo, assento, erro e últimos eventos — dobrado num `<details>` da
+issue. Não manda mão alheia nem o `GameState` completo. **A thread do Discord leva só o texto e o
+link da issue; o log fica na issue.** Se o envio falhar, o relatório é copiado pro clipboard
+sozinho, pra nunca perder o que o jogador escreveu.
 
+### Configurar (uma vez)
+
+Os segredos vivem no Worker, nunca num `VITE_*` — que é público no bundle.
+
+```bash
+cd apps/edge
+wrangler secret put GITHUB_TOKEN   # PAT fine-grained, só "Issues: write" no repo
+wrangler secret put GITHUB_REPO    # ex.: dazible-xd/mtg-runner
 ```
-VITE_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+
+Sem esses dois, `POST /feedback` responde 501 e o modal cai no clipboard. Os do Discord são
+opcionais — sem eles o relato vira issue e a thread é pulada:
+
+```bash
+wrangler secret put DISCORD_BOT_TOKEN          # aplicação do Discord → Bot → token
+wrangler secret put DISCORD_GUILD_ID           # id do servidor (modo desenvolvedor → copiar id)
+wrangler secret put DISCORD_FORUM_CHANNEL_ID   # canal Forum "#relatos"
+wrangler secret put DISCORD_TAG_OPEN           # id da tag "aberto" desse fórum
 ```
 
-   Se a URL vazar, regenere o webhook no Discord.
+No Discord, uma vez: criar o canal Forum `#relatos` com as tags `aberto`, `em andamento`,
+`corrigido` e `não é bug`, e convidar o bot com permissão de criar posts nele.
 
-3. Na mesa: menu **⋯ → enviar feedback**. No lobby: link **enviar feedback** (abre já como sugestão).
-   Se aparecer um banner de erro, use **reportar** nele.
-
-O app manda o texto digitado (obrigatório) mais diagnóstico: seed, modo, assento, erro e últimos
-eventos. Não manda mão alheia nem o `GameState` completo. Se o envio falhar, dá pra **copiar** o
-relatório e colar no Discord na mão.
+Em `pnpm dev` puro o relato não é registrado: o endpoint mora no Worker, então suba
+`pnpm edge:dev` junto (o proxy `/api/edge` do Vite já aponta pro `127.0.0.1:8787`).
 
 ## Git flow
 

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '@mtg-runner/engine';
-import {
-  APP_VERSION,
-  buildBugReport,
-  formatLogLines,
-  seedFromLog,
-  webhookProxyPath,
-} from '../src/game/bugReport';
+import { APP_VERSION, buildFeedback, formatLogLines, seedFromLog } from '../src/game/bugReport';
 
 const started = (seed: number): GameEvent => ({
   type: 'gameStarted',
@@ -21,60 +15,68 @@ describe('bugReport', () => {
     expect(seedFromLog([started(99), { type: 'turnBegan', turn: 1, active: 0 }])).toBe(99);
   });
 
-  it('puts the free-text description in the embed body', () => {
-    const { body, markdown, seed } = buildBugReport({
+  it('opens the issue body with the free text and annexes the diagnostics', () => {
+    const { payload, markdown, seed } = buildFeedback({
       kind: 'sugestão',
       what: 'queria um botão de pular turno',
-      name: 'Ana',
-      context: {
-        mode: 'solo',
-        seat: 0,
-        error: null,
-        log: [started(42)],
-      },
+      reporter: 'Ana',
+      context: { mode: 'solo', seat: 0, error: null, log: [started(42)] },
     });
-    const embed = body.embeds[0]!;
-    expect(embed.description).toBe('queria um botão de pular turno');
-    expect(embed.title).toContain('sugestão');
+    expect(payload.body.startsWith('queria um botão de pular turno')).toBe(true);
+    expect(payload.title).toContain('sugestão');
+    expect(payload.summary).toBe('queria um botão de pular turno');
+    expect(payload.reporter).toBe('Ana');
+    expect(payload.version).toBe(APP_VERSION);
     expect(seed).toBe(42);
-    expect(embed.fields.some((f) => f.name === 'seed' && f.value === '42')).toBe(true);
-    expect(embed.fields.some((f) => f.name === 'quem' && f.value === 'Ana')).toBe(true);
-    expect(embed.fields.some((f) => f.name === 'versão' && f.value === APP_VERSION)).toBe(true);
+    expect(payload.body).toContain('- seed: `42`');
+    expect(payload.body).toContain('- quem: Ana');
     expect(markdown).toContain('queria um botão de pular turno');
   });
 
-  it('truncates long event logs to the Discord field limit', () => {
-    const log: GameEvent[] = [started(1)];
-    for (let i = 0; i < 80; i++) {
-      log.push({ type: 'turnBegan', turn: i + 1, active: 0 });
-    }
-    const { body, logText } = buildBugReport({
+  it('keeps the details block balanced', () => {
+    const { payload } = buildFeedback({
       kind: 'bug',
       what: 'travou',
-      context: { mode: 'network', seat: 2, error: 'boom', log },
+      context: { mode: 'network', seat: 2, error: 'boom', log: [started(1)] },
     });
-    const logField = body.embeds[0]!.fields.find((f) => f.name === 'últimos eventos');
-    expect(logField).toBeDefined();
-    expect(logField!.value.length).toBeLessThanOrEqual(1024);
-    // formatLogLines keeps the last 40 descriptive lines
+    expect(payload.body.match(/<details>/g)).toHaveLength(1);
+    expect(payload.body.match(/<\/details>/g)).toHaveLength(1);
+    expect(payload.body.indexOf('<details>')).toBeLessThan(payload.body.indexOf('</details>'));
+    expect(payload.body).toContain('**erro na mesa**');
+  });
+
+  it('caps the log at the last 40 descriptive lines', () => {
+    const log: GameEvent[] = [started(1)];
+    for (let i = 0; i < 80; i++) log.push({ type: 'turnBegan', turn: i + 1, active: 0 });
+    const { logText } = buildFeedback({
+      kind: 'bug',
+      what: 'travou',
+      context: { mode: 'network', seat: 2, error: null, log },
+    });
     const lines = formatLogLines(log).split('\n');
     expect(lines.length).toBeLessThanOrEqual(40);
     expect(logText.split('\n').length).toBe(lines.length);
   });
 
-  it('maps a Discord webhook URL onto the Vite proxy path', () => {
-    expect(webhookProxyPath('https://discord.com/api/webhooks/1/abc')).toBe('/__discord_webhook/1/abc');
-    expect(webhookProxyPath('https://example.com/nope')).toBeNull();
-  });
-
-  it('keeps embed description under Discord max', () => {
-    const what = 'x'.repeat(5000);
-    const { body } = buildBugReport({
+  it('bounds the title and the summary for very long reports', () => {
+    const { payload } = buildFeedback({
       kind: 'ui',
-      what,
+      what: 'x'.repeat(50_000),
       context: { mode: null, seat: null, error: null, log: [] },
     });
-    expect(body.embeds[0]!.description.length).toBeLessThanOrEqual(4096);
-    expect(body.embeds[0]!.title.length).toBeLessThanOrEqual(256);
+    expect(payload.title.length).toBeLessThanOrEqual(240);
+    expect(payload.summary.length).toBeLessThanOrEqual(1_200);
+    expect(payload.body.length).toBeLessThan(25_000);
+  });
+
+  it('omits quem when nobody typed a name', () => {
+    const { payload } = buildFeedback({
+      kind: 'regra',
+      what: 'trample passou errado',
+      context: { mode: 'solo', seat: 1, error: null, log: [] },
+    });
+    expect(payload.reporter).toBeNull();
+    expect(payload.body).not.toContain('- quem:');
+    expect(payload.body).not.toContain('- seed:');
   });
 });
