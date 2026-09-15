@@ -66,6 +66,27 @@ export function nextAliveAfter(state: GameState, seat: Seat): Seat {
   return seat;
 }
 
+/** First alive seat at or after startingPlayer — the seat that opens each round. */
+export function roundLeader(state: GameState): Seat {
+  const n = state.players.length;
+  const start = state.turn.startingPlayer;
+  for (let i = 0; i < n; i++) {
+    const s = (start + i) % n;
+    if (!state.players[s]!.lost) return s;
+  }
+  return start;
+}
+
+/** Alive seat that plays immediately before `seat` in turn order. */
+export function lastAliveBefore(state: GameState, seat: Seat): Seat {
+  const n = state.players.length;
+  for (let i = 1; i <= n; i++) {
+    const s = (seat - i + n) % n;
+    if (!state.players[s]!.lost) return s;
+  }
+  return seat;
+}
+
 export function isCommanderCard(state: GameState, cardId: CardId): boolean {
   const c = state.cards[cardId];
   if (!c) return false;

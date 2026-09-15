@@ -38,9 +38,9 @@ describe('drive (the table loop)', () => {
 
     const p = out.pending!;
     if (p.kind === 'priority') {
-      // it stopped on a priority window, so it must be one worth stopping at
+      // own main always stops (even pass-only); otherwise only stack / plays
       const ownMain = out.state.turn.active === YOU && (out.state.turn.step === 'main1' || out.state.turn.step === 'main2');
-      expect(p.options.length > 1 && (ownMain || out.state.stack.length > 0)).toBe(true);
+      expect(ownMain || out.state.stack.length > 0 || p.options.length > 1).toBe(true);
     }
   });
 

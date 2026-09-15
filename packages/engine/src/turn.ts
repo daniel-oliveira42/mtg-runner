@@ -16,6 +16,8 @@ import {
   pushTrigger,
   putInGraveyardOrCommandZone,
   removeModifier,
+  roundLeader,
+  lastAliveBefore,
   tapObject,
   type Ctx,
 } from './ctx';
@@ -331,8 +333,19 @@ export function afterPlayerAction(ctx: Ctx, seat: Seat): void {
 
 export function beginTurn(ctx: Ctx, active: Seat): void {
   const number = ctx.state.turn.number + 1;
+  const leader = roundLeader(ctx.state);
+  const prevActive = ctx.state.turn.active;
+  // Round 1 opens with the first turn; later rounds open when turn order wraps
+  // back to the (possibly shifted) round leader after the last alive seat before them.
+  const round =
+    number === 1
+      ? 1
+      : active === leader && prevActive === lastAliveBefore(ctx.state, leader)
+        ? ctx.state.turn.round + 1
+        : ctx.state.turn.round;
   ctx.emit({ type: 'turnBegan', turn: number, active }, (d) => {
     d.turn.number = number;
+    d.turn.round = round;
     d.turn.active = active;
     d.turn.attackersDeclared = false;
     d.turn.blockersPending = [];

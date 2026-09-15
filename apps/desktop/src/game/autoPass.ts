@@ -96,8 +96,8 @@ export function shouldAutoPass(
   const phase = phaseOf(turn.step);
   // passTurn skips opted-in phase stops until the next main 1
   if (phase && policy.stops.has(phase) && !policy.passTurn) return false;
-  // your own main with real options: publicly your turn to play — unless F6
+  // your own main: always confirm end of turn (even with only pass) — unless F6
   const ownMain = turn.active === pending.seat && (turn.step === 'main1' || turn.step === 'main2');
-  if (ownMain && pending.options.length > 1 && !policy.passTurn) return false;
+  if (ownMain && !policy.passTurn) return false;
   return true;
 }

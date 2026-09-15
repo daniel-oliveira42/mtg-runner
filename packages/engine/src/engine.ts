@@ -126,6 +126,7 @@ export function createGame(config: GameConfig): StepResult {
     stack: [],
     turn: {
       number: 0,
+      round: 0,
       active: startingPlayer,
       step: 'cleanup',
       priority: null,

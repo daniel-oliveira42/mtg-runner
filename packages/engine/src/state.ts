@@ -245,6 +245,8 @@ export interface Reveal {
 
 export interface TurnState {
   number: number;
+  /** full cycle of alive seats from startingPlayer; bumps when the round leader begins a turn */
+  round: number;
   active: Seat;
   step: Step;
   priority: Seat | null;

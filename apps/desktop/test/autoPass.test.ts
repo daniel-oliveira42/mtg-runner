@@ -51,8 +51,9 @@ describe('shouldAutoPass', () => {
     expect(shouldAutoPass(turn(0, 'main2'), 0, priority(0, 'main2', [PASS, CAST]), open)).toBe(false);
   });
 
-  it('passes through your own main phase when only pass is on offer', () => {
-    expect(shouldAutoPass(turn(0, 'main1'), 0, priority(0, 'main1', [PASS]), open)).toBe(true);
+  it('stops in your own main phase even when only pass is on offer', () => {
+    expect(shouldAutoPass(turn(0, 'main1'), 0, priority(0, 'main1', [PASS]), open)).toBe(false);
+    expect(shouldAutoPass(turn(0, 'main2'), 0, priority(0, 'main2', [PASS]), open)).toBe(false);
   });
 
   it('stops whenever something is on the stack', () => {

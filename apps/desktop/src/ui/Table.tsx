@@ -49,6 +49,7 @@ import { CardZoom, useAltZoom } from './CardZoom';
 import { StackDock } from './StackDock';
 import { EventLog } from './EventLog';
 import { PhaseBar } from './PhaseBar';
+import { TurnCounter } from './TurnCounter';
 import { PromptPanel } from './PromptPanel';
 import { PromptDock } from './PromptDock';
 import { PromptModal } from './PromptModal';
@@ -239,11 +240,12 @@ export function Table({
   return (
     <main className={`table ${asideOpen ? '' : 'table--aside-collapsed'}`.trim()}>
       <header className="topbar">
-        <span className="topbar__turn">
-          turno {view.turn.number}
-          <b>{active}</b>
-          <PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />
-        </span>
+        <TurnCounter
+          turn={view.turn.number}
+          round={view.turn.round}
+          activeName={active}
+          phaseBar={<PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />}
+        />
         {snapshot.queued > 0 && <span className="topbar__queue">{snapshot.queued} na fila</span>}
         {view.over && (
           <span className="topbar__over">
