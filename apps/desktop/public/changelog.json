@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "version": "0.0.1+046f865",
+    "date": "2026-09-15T21:08:47.109Z",
+    "notes": [
+      "feat: fase 2 do feedback — CI anuncia deploy e fecha o laço (ADR-045)"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/4cec00bcd2b9a7d136854bf327a466d53f7827c8...046f865e3314e5a232508f852cd60ee391360eab"
+  }
+]
