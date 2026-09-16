@@ -93,6 +93,22 @@ describe('fetchChangelog', () => {
     expect(await fetchChangelog()).toEqual(entries);
   });
 
+  it('normalizes a legacy `notes` entry so the landing does not crash', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([{ version: '0.0.1+old', date: '2026-09-16T00:00:00.000Z', notes: ['refactor: foo'], compareUrl: null }]),
+            { status: 200 },
+          ),
+      ),
+    );
+    expect(await fetchChangelog()).toEqual([
+      { version: '0.0.1+old', date: '2026-09-16T00:00:00.000Z', highlights: ['refactor: foo'], fixes: [], compareUrl: null },
+    ]);
+  });
+
   it('returns an empty list on a non-OK response, bad JSON, or a network error', async () => {
     vi.stubGlobal(
       'fetch',

@@ -7,7 +7,7 @@
 import type { ObjectId, Seat } from './ids';
 import type { Choice } from './decisions';
 import type { Modifier, PlayPermission, Zone } from './state';
-import type { TokenSpec } from './cards';
+import type { ManaType, TokenSpec } from './cards';
 
 export type ManualZone = Exclude<Zone, 'stack'>;
 
@@ -19,6 +19,10 @@ export type Action =
   | { type: 'concede'; seat: Seat }
   | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }
   | { type: 'manual.adjustLife'; seat: Seat; player: Seat; delta: number }
+  /** cardboard mana credit (ADR-049) — `delta` ±1, total never negative */
+  | { type: 'manual.addMana'; seat: Seat; player: Seat; pip: ManaType; delta: number }
+  /** tap a recognized source into the floating pool; `pips` one chosen type per unit */
+  | { type: 'manual.produceMana'; seat: Seat; objectId: ObjectId; pips: ManaType[] }
   | { type: 'manual.setCounters'; seat: Seat; objectId: ObjectId; counter: string; count: number }
   | { type: 'manual.tap'; seat: Seat; objectId: ObjectId; tapped: boolean }
   | { type: 'manual.addModifier'; seat: Seat; objectId: ObjectId; modifier: Omit<Modifier, 'id' | 'source'> }

@@ -65,6 +65,7 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
+    setNewsEntries([]);
     fetchChangelog().then((entries) => {
       if (cancelled) return;
       const unseen = unseenEntries(entries, seenVersion());

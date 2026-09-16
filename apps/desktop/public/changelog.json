@@ -11,9 +11,8 @@
   {
     "version": "0.0.1+194e4cc",
     "date": "2026-09-16T17:29:13.213Z",
-    "notes": [
-      "refactor: remove unused prompt label from usePrompt hook"
-    ],
+    "highlights": [],
+    "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/9b5aa3d83a5c02ad2bda4d6dee21b23d38d92cb8...194e4ccd176fa791243c44dfdbd277dc84da5bb4"
   },
   {

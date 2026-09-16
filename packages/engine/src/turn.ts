@@ -10,6 +10,7 @@ import {
   changeLife,
   dealDamage,
   drawCards,
+  emptyManaPools,
   fireTriggers,
   moveCard,
   nextAliveAfter,
@@ -362,6 +363,7 @@ export function beginTurn(ctx: Ctx, active: Seat): void {
 }
 
 export function nextStep(ctx: Ctx): void {
+  emptyManaPools(ctx);
   const step = ctx.state.turn.step;
   if (step === 'cleanup') {
     beginTurn(ctx, nextAliveAfter(ctx.state, ctx.state.turn.active));

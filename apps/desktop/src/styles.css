@@ -2561,6 +2561,32 @@ kbd {
   gap: 4px;
 }
 
+.playerbar__mana-label {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.playerbar__mana-read,
+.playerbar__mana-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.playerbar__mana-float {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding-left: 5px;
+  border-left: 1px dashed var(--line);
+}
+
 .playerbar__mana-total {
   font-size: 14px;
   font-weight: 700;
@@ -2569,8 +2595,15 @@ kbd {
   text-align: center;
 }
 
+.playerbar__expand--mana {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px;
+  gap: 6px;
+}
+
 .playerbar__mana .pip,
-.playerbar__expand--mana .pip {
+.playerbar__mana-float .pip {
   width: 17px;
   height: 17px;
   font-size: 10px;
@@ -2761,6 +2794,42 @@ kbd {
 .life-btns {
   display: inline-flex;
   gap: 2px;
+}
+
+.mana-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mana-btns__pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mana-btns__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mana-btns__row .pip {
+  width: 17px;
+  height: 17px;
+  font-size: 10px;
+}
+
+.mana-btns__produce {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.mana-btns__produce button {
+  padding: 2px 6px;
+  font-size: 11px;
 }
 
 /* The card's own shortcuts inside the "resolver papelão" prompt (ADR-034). */

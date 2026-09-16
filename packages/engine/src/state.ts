@@ -3,7 +3,7 @@
  * and structurally shared between steps via Immer. Nothing in here is a class.
  */
 import type { CardId, Counters, ObjectId, OracleId, PrintId, Seat } from './ids';
-import type { CardDefinition } from './cards';
+import type { CardDefinition, ManaType } from './cards';
 import type { Ability, Condition, Effect, FaceScript, TargetSpec } from './effects';
 import type { RngState } from './rng';
 import type { DecisionRequest } from './decisions';
@@ -225,6 +225,11 @@ export interface PlayerState {
   startingLife?: number;
   /** additional land plays granted by effects this turn (ADR-041) */
   extraLandsThisTurn?: number;
+  /**
+   * Floating mana already produced this step (ADR-049): W/U/B/R/G/C, zeros omitted.
+   * Complements `manaSources` — empty means `planPayment` is the same as before.
+   */
+  mana?: Partial<Record<ManaType, number>>;
 }
 
 export interface PlayerZones {

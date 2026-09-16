@@ -7,6 +7,7 @@
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Emblem, Modifier, PlayPermission, Step, Target, Zone } from './state';
 import type { CastFromZone } from './decisions';
+import type { ManaType } from './cards';
 
 export type MoveReason =
   | 'draw'
@@ -94,6 +95,10 @@ export type GameEvent =
     }
   | { type: 'abilityResolved'; stackId: number; name: string; controller: Seat }
   | { type: 'manaPaid'; seat: Seat; tapped: ObjectId[]; cost: string }
+  /** cardboard credit or debit on the floating pool (ADR-049) */
+  | { type: 'manaChanged'; seat: Seat; pip: ManaType; delta: number; total: number }
+  /** unused floating mana emptied at the end of the step (CR 500.4, ADR-049) */
+  | { type: 'manaEmptied'; seat: Seat }
   | { type: 'tapped'; objectId: ObjectId; tapped: boolean; manual?: boolean }
   | {
       type: 'damageDealt';

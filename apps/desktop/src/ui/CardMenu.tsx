@@ -15,10 +15,10 @@
  * them.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { expandAssist, type Action, type ManualZone, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
+import { expandAssist, MANA_TYPES, type Action, type ManualZone, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
-import { COUNTER_LABEL } from './format';
+import { COUNTER_LABEL, fixedProducePips, pipClass, pipGlyph } from './format';
 
 export interface CardMenuAt {
   objectId: ObjectId;
@@ -163,6 +163,34 @@ export function CardMenu({
 
   const openSub = (key: string, e: ReactMouseEvent<HTMLElement>) => setSub({ key, anchor: e.currentTarget.getBoundingClientRect() });
 
+  const src = view.players[you]?.manaSources.find((s) => s.objectId === id);
+  const produceItem = () => {
+    if (!onBf || !src || src.debt) return null;
+    const fixed = fixedProducePips(src);
+    if (fixed) {
+      return item('produce', 'Produzir mana', () =>
+        once({ type: 'manual.produceMana', seat: you, objectId: id, pips: fixed as (typeof MANA_TYPES)[number][] }),
+      );
+    }
+    if (src.mana.length === 1) {
+      return submenu(
+        'produce',
+        'Produzir mana',
+        src.mana[0]!.map((pip) =>
+          item(
+            `produce-${pip}`,
+            <span className="card-menu__pip">
+              <b className={pipClass(pip)}>{pipGlyph(pip)}</b> {pip}
+            </span>,
+            () => once({ type: 'manual.produceMana', seat: you, objectId: id, pips: [pip] }),
+            { inSub: true },
+          ),
+        ),
+      );
+    }
+    return null;
+  };
+
   // a row of the menu itself closes any open submenu on hover; a row inside a submenu must not
   const item = (key: string, label: ReactNode, onClick: () => void, opts: ItemOpts = {}) => (
     <button
@@ -242,6 +270,7 @@ export function CardMenu({
             {item('tap', card.tapped ? 'Desvirar' : 'Virar', () =>
               once({ type: 'manual.tap', seat: you, objectId: id, tapped: !card.tapped }),
             )}
+            {produceItem()}
             {(def?.faces.length ?? 1) > 1 && item('transform', 'Transformar', () => once({ type: 'manual.transform', seat: you, objectId: id }))}
             {item('pump', '+2/+2 até o fim do turno', () =>
               once({

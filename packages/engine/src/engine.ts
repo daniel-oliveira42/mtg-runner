@@ -10,9 +10,9 @@ import type { GameObject, GameState, PlayerState, PlayerZones } from './state';
 import type { Action, TokenOverrides } from './actions';
 import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition, TokenSpec } from './cards';
-import { copiedOracleId, isScripted } from './cards';
+import { copiedOracleId, isScripted, MANA_TYPES } from './cards';
 import { finishArrange, finishSearch, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
-import { answerChooseObjects, answerOptional, continueResolution } from './interpreter';
+import { answerChooseObjects, answerOptional, continueResolution, runManaSideEffects } from './interpreter';
 import { nextInt } from './rng';
 import { faceOf } from './characteristics';
 import { unsupportedScriptFeatures } from './effects';
@@ -23,6 +23,7 @@ import {
   addCounters,
   addModifier,
   changeLife,
+  changeMana,
   createToken,
   drawCards,
   isCommanderCard,
@@ -62,6 +63,7 @@ import { beginCast, cancelCast, chooseCastTargets, chooseCastX, finishCast, play
 import { beginActivate, chooseActivateTargets, finishActivate } from './activate';
 import { beginMulligans, chooseBottom, decideMulligan, reissueBottom, reissueMulligan } from './mulligan';
 import { computeCharacteristics } from './characteristics';
+import { manaSources } from './options';
 
 export interface DeckEntry {
   oracleId: OracleId;
@@ -408,6 +410,27 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.adjustLife':
       changeLife(ctx, action.player, action.delta, 'manual');
       return;
+    case 'manual.addMana': {
+      if (!ctx.state.players[action.player] || ctx.state.players[action.player]!.lost) throw new Error('no such player');
+      if (!(MANA_TYPES as readonly string[]).includes(action.pip)) throw new Error('unknown mana type');
+      if (action.delta !== 1 && action.delta !== -1) throw new Error('delta must be ±1');
+      changeMana(ctx, action.player, action.pip, action.delta);
+      return;
+    }
+    case 'manual.produceMana': {
+      const src = manaSources(ctx.state, action.seat).find((s) => s.objectId === action.objectId);
+      if (!src) throw new Error('cannot produce mana from that');
+      if (src.debt) throw new Error('cannot produce from a source with a mana cost');
+      if (action.pips.length !== src.mana.length) throw new Error('wrong number of mana pips');
+      for (let i = 0; i < action.pips.length; i++) {
+        if (!src.mana[i]!.includes(action.pips[i]!)) throw new Error('illegal mana type for that source');
+      }
+      tapObject(ctx, action.objectId, true, true);
+      for (const pip of action.pips) changeMana(ctx, action.seat, pip, 1);
+      if (src.drawback) runManaSideEffects(ctx, action.seat, [action.objectId]);
+      if (src.sacrifice) putInGraveyardOrCommandZone(ctx, action.objectId, 'sacrifice');
+      return;
+    }
     case 'manual.setCounters': {
       const o = ctx.obj(action.objectId);
       if (!o) throw new Error('no such object');

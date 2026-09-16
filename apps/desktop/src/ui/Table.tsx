@@ -56,7 +56,7 @@ import { PromptPanel } from './PromptPanel';
 import { PromptDock } from './PromptDock';
 import { PromptModal } from './PromptModal';
 import { placementFor } from './promptPlacement';
-import { lifeButtons } from './CardActions';
+import { lifeButtons, manaButtons } from './CardActions';
 import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay } from './ZoneOverlay';
@@ -566,6 +566,7 @@ function SeatPanel({
       interaction={interaction}
       attackDrag={attackDrag}
       lifeControls={view.players[table.youSeat]?.manualAllowed ? lifeButtons(table, view, seat) : undefined}
+      manaControls={view.players[table.youSeat]?.manualAllowed ? manaButtons(table, view, seat) : undefined}
       onOpenExile={() => zones.onOpenZone?.(seat, 'exile')}
       onOpenGraveyard={() => zones.onOpenZone?.(seat, 'graveyard')}
       onRemoveEmblem={
