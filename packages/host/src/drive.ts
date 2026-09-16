@@ -27,8 +27,8 @@ export interface DriveDeps {
   policyFor?: (seat: Seat) => YieldPolicy;
   /** @deprecated use policyFor — fullControl for every human seat */
   holdPriority?: boolean;
-  /** F6 expires when this seat's own empty-stack main 1 arrives */
-  clearPassTurn?: (seat: Seat) => void;
+  /** F6 expires when this seat's own empty-stack main 1 arrives, on a later turn than it was armed */
+  clearPassTurn?: (seat: Seat, turnNumber: number) => void;
   /** safety valve: a decision that never advances would otherwise spin forever */
   maxDecisions?: number;
 }
@@ -64,7 +64,10 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
         cur.state.turn.step === 'main1' &&
         cur.state.turn.active === req.seat
       ) {
-        deps.clearPassTurn?.(req.seat);
+        // The turn the DRIVE has reached, not the one the caller started on: a
+        // single batch runs a whole round when the other seats are bots, and
+        // Host.state is only assigned once that batch returns.
+        deps.clearPassTurn?.(req.seat, cur.state.turn.number);
       }
       const policy = deps.policyFor?.(req.seat) ?? {
         ...DEFAULT_YIELD,

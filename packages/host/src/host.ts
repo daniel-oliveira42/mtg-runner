@@ -255,9 +255,15 @@ export class Host {
     return this.policies.get(seat) ?? { ...DEFAULT_YIELD, fullControl: this.defaultFullControl };
   }
 
-  private clearPassTurn(seat: Seat): void {
+  /**
+   * `now` comes from the drive, never from `this.state`: that field is only
+   * assigned once a whole batch returns, and with bots in the other seats one
+   * batch runs from this seat's main 1 all the way back around to the next one.
+   * Reading the stale turn number left F6 armed through the turn it was meant
+   * to expire on, which auto-passed that entire turn down to the cleanup discard.
+   */
+  private clearPassTurn(seat: Seat, now: number): void {
     const armed = this.passTurnFromTurn.get(seat);
-    const now = this.state?.turn.number ?? 0;
     if (armed === undefined || now <= armed) return;
     const cur = this.policies.get(seat);
     if (cur?.passTurn) this.policies.set(seat, { ...cur, passTurn: false, stops: new Set(cur.stops) });
@@ -343,7 +349,7 @@ export class Host {
     const out = await drive(start, {
       bots: this.bots,
       policyFor: (seat) => this.policyFor(seat),
-      clearPassTurn: (seat) => this.clearPassTurn(seat),
+      clearPassTurn: (seat, turnNumber) => this.clearPassTurn(seat, turnNumber),
     });
 
     // History entry i stores the state just BEFORE out.steps[i] fired — the
