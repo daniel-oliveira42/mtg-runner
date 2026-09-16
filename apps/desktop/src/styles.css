@@ -3312,6 +3312,24 @@ kbd {
   max-height: 90vh;
 }
 
+.libview__headright {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.libview__min {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+}
+
+.libview__restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .libview__head,
 .libview__dests,
 .libview__foot {

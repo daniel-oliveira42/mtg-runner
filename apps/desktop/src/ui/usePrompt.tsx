@@ -20,7 +20,9 @@ import {
   type Target,
 } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
+import { artOf } from '../game/setup';
 import { attackPairs, type AttackTarget } from './attackAssign';
+import type { InspectedCard } from './Board';
 import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
 import { ArrangeTopOverlay, LibrarySearchOverlay } from './LibraryOverlays';
@@ -64,7 +66,7 @@ const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
   resolveUnscripted: 'papelão',
 };
 
-export function usePrompt(table: Table): {
+export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => void): {
   node: ReactNode;
   interaction: Interaction;
   yourMove: boolean;
@@ -218,10 +220,15 @@ export function usePrompt(table: Table): {
     case 'librarySearch':
       return {
         node: (
-          <>
+          <div className="prompt">
             <span className="prompt__label">Procurando na biblioteca…</span>
-            <LibrarySearchOverlay p={pending} view={view} decide={decide} />
-          </>
+            <LibrarySearchOverlay
+              p={pending}
+              view={view}
+              decide={decide}
+              onHover={(card) => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+            />
+          </div>
         ),
         interaction: NO_INTERACTION,
         yourMove: true,
@@ -230,10 +237,15 @@ export function usePrompt(table: Table): {
     case 'arrangeTop':
       return {
         node: (
-          <>
+          <div className="prompt">
             <span className="prompt__label">Olhando o topo da biblioteca…</span>
-            <ArrangeTopOverlay p={pending} view={view} decide={decide} />
-          </>
+            <ArrangeTopOverlay
+              p={pending}
+              view={view}
+              decide={decide}
+              onHover={(card) => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+            />
+          </div>
         ),
         interaction: NO_INTERACTION,
         yourMove: true,

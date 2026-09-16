@@ -447,8 +447,6 @@
           "power": 1,
           "toughness": 2,
           "keywords": [
-            "transform",
-            "mill",
             "deathtouch"
           ],
           "oracleText": "Deathtouch\nWhenever Grist or another creature you control enters, if it entered from your graveyard or you cast it from your graveyard, you may pay {G}. If you do, exile Grist, then return it to the battlefield transformed under its owner's control.",
@@ -512,11 +510,11 @@
             "G"
           ],
           "keywords": [
-            "transform",
             "mill",
             "deathtouch"
           ],
           "oracleText": "+1: Create a 1/1 black and green Insect creature token, then mill two cards. Put a deathtouch counter on the token if a black card was milled this way.\n−2: Destroy target artifact or enchantment.\n−6: For each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect.",
+          "loyalty": 3,
           "script": {
             "abilities": [
               {
@@ -2595,10 +2593,7 @@
           ],
           "subtypes": [],
           "colors": [],
-          "keywords": [
-            "surveil",
-            "prepared"
-          ],
+          "keywords": [],
           "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value."
         }
       ],
@@ -5332,6 +5327,7 @@
             "mill"
           ],
           "oracleText": "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.\n+1: Create a 1/1 black and green Insect creature token, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.\n−2: You may sacrifice a creature. When you do, destroy target creature or planeswalker.\n−5: Each opponent loses life equal to the number of creature cards in your graveyard.",
+          "loyalty": 3,
           "script": {
             "abilities": [
               {

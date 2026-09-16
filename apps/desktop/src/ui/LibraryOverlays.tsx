@@ -8,8 +8,10 @@
  * the same session under a new id, and the picks in progress must survive it.
  */
 import { useMemo, useState } from 'react';
+import { Maximize2, Minus } from 'lucide-react';
 import type { ArrangeDestination, Choice, DecisionRequest, ObjectId, ObjectView, PlayerView, SearchDestination } from '@mtg-runner/engine';
 import { CardBox } from './CardBox';
+import { Icon } from './Icon';
 import { artOf } from '../game/setup';
 
 const SEARCH_LABEL: Record<SearchDestination, string> = {
@@ -39,18 +41,30 @@ export function LibrarySearchOverlay({
   p,
   view,
   decide,
+  onHover,
 }: {
   p: Extract<DecisionRequest, { kind: 'librarySearch' }>;
   view: PlayerView;
   decide: (c: Choice) => void;
+  onHover?: (card: ObjectView) => void;
 }) {
   const [query, setQuery] = useState('');
   const [dest, setDest] = useState<SearchDestination>(p.destinations.includes('hand') ? 'hand' : p.destinations[0]!);
   const [tapped, setTapped] = useState(false);
   const [picks, setPicks] = useState<Map<ObjectId, Pick>>(new Map());
   const [shuffle, setShuffle] = useState(true);
+  const [minimized, setMinimized] = useState(false);
 
   const cards = useMemo(() => libraryCards(view, p.player, p.cards), [view, p.player, p.cards]);
+
+  if (minimized) {
+    return (
+      <button type="button" className="libview__restore" onClick={() => setMinimized(false)}>
+        <Icon icon={Maximize2} size={14} /> Voltar à busca na biblioteca
+      </button>
+    );
+  }
+
   const candidates = new Set(p.candidates);
   const q = query.trim().toLowerCase();
   const shown = [...cards]
@@ -81,7 +95,18 @@ export function LibrarySearchOverlay({
           <span className="libview__title">
             {p.fromTop ? `Topo da biblioteca de ${who}` : `Biblioteca de ${who}`} <em>({cards.length} cartas)</em>
           </span>
-          <input className="libview__search" autoFocus placeholder="Filtrar por nome ou tipo…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <div className="libview__headright">
+            <input className="libview__search" autoFocus placeholder="Filtrar por nome ou tipo…" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <button
+              type="button"
+              className="btn--quiet btn--icon libview__min"
+              onClick={() => setMinimized(true)}
+              title="Minimizar"
+              aria-label="Minimizar"
+            >
+              <Icon icon={Minus} size={16} />
+            </button>
+          </div>
         </div>
         <div className="libview__dests">
           <span className="libview__hint">Clique numa carta para mandá-la para</span>
@@ -110,6 +135,7 @@ export function LibrarySearchOverlay({
                   selected={!!pick}
                   dimmed={!candidates.has(c.objectId)}
                   onClick={candidates.has(c.objectId) ? () => toggle(c.objectId) : undefined}
+                  onHover={onHover ? () => onHover(c) : undefined}
                 />
                 {pick && (
                   <span className="libview__tag">
@@ -145,13 +171,25 @@ export function ArrangeTopOverlay({
   p,
   view,
   decide,
+  onHover,
 }: {
   p: Extract<DecisionRequest, { kind: 'arrangeTop' }>;
   view: PlayerView;
   decide: (c: Choice) => void;
+  onHover?: (card: ObjectView) => void;
 }) {
   const [order, setOrder] = useState<ObjectId[]>(p.cards);
   const [dest, setDest] = useState<Map<ObjectId, ArrangeDestination>>(new Map());
+  const [minimized, setMinimized] = useState(false);
+
+  if (minimized) {
+    return (
+      <button type="button" className="libview__restore" onClick={() => setMinimized(false)}>
+        <Icon icon={Maximize2} size={14} /> Voltar a organizar o topo
+      </button>
+    );
+  }
+
   const cards = libraryCards(view, p.player, p.cards);
   const byId = new Map(cards.map((c) => [c.objectId, c]));
   const live = [...order.filter((id) => p.cards.includes(id)), ...p.cards.filter((id) => !order.includes(id))];
@@ -175,6 +213,15 @@ export function ArrangeTopOverlay({
           <span className="libview__title">
             Topo da biblioteca <em>(o primeiro fica mais em cima)</em>
           </span>
+          <button
+            type="button"
+            className="btn--quiet btn--icon libview__min"
+            onClick={() => setMinimized(true)}
+            title="Minimizar"
+            aria-label="Minimizar"
+          >
+            <Icon icon={Minus} size={16} />
+          </button>
         </div>
         <div className="libview__row">
           {live.map((id, i) => {
@@ -183,7 +230,13 @@ export function ArrangeTopOverlay({
             return (
               <div key={id} className={`libview__slot libview__slot--${destOf(id)}`}>
                 <span className="libview__pos">{i + 1}</span>
-                <CardBox card={c} def={view.defs[c.oracleId]} art={artOf(c.oracleId)} layoutId={`top-${c.cardId}`} />
+                <CardBox
+                  card={c}
+                  def={view.defs[c.oracleId]}
+                  art={artOf(c.oracleId)}
+                  layoutId={`top-${c.cardId}`}
+                  onHover={onHover ? () => onHover(c) : undefined}
+                />
                 <div className="libview__order">
                   <button disabled={i === 0} onClick={() => move(id, -1)} title="Mais para cima">
                     ←

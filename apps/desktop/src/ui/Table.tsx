@@ -93,6 +93,9 @@ export interface TableProps {
   onLeave?: () => void;
   /** Restart the table (solo = new seed; network = host-wide). */
   onRestart?: () => void;
+  inspected: InspectedCard | null;
+  /** Purely visual — not a game decision. Also fed by prompt overlays (LibraryOverlays.tsx) via usePrompt. */
+  onHoverCard: (info: InspectedCard) => void;
 }
 
 export function Table({
@@ -111,10 +114,11 @@ export function Table({
   onToggleHelp,
   onLeave,
   onRestart,
+  inspected,
+  onHoverCard: setInspected,
 }: TableProps) {
   const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason, awaySeats } = table;
   const view = snapshot.view;
-  const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
   const [attackDrag, setAttackDrag] = useState<AttackDrag | null>(null);

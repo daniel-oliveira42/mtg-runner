@@ -18,6 +18,8 @@ describe('Sephiroth, Fabled SOLDIER', () => {
   it('drains on each death and transforms on the fourth, leaving the Super Nova emblem', () => {
     let s = game(['Sephiroth, Fabled SOLDIER', 'Swamp'], ['Viscera Seer', 'Swamp']);
     s = settle(put(s, 0, 'Sephiroth, Fabled SOLDIER', 'battlefield'));
+    // not transformed yet: must not carry the back face's flying (regression, keywords used to leak across faces)
+    expect(objectView(s, onField(s, 'Sephiroth, Fabled SOLDIER')[0]!).keywords).not.toContain('flying');
     for (let i = 0; i < 4; i++) s = put(s, 1, 'Viscera Seer', 'battlefield');
     const life = s.players[1]!.life;
     const seers = onField(s, 'Viscera Seer');
@@ -27,6 +29,7 @@ describe('Sephiroth, Fabled SOLDIER', () => {
     s = kill(s, seers[3]!);
     const angel = onField(s, 'Sephiroth, One-Winged Angel')[0]!;
     expect(angel).toBeDefined();
+    expect(objectView(s, angel).keywords).toContain('flying');
     expect(s.emblems.map((e) => e.name)).toContain('Super Nova');
     expect(s.players[1]!.life).toBe(life - 4);
   });

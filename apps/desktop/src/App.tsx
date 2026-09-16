@@ -5,6 +5,7 @@ import type { Pending } from './game/animationQueue';
 import type { ReportKind } from './game/bugReport';
 import { fetchChangelog, markSeen, seenVersion, unseenEntries, type ChangelogEntry } from './game/changelog';
 import { Table } from './ui/Table';
+import type { InspectedCard } from './ui/Board';
 import { usePrompt } from './ui/usePrompt';
 import { Controls, type TableVista } from './ui/Controls';
 import { GodPanel } from './ui/Inspector';
@@ -27,7 +28,8 @@ export function App() {
   // not auto-rejoin the waiting room (which would bounce back into the game).
   const [stayOnLanding, setStayOnLanding] = useState(false);
   const table = useTable(source);
-  const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table);
+  const [inspected, setInspected] = useState<InspectedCard | null>(null);
+  const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table, setInspected);
   const [manual, setManual] = useState(false);
   const closeManual = useCallback(() => setManual(false), []);
   const [help, setHelp] = useState(false);
@@ -158,6 +160,8 @@ export function App() {
         prompt={node}
         yourMove={yourMove}
         dockStartsOpen={dockStartsOpen}
+        inspected={inspected}
+        onHoverCard={setInspected}
         asideOpen={asideOpen}
         vista={boardVista}
         onVista={setVista}
