@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+8f60170",
+    "date": "2026-09-16T18:55:08.134Z",
+    "highlights": [
+      "update UI for card inspector and player bar"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/765bf7f3bdde6aac81a8083f26509d9981cc521d...8f60170ca498319a7776fd0850d10448be8853c8"
+  },
+  {
     "version": "0.0.1+c02ebb7",
     "date": "2026-09-16T18:18:58.395Z",
     "highlights": [
