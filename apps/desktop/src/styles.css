@@ -3682,6 +3682,19 @@ kbd {
   font-size: 13px;
 }
 
+.changelog__topic {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.changelog__topic h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .changelog__entry a {
   font-size: 12px;
   align-self: flex-start;

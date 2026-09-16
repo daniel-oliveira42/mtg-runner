@@ -20,7 +20,8 @@ const env: ReleaseEnv = {
 const req: ReleaseRequest = {
   version: '0.1.0+abc1234',
   date: '2026-09-15T00:00:00.000Z',
-  notes: ['corrige o bloqueio duplo', 'ajusta o tooltip do combate'],
+  highlights: ['novo tema escuro pra mesa'],
+  fixes: ['corrige o bloqueio duplo', 'ajusta o tooltip do combate'],
   compareUrl: 'https://github.com/daniel/mtg-runner/compare/aaa...bbb',
   since: '2026-09-01T00:00:00.000Z',
 };
@@ -83,19 +84,24 @@ describe('parseRelease', () => {
     expect('error' in out).toBe(false);
     const ok = out as ReleaseRequest;
     expect(ok.version).toBe('1.0.0');
-    expect(ok.notes).toEqual([]);
+    expect(ok.highlights).toEqual([]);
+    expect(ok.fixes).toEqual([]);
     expect(ok.compareUrl).toBeNull();
   });
 
-  it('drops blank notes and caps the list', () => {
+  it('drops blank notes and caps each list', () => {
     const out = parseRelease({
       version: '1.0.0',
       since: '2026-01-01T00:00:00.000Z',
-      notes: ['  ', ...Array.from({ length: 40 }, (_, i) => `nota ${i}`)],
+      highlights: ['  ', ...Array.from({ length: 40 }, (_, i) => `novidade ${i}`)],
+      fixes: ['  ', ...Array.from({ length: 40 }, (_, i) => `correção ${i}`)],
     });
     expect('error' in out).toBe(false);
-    expect((out as ReleaseRequest).notes.length).toBe(30);
-    expect((out as ReleaseRequest).notes[0]).toBe('nota 0');
+    const ok = out as ReleaseRequest;
+    expect(ok.highlights.length).toBe(30);
+    expect(ok.highlights[0]).toBe('novidade 0');
+    expect(ok.fixes.length).toBe(30);
+    expect(ok.fixes[0]).toBe('correção 0');
   });
 });
 
@@ -106,9 +112,30 @@ describe('postNovidades', () => {
     expect(ok).toBe(true);
     const call = calls.find((c) => c.url.includes('/channels/111/messages'))!;
     const content = (call.body as { content: string }).content;
-    expect(content).toContain('0.1.0+abc1234');
+    expect(content).toContain('v0.1.0');
+    expect(content).not.toContain('abc1234');
+    expect(content).toContain('✨ **novidades**');
+    expect(content).toContain('novo tema escuro pra mesa');
+    expect(content).toContain('🛠️ **correções**');
     expect(content).toContain('corrige o bloqueio duplo');
-    expect(content).toContain(req.compareUrl!);
+    expect(content).toContain('ajusta o tooltip do combate');
+    expect(content).not.toContain(req.compareUrl!);
+    expect(content).not.toContain('diff:');
+  });
+
+  it('shows only the topics that have notes, and falls back when both are empty', async () => {
+    const onlyHighlights: ReleaseRequest = { ...req, highlights: ['ajuste único'], fixes: [] };
+    let calls = mockFetch({ discordMessages: new Response('{}', { status: 200 }) });
+    await postNovidades(env, onlyHighlights);
+    let content = (calls.find((c) => c.url.includes('/channels/111/messages'))!.body as { content: string }).content;
+    expect(content).toContain('✨ **novidades**');
+    expect(content).not.toContain('🛠️ **correções**');
+
+    const empty: ReleaseRequest = { ...req, highlights: [], fixes: [] };
+    calls = mockFetch({ discordMessages: new Response('{}', { status: 200 }) });
+    await postNovidades(env, empty);
+    content = (calls.find((c) => c.url.includes('/channels/111/messages'))!.body as { content: string }).content;
+    expect(content).toContain('ajustes internos');
   });
 
   it('is a no-op when the bot or channel is unconfigured', async () => {
@@ -138,7 +165,8 @@ describe('closeReportedIssues', () => {
 
     const message = calls.find((c) => c.url === 'https://discord.com/api/v10/channels/555/messages')!;
     const content = (message.body as { content: string }).content;
-    expect(content).toContain('0.1.0+abc1234');
+    expect(content).toContain('v0.1.0');
+    expect(content).not.toContain('abc1234');
     expect(content).toContain('<@999888777>');
 
     const patch = calls.find((c) => c.method === 'PATCH')!;

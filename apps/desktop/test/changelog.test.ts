@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchChangelog, markSeen, seenVersion, unseenEntries, type ChangelogEntry } from '../src/game/changelog';
+import {
+  displayVersion,
+  fetchChangelog,
+  markSeen,
+  seenVersion,
+  unseenEntries,
+  type ChangelogEntry,
+} from '../src/game/changelog';
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -16,9 +23,9 @@ function memoryStorage(): Storage {
 }
 
 const entries: ChangelogEntry[] = [
-  { version: '0.3.0+ccc', date: '2026-09-15T00:00:00.000Z', notes: ['c'], compareUrl: null },
-  { version: '0.2.0+bbb', date: '2026-09-08T00:00:00.000Z', notes: ['b'], compareUrl: null },
-  { version: '0.1.0+aaa', date: '2026-09-01T00:00:00.000Z', notes: ['a'], compareUrl: null },
+  { version: '0.3.0+ccc', date: '2026-09-15T00:00:00.000Z', highlights: ['c'], fixes: [], compareUrl: null },
+  { version: '0.2.0+bbb', date: '2026-09-08T00:00:00.000Z', highlights: ['b'], fixes: [], compareUrl: null },
+  { version: '0.1.0+aaa', date: '2026-09-01T00:00:00.000Z', highlights: ['a'], fixes: [], compareUrl: null },
 ];
 
 afterEach(() => vi.unstubAllGlobals());
@@ -42,6 +49,16 @@ describe('unseenEntries', () => {
 
   it('falls back to a capped tail when the seen version aged out of the list', () => {
     expect(unseenEntries(entries, 'ancient+000')).toEqual(entries);
+  });
+});
+
+describe('displayVersion', () => {
+  it('strips the sha suffix for display', () => {
+    expect(displayVersion('0.0.1+de43643')).toBe('v0.0.1');
+  });
+
+  it('still works when there is no suffix', () => {
+    expect(displayVersion('1.0.0')).toBe('v1.0.0');
   });
 });
 

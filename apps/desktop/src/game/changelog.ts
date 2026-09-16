@@ -11,8 +11,16 @@ const FALLBACK_UNSEEN = 5;
 export interface ChangelogEntry {
   version: string;
   date: string;
-  notes: string[];
+  /** feat: commits — "✨ novidades" (ADR-048) */
+  highlights: string[];
+  /** fix: commits — "🛠️ correções" (ADR-048) */
+  fixes: string[];
   compareUrl: string | null;
+}
+
+/** `0.0.1+de43643` → `v0.0.1` — the SHA suffix keeps entries unique for `seenVersion`, never shown (ADR-048). */
+export function displayVersion(version: string): string {
+  return `v${version.split('+')[0]}`;
 }
 
 export function seenVersion(): string | null {

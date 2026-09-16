@@ -1473,3 +1473,60 @@ Consequências: pinar o post do ranking exige a permissão "Gerenciar tópicos" 
 de inativo. `DISCORD_GUILD_ID` passa a ser obrigatório pro ranking (já era opcional só pra montar a
 URL de convite da thread, ADR-044) — sem ele, `tallyVotes` ainda escreve `votos:N` nas issues,
 só pula o post fixado. Nenhum secret novo: reusa os mesmos do Worker desde a ADR-044/046.
+
+## ADR-048 — Feedback fase 4: notas de changelog em linguagem de jogador
+
+Contexto: as mensagens que o job `announce` posta em `#novidades` (e o mesmo conteúdo no modal
+"novidades" do app, ADR-046) vinham de `git log --pretty=format:%s` quase sem tratamento — o array de
+subject lines virava, ao mesmo tempo, `changelog.json`'s `notes` e o corpo da mensagem do Discord. O
+resultado real misturava `refactor: update Controls component UI and functionality`, inglês e
+português, e um link de compare do GitHub com dois hashes de 40 caracteres — "muito técnico" pros
+quatro amigos que só querem saber o que mudou na mesa. O item 6 da ADR-046 já dizia por quê: `git log`
+cru era "o texto mais barato que já existe" — uma escolha de custo de engenharia, não de tom.
+
+Decisão:
+
+1. **Tipo de commit já diz se a linha interessa a quem joga.** `classifyNotes`
+   (`scripts/announce-release.ts`) lê a subject line no formato conventional-commit
+   (`tipo(escopo)?: texto`) e só deixa passar `feat:` (vira "✨ novidades") e `fix:` (vira "🛠️
+   correções"); qualquer outro tipo (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) ou
+   commit sem prefixo reconhecido é descartado antes de chegar em `ChangelogEntry`/`ReleaseRequest`.
+   Isso empurra "escrever pro jogador" pro momento de escrever o commit — `feat:`/`fix:` vira texto
+   final, palavra por palavra, sem reescrita nem tradução automática (não há LLM nesse pipeline, e
+   adicionar um seria complexidade desproporcional pro tamanho do projeto). A convenção correspondente
+   entrou em `CLAUDE.md` (seção Convenções): subject de `feat:`/`fix:` é frase curta em português,
+   endereçada a quem joga, sem nome de componente/arquivo nem número de ADR.
+2. **`ChangelogEntry`/`ReleaseRequest` trocam `notes: string[]` por `highlights`/`fixes`.** Os dois
+   arrays via o mesmo caminho de sempre (CI → `POST /release` → Discord, e CI → `changelog.json` →
+   modal do app) — só que agora já classificados na origem; `apps/edge/src/release.ts` não faz
+   nenhuma classificação, só formata o que recebe.
+3. **Deploy sem `feat:`/`fix:` não anuncia nada.** Antes, qualquer commit (mesmo um `refactor:`
+   isolado) disparava um post "novidades" com aquele texto cru. Agora, se `highlights` e `fixes`
+   saem vazios da classificação, o script pula o release inteiro (mesmo caminho de "nada novo desde o
+   último anúncio") — sem post no Discord, sem entrada nova no changelog.json. Menos ruído pros
+   quatro amigos é melhor do que um "ajustes internos" a cada refactor.
+4. **O link de compare do GitHub some da mensagem do Discord.** Dois hashes de 40 caracteres eram o
+   artefato mais "cru" da mensagem e não ajudavam quem só quer saber o que mudou; `compareUrl`
+   continua em `changelog.json` e no botão "ver diff" do modal do app (opt-in, útil pro próprio
+   Daniel), só não vai mais pro `#novidades`.
+5. **Versão exibida perde o sufixo do commit.** `0.0.1+de43643` vira `v0.0.1` em toda superfície que
+   o bot posta no Discord e no cabeçalho do modal (`displayVersion`, duplicada de propósito em
+   `apps/edge/src/release.ts` e `apps/desktop/src/game/changelog.ts` — mesmo padrão de não
+   compartilhar um pacote novo só pra isso que o resto do pipeline já segue). O `version` completo
+   com sufixo continua sendo a chave de unicidade gravada em `changelog.json` e em
+   `localStorage['mesao.seenVersion']` — só a exibição muda.
+6. **As quatro entradas existentes de `changelog.json` foram reescritas à mão** pra forma nova
+   (`highlights`/`fixes`), com as linhas `refactor:` removidas e o texto restante em português
+   direto, sem nome de componente nem ADR — não valia a pena escrever uma migração pra quatro
+   entradas.
+
+Fora: reescrita automática/LLM do texto do commit; enforcement de conventional commits via
+commitlint/hook (a regra em `CLAUDE.md` é disciplina, não ferramenta); categorias além de
+"novidades"/"correções" (`perf`, por exemplo, continua caindo fora até haver necessidade real).
+
+Consequências: um commit que devia aparecer pro jogador mas não usa `feat:`/`fix:` simplesmente não
+aparece — o conserto é escrever o commit certo, não o pipeline adivinhar. `scripts/**/*.test.ts` entrou
+no `test.include` do `vitest.config.ts` (nunca tinha cobertura de teste antes) pra `classifyNotes` ser
+testável isolado; o `await main()` de topo de arquivo de `announce-release.ts` passou a rodar só
+quando o script é executado direto (`tsx scripts/announce-release.ts`), não quando importado num
+teste.
