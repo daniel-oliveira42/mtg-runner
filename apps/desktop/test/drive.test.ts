@@ -56,6 +56,32 @@ describe('drive (the table loop)', () => {
     expect(p.options.some((o) => o.kind === 'playLand')).toBe(true);
   });
 
+  it('an oversized hand is still playable through the turn — discard only if you end cleanup over the limit', async () => {
+    const bots = botsOnly();
+    const out = await drive(start(), { bots, holdPriority: false });
+    expect(out.state.turn.step).toBe('main1');
+    expect(out.pending?.kind).toBe('priority');
+    const hand = out.state.zones[YOU]!.hand.length;
+    expect(hand).toBeGreaterThan(7);
+
+    const p = out.pending as Extract<DecisionRequest, { kind: 'priority' }>;
+    const land = p.options.find((o) => o.kind === 'playLand');
+    expect(land).toBeDefined();
+    const played = apply(out.state, {
+      type: 'decide',
+      seat: YOU,
+      decisionId: p.id,
+      choice: { kind: 'playLand', objectId: land!.objectId },
+    });
+    expect(played.error).toBeUndefined();
+    expect(played.state.turn.active).toBe(YOU);
+    expect(played.state.turn.step).toBe('main1');
+    expect(played.state.zones[YOU]!.hand.length).toBe(hand - 1);
+    // shock/snarl may ask how it enters — still your main, not cleanup discard
+    expect(played.pending?.kind).not.toBe('discard');
+    expect(['priority', 'enterUntapped']).toContain(played.pending?.kind);
+  });
+
   it('holdPriority stops at the very first window instead', async () => {
     const out = await drive(start(), { bots: botsOnly(), holdPriority: true });
     expect(out.taken).toBe(0);
@@ -76,6 +102,49 @@ describe('drive (the table loop)', () => {
     expect(last.turn.step).toBe(out.state.turn.step);
     expect(last.battlefield).toEqual(out.state.battlefield);
     expect(last.zones[YOU]!.hand).toEqual(out.state.zones[YOU]!.hand);
+  });
+
+  it('own end step stops before cleanup discard — passing main 2 does not skip the turn', async () => {
+    const bots = botsOnly();
+    const pass = async (cur: StepResult): Promise<StepResult> => {
+      const p = cur.pending!;
+      const choice: Choice =
+        p.kind === 'attackers'
+          ? { kind: 'attackers', attackers: [] }
+          : p.kind === 'blockers'
+            ? { kind: 'blockers', blockers: [] }
+            : p.kind === 'targets'
+              ? { kind: 'cancel' }
+              : { kind: 'pass' };
+      const next = apply(cur.state, { type: 'decide', seat: p.seat, decisionId: p.id, choice });
+      expect(next.error).toBeUndefined();
+      const out = await drive(next, { bots, holdPriority: false });
+      expect(out.error).toBeUndefined();
+      return { steps: out.steps, state: out.state, pending: out.pending };
+    };
+
+    let cur: StepResult = await drive(start(), { bots, holdPriority: false });
+    expect(cur.state.turn.step).toBe('main1');
+    expect(cur.state.zones[YOU]!.hand.length).toBeGreaterThan(7);
+
+    for (let i = 0; i < 20 && !(cur.pending?.kind === 'priority' && cur.state.turn.step === 'main2'); i++) {
+      cur = await pass(cur);
+    }
+    expect(cur.state.turn.active).toBe(YOU);
+    expect(cur.state.turn.step).toBe('main2');
+    expect(cur.pending?.kind).toBe('priority');
+
+    cur = await pass(cur);
+    expect(cur.state.turn.active).toBe(YOU);
+    expect(cur.pending?.kind).not.toBe('discard');
+    expect(cur.state.turn.step).toBe('end');
+
+    while (cur.pending && cur.pending.kind !== 'discard' && cur.state.turn.active === YOU) {
+      cur = await pass(cur);
+    }
+    expect(cur.state.turn.active).toBe(YOU);
+    expect(cur.state.turn.step).toBe('cleanup');
+    expect(cur.pending?.kind).toBe('discard');
   });
 
   it('a human that only ever passes still finishes the game against the bots', async () => {

@@ -215,6 +215,22 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().view).toBe(first.view);
   });
 
+  it('adopts the burst-final view on drain so silent stepBegan does not leave the board on the last painted step', () => {
+    const q = new AnimationQueue(defaultDuration);
+    const first = steps[0]!;
+    const later = steps[1]!.view!;
+    expect(later).not.toBe(first.view);
+
+    q.push([first], null);
+    vi.advanceTimersByTime(defaultDuration(first.event) || FIXED);
+    expect(q.getSnapshot().view).toBe(first.view);
+
+    const silent: ViewStep = { event: { type: 'stepBegan', step: 'main1', active: 0 }, seq: 99 };
+    q.push([silent], PENDING, later);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().view).toBe(later);
+  });
+
   it('gives counter and modifier events time for a flyover', () => {
     expect(defaultDuration({ type: 'countersChanged', objectId: 1, counter: '+1/+1', delta: 1, total: 1 })).toBe(420);
     expect(

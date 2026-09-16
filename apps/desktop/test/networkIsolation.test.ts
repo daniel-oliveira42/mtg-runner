@@ -67,8 +67,9 @@ class AutoClient {
         // (priorityPassed/stepBegan) — nothing to check when there is no view
         if (step.view) this.checkView(step.view);
       }
+      this.checkView(m.view);
       this.checkPending(m.pending);
-      await this.maybeDecide(m.pending, m.steps.at(-1)?.view ?? this.lastView);
+      await this.maybeDecide(m.pending, m.view);
     } else if (m.type === 'view') {
       this.checkView(m.view);
       this.checkPending(m.pending);

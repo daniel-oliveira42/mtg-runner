@@ -352,6 +352,7 @@ export class Host {
     if (out.error) this.broadcast({ type: 'error', message: out.error });
     const anchors = this.anchors();
     for (const [viewer, sink] of this.sinks) {
+      const view = project(out.state, viewer);
       const steps: ViewStep[] = out.steps.map((s, i) => ({
         event: s.event,
         seq: startSeq + i,
@@ -360,7 +361,7 @@ export class Host {
         // yield burst, not the history ring (see ADR-045's perf note)
         view: SILENT_EVENTS.has(s.event.type) ? undefined : project(s.state, viewer),
       }));
-      sink({ type: 'steps', steps, pending: project(out.state, viewer).pending, anchors });
+      sink({ type: 'steps', steps, pending: view.pending, anchors, view });
     }
     if (out.state.over) this.broadcast({ type: 'over', winner: out.state.over.winner });
   }

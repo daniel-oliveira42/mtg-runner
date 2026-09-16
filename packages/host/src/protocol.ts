@@ -90,7 +90,19 @@ export interface RewindAnchor {
 export type Pending = DecisionRequest | PendingSummary | null;
 
 export type FromWorker =
-  | { type: 'steps'; steps: ViewStep[]; pending: Pending; anchors: RewindAnchor[] }
+  | {
+      type: 'steps';
+      steps: ViewStep[];
+      pending: Pending;
+      anchors: RewindAnchor[];
+      /**
+       * Board after this burst. The queue paints per-step views while events
+       * animate, then adopts this on drain — `stepBegan` is silent and does
+       * not carry a view, so without it PhaseBar stays on the last painted
+       * step (draw/combat) while pending is already main/end/discard.
+       */
+      view: PlayerView;
+    }
   /** the board as it is NOW, discarding anything still queued (viewer changed, new game, rewind) */
   | { type: 'view'; view: PlayerView; pending: Pending; anchors: RewindAnchor[] }
   /**
