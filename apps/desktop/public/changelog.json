@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+475bf1c",
+    "date": "2026-09-16T22:33:42.437Z",
+    "highlights": [],
+    "fixes": [
+      "passar o turno não pula mais o seu turno seguinte direto para o descarte"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/70cdfbbe229b00cb8100eb597a6c6cf8d5809d6c...475bf1c36508663ba9d6ea239372de685a04daf6"
+  },
+  {
     "version": "0.0.1+40aa50e",
     "date": "2026-09-16T20:58:02.724Z",
     "highlights": [
