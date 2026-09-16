@@ -8,13 +8,15 @@
  * before this became a grid.
  *
  * Graveyards, exile and command zones live inside the sidebar, below the card
- * inspector — no separate column for them. The sidebar only shows: every
- * gesture on a card is its right-click menu (CardMenu.tsx), wherever the card
- * is drawn, and the table-wide kit is the ⚡ modal. With four seats those zones can no
- * longer be told apart by position, so each group is labelled with the player's
- * name. The stack is a floating button over the field whose panel opens by
- * itself when something is cast (StackDock.tsx), and the event log is rare
- * enough in normal play that it hides behind a "histórico" button.
+ * inspector — no separate column for them. The inspector's enlarged card is
+ * collapsible (CardInspector.tsx) so those zones fit without scrolling; Alt
+ * zoom still reads the card. The sidebar only shows: every gesture on a card
+ * is its right-click menu (CardMenu.tsx), wherever the card is drawn, and the
+ * table-wide kit is the ⚡ modal. With four seats those zones can no longer be
+ * told apart by position, so each group is labelled with the player's name.
+ * The stack is a floating button over the field whose panel opens by itself
+ * when something is cast (StackDock.tsx), and the event log is rare enough in
+ * normal play that it hides behind a "histórico" button.
  *
  * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
  * one seat (vista) hands that board the whole body, and styles.css scales its
@@ -554,6 +556,7 @@ function SeatPanel({
   onFocusSeat?: (seat: Seat) => void;
 }) {
   const deciding = table.snapshot.pending ?? table.snapshot.nextPending;
+  const cue = priorityCue(deciding, seat, !!you);
   const bar = (
     <PlayerBar
       view={view}
@@ -564,6 +567,7 @@ function SeatPanel({
       attackDrag={attackDrag}
       lifeControls={view.players[table.youSeat]?.manualAllowed ? lifeButtons(table, view, seat) : undefined}
       onOpenExile={() => zones.onOpenZone?.(seat, 'exile')}
+      onOpenGraveyard={() => zones.onOpenZone?.(seat, 'graveyard')}
       onRemoveEmblem={
         view.players[table.youSeat]?.manualAllowed
           ? (emblemId) => table.act({ type: 'manual.removeEmblem', seat: table.youSeat, emblemId })
@@ -573,7 +577,7 @@ function SeatPanel({
       onFocusSeat={onFocusSeat}
       focused={focused}
       away={away}
-      cue={priorityCue(deciding, seat, !!you)}
+      cue={cue}
     />
   );
   const hand = (
@@ -621,6 +625,8 @@ function SeatPanel({
           {field}
         </>
       )}
+      {cue === 'priority' && <span className="seat__cue seat__cue--prio">Prioridade</span>}
+      {cue === 'yours' && <span className="seat__cue seat__cue--prio">Sua vez</span>}
     </section>
   );
 }

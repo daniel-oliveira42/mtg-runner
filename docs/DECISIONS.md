@@ -1488,14 +1488,15 @@ Decisão:
 
 1. **Tipo de commit já diz se a linha interessa a quem joga.** `classifyNotes`
    (`scripts/announce-release.ts`) lê a subject line no formato conventional-commit
-   (`tipo(escopo)?: texto`) e só deixa passar `feat:` (vira "✨ novidades") e `fix:` (vira "🛠️
-   correções"); qualquer outro tipo (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) ou
+   (`tipo(escopo)?: texto`) e só deixa passar `feat:` (vira o tópico "Novidades") e `fix:` (vira
+   "Correções"); qualquer outro tipo (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) ou
    commit sem prefixo reconhecido é descartado antes de chegar em `ChangelogEntry`/`ReleaseRequest`.
    Isso empurra "escrever pro jogador" pro momento de escrever o commit — `feat:`/`fix:` vira texto
    final, palavra por palavra, sem reescrita nem tradução automática (não há LLM nesse pipeline, e
    adicionar um seria complexidade desproporcional pro tamanho do projeto). A convenção correspondente
    entrou em `CLAUDE.md` (seção Convenções): subject de `feat:`/`fix:` é frase curta em português,
-   endereçada a quem joga, sem nome de componente/arquivo nem número de ADR.
+   sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR. Os cabeçalhos dos
+   tópicos (modal e `#novidades`) também vão em sentence case e sem emoji — "Novidades"/"Correções".
 2. **`ChangelogEntry`/`ReleaseRequest` trocam `notes: string[]` por `highlights`/`fixes`.** Os dois
    arrays via o mesmo caminho de sempre (CI → `POST /release` → Discord, e CI → `changelog.json` →
    modal do app) — só que agora já classificados na origem; `apps/edge/src/release.ts` não faz
@@ -1522,7 +1523,7 @@ Decisão:
 
 Fora: reescrita automática/LLM do texto do commit; enforcement de conventional commits via
 commitlint/hook (a regra em `CLAUDE.md` é disciplina, não ferramenta); categorias além de
-"novidades"/"correções" (`perf`, por exemplo, continua caindo fora até haver necessidade real).
+"Novidades"/"Correções" (`perf`, por exemplo, continua caindo fora até haver necessidade real).
 
 Consequências: um commit que devia aparecer pro jogador mas não usa `feat:`/`fix:` simplesmente não
 aparece — o conserto é escrever o commit certo, não o pipeline adivinhar. `scripts/**/*.test.ts` entrou

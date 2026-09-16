@@ -32,9 +32,9 @@ export interface ReleaseEnv {
 export interface ReleaseRequest {
   version: string;
   date: string;
-  /** feat: commits — "✨ novidades" (ADR-048) */
+  /** feat: commits — "Novidades" (ADR-048) */
   highlights: string[];
-  /** fix: commits — "🛠️ correções" (ADR-048) */
+  /** fix: commits — "Correções" (ADR-048) */
   fixes: string[];
   compareUrl: string | null;
   /** ISO instant: only issues closed at/after this count as "since the last announcement" */
@@ -108,11 +108,11 @@ function discordHeaders(token: string): HeadersInit {
 function releaseMessage(req: ReleaseRequest): string {
   const lines = [`**mesa atualizada — ${displayVersion(req.version)}**`];
   if (req.highlights.length) {
-    lines.push('', '✨ **novidades**');
+    lines.push('', '**Novidades**');
     lines.push(...req.highlights.map((n) => `- ${n}`));
   }
   if (req.fixes.length) {
-    lines.push('', '🛠️ **correções**');
+    lines.push('', '**Correções**');
     lines.push(...req.fixes.map((n) => `- ${n}`));
   }
   if (!req.highlights.length && !req.fixes.length) {

@@ -852,6 +852,28 @@ button:disabled {
   overflow-y: auto;
   /* opaque, so the 1px gap on .seats shows through as a divider line */
   background: var(--bg);
+  position: relative;
+}
+
+/* priority / "sua vez" — pinned to the top-right of the whole seat */
+.seat__cue {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 2;
+  font-size: 11px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 1px 6px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.seat__cue--prio {
+  color: var(--text);
+  border-color: var(--accent);
+  background: #d8a44a22;
 }
 
 /* whose turn it is, without having to read the topbar */
@@ -1511,7 +1533,7 @@ button:disabled {
 
 /* The stack floats over the field (StackDock.tsx). A grid item of .table in
    the body's own area, so it overlays the board without scrolling with it,
-   raised above your player bar so it never covers "Turno dele"/"Prioridade".
+   raised above your player bar so it never covers turn cues on the bar.
    The wrapper lets clicks through; only the button and panel take them. */
 .stack-dock {
   grid-area: body;
@@ -2045,7 +2067,8 @@ button:disabled {
 /* ---------------------------------------------------------------- inspector */
 
 /* The card gets the sidebar's full width; the text under it scrolls, the card
-   never shrinks. */
+   never shrinks. Collapsed (inspector--collapsed) is a one-line strip so
+   graveyard / exile / command take the rest of the sidebar. */
 .inspector {
   display: flex;
   flex-direction: column;
@@ -2063,8 +2086,70 @@ button:disabled {
 }
 
 .inspector--empty {
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 110px;
+}
+
+.inspector--empty .inspector__hint {
+  margin: auto 0;
+}
+
+.inspector__chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 22px;
+}
+
+.inspector__chrome-spacer {
+  flex: 1;
+}
+
+.inspector__collapse {
+  width: 24px;
+  height: 22px;
+  margin-left: auto;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.inspector--collapsed {
+  flex: 0 0 auto;
+  max-height: none;
+  min-height: 0;
+  padding: 4px 8px;
+}
+
+.inspector__restore {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.inspector__restore:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--panel-2);
+  border-color: transparent;
+}
+
+.inspector__peek {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text);
+  font-style: normal;
 }
 
 .inspector__hint {
@@ -2078,6 +2163,7 @@ button:disabled {
 .inspector__zoomhint {
   color: var(--muted);
   font-size: 10px;
+  flex: 1;
 }
 
 kbd {
@@ -2941,7 +3027,7 @@ kbd {
   font-size: 10px;
 }
 
-.playerbar__exile {
+.playerbar__zone-btn {
   background: none;
   border: 0;
   color: inherit;

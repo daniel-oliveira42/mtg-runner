@@ -297,6 +297,7 @@ export function PlayerBar({
   attackDrag,
   lifeControls,
   onOpenExile,
+  onOpenGraveyard,
   onRemoveEmblem,
   shuffling,
   onFocusSeat,
@@ -312,6 +313,7 @@ export function PlayerBar({
   attackDrag?: AttackDrag | null;
   lifeControls?: ReactNode;
   onOpenExile?: () => void;
+  onOpenGraveyard?: () => void;
   onRemoveEmblem?: (emblemId: number) => void;
   /** the library is being shuffled right now: the event being animated */
   shuffling?: boolean;
@@ -506,18 +508,42 @@ export function PlayerBar({
           {p.librarySize}
         </b>{' '}
         bib
+        {z.graveyard.length > 0 && (
+          <button
+            type="button"
+            className="playerbar__zone-btn"
+            title="cemitério"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenGraveyard?.();
+            }}
+          >
+            <b>{z.graveyard.length}</b> cem
+          </button>
+        )}
         {z.exile.length > 0 && (
-          <button type="button" className="playerbar__exile" onClick={onOpenExile}>
+          <button
+            type="button"
+            className="playerbar__zone-btn"
+            title="exílio"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenExile?.();
+            }}
+          >
             <b>{z.exile.length}</b> exí
           </button>
+        )}
+        {z.command.length > 0 && (
+          <span title={z.command.map((c) => c.name).join(', ')}>
+            <b>{z.command.length}</b> cmd
+          </span>
         )}
       </span>
 
       <span className="playerbar__cues">
         {away && <span className="playerbar__away">ausente</span>}
         {active && !cue && <span className="playerbar__turn">{you ? 'Seu turno' : 'Turno dele'}</span>}
-        {cue === 'priority' && <span className="playerbar__turn playerbar__turn--prio">Prioridade</span>}
-        {cue === 'yours' && <span className="playerbar__turn playerbar__turn--prio">Sua vez</span>}
       </span>
       {p.lost && <span className="playerbar__lost">Perdeu</span>}
     </div>

@@ -114,9 +114,9 @@ describe('postNovidades', () => {
     const content = (call.body as { content: string }).content;
     expect(content).toContain('v0.1.0');
     expect(content).not.toContain('abc1234');
-    expect(content).toContain('✨ **novidades**');
+    expect(content).toContain('**Novidades**');
     expect(content).toContain('novo tema escuro pra mesa');
-    expect(content).toContain('🛠️ **correções**');
+    expect(content).toContain('**Correções**');
     expect(content).toContain('corrige o bloqueio duplo');
     expect(content).toContain('ajusta o tooltip do combate');
     expect(content).not.toContain(req.compareUrl!);
@@ -128,8 +128,8 @@ describe('postNovidades', () => {
     let calls = mockFetch({ discordMessages: new Response('{}', { status: 200 }) });
     await postNovidades(env, onlyHighlights);
     let content = (calls.find((c) => c.url.includes('/channels/111/messages'))!.body as { content: string }).content;
-    expect(content).toContain('✨ **novidades**');
-    expect(content).not.toContain('🛠️ **correções**');
+    expect(content).toContain('**Novidades**');
+    expect(content).not.toContain('**Correções**');
 
     const empty: ReleaseRequest = { ...req, highlights: [], fixes: [] };
     calls = mockFetch({ discordMessages: new Response('{}', { status: 200 }) });

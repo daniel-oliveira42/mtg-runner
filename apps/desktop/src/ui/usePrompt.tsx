@@ -237,7 +237,6 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
       return {
         node: (
           <div className="prompt">
-            <span className="prompt__label">Olhando o topo da biblioteca…</span>
             <ArrangeTopOverlay
               p={pending}
               view={view}

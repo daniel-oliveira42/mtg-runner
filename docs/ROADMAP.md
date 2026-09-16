@@ -235,14 +235,14 @@ entregues.
   mensagem solta) em `#relatos` com o ranking — achado de novo a cada corrida por nome entre as
   threads ativas da guild, sem armazenamento novo.
 - ~~**Fase 4 — notas em linguagem de jogador.**~~ ENTREGUE (ADR-048): `classifyNotes`
-  (`scripts/announce-release.ts`) só deixa passar `feat:`/`fix:` pro changelog/Discord — vira "✨
-  novidades"/"🛠️ correções", em tópicos, nos dois lugares que liam a mesma lista crua de subject
-  lines (`#novidades` e o modal "novidades" do app); qualquer outro tipo de commit (chore/refactor/
-  docs/style/test/ci/build) é interno e nunca aparece. Deploy sem `feat:`/`fix:` não anuncia nada
-  (antes, um `refactor:` isolado já disparava post). O link de compare do GitHub saiu da mensagem do
-  Discord (continua no botão "ver diff" do app); a versão exibida perde o sufixo do commit
-  (`0.0.1+de43643` → `v0.0.1`). Nova regra em `CLAUDE.md`: subject de `feat:`/`fix:` é texto pro
-  jogador, curto, em português, sem nome de componente nem ADR.
+  (`scripts/announce-release.ts`) só deixa passar `feat:`/`fix:` pro changelog/Discord — vira
+  "Novidades"/"Correções", em tópicos (sentence case, sem emoji), nos dois lugares que liam a mesma
+  lista crua de subject lines (`#novidades` e o modal "novidades" do app); qualquer outro tipo de
+  commit (chore/refactor/docs/style/test/ci/build) é interno e nunca aparece. Deploy sem `feat:`/`fix:`
+  não anuncia nada (antes, um `refactor:` isolado já disparava post). O link de compare do GitHub
+  saiu da mensagem do Discord (continua no botão "ver diff" do app); a versão exibida perde o
+  sufixo do commit (`0.0.1+de43643` → `v0.0.1`). Nova regra em `CLAUDE.md`: subject de `feat:`/`fix:`
+  é texto pro jogador, curto, em português, sentence case, sem emoji, sem nome de componente nem ADR.
 - **falta, e só o Daniel pode fazer isso**: nenhuma sessão de código roda o cron de verdade contra um
   `#relatos` real — o playtest confirma se "Gerenciar tópicos" está concedido ao bot (pin) e se o
   fórum aceita post sem tag (item 6 da ADR-047).

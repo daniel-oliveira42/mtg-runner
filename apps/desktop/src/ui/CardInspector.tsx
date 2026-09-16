@@ -8,9 +8,13 @@
  * Sticky on purpose: it keeps showing the last-hovered card instead of
  * clearing on mouseleave, so it doesn't flash empty while the mouse crosses
  * gaps between cards.
+ *
+ * The enlarged card (and its oracle text) can be collapsed so graveyard,
+ * exile and command fit on screen — Alt zoom still works either way. The
+ * preference sticks in localStorage.
  */
 import { useState, type ReactNode } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
 import { CardBox } from './CardBox';
@@ -20,11 +24,83 @@ import { Icon } from './Icon';
 import { StatusGlyph } from './CardStatus';
 import { cardStatusItems, describeModifier } from './statusItems';
 
+const INSPECTOR_CARD_KEY = 'mesao.inspectorCard';
+
+function inspectorCardOpen(): boolean {
+  try {
+    return localStorage.getItem(INSPECTOR_CARD_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function setInspectorCardOpen(open: boolean): void {
+  try {
+    localStorage.setItem(INSPECTOR_CARD_KEY, open ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+}
+
 export function CardInspector({ inspected, manual }: { inspected: InspectedCard | null; manual?: boolean }) {
   const [peekKey, setPeekKey] = useState<string | null>(null);
+  const [cardOpen, setCardOpen] = useState(inspectorCardOpen);
+
+  const toggleCard = () => {
+    setCardOpen((open) => {
+      const next = !open;
+      setInspectorCardOpen(next);
+      return next;
+    });
+  };
+
+  const peekName = inspected
+    ? (inspected.def?.faces[inspected.card.faceIndex]?.name ?? inspected.card.name)
+    : null;
+
+  if (!cardOpen) {
+    return (
+      <div className="inspector inspector--collapsed">
+        <button
+          type="button"
+          className="inspector__restore"
+          onClick={toggleCard}
+          title="mostrar carta"
+          aria-expanded={false}
+        >
+          <span className="inspector__peek">{peekName ?? 'mostrar carta'}</span>
+          <Icon icon={ChevronDown} size={14} />
+        </button>
+      </div>
+    );
+  }
+
+  const chrome = (
+    <div className="inspector__chrome">
+      {inspected ? (
+        <span className="inspector__zoomhint">
+          <kbd>Alt</kbd> amplia{manual && ' · botão direito: ações'}
+        </span>
+      ) : (
+        <span className="inspector__chrome-spacer" />
+      )}
+      <button
+        type="button"
+        className="inspector__collapse btn--icon"
+        onClick={toggleCard}
+        title="esconder carta — ver cemitério, exílio e comando"
+        aria-label="esconder carta"
+        aria-expanded={true}
+      >
+        <Icon icon={ChevronUp} size={14} />
+      </button>
+    </div>
+  );
+
   if (!inspected) {
     return (
       <div className="inspector inspector--empty">
+        {chrome}
         <span className="inspector__hint">
           passe o mouse sobre uma carta para ver os detalhes — segure <kbd>Alt</kbd> para ampliar
           {manual && ', botão direito para mexer nela'}
@@ -43,10 +119,8 @@ export function CardInspector({ inspected, manual }: { inspected: InspectedCard 
 
   return (
     <div className="inspector">
+      {chrome}
       <CardBox card={shown} def={def} art={art} layoutId="inspector-card" />
-      <span className="inspector__zoomhint">
-        <kbd>Alt</kbd> amplia{manual && ' · botão direito: ações'}
-      </span>
       <div className="inspector__text">
         <CardDetails
           card={shown}

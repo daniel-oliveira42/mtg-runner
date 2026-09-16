@@ -32,7 +32,7 @@ export function Changelog({ entries, onClose }: ChangelogProps) {
               </div>
               {entry.highlights.length > 0 && (
                 <div className="changelog__topic">
-                  <h4>✨ Novidades</h4>
+                  <h4>Novidades</h4>
                   <ul>
                     {entry.highlights.map((note, i) => (
                       <li key={i}>{note}</li>
@@ -42,7 +42,7 @@ export function Changelog({ entries, onClose }: ChangelogProps) {
               )}
               {entry.fixes.length > 0 && (
                 <div className="changelog__topic">
-                  <h4>🛠️ Correções</h4>
+                  <h4>Correções</h4>
                   <ul>
                     {entry.fixes.map((note, i) => (
                       <li key={i}>{note}</li>

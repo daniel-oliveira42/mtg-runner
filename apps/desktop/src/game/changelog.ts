@@ -11,9 +11,9 @@ const FALLBACK_UNSEEN = 5;
 export interface ChangelogEntry {
   version: string;
   date: string;
-  /** feat: commits — "✨ novidades" (ADR-048) */
+  /** feat: commits — "Novidades" (ADR-048) */
   highlights: string[];
-  /** fix: commits — "🛠️ correções" (ADR-048) */
+  /** fix: commits — "Correções" (ADR-048) */
   fixes: string[];
   compareUrl: string | null;
 }
