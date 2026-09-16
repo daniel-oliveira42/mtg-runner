@@ -9,7 +9,7 @@
  */
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import type { CardDefinition, CardId, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { Crown, X } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
@@ -267,6 +267,45 @@ function availableMana(view: PlayerView, seat: Seat): { pips: [string, number][]
   return { pips: [...bySymbol], lands, creatures, total };
 }
 
+function ManaPips({
+  pips,
+  float,
+  total,
+}: {
+  pips: [string, number][];
+  float: [string, number][];
+  total: number;
+}) {
+  return (
+    <>
+      <em className="playerbar__mana-label">mana</em>
+      {total === 0 && float.length === 0 ? (
+        <em className="playerbar__nomana">—</em>
+      ) : (
+        pips.map(([symbol, n]) => (
+          <b key={`s${symbol}`} className={pipClass(symbol)} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol} no campo`}>
+            {n}
+          </b>
+        ))
+      )}
+      {float.length > 0 && (
+        <span className="playerbar__mana-float" title="mana flutuante">
+          {float.map(([symbol, n]) => (
+            <b key={`f${symbol}`} className={pipClass(symbol)} title={`${n} ${symbol} flutuante`}>
+              {n}
+            </b>
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
+function floatingPips(view: PlayerView, seat: Seat): [string, number][] {
+  const mana = view.players[seat]?.mana ?? {};
+  return MANA_TYPES.filter((t) => (mana[t] ?? 0) > 0).map((t) => [t, mana[t]!]);
+}
+
 /**
  * Commander damage is per COMMANDER, not per player (CR 903.10a), so the bar
  * names the commander that dealt it. A `CardId` outlives every zone change, so
@@ -296,7 +335,9 @@ export function PlayerBar({
   interaction,
   attackDrag,
   lifeControls,
+  manaControls,
   onOpenExile,
+  onOpenGraveyard,
   onRemoveEmblem,
   shuffling,
   onFocusSeat,
@@ -311,7 +352,9 @@ export function PlayerBar({
   interaction?: Interaction;
   attackDrag?: AttackDrag | null;
   lifeControls?: ReactNode;
+  manaControls?: ReactNode;
   onOpenExile?: () => void;
+  onOpenGraveyard?: () => void;
   onRemoveEmblem?: (emblemId: number) => void;
   /** the library is being shuffled right now: the event being animated */
   shuffling?: boolean;
@@ -359,7 +402,9 @@ export function PlayerBar({
   const dropHover = attackDrag?.hoverSeat === seat && legalDrop;
   const targeted = attack !== undefined && [...attack.assignments.values()].includes(seat);
   const focusable = !!onFocusSeat && !clickable;
-  const manaTitle = `${total} mana disponível — ${lands} terreno(s) + ${creatures} criatura(s)`;
+  const float = floatingPips(view, seat);
+  const floatTotal = float.reduce((n, [, c]) => n + c, 0);
+  const manaTitle = `${total} mana no campo${floatTotal ? `, ${floatTotal} flutuante` : ''} — ${lands} terreno(s) + ${creatures} criatura(s)`;
   const toggle = (which: 'life' | 'mana') => (e: MouseEvent) => {
     e.stopPropagation();
     setOpen((cur) => (cur === which ? null : which));
@@ -432,29 +477,25 @@ export function PlayerBar({
         </span>
 
         <span className={`playerbar__mana${open === 'mana' ? ' is-open' : ''}`}>
-          {total === 0 ? (
-            <em className="playerbar__nomana" title={manaTitle}>
-              sem mana
-            </em>
-          ) : (
+          {manaControls ? (
             <button
               type="button"
               className="playerbar__mana-toggle"
               title={manaTitle}
               aria-expanded={open === 'mana'}
-              aria-label={`${total} mana disponível`}
+              aria-label={manaTitle}
               onClick={toggle('mana')}
             >
-              <b className="playerbar__mana-total">{total}</b>
+              <ManaPips pips={pips} float={float} total={total} />
             </button>
+          ) : (
+            <span className="playerbar__mana-read" title={manaTitle}>
+              <ManaPips pips={pips} float={float} total={total} />
+            </span>
           )}
-          {open === 'mana' && total > 0 && (
+          {open === 'mana' && manaControls && (
             <span className="playerbar__expand playerbar__expand--mana" onClick={(e) => e.stopPropagation()}>
-              {pips.map(([symbol, n]) => (
-                <b key={symbol} className={pipClass(symbol)} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol}`}>
-                  {n}
-                </b>
-              ))}
+              {manaControls}
             </span>
           )}
         </span>
@@ -506,18 +547,42 @@ export function PlayerBar({
           {p.librarySize}
         </b>{' '}
         bib
+        {z.graveyard.length > 0 && (
+          <button
+            type="button"
+            className="playerbar__zone-btn"
+            title="cemitério"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenGraveyard?.();
+            }}
+          >
+            <b>{z.graveyard.length}</b> cem
+          </button>
+        )}
         {z.exile.length > 0 && (
-          <button type="button" className="playerbar__exile" onClick={onOpenExile}>
+          <button
+            type="button"
+            className="playerbar__zone-btn"
+            title="exílio"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenExile?.();
+            }}
+          >
             <b>{z.exile.length}</b> exí
           </button>
+        )}
+        {z.command.length > 0 && (
+          <span title={z.command.map((c) => c.name).join(', ')}>
+            <b>{z.command.length}</b> cmd
+          </span>
         )}
       </span>
 
       <span className="playerbar__cues">
         {away && <span className="playerbar__away">ausente</span>}
         {active && !cue && <span className="playerbar__turn">{you ? 'Seu turno' : 'Turno dele'}</span>}
-        {cue === 'priority' && <span className="playerbar__turn playerbar__turn--prio">Prioridade</span>}
-        {cue === 'yours' && <span className="playerbar__turn playerbar__turn--prio">Sua vez</span>}
       </span>
       {p.lost && <span className="playerbar__lost">Perdeu</span>}
     </div>

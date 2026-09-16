@@ -30,6 +30,13 @@ export function manaSourceSymbols(source: ManaSource): string[] {
   return source.mana.map((unit) => (unit.length === 1 ? unit[0]! : ANY_MANA));
 }
 
+/** Pips `manual.produceMana` can send without a color picker — `null` if the source needs a choice or has debt. */
+export function fixedProducePips(source: ManaSource): string[] | null {
+  if (source.debt) return null;
+  if (source.mana.some((u) => u.length !== 1)) return null;
+  return source.mana.map((u) => u[0]!);
+}
+
 /** `*` is not a CSS-safe modifier and has no letter to print, so it gets a name and a glyph of its own. */
 export function pipClass(symbol: string): string {
   return `pip pip--${symbol === ANY_MANA ? 'any' : symbol}`;
@@ -97,6 +104,10 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${e.name} resolve`;
     case 'manaPaid':
       return null;
+    case 'manaChanged':
+      return `${nameOf(e.seat)}: ${e.delta > 0 ? '+' : ''}${e.delta} ${e.pip} (${e.total})`;
+    case 'manaEmptied':
+      return `${nameOf(e.seat)}: mana não usado esvaziou`;
     case 'tapped':
       return null;
     case 'damageDealt':

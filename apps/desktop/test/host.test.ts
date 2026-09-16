@@ -58,6 +58,8 @@ describe('Host (multi-client projection fan-out)', () => {
     expect(mine.pending).not.toBeNull();
     expect(mine.pending!.seat).toBe(YOU);
     expect('options' in mine.pending!).toBe(true); // full DecisionRequest for the decider
+    expect(mine.view.turn.step).toBe('main1');
+    expect(mine.view.turn.active).toBe(YOU);
 
     for (const other of BOT_SEATS) {
       const theirs = last(other);

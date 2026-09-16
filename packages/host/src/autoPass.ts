@@ -138,10 +138,14 @@ export function shouldAutoPass(
   const phase = phaseOf(turn.step);
   // passTurn skips opted-in phase stops until the next main 1
   if (phase && policy.stops.has(phase) && !policy.passTurn) return false;
-  // your own main, empty stack: always confirm (even with only pass) — unless F6.
-  // A non-empty own stack already fell through above; do not let this implicit
-  // main stop pull you back into "Responder?" on your own spell.
-  const ownMain = turn.active === pending.seat && (turn.step === 'main1' || turn.step === 'main2');
-  if (ownMain && topController === null && !policy.passTurn) return false;
+  // Your own main and end step, empty stack: always confirm (even with only
+  // pass) — unless F6. Cleanup discard (CR 514.1) runs after the end step, so
+  // yielding the end window made "Mão acima do limite" land on a board that
+  // still looked like main 2 and then closed the turn. A non-empty own stack
+  // already fell through above; do not let this implicit stop pull you back
+  // into "Responder?" on your own spell.
+  const own = turn.active === pending.seat;
+  const ownWindow = own && (turn.step === 'main1' || turn.step === 'main2' || turn.step === 'end');
+  if (ownWindow && topController === null && !policy.passTurn) return false;
   return true;
 }

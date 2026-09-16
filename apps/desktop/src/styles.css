@@ -852,6 +852,28 @@ button:disabled {
   overflow-y: auto;
   /* opaque, so the 1px gap on .seats shows through as a divider line */
   background: var(--bg);
+  position: relative;
+}
+
+/* priority / "sua vez" — pinned to the top-right of the whole seat */
+.seat__cue {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 2;
+  font-size: 11px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 1px 6px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.seat__cue--prio {
+  color: var(--text);
+  border-color: var(--accent);
+  background: #d8a44a22;
 }
 
 /* whose turn it is, without having to read the topbar */
@@ -1511,7 +1533,7 @@ button:disabled {
 
 /* The stack floats over the field (StackDock.tsx). A grid item of .table in
    the body's own area, so it overlays the board without scrolling with it,
-   raised above your player bar so it never covers "Turno dele"/"Prioridade".
+   raised above your player bar so it never covers turn cues on the bar.
    The wrapper lets clicks through; only the button and panel take them. */
 .stack-dock {
   grid-area: body;
@@ -2089,7 +2111,8 @@ button:disabled {
 /* ---------------------------------------------------------------- inspector */
 
 /* The card gets the sidebar's full width; the text under it scrolls, the card
-   never shrinks. */
+   never shrinks. Collapsed (inspector--collapsed) is a one-line strip so
+   graveyard / exile / command take the rest of the sidebar. */
 .inspector {
   display: flex;
   flex-direction: column;
@@ -2107,8 +2130,70 @@ button:disabled {
 }
 
 .inspector--empty {
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 110px;
+}
+
+.inspector--empty .inspector__hint {
+  margin: auto 0;
+}
+
+.inspector__chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 22px;
+}
+
+.inspector__chrome-spacer {
+  flex: 1;
+}
+
+.inspector__collapse {
+  width: 24px;
+  height: 22px;
+  margin-left: auto;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.inspector--collapsed {
+  flex: 0 0 auto;
+  max-height: none;
+  min-height: 0;
+  padding: 4px 8px;
+}
+
+.inspector__restore {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.inspector__restore:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--panel-2);
+  border-color: transparent;
+}
+
+.inspector__peek {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text);
+  font-style: normal;
 }
 
 .inspector__hint {
@@ -2122,6 +2207,7 @@ button:disabled {
 .inspector__zoomhint {
   color: var(--muted);
   font-size: 10px;
+  flex: 1;
 }
 
 kbd {
@@ -2519,6 +2605,32 @@ kbd {
   gap: 4px;
 }
 
+.playerbar__mana-label {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.playerbar__mana-read,
+.playerbar__mana-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.playerbar__mana-float {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding-left: 5px;
+  border-left: 1px dashed var(--line);
+}
+
 .playerbar__mana-total {
   font-size: 14px;
   font-weight: 700;
@@ -2527,8 +2639,15 @@ kbd {
   text-align: center;
 }
 
+.playerbar__expand--mana {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px;
+  gap: 6px;
+}
+
 .playerbar__mana .pip,
-.playerbar__expand--mana .pip {
+.playerbar__mana-float .pip {
   width: 17px;
   height: 17px;
   font-size: 10px;
@@ -2719,6 +2838,42 @@ kbd {
 .life-btns {
   display: inline-flex;
   gap: 2px;
+}
+
+.mana-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mana-btns__pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mana-btns__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mana-btns__row .pip {
+  width: 17px;
+  height: 17px;
+  font-size: 10px;
+}
+
+.mana-btns__produce {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.mana-btns__produce button {
+  padding: 2px 6px;
+  font-size: 11px;
 }
 
 /* The card's own shortcuts inside the "resolver papelão" prompt (ADR-034). */
@@ -2985,7 +3140,7 @@ kbd {
   font-size: 10px;
 }
 
-.playerbar__exile {
+.playerbar__zone-btn {
   background: none;
   border: 0;
   color: inherit;
@@ -3724,6 +3879,19 @@ kbd {
   margin: 0;
   padding-left: 18px;
   font-size: 13px;
+}
+
+.changelog__topic {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.changelog__topic h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .changelog__entry a {

@@ -1474,6 +1474,99 @@ de inativo. `DISCORD_GUILD_ID` passa a ser obrigatório pro ranking (já era opc
 URL de convite da thread, ADR-044) — sem ele, `tallyVotes` ainda escreve `votos:N` nas issues,
 só pula o post fixado. Nenhum secret novo: reusa os mesmos do Worker desde a ADR-044/046.
 
+## ADR-048 — Feedback fase 4: notas de changelog em linguagem de jogador
+
+Contexto: as mensagens que o job `announce` posta em `#novidades` (e o mesmo conteúdo no modal
+"novidades" do app, ADR-046) vinham de `git log --pretty=format:%s` quase sem tratamento — o array de
+subject lines virava, ao mesmo tempo, `changelog.json`'s `notes` e o corpo da mensagem do Discord. O
+resultado real misturava `refactor: update Controls component UI and functionality`, inglês e
+português, e um link de compare do GitHub com dois hashes de 40 caracteres — "muito técnico" pros
+quatro amigos que só querem saber o que mudou na mesa. O item 6 da ADR-046 já dizia por quê: `git log`
+cru era "o texto mais barato que já existe" — uma escolha de custo de engenharia, não de tom.
+
+Decisão:
+
+1. **Tipo de commit já diz se a linha interessa a quem joga.** `classifyNotes`
+   (`scripts/announce-release.ts`) lê a subject line no formato conventional-commit
+   (`tipo(escopo)?: texto`) e só deixa passar `feat:` (vira o tópico "Novidades") e `fix:` (vira
+   "Correções"); qualquer outro tipo (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) ou
+   commit sem prefixo reconhecido é descartado antes de chegar em `ChangelogEntry`/`ReleaseRequest`.
+   Isso empurra "escrever pro jogador" pro momento de escrever o commit — `feat:`/`fix:` vira texto
+   final, palavra por palavra, sem reescrita nem tradução automática (não há LLM nesse pipeline, e
+   adicionar um seria complexidade desproporcional pro tamanho do projeto). A convenção correspondente
+   entrou em `CLAUDE.md` (seção Convenções): subject de `feat:`/`fix:` é frase curta em português,
+   sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR. Os cabeçalhos dos
+   tópicos (modal e `#novidades`) também vão em sentence case e sem emoji — "Novidades"/"Correções".
+2. **`ChangelogEntry`/`ReleaseRequest` trocam `notes: string[]` por `highlights`/`fixes`.** Os dois
+   arrays via o mesmo caminho de sempre (CI → `POST /release` → Discord, e CI → `changelog.json` →
+   modal do app) — só que agora já classificados na origem; `apps/edge/src/release.ts` não faz
+   nenhuma classificação, só formata o que recebe.
+3. **Deploy sem `feat:`/`fix:` não anuncia nada.** Antes, qualquer commit (mesmo um `refactor:`
+   isolado) disparava um post "novidades" com aquele texto cru. Agora, se `highlights` e `fixes`
+   saem vazios da classificação, o script pula o release inteiro (mesmo caminho de "nada novo desde o
+   último anúncio") — sem post no Discord, sem entrada nova no changelog.json. Menos ruído pros
+   quatro amigos é melhor do que um "ajustes internos" a cada refactor.
+4. **O link de compare do GitHub some da mensagem do Discord.** Dois hashes de 40 caracteres eram o
+   artefato mais "cru" da mensagem e não ajudavam quem só quer saber o que mudou; `compareUrl`
+   continua em `changelog.json` e no botão "ver diff" do modal do app (opt-in, útil pro próprio
+   Daniel), só não vai mais pro `#novidades`.
+5. **Versão exibida perde o sufixo do commit.** `0.0.1+de43643` vira `v0.0.1` em toda superfície que
+   o bot posta no Discord e no cabeçalho do modal (`displayVersion`, duplicada de propósito em
+   `apps/edge/src/release.ts` e `apps/desktop/src/game/changelog.ts` — mesmo padrão de não
+   compartilhar um pacote novo só pra isso que o resto do pipeline já segue). O `version` completo
+   com sufixo continua sendo a chave de unicidade gravada em `changelog.json` e em
+   `localStorage['mesao.seenVersion']` — só a exibição muda.
+6. **As quatro entradas existentes de `changelog.json` foram reescritas à mão** pra forma nova
+   (`highlights`/`fixes`), com as linhas `refactor:` removidas e o texto restante em português
+   direto, sem nome de componente nem ADR — não valia a pena escrever uma migração pra quatro
+   entradas.
+
+Fora: reescrita automática/LLM do texto do commit; enforcement de conventional commits via
+commitlint/hook (a regra em `CLAUDE.md` é disciplina, não ferramenta); categorias além de
+"Novidades"/"Correções" (`perf`, por exemplo, continua caindo fora até haver necessidade real).
+
+Consequências: um commit que devia aparecer pro jogador mas não usa `feat:`/`fix:` simplesmente não
+aparece — o conserto é escrever o commit certo, não o pipeline adivinhar. `scripts/**/*.test.ts` entrou
+no `test.include` do `vitest.config.ts` (nunca tinha cobertura de teste antes) pra `classifyNotes` ser
+testável isolado; o `await main()` de topo de arquivo de `announce-release.ts` passou a rodar só
+quando o script é executado direto (`tsx scripts/announce-release.ts`), não quando importado num
+teste.
+
+## ADR-049 — Pool flutuante de papelão: complementa o planejador, não o substitui
+
+Contexto: a ADR-021/022 fizeram da mana a única exceção dura do enforcement híbrido — sem
+`manual.addMana`, sem pool, fonte que `manaSources` não enxerga era permanente morto. Na mesa isso
+travava o cast quando a geração era papelão (Lotus Petal, Signet, filtro híbrido): virar no menu
+ainda piorava, porque a fonte saía da lista e não havia onde guardar o mana. O pedido da mesa foi
+poder tapar, ver o total, e conjurar — sem trocar o gesto de hoje (clicar o feitiço auto-paga).
+
+Decisão, em partes:
+
+1. **O planejador continua o caminho normal.** Clique no feitiço, reserva (`pay.prefer`),
+   `confirmCreatures` e o prompt `payment` não mudam. Com o pool vazio, `planPayment` devolve o
+   mesmo conjunto de taps de antes (teste de regressão). Bots (`manualAllowed: false`) nunca
+   enxergam o pool.
+
+2. **`PlayerState.mana`** é `Partial<Record<ManaType, number>>` (W/U/B/R/G/C, zeros omitidos),
+   público na view. Duas ações manuais, mesmo gate de `adjustLife`:
+   - `manual.addMana { player, pip, delta: ±1 }` — crédito de papelão na barra. Evento `manaChanged`.
+   - `manual.produceMana { objectId, pips }` — opcional, no menu da carta / expand; a fonte precisa
+     estar em `manaSources` do controlador e sem `debt`. Tapa, coloca no pool, dispara
+     `sideEffect`/sacrifício. Any-color: o jogador escolhe o pip. **Virar** continua sem gerar mana.
+
+3. **Pagamento = fontes + pool como cobertura.** `coverable` conta o flutuante; `trimToMinimal`
+   só corta permanentes. `castOptionFor` oferece a carta quando pool + fontes cobrem — um `{1}{G}`
+   com uma Floresta acende depois de `+C`, e a Floresta ainda é tapada pelo plano. Sobra fica até
+   o fim do step. Surplus de um TAP (Sol Ring pagando `{1}` pelo auto-pay) continua perdido.
+
+4. **Esvazia no fim do step** (CR 500.4) em `nextStep`: `manaEmptied` se havia sobra. Não esvazia
+   ao passar prioridade.
+
+Consequências: a barra mostra o rótulo **mana** e os pips das fontes (o que já existia, agora
+legível); o flutuante aparece à parte, só quando há crédito. Lotus Petal e Signet continuam sem
+script automático — o humano vira, põe o pip, conjura. O log é o antídoto, como no resto do
+papelão. Produce com dívida genérica fica de fora (encadear pagamento dentro do produce).
+
 ## ADR-050 — I4: a partida sobrevive a um deploy (reconexão, não log de ações)
 
 Contexto: `docs/ROADMAP.md` § V1.2.1 deixava a I4 em aberto — "partida sobrevive a deploy mid-game

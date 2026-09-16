@@ -64,7 +64,7 @@ docs/             arquitetura, ADRs, roadmap
    - `pending` está SEMPRE presente enquanto o jogo corre: a engine está sempre esperando exatamente um assento escolher entre opções enumeradas. Controladores (humano ou bot) escolhem, não calculam legalidade.
    - ação inválida → `error`, estado intacto (atômico).
 2. Quatro identidades: `PrintId` (arte), `OracleId` (regras → script, por face), `CardId` (carta física da partida: `layoutId`, comandante, undo), `ObjectId` (objeto de regras, novo a cada troca de zona, CR 400.7: alvos). Contadores inteiros no estado, nunca UUID.
-3. Enforcement híbrido por carta: pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha; carta sem script é "papelão": a engine paga o mana e a põe na pilha como item opaco (`scripted: false`), emite `unscriptedResolved`, e o humano executa o efeito com ações `manual.*` (que passam PELA engine e geram eventos). Com humano em todo assento, papelão é o mecanismo PRINCIPAL, não a exceção (ADR-021) — script é automação, não pré-requisito para a carta existir na mesa. Bots só têm `manualAllowed: false` e só jogam cartas com script. **Mana é a única exceção dura**: não existe `manual.addMana` nem pool, então fonte que `manaSources` não enxerga é permanente morto, sem contorno manual — hoje ela enxerga tipo básico de terreno e habilidade de mana de custo `{T}`, com quantidade e tipo separados (ADR-022).
+3. Enforcement híbrido por carta: pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha; carta sem script é "papelão": a engine paga o mana e a põe na pilha como item opaco (`scripted: false`), emite `unscriptedResolved`, e o humano executa o efeito com ações `manual.*` (que passam PELA engine e geram eventos). Com humano em todo assento, papelão é o mecanismo PRINCIPAL, não a exceção (ADR-021) — script é automação, não pré-requisito para a carta existir na mesa. Bots só têm `manualAllowed: false` e só jogam cartas com script. **Mana scriptada continua o caminho normal** (`manaSources`/`planPayment`); geração que a engine não enxerga tem contorno de papelão (ADR-049): `manual.addMana` / `manual.produceMana` creditam um pool flutuante que o pagamento gasta como cobertura extra e que esvazia no fim do step. Com o pool vazio o planejador é idêntico ao de antes. Hoje `manaSources` enxerga tipo básico de terreno e habilidade de mana de custo `{T}`, com quantidade e tipo separados (ADR-022).
 4. Habilidades são JSON puro (`effects.ts`): sem closures, para bots inspecionarem a árvore (`effectPolarity`) e para a mesa descrever o que vai acontecer. Álgebra própria, pequena, dimensionada pelo que vale a pena automatizar nos decks da mesa. Um transpilador Forge → JSON é um adaptador futuro; o schema não se curva ao Forge.
 5. `project(state, seat | 'god')` é a única coisa que cruza a fronteira do Worker — e, com multiplayer online (ADR-021), a fronteira de SEGURANÇA: é o que impede um cliente de ver o que não é dele. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões dinâmicas com validade.
 
@@ -91,6 +91,7 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Nomes de eventos são fatos no passado (`cardMoved`, `spellCast`). Nomes de ações são intenções (`decide`, `manual.moveCard`).
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
+- Mensagem de commit `feat:`/`fix:` é texto pro jogador (ADR-048): frase curta em português, sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR — é ela que vira nota em `#novidades` e no changelog do app, palavra por palavra. Os tópicos nesses dois lugares também vão em sentence case e sem emoji ("Novidades"/"Correções"). Outros tipos (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) são internos e nunca chegam lá; `scripts/announce-release.ts`'s `classifyNotes` descarta qualquer coisa que não comece com `feat:`/`fix:`.
 
 ## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I4)
 
@@ -350,14 +351,12 @@ Pendências conhecidas da mesa:
 - **Decks são os dos amigos.** Aragorn, Giada, Prosper, Cloud, Hearthhull, Sephiroth e Grist —
   listas reais, todas scriptadas ou com atalhos; o que o script não faz aparece em `manualText` na carta.
   Um deck novo começa papelão: `pnpm cards:coverage <deck>` lista o que falta.
-- **Fonte de mana que a engine não enxerga continua permanente morto — mas a lista encurtou de novo.**
-  Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico já pagam custo (ADR-022); Command
-  Tower, Arcane Signet, Fellwar Stone, Exotic Orchard e Reflecting Pool também, com a cor resolvida
-  contra o estado do jogo em vez de fixa no script (ADR-024); e todo terreno não-básico dos sete decks
-  (ADR-028: entra virado, shock/snarl, painland, tainted, filter de `{1}`), menos os que buscam no
-  grimório e Cabal Coffers. Fica de fora fonte com custo de sacrifício ou híbrido (Lotus Petal,
-  Treasure, Fire-Lit Thicket) e quantidade computada de mana. Como antes, não há `manual.addMana` nem
-  pool, então não há contorno manual.
+- **Fonte de mana que a engine não enxerga não trava mais o cast.** Sol Ring, Thran Dynamo, Birds of
+  Paradise e terreno sem tipo básico já pagam custo (ADR-022); Command Tower, Arcane Signet, Fellwar
+  Stone, Exotic Orchard e Reflecting Pool também (ADR-024); e todo terreno não-básico dos sete decks
+  (ADR-028), menos os que buscam no grimório e Cabal Coffers. Fonte com custo de sacrifício ou híbrido
+  (Lotus Petal, Treasure, Fire-Lit Thicket) e quantidade computada continuam sem script automático —
+  o humano credita o pip na barra ou produz de uma fonte reconhecida (ADR-049). O planejador não muda.
 - **Sete bundles para quatro assentos.** `tableSetup` embaralha `BUNDLES` pela seed e distribui sem
   repetir enquanto houver bundles suficientes (ADR-025) — três ficam de fora naquela partida. Os
   JSON dos amigos entram no git; arte é URL do Scryfall, não JPEG no `dist`.

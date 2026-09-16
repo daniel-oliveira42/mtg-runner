@@ -189,7 +189,7 @@ export function useTable(source: TableSource | null): Table {
               if (s.event.oldObjectId !== null) cardIds.current.set(s.event.oldObjectId, s.event.cardId);
             }
           }
-          queue.push(m.steps, m.pending);
+          queue.push(m.steps, m.pending, m.view);
           setAnchors(m.anchors);
           return;
         case 'view':

@@ -120,9 +120,21 @@ partida.
 
 Bots (`manualAllowed: false`) só jogam cartas com script. Com humano em todo assento (ADR-021), papelão é o caminho **normal**, não a exceção: script é automação e conforto, não pré-requisito para a carta entrar na mesa, então o pool a scriptar é "o que vale a pena automatizar", nunca "Magic inteiro".
 
-A linha de mana é a exceção dura, e por isso está separada das outras: não existe `manual.addMana` nem pool de mana em `Action`, então pagar custo passa obrigatoriamente por `manaSources`/`planPayment`. Fonte que a engine não enxerga é permanente morto, e o humano não tem como resolver à mão como faria com um efeito — foi por isso que o modelo de mana (ADR-022) veio antes de ampliar o pool de efeitos, e não o contrário.
+A linha de mana **foi** a exceção dura: até a ADR-049 não existia `manual.addMana` nem pool, então
+pagar custo passava só por `manaSources`/`planPayment`. Fonte que a engine não enxergava era
+permanente morto. O modelo de mana (ADR-022) veio antes de ampliar o pool de efeitos por isso.
 
-Hoje `manaSources` enxerga tipo básico de terreno e habilidade de mana `{T}` de qualquer permanente, com quantidade e opções de tipo separadas (`ManaYield { amount, types }`) — Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico pagam custo. Continua morta a fonte cujo custo não é exatamente `{T}` (Signets, Lotus Petal), a que filtra mana, e a que depende de contexto que o schema não modela (identidade de cor do comandante em Command Tower/Arcane Signet; terrenos alheios em Fellwar Stone). `unsupportedScriptFeatures` (antes `validateScriptForM0`) recusa esses scripts na instalação, então a falha aparece no instalador e não em `createGame`.
+Hoje o planejador continua o caminho normal (clicar o feitiço auto-paga). O pool flutuante
+(`PlayerState.mana`, ADR-049) é o papelão de **geração**: `manual.addMana` / `manual.produceMana`
+creditam pips já escolhidos, o pagamento gasta o pool como cobertura extra, e o que sobrar esvazia
+no fim do step (CR 500.4). Com o pool vazio, `planPayment` é idêntico ao de antes. Bots não
+enxergam o pool.
+
+`manaSources` enxerga tipo básico de terreno e habilidade de mana `{T}` de qualquer permanente, com
+quantidade e opções de tipo separadas (`ManaYield { amount, types }`) — Sol Ring, Thran Dynamo,
+Birds of Paradise e terreno sem tipo básico pagam custo. Fonte cujo custo não é exatamente `{T}`
+(Signets, Lotus Petal) e filtro híbrido continuam sem script automático: o humano produz à mão e
+põe o pip. `unsupportedScriptFeatures` recusa esses scripts na instalação.
 
 ## Identidade (4 ids)
 

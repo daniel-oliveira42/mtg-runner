@@ -9,7 +9,7 @@ import type { GameState, GameObject, Modifier, QueuedTrigger, Target, Zone } fro
 import type { GameEvent, MoveReason } from './events';
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Ability, Condition, Effect, Selector, TargetSpec, Trigger } from './effects';
-import type { TokenSpec } from './cards';
+import type { ManaType, TokenSpec } from './cards';
 import { tokenToDefinition } from './cards';
 import {
   baseCharacteristics,
@@ -305,6 +305,45 @@ export function changeLife(ctx: Ctx, seat: Seat, delta: number, reason: 'gain' |
     if (reason !== 'manual' && delta < 0) pl.lifeLostThisTurn = (pl.lifeLostThisTurn ?? 0) - delta;
   });
   if (reason === 'gain' && delta > 0) fireTriggers(ctx, { on: 'lifeGained', player: seat, amount: delta });
+}
+
+/** Cardboard credit/debit on the floating pool (ADR-049). Total never goes negative. */
+export function changeMana(ctx: Ctx, seat: Seat, pip: ManaType, delta: number): void {
+  if (delta === 0) return;
+  const current = ctx.state.players[seat]!.mana?.[pip] ?? 0;
+  const total = current + delta;
+  if (total < 0) throw new Error('no mana of that type');
+  ctx.emit({ type: 'manaChanged', seat, pip, delta, total }, (d) => {
+    writeMana(d.players[seat]!, pip, total);
+  });
+}
+
+/** Silent spend during payment — the spell/activation is the audit trail. */
+export function spendFloating(ctx: Ctx, seat: Seat, spend: Partial<Record<ManaType, number>>): void {
+  const entries = Object.entries(spend).filter(([, n]) => n);
+  if (!entries.length) return;
+  ctx.set((d) => {
+    const pl = d.players[seat]!;
+    for (const [pip, n] of entries) writeMana(pl, pip as ManaType, (pl.mana?.[pip as ManaType] ?? 0) - (n ?? 0));
+  });
+}
+
+/** CR 500.4 / ADR-049: unused floating mana empties when the step ends. */
+export function emptyManaPools(ctx: Ctx): void {
+  for (const p of ctx.state.players) {
+    if (!p.mana || Object.keys(p.mana).length === 0) continue;
+    ctx.emit({ type: 'manaEmptied', seat: p.seat }, (d) => {
+      delete d.players[p.seat]!.mana;
+    });
+  }
+}
+
+function writeMana(pl: { mana?: Partial<Record<ManaType, number>> }, pip: ManaType, total: number): void {
+  const mana = { ...(pl.mana ?? {}) };
+  if (total <= 0) delete mana[pip];
+  else mana[pip] = total;
+  if (Object.keys(mana).length === 0) delete pl.mana;
+  else pl.mana = mana;
 }
 
 export function dealDamage(ctx: Ctx, source: ObjectId | null, target: Target, amount: number, combat: boolean): void {

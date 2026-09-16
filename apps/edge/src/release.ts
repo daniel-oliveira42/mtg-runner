@@ -32,7 +32,10 @@ export interface ReleaseEnv {
 export interface ReleaseRequest {
   version: string;
   date: string;
-  notes: string[];
+  /** feat: commits — "Novidades" (ADR-048) */
+  highlights: string[];
+  /** fix: commits — "Correções" (ADR-048) */
+  fixes: string[];
   compareUrl: string | null;
   /** ISO instant: only issues closed at/after this count as "since the last announcement" */
   since: string;
@@ -52,6 +55,15 @@ function str(v: unknown, max: number): string | null {
   return s.length > max ? s.slice(0, max) : s;
 }
 
+function noteList(v: unknown): string[] {
+  return Array.isArray(v)
+    ? v
+        .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
+        .map((n) => n.trim().slice(0, NOTE_MAX))
+        .slice(0, NOTES_MAX)
+    : [];
+}
+
 /** Pure validation, so the route's contract is testable without a Worker. */
 export function parseRelease(raw: unknown): ReleaseRequest | { error: string } {
   if (!raw || typeof raw !== 'object') return { error: 'corpo inválido' };
@@ -60,19 +72,19 @@ export function parseRelease(raw: unknown): ReleaseRequest | { error: string } {
   if (!version) return { error: 'versão obrigatória' };
   const since = str(o.since, 60);
   if (!since) return { error: 'since obrigatório' };
-  const notes = Array.isArray(o.notes)
-    ? o.notes
-        .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
-        .map((n) => n.trim().slice(0, NOTE_MAX))
-        .slice(0, NOTES_MAX)
-    : [];
   return {
     version,
     date: str(o.date, 60) ?? new Date().toISOString(),
-    notes,
+    highlights: noteList(o.highlights),
+    fixes: noteList(o.fixes),
     compareUrl: str(o.compareUrl, 300),
     since,
   };
+}
+
+/** `0.0.1+de43643` → `v0.0.1` — the SHA suffix keeps releases unique but never shows in Discord (ADR-048). */
+function displayVersion(version: string): string {
+  return `v${version.split('+')[0]}`;
 }
 
 function githubHeaders(token: string): HeadersInit {
@@ -94,9 +106,18 @@ function discordHeaders(token: string): HeadersInit {
 }
 
 function releaseMessage(req: ReleaseRequest): string {
-  const lines = [`**novidades — \`${req.version}\`**`, ''];
-  lines.push(...(req.notes.length ? req.notes.map((n) => `- ${n}`) : ['- ajustes internos']));
-  if (req.compareUrl) lines.push('', `diff: ${req.compareUrl}`);
+  const lines = [`**mesa atualizada — ${displayVersion(req.version)}**`];
+  if (req.highlights.length) {
+    lines.push('', '**Novidades**');
+    lines.push(...req.highlights.map((n) => `- ${n}`));
+  }
+  if (req.fixes.length) {
+    lines.push('', '**Correções**');
+    lines.push(...req.fixes.map((n) => `- ${n}`));
+  }
+  if (!req.highlights.length && !req.fixes.length) {
+    lines.push('', '- ajustes internos');
+  }
   return lines.join('\n').slice(0, 2000);
 }
 
@@ -160,7 +181,7 @@ function reporterMention(env: ReleaseEnv, body: string): string {
 /** Comment + retag one thread. Best-effort: a failure here still lets the loop continue. */
 async function notifyThread(env: ReleaseEnv, threadId: string, req: ReleaseRequest, body: string): Promise<boolean> {
   try {
-    const content = `✅ corrigido em \`${req.version}\` — ${reporterMention(env, body)}!`;
+    const content = `✅ corrigido em \`${displayVersion(req.version)}\` — ${reporterMention(env, body)}!`;
     const res = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages`, {
       method: 'POST',
       headers: discordHeaders(env.DISCORD_BOT_TOKEN!),

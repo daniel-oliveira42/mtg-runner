@@ -8,7 +8,7 @@ import type { GameState } from './state';
 import type { ObjectId, Seat } from './ids';
 import type { ManaCost } from './cards';
 import type { PaymentPreference } from './decisions';
-import { manaSources, paysCost, planPayment } from './options';
+import { floatingMana, manaSources, paysCostWithPool, planPayment } from './options';
 
 /** Either the controller's preference (used to plan a payment) or an exact answer to a `payment` decision. */
 export type PaymentInstruction = PaymentPreference | { exact: ObjectId[] };
@@ -26,7 +26,7 @@ export function settlePayment(state: GameState, seat: Seat, cost: ManaCost, inst
       if (!s) throw new Error(`cannot pay with ${id}`);
       return s;
     });
-    if (!paysCost(cost, chosen)) throw new Error('cannot pay mana cost');
+    if (!paysCostWithPool(cost, chosen, floatingMana(state, seat))) throw new Error('cannot pay mana cost');
     return { tap: ids };
   }
 

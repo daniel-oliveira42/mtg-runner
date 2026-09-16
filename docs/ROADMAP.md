@@ -8,7 +8,8 @@ quatro pessoas. Horde e perfis de bot são V2.
 
 Consequência prática na ordem das coisas: com humano em todo assento, carta sem script continua
 jogável como papelão (ADR-004), então **ampliar o pool scriptado deixa de ser caminho crítico** — mas
-**mana não**, porque a engine é o único caminho para pagar custo e não existe `manual.addMana`.
+**mana não era**, porque a engine era o único caminho para pagar custo e não existia `manual.addMana`.
+O pool flutuante (ADR-049) é o contorno de geração — o planejador continua o caminho normal.
 
 Os marcos M0–M3 e M5 abaixo ficam com a numeração original: comentários no código e em
 `rules/format.ts` citam "M1"/"M4", e reciclar número faria comentário existente mentir.
@@ -147,8 +148,8 @@ Fora de V1.2.1 (não misturar): WebRTC/voz, Tunnel/`cloudflared`, Containers, id
 ### V1.3 — Mana de EDH real — ENTREGUE, menos híbrido (ADR-022, ADR-025)
 
 Era o bloqueio duro: sem isso, toda fonte de mana que não é terreno básico é um permanente morto na
-mão do amigo, e — ao contrário de um efeito sem script — não há contorno manual (não existe
-`manual.addMana` nem pool).
+mão do amigo. O pool flutuante (ADR-049) passou a ser o contorno de geração; o planejador continua
+o caminho normal.
 
 - ~~mais de um mana por ativação (Sol Ring)~~ ENTREGUE: `ManaYield { amount, types }` separa
   quantidade de opção de tipo, e `validateScriptForM0` virou `unsupportedScriptFeatures`
@@ -173,7 +174,10 @@ mão do amigo, e — ao contrário de um efeito sem script — não há contorno
   que buscam no grimório (ADR-030) e Cabal Coffers (quantidade computada)
 - fonte com custo de sacrifício ou híbrido (Lotus Petal, Treasure, Fire-Lit Thicket) e quantidade
   computada de mana (Cabal Coffers, Nykthos) — `packages/cards/src/lands.ts` e o cabeçalho de
-  `scripts.ts` listam o que ficou de fora e por quê
+  `scripts.ts` listam o que ficou de fora e por quê. **Geração de papelão** (ADR-049): o humano
+  credita o pip na barra (`manual.addMana`) ou produz de uma fonte reconhecida
+  (`manual.produceMana`); o feitiço acende quando pool + fontes cobrem. O script automático dessas
+  fontes continua fora.
 - Command Tower/Arcane Signet dependem de identidade de cor do comandante, que o schema não modela;
   Fellwar Stone/Exotic Orchard dependem dos terrenos dos outros jogadores
 
@@ -237,6 +241,15 @@ entregues.
   `votos:0` permanente), e mantém um POST fixado (flag `PINNED`, já que um canal Forum não aceita
   mensagem solta) em `#relatos` com o ranking — achado de novo a cada corrida por nome entre as
   threads ativas da guild, sem armazenamento novo.
+- ~~**Fase 4 — notas em linguagem de jogador.**~~ ENTREGUE (ADR-048): `classifyNotes`
+  (`scripts/announce-release.ts`) só deixa passar `feat:`/`fix:` pro changelog/Discord — vira
+  "Novidades"/"Correções", em tópicos (sentence case, sem emoji), nos dois lugares que liam a mesma
+  lista crua de subject lines (`#novidades` e o modal "novidades" do app); qualquer outro tipo de
+  commit (chore/refactor/docs/style/test/ci/build) é interno e nunca aparece. Deploy sem `feat:`/`fix:`
+  não anuncia nada (antes, um `refactor:` isolado já disparava post). O link de compare do GitHub
+  saiu da mensagem do Discord (continua no botão "ver diff" do app); a versão exibida perde o
+  sufixo do commit (`0.0.1+de43643` → `v0.0.1`). Nova regra em `CLAUDE.md`: subject de `feat:`/`fix:`
+  é texto pro jogador, curto, em português, sentence case, sem emoji, sem nome de componente nem ADR.
 - **falta, e só o Daniel pode fazer isso**: nenhuma sessão de código roda o cron de verdade contra um
   `#relatos` real — o playtest confirma se "Gerenciar tópicos" está concedido ao bot (pin) e se o
   fórum aceita post sem tag (item 6 da ADR-047).

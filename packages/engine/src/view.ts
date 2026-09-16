@@ -9,7 +9,7 @@
  * The god view (seat 'god') sees everything — use it to develop bots.
  */
 import type { Emblem, GameState, Modifier, PlayPermission, StackItem, Step, Target } from './state';
-import type { CardDefinition, CardType } from './cards';
+import type { CardDefinition, CardType, ManaType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
 import { computeCharacteristics } from './characteristics';
@@ -69,6 +69,8 @@ export interface PlayerPublic {
   manaSources: ManaSource[];
   /** poison, energy, experience, … (ADR-029) */
   counters: Record<string, number>;
+  /** floating mana this step (ADR-049); omitted zeros */
+  mana: Partial<Record<ManaType, number>>;
 }
 
 export interface ZoneView {
@@ -189,6 +191,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     librarySize: state.zones[p.seat]!.library.length,
     manaSources: manaSources(state, p.seat),
     counters: { ...p.counters },
+    mana: { ...(p.mana ?? {}) },
   }));
 
   let pending: DecisionRequest | PendingSummary | null = null;

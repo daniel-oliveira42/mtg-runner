@@ -63,6 +63,9 @@ export class AnimationQueue {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private snapshot: QueueSnapshot = { view: null, event: null, pending: null, nextPending: null, queued: 0 };
   private heldPending: Pending = null;
+  /** Adopted on drain/flush — the board after silent stepBegan events. */
+  private heldView: PlayerView | null = null;
+  private hasHeldView = false;
   private listeners = new Set<() => void>();
 
   constructor(private duration: (e: GameEvent) => number = defaultDuration, private speed = 1) {}
@@ -77,9 +80,13 @@ export class AnimationQueue {
   }
 
   /** Called with each `steps` message from the Worker. */
-  push(steps: ViewStep[], pending: Pending): void {
+  push(steps: ViewStep[], pending: Pending, view?: PlayerView | null): void {
     this.queue.push(...steps);
     this.heldPending = pending; // the latest pending always wins
+    if (view !== undefined) {
+      this.heldView = view;
+      this.hasHeldView = true;
+    }
     if (!this.timer) this.next();
     else this.set({ queued: this.queue.length });
   }
@@ -94,6 +101,8 @@ export class AnimationQueue {
     this.timer = null;
     this.queue = [];
     this.heldPending = pending;
+    this.heldView = view;
+    this.hasHeldView = true;
     this.set({ view, event: null, pending, queued: 0 });
   }
 
@@ -103,7 +112,8 @@ export class AnimationQueue {
     this.timer = null;
     const last = this.queue[this.queue.length - 1];
     this.queue = [];
-    this.set({ view: last?.view ?? this.snapshot.view, event: null, pending: this.heldPending, queued: 0 });
+    const view = this.hasHeldView ? this.heldView : (last?.view ?? this.snapshot.view);
+    this.set({ view, event: null, pending: this.heldPending, queued: 0 });
   }
 
   setSpeed(speed: number): void {
@@ -115,7 +125,12 @@ export class AnimationQueue {
       const step = this.queue.shift();
       if (!step) {
         this.timer = null;
-        this.set({ event: null, pending: this.heldPending, queued: 0 });
+        this.set({
+          view: this.hasHeldView ? this.heldView : this.snapshot.view,
+          event: null,
+          pending: this.heldPending,
+          queued: 0,
+        });
         return;
       }
       // ADR-045: the host skips project() for events that never paint

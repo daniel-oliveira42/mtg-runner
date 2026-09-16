@@ -22,6 +22,10 @@ const GESTURES: { title: string; body: string }[] = [
     body: 'Segure Alt sobre uma carta para ampliar a arte e ler o texto de oracle.',
   },
   {
+    title: 'Carta na lateral',
+    body: 'A seta no topo da sidebar recolhe a prévia grande para caber cemitério, exílio e zona de comando. Alt continua ampliando.',
+  },
+  {
     title: 'Kit manual (⚡)',
     body: 'Ações da mesa que não são de uma carta só: biblioteca, fichas, vida, dado, monarca, emblemas.',
   },

@@ -40,10 +40,17 @@ describe('shouldAutoPass', () => {
     expect(shouldAutoPass(turn(0, 'upkeep'), null, priority(0, 'upkeep', [PASS]), open)).toBe(true);
   });
 
-  it('flies through combat and end when only pass is on offer', () => {
-    expect(shouldAutoPass(turn(0, 'end'), null, priority(0, 'end', [PASS]), open)).toBe(true);
+  it('flies through combat when only pass is on offer', () => {
     expect(shouldAutoPass(turn(1, 'declareBlockers'), null, priority(0, 'declareBlockers', [PASS]), open)).toBe(true);
     expect(shouldAutoPass(turn(0, 'beginCombat'), null, priority(0, 'beginCombat', [PASS, CAST]), open)).toBe(true);
+  });
+
+  it('stops in your own end step even when only pass is on offer', () => {
+    expect(shouldAutoPass(turn(0, 'end'), null, priority(0, 'end', [PASS]), open)).toBe(false);
+  });
+
+  it('still yields an empty end step on another seat\'s turn', () => {
+    expect(shouldAutoPass(turn(1, 'end'), null, priority(0, 'end', [PASS]), open)).toBe(true);
   });
 
   it('stops in your own main phase when there is something to do', () => {
@@ -107,6 +114,7 @@ describe('shouldAutoPass', () => {
   it('ADR-045: passTurn flies own main 2 with plays, and through its own stack too — F6 means truly done this cycle', () => {
     const f6: YieldPolicy = { ...DEFAULT_YIELD, passTurn: true };
     expect(shouldAutoPass(turn(0, 'main2'), null, priority(0, 'main2', [PASS, CAST]), f6)).toBe(true);
+    expect(shouldAutoPass(turn(0, 'end'), null, priority(0, 'end', [PASS]), f6)).toBe(true);
     expect(shouldAutoPass(turn(0, 'end'), 0, priority(0, 'end', [PASS, CAST]), f6)).toBe(true);
   });
 
