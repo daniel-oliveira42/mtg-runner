@@ -1567,3 +1567,74 @@ legível); o flutuante aparece à parte, só quando há crédito. Lotus Petal e 
 script automático — o humano vira, põe o pip, conjura. O log é o antídoto, como no resto do
 papelão. Produce com dívida genérica fica de fora (encadear pagamento dentro do produce).
 
+## ADR-050 — I4: a partida sobrevive a um deploy (reconexão, não log de ações)
+
+Contexto: `docs/ROADMAP.md` § V1.2.1 deixava a I4 em aberto — "partida sobrevive a deploy mid-game
+(hoje deploy derruba WS)". A ADR-043 item 4 tinha deixado essa sobrevivência para "iteração futura /
+log de ações", e a ADR-026 já reservava log de ações persistido + replay para um problema diferente
+(o PRÓPRIO processo host caindo/reiniciando, não um cliente caindo — "espera a própria ADR se/quando
+entrar"). Investigar a I4 achou que metade do trabalho já estava pronta e ninguém tinha percebido: o
+construtor do `Room` reidrata `GameState` de `ctx.storage` dentro de `blockConcurrencyWhile`
+(`room.ts`), `persist()` grava `host.snapshot()` depois de toda ação, e `reattachSinks()`/
+`ensureLive()` reconstroem o `Sink` de cada assento a partir de `ctx.getWebSockets()` depois de um
+despejo. Um deploy do Worker derruba o isolate e os WebSockets hibernados junto — mas não apaga o
+storage do DO. O que faltava não era persistência; era o CLIENTE voltar sozinho. Não é o problema que
+a ADR-026 reservou (log de ações + replay contra `createGame(seed)`, para quando o processo host em
+si morre/reinicia) — é reconexão sobre um estado que a ADR-043 já persiste.
+
+Decisão:
+
+1. **Reconexão automática no cliente** (`apps/desktop/src/game/networkRelay.ts`): um close não
+   solicitado agenda um novo `connect()` com backoff exponencial + jitter
+   (`apps/desktop/src/game/reconnect.ts`, 500 ms·2^n até 15 s, ±20%, teto de 8 tentativas) em vez de
+   só avisar `disconnected` uma vez. `Host.connect()` já empurra um `view` completo assim que o
+   socket volta — a "reconexão" É simplesmente conectar de novo. `FromWorker.disconnected`
+   (`packages/host/src/protocol.ts`) ganha campos opcionais `retrying`/`attempt`/`nextAttemptInMs`;
+   continua sintético (só o relay o constrói, nunca `room.ts`/`hostServer.ts`), então nenhum servidor
+   muda. **Sem outbox**: uma ação composta enquanto o socket está fora é descartada, não enfileirada
+   — `manual.*` não tem chave de idempotência como `decide` tem via `decisionId`
+   (`packages/engine/src/engine.ts`), então reenviar depois arriscaria aplicar duas vezes; como
+   ninguém mais consegue agir enquanto o DO está fora, o estado congelado ainda é válido quando a
+   conexão volta. `Table.tsx` mostra um overlay "reconectando…" que bloqueia clique enquanto
+   `retrying` é `true`, em vez do banner de "Reconectar" manual — que continua existindo para quando
+   as tentativas se esgotam ou o close é terminal.
+2. **Deslocamento de assento em vez de recusa** (`room.ts`, `hostServer.ts`): a reconexão automática
+   do item 1 corre com a própria notificação de close ainda não entregue, então um 409 "seat already
+   taken" trancaria o jogador do lado de fora da própria cadeira. O socket novo sempre é aceito; o(s)
+   socket(s) velho(s) daquele assento fecham com `4409`/`'replaced'` — código que o cliente trata como
+   TERMINAL (`isTerminalClose`, `reconnect.ts`), senão duas abas do mesmo assento se despejariam uma à
+   outra para sempre. Corrigido de caminho: `webSocketClose`/`webSocketError` (e o ramo de lobby)
+   checavam `ctx.getWebSockets()` sem excluir o próprio socket em fechamento — que a API ainda lista
+   nesse momento — então um `hasGameWs(seat)` daquele ponto sempre se via a si mesmo; virou
+   `otherHoldsSeat(all, seat, self)` (`apps/edge/src/sockets.ts`, novo, extraído para ser testável sem
+   um Durable Object de verdade).
+3. **Heartbeat sem acordar o isolate**: `ctx.setWebSocketAutoResponse(new
+   WebSocketRequestResponsePair('ping', 'pong'))` no construtor do `Room` responde ping/pong pela
+   plataforma, sem custo de invocação — mantém o US$0 da ADR-043 item 2. Deliberadamente não toca
+   `lastActiveAt`, então sala conectada-mas-ociosa ainda expira pelo TTL de ~6 h. `hostServer.ts`
+   (LAN) ganha o tratamento equivalente na mão, já que não tem auto-resposta de plataforma.
+4. **Tamanho do `HostSnapshot` medido, não redesenhado**: `wrangler.toml` põe `Room` no backend SQLite
+   do Durable Object (`new_sqlite_classes`), cujo limite por chave/valor é **2 MiB** — não os 128 KiB
+   do backend KV legado que se poderia supor por padrão
+   (developers.cloudflare.com/durable-objects/platform/limits/). `apps/desktop/test/
+   snapshotSize.test.ts` dirige uma mesa Commander de 4 com decks reais por ~30 turnos e mede
+   `JSON.stringify(host.snapshot())`: **~534 KiB**, uns 25% do limite real. `GameState.defs` (toda
+   definição de carta dos quatro decks) domina o tamanho e é praticamente constante; o que cresce com
+   o jogo (`objects`/`cards`, fichas, cópias) ainda tem folga de sobra numa partida de EDH normal.
+
+Fora: log de ações persistido + replay (continua reservado para a ADR própria que a ADR-026 previu —
+resolve o processo host caindo, não um cliente); anel de rewind dentro do `HostSnapshot` (a ADR-045
+já decidiu isso e continua valendo — rewind não sobrevive a deploy/hibernação, é rede de segurança de
+sessão, não log de partida); separar `GameState.defs` numa chave própria do storage (o número medido
+no item 4 mostra que não é urgente; fica pronto para quando deixar de ser); enfileirar ações enquanto
+desconectado (outbox — decisão explícita do item 1); Workers Paid (segue "só se as quotas Free
+apertarem", ADR-043 item 2).
+
+Consequências: a partida sobrevive tanto a um deploy do Worker quanto a um `pnpm host` reiniciado na
+mesma porta (LAN), sem intervenção manual — dentro do que `persist()` já tinha gravado antes da queda;
+o que foi digitado durante a lacuna se perde silenciosamente por decisão (item 1), não por bug.
+`docs/ARCHITECTURE.md` § "Fronteira de rede" e `docs/ROADMAP.md` § V1.2.1 precisam perder a cláusula
+"deploy do Worker ainda derruba WS" — I4 fecha no código; falta o mesmo playtest humano que fechou
+I1–I3 (2+ browsers contra um deploy de verdade). `apps/edge` ganhou seu primeiro arquivo de teste
+sobre lógica do `Room` (`sockets.test.ts`) sem precisar de miniflare — o mesmo truque de extrair
+função pura que já sustentava `lobby.test.ts`.

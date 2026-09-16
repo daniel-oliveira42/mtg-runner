@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.0.1+b28df32",
+    "date": "2026-09-16T20:56:06.035Z",
+    "highlights": [
+      "partida sobrevive a deploy do Worker (I4, ADR-048)"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/db26d7b6cff593e096d5d40dc0421e4cdca6e8a7...b28df321343c95f92bfe854659c5f4f0c2638528"
+  },
+  {
+    "version": "0.0.1+369669a",
+    "date": "2026-09-16T20:54:09.693Z",
+    "highlights": [],
+    "fixes": [
+      "acerta a ponta torta da seta de combate e deixa o ataque mais preciso na barra do oponente"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/90992e14669017b1c07255b256caa3ecdbd67df1...369669a188feaafc572b2d89b4d93cb6b88377d9"
+  },
+  {
     "version": "0.0.1+48dbfe1",
     "date": "2026-09-16T20:16:11.246Z",
     "highlights": [

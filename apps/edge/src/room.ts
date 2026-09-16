@@ -32,6 +32,7 @@ import {
   type RoomPhase,
 } from './lobby';
 import { edgeLog } from './log';
+import { gameSocketsFor, otherHoldsSeat, readAttachment, type SeatAttachment } from './sockets';
 import { ROOM_TTL_MS } from './ttl';
 
 export interface RoomMeta {
@@ -51,10 +52,6 @@ export interface RoomMeta {
   seatMap?: Record<string, number>;
   playerCount?: number;
 }
-
-type SeatAttachment =
-  | { kind: 'lobby'; seat: Seat }
-  | { kind: 'game'; seat: Seat };
 
 function roomIdOf(ctx: DurableObjectState): string {
   return ctx.id.toString();
@@ -84,14 +81,6 @@ function timingSafeEqual(a: string, b: string): boolean {
   return mismatch === 0;
 }
 
-function readAttachment(ws: WebSocket): SeatAttachment | null {
-  const att = ws.deserializeAttachment() as SeatAttachment | { seat: Seat } | null;
-  if (!att || typeof att.seat !== 'number') return null;
-  if ('kind' in att && (att.kind === 'lobby' || att.kind === 'game')) return att;
-  // Legacy game sockets from before kind was stored
-  return { kind: 'game', seat: att.seat };
-}
-
 export class Room implements DurableObject {
   private host: Host | null = null;
   private meta: RoomMeta | null = null;
@@ -101,6 +90,11 @@ export class Room implements DurableObject {
     private readonly ctx: DurableObjectState,
     _env: Env,
   ) {
+    // Client heartbeat (I4, ADR-050): the platform answers 'ping' with 'pong'
+    // without waking the isolate, so a half-open socket can be detected — and the
+    // isolate re-evicted for cost — without ever leaving hibernation. Deliberately
+    // doesn't touch lastActiveAt, so an idle-but-connected room still expires by TTL.
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.ctx.blockConcurrencyWhile(async () => {
       this.meta = (await this.ctx.storage.get<RoomMeta>('meta')) ?? null;
       if (this.meta) {
@@ -136,14 +130,6 @@ export class Room implements DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       const att = readAttachment(ws);
       if (att?.kind === 'lobby' && att.seat === seat) return true;
-    }
-    return false;
-  }
-
-  private hasGameWs(seat: Seat): boolean {
-    for (const ws of this.ctx.getWebSockets()) {
-      const att = readAttachment(ws);
-      if (att?.kind === 'game' && att.seat === seat) return true;
     }
     return false;
   }
@@ -530,9 +516,12 @@ export class Room implements DurableObject {
       if (this.meta.botSeats.includes(seat as Seat)) {
         return new Response('bot seat', { status: 403 });
       }
-      if (this.hasGameWs(seat as Seat)) {
-        return new Response('seat already taken', { status: 409 });
-      }
+      // Displace, don't reject: a reconnecting client (deploy, flaky network) races
+      // its own stale socket's close notification. Close the stale one(s) with a
+      // code the client treats as terminal so it doesn't retry and re-displace us
+      // back (I4, ADR-050) — closing here, before connect() below, means the new
+      // sink always wins even if webSocketClose for the stale socket runs first.
+      const stale = gameSocketsFor(this.ctx.getWebSockets(), seat as Seat);
 
       const pair = new WebSocketPair();
       const client = pair[0];
@@ -540,6 +529,13 @@ export class Room implements DurableObject {
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({ kind: 'game', seat: seat as Seat } satisfies SeatAttachment);
       this.ensureLive();
+      for (const old of stale) {
+        try {
+          old.close(4409, 'replaced');
+        } catch {
+          /* already closing */
+        }
+      }
       this.host.connect(seat as Seat, (message: FromWorker) => {
         try {
           server.send(JSON.stringify(message));
@@ -561,6 +557,17 @@ export class Room implements DurableObject {
     const att = readAttachment(ws);
     if (!att) {
       ws.close(4000, 'no seat');
+      return;
+    }
+    // Fallback only — setWebSocketAutoResponse (constructor) answers 'ping' without
+    // waking the isolate or reaching here; this covers the rare case a client's ping
+    // arrives while the DO is already awake and the platform pair didn't intercept it.
+    if (message === 'ping') {
+      try {
+        ws.send('pong');
+      } catch {
+        /* closing */
+      }
       return;
     }
     if (att.kind === 'lobby') {
@@ -635,13 +642,18 @@ export class Room implements DurableObject {
     if (!att) return;
     edgeLog('room.ws.close', { roomId: roomIdOf(this.ctx), seat: att.seat, kind: att.kind });
     if (att.kind === 'game') {
+      // getWebSockets() still lists `ws` itself here, mid-close — exclude it by
+      // identity so a displaced socket's close doesn't clobber the sink that just
+      // replaced it (I4, ADR-050).
+      if (otherHoldsSeat(this.ctx.getWebSockets(), att.seat, ws)) return;
       if (this.host) this.host.disconnect(att.seat);
       this.live = false;
       return;
     }
     if (!this.meta || this.meta.phase !== 'lobby') return;
     // Reconnect grace — F5 keeps the seat; closing the tab drops after LOBBY_GRACE_MS.
-    if (this.hasLobbyWs(att.seat)) return;
+    // Same identity-exclusion as above: `ws` is still in getWebSockets() here.
+    if (otherHoldsSeat(this.ctx.getWebSockets(), att.seat, ws, 'lobby')) return;
     const dropAt = Date.now() + LOBBY_GRACE_MS;
     this.meta.lobbyGrace = { ...(this.meta.lobbyGrace ?? {}), [String(att.seat)]: dropAt };
     this.meta.lastSeen = { ...this.meta.lastSeen, [String(att.seat)]: Date.now() };
@@ -653,6 +665,7 @@ export class Room implements DurableObject {
   async webSocketError(ws: WebSocket, _error: unknown): Promise<void> {
     const att = readAttachment(ws);
     if (att?.kind === 'game' && this.host) {
+      if (otherHoldsSeat(this.ctx.getWebSockets(), att.seat, ws)) return;
       this.host.disconnect(att.seat);
       this.live = false;
     }
