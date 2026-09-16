@@ -12,9 +12,10 @@ import {
   type AttackPointerTarget,
 } from './attackAssign';
 import {
-  arrowheadPoints,
-  cubicArrowPath,
+  arrowShot,
+  clamp,
   fanOffset,
+  fanSpreadFor,
   pickObjectId,
   resolveBlockGesture,
   type Point,
@@ -23,7 +24,8 @@ import type { AttackDrag, AttackInteraction, BlockDrag, BlockInteraction } from 
 
 const DRAG_THRESHOLD = 8; // px before a pointer move counts as a drag
 
-type CardEdges = { top: Point; bottom: Point; center: Point };
+type CardEdges = { top: Point; bottom: Point; center: Point; width: number };
+type SeatEdge = { left: number; right: number; width: number; bottom: Point };
 
 function objectIdsAt(x: number, y: number): ObjectId[] {
   const found: ObjectId[] = [];
@@ -60,20 +62,22 @@ function measureCards(container: HTMLElement, ids: Iterable<ObjectId>): Map<Obje
       top: { x: r.left - origin.left + r.width / 2, y: r.top - origin.top },
       bottom: { x: r.left - origin.left + r.width / 2, y: r.bottom - origin.top },
       center: { x: r.left - origin.left + r.width / 2, y: r.top - origin.top + r.height / 2 },
+      width: r.width,
     });
   }
   return out;
 }
 
-function measureSeats(container: HTMLElement, seats: Iterable<Seat>): Map<Seat, Point> {
+function measureSeats(container: HTMLElement, seats: Iterable<Seat>): Map<Seat, SeatEdge> {
   const origin = container.getBoundingClientRect();
-  const out = new Map<Seat, Point>();
+  const out = new Map<Seat, SeatEdge>();
   for (const seat of seats) {
     const el = container.querySelector(`[data-seat="${seat}"]`);
     if (!el) continue;
     const r = el.getBoundingClientRect();
+    const left = r.left - origin.left;
     // Arrow tips at the bottom edge of opponent bars (above your field).
-    out.set(seat, { x: r.left - origin.left + r.width / 2, y: r.bottom - origin.top });
+    out.set(seat, { left, right: left + r.width, width: r.width, bottom: { x: left + r.width / 2, y: r.bottom - origin.top } });
   }
   return out;
 }
@@ -339,11 +343,14 @@ export function CombatArrows({ containerRef, block, drag }: BlockArrowsProps) {
   for (const [blocker, attacker] of block.assignments) {
     if (drag?.from === blocker) continue;
     const from = edges.get(blocker)?.top;
-    const toBase = edges.get(attacker)?.bottom;
-    if (!from || !toBase) continue;
+    const attackerEdge = edges.get(attacker);
+    const toBase = attackerEdge?.bottom;
+    if (!from || !toBase || !attackerEdge) continue;
     const pack = byAttacker.get(attacker) ?? [blocker];
-    const to = { x: toBase.x + fanOffset(pack.length, pack.indexOf(blocker)), y: toBase.y };
-    arrows.push({ key: `${blocker}-${attacker}`, d: cubicArrowPath(from, to), head: arrowheadPoints(to, from) });
+    const spread = fanSpreadFor(attackerEdge.width, pack.length, { max: 16 });
+    const to = { x: toBase.x + fanOffset(pack.length, pack.indexOf(blocker), spread), y: toBase.y };
+    const { d, head } = arrowShot(from, to);
+    arrows.push({ key: `${blocker}-${attacker}`, d, head });
   }
 
   if (drag) {
@@ -352,10 +359,11 @@ export function CombatArrows({ containerRef, block, drag }: BlockArrowsProps) {
     const legal = hover !== null && (block.canBlock.get(drag.from)?.includes(hover) ?? false);
     const hoverEdge = hover !== null ? edges.get(hover)?.bottom : undefined;
     const to = legal && hoverEdge ? hoverEdge : drag.at;
+    const { d, head } = arrowShot(from, to);
     arrows.push({
       key: 'drag',
-      d: cubicArrowPath(from, to),
-      head: arrowheadPoints(to, from),
+      d,
+      head,
       drag: true,
       ok: legal,
     });
@@ -383,7 +391,7 @@ interface AttackArrowsProps {
 
 export function AttackArrows({ containerRef, attack, drag }: AttackArrowsProps) {
   const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
-  const [seats, setSeats] = useState<Map<Seat, Point>>(new Map());
+  const [seats, setSeats] = useState<Map<Seat, SeatEdge>>(new Map());
 
   const objectIds = [
     ...new Set([
@@ -444,17 +452,22 @@ export function AttackArrows({ containerRef, attack, drag }: AttackArrowsProps) 
     if (!from) continue;
     const pw = attack.walkers.get(attacker);
     if (pw !== undefined) {
-      const toBase = edges.get(pw)?.bottom;
-      if (!toBase) continue;
+      const pwEdge = edges.get(pw);
+      if (!pwEdge) continue;
       const pack = byWalker.get(pw) ?? [attacker];
-      const to = { x: toBase.x + fanOffset(pack.length, pack.indexOf(attacker)), y: toBase.y };
-      arrows.push({ key: `${attacker}-pw${pw}`, d: cubicArrowPath(from, to), head: arrowheadPoints(to, from) });
+      const spread = fanSpreadFor(pwEdge.width, pack.length, { max: 16 });
+      const to = { x: pwEdge.bottom.x + fanOffset(pack.length, pack.indexOf(attacker), spread), y: pwEdge.bottom.y };
+      const { d, head } = arrowShot(from, to);
+      arrows.push({ key: `${attacker}-pw${pw}`, d, head });
     } else {
-      const toBase = seats.get(defender);
-      if (!toBase) continue;
+      const bar = seats.get(defender);
+      if (!bar) continue;
       const pack = bySeat.get(defender) ?? [attacker];
-      const to = { x: toBase.x + fanOffset(pack.length, pack.indexOf(attacker)), y: toBase.y };
-      arrows.push({ key: `${attacker}-s${defender}`, d: cubicArrowPath(from, to), head: arrowheadPoints(to, from) });
+      const spread = fanSpreadFor(bar.width, pack.length);
+      const x = clamp(bar.bottom.x + fanOffset(pack.length, pack.indexOf(attacker), spread), bar.left, bar.right);
+      const to = { x, y: bar.bottom.y };
+      const { d, head } = arrowShot(from, to);
+      arrows.push({ key: `${attacker}-s${defender}`, d, head });
     }
   }
 
@@ -478,13 +491,14 @@ export function AttackArrows({ containerRef, attack, drag }: AttackArrowsProps) 
         kind: 'player',
         seat: drag.hoverSeat,
       });
-      const hoverSeat = seats.get(drag.hoverSeat);
-      if (legal && hoverSeat) to = hoverSeat;
+      const bar = seats.get(drag.hoverSeat);
+      if (legal && bar) to = { x: clamp(drag.at.x, bar.left, bar.right), y: bar.bottom.y };
     }
+    const { d, head } = arrowShot(from, to);
     arrows.push({
       key: 'drag',
-      d: cubicArrowPath(from, to),
-      head: arrowheadPoints(to, from),
+      d,
+      head,
       drag: true,
       ok: legal,
     });
