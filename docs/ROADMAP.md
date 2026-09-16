@@ -131,12 +131,12 @@ para dev. Critérios de entrega numerados (uma I por sessão de código):
 | **I1 — jogável a US$0** | código + deploy | `packages/host`; `apps/edge` (Worker Free + DO `Room`); Access hostname; tokens; `wss`; `NetworkJoin` Online; snapshot/persistência; bundles Commander | PIN Access → criar sala → 4 links → mesa Commander; $0 (Free) |
 | **I2 — sala de espera** | código | UI: criar sala, copiar convites, assentos ocupados visíveis, bots só nos vazios na subida da sala | Menos fricção que colar 4 links crus |
 | **I3 — endurecer** | código | TTL agressivo documentado (~6 h já no DO); rate limit `POST /rooms` (5/15 min); logs sem vazar mão; opcional validar JWT Access no Worker | Abuse/scrape mitigado |
-| **I4 — sobrevivência / folga** | código, falta playtest | Partida sobrevive a *deploy* mid-game (reconexão automática + snapshot que a ADR-043 já gravava, ADR-048); Workers Paid (~US$5) **só** se quotas Free apertarem | Partida longa estável |
+| **I4 — sobrevivência / folga** | código, falta playtest | Partida sobrevive a *deploy* mid-game (reconexão automática + snapshot que a ADR-043 já gravava, ADR-050); Workers Paid (~US$5) **só** se quotas Free apertarem | Partida longa estável |
 
 - ~~I1 código: DO `Room`, `packages/host`, Access+token, NetworkJoin, alias Vite `@mtg-runner/host`~~ ENTREGUE
 - ~~I2 código: sala de espera (`phase: lobby` até `POST /start`); um convite (`?room=&lobby=`); ocupação por WebSocket de lobby (sem poll HTTP); LinearBot só nos vazios na subida~~ ENTREGUE
 - ~~I3 código: rate limit `POST /rooms` (Limiter DO, 5/15 min por e-mail Access ou IP); logs estruturados sem mão/`pending`/token; JWT Access opcional (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`); TTL ~6 h documentado~~ ENTREGUE
-- ~~I4 código: reconexão automática com backoff no cliente (`networkRelay.ts`); deslocamento de assento em vez de 409 (`room.ts`/`hostServer.ts`, código `4409` terminal no cliente); heartbeat via `setWebSocketAutoResponse` sem acordar o isolate; `HostSnapshot` medido (~534 KiB/30 turnos, bem dentro do limite real de 2 MiB do backend SQLite do DO — ADR-048)~~ ENTREGUE
+- ~~I4 código: reconexão automática com backoff no cliente (`networkRelay.ts`); deslocamento de assento em vez de 409 (`room.ts`/`hostServer.ts`, código `4409` terminal no cliente); heartbeat via `setWebSocketAutoResponse` sem acordar o isolate; `HostSnapshot` medido (~534 KiB/30 turnos, bem dentro do limite real de 2 MiB do backend SQLite do DO — ADR-050)~~ ENTREGUE
 - **falta (humano):** playtest real com Access + `.env.local` `VITE_EDGE_URL` + 2+ browsers/amigos —
   agora cobrindo I1–I4 juntas: criar sala, jogar, e no meio da partida rodar `pnpm edge:deploy` para
   confirmar que os dois lados voltam sozinhos com o jogo intacto

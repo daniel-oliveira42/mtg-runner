@@ -307,7 +307,7 @@ export function Table({
           )}
         </div>
       )}
-      {/* Auto-retrying (I4, ADR-048): the host can come back with the game intact
+      {/* Auto-retrying (I4, ADR-050): the host can come back with the game intact
           (deploy, `pnpm host` restart), so this blocks input instead of offering
           the dead-end banner below — a click during the gap is silently dropped
           by networkRelay.ts (no outbox), so a click-catcher is what makes that

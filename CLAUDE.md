@@ -196,7 +196,7 @@ que mão alheia continua oculta e `pending` completo só chega pro decisor; outr
 rede" com o passo a passo pra hospedar/entrar. **Falta só o playtest real com os amigos em 2+
 máquinas** — o único pedaço que não é código — e o resto listado em "Pendências conhecidas".
 
-**Rede na internet (V1.2.1 I1–I4, ADR-043 + ADR-048)** — `packages/host` é a fronteira compartilhada;
+**Rede na internet (V1.2.1 I1–I4, ADR-043 + ADR-050)** — `packages/host` é a fronteira compartilhada;
 `apps/edge` é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no
 **Pages** (PIN + whitelist); HTTP via `/api/edge` + `EDGE_PROXY_SECRET`; WS com token por assento;
 `VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre espera
@@ -204,7 +204,7 @@ máquinas** — o único pedaço que não é código — e o resto listado em "P
 (sem poll HTTP); `POST /start`
 preenche vazios com LinearBot e só então sobe a mesa. **I3:** rate limit em `POST /rooms` (5/15 min),
 logs sem vazar mão, JWT Access opcional no Worker (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`), TTL ~6 h.
-**I4 (ADR-048) — a partida sobrevive a um deploy do Worker**: o storage do DO já gravava `GameState` a
+**I4 (ADR-050) — a partida sobrevive a um deploy do Worker**: o storage do DO já gravava `GameState` a
 cada ação (ADR-043); faltava o cliente voltar sozinho. `networkRelay.ts` reconecta com backoff
 exponencial em vez de avisar `disconnected` uma vez só, e um assento reconectando **desloca** o socket
 velho (`4409`/`'replaced'`, fecho terminal — sem isso duas abas do mesmo assento se expulsariam em
@@ -253,7 +253,7 @@ valendo ao pé da letra). `Host` mantém um anel de estados em
 memória (um por evento, podado por turno) e `Host.rewind(seat, to)` volta a mesa para antes de
 qualquer ponto do turno corrente — unilateral, sem aprovação alheia, com um banner "fulano voltou a
 fita" para todo mundo e o log como antídoto, mesmo princípio do papelão. `Ctrl+Z` mira a última
-decisão do próprio assento. A partida em si passou a sobreviver a deploy/hibernação do DO (ADR-048,
+decisão do próprio assento. A partida em si passou a sobreviver a deploy/hibernação do DO (ADR-050,
 I4) — o anel de rewind continua de fora do snapshot de propósito (multiplicaria o tamanho gravado a
 cada ação pelo comprimento do anel), então só o rewind não sobrevive; log de ações persistido e
 replay continuam fora, reservados para ADR própria (ADR-026).
@@ -291,7 +291,7 @@ Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/doub
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
 alheio (ADR-024), X no custo de mana (ADR-025), rede com host autoritativo, código completo passos
-1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042) e rede na internet I1–I4 (ADR-043, ADR-048), já
+1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042) e rede na internet I1–I4 (ADR-043, ADR-050), já
 ENTREGUES.
 
 1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
@@ -321,7 +321,7 @@ Pendências conhecidas da mesa:
 - **Rede: seat estático, sem NAT/WebRTC.** Online (I2) espera na sala e só põe LinearBot nos
   vazios na subida; `pnpm host` ainda decide bots na subida — trocar de assento depois de entrar
   continua não existindo. Reconexão agora é automática (backoff no cliente, deslocamento de assento
-  em vez de "seat already taken" — ADR-048), e a partida sobrevive tanto a um deploy do Worker quanto
+  em vez de "seat already taken" — ADR-050), e a partida sobrevive tanto a um deploy do Worker quanto
   a um `pnpm host` reiniciado na mesma porta: o storage do DO já persistia `GameState`, faltava só o
   cliente voltar sozinho. Sem log de ações persistido: se o PRÓPRIO processo host/DO morrer de vez
   (não só reiniciar), a partida se perde — problema diferente, reservado para ADR própria (ADR-026).
@@ -338,7 +338,7 @@ Pendências conhecidas da mesa:
   verdade ainda — falta o playtest real: o job `announce` nunca disparou contra um deploy de
   verdade, e o Cron Trigger da fase 3 precisa confirmar que o bot tem "Gerenciar tópicos" no fórum
   (pin) e que postar sem tag é aceito lá.
-- **Undo é só dentro do turno, e não sobrevive a deploy — a partida em si, desde a ADR-048, sim.**
+- **Undo é só dentro do turno, e não sobrevive a deploy — a partida em si, desde a ADR-050, sim.**
   `Host.rewind` (ADR-045) usa um anel em memória podado por turno — cruzar para o turno anterior ou
   sobreviver a uma hibernação/deploy do DO fica de fora (o próprio anel fica de fora do snapshot de
   propósito). Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.

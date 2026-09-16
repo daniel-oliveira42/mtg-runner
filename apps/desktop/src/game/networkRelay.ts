@@ -15,7 +15,7 @@
  * `setViewer` and `bots` don't apply to a network client. `options` is the
  * seat's own yield policy and is forwarded (the host applies it to `?seat=`).
  *
- * Auto-reconnect (I4, ADR-048): a deploy of the edge Worker (or a `pnpm host`
+ * Auto-reconnect (I4, ADR-050): a deploy of the edge Worker (or a `pnpm host`
  * restart) evicts the connection but not the game — `Room`/`Host` snapshot and
  * restore GameState, so the fix on this side is purely "come back and ask for
  * a view again". No outbox: while the socket is down nobody else can act

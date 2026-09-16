@@ -62,7 +62,7 @@ export interface Table {
   connected: boolean;
   disconnectReason: string | null;
   /**
-   * The relay is auto-reconnecting with backoff (I4, ADR-048) — the host can
+   * The relay is auto-reconnecting with backoff (I4, ADR-050) — the host can
    * come back with the game intact (deploy, `pnpm host` restart), so this is
    * not the dead end `disconnectReason` alone used to mean. False once the
    * table gives up (terminal close, or attempts exhausted) and falls back to

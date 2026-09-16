@@ -1,5 +1,5 @@
 /**
- * Pure decisions for networkRelay.ts's auto-reconnect (I4, ADR-048): how long to
+ * Pure decisions for networkRelay.ts's auto-reconnect (I4, ADR-050): how long to
  * wait before the next attempt, and whether a close even deserves one. Split out
  * so both are unit-testable without a socket.
  */

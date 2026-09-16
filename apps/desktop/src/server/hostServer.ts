@@ -77,7 +77,7 @@ export function createHostServer(host: Host, opts: HostServerOptions): Promise<H
 
       // Displace, don't reject: a reconnecting client (host restart, flaky network)
       // races its own stale socket's close event. `4409` is terminal on the client
-      // (I4, ADR-048), so the loser doesn't retry and re-displace back.
+      // (I4, ADR-050), so the loser doesn't retry and re-displace back.
       const stale = bySeat.get(seat);
       bySeat.set(seat, socket);
       host.connect(seat, (message) => socket.send(JSON.stringify(message)));

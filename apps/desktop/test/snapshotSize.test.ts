@@ -1,5 +1,5 @@
 /**
- * How big does `HostSnapshot` actually get (I4, ADR-048)? `room.ts`'s
+ * How big does `HostSnapshot` actually get (I4, ADR-050)? `room.ts`'s
  * `persist()` writes it to Durable Object storage after every action, so this
  * is the number that decides whether the naive "just snapshot GameState" design
  * needs splitting before it becomes a problem, not after.
@@ -33,7 +33,7 @@ const STORAGE_LIMIT_BYTES = 2 * 1024 * 1024;
  */
 const PRACTICAL_CEILING_BYTES = 1 * 1024 * 1024;
 
-describe('HostSnapshot size (I4, ADR-048)', () => {
+describe('HostSnapshot size (I4, ADR-050)', () => {
   it('stays well under the Durable Object per-value storage limit through a long game', async () => {
     const bots = new Map(SEATS.map((s) => [s, new LinearBot(s)]));
     let result: StepResult = createGame(tableConfig(42, 0));

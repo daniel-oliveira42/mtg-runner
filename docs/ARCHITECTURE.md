@@ -105,7 +105,7 @@ estado autoritativo para antes da entrada `to`, arma um `holdOnce` de uma janela
 `{type:'rewound'}` para a mesa inteira — unilateral, sem aprovação alheia, com o log como antídoto
 (mesmo princípio do papelão, ADR-021/027). O anel **não** entra em `HostSnapshot`: sobrevive à sessão
 do host, não a uma hibernação do Durable Object nem a um deploy — mesmo com a partida em si já
-sobrevivendo a ambos desde a ADR-048, rewind continua sendo rede de segurança de sessão, não log de
+sobrevivendo a ambos desde a ADR-050, rewind continua sendo rede de segurança de sessão, não log de
 partida.
 
 ## Enforcement híbrido por carta
@@ -157,7 +157,7 @@ Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fro
   não replay do histórico. Log de ações + seed continua sendo a fonte de verdade da tabela em
   "Contrato 1", reservado (ADR-026) para o dia em que o PRÓPRIO processo host precisar sobreviver a
   uma queda/reinício — problema diferente do cliente que cai.
-- **A partida sobrevive a um deploy do Worker (ADR-048, I4).** O storage do DO já persistia
+- **A partida sobrevive a um deploy do Worker (ADR-050, I4).** O storage do DO já persistia
   `GameState` a cada ação (ADR-043 item 4); o que faltava era o cliente voltar sozinho.
   `networkRelay.ts` reconecta com backoff exponencial em vez de só avisar `disconnected` uma vez, e um
   assento reconectando DESLOCA o socket velho (`4409`/`'replaced'`, terminal no cliente) em vez de ser

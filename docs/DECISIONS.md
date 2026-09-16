@@ -1474,7 +1474,7 @@ de inativo. `DISCORD_GUILD_ID` passa a ser obrigatório pro ranking (já era opc
 URL de convite da thread, ADR-044) — sem ele, `tallyVotes` ainda escreve `votos:N` nas issues,
 só pula o post fixado. Nenhum secret novo: reusa os mesmos do Worker desde a ADR-044/046.
 
-## ADR-048 — I4: a partida sobrevive a um deploy (reconexão, não log de ações)
+## ADR-050 — I4: a partida sobrevive a um deploy (reconexão, não log de ações)
 
 Contexto: `docs/ROADMAP.md` § V1.2.1 deixava a I4 em aberto — "partida sobrevive a deploy mid-game
 (hoje deploy derruba WS)". A ADR-043 item 4 tinha deixado essa sobrevivência para "iteração futura /

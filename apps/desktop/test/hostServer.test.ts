@@ -134,7 +134,7 @@ describe('hostServer (real WebSocket transport)', () => {
     expect((await invalid.waitClosed()).code).toBe(4000);
   });
 
-  it('displaces a stale connection instead of rejecting the new one (I4, ADR-048)', async () => {
+  it('displaces a stale connection instead of rejecting the new one (I4, ADR-050)', async () => {
     const url = await startServer();
     const first = new TestClient(`${url}/?seat=${YOU}`);
     await first.waitOpen();

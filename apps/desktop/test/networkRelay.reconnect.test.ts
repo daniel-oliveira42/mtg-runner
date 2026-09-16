@@ -1,5 +1,5 @@
 /**
- * The deploy simulation (I4, ADR-048): hostA dies mid-game, a NEW Host restored
+ * The deploy simulation (I4, ADR-050): hostA dies mid-game, a NEW Host restored
  * from its snapshot comes up on the SAME port (what room.ts's constructor does
  * after a Durable Object eviction, and what a restarted `pnpm host` does), and
  * NetworkRelay finds its way back on its own — no manual "Reconectar" needed.
@@ -69,7 +69,7 @@ async function relisten(host: Host, opts: HostServerOptions, tries = 3): Promise
   throw lastError instanceof Error ? lastError : new Error('failed to rebind the port');
 }
 
-describe('NetworkRelay auto-reconnect over a real transport (I4, ADR-048)', () => {
+describe('NetworkRelay auto-reconnect over a real transport (I4, ADR-050)', () => {
   let handleA: HostServerHandle | undefined;
   let handleB: HostServerHandle | undefined;
   let relay: NetworkRelay | undefined;

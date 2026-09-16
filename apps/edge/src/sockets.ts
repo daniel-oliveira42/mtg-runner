@@ -1,5 +1,5 @@
 /**
- * Seat-socket bookkeeping for the `Room` Durable Object (I4, ADR-048), split out
+ * Seat-socket bookkeeping for the `Room` Durable Object (I4, ADR-050), split out
  * so it's unit-testable without a DO: `room.ts` has zero test coverage (hibernation
  * WebSockets can't be faked cheaply), but everything here is a pure function over
  * a list of sockets and their attachments.

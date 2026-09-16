@@ -1809,7 +1809,7 @@ button:disabled {
 /* ---------------------------------------------------------------- reconectando */
 
 /* Table.tsx: blocks input while networkRelay.ts auto-retries after a deploy or
-   a `pnpm host` restart (I4, ADR-048) — same click-catcher language as
+   a `pnpm host` restart (I4, ADR-050) — same click-catcher language as
    .history-overlay, since a click dropped during the gap does not replay on
    its own (networkRelay.ts keeps no outbox). */
 .reconnect-overlay {

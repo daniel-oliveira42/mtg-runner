@@ -112,7 +112,7 @@ export type FromWorker =
    * 'error' (a message DID arrive, just malformed) so the UI can show a clear
    * "desconectado" state instead of a one-off toast.
    *
-   * `retrying` (I4, ADR-048): the relay is auto-reconnecting with backoff — the
+   * `retrying` (I4, ADR-050): the relay is auto-reconnecting with backoff — the
    * host process/DO can come back (a deploy, a `pnpm host` restart) with the
    * game state intact, so this isn't necessarily the dead end `disconnectReason`
    * alone used to mean. `retrying: false` (or absent) is that dead end: a

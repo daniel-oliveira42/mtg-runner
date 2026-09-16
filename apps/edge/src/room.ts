@@ -90,7 +90,7 @@ export class Room implements DurableObject {
     private readonly ctx: DurableObjectState,
     _env: Env,
   ) {
-    // Client heartbeat (I4, ADR-048): the platform answers 'ping' with 'pong'
+    // Client heartbeat (I4, ADR-050): the platform answers 'ping' with 'pong'
     // without waking the isolate, so a half-open socket can be detected — and the
     // isolate re-evicted for cost — without ever leaving hibernation. Deliberately
     // doesn't touch lastActiveAt, so an idle-but-connected room still expires by TTL.
@@ -519,7 +519,7 @@ export class Room implements DurableObject {
       // Displace, don't reject: a reconnecting client (deploy, flaky network) races
       // its own stale socket's close notification. Close the stale one(s) with a
       // code the client treats as terminal so it doesn't retry and re-displace us
-      // back (I4, ADR-048) — closing here, before connect() below, means the new
+      // back (I4, ADR-050) — closing here, before connect() below, means the new
       // sink always wins even if webSocketClose for the stale socket runs first.
       const stale = gameSocketsFor(this.ctx.getWebSockets(), seat as Seat);
 
@@ -644,7 +644,7 @@ export class Room implements DurableObject {
     if (att.kind === 'game') {
       // getWebSockets() still lists `ws` itself here, mid-close — exclude it by
       // identity so a displaced socket's close doesn't clobber the sink that just
-      // replaced it (I4, ADR-048).
+      // replaced it (I4, ADR-050).
       if (otherHoldsSeat(this.ctx.getWebSockets(), att.seat, ws)) return;
       if (this.host) this.host.disconnect(att.seat);
       this.live = false;
