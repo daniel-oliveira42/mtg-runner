@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionRequest, PriorityOption, Seat, Step } from '@mtg-runner/engine';
-import { DEFAULT_YIELD, phaseOf, shouldAutoPass, type YieldPolicy } from '../src/game/autoPass';
+import { DEFAULT_YIELD, canArmPassTurn, phaseOf, shouldAutoPass, type YieldPolicy } from '../src/game/autoPass';
 
 const PASS: PriorityOption = { kind: 'pass' };
 const CAST: PriorityOption = {
@@ -144,5 +144,23 @@ describe('shouldAutoPass', () => {
     const held: YieldPolicy = { ...DEFAULT_YIELD, fullControl: true };
     expect(shouldAutoPass(turn(0, 'upkeep'), null, priority(0, 'upkeep', [PASS]), held)).toBe(false);
     expect(shouldAutoPass(turn(1, 'draw'), null, priority(0, 'draw', [PASS]), held)).toBe(false);
+  });
+});
+
+describe('canArmPassTurn', () => {
+  it('needs a priority window this seat is actually holding', () => {
+    expect(canArmPassTurn(priority(0, 'main1', [PASS, CAST]), 0)).toBe(true);
+  });
+
+  it('refuses while the animation queue still has steps to play', () => {
+    // `snapshot.pending` is released only on drain, and the host runs ahead of
+    // it — arming against a window you cannot see yet stamped F6 onto a turn
+    // that had not begun on screen and auto-passed all of it.
+    expect(canArmPassTurn(null, 0)).toBe(false);
+  });
+
+  it('refuses another seat’s window and any non-priority decision', () => {
+    expect(canArmPassTurn(priority(1, 'main1', [PASS]), 0)).toBe(false);
+    expect(canArmPassTurn({ seat: 0, kind: 'mulligan' }, 0)).toBe(false);
   });
 });

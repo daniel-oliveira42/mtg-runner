@@ -171,8 +171,11 @@ export class Host {
 
   setPolicy(seat: Seat, policy: YieldPolicy): void {
     this.policies.set(seat, policy);
-    if (policy.passTurn) this.passTurnFromTurn.set(seat, this.state?.turn.number ?? 0);
-    else this.passTurnFromTurn.delete(seat);
+    // Only the false→true edge arms F6. Every client setter posts the WHOLE
+    // policy, so a stop toggle mid-turn used to re-stamp the arming turn and
+    // push expiry past the main 1 that was supposed to end it.
+    if (!policy.passTurn) this.passTurnFromTurn.delete(seat);
+    else if (!this.passTurnFromTurn.has(seat)) this.passTurnFromTurn.set(seat, this.state?.turn.number ?? 0);
   }
 
   private anchors(): RewindAnchor[] {
@@ -197,8 +200,11 @@ export class Host {
     this.history = this.history.slice(0, idx);
     this.state = entry.state;
     // the re-drive below is deterministic (same RNG, same bots) and would
-    // otherwise auto-pass this seat's own window right back to where it was
-    this.policies.set(seat, { ...this.policyFor(seat), holdOnce: true });
+    // otherwise auto-pass this seat's own window right back to where it was.
+    // F6 beats holdOnce in shouldAutoPass, so rewinding has to disarm it too —
+    // "take me back" and "skip ahead" cannot both be live.
+    this.policies.set(seat, { ...this.policyFor(seat), holdOnce: true, passTurn: false });
+    this.passTurnFromTurn.delete(seat);
     this.broadcast({ type: 'rewound', by: seat, to, undone });
     const anchors = this.anchors();
     for (const [viewer, sink] of this.sinks) {

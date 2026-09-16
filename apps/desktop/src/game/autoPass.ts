@@ -3,6 +3,7 @@ export {
   DEFAULT_YIELD,
   PHASE_LABEL,
   PHASES,
+  canArmPassTurn,
   parsePolicy,
   phaseOf,
   shouldAutoPass,

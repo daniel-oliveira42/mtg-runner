@@ -14,6 +14,25 @@
  */
 import type { DecisionRequest, Seat, Step } from '@mtg-runner/engine';
 
+/**
+ * May this seat arm F6 right now? The other half of `shouldAutoPass`: that one
+ * decides which windows the host answers, this one decides which window an F6
+ * is answering FOR.
+ *
+ * A client's `pending` is released only once its animation queue drains, and
+ * the host runs ahead of that queue — while an opponent's turn still plays on
+ * screen the host may already be parked on your next main 1. Arming there
+ * stamped F6 onto a turn you had not seen begin, and since F6 expires only on a
+ * LATER turn's main 1 the whole turn was auto-passed down to the cleanup
+ * discard. Requiring an open window of your own makes the two agree on "now".
+ *
+ * Disarming is deliberately not gated — with F6 live there is no window left to
+ * cancel in.
+ */
+export function canArmPassTurn(pending: { seat: Seat; kind: DecisionRequest['kind'] } | null, youSeat: Seat): boolean {
+  return pending !== null && pending.seat === youSeat && pending.kind === 'priority';
+}
+
 /** Arena-style phase strip. Combat covers every combat step; end covers cleanup. */
 export type Phase = 'upkeep' | 'draw' | 'main1' | 'combat' | 'main2' | 'end';
 

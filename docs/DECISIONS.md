@@ -1357,6 +1357,25 @@ sempre. Revisão posterior: o próprio objeto no topo também cede (não pergunt
 mesmo), salvo `fullControl` / parada de fase / `holdOnce` — `shouldAutoPass` passou a receber o
 controlador do topo em vez do tamanho da pilha.
 
+Revisão posterior — **o F6 arma contra a janela que você está vendo, nunca contra uma que a animação
+ainda não alcançou**. A mesa relatou o sintoma como bug de descarte: com 8 cartas na mão o prompt
+"Mão acima do limite" abria antes de qualquer jogada e fechava o turno. O descarte era só o sintoma —
+`shouldAutoPass` só responde janela de prioridade, então o descarte do cleanup é a primeira coisa
+capaz de parar um assento cujo turno inteiro foi auto-passado. A causa é que `passTurn` é armado pelo
+cliente e expirado pelo host (`Host.clearPassTurn`, só num turno POSTERIOR ao de armamento), e os dois
+discordavam sobre "agora": a `AnimationQueue` só libera `pending` quando drena, enquanto o host já
+está parado no seu próprio main 1 do turno seguinte. Um F6 apertado ali era carimbado no turno que
+ainda não tinha começado na tela, e nunca expirava dentro dele. O host não consegue separar esse caso
+de um F6 legítimo no próprio main 1 — mesmo turno, mesma `pending`, mesmo `decisionId` —, então a
+trava é do cliente: `canArmPassTurn` exige uma janela de prioridade aberta do próprio assento (a mesma
+guarda que o Shift+Espaço já tinha), e desarmar segue livre, porque com F6 vivo não sobra janela para
+cancelar. Três reforços vieram junto: `loadPolicy` zera `passTurn`/`holdOnce` (armes de um tiro não
+são preferência, e o `useRef` que datava o armamento não sobrevivia ao reload, deixando um F6 eterno
+no `localStorage`); `Host.setPolicy` só carimba na transição false→true, já que todo setter do cliente
+posta a política INTEIRA; e ajustar cessão à mão (`setHold`/`setYieldOthers`/`toggleStop`) ou voltar a
+fita desarma o F6 — steering e "pular adiante" são intenções incompatíveis, e sem isso `passTurn`
+vencia o `holdOnce` que o rewind arma e o Ctrl+Z passava batido pela janela pedida.
+
 ## ADR-046 — Feedback fase 2: o caminho de volta (CI anuncia, changelog.json avisa)
 
 Contexto: a fase 1 (ADR-044) fechou metade do laço — o relato vira issue e thread — mas nada volta
