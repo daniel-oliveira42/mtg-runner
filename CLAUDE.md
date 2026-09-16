@@ -91,6 +91,7 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Nomes de eventos são fatos no passado (`cardMoved`, `spellCast`). Nomes de ações são intenções (`decide`, `manual.moveCard`).
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
+- Mensagem de commit `feat:`/`fix:` é texto pro jogador (ADR-048): frase curta, em português, sem nome de componente/arquivo nem número de ADR — é ela que vira nota em `#novidades` e no changelog do app, palavra por palavra. Outros tipos (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) são internos e nunca chegam lá; `scripts/announce-release.ts`'s `classifyNotes` descarta qualquer coisa que não comece com `feat:`/`fix:`.
 
 ## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I3)
 

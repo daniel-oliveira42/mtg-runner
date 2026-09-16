@@ -4,7 +4,7 @@
  * marks the newest entry as seen so it doesn't reappear.
  */
 import { X } from 'lucide-react';
-import type { ChangelogEntry } from '../game/changelog';
+import { displayVersion, type ChangelogEntry } from '../game/changelog';
 import { Icon } from './Icon';
 
 export interface ChangelogProps {
@@ -27,14 +27,29 @@ export function Changelog({ entries, onClose }: ChangelogProps) {
           {entries.map((entry) => (
             <div className="changelog__entry" key={entry.version}>
               <div className="changelog__entry-head">
-                <strong>{entry.version}</strong>
+                <strong>{displayVersion(entry.version)}</strong>
                 <time dateTime={entry.date}>{new Date(entry.date).toLocaleDateString('pt-BR')}</time>
               </div>
-              <ul>
-                {entry.notes.map((note, i) => (
-                  <li key={i}>{note}</li>
-                ))}
-              </ul>
+              {entry.highlights.length > 0 && (
+                <div className="changelog__topic">
+                  <h4>✨ Novidades</h4>
+                  <ul>
+                    {entry.highlights.map((note, i) => (
+                      <li key={i}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {entry.fixes.length > 0 && (
+                <div className="changelog__topic">
+                  <h4>🛠️ Correções</h4>
+                  <ul>
+                    {entry.fixes.map((note, i) => (
+                      <li key={i}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {entry.compareUrl && (
                 <a href={entry.compareUrl} target="_blank" rel="noreferrer">
                   ver diff

@@ -1,6 +1,6 @@
 /**
- * Run by CI right after a green deploy on `develop` (V1.6 fase 2, ADR-046).
- * Two things happen here, in order:
+ * Run by CI right after a green deploy on `develop` (V1.6 fase 2 + fase 4,
+ * ADR-046 + ADR-048). Two things happen here, in order:
  *
  * 1. Calls the edge Worker's `POST /release`, which posts the notes to
  *    #novidades and closes the loop on every report fixed since the last
@@ -18,6 +18,12 @@
  * "Since" for both the Discord/GitHub sweep and the git log range is the date
  * of the previous changelog entry — no separate state store, the changelog
  * file already remembers where the last run left off.
+ *
+ * `classifyNotes` (ADR-048) is what keeps the notes player-facing: only
+ * `feat:`/`fix:` commit subjects survive, split into "highlights"/"fixes";
+ * everything else (chore/refactor/docs/style/test/ci/build, or no
+ * recognized prefix) is internal and never reaches #novidades or the app's
+ * changelog modal.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -33,8 +39,34 @@ const DEFAULT_EDGE_URL = 'https://mtg-runner-edge.dazible-xd.workers.dev';
 interface ChangelogEntry {
   version: string;
   date: string;
-  notes: string[];
+  highlights: string[];
+  fixes: string[];
   compareUrl: string | null;
+}
+
+const CONVENTIONAL_RE = /^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/;
+const HIGHLIGHT_TYPES = new Set(['feat']);
+const FIX_TYPES = new Set(['fix']);
+
+/**
+ * Only `feat:`/`fix:` subjects are player-facing (ADR-048) — everything else
+ * (chore/refactor/docs/style/test/ci/build, or no recognized prefix) is
+ * internal and gets dropped here, before it ever reaches Discord or the app.
+ */
+export function classifyNotes(subjects: string[]): { highlights: string[]; fixes: string[] } {
+  const highlights: string[] = [];
+  const fixes: string[] = [];
+  for (const subject of subjects) {
+    const m = CONVENTIONAL_RE.exec(subject);
+    if (!m) continue;
+    const [, type, rest] = m;
+    const text = rest.trim();
+    if (!text) continue;
+    const kind = type.toLowerCase();
+    if (HIGHLIGHT_TYPES.has(kind)) highlights.push(text);
+    else if (FIX_TYPES.has(kind)) fixes.push(text);
+  }
+  return { highlights: highlights.slice(0, MAX_NOTES), fixes: fixes.slice(0, MAX_NOTES) };
 }
 
 function git(...args: string[]): string {
@@ -107,16 +139,17 @@ async function main(): Promise<void> {
 
   const changelog = readChangelog();
   const since = changelog[0]?.date ?? new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const notes = collectNotes(before, sha);
-  if (notes.length === 0) {
-    console.log('nada novo desde o último anúncio — pulando.');
+  const { highlights, fixes } = classifyNotes(collectNotes(before, sha));
+  if (highlights.length === 0 && fixes.length === 0) {
+    console.log('nada que interesse a quem joga desde o último anúncio — pulando.');
     return;
   }
 
   const entry: ChangelogEntry = {
     version: appVersion(sha),
     date: new Date().toISOString(),
-    notes,
+    highlights,
+    fixes,
     compareUrl: repo && isRealSha(before) ? `https://github.com/${repo}/compare/${before}...${sha}` : null,
   };
 
@@ -136,4 +169,7 @@ async function main(): Promise<void> {
   console.log(`changelog.json atualizado para ${entry.version} e publicado em develop.`);
 }
 
-await main();
+const isMain = !!process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  await main();
+}
