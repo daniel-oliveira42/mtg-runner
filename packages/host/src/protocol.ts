@@ -123,8 +123,15 @@ export type FromWorker =
    * networkRelay.ts produces it locally from onclose/onerror. Distinct from
    * 'error' (a message DID arrive, just malformed) so the UI can show a clear
    * "desconectado" state instead of a one-off toast.
+   *
+   * `retrying` (I4, ADR-050): the relay is auto-reconnecting with backoff — the
+   * host process/DO can come back (a deploy, a `pnpm host` restart) with the
+   * game state intact, so this isn't necessarily the dead end `disconnectReason`
+   * alone used to mean. `retrying: false` (or absent) is that dead end: a
+   * terminal close, or backoff exhausted — the table falls back to the manual
+   * "Reconectar" button.
    */
-  | { type: 'disconnected'; reason: string }
+  | { type: 'disconnected'; reason: string; retrying?: boolean; attempt?: number; nextAttemptInMs?: number }
   /**
    * Human seats that had a socket and lost it (not bots, not never-joined).
    * Host emits this on connect/disconnect so everyone else can show "ausente".

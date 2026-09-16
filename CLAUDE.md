@@ -93,7 +93,7 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 - Mensagem de commit `feat:`/`fix:` é texto pro jogador (ADR-048): frase curta em português, sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR — é ela que vira nota em `#novidades` e no changelog do app, palavra por palavra. Os tópicos nesses dois lugares também vão em sentence case e sem emoji ("Novidades"/"Correções"). Outros tipos (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) são internos e nunca chegam lá; `scripts/announce-release.ts`'s `classifyNotes` descarta qualquer coisa que não comece com `feat:`/`fix:`.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I3)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I4)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
@@ -197,16 +197,25 @@ que mão alheia continua oculta e `pending` completo só chega pro decisor; outr
 rede" com o passo a passo pra hospedar/entrar. **Falta só o playtest real com os amigos em 2+
 máquinas** — o único pedaço que não é código — e o resto listado em "Pendências conhecidas".
 
-**Rede na internet (V1.2.1 I1–I3, ADR-043)** — `packages/host` é a fronteira compartilhada; `apps/edge`
-é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no **Pages**
-(PIN + whitelist); HTTP via `/api/edge` + `EDGE_PROXY_SECRET`; WS com token por assento;
+**Rede na internet (V1.2.1 I1–I4, ADR-043 + ADR-050)** — `packages/host` é a fronteira compartilhada;
+`apps/edge` é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no
+**Pages** (PIN + whitelist); HTTP via `/api/edge` + `EDGE_PROXY_SECRET`; WS com token por assento;
 `VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre espera
 (`phase: lobby`, sem `createGame`); um convite `?room=&lobby=`; ocupação por WebSocket de lobby
 (sem poll HTTP); `POST /start`
 preenche vazios com LinearBot e só então sobe a mesa. **I3:** rate limit em `POST /rooms` (5/15 min),
 logs sem vazar mão, JWT Access opcional no Worker (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`), TTL ~6 h.
-LAN (`pnpm host`) continua para dev, bots decididos na subida. I4 (sobrevivência a deploy) ainda
-aberto.
+**I4 (ADR-050) — a partida sobrevive a um deploy do Worker**: o storage do DO já gravava `GameState` a
+cada ação (ADR-043); faltava o cliente voltar sozinho. `networkRelay.ts` reconecta com backoff
+exponencial em vez de avisar `disconnected` uma vez só, e um assento reconectando **desloca** o socket
+velho (`4409`/`'replaced'`, fecho terminal — sem isso duas abas do mesmo assento se expulsariam em
+loop) em vez de tomar 409 "seat already taken"; `hostServer.ts` (LAN) trata `pnpm host` reiniciado na
+mesma porta do mesmo jeito. Heartbeat via `ctx.setWebSocketAutoResponse('ping'/'pong')` sem acordar o
+isolate. `HostSnapshot` medido: ~534 KiB depois de 30 turnos com decks reais, bem dentro dos 2 MiB
+reais do backend SQLite do DO (não os 128 KiB do backend KV legado) — sem precisar separar
+`GameState.defs` ainda. Sem outbox: ação composta com o socket fora é descartada, não enfileirada
+(`manual.*` não tem `decisionId` para detectar reenvio). LAN (`pnpm host`) continua para dev, bots
+decididos na subida.
 
 **Feedback com registro de verdade (ADR-044)** — relato da mesa vira **issue no GitHub** (a fonte da
 verdade: labels `tipo:*` + `via:mesa`, diagnóstico dobrado em `<details>`) e ganha uma **thread num
@@ -245,8 +254,10 @@ valendo ao pé da letra). `Host` mantém um anel de estados em
 memória (um por evento, podado por turno) e `Host.rewind(seat, to)` volta a mesa para antes de
 qualquer ponto do turno corrente — unilateral, sem aprovação alheia, com um banner "fulano voltou a
 fita" para todo mundo e o log como antídoto, mesmo princípio do papelão. `Ctrl+Z` mira a última
-decisão do próprio assento. Rewind não sobrevive a deploy/hibernação do DO (mesma fronteira da I4);
-log de ações persistido e replay continuam fora, reservados para ADR própria (ADR-026).
+decisão do próprio assento. A partida em si passou a sobreviver a deploy/hibernação do DO (ADR-050,
+I4) — o anel de rewind continua de fora do snapshot de propósito (multiplicaria o tamanho gravado a
+cada ação pelo comprimento do anel), então só o rewind não sobrevive; log de ações persistido e
+replay continuam fora, reservados para ADR própria (ADR-026).
 
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
@@ -281,21 +292,24 @@ Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/doub
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
 alheio (ADR-024), X no custo de mana (ADR-025), rede com host autoritativo, código completo passos
-1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042) e rede na internet I1–I3 (ADR-043), já ENTREGUES.
+1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042) e rede na internet I1–I4 (ADR-043, ADR-050), já
+ENTREGUES.
 
-1. **V1.2.1 I4 — sobrevivência a deploy** — partida sobrevive a deploy mid-game (hoje derruba WS);
- Workers Paid só se quotas Free apertarem. Playtest humano da I1–I3 continua em aberto.
-2. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
+1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
    resolvido contra o banco do host) e deck builder sobre FTS5, quando `tauri-plugin-sql` entra
    (ADR-011).
-3. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
+2. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
-4. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar
+3. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar
    (`ManaCost.unsupported` continua recusando; híbrido de duas cores ENTREGOU na ADR-035), e fonte cujo custo não é exatamente `{T}` (Signets,
    Lotus Petal), mana filtrado. X no custo já ENTREGOU (ADR-025), assim como fontes computadas por
    identidade de cor do comandante (Command Tower, Arcane Signet) e por terreno alheio (Fellwar Stone,
    Exotic Orchard, Reflecting Pool — ADR-024). Cada uma das que restam precisa da própria ADR; o
    cabeçalho de `scripts.ts` lista o resto.
+
+Playtest humano de V1.2.1 I1–I4 continua em aberto (2+ browsers, Access, e agora também derrubar o
+Worker no meio de uma partida — `pnpm edge:deploy` — para confirmar a reconexão de verdade); nenhuma
+sessão de código fecha isso sozinha.
 
 Ampliar o pool scriptado deixou de ser caminho crítico (ADR-021): com humano em todo assento, carta
 sem script é papelão jogável. Fast-check (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem
@@ -305,12 +319,16 @@ Pendências conhecidas da mesa:
 
 - **Modo solo continua um humano só.** `BOT_SEATS` põe `LinearBot` em todo assento que não é `YOU`
   quando `mode: 'solo'`; uma mesa com mais de um humano de verdade precisa do modo rede.
-- **Rede LAN: seat estático, reconexão manual.** Online (I2) espera na sala e só põe LinearBot nos
-  vazios na subida; `pnpm host` ainda decide bots na subida. Sem NAT/WebRTC. Cliente que cai não
-  reconecta sozinho. Sem log persistido: se o host LAN ou o DO cair (deploy do Worker ainda derruba
-  WS — I4), a partida se perde (ADR-026 / ADR-043).
+- **Rede: seat estático, sem NAT/WebRTC.** Online (I2) espera na sala e só põe LinearBot nos
+  vazios na subida; `pnpm host` ainda decide bots na subida — trocar de assento depois de entrar
+  continua não existindo. Reconexão agora é automática (backoff no cliente, deslocamento de assento
+  em vez de "seat already taken" — ADR-050), e a partida sobrevive tanto a um deploy do Worker quanto
+  a um `pnpm host` reiniciado na mesma porta: o storage do DO já persistia `GameState`, faltava só o
+  cliente voltar sozinho. Sem log de ações persistido: se o PRÓPRIO processo host/DO morrer de vez
+  (não só reiniciar), a partida se perde — problema diferente, reservado para ADR própria (ADR-026).
 - **Rede nunca jogou uma partida real com pessoas de verdade em máquinas diferentes.** Isolamento LAN
-  está testado; online I1–I3 é código — o playtest com Access + amigos não é sessão de código.
+  está testado; online I1–I4 é código — o playtest com Access + amigos (agora incluindo derrubar o
+  Worker no meio da partida) não é sessão de código.
 - **Mão de oponente ainda é uma linha de cartas viradas.** Com três oponentes isso gasta altura para
   dizer o que a barra já diz em número; um leque compacto precisa resolver o `layoutId` da carta que
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).
@@ -321,9 +339,10 @@ Pendências conhecidas da mesa:
   verdade ainda — falta o playtest real: o job `announce` nunca disparou contra um deploy de
   verdade, e o Cron Trigger da fase 3 precisa confirmar que o bot tem "Gerenciar tópicos" no fórum
   (pin) e que postar sem tag é aceito lá.
-- **Undo é só dentro do turno, e não sobrevive a deploy.** `Host.rewind` (ADR-045) usa um anel em
-  memória podado por turno — cruzar para o turno anterior ou sobreviver a uma hibernação/deploy do DO
-  fica de fora. Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.
+- **Undo é só dentro do turno, e não sobrevive a deploy — a partida em si, desde a ADR-050, sim.**
+  `Host.rewind` (ADR-045) usa um anel em memória podado por turno — cruzar para o turno anterior ou
+  sobreviver a uma hibernação/deploy do DO fica de fora (o próprio anel fica de fora do snapshot de
+  propósito). Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
   responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).
 - **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte
