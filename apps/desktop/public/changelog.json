@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+40aa50e",
+    "date": "2026-09-16T20:58:02.724Z",
+    "highlights": [
+      "enhance passTurn functionality and auto-pass logic"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/ddea059b7cae5be40fac7c9bd831fdfaa2772325...40aa50eeeafd03558b3262a6f8c22b3e84ee1fb1"
+  },
+  {
     "version": "0.0.1+b28df32",
     "date": "2026-09-16T20:56:06.035Z",
     "highlights": [
