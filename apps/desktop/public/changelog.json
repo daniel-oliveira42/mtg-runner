@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+b28df32",
+    "date": "2026-09-16T20:56:06.035Z",
+    "highlights": [
+      "partida sobrevive a deploy do Worker (I4, ADR-048)"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/db26d7b6cff593e096d5d40dc0421e4cdca6e8a7...b28df321343c95f92bfe854659c5f4f0c2638528"
+  },
+  {
     "version": "0.0.1+369669a",
     "date": "2026-09-16T20:54:09.693Z",
     "highlights": [],
