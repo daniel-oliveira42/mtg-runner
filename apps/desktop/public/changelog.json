@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.1+c487126",
+    "date": "2026-09-16T16:52:14.724Z",
+    "notes": [
+      "feat: enhance card inspection and UI interactions"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/bdc0eaa8faee65f5515bf550317442b404bfefad...c4871269fbf33eeb091d3f3fa166a812123bdc4f"
+  },
+  {
     "version": "0.0.1+de43643",
     "date": "2026-09-15T23:07:39.637Z",
     "notes": [
