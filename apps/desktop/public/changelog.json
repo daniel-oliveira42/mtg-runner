@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+0ee77fe",
+    "date": "2026-09-16T19:20:57.765Z",
+    "highlights": [
+      "implementação de reserva de mana flutuante e ações manuais para produção de mana"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/795260c39a3b69fe25cd5838a81775ef5d62fef8...0ee77fee31985be808aea1d596d80a9ed39501c0"
+  },
+  {
     "version": "0.0.1+8f60170",
     "date": "2026-09-16T18:55:08.134Z",
     "highlights": [
