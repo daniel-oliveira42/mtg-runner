@@ -41,10 +41,13 @@ function seatFromUrl(url: string | undefined, seatCount: number): Seat | null {
 }
 
 export function createHostServer(host: Host, opts: HostServerOptions): Promise<HostServerHandle> {
-  const taken = new Set<Seat>();
+  const bySeat = new Map<Seat, WebSocket>();
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const wss = new WebSocketServer({ port: opts.port }, () => {
+      // Bind succeeded — a later runtime error is no longer this promise's
+      // concern (rejecting an already-settled promise is a harmless no-op).
+      wss.off('error', reject);
       const address = wss.address();
       const port = typeof address === 'object' && address ? address.port : opts.port;
       resolve({
@@ -59,22 +62,37 @@ export function createHostServer(host: Host, opts: HostServerOptions): Promise<H
           }),
       });
     });
+    // Otherwise a bind failure (e.g. the port is still held from a just-killed
+    // process, EADDRINUSE) leaves this promise hanging forever — worse, Node
+    // throws on an unhandled 'error' event, crashing the process instead of
+    // just failing the connection attempt.
+    wss.once('error', reject);
 
     wss.on('connection', (socket: WebSocket, req: IncomingMessage) => {
       const seat = seatFromUrl(req.url, opts.seatCount);
-      if (seat === null || taken.has(seat)) {
-        socket.close(4000, seat === null ? 'invalid or missing seat' : 'seat already taken');
+      if (seat === null) {
+        socket.close(4000, 'invalid or missing seat');
         return;
       }
 
-      taken.add(seat);
+      // Displace, don't reject: a reconnecting client (host restart, flaky network)
+      // races its own stale socket's close event. `4409` is terminal on the client
+      // (I4, ADR-048), so the loser doesn't retry and re-displace back.
+      const stale = bySeat.get(seat);
+      bySeat.set(seat, socket);
       host.connect(seat, (message) => socket.send(JSON.stringify(message)));
+      if (stale) stale.close(4409, 'replaced');
 
       socket.on('message', (raw: { toString(): string }) => {
         void (async () => {
+          const text = raw.toString();
+          if (text === 'ping') {
+            socket.send('pong');
+            return;
+          }
           let msg: unknown;
           try {
-            msg = JSON.parse(raw.toString());
+            msg = JSON.parse(text);
           } catch {
             socket.send(JSON.stringify({ type: 'error', message: 'invalid JSON' }));
             return;
@@ -112,7 +130,10 @@ export function createHostServer(host: Host, opts: HostServerOptions): Promise<H
       });
 
       socket.on('close', () => {
-        taken.delete(seat);
+        // Only the socket CURRENTLY holding the seat may drop it — a displaced
+        // socket's belated close must not clobber the replacement that displaced it.
+        if (bySeat.get(seat) !== socket) return;
+        bySeat.delete(seat);
         host.disconnect(seat);
       });
     });

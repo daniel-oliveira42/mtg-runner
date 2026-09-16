@@ -62,6 +62,16 @@ export interface Table {
   connected: boolean;
   disconnectReason: string | null;
   /**
+   * The relay is auto-reconnecting with backoff (I4, ADR-048) — the host can
+   * come back with the game intact (deploy, `pnpm host` restart), so this is
+   * not the dead end `disconnectReason` alone used to mean. False once the
+   * table gives up (terminal close, or attempts exhausted) and falls back to
+   * the manual "Reconectar" button.
+   */
+  retrying: boolean;
+  /** 1-based attempt number of the current retry loop; 0 when not retrying */
+  reconnectAttempt: number;
+  /**
    * Human seats that dropped their game socket (network only). Empty in solo.
    * Populated from `{type:'presence'}` after a short grace so F5 does not flash.
    */
@@ -111,6 +121,8 @@ export function useTable(source: TableSource | null): Table {
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(true);
   const [disconnectReason, setDisconnectReason] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [reconnectAttempt, setReconnectAttempt] = useState(0);
   const [awaySeats, setAwaySeats] = useState<ReadonlySet<Seat>>(() => new Set());
   const awayShownRef = useRef<Set<Seat>>(new Set());
   const awayTimersRef = useRef<Map<Seat, ReturnType<typeof setTimeout>>>(new Map());
@@ -149,6 +161,8 @@ export function useTable(source: TableSource | null): Table {
     setError(null);
     setConnected(true);
     setDisconnectReason(null);
+    setRetrying(false);
+    setReconnectAttempt(0);
     awayShownRef.current = new Set();
     for (const t of awayTimersRef.current.values()) clearTimeout(t);
     awayTimersRef.current.clear();
@@ -165,6 +179,8 @@ export function useTable(source: TableSource | null): Table {
           // from this closure.
           setConnected(true);
           setDisconnectReason(null);
+          setRetrying(false);
+          setReconnectAttempt(0);
           for (const s of m.steps) {
             // cardMoved always carries both ids and never a card name, so this
             // mapping is public information: it only buys a stable layoutId.
@@ -179,6 +195,8 @@ export function useTable(source: TableSource | null): Table {
         case 'view':
           setConnected(true);
           setDisconnectReason(null);
+          setRetrying(false);
+          setReconnectAttempt(0);
           queue.replace(m.view, m.pending);
           setAnchors(m.anchors);
           return;
@@ -207,6 +225,8 @@ export function useTable(source: TableSource | null): Table {
         case 'disconnected':
           setConnected(false);
           setDisconnectReason(m.reason);
+          setRetrying(m.retrying === true);
+          setReconnectAttempt(m.attempt ?? 0);
           return;
         case 'presence':
           if (source.mode !== 'network') return;
@@ -379,6 +399,8 @@ export function useTable(source: TableSource | null): Table {
     error,
     connected,
     disconnectReason,
+    retrying,
+    reconnectAttempt,
     awaySeats,
     log,
     yieldOthers: yieldPolicy.yieldOthers,

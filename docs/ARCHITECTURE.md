@@ -104,7 +104,9 @@ estado autoritativo para antes da entrada `to`, arma um `holdOnce` de uma janela
 (sem isso o re-drive, determinístico, auto-passaria esse assento de volta ao mesmo lugar) e transmite
 `{type:'rewound'}` para a mesa inteira — unilateral, sem aprovação alheia, com o log como antídoto
 (mesmo princípio do papelão, ADR-021/027). O anel **não** entra em `HostSnapshot`: sobrevive à sessão
-do host, não a uma hibernação do Durable Object nem a um deploy.
+do host, não a uma hibernação do Durable Object nem a um deploy — mesmo com a partida em si já
+sobrevivendo a ambos desde a ADR-048, rewind continua sendo rede de segurança de sessão, não log de
+partida.
 
 ## Enforcement híbrido por carta
 
@@ -153,8 +155,16 @@ Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fro
   `GameState` (LAN: RAM do processo; online: snapshot no storage do DO para hibernação) entre uma ação e outra; um assento que cai e
   reconecta com o mesmo `?seat=` (e token online) simplesmente recebe `project(state, seat)` de novo — dump do agora,
   não replay do histórico. Log de ações + seed continua sendo a fonte de verdade da tabela em
-  "Contrato 1" e é o que salva a mesa se o PRÓPRIO host cair de vez (deploy do Worker ainda derruba WS —
-  ADR própria se/quando entrar), mas não é o mecanismo usado por uma reconexão comum.
+  "Contrato 1", reservado (ADR-026) para o dia em que o PRÓPRIO processo host precisar sobreviver a
+  uma queda/reinício — problema diferente do cliente que cai.
+- **A partida sobrevive a um deploy do Worker (ADR-048, I4).** O storage do DO já persistia
+  `GameState` a cada ação (ADR-043 item 4); o que faltava era o cliente voltar sozinho.
+  `networkRelay.ts` reconecta com backoff exponencial em vez de só avisar `disconnected` uma vez, e um
+  assento reconectando DESLOCA o socket velho (`4409`/`'replaced'`, terminal no cliente) em vez de ser
+  recusado por já estar "ocupado" — sem isso a própria notificação de queda, ainda não entregue,
+  trancaria o jogador do lado de fora da própria cadeira. `hostServer.ts` (LAN) trata `pnpm host`
+  reiniciado na mesma porta do mesmo jeito. Sem outbox: uma ação composta enquanto o socket está fora
+  é descartada, não enfileirada — `manual.*` não tem `decisionId` para detectar reenvio duplicado.
 - **Online (ADR-043):** Access no **Pages** (OTP + whitelist). HTTP do cliente via proxy
   `/api/edge` + `EDGE_PROXY_SECRET` no Worker (sem Access no hostname do Worker — cookie
   cross-site `pages.dev`↔`workers.dev` quebra o SPA). WS com token por assento. Nunca Access

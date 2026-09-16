@@ -117,7 +117,7 @@ export function Table({
   inspected,
   onHoverCard: setInspected,
 }: TableProps) {
-  const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason, awaySeats } = table;
+  const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason, retrying, reconnectAttempt, awaySeats } = table;
   const view = snapshot.view;
   const [historyOpen, setHistoryOpen] = useState(false);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
@@ -307,7 +307,20 @@ export function Table({
           )}
         </div>
       )}
-      {mode === 'network' && !connected && (
+      {/* Auto-retrying (I4, ADR-048): the host can come back with the game intact
+          (deploy, `pnpm host` restart), so this blocks input instead of offering
+          the dead-end banner below — a click during the gap is silently dropped
+          by networkRelay.ts (no outbox), so a click-catcher is what makes that
+          honest instead of confusing. */}
+      {mode === 'network' && !connected && retrying && (
+        <div className="reconnect-overlay" role="status" aria-live="polite">
+          <div className="reconnect-overlay__panel">
+            <span className="reconnect-overlay__spinner" aria-hidden="true" />
+            <span>reconectando ao host{reconnectAttempt > 0 ? ` — tentativa ${reconnectAttempt}` : ''}…</span>
+          </div>
+        </div>
+      )}
+      {mode === 'network' && !connected && !retrying && (
         <div className="banner banner--warning">
           <span>desconectado do host{disconnectReason ? ` — ${disconnectReason}` : ''}</span>
           <span className="banner__actions">

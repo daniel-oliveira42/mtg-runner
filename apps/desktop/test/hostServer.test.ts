@@ -124,7 +124,7 @@ describe('hostServer (real WebSocket transport)', () => {
     theirs.socket.close();
   });
 
-  it('rejects a connection with a missing, invalid, or already-taken seat', async () => {
+  it('rejects a connection with a missing or invalid seat', async () => {
     const url = await startServer();
 
     const missing = new TestClient(url);
@@ -132,13 +132,28 @@ describe('hostServer (real WebSocket transport)', () => {
 
     const invalid = new TestClient(`${url}/?seat=99`);
     expect((await invalid.waitClosed()).code).toBe(4000);
+  });
 
+  it('displaces a stale connection instead of rejecting the new one (I4, ADR-048)', async () => {
+    const url = await startServer();
     const first = new TestClient(`${url}/?seat=${YOU}`);
     await first.waitOpen();
-    const duplicate = new TestClient(`${url}/?seat=${YOU}`);
-    expect((await duplicate.waitClosed()).code).toBe(4000);
+    await first.waitForType('view');
 
-    first.socket.close();
+    // The old socket never closes itself — same shape as a client racing its
+    // own not-yet-delivered close notification after a reconnect.
+    const second = new TestClient(`${url}/?seat=${YOU}`);
+    await second.waitOpen();
+    await second.waitForType('view');
+
+    expect((await first.waitClosed()).code).toBe(4409);
+
+    // The host must route to the NEW socket, not the displaced one.
+    const view = await second.waitForType('view');
+    second.send({ type: 'decide', seat: YOU, decisionId: view.pending!.id, choice: { kind: 'pass' } });
+    await second.waitForType('steps');
+
+    second.socket.close();
   });
 
   it('lets a seat reconnect after dropping and continues the live game, not a fresh one', async () => {
@@ -155,18 +170,10 @@ describe('hostServer (real WebSocket transport)', () => {
     first.socket.close();
     await first.waitClosed();
 
-    // hostServer's close handler frees the seat asynchronously relative to the
-    // client's own close event, so retry briefly instead of assuming it already ran.
-    let second: TestClient | undefined;
-    const start = Date.now();
-    while (!second && Date.now() - start < 2000) {
-      const attempt = new TestClient(`${url}/?seat=${YOU}`);
-      await attempt.waitOpen();
-      await new Promise((r) => setTimeout(r, 20));
-      if (attempt.closeInfo?.code === 4000) continue; // still taken, retry
-      second = attempt;
-    }
-    if (!second) throw new Error('timed out reclaiming the seat');
+    // Displacement means reconnecting no longer races a "still taken" 4000 —
+    // the seat is free the instant the close handler drops it from `bySeat`.
+    const second = new TestClient(`${url}/?seat=${YOU}`);
+    await second.waitOpen();
 
     const reconnected = await second.waitForType('view');
     expect(reconnected.pending).not.toBeNull();
