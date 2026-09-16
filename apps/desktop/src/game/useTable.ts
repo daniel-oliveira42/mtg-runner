@@ -20,7 +20,10 @@ function loadPolicy(): YieldPolicy {
   try {
     const raw = localStorage.getItem(POLICY_STORAGE_KEY);
     if (!raw) return DEFAULT_YIELD;
-    return parsePolicy(JSON.parse(raw) as YieldPolicyWire);
+    // passTurn/holdOnce are one-shot arms, not preferences. `passTurnArmedOn`
+    // is a ref that resets to null on reload, so a stored F6 could never expire
+    // client-side — this is the migration for anyone already carrying one.
+    return { ...parsePolicy(JSON.parse(raw) as YieldPolicyWire), passTurn: false, holdOnce: false };
   } catch {
     return DEFAULT_YIELD;
   }
@@ -329,8 +332,13 @@ export function useTable(source: TableSource | null): Table {
     [youSeat],
   );
 
+  // Steering your own yield mid-flight is the opposite of "skip ahead", so it
+  // disarms F6 — same call as rewind (Host.rewind). It also keeps a stale
+  // `passTurn: true` from riding along on an unrelated change and re-arming the
+  // host: everything below posts the WHOLE policy, and the host has no way to
+  // tell that repost apart from a fresh F6.
   const setHold = useCallback(
-    (v: boolean) => applyPolicy((cur) => ({ ...cur, fullControl: v, stops: new Set(cur.stops) })),
+    (v: boolean) => applyPolicy((cur) => ({ ...cur, fullControl: v, passTurn: false, stops: new Set(cur.stops) })),
     [applyPolicy],
   );
 
@@ -343,7 +351,7 @@ export function useTable(source: TableSource | null): Table {
   );
 
   const setYieldOthers = useCallback(
-    (v: boolean) => applyPolicy((cur) => ({ ...cur, yieldOthers: v, stops: new Set(cur.stops) })),
+    (v: boolean) => applyPolicy((cur) => ({ ...cur, yieldOthers: v, passTurn: false, stops: new Set(cur.stops) })),
     [applyPolicy],
   );
 
@@ -353,7 +361,7 @@ export function useTable(source: TableSource | null): Table {
         const stops = new Set(cur.stops);
         if (stops.has(phase)) stops.delete(phase);
         else stops.add(phase);
-        return { ...cur, stops };
+        return { ...cur, passTurn: false, stops };
       }),
     [applyPolicy],
   );

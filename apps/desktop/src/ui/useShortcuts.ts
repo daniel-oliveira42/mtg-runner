@@ -4,6 +4,7 @@
  * overlay is open.
  */
 import { useEffect } from 'react';
+import { canArmPassTurn } from '../game/autoPass';
 import type { Table } from '../game/useTable';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
 
@@ -45,10 +46,16 @@ export function useShortcuts({
 
       if (e.key === 'F6') {
         e.preventDefault();
+        // Disarming is never gated: with F6 live the host auto-passes every
+        // window, so waiting for one to cancel in would be a trap.
+        if (table.passTurn) {
+          table.setPassTurn(false);
+          return;
+        }
         // Arming passTurn posts `options`; the worker/host resume() auto-passes
         // the open priority window. A second pass with the UI's decisionId races
         // that resume and lands as `stale decision`.
-        table.setPassTurn(true);
+        if (canArmPassTurn(table.snapshot.pending, table.youSeat)) table.setPassTurn(true);
         return;
       }
 
