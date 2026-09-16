@@ -45,11 +45,10 @@ export function useShortcuts({
 
       if (e.key === 'F6') {
         e.preventDefault();
+        // Arming passTurn posts `options`; the worker/host resume() auto-passes
+        // the open priority window. A second pass with the UI's decisionId races
+        // that resume and lands as `stale decision`.
         table.setPassTurn(true);
-        const pending = table.snapshot.pending;
-        if (pending && pending.seat === table.youSeat && pending.kind === 'priority') {
-          table.act({ type: 'decide', seat: table.youSeat, decisionId: pending.id, choice: { kind: 'pass' } });
-        }
         return;
       }
 

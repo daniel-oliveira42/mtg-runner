@@ -124,6 +124,9 @@ export function shouldAutoPass(
 ): boolean {
   // targets / attackers / blockers / unscripted are never auto-answered
   if (pending.kind !== 'priority') return false;
+  // F6: done this cycle — even through fullControl, holdOnce, own main, and the stack.
+  // The client only arms the policy; Host.resume() is what actually passes.
+  if (policy.passTurn) return true;
   if (policy.fullControl) return false;
   // a rewind armed this seat: it asked for this window on purpose
   if (policy.holdOnce) return false;
@@ -131,21 +134,20 @@ export function shouldAutoPass(
   // through your own object unless you held priority (`fullControl`): after you
   // cast, the table should not ask you to respond to yourself. An opponent's
   // object on your turn still stops — that is responding to them, not to you.
-  if (topController !== null && !policy.passTurn) {
+  if (topController !== null) {
     const ownObject = topController === pending.seat;
     if (!ownObject && (!policy.yieldOthers || turn.active === pending.seat)) return false;
   }
   const phase = phaseOf(turn.step);
-  // passTurn skips opted-in phase stops until the next main 1
-  if (phase && policy.stops.has(phase) && !policy.passTurn) return false;
+  if (phase && policy.stops.has(phase)) return false;
   // Your own main and end step, empty stack: always confirm (even with only
-  // pass) — unless F6. Cleanup discard (CR 514.1) runs after the end step, so
-  // yielding the end window made "Mão acima do limite" land on a board that
-  // still looked like main 2 and then closed the turn. A non-empty own stack
-  // already fell through above; do not let this implicit stop pull you back
-  // into "Responder?" on your own spell.
+  // pass). Cleanup discard (CR 514.1) runs after the end step, so yielding the
+  // end window made "Mão acima do limite" land on a board that still looked
+  // like main 2 and then closed the turn. A non-empty own stack already fell
+  // through above; do not let this implicit stop pull you back into "Responder?"
+  // on your own spell.
   const own = turn.active === pending.seat;
   const ownWindow = own && (turn.step === 'main1' || turn.step === 'main2' || turn.step === 'end');
-  if (ownWindow && topController === null && !policy.passTurn) return false;
+  if (ownWindow && topController === null) return false;
   return true;
 }

@@ -98,4 +98,26 @@ describe('own stack yield', () => {
     expect(after.pending?.kind).toBe('priority');
     expect(after.pending?.seat).toBe(0);
   });
+
+  it('F6 (passTurn + resume) yields the open main; a leftover client pass is not an error', async () => {
+    const errors: string[] = [];
+    const host = new Host();
+    host.connect(0 as Seat, (m) => {
+      if (m.type === 'error') errors.push(m.message);
+    });
+    host.connect(1 as Seat, () => {});
+    await host.create(config(3));
+    await driveUntil(
+      host,
+      () => host.getState()!.pending?.kind === 'priority' && host.getState()!.turn.active === 0 && host.getState()!.turn.step === 'main1',
+    );
+
+    const staleId = host.getState()!.pending!.id;
+    host.setPolicy(0, { ...DEFAULT_YIELD, passTurn: true, stops: new Set() });
+    await host.resume();
+    expect(host.getState()!.pending!.id).not.toBe(staleId);
+
+    await host.submit({ type: 'decide', seat: 0, decisionId: staleId, choice: { kind: 'pass' } });
+    expect(errors).toEqual([]);
+  });
 });

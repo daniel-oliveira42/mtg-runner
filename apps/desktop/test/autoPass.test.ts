@@ -123,6 +123,12 @@ describe('shouldAutoPass', () => {
     expect(shouldAutoPass(turn(1, 'end'), null, priority(0, 'end', [PASS]), f6)).toBe(true);
   });
 
+  it('passTurn overrides fullControl and holdOnce — F6 means done this cycle', () => {
+    const held: YieldPolicy = { ...DEFAULT_YIELD, passTurn: true, fullControl: true, holdOnce: true };
+    expect(shouldAutoPass(turn(0, 'main1'), null, priority(0, 'main1', [PASS, CAST]), held)).toBe(true);
+    expect(shouldAutoPass(turn(0, 'upkeep'), 1, priority(0, 'upkeep', [PASS]), held)).toBe(true);
+  });
+
   it('never auto-answers a decision that is not priority', () => {
     const attackers: DecisionRequest = {
       id: 2,

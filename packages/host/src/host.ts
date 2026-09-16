@@ -303,10 +303,15 @@ export class Host {
 
   async submit(action: Action): Promise<void> {
     if (!this.state) return this.broadcast({ type: 'error', message: 'no game' });
+    const r = apply(this.state, action);
+    if (r.error) {
+      // A pass (F6, double Space, animation-lagged click) that names a window
+      // the host already auto-passed. Not a table error — the game moved on.
+      if (r.error === 'stale decision') return;
+      return this.broadcast({ type: 'error', message: r.error });
+    }
     // a real decision from this seat means any armed holdOnce has done its job
     if (action.type === 'decide') this.clearHoldOnce(action.seat);
-    const r = apply(this.state, action);
-    if (r.error) return this.broadcast({ type: 'error', message: r.error });
     await this.run(r, action.seat);
   }
 

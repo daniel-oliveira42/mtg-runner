@@ -129,9 +129,12 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
       const el = e.target;
       if (el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
       e.preventDefault();
-      // Shift+Space yields to your next main phase (the old "Passar o turno"
-      // button) — still stops early if something goes to the stack.
-      if (e.shiftKey) table.setPassTurn(true);
+      // Shift+Space is F6: arm passTurn and let the host resume() auto-pass.
+      // Sending a pass here races that resume (`stale decision`).
+      if (e.shiftKey) {
+        table.setPassTurn(true);
+        return;
+      }
       decide({ kind: 'pass' });
     };
     window.addEventListener('keydown', onKey);
