@@ -14,6 +14,7 @@ import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
 import { computeCharacteristics } from './characteristics';
 import { manaSources, type ManaSource } from './options';
+import { canDeclareLoop, runawayLoad } from './runaway';
 
 export type Viewer = Seat | 'god';
 
@@ -96,6 +97,9 @@ export interface PlayerView {
   over: { winner: Seat | null } | null;
   designations: { monarch: Seat | null; initiative: Seat | null };
   emblems: Emblem[];
+  /** stack + waiting triggers — the table's "atalhar loop" button keys off this (ADR-042) */
+  runawayLoad: number;
+  canDeclareLoop: boolean;
 }
 
 export function objectView(state: GameState, objectId: ObjectId): ObjectView {
@@ -209,6 +213,8 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     over: state.over,
     designations: { ...state.designations },
     emblems: state.emblems,
+    runawayLoad: runawayLoad(state),
+    canDeclareLoop: canDeclareLoop(state),
   };
 }
 

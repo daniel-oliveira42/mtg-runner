@@ -94,6 +94,12 @@ describe('LinearBot', () => {
     expect(a.decisions).toBe(b.decisions);
   });
 
+  it('a maxDecisions trip becomes a draw instead of throwing (ADR-042)', async () => {
+    const r = await runGame(config(7), [new LinearBot(0), new LinearBot(1)], { maxDecisions: 20 });
+    expect(r.state.over).toEqual({ winner: null });
+    expect(r.decisions).toBeLessThanOrEqual(21);
+  });
+
   it('a cautious bot and an aggressive bot both play legal games across seeds', async () => {
     for (const seed of [1, 2, 3]) {
       const r = await runGame(config(seed, fixtures.WHITE_WEENIE, fixtures.RED_AGGRO), [new LinearBot(0, { cautious: true }), new LinearBot(1)], {
@@ -162,8 +168,8 @@ describe('RandomController (fuzzer)', () => {
       const r = await runGame(config(seed, fixtures.WHITE_WEENIE, fixtures.GREEN_STOMPY), [new RandomController(seed), new RandomController(seed + 100)], {
         maxDecisions: 3000,
       });
-      // either someone won, or the safety valve was not hit (runGame throws on illegal choices)
-      expect(r.decisions).toBeLessThanOrEqual(3000);
+      // either someone won, or the safety valve parked a draw (ADR-042)
+      expect(r.decisions).toBeLessThanOrEqual(3001);
     }
   });
 
@@ -174,7 +180,7 @@ describe('RandomController (fuzzer)', () => {
       const r = await runGame(config(seed, ACTIVATED_DECK, ACTIVATED_DECK), [new RandomController(seed), new RandomController(seed + 100)], {
         maxDecisions: 3000,
       });
-      expect(r.decisions).toBeLessThanOrEqual(3000);
+      expect(r.decisions).toBeLessThanOrEqual(3001);
     }
   });
 
@@ -183,7 +189,7 @@ describe('RandomController (fuzzer)', () => {
       const r = await runGame(config(seed, TRIGGERED_DECK, TRIGGERED_DECK), [new RandomController(seed), new RandomController(seed + 100)], {
         maxDecisions: 3000,
       });
-      expect(r.decisions).toBeLessThanOrEqual(3000);
+      expect(r.decisions).toBeLessThanOrEqual(3001);
     }
   });
 
@@ -199,7 +205,7 @@ describe('RandomController (fuzzer)', () => {
       const r = await runGame(config(seed, LAND_DECK, LAND_DECK), [counting(new RandomController(seed)), counting(new RandomController(seed + 100))], {
         maxDecisions: 3000,
       });
-      expect(r.decisions).toBeLessThanOrEqual(3000);
+      expect(r.decisions).toBeLessThanOrEqual(3001);
     }
     expect(asked).toBeGreaterThan(0); // the shock lands and snarls really did ask
   });
@@ -232,7 +238,7 @@ describe('RandomController (fuzzer)', () => {
       const r = await runGame(config(seed, PRIMITIVES_DECK, PRIMITIVES_DECK), [counting(new RandomController(seed, 0.1)), counting(new LinearBot(1))], {
         maxDecisions: 3000,
       });
-      expect(r.decisions).toBeLessThanOrEqual(3000);
+      expect(r.decisions).toBeLessThanOrEqual(3001);
     }
     expect([...seen]).toEqual(expect.arrayContaining(['librarySearch', 'chooseObjects']));
   });
@@ -242,7 +248,7 @@ describe('RandomController (fuzzer)', () => {
       const r = await runGame(config(seed, MANA_DECK, MANA_DECK), [new RandomController(seed), new RandomController(seed + 100)], {
         maxDecisions: 3000,
       });
-      expect(r.decisions).toBeLessThanOrEqual(3000);
+      expect(r.decisions).toBeLessThanOrEqual(3001);
     }
   });
 });

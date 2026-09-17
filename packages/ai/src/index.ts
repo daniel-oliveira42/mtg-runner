@@ -138,6 +138,8 @@ export class RandomController implements PlayerController {
         return { kind: 'optional', accept: nextInt(this.rng, 2) === 1 };
       case 'resolveUnscripted':
         return { kind: 'done' };
+      case 'loopBreak':
+        return { kind: 'loopBreak', result: { kind: 'draw' } };
     }
   }
 }
@@ -215,6 +217,8 @@ export class LinearBot implements PlayerController {
         return { kind: 'optional', accept: true };
       case 'resolveUnscripted':
         return { kind: 'done' };
+      case 'loopBreak':
+        return { kind: 'loopBreak', result: { kind: 'draw' } };
     }
   }
 

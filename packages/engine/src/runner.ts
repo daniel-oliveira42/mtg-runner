@@ -6,7 +6,7 @@
  */
 import type { GameState } from './state';
 import type { DecisionRequest, Choice } from './decisions';
-import { apply, createGame, type GameConfig, type StepResult } from './engine';
+import { apply, createGame, tripRunaway, type GameConfig, type StepResult } from './engine';
 import { project, type PlayerView } from './view';
 import type { Step } from './ctx';
 
@@ -15,7 +15,7 @@ export interface PlayerController {
 }
 
 export interface RunOptions {
-  /** safety valve against infinite pass loops */
+  /** safety valve against infinite pass loops — trips `loopBreak` instead of throwing (ADR-042) */
   maxDecisions?: number;
   onStep?: (step: Step) => void;
   onDecision?: (request: DecisionRequest, choice: Choice) => void;
@@ -39,7 +39,12 @@ export async function runGame(config: GameConfig, controllers: PlayerController[
   };
   consume(result);
   while (!result.state.over && result.pending) {
-    if (decisions++ >= max) throw new Error(`runGame: exceeded ${max} decisions`);
+    if (result.pending.kind !== 'loopBreak' && decisions >= max) {
+      result = tripRunaway(result.state, 'drive');
+      consume(result);
+      continue;
+    }
+    decisions++;
     const req = result.pending;
     const choice = await controllers[req.seat]!.decide(project(result.state, req.seat), req);
     opts.onDecision?.(req, choice);

@@ -69,8 +69,13 @@ export class AnimationQueue {
 
   /** Called with each `steps` message from the Worker. */
   push(steps: ViewStep[], pending: Pending): void {
-    this.queue.push(...steps);
     this.heldPending = pending; // the latest pending always wins
+    if ((pending && pending.kind === 'loopBreak') || steps.length > 80) {
+      this.queue.push(...steps);
+      this.flush();
+      return;
+    }
+    this.queue.push(...steps);
     if (!this.timer) this.next();
     else this.set({ queued: this.queue.length });
   }

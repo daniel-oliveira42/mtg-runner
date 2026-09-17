@@ -3,7 +3,7 @@
  * auto-pass, and the loop stops exactly where a person has something to decide.
  */
 import { describe, expect, it } from 'vitest';
-import { apply, createGame, type Choice, type DecisionRequest, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
+import { apply, createGame, tripRunaway, type Choice, type DecisionRequest, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { drive } from '../src/game/drive';
 import { BOT_SEATS, hasRealDecks, SEATS, tableConfig, tableSetup, YOU } from '../src/game/setup';
@@ -128,6 +128,31 @@ describe('drive (the table loop)', () => {
     expect(out.error).toMatch(new RegExp(`bot ${seat}`));
     expect(out.state).toBe(s.state); // atomic: an illegal choice moves nothing
     expect(out.pending).toBe(s.pending);
+  });
+
+  it('trips loopBreak instead of an error banner when maxDecisions is hit', async () => {
+    const bots = new Map<Seat, PlayerController>(SEATS.map((s) => [s, new LinearBot(s)]));
+    const out = await drive(start(), { bots, holdPriority: false, maxDecisions: 12 });
+    expect(out.error).toBeUndefined();
+    expect(out.pending?.kind).toBe('loopBreak');
+    expect(out.state.over).toBeNull();
+  });
+
+  it('stops so the human can declare the result; bots answering alone draw', async () => {
+    const started = start();
+    const tripped = tripRunaway(started.state, 'drive');
+    expect(tripped.pending?.kind).toBe('loopBreak');
+
+    const human = await drive(tripped, { bots: botsOnly(), holdPriority: false });
+    expect(human.error).toBeUndefined();
+    expect(human.pending?.kind).toBe('loopBreak');
+    expect(human.pending?.seat).toBe(YOU);
+    expect(human.state.over).toBeNull();
+
+    const bots = new Map<Seat, PlayerController>(SEATS.map((s) => [s, new LinearBot(s)]));
+    const drawn = await drive(tripped, { bots, holdPriority: false });
+    expect(drawn.error).toBeUndefined();
+    expect(drawn.state.over).toEqual({ winner: null });
   });
 
   /*

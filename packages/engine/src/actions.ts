@@ -17,6 +17,8 @@ export type TokenOverrides = Partial<Pick<TokenSpec, 'name' | 'power' | 'toughne
 export type Action =
   | { type: 'decide'; seat: Seat; decisionId: number; choice: Choice }
   | { type: 'concede'; seat: Seat }
+  /** Table shortcut for a runaway loop: opens `loopBreak` if the load is already high (ADR-042). */
+  | { type: 'declareLoop'; seat: Seat }
   | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }
   | { type: 'manual.adjustLife'; seat: Seat; player: Seat; delta: number }
   | { type: 'manual.setCounters'; seat: Seat; objectId: ObjectId; counter: string; count: number }

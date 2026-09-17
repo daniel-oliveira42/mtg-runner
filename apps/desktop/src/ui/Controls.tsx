@@ -58,6 +58,13 @@ export function Controls({ table, onChangeDeck }: { table: Table; onChangeDeck: 
         >
           conceder
         </button>
+        <button
+          disabled={over || !snapshot.view?.canDeclareLoop || !snapshot.view.players[youSeat]?.manualAllowed}
+          title="encerra a partida: empate ou vitória de alguém. Só disponível quando a pilha/gatilhos já cresceram demais"
+          onClick={() => table.act({ type: 'declareLoop', seat: youSeat })}
+        >
+          atalhar loop
+        </button>
         {/* restart just rerolls a local seed — meaningless for a game a host owns */}
         {!isNetwork && <button onClick={table.restart}>reiniciar</button>}
         <button onClick={onChangeDeck}>{isNetwork ? 'sair da partida' : 'trocar deck'}</button>

@@ -129,6 +129,8 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
       case 'mulligan':
       case 'bottom':
         throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved mulligans already`);
+      case 'loopBreak':
+        throw new Error('passUntil: loopBreak pending — the test must answer it explicitly');
     }
     s = decide(s, choice).state;
     if (s.over) return s;

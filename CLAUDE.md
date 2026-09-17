@@ -273,3 +273,7 @@ Pendências conhecidas da mesa:
 - **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é** — a engine emite o
   `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso;
   `drive.test.ts` documenta o comportamento real.
+- **Loop infinito não é CR 729.** Caps duros (pilha, gatilhos, objetos, eventos por `apply`,
+  decisões do `drive`) param de crescer e abrem `kind: 'loopBreak'` — empate ou vitória de um
+  assento vivo, atalho voluntário só com carga alta (ADR-042). Detectar "o mesmo estado se
+  repete" e resolver N cópias continua fora.

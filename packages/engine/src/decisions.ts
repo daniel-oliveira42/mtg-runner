@@ -9,6 +9,7 @@ import type { Condition, Effect, TargetSpec } from './effects';
 import type { Step, Target } from './state';
 import type { ManaSource } from './options';
 import type { CostPicks } from './costs';
+import type { LoopBreakReason } from './runaway';
 
 /** Where a spell or land is being played from. Hand and command are the historic pair; exile/graveyard are cardboard play-from-zone (ADR-027). */
 export type CastFromZone = 'hand' | 'command' | 'exile' | 'graveyard';
@@ -260,7 +261,12 @@ export type DecisionRequest =
       objectId: ObjectId | null;
       permanent: boolean;
       oracleText: string;
-    };
+    }
+  /**
+   * A hard cap tripped (or the table declared a loop shortcut). Mandatory: draw
+   * or name a living winner. `cancel` is refused (ADR-042).
+   */
+  | { id: number; seat: Seat; kind: 'loopBreak'; reason: LoopBreakReason; alive: Seat[] };
 
 export type SearchDestination = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
 export type ArrangeDestination = 'top' | 'bottom' | 'graveyard' | 'exile' | 'hand';
@@ -302,4 +308,5 @@ export type Choice =
   /** answers `arrangeTop`: every card exactly once; top/bottom keep the order given (first = nearest the top) */
   | { kind: 'arrangeTop'; placements: { objectId: ObjectId; to: ArrangeDestination }[] }
   | { kind: 'chooseObjects'; objectIds: ObjectId[] }
-  | { kind: 'optional'; accept: boolean };
+  | { kind: 'optional'; accept: boolean }
+  | { kind: 'loopBreak'; result: { kind: 'draw' } | { kind: 'winner'; seat: Seat } };

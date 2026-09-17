@@ -9,6 +9,7 @@
 import {
   apply,
   project,
+  tripRunaway,
   type DecisionRequest,
   type GameEvent,
   type GameState,
@@ -78,7 +79,9 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
     }
 
     if (taken++ >= max) {
-      return { state: cur.state, pending: cur.pending, steps, taken, error: `drive: passou de ${max} decisões sem parar` };
+      const tripped = tripRunaway(cur.state, 'drive');
+      steps.push(...tripped.steps);
+      return { state: tripped.state, pending: tripped.pending, steps, taken };
     }
 
     const next = apply(cur.state, { type: 'decide', seat: req.seat, decisionId: req.id, choice });

@@ -177,6 +177,9 @@ Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Tr
   enumeradas (`librarySearch`/`arrangeTop`, cartas só para quem decide), embaralhar, revelar topo/mão,
   veneno/energia/experiência, monarca/iniciativa, dado pelo RNG, ficha cópia, exílio face para baixo,
   "pode jogar" para outro jogador, desvirar tudo, combate extra, emblemas
+- ~~loops infinitos na pilha / fichas / decisões: caps duros e `kind: 'loopBreak'` (empate ou
+  vitória declarada — ADR-042)~~ ENTREGUE. CR 729 (detectar repetição de estado e atalhar N
+  iterações) continua fora
 - log de partida legível por todos — é o que torna o enforcement híbrido auditável entre amigos
 - undo pelos estados retidos; replay pelo log de ações + seed
 

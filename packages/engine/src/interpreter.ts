@@ -26,6 +26,7 @@ import {
   isCommanderCard,
   millCards,
   moveCard,
+  openLoopBreak,
   putInGraveyardOrCommandZone,
   tapObject,
   type Ctx,
@@ -34,6 +35,7 @@ import { nextInt } from './rng';
 import type { CostPicks } from './costs';
 import { shuffleLibrary } from './library';
 import { manaSideEffectOf, manaSideEffects, manaSources, planPayment } from './options';
+import { isLoopBreakPending, MAX_RESOLUTION_STEPS } from './runaway';
 
 export type { Env };
 
@@ -44,7 +46,13 @@ export type { Env };
  */
 export function runEffect(ctx: Ctx, effect: Effect, env: Env): void {
   const queue: Effect[] = [effect];
+  let steps = 0;
   while (queue.length) {
+    if (isLoopBreakPending(ctx.state) || ctx.state.over) return;
+    if (++steps > MAX_RESOLUTION_STEPS) {
+      openLoopBreak(ctx, 'resolution');
+      return;
+    }
     const e = queue.shift()!;
     const step = runOne(ctx, e, env);
     if (step.kind === 'expand') queue.unshift(...step.effects);
@@ -68,7 +76,13 @@ export function startResolution(ctx: Ctx, env: Env, effect: Effect | null, finis
  * `pending` set).
  */
 export function continueResolution(ctx: Ctx): boolean {
+  let steps = 0;
   for (;;) {
+    if (isLoopBreakPending(ctx.state) || ctx.state.over) return false;
+    if (++steps > MAX_RESOLUTION_STEPS) {
+      openLoopBreak(ctx, 'resolution');
+      return false;
+    }
     const r = ctx.state.resolution;
     if (!r) return true;
     const next = r.queue[0];
@@ -193,6 +207,7 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
         for (const defender of playerRefs(s(), 'opponents', env)) {
           for (let i = 0; i < n; i++) {
             const id = createToken(ctx, env.controller, effect.token);
+            if (id === null) break;
             made.push(id);
             ctx.set((d) => {
               d.objects[id]!.tapped = true;
@@ -201,7 +216,13 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
           }
         }
       } else {
-        for (const seat of playerRefs(s(), effect.player, env)) for (let i = 0; i < n; i++) made.push(createToken(ctx, seat, effect.token));
+        for (const seat of playerRefs(s(), effect.player, env)) {
+          for (let i = 0; i < n; i++) {
+            const id = createToken(ctx, seat, effect.token);
+            if (id === null) break;
+            made.push(id);
+          }
+        }
       }
       setChosen(ctx, made);
       break;
@@ -341,7 +362,10 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       const made: ObjectId[] = [];
       for (const id of objectRefs(s(), effect.what, env)) {
         const o = s().objects[id];
-        if (o) made.push(createToken(ctx, env.controller, copySpecOf(s(), o, effect.overrides ?? {})));
+        if (o) {
+          const id = createToken(ctx, env.controller, copySpecOf(s(), o, effect.overrides ?? {}));
+          if (id !== null) made.push(id);
+        }
       }
       setChosen(ctx, made);
       break;

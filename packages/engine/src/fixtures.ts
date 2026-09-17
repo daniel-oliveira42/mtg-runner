@@ -1095,6 +1095,20 @@ export const TEST_TIDE_WALKER = card(
   ['B', 'G'],
 );
 
+/**
+ * Invented chorus: whenever a creature enters, you gain 1 life. Many copies on
+ * the field fill the stack in one apply — the runaway-cap fixture (ADR-042).
+ */
+export const TEST_CHORUS = creatureCard('test-chorus', 'Test Chorus', '{W}', ['W'], [1, 1], {
+  abilities: [
+    {
+      kind: 'triggered',
+      trigger: { on: 'entersBattlefield', which: { types: ['Creature'] } },
+      effect: { op: 'gainLife', player: 'controller', amount: 1 },
+    },
+  ],
+});
+
 export const ALL_FIXTURES: CardDefinition[] = [
   PLAINS,
   ISLAND,
@@ -1177,6 +1191,7 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_LARVA_DFC,
   TEST_SOLDIER_DFC,
   TEST_TIDE_WALKER,
+  TEST_CHORUS,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

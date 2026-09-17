@@ -25,9 +25,11 @@ import {
   changeLife,
   createToken,
   drawCards,
+  finishLoopBreak,
   isCommanderCard,
   millCards,
   moveCard,
+  openLoopBreak,
   putInGraveyardOrCommandZone,
   removeModifier,
   tapObject,
@@ -62,6 +64,7 @@ import { beginCast, cancelCast, chooseCastTargets, finishCast, playLand, validat
 import { beginActivate, chooseActivateTargets, finishActivate } from './activate';
 import { beginMulligans, chooseBottom, decideMulligan, reissueBottom, reissueMulligan } from './mulligan';
 import { computeCharacteristics } from './characteristics';
+import { canDeclareLoop, type LoopBreakReason } from './runaway';
 
 export interface DeckEntry {
   oracleId: OracleId;
@@ -221,6 +224,15 @@ export function apply(state: GameState, action: Action): StepResult {
   return { steps: ctx.steps, state: ctx.state, pending: ctx.state.pending };
 }
 
+/** Internal: drive/runGame trip this when they hit maxDecisions (ADR-042). Not a client Action. */
+export function tripRunaway(state: GameState, reason: LoopBreakReason = 'drive'): StepResult {
+  if (state.over) return { steps: [], state, pending: null, error: 'game is over' };
+  if (state.pending?.kind === 'loopBreak') return { steps: [], state, pending: state.pending };
+  const ctx = new Ctx(state);
+  openLoopBreak(ctx, reason);
+  return { steps: ctx.steps, state: ctx.state, pending: ctx.state.pending };
+}
+
 function dispatch(ctx: Ctx, action: Action): void {
   const state = ctx.state;
   const player = state.players[action.seat];
@@ -239,6 +251,12 @@ function dispatch(ctx: Ctx, action: Action): void {
     losePlayer(ctx, action.seat, 'concede');
     checkStateBasedActions(ctx);
     if (!ctx.state.over) reissuePending(ctx);
+    return;
+  }
+  if (action.type === 'declareLoop') {
+    if (!player.manualAllowed) throw new Error('manual actions are not allowed for this seat');
+    if (!canDeclareLoop(state)) throw new Error('loop shortcut is not available yet');
+    openLoopBreak(ctx, 'drive');
     return;
   }
   if (!player.manualAllowed) throw new Error('manual actions are not allowed for this seat');
@@ -373,6 +391,10 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         d.pending = null;
       });
       return requestPriority(ctx);
+    case 'loopBreak':
+      if (choice.kind === 'cancel') throw new Error('a loop break must be answered');
+      if (choice.kind !== 'loopBreak') throw new Error('expected a loopBreak choice');
+      return finishLoopBreak(ctx, choice.result);
   }
 }
 
@@ -645,6 +667,7 @@ function reissuePending(ctx: Ctx): void {
   const p = ctx.state.pending;
   checkStateBasedActions(ctx);
   if (ctx.state.over) return;
+  if (ctx.state.pending?.kind === 'loopBreak') return;
   if (!p) {
     requestPriority(ctx);
     return;
@@ -721,6 +744,8 @@ function reissuePending(ctx: Ctx): void {
     }
     case 'resolveUnscripted':
       return reissueResolveUnscripted(ctx, p);
+    case 'loopBreak':
+      return;
   }
 }
 

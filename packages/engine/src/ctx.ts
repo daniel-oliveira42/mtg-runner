@@ -21,6 +21,16 @@ import {
 } from './characteristics';
 import { describeEffect } from './effects';
 import { envFor, evalCondition, resolveAmount } from './conditions';
+import {
+  isLoopBreakPending,
+  MAX_EVENTS_PER_APPLY,
+  MAX_OBJECTS,
+  MAX_STACK,
+  MAX_TRIGGER_ITEMS,
+  objectCount,
+  triggerItemCount,
+  type LoopBreakReason,
+} from './runaway';
 
 export interface Step {
   event: GameEvent;
@@ -32,6 +42,12 @@ export class Ctx {
   constructor(public state: GameState) {}
 
   emit(event: GameEvent, mutate?: (d: Draft<GameState>) => void): void {
+    if (this.state.over) return;
+    if (isLoopBreakPending(this.state) && event.type !== 'gameEnded') return;
+    if (this.steps.length >= MAX_EVENTS_PER_APPLY) {
+      openLoopBreak(this, 'events');
+      return;
+    }
     this.state = produce(this.state, (d) => {
       if (mutate) mutate(d);
     });
@@ -55,6 +71,49 @@ export class Ctx {
 
 export function aliveSeats(state: GameState): Seat[] {
   return state.players.filter((p) => !p.lost).map((p) => p.seat);
+}
+
+export function runawayStopped(ctx: Ctx): boolean {
+  return !!ctx.state.over || isLoopBreakPending(ctx.state);
+}
+
+/** Seat that answers `loopBreak`: current pending human, else first alive human, else the pending seat (bot-only sim). */
+export function loopBreakDecider(state: GameState): Seat {
+  const pendingSeat = state.pending?.seat;
+  if (pendingSeat !== undefined) {
+    const p = state.players[pendingSeat];
+    if (p && !p.lost && p.manualAllowed) return pendingSeat;
+  }
+  const human = state.players.find((p) => !p.lost && p.manualAllowed);
+  if (human) return human.seat;
+  if (pendingSeat !== undefined && state.players[pendingSeat] && !state.players[pendingSeat]!.lost) return pendingSeat;
+  return aliveSeats(state)[0] ?? 0;
+}
+
+/** Idempotent: a second trip in the same apply does nothing. */
+export function openLoopBreak(ctx: Ctx, reason: LoopBreakReason): void {
+  if (ctx.state.over || isLoopBreakPending(ctx.state)) return;
+  const seat = loopBreakDecider(ctx.state);
+  const alive = aliveSeats(ctx.state);
+  ctx.set((d) => {
+    d.pending = { id: d.counters.decision++, seat, kind: 'loopBreak', reason, alive };
+  });
+}
+
+export function finishLoopBreak(ctx: Ctx, result: { kind: 'draw' } | { kind: 'winner'; seat: Seat }): void {
+  const alive = aliveSeats(ctx.state);
+  let winner: Seat | null = null;
+  if (result.kind === 'winner') {
+    if (!alive.includes(result.seat)) throw new Error('that player has already lost');
+    winner = result.seat;
+  }
+  ctx.set((d) => {
+    d.pending = null;
+    d.resolution = null;
+  });
+  ctx.emit({ type: 'gameEnded', winner }, (d) => {
+    d.over = { winner };
+  });
 }
 
 export function nextAliveAfter(state: GameState, seat: Seat): Seat {
@@ -370,7 +429,12 @@ export function addCounters(ctx: Ctx, objectId: ObjectId, counter: string, delta
   });
 }
 
-export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec): ObjectId {
+export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec): ObjectId | null {
+  if (runawayStopped(ctx)) return null;
+  if (objectCount(ctx.state) >= MAX_OBJECTS) {
+    openLoopBreak(ctx, 'objects');
+    return null;
+  }
   const def = tokenToDefinition(spec);
   const cardId = ctx.state.counters.card;
   const objectId = ctx.state.counters.object;
@@ -412,6 +476,7 @@ export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec): Object
       d.battlefield.push(objectId);
     },
   );
+  if (!ctx.obj(objectId)) return null;
   fireTriggers(ctx, { on: 'entersBattlefield', objectId });
   return objectId;
 }
@@ -600,6 +665,7 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
  * "if" (CR 603.4) that is false right now means it never triggered at all.
  */
 export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
+  if (runawayStopped(ctx)) return;
   const state = ctx.state;
   const found: { holder: Holder; ability: Triggered }[] = [];
 
@@ -686,9 +752,19 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
       ...(holder.abilityIndex !== undefined ? { abilityIndex: holder.abilityIndex } : {}),
       ...(holder.amount !== undefined ? { amount: holder.amount } : {}),
     }));
+    const room = MAX_TRIGGER_ITEMS - triggerItemCount(ctx.state);
+    if (room <= 0) {
+      openLoopBreak(ctx, 'triggers');
+      return;
+    }
+    const capped = items.length > room ? items.slice(0, room) : items;
     ctx.set((d) => {
-      d.triggerBatches.push({ controller, items, ordered: items.length === 1 });
+      d.triggerBatches.push({ controller, items: capped, ordered: capped.length === 1 });
     });
+    if (capped.length < items.length) {
+      openLoopBreak(ctx, 'triggers');
+      return;
+    }
     i = j;
   }
 }
@@ -701,6 +777,11 @@ export function pushTrigger(
   targets: Target[] = [],
   condition?: Condition,
 ): void {
+  if (runawayStopped(ctx)) return;
+  if (ctx.state.stack.length >= MAX_STACK) {
+    openLoopBreak(ctx, 'stack');
+    return;
+  }
   const stackId = ctx.state.counters.stackItem;
   const description = describeEffect(effect);
   ctx.emit(

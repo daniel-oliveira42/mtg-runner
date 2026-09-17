@@ -13,6 +13,7 @@ import {
   fireTriggers,
   moveCard,
   nextAliveAfter,
+  openLoopBreak,
   pushTrigger,
   putInGraveyardOrCommandZone,
   removeModifier,
@@ -23,6 +24,7 @@ import { priorityOptions } from './options';
 import { legalTargets, startResolution, targetStillLegal } from './interpreter';
 import { evalCondition } from './conditions';
 import { getRuleset } from './rules/format';
+import { isLoopBreakPending, MAX_SBA_PASSES } from './runaway';
 
 // ---------------------------------------------------------------------------
 // Priority
@@ -52,7 +54,9 @@ export function priorityTo(ctx: Ctx, seat: Seat): void {
  * of its specs never reaches the stack at all (CR 603.3c).
  */
 function drainTriggers(ctx: Ctx): boolean {
+  if (isLoopBreakPending(ctx.state)) return true;
   while (ctx.state.triggerBatches.length > 0) {
+    if (isLoopBreakPending(ctx.state)) return true;
     const batch = ctx.state.triggerBatches[0]!;
     if (!batch.ordered) {
       ctx.set((d) => {
@@ -73,6 +77,7 @@ function drainTriggers(ctx: Ctx): boolean {
     });
     if (!next.ability.targets || next.ability.targets.length === 0) {
       pushTrigger(ctx, next, next.ability.effect, [], [], next.ability.condition);
+      if (isLoopBreakPending(ctx.state)) return true;
       continue;
     }
     const specs = next.ability.targets;
@@ -274,8 +279,10 @@ export function requestPriority(ctx: Ctx): void {
     });
     return;
   }
+  if (isLoopBreakPending(ctx.state)) return;
   if (drainEntryChoices(ctx)) return;
   if (drainTriggers(ctx)) return;
+  if (isLoopBreakPending(ctx.state)) return;
   let seat = ctx.state.turn.priority ?? defaultPriorityHolder(ctx.state);
   if (ctx.state.players[seat]!.lost) seat = nextAliveAfter(ctx.state, seat);
   const options = priorityOptions(ctx.state, seat);
@@ -810,7 +817,13 @@ export function afterResolution(ctx: Ctx): void {
 export function checkStateBasedActions(ctx: Ctx): void {
   const ruleset = getRuleset(ctx.state.format);
   let changed = true;
+  let passes = 0;
   while (changed) {
+    if (++passes > MAX_SBA_PASSES) {
+      openLoopBreak(ctx, 'sba');
+      return;
+    }
+    if (isLoopBreakPending(ctx.state)) return;
     changed = false;
     // CR 704.5n: an Equipment attached to something that isn't a creature (any more) becomes unattached (ADR-031).
     for (const id of [...ctx.state.battlefield]) {
@@ -962,6 +975,7 @@ export function resolveTop(ctx: Ctx): void {
     if (!item.scripted) askResolveUnscripted(ctx, item, newId);
     return;
   }
+  if (isLoopBreakPending(ctx.state)) return;
   if (!item.scripted) {
     const newId = moveCard(ctx, objectId, 'graveyard', 'resolve');
     ctx.emit({ type: 'unscriptedResolved', stackId: item.stackId, name: item.name, controller: item.controller });
@@ -990,6 +1004,7 @@ export function resolveTop(ctx: Ctx): void {
 
 /** Pause so the controller can execute cardboard text (ADR-027). */
 export function askResolveUnscripted(ctx: Ctx, item: StackItem, objectId: ObjectId | null): void {
+  if (isLoopBreakPending(ctx.state) || ctx.state.over) return;
   const o = objectId !== null ? ctx.obj(objectId) : undefined;
   const oracleText = o ? faceOf(ctx.state, o).oracleText : '';
   ctx.set((d) => {

@@ -105,6 +105,20 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
 
   if (!isFullDecision(pending) || pending.seat !== youSeat) {
     const who = view.players[pending.seat]?.name ?? `assento ${pending.seat}`;
+    if (pending.kind === 'loopBreak') {
+      return {
+        node: (
+          <div className="loop-modal" role="dialog" aria-modal="true">
+            <div className="loop-modal__card">
+              <h2 className="loop-modal__title">Loop atingiu o limite</h2>
+              <p className="loop-modal__copy">aguardando {who} declarar o resultado</p>
+            </div>
+          </div>
+        ),
+        interaction: NO_INTERACTION,
+        yourMove: false,
+      };
+    }
     return {
       node: <span className="prompt__idle">aguardando {who} — {pending.kind}</span>,
       interaction: NO_INTERACTION,
@@ -188,7 +202,34 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       };
     case 'resolveUnscripted':
       return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat, table), yourMove: true };
+    case 'loopBreak':
+      return { node: loopBreakPrompt(pending, view, decide), interaction: NO_INTERACTION, yourMove: true };
   }
+}
+
+function loopBreakPrompt(
+  p: Extract<DecisionRequest, { kind: 'loopBreak' }>,
+  view: PlayerView,
+  decide: (c: Choice) => void,
+): ReactNode {
+  return (
+    <div className="loop-modal" role="dialog" aria-modal="true">
+      <div className="loop-modal__card">
+        <h2 className="loop-modal__title">Loop atingiu o limite</h2>
+        <p className="loop-modal__copy">A partida não pode continuar crescendo. Empate, ou indique quem venceu.</p>
+        <div className="loop-modal__actions">
+          <button className="btn--primary" onClick={() => decide({ kind: 'loopBreak', result: { kind: 'draw' } })}>
+            Empate
+          </button>
+          {p.alive.map((seat) => (
+            <button key={seat} onClick={() => decide({ kind: 'loopBreak', result: { kind: 'winner', seat } })}>
+              {view.players[seat]?.name ?? `assento ${seat}`} venceu
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------- priority

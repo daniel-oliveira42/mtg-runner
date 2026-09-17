@@ -1246,6 +1246,43 @@ button:disabled {
   box-shadow: 0 -6px 20px #d8a44a14;
 }
 
+.loop-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0c0e14cc;
+}
+
+.loop-modal__card {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px #000a;
+}
+
+.loop-modal__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.loop-modal__copy {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.loop-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .playerbar {
   display: flex;
   align-items: center;
