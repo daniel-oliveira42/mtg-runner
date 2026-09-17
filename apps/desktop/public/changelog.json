@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.0.1+0c34f40",
+    "date": "2026-09-17T22:56:53.107Z",
+    "highlights": [
+      "importe uma decklist colando o texto dela na sala online"
+    ],
+    "fixes": [
+      "update database_id in wrangler.toml for CARDS_DB configuration"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/ead9f2a1a27705114cc8ff25431cbbff3a592c9d...0c34f40325b3a8f6e41697046cd02e5a571a2d3d"
+  },
+  {
     "version": "0.0.1+7110891",
     "date": "2026-09-17T05:16:41.696Z",
     "highlights": [
