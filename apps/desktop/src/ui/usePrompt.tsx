@@ -6,9 +6,10 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  floatingPoolSources,
   isFullDecision,
   parseManaCost,
-  paysCost,
+  paysCostWithPool,
   sameTarget,
   type Action,
   type Choice,
@@ -654,8 +655,10 @@ function chooseXPrompt(
 /**
  * The plan (`p.suggested`) would tap a mana source you didn't reserve — asked
  * only because the priority prompt always sends `confirmCreatures: true`
- * (ADR-015). `paysCost` is the SAME check the engine runs, so "Confirmar" only
- * lights up on a set that is actually legal — no rule is restated here.
+ * (ADR-015). `paysCostWithPool` is the SAME check `settlePayment` runs against
+ * an exact answer (`payment.ts`), floating pool (ADR-049) included, so
+ * "Confirmar" only lights up on a set that is actually legal — no rule is
+ * restated here.
  */
 function paymentPrompt(
   p: Extract<DecisionRequest, { kind: 'payment' }>,
@@ -672,7 +675,8 @@ function paymentPrompt(
   };
   const nameOf = (objectId: ObjectId) => view.battlefield.find((o) => o.objectId === objectId)?.name ?? `#${objectId}`;
   const chosen = p.sources.filter((s) => picked.has(s.objectId));
-  const complete = paysCost(parseManaCost(p.cost), chosen);
+  const pool = floatingPoolSources(view.players[p.seat]?.mana);
+  const complete = paysCostWithPool(parseManaCost(p.cost), chosen, pool);
 
   return {
     interaction: {

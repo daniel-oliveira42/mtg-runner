@@ -336,12 +336,14 @@ function efficiently(state: GameState, a: ManaSource, b: ManaSource): number {
 }
 
 /**
- * Floating mana already in the seat's pool, as 1-pip synthetic sources (ADR-049).
+ * Floating mana as 1-pip synthetic sources (ADR-049), from a raw mana record
+ * instead of `GameState` — the view side (`PlayerPublic.mana` in `PlayerView`)
+ * never sees the state, only the projected record, so it needs this to
+ * reproduce the same sources the engine plans with (`paysCostWithPool`).
  * Colorless first so `trimToMinimal` (drops from the back) spends `{C}` on
  * generic before a colored pip. Never a battlefield object — `objectId` is negative.
  */
-export function floatingMana(state: GameState, seat: Seat): ManaSource[] {
-  const mana = state.players[seat]?.mana;
+export function floatingPoolSources(mana: Partial<Record<ManaType, number>> | undefined): ManaSource[] {
   if (!mana) return [];
   const out: ManaSource[] = [];
   let n = 0;
@@ -352,6 +354,11 @@ export function floatingMana(state: GameState, seat: Seat): ManaSource[] {
     }
   }
   return out;
+}
+
+/** Floating mana already in the seat's pool (ADR-049). */
+export function floatingMana(state: GameState, seat: Seat): ManaSource[] {
+  return floatingPoolSources(state.players[seat]?.mana);
 }
 
 /**
