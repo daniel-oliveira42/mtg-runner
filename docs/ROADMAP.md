@@ -184,15 +184,22 @@ o caminho normal.
 ### V1.4 — Decks dos amigos
 
 Hoje o picker lista os sete decks dos amigos (Aragorn, Giada, Prosper, Cloud, Hearthhull,
-Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Trocar de lista ainda
-é editar `decks/*.txt` e rodar `pnpm cards:deck`.
+Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots (modo solo — continua
+assim, sem host algum). Trocar de lista dos bundles commitados ainda é editar `decks/*.txt` e rodar
+`pnpm cards:deck`.
 
-- import de decklist por texto, resolvida contra o banco do host (o cliente não precisa ter o
-  SQLite; quem valida nomes é quem tem a fonte da verdade)
-- quatro decks por mesa, um por assento, em vez de dois bundles fixos
+- ~~import de decklist por texto, resolvida contra o banco do host~~ ENTREGUE (ADR-054) — **só
+  online**: `pnpm host`/LAN saiu do produto (decisão do Daniel) e solo não tem host nenhum
+  (ADR-011). O host é o Durable Object `Room`, resolvendo contra D1 (`apps/edge/schema.sql`,
+  populado por `pnpm cards:sync-d1` a partir de `data/cards.sqlite`) — falta o passo manual único
+  `wrangler d1 create` + colar o `database_id` real antes do primeiro deploy com essa mudança.
+- ~~quatro decks por mesa, um por assento, em vez de dois bundles fixos~~ ENTREGUE **no online**
+  desde a ADR-043/I2 (cada assento escolhe um bundle na sala de espera) — a ADR-054 usa o mesmo
+  mecanismo pra decklist colada, sem desenhar escolha por assento de novo
 - deck builder sobre FTS5 — é a feature que de fato precisa de consulta viva, e é quando
-  `tauri-plugin-sql` entra (ADR-011)
-- escolha de impressão (hoje sai a impressão padrão do Scryfall, às vezes uma reimpressão inesperada)
+  `tauri-plugin-sql` entra (ADR-011) — segue reservada pro app Tauri, não pro D1 da ADR-054
+- escolha de impressão (hoje sai a impressão padrão do Scryfall, às vezes uma reimpressão inesperada
+  — vale tanto pros bundles quanto pro D1 da ADR-054)
 
 ### V1.5 — Regras que quatro pessoas notam
 

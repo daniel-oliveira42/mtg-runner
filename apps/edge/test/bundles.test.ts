@@ -40,7 +40,22 @@ describe('edge roomConfig', () => {
 
   it('passes the first-player rule through, and defaults to seat 0 when omitted (ADR-051)', () => {
     expect(roomConfig(7, 4, []).startingPlayer).toBeUndefined();
-    expect(roomConfig(7, 4, [], {}, 'd20').startingPlayer).toBe('d20');
-    expect(roomConfig(7, 4, [], {}, 'random').startingPlayer).toBe('random');
+    expect(roomConfig(7, 4, [], {}, {}, 'd20').startingPlayer).toBe('d20');
+    expect(roomConfig(7, 4, [], {}, {}, 'random').startingPlayer).toBe('random');
+  });
+
+  it('a pasted decklist (ADR-054) wins over a catalog pick for the same seat', () => {
+    const custom = {
+      name: 'Decklist colada',
+      list: { cards: [{ oracleId: 'custom-card', count: 1 }] },
+      defs: [{ oracleId: 'custom-card', name: 'Custom Card', faces: [{ name: 'Custom Card', types: ['Artifact'], subtypes: [], supertypes: [], typeLine: 'Artifact' }] }],
+      art: {},
+      stats: { total: 1, distinct: 1, scripted: 0, unscripted: 1 },
+    } as never;
+    const cfg = roomConfig(1, 4, [2, 3], { '0': 0 }, { '0': custom });
+    expect(cfg.players[0]?.name).toBe('Decklist colada');
+    expect(cfg.players[0]?.deck).toEqual(custom.list);
+    expect(cfg.defs.some((d) => d.oracleId === 'custom-card')).toBe(true);
+    expect(labelsFromPicks({ '0': 0 }, { '0': custom })[0]).toBe('Decklist colada');
   });
 });

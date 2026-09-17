@@ -88,6 +88,9 @@ importers:
       '@mtg-runner/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@mtg-runner/cards':
+        specifier: workspace:*
+        version: link:../../packages/cards
       '@mtg-runner/engine':
         specifier: workspace:*
         version: link:../../packages/engine
