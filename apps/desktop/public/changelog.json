@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+a2f0406",
+    "date": "2026-09-17T01:15:56.115Z",
+    "highlights": [
+      "implement random seed generation for game restarts"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/e1fb2b30f3cb36aad4f6bf0b0a9a062b6b89487f...a2f0406a3a4f9c0aeb962d9b02a0161a8d309658"
+  },
+  {
     "version": "0.0.1+4d04a07",
     "date": "2026-09-17T01:03:32.603Z",
     "highlights": [],
