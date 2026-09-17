@@ -25,7 +25,9 @@ const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
 const OUT_PATH = resolve(ROOT, 'data/d1-sync.sql');
 const EDGE_DIR = resolve(ROOT, 'apps/edge');
 const SCHEMA_PATH = resolve(EDGE_DIR, 'schema.sql');
-const BATCH_SIZE = 200;
+// D1 remote rejects a single SQL statement over 100_000 bytes (SQLITE_TOOBIG);
+// `definition_json` varies a lot in size, so batch by bytes, not row count.
+const MAX_STATEMENT_BYTES = 80_000;
 
 const args = process.argv.slice(2);
 const remote = args.includes('--remote');
@@ -88,9 +90,21 @@ function sqlValue(s: string | null): string {
   return s === null ? 'NULL' : sqlString(s);
 }
 
-function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+function chunkByBytes(items: string[], maxBytes: number): string[][] {
+  const out: string[][] = [];
+  let batch: string[] = [];
+  let batchBytes = 0;
+  for (const item of items) {
+    const itemBytes = Buffer.byteLength(item, 'utf8') + 2; // ",\n" join overhead
+    if (batch.length > 0 && batchBytes + itemBytes > maxBytes) {
+      out.push(batch);
+      batch = [];
+      batchBytes = 0;
+    }
+    batch.push(item);
+    batchBytes += itemBytes;
+  }
+  if (batch.length > 0) out.push(batch);
   return out;
 }
 
@@ -129,10 +143,10 @@ function main(): void {
       }
     }
 
-    for (const batch of chunk(cardValues, BATCH_SIZE)) {
+    for (const batch of chunkByBytes(cardValues, MAX_STATEMENT_BYTES)) {
       sql += `INSERT OR REPLACE INTO cards (oracle_id, name, definition_json, art, art_back, is_land, scripted) VALUES\n${batch.join(',\n')};\n`;
     }
-    for (const batch of chunk(nameValues, BATCH_SIZE)) {
+    for (const batch of chunkByBytes(nameValues, MAX_STATEMENT_BYTES)) {
       sql += `INSERT OR REPLACE INTO card_names (name_lower, oracle_id) VALUES\n${batch.join(',\n')};\n`;
     }
 
