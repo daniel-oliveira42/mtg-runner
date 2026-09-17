@@ -61,6 +61,8 @@ import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay } from './ZoneOverlay';
 import { artOf } from '../game/setup';
+import { clockwiseOpponents } from '../game/seatOrder';
+import { FirstPlayerPanel } from './FirstPlayerPanel';
 import { priorityCue } from './format';
 import type { TableVista } from './Controls';
 import { useMarqueeSelect } from './useMarqueeSelect';
@@ -232,10 +234,12 @@ export function Table({
     onToggleBatch: manual ? toggleBatch : undefined,
   };
   const active = view.players[view.turn.active]?.name ?? '';
-  const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
+  const nSeats = view.players.length;
+  // clockwise from you (ADR-051's reveal names this same order) — matters once
+  // you aren't seat 0, which never happens solo but does online/LAN.
+  const opponents = clockwiseOpponents(nSeats, youSeat);
   // you always land at the start of the grid's last row. Two seats are stacked
   // (opponent on top) — side-by-side columns fight the campo-to-campo axis.
-  const nSeats = view.players.length;
   const seatCols = nSeats === 4 ? 2 : nSeats === 2 ? 1 : nSeats;
   const seatRows = nSeats === 4 || nSeats === 2 ? 2 : 1;
   const youIndex = (seatRows - 1) * seatCols;
@@ -271,12 +275,16 @@ export function Table({
   return (
     <main className={`table ${asideOpen ? '' : 'table--aside-collapsed'}`.trim()}>
       <header className="topbar">
-        <TurnCounter
-          turn={view.turn.number}
-          round={view.turn.round}
-          activeName={active}
-          phaseBar={<PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />}
-        />
+        {view.turn.number > 0 ? (
+          <TurnCounter
+            turn={view.turn.number}
+            round={view.turn.round}
+            activeName={active}
+            phaseBar={<PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />}
+          />
+        ) : (
+          <span className="turn-counter turn-counter--pregame">preparando a mesa…</span>
+        )}
         {snapshot.queued > 0 && <span className="topbar__queue">{snapshot.queued} na fila</span>}
         {view.over && (
           <span className="topbar__over">
@@ -533,6 +541,27 @@ export function Table({
             {snapshot.event.sides === 2 ? (snapshot.event.result === 1 ? 'cara' : 'coroa') : snapshot.event.result}
           </b>
         </div>
+      )}
+      {/* ADR-051: the same die-roll popup, for "quem começa?" */}
+      {snapshot.event?.type === 'startingRollMade' && (
+        <div className="dice-toast" key={`starting-${snapshot.event.seat}-${log.length}`}>
+          <span className="dice-toast__who">{view.players[snapshot.event.seat]?.name}</span>
+          <span className="dice-toast__die">d20</span>
+          <b className="dice-toast__result">{snapshot.event.result}</b>
+        </div>
+      )}
+      {/* ADR-051: shown from the first roll/pick through the reveal, gone the moment hands start being dealt. */}
+      {view.turn.number === 0 && view.firstPlayer && view.zones.every((z) => z.hand.length === 0) && (
+        <FirstPlayerPanel
+          view={view}
+          firstPlayer={view.firstPlayer}
+          pending={snapshot.pending}
+          onRoll={() => {
+            if (snapshot.pending?.kind === 'startingRoll') {
+              table.act({ type: 'decide', seat: youSeat, decisionId: snapshot.pending.id, choice: { kind: 'startingRoll' } });
+            }
+          }}
+        />
       )}
       {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
       {livePlacement === 'modal' && <PromptModal prompt={prompt} />}

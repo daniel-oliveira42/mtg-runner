@@ -4,7 +4,7 @@
  * never the state the engine has already reached.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { Action, CardId, GameEvent, ObjectId, Seat } from '@mtg-runner/engine';
+import type { Action, CardId, GameEvent, ObjectId, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import type { AwayOp, FromWorker, RewindAnchor, ToWorker } from './protocol';
 import { DEFAULT_YIELD, parsePolicy, wirePolicy, type Phase, type YieldPolicy, type YieldPolicyWire } from './autoPass';
@@ -49,7 +49,8 @@ function savePolicy(policy: YieldPolicy): void {
  * 'solo' is ever constructed, and this hook behaves exactly as before.
  */
 export type TableSource =
-  | { mode: 'solo'; yourDeckIndex: number }
+  // `firstPlayer` (ADR-051): omitted keeps today's default (seat 0 starts).
+  | { mode: 'solo'; yourDeckIndex: number; firstPlayer?: StartingPlayerRule }
   /** `address` is the raw host:port the user typed — kept alongside the derived `url` so a
    *  dropped connection can pre-fill NetworkJoin with where it came from (V1.2 passo 4). */
   | { mode: 'network'; url: string; seat: Seat; address: string };
@@ -273,7 +274,7 @@ export function useTable(source: TableSource | null): Table {
       // that is three of them, and with four it would be none.
       send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
       send({ type: 'options', policy: wirePolicy(yieldPolicy), seat: YOU });
-      send({ type: 'create', config: tableConfig(randomSeed(), source.yourDeckIndex), viewer: YOU });
+      send({ type: 'create', config: tableConfig(randomSeed(), source.yourDeckIndex, source.firstPlayer), viewer: YOU });
     } else {
       // The host decides bots, options and the config — this Worker only relays.
       send({ type: 'connect', url: source.url });

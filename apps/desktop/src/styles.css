@@ -106,6 +106,57 @@ button:disabled {
   justify-content: center;
 }
 
+/* ADR-051: "quem começa" — solo (DeckPicker, above the deck grid) and online (WaitingRoom, next to Bots) */
+.firstplayerpicker {
+  margin-bottom: 16px;
+}
+
+.firstplayerpicker__label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.firstplayerpicker__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.firstplayerpicker__opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.firstplayerpicker__opt.is-picked {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 1px var(--ok) inset;
+}
+
+.firstplayerpicker__icon {
+  font-size: 18px;
+}
+
+.firstplayerpicker__title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.firstplayerpicker__hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 /* ---------------------------------------------------------------- landing (Lobby choose) */
 
 .landing {
@@ -3467,6 +3518,121 @@ kbd {
   100% {
     opacity: 0;
   }
+}
+
+/* ADR-051: "quem começa?" — persists under the dice-toast pop until hands start being dealt. */
+.firstplayer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 38;
+  pointer-events: none;
+  background: #00000055;
+}
+
+.firstplayer__panel {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 300px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 22px 28px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px #000a, 0 0 24px #d8a44a22;
+}
+
+.firstplayer__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: center;
+}
+
+.firstplayer__seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.firstplayer__seats--2,
+.firstplayer__seats--3 {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.firstplayer__seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 84px;
+  justify-content: center;
+  transition: opacity 0.2s ease;
+}
+
+.firstplayer__seat.is-chosen {
+  border-color: var(--accent);
+  animation: stack-glow 1.6s ease-in-out infinite;
+}
+
+.firstplayer__seat.is-out {
+  opacity: 0.45;
+}
+
+.firstplayer__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.firstplayer__die {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.firstplayer__result {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.firstplayer__waiting {
+  font-size: 11px;
+  color: var(--muted);
+  min-height: 1em;
+}
+
+.firstplayer__roll {
+  font-size: 13px;
+  padding: 6px 14px;
+}
+
+.firstplayer__crown {
+  font-size: 18px;
+  animation: crown-in 0.5s ease-out;
+}
+
+.firstplayer__order {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.turn-counter--pregame {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
 }
 
 .zone-overlay__facedown {

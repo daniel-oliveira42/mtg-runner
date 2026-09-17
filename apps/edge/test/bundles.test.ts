@@ -37,4 +37,10 @@ describe('edge roomConfig', () => {
     expect(roomConfig(99, 4, [], { '0': 2 }).players).toHaveLength(4);
     expect(roomConfig(99, 3, [2], {}).players).toHaveLength(3);
   });
+
+  it('passes the first-player rule through, and defaults to seat 0 when omitted (ADR-051)', () => {
+    expect(roomConfig(7, 4, []).startingPlayer).toBeUndefined();
+    expect(roomConfig(7, 4, [], {}, 'd20').startingPlayer).toBe('d20');
+    expect(roomConfig(7, 4, [], {}, 'random').startingPlayer).toBe('random');
+  });
 });

@@ -7,6 +7,7 @@
 import { produce, type Draft } from 'immer';
 import type { GameState, GameObject, Modifier, QueuedTrigger, Target, Zone } from './state';
 import type { GameEvent, MoveReason } from './events';
+import type { DecisionRequest } from './decisions';
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Ability, Condition, Effect, Selector, TargetSpec, Trigger } from './effects';
 import type { ManaType, TokenSpec } from './cards';
@@ -85,6 +86,37 @@ export function lastAliveBefore(state: GameState, seat: Seat): Seat {
     if (!state.players[s]!.lost) return s;
   }
   return seat;
+}
+
+/**
+ * Mints `n` fresh decision ids in one go (ADR-051: the pregame opens several
+ * requests — one per seat — in the same step, not just one).
+ */
+export function mintDecisionIds(ctx: Ctx, n: number): number[] {
+  const start = ctx.state.counters.decision;
+  ctx.set((d) => {
+    d.counters.decision += n;
+  });
+  return Array.from({ length: n }, (_, i) => start + i);
+}
+
+/**
+ * The sole writer of `GameState.open` and its mirror, `pending` (ADR-051):
+ * `pending` becomes `open[0]`, ordered from the starting player, so a caller
+ * that still thinks in terms of one global pending decision — `drive`, bots,
+ * `helpers.start()` — keeps seeing exactly one at a time, just not always the
+ * same seat's. Sorting never changes an entry's `id`, so a seat whose request
+ * carries over untouched keeps answering with the same id it already has.
+ */
+export function setOpen(ctx: Ctx, open: DecisionRequest[]): void {
+  const n = ctx.state.players.length;
+  const start = ctx.state.turn.startingPlayer;
+  const order = (seat: Seat) => (seat - start + n) % n;
+  const sorted = [...open].sort((a, b) => order(a.seat) - order(b.seat));
+  ctx.set((d) => {
+    d.open = sorted;
+    d.pending = sorted[0] ?? null;
+  });
 }
 
 export function isCommanderCard(state: GameState, cardId: CardId): boolean {

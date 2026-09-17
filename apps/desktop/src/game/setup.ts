@@ -12,7 +12,7 @@
  * as a normal state: fewer than two bundles falls back to the engine fixtures
  * instead of failing to build.
  */
-import { copiedOracleId, fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat } from '@mtg-runner/engine';
+import { copiedOracleId, fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat, type StartingPlayerRule } from '@mtg-runner/engine';
 import { resolveArtSrc, type DeckBundle } from './deck';
 
 /** Seats at the table. Four is the format (ADR-021); the engine takes any number ≥ 2. */
@@ -104,7 +104,7 @@ export function assignBotDecks<T>(seed: number, pool: readonly T[], yourIndex: n
   return new Map(botSeats.map((seat, i) => [seat, shuffled[i % shuffled.length]!]));
 }
 
-export function tableSetup(seed: number, yourDeckIndex: number): TableSetup {
+export function tableSetup(seed: number, yourDeckIndex: number, startingPlayer?: StartingPlayerRule): TableSetup {
   const botDecks = assignBotDecks(seed, POOL, yourDeckIndex, BOT_SEATS);
   const picks = new Map<Seat, { name: string; list: DeckList }>([[YOU, POOL[yourDeckIndex]!], ...botDecks]);
 
@@ -124,8 +124,12 @@ export function tableSetup(seed: number, yourDeckIndex: number): TableSetup {
         deck: picks.get(seat)!.list,
         ...(seat === YOU ? {} : { manualAllowed: false }),
       })),
+      // ADR-051: the host (here, the solo player themselves) picks how the
+      // first player is decided; omitted keeps today's default (seat 0).
+      ...(startingPlayer ? { startingPlayer } : {}),
     },
   };
 }
 
-export const tableConfig = (seed: number, yourDeckIndex: number): GameConfig => tableSetup(seed, yourDeckIndex).config;
+export const tableConfig = (seed: number, yourDeckIndex: number, startingPlayer?: StartingPlayerRule): GameConfig =>
+  tableSetup(seed, yourDeckIndex, startingPlayer).config;

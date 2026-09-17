@@ -76,6 +76,12 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
   switch (e.type) {
     case 'gameStarted':
       return `partida iniciada (seed ${e.seed})`;
+    case 'startingRollMade':
+      return `${nameOf(e.seat)} rola d20 para começar: ${e.result}`;
+    case 'startingRollTied':
+      return `empate no dado — ${e.seats.map(nameOf).join(' e ')} rolam de novo`;
+    case 'startingPlayerChosen':
+      return e.rule === 'd20' ? `${nameOf(e.seat)} tira o maior dado e começa` : `${nameOf(e.seat)} foi sorteado para começar`;
     case 'turnBegan':
       return `— turno ${e.turn}: ${nameOf(e.active)}`;
     case 'stepBegan':

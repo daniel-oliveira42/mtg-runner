@@ -2,7 +2,7 @@
  * Commander deck bundles for cloud rooms — same JSON the desktop ships
  * (ADR-011). Explicit imports so Wrangler bundles them without Vite glob.
  */
-import type { CardDefinition, DeckList, GameConfig, OracleId, Seat } from '@mtg-runner/engine';
+import type { CardDefinition, DeckList, GameConfig, OracleId, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { seedRng, shuffleInPlace } from '@mtg-runner/engine';
 import aragorn from '../../desktop/src/decks/aragorn.json';
 import cloud from '../../desktop/src/decks/cloud.json';
@@ -57,6 +57,8 @@ export function roomConfig(
   playerCount: number,
   botSeats: readonly Seat[],
   deckBySeat: Readonly<Record<string, number>> = {},
+  /** ADR-051: undefined keeps the pre-existing default (seat 0 starts) — never assume 'd20' for an old client/body. */
+  firstPlayer?: StartingPlayerRule,
 ): GameConfig {
   const seats = Array.from({ length: playerCount }, (_, i) => i as Seat);
   const used = new Set<number>();
@@ -92,6 +94,7 @@ export function roomConfig(
       deck: seatBundle.get(seat)!.list,
       manualAllowed: !botSeats.includes(seat),
     })),
+    ...(firstPlayer ? { startingPlayer: firstPlayer } : {}),
   };
 }
 

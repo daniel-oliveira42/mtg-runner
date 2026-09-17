@@ -39,7 +39,7 @@ Contexto: a ARCHITECTURE.md prevê o app consultando `data/cards.sqlite` via `ta
 Contexto: scriptar carta real de memória erra, e um script errado é pior que script nenhum — o bot passa a jogar a carta acreditando numa mentira, e nada denuncia. Decisão: cada entrada de `CARD_SCRIPTS` carrega o `oracleText` contra o qual foi escrita; `pnpm cards:script` compara com o banco e **recusa** instalar se divergir. Cartas de texto vazio recebem `{ abilities: [] }` em massa, o que é correto por construção (sem texto, sem habilidades) — é o que permite um deck inteiro de cartas reais jogável pelo bot hoje. Consequências: mudança de oracle do Scryfall vira falha ruidosa na próxima importação, não um bug silencioso; carta com habilidade que a álgebra não expressa (ativadas, mana) fica sem script e vira papelão, em vez de ser scriptada "quase certa".
 
 ## ADR-013 — Mulligan (London) sequencial por assento, com decisão nova de "bottom"
-Contexto: M0 desenhava 7 cartas fixas por assento em `createGame` e ia direto para o turno 1 — sem mulligan a mão de abertura é fixa, o que decide partidas por sorte de embaralhamento sozinha, e estava na lista negativa do M0/M1. A regra real (CR 103.4) é: cada jogador embaralha e compra 7, decide manter ou fazer mulligan (comprar 7 de novo), repetindo; ao manter, põe uma carta no fundo por mulligan feito. Decisão: sequencial por assento (assento 0 decide e termina antes do assento 1 começar) em vez de simultâneo — simplificação segura, já que informação oculta já impede um assento de depender da escolha de outro. Dois `DecisionRequest.kind` novos: `mulligan` (manter ou comprar de novo; `canMulligan: false` quando `mulligans >= handSize`, porque um mulligan a mais pediria devolver mais cartas do que a mão tem) e `bottom` (quais N cartas descer, N = mulligans feitos), ambos com opções enumeradas — nunca um callback (ADR-003). Quando `mulligans` cobre a mão inteira, o único conjunto legal é a própria mão — a engine desce tudo na ordem atual sem abrir `kind: 'bottom'` (CR permite qualquer ordem; a UI de bottom multi-carta nunca pediu ordem de propósito). `GameState.mulligan` guarda de quem é a vez durante essa fase pré-jogo; `createGame` chama `beginMulligans` em vez de comprar direto, e `beginTurn` só roda quando todo mundo manteve. Consequências: **todo teste que chama `createGame`/`start()` diretamente precisa resolver o mulligan antes de chegar à main1** — `test/helpers.ts`'s `start()` mantém as duas mãos automaticamente por trás; código que fala com a engine por fora dos testes (bots, o Worker do app) responde pelo mesmo mecanismo de `pending`, sem caminho especial. `RandomController`/`LinearBot` ganharam heurísticas (aleatória com viés de manter; mão sem terreno nenhum ou só terreno faz o LinearBot arriscar até 2 mulligans). Concessão durante o mulligan de outro assento pula esse assento (`advanceMulligan` ignora quem já perdeu); concessão que deixa ≤1 assento vivo encerra o jogo pelo SBA de sempre, sem tratamento especial.
+Contexto: M0 desenhava 7 cartas fixas por assento em `createGame` e ia direto para o turno 1 — sem mulligan a mão de abertura é fixa, o que decide partidas por sorte de embaralhamento sozinha, e estava na lista negativa do M0/M1. A regra real (CR 103.4) é: cada jogador embaralha e compra 7, decide manter ou fazer mulligan (comprar 7 de novo), repetindo; ao manter, põe uma carta no fundo por mulligan feito. Decisão: sequencial por assento (assento 0 decide e termina antes do assento 1 começar) em vez de simultâneo — simplificação segura, já que informação oculta já impede um assento de depender da escolha de outro. Dois `DecisionRequest.kind` novos: `mulligan` (manter ou comprar de novo; `canMulligan: false` quando `mulligans >= handSize`, porque um mulligan a mais pediria devolver mais cartas do que a mão tem) e `bottom` (quais N cartas descer, N = mulligans feitos), ambos com opções enumeradas — nunca um callback (ADR-003). Quando `mulligans` cobre a mão inteira, o único conjunto legal é a própria mão — a engine desce tudo na ordem atual sem abrir `kind: 'bottom'` (CR permite qualquer ordem; a UI de bottom multi-carta nunca pediu ordem de propósito). `GameState.mulligan` guarda de quem é a vez durante essa fase pré-jogo; `createGame` chama `beginMulligans` em vez de comprar direto, e `beginTurn` só roda quando todo mundo manteve. Consequências: **todo teste que chama `createGame`/`start()` diretamente precisa resolver o mulligan antes de chegar à main1** — `test/helpers.ts`'s `start()` mantém as duas mãos automaticamente por trás; código que fala com a engine por fora dos testes (bots, o Worker do app) responde pelo mesmo mecanismo de `pending`, sem caminho especial. `RandomController`/`LinearBot` ganharam heurísticas (aleatória com viés de manter; mão sem terreno nenhum ou só terreno faz o LinearBot arriscar até 2 mulligans). Concessão durante o mulligan de outro assento pula esse assento (`advanceMulligan` ignora quem já perdeu); concessão que deixa ≤1 assento vivo encerra o jogo pelo SBA de sempre, sem tratamento especial. **A ordem sequencial em si foi superada pela ADR-051**: com humano em todo assento, esperar a vez de mulligar não faz sentido — o mecanismo (`kind: 'mulligan'`/`'bottom'`, canMulligan, bottom da mão inteira) continua o mesmo, só a orquestração deixou de ser "um de cada vez".
 
 ## ADR-014 — Habilidades ativadas pela pilha; fontes de mana simples fora dela (supersede parte da ADR-008)
 Contexto: `Ability` já tinha `kind: 'activated'` no schema desde o M0, mas `validateScriptForM0` rejeitava qualquer carta que a usasse — era a maior lacuna do pool scriptável (nenhum elfo de mana, nenhuma rocha, nenhum "{T}: faça X"). Decisão, em duas metades:
@@ -1669,3 +1669,93 @@ o que foi digitado durante a lacuna se perde silenciosamente por decisão (item 
 I1–I3 (2+ browsers contra um deploy de verdade). `apps/edge` ganhou seu primeiro arquivo de teste
 sobre lógica do `Room` (`sockets.test.ts`) sem precisar de miniflare — o mesmo truque de extrair
 função pura que já sustentava `lobby.test.ts`.
+
+## ADR-051 — Quem começa (d20 ou sorteio) e pré-jogo simultâneo (supersede a ordem da ADR-013)
+
+Contexto: o assento 0 sempre começava — `GameConfig.startingPlayer` já existia mas nada passava
+valor — e o mulligan (ADR-013) era sequencial: o assento 0 decidia inteiro antes do assento 1 começar
+sequer a puxar carta. Com bot no lugar de gente isso nunca incomodou; com quatro pessoas de verdade na
+mesa, três ficam olhando a quarta mulligar à toa, e nada decide quem começa além de "sempre o mesmo".
+Pedido: o host escolhe, no início da partida, entre todo mundo rolar um d20 (maior começa, empate rola
+de novo só entre os empatados, turnos seguem no sentido horário a partir dali) ou o app sortear —
+visual e sem espera, o que força mexer também na ordem do mulligan.
+
+Decisão:
+
+1. **`GameConfig.startingPlayer` vira `Seat | 'd20' | 'random'`.** Um número (ou omitido, o padrão de
+   sempre) não muda em nada: `createGame` chama `startPregame` (`pregame.ts`, novo) em vez de
+   `beginMulligans` direto, mas para esse caso `startPregame` só repassa pro mulligan sem rolar dado
+   nem emitir evento novo — todo teste e toda mesa que nunca configurar a regra continua bit a bit
+   igual a antes. `'random'`: um `nextInt(state.rng, n)` decide na hora, emite `startingPlayerChosen`
+   e segue pro mulligan. `'d20'`: abre `kind: 'startingRoll'` (`{round, sides: 20}`) pra todo assento
+   vivo ao mesmo tempo; cada rolagem fecha o próprio pedido e emite `startingRollMade`; quando todos os
+   contendores da rodada rolaram, o maior vence, ou empate emite `startingRollTied` e reabre só pros
+   empatados (`round++`, `GameState.firstPlayer.contenders` vira só eles). `GameState.firstPlayer:
+   { rule, round, contenders, rolls, chosen } | null` é público pras duas regras — a sala online cria
+   a partida antes de qualquer cliente conectar, então os eventos do `createGame` nunca chegam a
+   ninguém; o painel "quem começa?" (`FirstPlayerPanel.tsx`) lê o resultado de dentro do `PlayerView`,
+   não de um evento que passou.
+2. **Pré-jogo simultâneo, não só o mulligan** (ADR-013 supersedida na ordem, não no mecanismo):
+   `GameState.open: DecisionRequest[]` guarda um pedido por assento ainda decidindo (rolagem, ou
+   mulligan/bottom), ordenado a partir do primeiro jogador; `GameState.pending` — o único pedido que o
+   contrato 1 promete — vira um ESPELHO de `open[0]`, escrito só por `setOpen` (`ctx.ts`). Isso é o que
+   deixa `drive`, os bots, `helpers.start()` e todo `keepAllHands` de teste funcionando sem tocar uma
+   linha: continuam vendo exatamente um `pending` por vez, só que nem sempre do mesmo assento.
+   `dispatch` valida um `decide` do pré-jogo contra `open` diretamente — nunca contra o espelho —
+   então responder fora da ordem de `open[0]` nunca é "decisão velha", e o id de outro assento é
+   sempre "não é sua decisão". `beginMulligans` (`mulligan.ts`) deixou de sortear quem decide: distribui
+   a mão pra todo assento vivo de uma vez (mesma ordem por assento de sempre — nenhuma mão muda de seed
+   pra seed) e abre `mulligan` pra todos; `decideMulligan`/`chooseBottom` mexem só no pedido do PRÓPRIO
+   assento, nunca renumeram o de outro. `manual.*` é recusado inteiro enquanto `turn.number === 0`
+   (sem isso, uma sessão de biblioteca manual estacionaria o espelho, e um assento poderia mexer na mão
+   de outro em pleno bottom). Concessão no meio do pré-jogo (`reconcileRoll`/`reconcileMulligan`) só
+   tira o assento perdido de `open` e reavalia se a fase fecha sem ele; `gameEnded` limpa `open` junto
+   com `pending`. `migrateState`/`completePregameMigration` (`state.ts`/`mulligan.ts`, expostos por
+   `packages/host`'s `Host.restore`) tratam um snapshot salvo antes desta ADR: `open`/`firstPlayer`
+   ausentes viram vazio/null, e um `mulligan: {seat, phase}` antigo vira `{kept}` mais os assentos que
+   o modelo velho nunca tinha chegado a distribuir mão — resolvidos ali mesmo antes de qualquer
+   `project`/`drive` olhar pro estado.
+3. **`Host` ganha uma fila de promessas** (`packages/host/src/host.ts`): o pré-jogo é o primeiro lugar
+   onde mais de um assento tem decisão legítima ao mesmo tempo, então dois `submit`s podem chegar sem
+   um esperar o outro (`hostServer.ts` entrega vários quadros do mesmo tick) — sem serialização, o
+   segundo leria `this.state` antes do primeiro terminar de escrever. Todo método público que mexe em
+   `this.state` (`create`/`start`/`submit`/`resume`/`rewind`/`awayAct`) passa a rodar atrás de
+   `enqueue()`; uma chamada interna de um método pro outro usa a versão `*Inner` pra não esperar a
+   própria vez na fila. `packages/host/src/drive.ts` resolve o pedido de um BOT assim que ele existir,
+   mesmo que o espelho aponte pra um humano ainda decidindo — sem isso um bot atrás de um humano lento
+   na ordem de turno nunca rolaria sozinho.
+4. **Nada do pré-jogo vira âncora de rewind**: `Host.run` só empilha no anel quando o estado ANTES do
+   evento já tem `turn.number > 0` — voltar a fita pra dentro da rolagem ou do mulligan desfaria a
+   decisão de outro assento (não é mais "sua própria decisão", a garantia que ADR-045 dá), e
+   reproduzir clicando em outra ordem gastaria o RNG diferente (pescar um resultado de dado ou de mão
+   redistribuindo). `seq` continua avançando por evento normalmente, só o que entra no anel é que fica
+   de fora.
+5. **Mesa**: `FirstPlayerPanel.tsx` — visível desde a primeira rolagem/sorteio até a revelação, some
+   sozinho assim que a primeira mão é distribuída (`view.zones.every(z => z.hand.length === 0)`,
+   nenhum outro sinal precisa existir) — reaproveita o popup `.dice-toast` já existente pra cada rolagem
+   individual (`startingRollMade`) em vez de inventar um segundo. `AnimationQueue` ganhou duas coisas
+   novas por causa da simultaneidade: `cardMoved` na pré-partida anima em 60 ms em vez de 180–320 (28
+   compras de 4 assentos não podem levar 5 s antes de alguém poder agir), e um lote de passos que
+   resolve de volta no MESMO id de pedido que já estava na tela continua mostrando esse pedido durante
+   a animação em vez de apagá-lo — sem isso, seu próprio prompt de mulligan piscaria toda vez que outro
+   assento mulliganasse ao mesmo tempo, o oposto do que a ADR pede. Seletor
+   (`FirstPlayerPicker.tsx`, dado ou sorteio, lembrado em `localStorage`) no topo do `DeckPicker`
+   solo e do lado do seletor de Bots na `WaitingRoom` online — mesmo dono da decisão que já vale pra
+   Bots: quem aperta Começar. Assentos passam a desenhar em ordem de turno a partir de você
+   (`clockwiseOpponents`, `apps/desktop/src/game/seatOrder.ts`), não em ordem crescente de número —
+   sem efeito em solo (você é sempre o assento 0), corrige online/LAN quando você não é.
+
+Fora: sincronizar a escolha de regra entre clientes antes de o host apertar Começar (mesma decisão que
+Bots já tomou: não é votação, é de quem sobe a mesa); UI dedicada para o ausente rolar/mulligar durante
+o pré-jogo (`awayAct` continua só passando prioridade — um humano que caiu no meio do pré-jogo trava a
+fase até reconectar ou virar bot, igual antes desta ADR); desabilitar visualmente `ManualPanel`/
+`CardMenu` durante o pré-jogo (o motor já recusa `manual.*` com erro claro; a mesa ainda não esconde os
+botões — cosmético, não risco de estado inconsistente).
+
+Consequências: `CLAUDE.md` contrato 1 ganha a ressalva do espelho; contrato 5 (`project`) ganha
+`waiting`/`firstPlayer` como campos públicos novos do `PlayerView`. `apps/edge`'s `POST /rooms/:id/
+start` aceita `firstPlayer?: 'd20' | 'random'` no corpo (guardado em `RoomMeta.firstPlayer`, repassado
+em restart); `pnpm host` ganha um 5º argumento posicional opcional. Nenhum teste existente mudou de
+comportamento fora da forma de `GameState.mulligan` e da mensagem "a mesma decisão de outro assento" —
+o espelho reproduz a sequência de sempre pra qualquer teste que só resolva sempre `state.pending`, seat
+a seat, em ordem.

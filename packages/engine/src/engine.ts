@@ -61,9 +61,11 @@ import {
 } from './turn';
 import { beginCast, cancelCast, chooseCastTargets, chooseCastX, finishCast, playLand, validateModes, validateTargets } from './cast';
 import { beginActivate, chooseActivateTargets, finishActivate } from './activate';
-import { beginMulligans, chooseBottom, decideMulligan, reissueBottom, reissueMulligan } from './mulligan';
+import { chooseBottom, completeMigratedMulligan, decideMulligan, reconcileMulligan } from './mulligan';
+import { decideStartingRoll, reconcileRoll, startPregame } from './pregame';
 import { computeCharacteristics } from './characteristics';
 import { manaSources } from './options';
+import type { StartingPlayerRule } from './state';
 
 export interface DeckEntry {
   oracleId: OracleId;
@@ -86,7 +88,13 @@ export interface GameConfig {
   format: 'commander' | 'freeform';
   players: PlayerConfig[];
   defs: CardDefinition[];
-  startingPlayer?: Seat;
+  /**
+   * A fixed seat (or omitted, defaulting to seat 0) is today's behavior — no
+   * roll, no extra event. `'d20'`/`'random'` hand the choice to `startPregame`
+   * (ADR-051): the initial `turn.active`/`startingPlayer` below is a
+   * placeholder either way, overwritten once the rule resolves.
+   */
+  startingPlayer?: Seat | StartingPlayerRule;
   startingLife?: number;
   handSize?: number;
   /** throw if a scripted card uses features the M0 engine cannot run (default true) */
@@ -113,7 +121,8 @@ export function createGame(config: GameConfig): StepResult {
 
   const n = config.players.length;
   if (n < 2) throw new Error('need at least two players');
-  const startingPlayer = config.startingPlayer ?? 0;
+  const rule = config.startingPlayer;
+  const startingPlayer = typeof rule === 'number' ? rule : 0;
   const state: GameState = {
     format: config.format,
     seed: config.seed,
@@ -141,6 +150,8 @@ export function createGame(config: GameConfig): StepResult {
       extraCombats: 0,
     },
     pending: null,
+    open: [],
+    firstPlayer: null,
     reveals: [],
     over: null,
     mulligan: null,
@@ -209,7 +220,7 @@ export function createGame(config: GameConfig): StepResult {
 
   const ctx = new Ctx(state);
   ctx.emit({ type: 'gameStarted', seed: config.seed, players: n, format: config.format });
-  beginMulligans(ctx);
+  startPregame(ctx, rule);
   return { steps: ctx.steps, state: ctx.state, pending: ctx.state.pending };
 }
 
@@ -231,6 +242,17 @@ function dispatch(ctx: Ctx, action: Action): void {
   if (player.lost) throw new Error('player has lost');
 
   if (action.type === 'decide') {
+    if (state.turn.number === 0 && state.open.length > 0) {
+      // ADR-051: several seats may each have their own open request at once —
+      // validate against THAT seat's entry, never against the `pending` mirror,
+      // so answering out of open[0] order is never a "stale decision".
+      const foreign = state.open.find((r) => r.id === action.decisionId && r.seat !== action.seat);
+      if (foreign) throw new Error('not your decision');
+      const mine = state.open.find((r) => r.seat === action.seat);
+      if (!mine || mine.id !== action.decisionId) throw new Error('stale decision');
+      handleChoice(ctx, mine, action.choice);
+      return;
+    }
     const p = state.pending;
     if (!p) throw new Error('no pending decision');
     if (p.id !== action.decisionId) throw new Error('stale decision');
@@ -245,6 +267,10 @@ function dispatch(ctx: Ctx, action: Action): void {
     return;
   }
   if (!player.manualAllowed) throw new Error('manual actions are not allowed for this seat');
+  // ADR-051: nothing manual during the pregame — a library session or a hand
+  // gesture would park the `open`/`pending` mirror invariant mid-roll or
+  // mid-mulligan, and another seat's cards are still hidden information.
+  if (ctx.state.turn.number === 0) throw new Error('cannot use manual actions before the game begins');
   handleManual(ctx, action);
   reissuePending(ctx);
 }
@@ -252,6 +278,9 @@ function dispatch(ctx: Ctx, action: Action): void {
 function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void {
   const seat = pending.seat;
   switch (pending.kind) {
+    case 'startingRoll':
+      if (choice.kind !== 'startingRoll') throw new Error('expected a startingRoll choice');
+      return decideStartingRoll(ctx, seat);
     case 'priority': {
       if (choice.kind === 'pass') return onPass(ctx, seat);
       if (choice.kind === 'playLand') {
@@ -678,9 +707,17 @@ function resumeSuspended(ctx: Ctx): void {
  * the pending decision is recomputed under a NEW id (stale choices are rejected).
  */
 function reissuePending(ctx: Ctx): void {
-  const p = ctx.state.pending;
   checkStateBasedActions(ctx);
   if (ctx.state.over) return;
+  // ADR-051: a concede is the only thing that reaches here during the pregame
+  // (manual actions are refused outright) — drop the lost seat's own open
+  // request, if any, and let the roll/mulligan phase re-check whether it can
+  // resolve without them, rather than falling into the single-`pending` switch.
+  if (ctx.state.turn.number === 0) {
+    if (ctx.state.firstPlayer && ctx.state.firstPlayer.chosen === null) return reconcileRoll(ctx);
+    if (ctx.state.mulligan) return reconcileMulligan(ctx);
+  }
+  const p = ctx.state.pending;
   if (!p) {
     requestPriority(ctx);
     return;
@@ -721,10 +758,9 @@ function reissuePending(ctx: Ctx): void {
       askNextBlockers(ctx);
       return;
     }
-    case 'mulligan':
-      return reissueMulligan(ctx, p.seat);
-    case 'bottom':
-      return reissueBottom(ctx, p.seat);
+    // 'mulligan'/'bottom' are pregame-only (ADR-051) — the branch above this
+    // switch handles a concede during the pregame and returns before we ever
+    // get here, so `state.pending` outside it is never one of these two kinds.
     case 'order':
       return reissueOrder(ctx, p.seat);
     case 'discard':
@@ -759,6 +795,19 @@ function reissuePending(ctx: Ctx): void {
     case 'resolveUnscripted':
       return reissueResolveUnscripted(ctx, p);
   }
+}
+
+/**
+ * ADR-051 migration follow-up: completes an old sequential-mulligan snapshot
+ * (`migrateState`, state.ts) that has alive seats never dealt a hand under
+ * the old one-seat-at-a-time order — dealing cards needs a `Ctx`, which a
+ * pure state migration doesn't have. A no-op when there's nothing to catch up.
+ */
+export function completePregameMigration(state: GameState): GameState {
+  if (!state.mulligan) return state;
+  const ctx = new Ctx(state);
+  completeMigratedMulligan(ctx);
+  return ctx.state;
 }
 
 /** Convenience for tests and tools: names of a seat's hand. */

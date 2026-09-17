@@ -51,7 +51,13 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
   let taken = 0;
 
   while (!cur.state.over && cur.pending) {
-    const req = cur.pending;
+    // ADR-051: during the pregame several seats can each have their own open
+    // request; `cur.pending` only ever names ONE of them (the open[0] mirror,
+    // ordered from the starting player). A bot sitting behind a still-deciding
+    // human in that order must not wait on them — decide any bot's own open
+    // request first, whichever seat it belongs to.
+    const pregameBotReq = cur.state.turn.number === 0 ? cur.state.open.find((r) => deps.bots.has(r.seat)) : undefined;
+    const req = pregameBotReq ?? cur.pending;
     const bot = deps.bots.get(req.seat);
 
     let choice;

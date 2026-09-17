@@ -47,6 +47,7 @@ function PromptKeybinds({
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
 const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
+  startingRoll: 'quem começa',
   priority: 'prioridade',
   targets: 'alvos',
   chooseModes: 'escolher modos',
@@ -169,6 +170,9 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
   }
 
   switch (pending.kind) {
+    // ADR-051: the "quem começa?" panel (Table.tsx) IS the prompt for this one — nothing to render here.
+    case 'startingRoll':
+      return { node: null, interaction: NO_INTERACTION, yourMove: true, dockStartsOpen: false };
     case 'priority':
       return {
         ...priorityPrompt(pending, view, decide, reserved, setReserved, youSeat),

@@ -38,6 +38,12 @@ apply(state: GameState, action: Action): {
 }
 ```
 
+Exceção ao "sempre exatamente um assento" (ADR-051): no pré-jogo (rolagem de quem começa e mulligan),
+`GameState.open` guarda um pedido por assento ainda decidindo, e `pending` é o espelho de `open[0]` —
+`dispatch` valida contra `open`, não contra o espelho, então qualquer assento responde a qualquer
+momento. Fora do pré-jogo isso não existe: `open` está sempre vazio e o contrato acima vale ao pé da
+letra.
+
 Três artefatos, três usos — não os misture:
 
 | artefato | uso | fonte de verdade? |

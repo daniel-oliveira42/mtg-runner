@@ -41,15 +41,19 @@ export function multiplayerConfig(decks: DeckList[], extra: Partial<GameConfig> 
 }
 
 /**
- * Starts a game and keeps every seat's opening hand (no mulligans) so existing
- * tests can go straight to exercising priority/combat without caring about the
- * pregame decision. Tests of the mulligan flow itself use createGame directly.
+ * Starts a game, rolls through any starting-roll pregame (ADR-051) and keeps
+ * every seat's opening hand (no mulligans) so existing tests can go straight
+ * to exercising priority/combat without caring about the pregame decision.
+ * `pending` is the open[0] mirror — sending each answer for its OWN seat
+ * cycles through everyone still deciding, in whatever order the mirror names
+ * them. Tests of the pregame itself use createGame directly.
  */
 export function start(config: GameConfig): StepResult {
   let r = createGame(config);
   expect(r.error).toBeUndefined();
-  while (r.pending?.kind === 'mulligan') {
-    r = act(r.state, { type: 'decide', seat: r.pending.seat, decisionId: r.pending.id, choice: { kind: 'mulligan', keep: true } });
+  while (r.pending?.kind === 'mulligan' || r.pending?.kind === 'startingRoll') {
+    const choice: Choice = r.pending.kind === 'startingRoll' ? { kind: 'startingRoll' } : { kind: 'mulligan', keep: true };
+    r = act(r.state, { type: 'decide', seat: r.pending.seat, decisionId: r.pending.id, choice });
     expect(r.error).toBeUndefined();
   }
   return r;
@@ -129,7 +133,8 @@ export function passUntil(state: GameState, done: (s: GameState) => boolean, max
         break;
       case 'mulligan':
       case 'bottom':
-        throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved mulligans already`);
+      case 'startingRoll':
+        throw new Error(`passUntil: unexpected ${p.kind} pending — start() should have resolved the pregame already`);
     }
     s = decide(s, choice).state;
     if (s.over) return s;

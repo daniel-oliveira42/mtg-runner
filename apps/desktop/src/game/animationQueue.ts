@@ -25,9 +25,13 @@ export interface QueueSnapshot {
 }
 
 /** Milliseconds each event holds the board — tune per event type, keep the total per action short. */
-export function defaultDuration(e: GameEvent): number {
+export function defaultDuration(e: GameEvent, view?: PlayerView | null): number {
   switch (e.type) {
     case 'cardMoved':
+      // ADR-051: every seat's hand is dealt in one burst before the first
+      // mulligan prompt even shows — at the normal draw pace that's ~5s of
+      // dead time for a 4-seat table before anyone can act.
+      if (view && view.turn.number === 0) return 60;
       return e.reason === 'draw' ? 180 : 320;
     case 'spellCast':
     case 'triggerPushed':
@@ -41,6 +45,12 @@ export function defaultDuration(e: GameEvent): number {
       return 800;
     case 'dieRolled':
       return 1100;
+    case 'startingRollMade':
+      return 900;
+    case 'startingRollTied':
+      return 1400;
+    case 'startingPlayerChosen':
+      return 2200;
     case 'libraryShuffled':
       return 450;
     case 'countersChanged':
@@ -66,9 +76,20 @@ export class AnimationQueue {
   /** Adopted on drain/flush — the board after silent stepBegan events. */
   private heldView: PlayerView | null = null;
   private hasHeldView = false;
+  /**
+   * ADR-051: the pending shown right before the CURRENT run of steps started
+   * animating. Several seats can each have their own open request at once,
+   * so another seat's simultaneous decision (their reroll, their bottom)
+   * sends a burst of steps too — if it settles back on the SAME id you were
+   * already looking at, that decision is still exactly as valid as before,
+   * and blanking it for the ~1-2s the burst takes to animate would look like
+   * your own prompt vanished for no reason. A genuinely different id (your
+   * own decision was just answered) still blanks normally.
+   */
+  private pendingBeforeBatch: Pending = null;
   private listeners = new Set<() => void>();
 
-  constructor(private duration: (e: GameEvent) => number = defaultDuration, private speed = 1) {}
+  constructor(private duration: (e: GameEvent, view?: PlayerView | null) => number = defaultDuration, private speed = 1) {}
 
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
@@ -81,13 +102,18 @@ export class AnimationQueue {
 
   /** Called with each `steps` message from the Worker. */
   push(steps: ViewStep[], pending: Pending, view?: PlayerView | null): void {
+    const wasIdle = !this.timer;
     this.queue.push(...steps);
     this.heldPending = pending; // the latest pending always wins
     if (view !== undefined) {
       this.heldView = view;
       this.hasHeldView = true;
     }
-    if (!this.timer) this.next();
+    // Only remember what was on screen at the START of a fresh run of steps —
+    // a second push arriving while one is still animating (two seats deciding
+    // within the same second) must not move this goalpost mid-flight.
+    if (wasIdle) this.pendingBeforeBatch = this.snapshot.pending;
+    if (wasIdle) this.next();
     else this.set({ queued: this.queue.length });
   }
 
@@ -101,6 +127,7 @@ export class AnimationQueue {
     this.timer = null;
     this.queue = [];
     this.heldPending = pending;
+    this.pendingBeforeBatch = pending;
     this.heldView = view;
     this.hasHeldView = true;
     this.set({ view, event: null, pending, queued: 0 });
@@ -137,9 +164,15 @@ export class AnimationQueue {
       // (priorityPassed/stepBegan) — most of a yield burst. Keep the view we
       // already have instead of blanking the board.
       const view = step.view ?? this.snapshot.view;
-      const ms = this.duration(step.event) / this.speed;
+      const ms = this.duration(step.event, view) / this.speed;
+      // ADR-051: this batch is settling back on the exact decision that was
+      // already showing — keep it visible instead of blanking it mid-animation.
+      const keepPending =
+        this.pendingBeforeBatch && this.heldPending && this.pendingBeforeBatch.id === this.heldPending.id
+          ? this.pendingBeforeBatch
+          : null;
       if (ms > 0) {
-        this.set({ view, event: step.event, pending: null, queued: this.queue.length });
+        this.set({ view, event: step.event, pending: keepPending, queued: this.queue.length });
         this.timer = setTimeout(() => this.next(), ms);
         return;
       }
@@ -150,7 +183,7 @@ export class AnimationQueue {
         ...this.snapshot,
         view,
         event: step.event,
-        pending: null,
+        pending: keepPending,
         queued: this.queue.length,
         nextPending: this.heldPending,
       };

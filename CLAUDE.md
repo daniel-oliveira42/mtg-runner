@@ -61,12 +61,12 @@ docs/             arquitetura, ADRs, roadmap
 
 1. `apply(state, action) → { steps: {event, state}[], state, pending, error? }`
    - um estado por evento (Immer, structural sharing). A UI renderiza `steps[i].state` enquanto anima `steps[i].event`; nunca o estado final antes da fila drenar.
-   - `pending` está SEMPRE presente enquanto o jogo corre: a engine está sempre esperando exatamente um assento escolher entre opções enumeradas. Controladores (humano ou bot) escolhem, não calculam legalidade.
+   - `pending` está SEMPRE presente enquanto o jogo corre: a engine está sempre esperando exatamente um assento escolher entre opções enumeradas. Controladores (humano ou bot) escolhem, não calculam legalidade. Única exceção, e só no pré-jogo (rolagem de quem começa e mulligan, ADR-051): `GameState.open` guarda um pedido por assento ainda decidindo, e `pending` é o espelho de `open[0]` — `dispatch` valida um `decide` do pré-jogo contra `open`, nunca contra o espelho, então qualquer assento responde a qualquer momento sem esperar a vez dos outros.
    - ação inválida → `error`, estado intacto (atômico).
 2. Quatro identidades: `PrintId` (arte), `OracleId` (regras → script, por face), `CardId` (carta física da partida: `layoutId`, comandante, undo), `ObjectId` (objeto de regras, novo a cada troca de zona, CR 400.7: alvos). Contadores inteiros no estado, nunca UUID.
 3. Enforcement híbrido por carta: pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha; carta sem script é "papelão": a engine paga o mana e a põe na pilha como item opaco (`scripted: false`), emite `unscriptedResolved`, e o humano executa o efeito com ações `manual.*` (que passam PELA engine e geram eventos). Com humano em todo assento, papelão é o mecanismo PRINCIPAL, não a exceção (ADR-021) — script é automação, não pré-requisito para a carta existir na mesa. Bots só têm `manualAllowed: false` e só jogam cartas com script. **Mana scriptada continua o caminho normal** (`manaSources`/`planPayment`); geração que a engine não enxerga tem contorno de papelão (ADR-049): `manual.addMana` / `manual.produceMana` creditam um pool flutuante que o pagamento gasta como cobertura extra e que esvazia no fim do step. Com o pool vazio o planejador é idêntico ao de antes. Hoje `manaSources` enxerga tipo básico de terreno e habilidade de mana de custo `{T}`, com quantidade e tipo separados (ADR-022).
 4. Habilidades são JSON puro (`effects.ts`): sem closures, para bots inspecionarem a árvore (`effectPolarity`) e para a mesa descrever o que vai acontecer. Álgebra própria, pequena, dimensionada pelo que vale a pena automatizar nos decks da mesa. Um transpilador Forge → JSON é um adaptador futuro; o schema não se curva ao Forge.
-5. `project(state, seat | 'god')` é a única coisa que cruza a fronteira do Worker — e, com multiplayer online (ADR-021), a fronteira de SEGURANÇA: é o que impede um cliente de ver o que não é dele. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões dinâmicas com validade.
+5. `project(state, seat | 'god')` é a única coisa que cruza a fronteira do Worker — e, com multiplayer online (ADR-021), a fronteira de SEGURANÇA: é o que impede um cliente de ver o que não é dele. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões dinâmicas com validade. `PlayerView.waiting`/`firstPlayer` (ADR-051) são públicos pros dois: quem ainda decide no pré-jogo e quem começa/como está sendo decidido, sem expor a mão ou a rolagem de ninguém além da própria.
 
 ## Lista negativa (não implemente sem uma ADR)
 
@@ -93,12 +93,12 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 - Mensagem de commit `feat:`/`fix:` é texto pro jogador (ADR-048): frase curta em português, sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR — é ela que vira nota em `#novidades` e no changelog do app, palavra por palavra. Os tópicos nesses dois lugares também vão em sentence case e sem emoji ("Novidades"/"Correções"). Outros tipos (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) são internos e nunca chegam lá; `scripts/announce-release.ts`'s `classifyNotes` descarta qualquer coisa que não comece com `feat:`/`fix:`.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I4)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I4, quem começa + pré-jogo simultâneo)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
 tokens, ações manuais, reveals, view por assento, **mulligan London completo** (`kind: 'mulligan'` +
-`kind: 'bottom'`, sequencial por assento — ADR-013), **habilidades ativadas** (custo tap/sacrifício/
+`kind: 'bottom'`, simultâneo por assento — ADR-013 + ADR-051), **habilidades ativadas** (custo tap/sacrifício/
 mana, alvo opcional, pela pilha — `activate.ts`) **e habilidades de mana** (off-stack, CR 605.3a,
 direto no `planPayment`/`manaSources`, sem pool — ADR-014). **Pagamento de
 mana com planejador** (ADR-015): terreno e artefato antes de criatura, menor corpo primeiro;
@@ -259,6 +259,17 @@ I4) — o anel de rewind continua de fora do snapshot de propósito (multiplicar
 cada ação pelo comprimento do anel), então só o rewind não sobrevive; log de ações persistido e
 replay continuam fora, reservados para ADR própria (ADR-026).
 
+**Quem começa e pré-jogo simultâneo (ADR-051, supersede a ordem da ADR-013)** — o host escolhe, antes
+da partida, entre `'d20'` (cada assento rola no próprio botão; maior começa; empate rola de novo só
+entre os empatados) e `'random'` (o app sorteia); omitido continua o de sempre, assento 0, sem evento
+nem RNG gasto. `GameState.open` guarda um pedido por assento ainda decidindo (rolagem, mulligan ou
+bottom) e `GameState.pending` é o espelho de `open[0]` — o único jeito de nenhum consumidor existente
+(`drive`, bots, `helpers.start()`) precisar mudar. O mulligan deixou de ser um de cada vez: toda mão é
+distribuída junto e todo assento decide quando quiser, sem esperar a vez de ninguém.
+`FirstPlayerPanel.tsx` (mesa) mostra a rolagem/sorteio até a primeira mão sair, reaproveitando o popup
+de dado que já existia; `FirstPlayerPicker.tsx` fica no `DeckPicker` solo e do lado do seletor de Bots
+na `WaitingRoom` online — mesmo dono da escolha que Bots já tinha (quem aperta Começar).
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
@@ -292,8 +303,8 @@ Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/doub
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
 alheio (ADR-024), X no custo de mana (ADR-025), rede com host autoritativo, código completo passos
-1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042) e rede na internet I1–I4 (ADR-043, ADR-050), já
-ENTREGUES.
+1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042), rede na internet I1–I4 (ADR-043, ADR-050) e quem
+começa/pré-jogo simultâneo (ADR-051), já ENTREGUES.
 
 1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
    resolvido contra o banco do host) e deck builder sobre FTS5, quando `tauri-plugin-sql` entra
