@@ -1,16 +1,19 @@
 /**
- * NetworkRelay proves the browser side of the transport end to end: a real
- * WebSocket client (Node's built-in one stands in for the browser's) talking
- * to a real hostServer, wrapping a real Host — the same round trip
- * network.worker.ts drives in production, minus the Worker plumbing itself
- * (untestable outside a browser, and trivial: see network.worker.ts).
+ * NetworkRelay proves the browser side of the transport end to end against
+ * an in-memory stand-in for the real listener (`Room`'s game WebSocket,
+ * apps/edge/src/room.ts) — same round trip network.worker.ts drives in
+ * production, minus the Worker plumbing itself (untestable outside a
+ * browser, and trivial: see network.worker.ts) and minus a real socket
+ * (removed with LAN's hostServer.ts, I0, ADR-054; MemoryServer still
+ * round-trips every message through JSON.stringify/parse, so the wire
+ * format is exercised the same way).
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { apply, createGame, isFullDecision, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { Host } from '../src/game/host';
-import { createHostServer, type HostServerHandle } from '../src/server/hostServer';
 import { NetworkRelay } from '../src/game/networkRelay';
+import { MemoryServer, memoryWebSocketCtor } from './support/memoryTransport';
 import type { FromWorker } from '../src/game/protocol';
 import { BOT_SEATS, SEATS, tableConfig, YOU } from '../src/game/setup';
 
@@ -36,28 +39,25 @@ async function waitFor(check: () => boolean, timeoutMs = 2000): Promise<void> {
   }
 }
 
-describe('NetworkRelay (browser-side client for hostServer)', () => {
-  let handle: HostServerHandle | undefined;
+describe('NetworkRelay (browser-side client against an in-memory Room-like listener)', () => {
   let relay: NetworkRelay | undefined;
 
-  afterEach(async () => {
+  afterEach(() => {
     relay?.close();
     relay = undefined;
-    await handle?.close();
-    handle = undefined;
   });
 
-  async function startServer(): Promise<string> {
+  async function startServer(): Promise<{ url: string; server: MemoryServer }> {
     const host = new Host({ bots: botsOnly() });
     await host.start(keepAllHands(createGame(tableConfig(42, 0))));
-    handle = await createHostServer(host, { port: 0, seatCount: SEATS.length });
-    return `ws://127.0.0.1:${handle.port}`;
+    const server = new MemoryServer(host, SEATS.length);
+    return { url: 'ws://memory', server };
   }
 
   it('relays the initial catch-up view for the connected seat', async () => {
-    const url = await startServer();
+    const { url, server } = await startServer();
     const received: FromWorker[] = [];
-    relay = new NetworkRelay({ post: (m) => received.push(m) });
+    relay = new NetworkRelay({ post: (m) => received.push(m), WebSocketCtor: memoryWebSocketCtor(server) });
 
     relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
     await waitFor(() => received.length >= 1);
@@ -69,9 +69,9 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
   });
 
   it('forwards an applied action over the socket and relays the reply back', async () => {
-    const url = await startServer();
+    const { url, server } = await startServer();
     const received: FromWorker[] = [];
-    relay = new NetworkRelay({ post: (m) => received.push(m) });
+    relay = new NetworkRelay({ post: (m) => received.push(m), WebSocketCtor: memoryWebSocketCtor(server) });
 
     relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
     await waitFor(() => received.length >= 1);
@@ -95,9 +95,9 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
   });
 
   it('reports the host going away as disconnected, distinct from a malformed message', async () => {
-    const url = await startServer();
+    const { url, server } = await startServer();
     const received: FromWorker[] = [];
-    relay = new NetworkRelay({ post: (m) => received.push(m) });
+    relay = new NetworkRelay({ post: (m) => received.push(m), WebSocketCtor: memoryWebSocketCtor(server) });
 
     relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
     await waitFor(() => received.length >= 1);
@@ -105,7 +105,7 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
     // The host shutting down sends a tidy close frame (code 1001) — still NOT
     // something we asked for, so it must surface as 'disconnected' regardless
     // of the closing handshake being clean at the protocol level.
-    await handle?.close();
+    server.kill();
     await waitFor(() => received.some((m) => m.type === 'disconnected'), 3000);
 
     const dropped = received.find((m) => m.type === 'disconnected')!;
@@ -115,9 +115,9 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
   });
 
   it('does not throw when applying an action after the socket died on its own (not via relay.close())', async () => {
-    const url = await startServer();
+    const { url, server } = await startServer();
     const received: FromWorker[] = [];
-    relay = new NetworkRelay({ post: (m) => received.push(m) });
+    relay = new NetworkRelay({ post: (m) => received.push(m), WebSocketCtor: memoryWebSocketCtor(server) });
 
     relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
     await waitFor(() => received.length >= 1);
@@ -127,7 +127,7 @@ describe('NetworkRelay (browser-side client for hostServer)', () => {
     // The host going away closes the socket without anyone calling relay.close() —
     // `this.socket` stays set (only close() nulls it) but its readyState is now dead.
     // This is the case the readyState guard on 'apply' exists for.
-    await handle?.close();
+    server.kill();
     await waitFor(() => received.some((m) => m.type === 'disconnected'), 3000);
 
     expect(() =>

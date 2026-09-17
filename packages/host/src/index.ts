@@ -24,3 +24,4 @@ export {
   type ToWorker,
   type ViewStep,
 } from './protocol';
+export { routeSeatMessage, type SeatRouteHooks } from './route';

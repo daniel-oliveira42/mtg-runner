@@ -81,7 +81,7 @@ export class Host {
    * Serializes every public mutation (ADR-051): the pregame is the first
    * place more than one seat can have a legitimately pending decision at
    * once, so two `submit`s can arrive without either `await`ing the other —
-   * `hostServer.ts` can hand the WS server several frames in the same tick.
+   * `room.ts` can hand the WS server several frames in the same tick.
    * Each public method's body runs behind this chain instead of touching
    * `this.state` directly; an internal call from one locked method to
    * another (e.g. `awayAct` → `resume`) uses the `*Inner` version so it

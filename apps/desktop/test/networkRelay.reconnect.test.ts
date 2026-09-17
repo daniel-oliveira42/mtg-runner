@@ -1,10 +1,12 @@
 /**
  * The deploy simulation (I4, ADR-050): hostA dies mid-game, a NEW Host restored
- * from its snapshot comes up on the SAME port (what room.ts's constructor does
- * after a Durable Object eviction, and what a restarted `pnpm host` does), and
- * NetworkRelay finds its way back on its own — no manual "Reconectar" needed.
+ * from its snapshot comes up on the SAME address (what room.ts's constructor
+ * does after a Durable Object eviction), and NetworkRelay finds its way back
+ * on its own — no manual "Reconectar" needed. `MemoryServer.swapHost` stands
+ * in for "same address, new listener" without a real TCP port (LAN's
+ * hostServer.ts, which this used to rebind, was removed in I0, ADR-054).
  *
- * The terminal-close and manual-close cases don't need a real socket, so they
+ * The terminal-close and manual-close cases don't need a server at all, so they
  * run against a small fake WebSocket whose construction count proves whether a
  * retry was actually scheduled.
  */
@@ -12,8 +14,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { apply, createGame, isFullDecision, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { Host } from '../src/game/host';
-import { createHostServer, type HostServerHandle, type HostServerOptions } from '../src/server/hostServer';
 import { NetworkRelay } from '../src/game/networkRelay';
+import { MemoryServer, memoryWebSocketCtor } from './support/memoryTransport';
 import type { FromWorker } from '../src/game/protocol';
 import { BOT_SEATS, SEATS, tableConfig, YOU } from '../src/game/setup';
 
@@ -39,62 +41,25 @@ async function waitFor(check: () => boolean, timeoutMs = 3000): Promise<void> {
   }
 }
 
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('timed out binding port')), ms);
-    p.then(
-      (v) => {
-        clearTimeout(t);
-        resolve(v);
-      },
-      (e) => {
-        clearTimeout(t);
-        reject(e);
-      },
-    );
-  });
-}
-
-/** Rebinding the exact port a just-closed listener held can race the OS briefly. */
-async function relisten(host: Host, opts: HostServerOptions, tries = 3): Promise<HostServerHandle> {
-  let lastError: unknown;
-  for (let i = 0; i < tries; i++) {
-    try {
-      return await withTimeout(createHostServer(host, opts), 1000);
-    } catch (e) {
-      lastError = e;
-      await new Promise((r) => setTimeout(r, 150 * (i + 1)));
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error('failed to rebind the port');
-}
-
 describe('NetworkRelay auto-reconnect over a real transport (I4, ADR-050)', () => {
-  let handleA: HostServerHandle | undefined;
-  let handleB: HostServerHandle | undefined;
   let relay: NetworkRelay | undefined;
 
-  afterEach(async () => {
+  afterEach(() => {
     relay?.close();
     relay = undefined;
-    if (handleA) await handleA.close().catch(() => {});
-    handleA = undefined;
-    if (handleB) await handleB.close().catch(() => {});
-    handleB = undefined;
   });
 
-  it('reconnects on its own after the host dies and comes back on the same port, game intact', async () => {
+  it('reconnects on its own after the host dies and comes back on the same address, game intact', async () => {
     const hostA = new Host({ bots: botsOnly() });
     await hostA.start(keepAllHands(createGame(tableConfig(42, 0))));
-    handleA = await createHostServer(hostA, { port: 0, seatCount: SEATS.length });
-    const port = handleA.port;
-    const url = `ws://127.0.0.1:${port}/?seat=${YOU}`;
+    const server = new MemoryServer(hostA, SEATS.length);
+    const url = `ws://memory/?seat=${YOU}`;
 
     const received: FromWorker[] = [];
-    // Real default backoff (~500ms first retry) on purpose: relisten() usually
-    // binds well within that, so there's no tight race against a tiny fixed
-    // delay — and a 15s test timeout leaves headroom for a slower CI box.
-    relay = new NetworkRelay({ post: (m) => received.push(m), heartbeatMs: 0 });
+    // Real default backoff (~500ms first retry) on purpose: swapHost() happens
+    // well within that, so there's no tight race against a tiny fixed delay —
+    // and a 15s test timeout leaves headroom for a slower CI box.
+    relay = new NetworkRelay({ post: (m) => received.push(m), heartbeatMs: 0, WebSocketCtor: memoryWebSocketCtor(server) });
     relay.handle({ type: 'connect', url });
     await waitFor(() => received.some((m) => m.type === 'view'));
 
@@ -106,17 +71,15 @@ describe('NetworkRelay auto-reconnect over a real transport (I4, ADR-050)', () =
     // snapshot this fresh after every submitted action — this is that snapshot.
     const snap = hostA.snapshot();
     expect(snap).not.toBeNull();
-    await handleA.close();
-    handleA = undefined;
+    server.kill();
 
     await waitFor(() => received.some((m) => m.type === 'disconnected' && m.retrying === true));
 
-    // A NEW Host restored from the snapshot on the SAME port — exactly what the
-    // Room DO's constructor does after an eviction (room.ts:93-107).
+    // A NEW Host restored from the snapshot on the SAME address — exactly what the
+    // Room DO's constructor does after an eviction (room.ts).
     const hostB = new Host({ bots: botsOnly() });
     hostB.restore(snap!);
-    handleB = await relisten(hostB, { port, seatCount: SEATS.length });
-    expect(handleB.port).toBe(port);
+    server.swapHost(hostB);
 
     await waitFor(() => received.filter((m) => m.type === 'view').length >= 2, 5000);
 
@@ -131,15 +94,11 @@ describe('NetworkRelay auto-reconnect over a real transport (I4, ADR-050)', () =
   it('drops an action typed while disconnected instead of queuing it (no outbox)', async () => {
     const hostA = new Host({ bots: botsOnly() });
     await hostA.start(keepAllHands(createGame(tableConfig(42, 0))));
-    handleA = await createHostServer(hostA, { port: 0, seatCount: SEATS.length });
-    const port = handleA.port;
-    const url = `ws://127.0.0.1:${port}/?seat=${YOU}`;
+    const server = new MemoryServer(hostA, SEATS.length);
+    const url = `ws://memory/?seat=${YOU}`;
 
     const received: FromWorker[] = [];
-    // Real default backoff (~500ms first retry) on purpose: relisten() usually
-    // binds well within that, so there's no tight race against a tiny fixed
-    // delay — and a 15s test timeout leaves headroom for a slower CI box.
-    relay = new NetworkRelay({ post: (m) => received.push(m), heartbeatMs: 0 });
+    relay = new NetworkRelay({ post: (m) => received.push(m), heartbeatMs: 0, WebSocketCtor: memoryWebSocketCtor(server) });
     relay.handle({ type: 'connect', url });
     await waitFor(() => received.some((m) => m.type === 'view'));
     const view = received.find((m) => m.type === 'view')!;
@@ -147,8 +106,7 @@ describe('NetworkRelay auto-reconnect over a real transport (I4, ADR-050)', () =
     const decisionId = view.pending!.id;
 
     const snap = hostA.snapshot()!;
-    await handleA.close();
-    handleA = undefined;
+    server.kill();
     await waitFor(() => received.some((m) => m.type === 'disconnected'));
 
     // Attempted while the socket is down — no outbox, so this must not throw
@@ -160,7 +118,7 @@ describe('NetworkRelay auto-reconnect over a real transport (I4, ADR-050)', () =
 
     const hostB = new Host({ bots: botsOnly() });
     hostB.restore(snap);
-    handleB = await relisten(hostB, { port, seatCount: SEATS.length });
+    server.swapHost(hostB);
     await waitFor(() => received.filter((m) => m.type === 'view').length >= 2, 5000);
 
     // Still the SAME pending decision — the dropped action never silently landed.
@@ -172,11 +130,16 @@ describe('NetworkRelay auto-reconnect over a real transport (I4, ADR-050)', () =
   it('answers a heartbeat ping with pong instead of surfacing it as an error', async () => {
     const hostA = new Host({ bots: botsOnly() });
     await hostA.start(keepAllHands(createGame(tableConfig(42, 0))));
-    handleA = await createHostServer(hostA, { port: 0, seatCount: SEATS.length });
-    const url = `ws://127.0.0.1:${handleA.port}/?seat=${YOU}`;
+    const server = new MemoryServer(hostA, SEATS.length);
+    const url = `ws://memory/?seat=${YOU}`;
 
     const received: FromWorker[] = [];
-    relay = new NetworkRelay({ post: (m) => received.push(m), heartbeatMs: 20, pongTimeoutMs: 500 });
+    relay = new NetworkRelay({
+      post: (m) => received.push(m),
+      heartbeatMs: 20,
+      pongTimeoutMs: 500,
+      WebSocketCtor: memoryWebSocketCtor(server),
+    });
     relay.handle({ type: 'connect', url });
     await waitFor(() => received.some((m) => m.type === 'view'));
 

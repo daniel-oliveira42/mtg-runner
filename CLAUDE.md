@@ -95,7 +95,7 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 - Mensagem de commit `feat:`/`fix:` é texto pro jogador (ADR-048): frase curta em português, sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR — é ela que vira nota em `#novidades` e no changelog do app, palavra por palavra. Os tópicos nesses dois lugares também vão em sentence case e sem emoji ("Novidades"/"Correções"). Outros tipos (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) são internos e nunca chegam lá; `scripts/announce-release.ts`'s `classifyNotes` descarta qualquer coisa que não comece com `feat:`/`fix:`.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I4, quem começa + pré-jogo simultâneo)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede online V1.2.1 I1–I4 validada em playtest, quem começa + pré-jogo simultâneo)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
@@ -177,47 +177,34 @@ interveniente, custos de sacrifício/vida/descarte (`costs.ts`, `chooseObjects` 
 Terrenos dos decks (ADR-028): `entersTapped`/`enterUntapped`, mana com `sideEffect`/`requires`/dívida
 genérica e `manualText`.
 
-**Rede com host autoritativo, código completo (V1.2, ADR-026)** — `Host` (`apps/desktop/src/game/
-host.ts`) projeta uma view por assento conectado em vez de uma só, transporte-agnóstico; o listener
-real é um processo Node à parte (`pnpm host [seed] [port] [botSeats]`, `scripts/host.ts` +
-`apps/desktop/src/server/hostServer.ts`, WebSocket via `ws`) porque um WebView só é cliente, nunca
-servidor. LAN apenas: `?seat=<n>` na URL de conexão decide o assento (burro de propósito), toda
-mensagem é validada contra o assento que a conexão reivindicou (`action.seat !== seat` → erro).
-Assento sem gente vira bot decidido estaticamente na subida do host, nunca por promoção dinâmica.
-`Lobby.tsx`/`NetworkJoin.tsx` (browser) escolhem entre `jogar sozinho` (100% offline, LinearBots,
-zero setup — continua intocado) e `conectar numa rede` (endereço + assento vira uma URL de
-WebSocket). **Reconexão** (passo 4) reusa a projeção ao vivo, não é replay do log de ações: o
-processo do host mantém `GameState` em memória, e um assento que reconecta com o mesmo `?seat=`
-recebe `project(state, seat)` de novo — dump do agora, não do histórico. Sempre manual (o jogador
-reabre `NetworkJoin`, que lembra o último host+assento usado), nunca retry automático; a UI mostra um
-aviso de "desconectado" (`Table.tsx`, `table.connected`/`disconnectReason`) distinto do banner de
-erro genérico. **Isolamento multi-cliente sobre o transporte de verdade** (passo 5):
-`apps/desktop/test/networkIsolation.test.ts` conecta os 4 assentos como sockets reais, cada um
-decidido por um `LinearBot` do lado do cliente, e verifica em toda mensagem — não só na primeira —
-que mão alheia continua oculta e `pending` completo só chega pro decisor; outro teste confirma que
-`hostServer.ts` aceita conexão pelo IP real da LAN, não só loopback. README ganhou a seção "Jogando em
-rede" com o passo a passo pra hospedar/entrar. **Falta só o playtest real com os amigos em 2+
-máquinas** — o único pedaço que não é código — e o resto listado em "Pendências conhecidas".
+**Rede com host autoritativo (V1.2 → ADR-026, LAN removida na ADR-054)** — `Host` (`packages/host/src/
+host.ts`) projeta uma view por assento conectado em vez de uma só, transporte-agnóstico. V1.2 provou
+o desenho rodando o listener como processo Node à parte na LAN (`pnpm host`); com V1.2.1 validada em
+playtest, a LAN nunca testada com gente de verdade saiu (ADR-054) — o Durable Object `Room` é o único
+listener agora. O parsing de uma mensagem de assento (options/awayAct/rewind/restart/action, sempre
+validado contra o assento que a conexão reivindicou — `action.seat !== seat` → erro) mora em
+`packages/host/src/route.ts` (`routeSeatMessage`), usado por `room.ts`; o mesmo roteador é testado
+sobre um transporte em memória (`apps/desktop/test/support/memoryTransport.ts`) que ainda round-trips
+cada mensagem por `JSON.stringify`/`parse`, provando isolamento multi-cliente
+(`apps/desktop/test/seatIsolation.test.ts`) sem precisar de um socket real.
 
-**Rede na internet (V1.2.1 I1–I4, ADR-043 + ADR-050)** — `packages/host` é a fronteira compartilhada;
-`apps/edge` é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no
-**Pages** (PIN + whitelist); HTTP via `/api/edge` + `EDGE_PROXY_SECRET`; WS com token por assento;
-`VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre espera
-(`phase: lobby`, sem `createGame`); um convite `?room=&lobby=`; ocupação por WebSocket de lobby
-(sem poll HTTP); `POST /start`
-preenche vazios com LinearBot e só então sobe a mesa. **I3:** rate limit em `POST /rooms` (5/15 min),
-logs sem vazar mão, JWT Access opcional no Worker (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`), TTL ~6 h.
-**I4 (ADR-050) — a partida sobrevive a um deploy do Worker**: o storage do DO já gravava `GameState` a
-cada ação (ADR-043); faltava o cliente voltar sozinho. `networkRelay.ts` reconecta com backoff
-exponencial em vez de avisar `disconnected` uma vez só, e um assento reconectando **desloca** o socket
-velho (`4409`/`'replaced'`, fecho terminal — sem isso duas abas do mesmo assento se expulsariam em
-loop) em vez de tomar 409 "seat already taken"; `hostServer.ts` (LAN) trata `pnpm host` reiniciado na
-mesma porta do mesmo jeito. Heartbeat via `ctx.setWebSocketAutoResponse('ping'/'pong')` sem acordar o
-isolate. `HostSnapshot` medido: ~534 KiB depois de 30 turnos com decks reais, bem dentro dos 2 MiB
-reais do backend SQLite do DO (não os 128 KiB do backend KV legado) — sem precisar separar
-`GameState.defs` ainda. Sem outbox: ação composta com o socket fora é descartada, não enfileirada
-(`manual.*` não tem `decisionId` para detectar reenvio). LAN (`pnpm host`) continua para dev, bots
-decididos na subida.
+**Rede na internet (V1.2.1 I1–I4, ADR-043 + ADR-050) — código e playtest, ENTREGUE** — `packages/host`
+é a fronteira compartilhada; `apps/edge` é um Worker + Durable Object `Room` por partida (Free,
+hibernação, snapshot). Access no **Pages** (PIN + whitelist); HTTP via `/api/edge` +
+`EDGE_PROXY_SECRET`; WS com token por assento; `VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre
+espera (`phase: lobby`, sem `createGame`); um convite `?room=&lobby=`; ocupação por WebSocket de
+lobby (sem poll HTTP); `POST /start` preenche vazios com LinearBot e só então sobe a mesa. **I3:**
+rate limit em `POST /rooms` (5/15 min), logs sem vazar mão, JWT Access opcional no Worker
+(`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`), TTL ~6 h. **I4 (ADR-050) — a partida sobrevive a um deploy do
+Worker**: o storage do DO já gravava `GameState` a cada ação (ADR-043); faltava o cliente voltar
+sozinho. `networkRelay.ts` reconecta com backoff exponencial em vez de avisar `disconnected` uma vez
+só, e um assento reconectando **desloca** o socket velho (`4409`/`'replaced'`, fecho terminal — sem
+isso duas abas do mesmo assento se expulsariam em loop) em vez de tomar 409 "seat already taken".
+Heartbeat via `ctx.setWebSocketAutoResponse('ping'/'pong')` sem acordar o isolate. `HostSnapshot`
+medido: ~534 KiB depois de 30 turnos com decks reais, bem dentro dos 2 MiB reais do backend SQLite do
+DO (não os 128 KiB do backend KV legado) — sem precisar separar `GameState.defs` ainda. Sem outbox:
+ação composta com o socket fora é descartada, não enfileirada (`manual.*` não tem `decisionId` para
+detectar reenvio). Playtest real (2+ browsers, Access, deploy do Worker no meio da partida) validado.
 
 **Feedback com registro de verdade (ADR-044)** — relato da mesa vira **issue no GitHub** (a fonte da
 verdade: labels `tipo:*` + `via:mesa`, diagnóstico dobrado em `<details>`) e ganha uma **thread num
@@ -338,25 +325,19 @@ Pendências conhecidas da mesa:
 - **Modo solo continua um humano só.** `BOT_SEATS` põe `LinearBot` em todo assento que não é `YOU`
   quando `mode: 'solo'`; uma mesa com mais de um humano de verdade precisa do modo rede.
 - **Rede: seat estático, sem NAT/WebRTC.** Online (I2) espera na sala e só põe LinearBot nos
-  vazios na subida; `pnpm host` ainda decide bots na subida — trocar de assento depois de entrar
-  continua não existindo. Reconexão agora é automática (backoff no cliente, deslocamento de assento
-  em vez de "seat already taken" — ADR-050), e a partida sobrevive tanto a um deploy do Worker quanto
-  a um `pnpm host` reiniciado na mesma porta: o storage do DO já persistia `GameState`, faltava só o
-  cliente voltar sozinho. Sem log de ações persistido: se o PRÓPRIO processo host/DO morrer de vez
-  (não só reiniciar), a partida se perde — problema diferente, reservado para ADR própria (ADR-026).
-- **Rede nunca jogou uma partida real com pessoas de verdade em máquinas diferentes.** Isolamento LAN
-  está testado; online I1–I4 é código — o playtest com Access + amigos (agora incluindo derrubar o
-  Worker no meio da partida) não é sessão de código.
+  vazios na subida — trocar de assento depois de entrar continua não existindo. Reconexão é
+  automática (backoff no cliente, deslocamento de assento em vez de "seat already taken" — ADR-050),
+  e a partida sobrevive a um deploy do Worker: o storage do DO já persistia `GameState`, faltava só o
+  cliente voltar sozinho — validado em playtest. Sem log de ações persistido: se o PRÓPRIO Durable
+  Object morrer de vez (não só hibernar/reiniciar), a partida se perde — problema diferente,
+  reservado para ADR própria (ADR-026).
 - **Mão de oponente ainda é uma linha de cartas viradas.** Com três oponentes isso gasta altura para
   dizer o que a barra já diz em número; um leque compacto precisa resolver o `layoutId` da carta que
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).
 
 - **Feedback só registra com o Worker no ar.** `pnpm dev` puro cai no clipboard; precisa de
-  `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. As três fases
-  (ADR-044/046/047) são código e testes, verdes; nenhuma rodou contra um `#relatos`/`develop` de
-  verdade ainda — falta o playtest real: o job `announce` nunca disparou contra um deploy de
-  verdade, e o Cron Trigger da fase 3 precisa confirmar que o bot tem "Gerenciar tópicos" no fórum
-  (pin) e que postar sem tag é aceito lá.
+  `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. As quatro fases
+  (ADR-044/046/047/048) — código, testes e playtest contra `#relatos`/`develop` de verdade — validadas.
 - **Undo é só dentro do turno, e não sobrevive a deploy — a partida em si, desde a ADR-050, sim.**
   `Host.rewind` (ADR-045) usa um anel em memória podado por turno — cruzar para o turno anterior ou
   sobreviver a uma hibernação/deploy do DO fica de fora (o próprio anel fica de fora do snapshot de

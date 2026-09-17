@@ -1,8 +1,8 @@
 # Checks on every PR; on push to develop also deploys the edge Worker when
 # edge-relevant paths change, so staging Pages and mtg-runner-edge stay in sync
-# (ADR-043). Deploy still drops live Durable Object rooms until I4. After a
-# green push, `announce` posts to #novidades and updates changelog.json
-# (V1.6 fase 2, ADR-046).
+# (ADR-043). A deploy no longer drops live Durable Object rooms (I4, ADR-050) —
+# clients reconnect on their own. After a green push, `announce` posts to
+# #novidades and updates changelog.json (V1.6 fase 2, ADR-046).
 name: CI
 
 on:

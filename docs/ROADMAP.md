@@ -81,7 +81,7 @@ Ficou pendente daqui, sem bloquear a rede:
   `layoutId` da carta que sai da mão para o campo
 - quem tem prioridade aparece só como chip na própria barra; em mesa cheia isso pede indicador mais forte
 
-### V1.2 — Rede: host autoritativo — ENTREGUE no código, falta o playtest com os amigos (ADR-026)
+### V1.2 — Rede: host autoritativo — ENTREGUE (ADR-026; LAN removida na ADR-054)
 
 Um amigo hospeda a engine; os outros entram como clientes. A fronteira do Worker já tem a forma da
 fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não a arquitetura.
@@ -108,40 +108,43 @@ fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não 
   host+assento para reconectar rápido. Sempre manual, nunca retry automático. Log de ações persistido
   fica para o dia em que o PRÓPRIO processo do host precisar sobreviver a uma queda — problema
   diferente, mais raro, com ADR própria quando entrar (ver ADR-026)
-- ~~passo 5: teste de isolamento multi-cliente pelo transporte de verdade~~ ENTREGUE:
-  `apps/desktop/test/networkIsolation.test.ts` — 4 assentos conectados como sockets reais, cada um
-  decidido por um `LinearBot` do lado do CLIENTE (não bot do `Host`), forçando toda decisão de uma
-  partida real (mulligan a combate) a ir e voltar pelo transporte de verdade; verifica em toda
-  mensagem que mão alheia continua oculta e `pending` completo só chega pro assento decisor — não só
-  na primeira view, como os testes de antes, mas ao longo do jogo inteiro. Segundo teste confirma que
-  `hostServer.ts` aceita conexão pelo IP real da LAN, não só `127.0.0.1` (o binding já era assim, só
-  nunca tinha sido exercitado)
-- **falta, e só o Daniel pode fazer isso**: o playtest real em 2+ máquinas com os amigos de verdade —
-  README ganhou a seção "Jogando em rede" com o passo a passo (achar o IP, `pnpm host`, cada um
-  entrando pelo próprio `pnpm dev`). Uma sessão de código não pode marcar isso como feito sozinha;
-  quando isso acontecer de verdade, V1.2 fecha por completo
+- ~~passo 5: teste de isolamento multi-cliente pelo transporte de verdade~~ ENTREGUE: 4 assentos
+  conectados como clientes, cada um decidido por um `LinearBot` do lado do CLIENTE (não bot do
+  `Host`), forçando toda decisão de uma partida real (mulligan a combate) a ir e voltar pelo
+  transporte, verificando em toda mensagem que mão alheia continua oculta e `pending` completo só
+  chega pro assento decisor — não só na primeira view, mas ao longo do jogo inteiro
+- **LAN removida (ADR-054).** V1.2 provou o desenho (`Host` transporte-agnóstico, `hostServer.ts`
+  como listener Node à parte, `pnpm host`) rodando na Wi-Fi de casa — mas nunca chegou a ser
+  playtestada com os amigos em 2+ máquinas, e com V1.2.1 (abaixo) validada, manter dois listeners
+  (LAN + `Room`) parseando a mesma mensagem de assento de dois jeitos deixou de valer a pena. O
+  parsing virou `routeSeatMessage` (`packages/host/src/route.ts`), usado só por `room.ts`; o teste de
+  isolamento do passo 5 passou a rodar sobre um transporte em memória
+  (`apps/desktop/test/support/memoryTransport.ts`, ainda round-tripping cada mensagem por
+  `JSON.stringify`/`parse`) em vez de um socket TCP real. V1.2 fecha por completo aqui — o
+  caso de uso que faltava (jogar sem depender da Cloudflare) é coberto pelo modo solo mais o fato de
+  o online já custar US$0 no Free.
 
 ### V1.2.1 — Rede na internet (ADR-043)
 
 Autoridade num Durable Object na Cloudflare (Workers Free + hibernação); Access no hostname
-(OTP + whitelist); token por assento; cliente com `VITE_EDGE_URL`. LAN (`pnpm host`) continua
-para dev. Critérios de entrega numerados (uma I por sessão de código):
+(OTP + whitelist); token por assento; cliente com `VITE_EDGE_URL`. Critérios de entrega numerados
+(uma I por sessão de código):
 
 | Iteração | Status | Entrega | Critério “amigos jogam” |
 |---|---|---|---|
-| **I1 — jogável a US$0** | código + deploy | `packages/host`; `apps/edge` (Worker Free + DO `Room`); Access hostname; tokens; `wss`; `NetworkJoin` Online; snapshot/persistência; bundles Commander | PIN Access → criar sala → 4 links → mesa Commander; $0 (Free) |
-| **I2 — sala de espera** | código | UI: criar sala, copiar convites, assentos ocupados visíveis, bots só nos vazios na subida da sala | Menos fricção que colar 4 links crus |
-| **I3 — endurecer** | código | TTL agressivo documentado (~6 h já no DO); rate limit `POST /rooms` (5/15 min); logs sem vazar mão; opcional validar JWT Access no Worker | Abuse/scrape mitigado |
-| **I4 — sobrevivência / folga** | código, falta playtest | Partida sobrevive a *deploy* mid-game (reconexão automática + snapshot que a ADR-043 já gravava, ADR-050); Workers Paid (~US$5) **só** se quotas Free apertarem | Partida longa estável |
+| **I1 — jogável a US$0** | ENTREGUE | `packages/host`; `apps/edge` (Worker Free + DO `Room`); Access hostname; tokens; `wss`; `NetworkJoin` Online; snapshot/persistência; bundles Commander | PIN Access → criar sala → 4 links → mesa Commander; $0 (Free) |
+| **I2 — sala de espera** | ENTREGUE | UI: criar sala, copiar convites, assentos ocupados visíveis, bots só nos vazios na subida da sala | Menos fricção que colar 4 links crus |
+| **I3 — endurecer** | ENTREGUE | TTL agressivo documentado (~6 h já no DO); rate limit `POST /rooms` (5/15 min); logs sem vazar mão; opcional validar JWT Access no Worker | Abuse/scrape mitigado |
+| **I4 — sobrevivência / folga** | ENTREGUE | Partida sobrevive a *deploy* mid-game (reconexão automática + snapshot que a ADR-043 já gravava, ADR-050); Workers Paid (~US$5) **só** se quotas Free apertarem | Partida longa estável |
 
 - ~~I1 código: DO `Room`, `packages/host`, Access+token, NetworkJoin, alias Vite `@mtg-runner/host`~~ ENTREGUE
 - ~~I2 código: sala de espera (`phase: lobby` até `POST /start`); um convite (`?room=&lobby=`); ocupação por WebSocket de lobby (sem poll HTTP); LinearBot só nos vazios na subida~~ ENTREGUE
 - ~~I3 código: rate limit `POST /rooms` (Limiter DO, 5/15 min por e-mail Access ou IP); logs estruturados sem mão/`pending`/token; JWT Access opcional (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`); TTL ~6 h documentado~~ ENTREGUE
-- ~~I4 código: reconexão automática com backoff no cliente (`networkRelay.ts`); deslocamento de assento em vez de 409 (`room.ts`/`hostServer.ts`, código `4409` terminal no cliente); heartbeat via `setWebSocketAutoResponse` sem acordar o isolate; `HostSnapshot` medido (~534 KiB/30 turnos, bem dentro do limite real de 2 MiB do backend SQLite do DO — ADR-050)~~ ENTREGUE
-- **falta (humano):** playtest real com Access + `.env.local` `VITE_EDGE_URL` + 2+ browsers/amigos —
-  agora cobrindo I1–I4 juntas: criar sala, jogar, e no meio da partida rodar `pnpm edge:deploy` para
-  confirmar que os dois lados voltam sozinhos com o jogo intacto
-- **próxima sessão de código:** correção pontual se o playtest falhar; senão, V1.4 ou V1.5 (ver abaixo)
+- ~~I4 código: reconexão automática com backoff no cliente (`networkRelay.ts`); deslocamento de assento em vez de 409 (`room.ts`, código `4409` terminal no cliente); heartbeat via `setWebSocketAutoResponse` sem acordar o isolate; `HostSnapshot` medido (~534 KiB/30 turnos, bem dentro do limite real de 2 MiB do backend SQLite do DO — ADR-050)~~ ENTREGUE
+- ~~playtest real com Access + `.env.local` `VITE_EDGE_URL` + 2+ browsers/amigos, cobrindo I1–I4
+  juntas: criar sala, jogar, e no meio da partida rodar `pnpm edge:deploy` para confirmar que os dois
+  lados voltam sozinhos com o jogo intacto~~ VALIDADO — V1.2.1 fecha por completo
+- **próxima sessão de código:** V1.4 ou V1.5 (ver abaixo)
 
 Fora de V1.2.1 (não misturar): WebRTC/voz, Tunnel/`cloudflared`, Containers, identidade por conta além do Access.
 
@@ -185,14 +188,28 @@ o caminho normal.
 
 Hoje o picker lista os sete decks dos amigos (Aragorn, Giada, Prosper, Cloud, Hearthhull,
 Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Trocar de lista ainda
-é editar `decks/*.txt` e rodar `pnpm cards:deck`.
+é editar `decks/*.txt` e rodar `pnpm cards:deck` — só o Daniel consegue. Nada em tempo de execução lê
+`data/cards.sqlite` hoje (Node-only, `node:sqlite`); a arte vem dos bundles compilados no cliente.
+Cada iteração é uma sessão de código (mesmo padrão da V1.2.1):
 
-- import de decklist por texto, resolvida contra o banco do host (o cliente não precisa ter o
-  SQLite; quem valida nomes é quem tem a fonte da verdade)
-- quatro decks por mesa, um por assento, em vez de dois bundles fixos
-- deck builder sobre FTS5 — é a feature que de fato precisa de consulta viva, e é quando
-  `tauri-plugin-sql` entra (ADR-011)
-- escolha de impressão (hoje sai a impressão padrão do Scryfall, às vezes uma reimpressão inesperada)
+- **I1 — importar e jogar com a lista.** Cada amigo cola a decklist (texto), o lado autoritativo
+  (edge Worker) resolve os nomes contra uma réplica enxuta do banco em **Cloudflare D1** (supersede
+  o "`tauri-plugin-sql` entra com o deck builder" da ADR-011 — o browser nunca ganhou um plugin
+  SQLite, e a resolução sempre teve que ser do lado de quem tem a fonte da verdade, não do cliente).
+  `pnpm cards:sync` publica a réplica por diff de hash (D1 Free: 500 MB, ~100 mil linhas
+  escritas/dia). Deck salvo guarda a lista resolvida + texto; `defs`/arte são hidratados na hora do
+  `POST /start`, então uma correção de script chega sozinha aos decks já salvos. Cada assento humano
+  escolhe o próprio deck (builtin ou importado) em vez de um bundle fixo por posição; a arte viaja do
+  `Host` para cada cliente como um delta projetado pelas mesmas chaves que `project()` já libera em
+  `view.defs` — nunca mais do que o cliente já pode ver. Solo guarda um cache local dos decks
+  importados (`localStorage`) para continuar 100% offline depois do primeiro download. Precisa de
+  ADR própria (réplica D1 + import).
+- **I2 — deck builder sobre FTS5.** Busca por nome/tipo/cor contra a mesma réplica D1 (que já roda
+  FTS5), avisos de regra de Commander (100 cartas, singleton, identidade de cor) calculados no
+  browser enquanto o jogador monta a lista.
+- **I3 — escolha de impressão.** Hoje sai a impressão padrão do Scryfall (às vezes uma reimpressão
+  inesperada); o Worker consulta `unique=prints` sob demanda em vez de replicar `default_cards`
+  inteiro no D1.
 
 ### V1.5 — Regras que quatro pessoas notam
 
@@ -217,10 +234,10 @@ Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Tr
   assento). Faltou: cruzar turno, e sobreviver a deploy/hibernação do DO (mesma fronteira da I4).
   Replay pelo log de ações + seed continua em aberto, reservado para ADR própria (ADR-026).
 
-### V1.6 — Feedback e integração dos jogadores (ADR-044) — ENTREGUE no código, falta o playtest
+### V1.6 — Feedback e integração dos jogadores (ADR-044) — ENTREGUE
 
-O relato deixou de ser mensagem no chat do Discord e virou registro com estado. Três fases, todas
-entregues.
+O relato deixou de ser mensagem no chat do Discord e virou registro com estado. Quatro fases, todas
+entregues e validadas em playtest contra `#relatos`/`develop` de verdade.
 
 - ~~**Fase 1 — o relato vai pro lugar certo.**~~ ENTREGUE (ADR-044): `POST /feedback` no edge
   Worker abre issue no GitHub (labels `tipo:*` + `via:mesa`, diagnóstico em `<details>`) e espelha
@@ -253,9 +270,8 @@ entregues.
   saiu da mensagem do Discord (continua no botão "ver diff" do app); a versão exibida perde o
   sufixo do commit (`0.0.1+de43643` → `v0.0.1`). Nova regra em `CLAUDE.md`: subject de `feat:`/`fix:`
   é texto pro jogador, curto, em português, sentence case, sem emoji, sem nome de componente nem ADR.
-- **falta, e só o Daniel pode fazer isso**: nenhuma sessão de código roda o cron de verdade contra um
-  `#relatos` real — o playtest confirma se "Gerenciar tópicos" está concedido ao bot (pin) e se o
-  fórum aceita post sem tag (item 6 da ADR-047).
+- ~~playtest real: o cron contra um `#relatos` de verdade, "Gerenciar tópicos" concedido ao bot (pin)
+  e o fórum aceitando post sem tag (item 6 da ADR-047)~~ VALIDADO.
 
 ## V2 — IA (adiado)
 

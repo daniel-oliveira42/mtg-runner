@@ -23,8 +23,8 @@ function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
 export function App() {
   const [source, setSource] = useState<TableSource | null>(null);
   // Survives setSource(null) (the "sair da partida" path) so a dropped connection's
-  // host+seat can pre-fill NetworkJoin instead of making the player retype it (V1.2 passo 4).
-  const [lastNetwork, setLastNetwork] = useState<{ address: string; seat: Seat } | null>(null);
+  // invite URL can pre-fill NetworkJoin instead of making the player retype it (V1.2 passo 4).
+  const [lastNetwork, setLastNetwork] = useState<{ url: string; seat: Seat } | null>(null);
   // Leaving a table with `?room=&lobby=` still in the URL must land on choose,
   // not auto-rejoin the waiting room (which would bounce back into the game).
   const [stayOnLanding, setStayOnLanding] = useState(false);
@@ -83,7 +83,7 @@ export function App() {
   };
 
   const chooseSource = (s: TableSource) => {
-    if (s.mode === 'network') setLastNetwork({ address: s.address, seat: s.seat });
+    if (s.mode === 'network') setLastNetwork({ url: s.url, seat: s.seat });
     setSource(s);
     setStayOnLanding(false);
     setVista({ kind: 'mesa' });
