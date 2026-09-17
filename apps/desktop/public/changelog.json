@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.1+7110891",
+    "date": "2026-09-17T05:16:41.696Z",
+    "highlights": [
+      "fichas dos decks agora tem arte real",
+      "escolha a seed da partida no lobby"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/8ccde2ac2836cd3c60cdffe4c1acef7748f71718...7110891cd8d31f964b14da918b13a717c53d6e53"
+  },
+  {
     "version": "0.0.1+4914ed0",
     "date": "2026-09-17T03:36:26.696Z",
     "highlights": [
