@@ -16,6 +16,11 @@ const AWAY_GRACE_MS = 2_500;
 /** Persist across Worker restarts (ADR-045) — a fresh Worker used to always reset to DEFAULT_YIELD. */
 const POLICY_STORAGE_KEY = 'mtg-runner:yieldPolicy';
 
+/** Same range as solo restart / edge room restart — never a fixed seed. */
+function randomSeed(): number {
+  return Math.floor(Math.random() * 1_000_000);
+}
+
 function loadPolicy(): YieldPolicy {
   try {
     const raw = localStorage.getItem(POLICY_STORAGE_KEY);
@@ -116,7 +121,8 @@ export function useTable(source: TableSource | null): Table {
   const workerRef = useRef<Worker | null>(null);
   const cardIds = useRef(new Map<ObjectId, CardId>());
 
-  const [seed, setSeed] = useState(42);
+  /** Bumps on solo restart so the create effect rolls a fresh seed. */
+  const [soloDeal, setSoloDeal] = useState(0);
   const [youSeat, setYouSeat] = useState<Seat>(YOU);
   const [viewer, setViewerState] = useState<Seat | 'god'>(YOU);
   const [yieldPolicy, setYieldState] = useState<YieldPolicy>(loadPolicy);
@@ -143,8 +149,8 @@ export function useTable(source: TableSource | null): Table {
   const getSnapshot = useCallback(() => queue.getSnapshot(), [queue]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
 
-  // One Worker per game. `seed` in the deps is what makes solo restart() a new
-  // game; network restart() asks the host instead (same Worker, new deal).
+  // One Worker per game. `soloDeal` in the deps is what makes solo restart() a
+  // new deal (fresh random seed); network restart() asks the host instead.
   // No source chosen yet (the lobby is still up) means no game to create.
   useEffect(() => {
     if (source === null) return;
@@ -268,7 +274,7 @@ export function useTable(source: TableSource | null): Table {
       // that is three of them, and with four it would be none.
       send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
       send({ type: 'options', policy: wirePolicy(yieldPolicy), seat: YOU });
-      send({ type: 'create', config: tableConfig(seed, source.yourDeckIndex, source.firstPlayer), viewer: YOU });
+      send({ type: 'create', config: tableConfig(randomSeed(), source.yourDeckIndex, source.firstPlayer), viewer: YOU });
     } else {
       // The host decides bots, options and the config — this Worker only relays.
       send({ type: 'connect', url: source.url });
@@ -283,7 +289,7 @@ export function useTable(source: TableSource | null): Table {
     };
     // yield policy is pushed by its own helpers; re-creating the game on it would be wrong
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, source, queue, reconnectNonce]);
+  }, [soloDeal, source, queue, reconnectNonce]);
 
   // The log follows the ANIMATION, not the arrival of the steps: a line must not
   // appear before the board shows it (same reason the queue exists at all).
@@ -372,7 +378,7 @@ export function useTable(source: TableSource | null): Table {
       workerRef.current?.postMessage({ type: 'restart' } satisfies ToWorker);
       return;
     }
-    setSeed(Math.floor(Math.random() * 1_000_000));
+    setSoloDeal((n) => n + 1);
   }, []);
   const flush = useCallback(() => queue.flush(), [queue]);
   const cardIdOf = useCallback((objectId: ObjectId) => cardIds.current.get(objectId), []);
