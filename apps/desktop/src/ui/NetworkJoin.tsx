@@ -10,6 +10,7 @@ import { edgeHttpError } from '../game/edgeHttp';
 import { buildClientInvite, parseOnlineInvite, type LobbyInvite } from '../game/onlineInvite';
 import { SEATS } from '../game/setup';
 import type { TableSource } from '../game/useTable';
+import { parseSeedInput, SeedField } from './SeedField';
 import { WaitingRoom } from './WaitingRoom';
 
 type Tab = 'join' | 'online';
@@ -37,6 +38,8 @@ export function NetworkJoin({
   const [invite, setInvite] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [seedText, setSeedText] = useState('');
+  const [seedError, setSeedError] = useState<string | null>(null);
   const [room, setRoom] = useState<{
     roomId: string;
     lobbyToken: string;
@@ -107,6 +110,12 @@ export function NetworkJoin({
       setError('VITE_EDGE_URL não configurada neste build.');
       return;
     }
+    const seed = parseSeedInput(seedText);
+    if (seed === 'invalid') {
+      setSeedError('Use só números, ou deixe vazia.');
+      return;
+    }
+    setSeedError(null);
     setCreating(true);
     setError(null);
     try {
@@ -114,7 +123,7 @@ export function NetworkJoin({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify(seed === undefined ? {} : { seed }),
       });
       const denied = edgeHttpError(res);
       if (denied) {
@@ -193,6 +202,14 @@ export function NetworkJoin({
                   . Access no Pages; no Worker use service token no proxy (ou secret se o Access do
                   Worker foi removido).
                 </p>
+                <SeedField
+                  value={seedText}
+                  error={seedError}
+                  onChange={(raw) => {
+                    setSeedText(raw);
+                    setSeedError(null);
+                  }}
+                />
                 <label className="networkjoin__field">
                   Convite da sala
                   <input

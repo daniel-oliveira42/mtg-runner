@@ -16,7 +16,7 @@ const AWAY_GRACE_MS = 2_500;
 /** Persist across Worker restarts (ADR-045) — a fresh Worker used to always reset to DEFAULT_YIELD. */
 const POLICY_STORAGE_KEY = 'mtg-runner:yieldPolicy';
 
-/** Same range as solo restart / edge room restart — never a fixed seed. */
+/** Same range as solo restart / edge room restart when the lobby left seed blank. */
 function randomSeed(): number {
   return Math.floor(Math.random() * 1_000_000);
 }
@@ -50,7 +50,8 @@ function savePolicy(policy: YieldPolicy): void {
  */
 export type TableSource =
   // `firstPlayer` (ADR-051): omitted keeps today's default (seat 0 starts).
-  | { mode: 'solo'; yourDeckIndex: number; firstPlayer?: StartingPlayerRule }
+  // `seed`: when set, the opening deal uses it; restart always rolls a fresh one.
+  | { mode: 'solo'; yourDeckIndex: number; firstPlayer?: StartingPlayerRule; seed?: number }
   /** `address` is the raw host:port the user typed — kept alongside the derived `url` so a
    *  dropped connection can pre-fill NetworkJoin with where it came from (V1.2 passo 4). */
   | { mode: 'network'; url: string; seat: Seat; address: string };
@@ -123,6 +124,8 @@ export function useTable(source: TableSource | null): Table {
 
   /** Bumps on solo restart so the create effect rolls a fresh seed. */
   const [soloDeal, setSoloDeal] = useState(0);
+  /** When set, overrides `source.seed` for the next solo create (restart → new deal). */
+  const soloRestartSeed = useRef<number | null>(null);
   const [youSeat, setYouSeat] = useState<Seat>(YOU);
   const [viewer, setViewerState] = useState<Seat | 'god'>(YOU);
   const [yieldPolicy, setYieldState] = useState<YieldPolicy>(loadPolicy);
@@ -272,9 +275,11 @@ export function useTable(source: TableSource | null): Table {
     if (source.mode === 'solo') {
       // Every seat without a person in it gets a bot (ADR-023) — with one human
       // that is three of them, and with four it would be none.
+      const seed = soloRestartSeed.current ?? source.seed ?? randomSeed();
+      soloRestartSeed.current = null;
       send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
       send({ type: 'options', policy: wirePolicy(yieldPolicy), seat: YOU });
-      send({ type: 'create', config: tableConfig(randomSeed(), source.yourDeckIndex, source.firstPlayer), viewer: YOU });
+      send({ type: 'create', config: tableConfig(seed, source.yourDeckIndex, source.firstPlayer), viewer: YOU });
     } else {
       // The host decides bots, options and the config — this Worker only relays.
       send({ type: 'connect', url: source.url });
@@ -378,6 +383,8 @@ export function useTable(source: TableSource | null): Table {
       workerRef.current?.postMessage({ type: 'restart' } satisfies ToWorker);
       return;
     }
+    // Same decks, new seed — even when the lobby pinned one for the opening deal.
+    soloRestartSeed.current = randomSeed();
     setSoloDeal((n) => n + 1);
   }, []);
   const flush = useCallback(() => queue.flush(), [queue]);

@@ -58,7 +58,7 @@ export function Lobby({
     return (
       <DeckPicker
         options={deckOptions()}
-        onPick={(yourDeckIndex, firstPlayer) => onSource({ mode: 'solo', yourDeckIndex, firstPlayer })}
+        onPick={(yourDeckIndex, firstPlayer, seed) => onSource({ mode: 'solo', yourDeckIndex, firstPlayer, seed })}
         onBack={() => setScreen('choose')}
       />
     );

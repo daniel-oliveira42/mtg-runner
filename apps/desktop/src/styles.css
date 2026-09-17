@@ -157,6 +157,38 @@ button:disabled {
   font-size: 11px;
 }
 
+.seedfield {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.seedfield__label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.seedfield__input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.seedfield__error {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #c44;
+}
+
 /* ---------------------------------------------------------------- landing (Lobby choose) */
 
 .landing {
