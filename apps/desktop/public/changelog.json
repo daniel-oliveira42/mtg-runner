@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+4914ed0",
+    "date": "2026-09-17T03:36:26.696Z",
+    "highlights": [
+      "escolha de quem começa com d20 ou sorteio, e mulligan ao mesmo tempo para todos"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/2323c940a4156bfb7bfb3d95c62815df8062ae52...4914ed08468797ca1d6b5b80c15c892c81b0c58e"
+  },
+  {
     "version": "0.0.1+a2f0406",
     "date": "2026-09-17T01:15:56.115Z",
     "highlights": [
