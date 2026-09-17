@@ -8,7 +8,7 @@
  *   - pending: full options only for the deciding seat (options leak hand contents)
  * The god view (seat 'god') sees everything — use it to develop bots.
  */
-import type { Emblem, GameState, Modifier, PlayPermission, StackItem, Step, Target } from './state';
+import type { Emblem, FirstPlayerState, GameState, Modifier, PlayPermission, StackItem, Step, Target } from './state';
 import type { CardDefinition, CardType, ManaType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
@@ -95,6 +95,10 @@ export interface PlayerView {
   /** definitions for every visible oracleId */
   defs: Record<OracleId, CardDefinition>;
   pending: DecisionRequest | PendingSummary | null;
+  /** ADR-051: seats with an open pregame request (roll or mulligan/bottom) right now — everyone, not just the viewer */
+  waiting: Seat[];
+  /** who goes first and how, public regardless of the rule (ADR-051) — null when no rule was configured */
+  firstPlayer: FirstPlayerState | null;
   over: { winner: Seat | null } | null;
   designations: { monarch: Seat | null; initiative: Seat | null };
   emblems: Emblem[];
@@ -194,8 +198,12 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     mana: { ...(p.mana ?? {}) },
   }));
 
-  let pending: DecisionRequest | PendingSummary | null = null;
-  if (state.pending) {
+  // ADR-051: during the pregame, the viewer's OWN open request (if any) always
+  // wins — several seats decide at once, so "the" pending decision is no
+  // longer only whoever `state.pending` (the open[0] mirror) currently names.
+  const mine = !god ? state.open.find((r) => r.seat === viewer) : undefined;
+  let pending: DecisionRequest | PendingSummary | null = mine ?? null;
+  if (!pending && state.pending) {
     pending = god || state.pending.seat === viewer ? state.pending : { id: state.pending.id, seat: state.pending.seat, kind: state.pending.kind };
   }
 
@@ -209,6 +217,8 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     stack,
     defs,
     pending,
+    waiting: state.open.map((r) => r.seat),
+    firstPlayer: state.firstPlayer,
     over: state.over,
     designations: { ...state.designations },
     emblems: state.emblems,

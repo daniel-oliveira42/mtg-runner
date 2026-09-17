@@ -33,6 +33,10 @@ export type MoveReason =
 
 export type GameEvent =
   | { type: 'gameStarted'; seed: number; players: number; format: string }
+  // --- ADR-051: who goes first ---------------------------------------------
+  | { type: 'startingRollMade'; seat: Seat; round: number; result: number }
+  | { type: 'startingRollTied'; round: number; seats: Seat[] }
+  | { type: 'startingPlayerChosen'; seat: Seat; rule: 'd20' | 'random' }
   | { type: 'turnBegan'; turn: number; active: Seat }
   | { type: 'stepBegan'; step: Step; active: Seat }
   | { type: 'priorityPassed'; seat: Seat }

@@ -8,7 +8,7 @@
  * LinearBots and then createGame.
  */
 import { LinearBot } from '@mtg-runner/ai';
-import type { Action, PlayerController, Seat } from '@mtg-runner/engine';
+import type { Action, PlayerController, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import {
   Host,
   isAwayAct,
@@ -51,6 +51,8 @@ export interface RoomMeta {
   /** lobby seat → dense game seat, set at start */
   seatMap?: Record<string, number>;
   playerCount?: number;
+  /** ADR-051: how the first player is decided; unset (old room, or client that never sent it) keeps seat 0 */
+  firstPlayer?: StartingPlayerRule;
 }
 
 function roomIdOf(ctx: DurableObjectState): string {
@@ -386,7 +388,7 @@ export class Room implements DurableObject {
 
     if (request.method === 'POST' && url.pathname === '/start') {
       if (!this.meta) return Response.json({ error: 'no room' }, { status: 404 });
-      let body: { lobbyToken?: string; botCount?: number } = {};
+      let body: { lobbyToken?: string; botCount?: number; firstPlayer?: string } = {};
       try {
         body = (await request.json()) as typeof body;
       } catch {
@@ -400,6 +402,11 @@ export class Room implements DurableObject {
         this.broadcastLobby();
         return Response.json(payload, { status: 200 });
       }
+      // ADR-051: whoever presses "Começar" also picks this — same as botCount, no lobby-wide vote.
+      if (body.firstPlayer !== undefined && body.firstPlayer !== 'd20' && body.firstPlayer !== 'random') {
+        return Response.json({ error: 'invalid firstPlayer' }, { status: 400 });
+      }
+      const firstPlayer = body.firstPlayer as StartingPlayerRule | undefined;
       const now = Date.now();
       const occupied = occupiedSeats(this.meta.lastSeen, now, this.liveLobbySeats());
       const missingDecks = occupied.filter((s) => !isBundleIndex(this.meta!.deckPicks[String(s)]));
@@ -436,8 +443,9 @@ export class Room implements DurableObject {
       this.meta.deckPicks = deckByGame;
       this.meta.lobbyGrace = {};
       this.meta.phase = 'playing';
+      this.meta.firstPlayer = firstPlayer;
       this.host = this.buildHost(plan.botGameSeats);
-      await this.host.create(roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame));
+      await this.host.create(roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, firstPlayer));
       await this.persist();
       this.broadcastLobby();
       // Lobby sockets are done — clients close and open game WS.
@@ -622,7 +630,7 @@ export class Room implements DurableObject {
       const buf = new Uint32Array(1);
       crypto.getRandomValues(buf);
       this.meta.seed = buf[0]! % 1_000_000;
-      await this.host.restart(seat, roomConfig(this.meta.seed, n, this.meta.botSeats, this.meta.deckPicks));
+      await this.host.restart(seat, roomConfig(this.meta.seed, n, this.meta.botSeats, this.meta.deckPicks, this.meta.firstPlayer));
       edgeLog('room.restart', { roomId: roomIdOf(this.ctx), seat, seed: this.meta.seed });
       await this.persist();
       return;

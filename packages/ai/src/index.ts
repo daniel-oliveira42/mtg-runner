@@ -40,6 +40,9 @@ export class RandomController implements PlayerController {
   }
   decide(view: PlayerView, req: DecisionRequest): Choice {
     switch (req.kind) {
+      // ADR-051: nothing to pick — always rolls when asked.
+      case 'startingRoll':
+        return { kind: 'startingRoll' };
       case 'priority': {
         const nonPass = req.options.filter((o) => o.kind !== 'pass');
         if (nonPass.length === 0 || nextInt(this.rng, 100) < this.passBias * 100) return { kind: 'pass' };
@@ -171,6 +174,9 @@ export class LinearBot implements PlayerController {
 
   decide(view: PlayerView, req: DecisionRequest): Choice {
     switch (req.kind) {
+      // ADR-051: nothing to pick — always rolls when asked.
+      case 'startingRoll':
+        return { kind: 'startingRoll' };
       case 'priority':
         return this.priority(view, req);
       case 'targets':

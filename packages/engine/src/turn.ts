@@ -878,6 +878,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
     ctx.emit({ type: 'gameEnded', winner: alive[0] ?? null }, (d) => {
       d.over = { winner: alive[0] ?? null };
       d.pending = null;
+      d.open = []; // ADR-051: a concede ending the game during the pregame must not leave stale requests around
     });
   }
 }

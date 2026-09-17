@@ -1,25 +1,29 @@
 /**
  * London mulligan (CR 103.4 / 103.5): draw a hand, keep it or shuffle it back
  * and draw a fresh one; once you keep, put one card on the bottom of your
- * library per mulligan you took. You may mulligan at most `handSize` times —
- * one more would ask you to bottom more cards than you hold. Sequential per
- * seat, not simultaneous — a fine M0 simplification, since hidden information
- * already keeps one seat's decision from depending on another's.
+ * library per mulligan you took. Every alive seat decides at the same time
+ * (ADR-051, supersedes ADR-013's one-seat-at-a-time order) — hidden
+ * information already keeps one seat's decision from depending on another's,
+ * so each gets its own request in `GameState.open` instead of waiting its turn.
  *
- * `createGame` starts this instead of drawing hands directly; `beginTurn` only
- * runs once every seat has kept a hand (`state.mulligan` goes back to null).
+ * `startPregame` (pregame.ts) calls `beginMulligans` once who goes first is
+ * settled; `beginTurn` only runs once every seat has kept a hand (`mulligan`
+ * goes back to null).
  */
 import type { GameState } from './state';
+import type { DecisionRequest } from './decisions';
 import type { ObjectId, Seat } from './ids';
-import { drawCards, moveCard, type Ctx } from './ctx';
+import { aliveSeats, drawCards, mintDecisionIds, moveCard, roundLeader, setOpen, type Ctx } from './ctx';
 import { shuffleInPlace } from './rng';
 import { beginTurn } from './turn';
 
 export function beginMulligans(ctx: Ctx): void {
   ctx.set((d) => {
-    d.mulligan = { seat: 0, phase: 'decide' };
+    d.mulligan = { kept: [] };
   });
-  dealMulliganHand(ctx, 0);
+  const seats = aliveSeats(ctx.state);
+  for (const seat of seats) drawCards(ctx, seat, ctx.state.handSize);
+  openMulliganRequests(ctx, seats);
 }
 
 function canMulliganAgain(state: GameState, mulligans: number): boolean {
@@ -28,18 +32,19 @@ function canMulliganAgain(state: GameState, mulligans: number): boolean {
   return mulligans < state.handSize;
 }
 
-function dealMulliganHand(ctx: Ctx, seat: Seat): void {
-  drawCards(ctx, seat, ctx.state.handSize);
+function mulliganRequest(ctx: Ctx, id: number, seat: Seat): DecisionRequest {
   const mulligans = ctx.state.players[seat]!.mulligans;
-  ctx.set((d) => {
-    d.pending = {
-      id: d.counters.decision++,
-      seat,
-      kind: 'mulligan',
-      mulligans,
-      canMulligan: canMulliganAgain(d, mulligans),
-    };
-  });
+  return { id, seat, kind: 'mulligan', mulligans, canMulligan: canMulliganAgain(ctx.state, mulligans) };
+}
+
+function openMulliganRequests(ctx: Ctx, seats: Seat[]): void {
+  const ids = mintDecisionIds(ctx, seats.length);
+  const fresh = seats.map((seat, i) => mulliganRequest(ctx, ids[i]!, seat));
+  setOpen(ctx, [...ctx.state.open.filter((r) => !seats.includes(r.seat)), ...fresh]);
+}
+
+function replaceOpenFor(ctx: Ctx, seat: Seat, request: DecisionRequest): void {
+  setOpen(ctx, [...ctx.state.open.filter((r) => r.seat !== seat), request]);
 }
 
 export function decideMulligan(ctx: Ctx, seat: Seat, keep: boolean): void {
@@ -54,17 +59,14 @@ export function decideMulligan(ctx: Ctx, seat: Seat, keep: boolean): void {
       shuffleInPlace(d.rng, d.zones[seat]!.library);
       d.players[seat]!.mulligans++;
     });
-    ctx.emit({ type: 'mulliganDecided', seat, keep: false, mulligans: ctx.state.players[seat]!.mulligans }, (d) => {
-      d.pending = null;
-    });
-    dealMulliganHand(ctx, seat);
+    ctx.emit({ type: 'mulliganDecided', seat, keep: false, mulligans: ctx.state.players[seat]!.mulligans });
+    drawCards(ctx, seat, ctx.state.handSize);
+    replaceOpenFor(ctx, seat, mulliganRequest(ctx, mintDecisionIds(ctx, 1)[0]!, seat));
     return;
   }
 
   const mulligans = ctx.state.players[seat]!.mulligans;
-  ctx.emit({ type: 'mulliganDecided', seat, keep: true, mulligans }, (d) => {
-    d.pending = null;
-  });
+  ctx.emit({ type: 'mulliganDecided', seat, keep: true, mulligans });
   if (mulligans > 0) {
     const candidates = [...ctx.state.zones[seat]!.hand];
     // After handSize mulligans the only legal set is the whole hand — skip the
@@ -74,13 +76,10 @@ export function decideMulligan(ctx: Ctx, seat: Seat, keep: boolean): void {
       chooseBottom(ctx, seat, candidates);
       return;
     }
-    ctx.set((d) => {
-      d.mulligan = { seat, phase: 'bottom' };
-      d.pending = { id: d.counters.decision++, seat, kind: 'bottom', count: mulligans, candidates };
-    });
+    replaceOpenFor(ctx, seat, { id: mintDecisionIds(ctx, 1)[0]!, seat, kind: 'bottom', count: mulligans, candidates });
     return;
   }
-  advanceMulligan(ctx, seat);
+  finishSeat(ctx, seat);
 }
 
 export function chooseBottom(ctx: Ctx, seat: Seat, objectIds: ObjectId[]): void {
@@ -91,62 +90,54 @@ export function chooseBottom(ctx: Ctx, seat: Seat, objectIds: ObjectId[]): void 
   for (const id of objectIds) if (!hand.includes(id)) throw new Error(`card ${id} is not in hand`);
 
   for (const id of objectIds) moveCard(ctx, id, 'library', 'mulligan', { position: 'bottom' });
-  ctx.emit({ type: 'cardsBottomed', seat, objectIds }, (d) => {
-    d.pending = null;
+  ctx.emit({ type: 'cardsBottomed', seat, objectIds });
+  finishSeat(ctx, seat);
+}
+
+/** Seat kept its hand (and bottomed, if it mulliganed) — done with the pregame; ends it once everyone alive is. */
+function finishSeat(ctx: Ctx, seat: Seat): void {
+  const remaining = ctx.state.open.filter((r) => r.seat !== seat);
+  const kept = [...ctx.state.mulligan!.kept, seat];
+  ctx.set((d) => {
+    d.mulligan!.kept = kept;
   });
-  advanceMulligan(ctx, seat);
-}
-
-function nextMulliganSeat(state: GameState, after: Seat): Seat | null {
-  for (let s = after + 1; s < state.players.length; s++) if (!state.players[s]!.lost) return s;
-  return null;
-}
-
-function advanceMulligan(ctx: Ctx, seat: Seat): void {
-  const next = nextMulliganSeat(ctx.state, seat);
-  if (next === null) {
+  setOpen(ctx, remaining);
+  if (aliveSeats(ctx.state).every((s) => kept.includes(s))) {
     ctx.set((d) => {
       d.mulligan = null;
     });
-    beginTurn(ctx, ctx.state.turn.startingPlayer);
-    return;
+    beginTurn(ctx, roundLeader(ctx.state));
   }
-  ctx.set((d) => {
-    d.mulligan = { seat: next, phase: 'decide' };
-  });
-  dealMulliganHand(ctx, next);
+}
+
+/** A seat left mid-mulligan (concede): drop its request and finish the phase if everyone left already kept. */
+export function reconcileMulligan(ctx: Ctx): void {
+  if (!ctx.state.mulligan) return;
+  const alive = aliveSeats(ctx.state);
+  const kept = ctx.state.open.filter((r) => alive.includes(r.seat));
+  if (kept.length !== ctx.state.open.length) setOpen(ctx, kept);
+  if (alive.every((s) => ctx.state.mulligan!.kept.includes(s))) {
+    ctx.set((d) => {
+      d.mulligan = null;
+    });
+    beginTurn(ctx, roundLeader(ctx.state));
+  }
 }
 
 /**
- * Called by reissuePending after a manual action or a concede: nothing about a
- * mulligan or bottom decision goes stale from those, except when the pending
- * seat itself just conceded — then their step is skipped entirely.
+ * ADR-051 migration follow-up (see `migrateState`, state.ts): an old
+ * sequential-mulligan snapshot may have alive seats after the one that was
+ * deciding that were never dealt a hand at all. Deal them now and open their
+ * requests, so the simultaneous model's invariant — every alive seat not in
+ * `kept` has exactly one entry in `open` — holds before anything else runs.
+ * A no-op once that's already true.
  */
-export function reissueMulligan(ctx: Ctx, seat: Seat): void {
-  if (ctx.state.players[seat]!.lost) {
-    advanceMulligan(ctx, seat);
-    return;
-  }
-  const mulligans = ctx.state.players[seat]!.mulligans;
-  ctx.set((d) => {
-    d.pending = {
-      id: d.counters.decision++,
-      seat,
-      kind: 'mulligan',
-      mulligans,
-      canMulligan: canMulliganAgain(d, mulligans),
-    };
-  });
-}
-
-export function reissueBottom(ctx: Ctx, seat: Seat): void {
-  if (ctx.state.players[seat]!.lost) {
-    advanceMulligan(ctx, seat);
-    return;
-  }
-  const count = ctx.state.players[seat]!.mulligans;
-  const candidates = [...ctx.state.zones[seat]!.hand];
-  ctx.set((d) => {
-    d.pending = { id: d.counters.decision++, seat, kind: 'bottom', count, candidates };
-  });
+export function completeMigratedMulligan(ctx: Ctx): void {
+  if (!ctx.state.mulligan) return;
+  const { kept } = ctx.state.mulligan;
+  const openSeats = new Set(ctx.state.open.map((r) => r.seat));
+  const missing = aliveSeats(ctx.state).filter((s) => !kept.includes(s) && !openSeats.has(s));
+  if (missing.length === 0) return;
+  for (const seat of missing) drawCards(ctx, seat, ctx.state.handSize);
+  openMulliganRequests(ctx, missing);
 }

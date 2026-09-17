@@ -4,7 +4,7 @@
  * Presence and lobby state arrive over a hibernatable WebSocket (no HTTP poll).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Seat } from '@mtg-runner/engine';
+import type { Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { edgeHttpError } from '../game/edgeHttp';
 import {
   buildClientInvite,
@@ -14,6 +14,7 @@ import {
 } from '../game/onlineInvite';
 import { SEATS } from '../game/setup';
 import type { TableSource } from '../game/useTable';
+import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
 
 export type BundleOption = {
   index: number;
@@ -102,6 +103,12 @@ export function WaitingRoom({
   const [copied, setCopied] = useState(false);
   /** null = follow empty seats (fill all); otherwise 0..empty */
   const [botCount, setBotCount] = useState<number | null>(null);
+  // ADR-051: same idea as Bots — whoever presses "Começar" is the host for this choice too.
+  const [firstPlayer, setFirstPlayer] = useState<StartingPlayerRule>(loadFirstPlayerChoice);
+  const pickFirstPlayer = (choice: StartingPlayerRule) => {
+    setFirstPlayer(choice);
+    saveFirstPlayerChoice(choice);
+  };
   const joined = useRef(false);
   const autoClaimed = useRef(false);
   const claimedRef = useRef<ClaimedSeat | null>(claimed);
@@ -303,7 +310,7 @@ export function WaitingRoom({
       const res = await edgeFetch(`${roomApi}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lobbyToken, botCount: bots }),
+        body: JSON.stringify({ lobbyToken, botCount: bots, firstPlayer }),
       });
       const denied = accessError(res);
       if (denied) {
@@ -367,6 +374,7 @@ export function WaitingRoom({
         Você recebe um assento ao entrar. Escolha seu deck e quantos bots entram (pode ser zero).
         O convite é um só; a mesa sobe com pessoas + bots (mínimo 2).
       </p>
+      <FirstPlayerPicker value={firstPlayer} onChange={pickFirstPlayer} />
       <div className="waiting__toolbar">
         <button type="button" className="btn--primary" onClick={() => void copyInvite()}>
           {copied ? 'Convite copiado' : 'Copiar convite da sala'}

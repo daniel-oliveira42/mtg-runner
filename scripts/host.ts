@@ -1,7 +1,8 @@
 /**
  * Runs the authoritative host for a real LAN game.
- * `pnpm host [seed] [port] [botSeats]` — e.g. `pnpm host 1 8787 2,3` makes
- * seats 2 and 3 LinearBots, so only seats 0 and 1 need to connect.
+ * `pnpm host [seed] [port] [botSeats] [firstPlayer]` — e.g. `pnpm host 1 8787 2,3 d20`
+ * makes seats 2 and 3 LinearBots and has everyone roll a d20 for who starts;
+ * `firstPlayer` is `d20`, `random`, or omitted (today's default: seat 0 starts, ADR-051).
  *
  * Every other seat — including the hosting player's own — connects over
  * WebSocket as just another client (see apps/desktop/src/server/hostServer.ts);
@@ -14,7 +15,7 @@
  * `import.meta.glob` to load `../decks/*.json` and can't run under plain
  * Node/tsx. Wiring real decks into a networked game is future work too.
  */
-import { fixtures, type GameConfig, type PlayerController, type Seat } from '@mtg-runner/engine';
+import { fixtures, type GameConfig, type PlayerController, type Seat, type StartingPlayerRule } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { Host } from '@mtg-runner/host';
 import { createHostServer } from '../apps/desktop/src/server/hostServer';
@@ -26,6 +27,9 @@ const botSeats = (process.argv[4] ?? '')
   .map((s) => s.trim())
   .filter(Boolean)
   .map(Number) as Seat[];
+const firstPlayerArg = process.argv[5];
+const firstPlayer: StartingPlayerRule | undefined =
+  firstPlayerArg === 'd20' || firstPlayerArg === 'random' ? firstPlayerArg : undefined;
 
 const decks = [fixtures.RED_AGGRO, fixtures.GREEN_STOMPY, fixtures.WHITE_WEENIE, fixtures.RED_AGGRO];
 const config: GameConfig = {
@@ -33,6 +37,7 @@ const config: GameConfig = {
   format: 'freeform',
   defs: fixtures.ALL_FIXTURES,
   players: decks.map((deck, seat) => ({ name: `seat ${seat}`, deck, manualAllowed: !botSeats.includes(seat as Seat) })),
+  ...(firstPlayer ? { startingPlayer: firstPlayer } : {}),
 };
 
 const bots = new Map<Seat, PlayerController>(botSeats.map((seat) => [seat, new LinearBot(seat)]));

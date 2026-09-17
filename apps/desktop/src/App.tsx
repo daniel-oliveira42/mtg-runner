@@ -14,6 +14,7 @@ import { ManualPanel } from './ui/ManualPanel';
 import { HelpPanel } from './ui/HelpPanel';
 import { ReportBug } from './ui/ReportBug';
 import { Changelog } from './ui/Changelog';
+import { clockwiseOpponents } from './game/seatOrder';
 
 function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
   return !!pending && (pending.kind === 'mulligan' || pending.kind === 'bottom') && pending.seat === youSeat;
@@ -148,10 +149,9 @@ export function App() {
     );
   }
 
-  const opponents =
-    view?.players
-      .filter((p) => p.seat !== table.youSeat)
-      .map((p) => ({ seat: p.seat, name: p.name })) ?? [];
+  const opponents = view
+    ? clockwiseOpponents(view.players.length, table.youSeat).map((seat) => ({ seat, name: view.players[seat]?.name ?? `assento ${seat}` }))
+    : [];
 
   return (
     <>

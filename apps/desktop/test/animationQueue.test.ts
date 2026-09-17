@@ -231,6 +231,39 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().view).toBe(later);
   });
 
+  it('ADR-051: a batch that settles back on the SAME pending id stays visible through it', () => {
+    const q = queue();
+    q.push(steps.slice(0, 2), PENDING);
+    vi.advanceTimersByTime(FIXED * 2);
+    expect(q.getSnapshot().pending).toBe(PENDING); // your own prompt, drained and showing
+
+    // another seat's simultaneous decision (e.g. their own mulligan) sends a
+    // burst too — your own request never changed, so it must not blank out
+    // for the ~duration of THEIR animation.
+    q.push(steps.slice(2, 5), PENDING);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+    vi.advanceTimersByTime(FIXED);
+    expect(q.getSnapshot().pending).toBe(PENDING); // still mid-animation, still visible
+    vi.advanceTimersByTime(FIXED * 2);
+    expect(q.getSnapshot().pending).toBe(PENDING); // drained, unchanged
+  });
+
+  it('ADR-051: a batch that settles on a DIFFERENT pending id still blanks during it', () => {
+    const q = queue();
+    const OTHER = { id: 10, seat: 1, kind: 'priority' } as unknown as NonNullable<Pending>;
+    q.push(steps.slice(0, 2), PENDING);
+    vi.advanceTimersByTime(FIXED * 2);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+
+    // this time it really is a different decision (yours was just answered)
+    q.push(steps.slice(2, 5), OTHER);
+    expect(q.getSnapshot().pending).toBeNull();
+    vi.advanceTimersByTime(FIXED);
+    expect(q.getSnapshot().pending).toBeNull(); // still animating the transition
+    vi.advanceTimersByTime(FIXED * 2);
+    expect(q.getSnapshot().pending).toBe(OTHER); // only revealed once drained
+  });
+
   it('gives counter and modifier events time for a flyover', () => {
     expect(defaultDuration({ type: 'countersChanged', objectId: 1, counter: '+1/+1', delta: 1, total: 1 })).toBe(420);
     expect(

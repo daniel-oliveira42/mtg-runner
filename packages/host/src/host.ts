@@ -8,7 +8,9 @@
  */
 import {
   apply,
+  completePregameMigration,
   createGame,
+  migrateState,
   project,
   type Action,
   type GameConfig,
@@ -75,6 +77,26 @@ export class Host {
   private static readonly HISTORY_CAP = 500;
   /** Last `create()` config — `restart()` reuses decks and bumps the seed. */
   private lastConfig: GameConfig | null = null;
+  /**
+   * Serializes every public mutation (ADR-051): the pregame is the first
+   * place more than one seat can have a legitimately pending decision at
+   * once, so two `submit`s can arrive without either `await`ing the other —
+   * `hostServer.ts` can hand the WS server several frames in the same tick.
+   * Each public method's body runs behind this chain instead of touching
+   * `this.state` directly; an internal call from one locked method to
+   * another (e.g. `awayAct` → `resume`) uses the `*Inner` version so it
+   * doesn't await its own place in the queue.
+   */
+  private queue: Promise<void> = Promise.resolve();
+
+  private enqueue<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(fn, fn);
+    this.queue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
 
   constructor(deps: { bots?: Map<Seat, PlayerController>; holdPriority?: boolean } = {}) {
     this.bots = deps.bots ?? new Map();
@@ -126,6 +148,10 @@ export class Host {
    * is a remaining player choosing pass / LinearBot / concede.
    */
   async awayAct(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): Promise<void> {
+    return this.enqueue(() => this.awayActInner(from, target, op, bot));
+  }
+
+  private async awayActInner(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): Promise<void> {
     const err = this.awayActError(from, target, op, bot);
     if (err) {
       this.sinks.get(from)?.({ type: 'error', message: err });
@@ -136,16 +162,16 @@ export class Host {
       next.set(target, bot!);
       this.bots = next;
       this.broadcastPresence();
-      await this.resume();
+      await this.resumeInner();
       return;
     }
     if (op === 'concede') {
-      await this.submit({ type: 'concede', seat: target });
+      await this.submitInner({ type: 'concede', seat: target });
       this.broadcastPresence();
       return;
     }
     const pending = this.state!.pending!;
-    await this.submit({
+    await this.submitInner({
       type: 'decide',
       seat: target,
       decisionId: pending.id,
@@ -188,6 +214,10 @@ export class Host {
    * antidote (ADR-021) — nobody has to approve it first.
    */
   async rewind(seat: Seat, to: number): Promise<void> {
+    return this.enqueue(() => this.rewindInner(seat, to));
+  }
+
+  private async rewindInner(seat: Seat, to: number): Promise<void> {
     if (!this.state) return this.sinks.get(seat)?.({ type: 'error', message: 'no game' });
     if (!this.sinks.has(seat)) return this.sinks.get(seat)?.({ type: 'error', message: 'not your seat' });
     const idx = this.history.findIndex((h) => h.seq === to);
@@ -211,7 +241,7 @@ export class Host {
       const view = project(this.state, viewer);
       sink({ type: 'view', view, pending: view.pending, anchors });
     }
-    await this.resume();
+    await this.resumeInner();
   }
 
   /** @deprecated use setPolicy — kept so older call sites still compile */
@@ -238,7 +268,11 @@ export class Host {
 
   /** Restore after hibernation; call setBots before or after — sinks stay empty until reconnect. */
   restore(snap: HostSnapshot): void {
-    this.state = snap.state;
+    // ADR-051: a snapshot saved before simultaneous pregame may lack `open`/
+    // `firstPlayer` entirely, or hold the old one-seat-at-a-time `mulligan`
+    // shape — normalize it, then deal in any alive seat the old order never
+    // got to, before anything else (project, drive) ever looks at it.
+    this.state = completePregameMigration(migrateState(snap.state));
     this.defaultFullControl = snap.defaultFullControl;
     this.policies.clear();
     for (const { seat, policy } of snap.policies) this.policies.set(seat, parsePolicy(policy));
@@ -265,10 +299,14 @@ export class Host {
   }
 
   async create(config: GameConfig): Promise<void> {
+    return this.enqueue(() => this.createInner(config));
+  }
+
+  private async createInner(config: GameConfig): Promise<void> {
     this.lastConfig = config;
     this.resetGameBookkeeping();
     try {
-      await this.start(createGame(config));
+      await this.startInner(createGame(config));
     } catch (e) {
       this.broadcast({ type: 'error', message: e instanceof Error ? e.message : String(e) });
     }
@@ -280,6 +318,10 @@ export class Host {
    * create's seed. Unilateral, like rewind — everyone hears `restarted`.
    */
   async restart(by: Seat, config?: GameConfig): Promise<void> {
+    return this.enqueue(() => this.restartInner(by, config));
+  }
+
+  private async restartInner(by: Seat, config?: GameConfig): Promise<void> {
     if (!this.sinks.has(by)) return;
     const next =
       config ??
@@ -289,7 +331,7 @@ export class Host {
       return;
     }
     this.broadcast({ type: 'restarted', by });
-    await this.create(next);
+    await this.createInner(next);
   }
 
   private resetGameBookkeeping(): void {
@@ -304,10 +346,18 @@ export class Host {
 
   /** Like create(), but from an already-built StepResult — lets tests skip pregame steps before wiring up the host. */
   async start(result: StepResult): Promise<void> {
+    return this.enqueue(() => this.startInner(result));
+  }
+
+  private async startInner(result: StepResult): Promise<void> {
     await this.run(result);
   }
 
   async submit(action: Action): Promise<void> {
+    return this.enqueue(() => this.submitInner(action));
+  }
+
+  private async submitInner(action: Action): Promise<void> {
     if (!this.state) return this.broadcast({ type: 'error', message: 'no game' });
     const r = apply(this.state, action);
     if (r.error) {
@@ -328,6 +378,10 @@ export class Host {
 
   /** Re-drives the current pending decision — e.g. auto-pass was toggled back on mid-window. */
   async resume(): Promise<void> {
+    return this.enqueue(() => this.resumeInner());
+  }
+
+  private async resumeInner(): Promise<void> {
     if (!this.state || this.state.over || !this.state.pending) return;
     await this.run({ steps: [], state: this.state, pending: this.state.pending });
   }
@@ -352,7 +406,17 @@ export class Host {
     const startSeq = this.nextSeq;
     let prev = this.state ?? start.state;
     out.steps.forEach((step, i) => {
-      this.history.push({ seq: this.nextSeq++, state: prev, label: labelFor(step.event), seat: i === 0 ? actorSeat : undefined });
+      // ADR-051: nothing from the pregame (roll or mulligan) goes in the ring
+      // — several seats can each have their own open request there, so
+      // rewinding into it would undo a decision that isn't the rewinder's,
+      // and replaying with a different click order would re-spend the RNG
+      // (re-roll the d20, redraw a mulliganed hand) instead of reproducing
+      // what happened. `seq` still advances for every step regardless, so a
+      // later (turn ≥ 1) entry's `seq` never collides with one already sent.
+      if (prev.turn.number > 0) {
+        this.history.push({ seq: this.nextSeq, state: prev, label: labelFor(step.event), seat: i === 0 ? actorSeat : undefined });
+      }
+      this.nextSeq++;
       prev = step.state;
     });
     const turnNumber = out.state.turn.number;

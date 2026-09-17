@@ -121,6 +121,14 @@ export type ModeChoiceContext = { kind: 'cast'; objectId: ObjectId; fromZone: Ca
 export type DecisionRequest =
   | { id: number; seat: Seat; kind: 'priority'; step: Step; options: PriorityOption[] }
   /**
+   * ADR-051: who goes first, decided by a d20 roll — every seat still in the
+   * running rolls at once (`GameState.open`, not the old one-seat-at-a-time
+   * `pending`); highest starts, a tie rerolls only among the tied (`round`
+   * bumps, `sides` is always 20 for now but carried so a future rule need not
+   * add a new kind).
+   */
+  | { id: number; seat: Seat; kind: 'startingRoll'; round: number; sides: number }
+  /**
    * CR 601.2b/700.2: a modal spell's caster announces which modes it has —
    * between `min` and `max` different ones, answered in printed order — before
    * X and targets. `modes` lists every mode in printed order; `legal: false`
@@ -301,6 +309,8 @@ export interface PendingSummary {
 
 export type Choice =
   | { kind: 'pass' }
+  /** answers `startingRoll`: roll your d20 (ADR-051) — nothing to pick, the result is the engine's RNG */
+  | { kind: 'startingRoll' }
   | { kind: 'playLand'; objectId: ObjectId; faceIndex?: number }
   | { kind: 'cast'; objectId: ObjectId; pay?: PaymentPreference }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; pay?: PaymentPreference }
