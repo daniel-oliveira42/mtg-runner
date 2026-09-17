@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@mtg-runner/ai": "workspace:*",
+    "@mtg-runner/cards": "workspace:*",
     "@mtg-runner/engine": "workspace:*",
     "@mtg-runner/host": "workspace:*"
   },

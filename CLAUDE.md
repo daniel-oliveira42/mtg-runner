@@ -95,7 +95,7 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 - Mensagem de commit `feat:`/`fix:` é texto pro jogador (ADR-048): frase curta em português, sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR — é ela que vira nota em `#novidades` e no changelog do app, palavra por palavra. Os tópicos nesses dois lugares também vão em sentence case e sem emoji ("Novidades"/"Correções"). Outros tipos (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) são internos e nunca chegam lá; `scripts/announce-release.ts`'s `classifyNotes` descarta qualquer coisa que não comece com `feat:`/`fix:`.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I4, quem começa + pré-jogo simultâneo)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I4, quem começa + pré-jogo simultâneo, import de decklist online V1.4 I1)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
@@ -272,6 +272,25 @@ distribuída junto e todo assento decide quando quiser, sem esperar a vez de nin
 de dado que já existia; `FirstPlayerPicker.tsx` fica no `DeckPicker` solo e do lado do seletor de Bots
 na `WaitingRoom` online — mesmo dono da escolha que Bots já tinha (quem aperta Começar).
 
+**Import de decklist por texto — só online (V1.4 I1, ADR-054)** — LAN saiu do produto (decisão do
+Daniel; `pnpm host`/`scripts/host.ts` continuam no repo mas não recebem trabalho novo) e solo não
+tem host algum (ADR-011), então o host que resolve nomes é o Durable Object `Room`. Resolve contra
+**D1** (não `node:sqlite` — Workers não rodam, e `data/cards.sqlite` é grande demais pro bundle do
+Worker): schema próprio e mínimo (`apps/edge/schema.sql`, `cards` por oracle id com script já
+anexado + `card_names` pra lookup), populado por `pnpm cards:sync-d1 [--remote]`
+(`scripts/sync-cards-d1.ts`) a partir do mesmo `data/cards.sqlite` que `pnpm cards:deck` já lê.
+`parseDecklist` virou `packages/cards/src/decklist.ts` (puro, reaproveitado pelo script Node e pelo
+Worker). Na `WaitingRoom`, colar decklist é uma segunda aba ao lado do `<select>` de catálogo — usa
+o MESMO mecanismo de "quatro decks por mesa, um por assento" que já existia desde a ADR-043/I2, só
+que o "bundle" nasce resolvido na hora (`apps/edge/src/decklist.ts`'s `resolveDecklist`) em vez de
+vir de JSON commitado; erro de nome (422 em `/claim`) devolve a lista de faltantes sem desmanchar o
+assento. **Falta o passo manual único**: `wrangler d1 create mtg-runner-cards` + colar o
+`database_id` real em `apps/edge/wrangler.toml` (hoje placeholder) + rodar
+`pnpm cards:sync-d1 --remote` — sem isso `pnpm edge:dev`/`pnpm edge:deploy` falham nesse binding.
+Fora de escopo (não esquecimento): deck builder/FTS5 (segue reservado pro app Tauri, ADR-011),
+escolha de impressão, validação de legalidade Commander (singleton, identidade de cor) — só resolve
+nomes, mesmo papelão de honra de sempre.
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
@@ -311,11 +330,11 @@ múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH re
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
 alheio (ADR-024), X no custo de mana (ADR-025), rede com host autoritativo, código completo passos
 1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042), rede na internet I1–I4 (ADR-043, ADR-050) e quem
-começa/pré-jogo simultâneo (ADR-051), já ENTREGUES.
+começa/pré-jogo simultâneo (ADR-051) e import de decklist online (V1.4 I1, ADR-054), já ENTREGUES.
 
-1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
-   resolvido contra o banco do host) e deck builder sobre FTS5, quando `tauri-plugin-sql` entra
-   (ADR-011).
+1. **Decks dos amigos** (resto da V1.4) — import de decklist por texto ENTREGUE pro online (ADR-054,
+   falta só o passo manual de provisionar o D1); falta deck builder sobre FTS5, quando
+   `tauri-plugin-sql` entra (ADR-011), e escolha de impressão.
 2. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
 3. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar
@@ -335,6 +354,16 @@ evento) continua valendo como teste, não como IA — a dependência ainda não 
 
 Pendências conhecidas da mesa:
 
+- **D1 do import de decklist (ADR-054) precisa do passo manual único.** `apps/edge/wrangler.toml`
+  já declara o binding `CARDS_DB`, mas com `database_id` placeholder — falta rodar
+  `wrangler d1 create mtg-runner-cards`, colar o id real, e então `pnpm cards:sync-d1 --remote` pra
+  popular. Até isso acontecer, `/claim` com `decklistText` responde `unconfigured`, e **`pnpm
+  edge:dev`/`pnpm edge:deploy` falham** nesse binding — não mergear essa mudança em `develop` sem
+  fazer esse passo primeiro (o CI roda `wrangler deploy` do edge a cada merge que toca `apps/edge`).
+- **LAN saiu do produto.** Decisão do Daniel: `pnpm host`/`scripts/host.ts`/`hostServer.ts` e a aba
+  "LAN / colar URL" do `NetworkJoin` continuam no repo (nada foi desmontado) mas não recebem
+  trabalho novo — só online e solo. `scripts/host.ts` também nunca usou os bundles reais (sempre
+  fixtures), diferente do online.
 - **Modo solo continua um humano só.** `BOT_SEATS` põe `LinearBot` em todo assento que não é `YOU`
   quando `mode: 'solo'`; uma mesa com mais de um humano de verdade precisa do modo rede.
 - **Rede: seat estático, sem NAT/WebRTC.** Online (I2) espera na sala e só põe LinearBot nos

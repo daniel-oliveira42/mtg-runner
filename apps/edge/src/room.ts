@@ -19,7 +19,8 @@ import {
   type HostSnapshot,
   type YieldPolicyWire,
 } from '@mtg-runner/host';
-import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig } from './bundles';
+import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, type DeckBundle } from './bundles';
+import { resolveDecklist } from './decklist';
 import {
   autoClaim,
   dropSeat,
@@ -48,6 +49,8 @@ export interface RoomMeta {
   lobbyGrace?: Record<string, number>;
   /** lobby seat → index into bundleCatalog() (lobby phase); remapped to game seats after start */
   deckPicks: Record<string, number>;
+  /** lobby seat → pasted decklist resolved against D1 (ADR-054); remapped to game seats after start; mutually exclusive with deckPicks for the same seat */
+  customDecks: Record<string, DeckBundle>;
   /** lobby seat → dense game seat, set at start */
   seatMap?: Record<string, number>;
   playerCount?: number;
@@ -90,7 +93,7 @@ export class Room implements DurableObject {
 
   constructor(
     private readonly ctx: DurableObjectState,
-    _env: Env,
+    private readonly env: Env,
   ) {
     // Client heartbeat (I4, ADR-050): the platform answers 'ping' with 'pong'
     // without waking the isolate, so a half-open socket can be detected — and the
@@ -104,6 +107,7 @@ export class Room implements DurableObject {
         this.meta.lobbyToken = this.meta.lobbyToken ?? '';
         this.meta.lastSeen = this.meta.lastSeen ?? {};
         this.meta.deckPicks = this.meta.deckPicks ?? {};
+        this.meta.customDecks = this.meta.customDecks ?? {};
         this.meta.lobbyGrace = this.meta.lobbyGrace ?? {};
       }
       const snap = await this.ctx.storage.get<HostSnapshot>('host');
@@ -203,11 +207,16 @@ export class Room implements DurableObject {
     return {
       phase: this.meta.phase,
       seed: this.meta.seed,
-      labels: labelsFromPicks(this.meta.deckPicks),
+      labels: labelsFromPicks(this.meta.deckPicks, this.meta.customDecks),
       botSeats: this.meta.botSeats,
       occupancy: occupancyOf(this.meta.lastSeen, now, this.liveLobbySeats()),
       catalog: bundleCatalog(),
       deckPicks: this.meta.deckPicks,
+      // Name/stats only — the client doesn't need the full CardDefinition[]/art
+      // just to show what a seat resolved, and def art art/scripts can be large.
+      customDecks: Object.fromEntries(
+        Object.entries(this.meta.customDecks).map(([seat, d]) => [seat, { name: d.name, stats: d.stats }]),
+      ),
       seatMap: this.meta.seatMap ?? null,
       playerCount: this.meta.playerCount ?? null,
     };
@@ -236,6 +245,7 @@ export class Room implements DurableObject {
     for (const seat of expired) {
       this.meta.lastSeen = dropSeat(this.meta.lastSeen, seat);
       delete this.meta.deckPicks[String(seat)];
+      delete this.meta.customDecks[String(seat)];
       this.meta.tokens[String(seat)] = randomToken();
       delete grace[String(seat)];
       edgeLog('room.lobby.drop', { roomId: roomIdOf(this.ctx), seat });
@@ -296,6 +306,7 @@ export class Room implements DurableObject {
         lastSeen: {},
         lobbyGrace: {},
         deckPicks: {},
+        customDecks: {},
       };
       await this.persist();
       edgeLog('room.init', { roomId: roomIdOf(this.ctx), seed, phase: this.meta.phase });
@@ -325,7 +336,15 @@ export class Room implements DurableObject {
 
     if (request.method === 'POST' && url.pathname === '/claim') {
       if (!this.meta) return Response.json({ error: 'no room' }, { status: 404 });
-      let body: { lobbyToken?: string; seat?: number; prefer?: number; token?: string; deckIndex?: number } = {};
+      let body: {
+        lobbyToken?: string;
+        seat?: number;
+        prefer?: number;
+        token?: string;
+        deckIndex?: number;
+        /** ADR-054: pasted decklist text, resolved against D1 — mutually exclusive with deckIndex */
+        decklistText?: string;
+      } = {};
       try {
         body = (await request.json()) as typeof body;
       } catch {
@@ -372,18 +391,38 @@ export class Room implements DurableObject {
       }
       this.meta.lastSeen = result.lastSeen;
       if (this.meta.lobbyGrace) delete this.meta.lobbyGrace[String(result.seat)];
-      if (isBundleIndex(body.deckIndex)) {
-        this.meta.deckPicks[String(result.seat)] = body.deckIndex;
+
+      // ADR-054: a pasted decklist wins over a bundle index for the same call
+      // (the UI only ever sends one or the other). Resolution failure leaves
+      // the seat claim intact — "a pessoa continua sentada, só não tem deck
+      // ainda" — same as any other invalid action not touching prior state.
+      let deckError: { error: string; missing?: string[] } | null = null;
+      const seatKey = String(result.seat);
+      if (typeof body.decklistText === 'string' && body.decklistText.trim()) {
+        const resolved = await resolveDecklist(this.env.CARDS_DB, body.decklistText);
+        if (resolved.ok) {
+          this.meta.customDecks[seatKey] = resolved.deck;
+          delete this.meta.deckPicks[seatKey];
+        } else {
+          deckError = resolved.error === 'missing' ? { error: resolved.error, missing: resolved.missing } : { error: resolved.error };
+        }
+      } else if (isBundleIndex(body.deckIndex)) {
+        this.meta.deckPicks[seatKey] = body.deckIndex;
+        delete this.meta.customDecks[seatKey];
       }
       await this.persist();
       this.broadcastLobby();
       edgeLog('room.claim', { roomId: roomIdOf(this.ctx), seat: result.seat, phase: this.meta.phase });
-      return Response.json({
+      const custom = this.meta.customDecks[seatKey];
+      const claimed = {
         seat: result.seat,
-        token: this.meta.tokens[String(result.seat)],
+        token: this.meta.tokens[seatKey],
         phase: this.meta.phase,
-        deckIndex: this.meta.deckPicks[String(result.seat)] ?? null,
-      });
+        deckIndex: this.meta.deckPicks[seatKey] ?? null,
+        customDeck: custom ? { name: custom.name, stats: custom.stats } : null,
+      };
+      if (deckError) return Response.json({ ...claimed, deckError }, { status: 422 });
+      return Response.json(claimed);
     }
 
     if (request.method === 'POST' && url.pathname === '/start') {
@@ -409,7 +448,9 @@ export class Room implements DurableObject {
       const firstPlayer = body.firstPlayer as StartingPlayerRule | undefined;
       const now = Date.now();
       const occupied = occupiedSeats(this.meta.lastSeen, now, this.liveLobbySeats());
-      const missingDecks = occupied.filter((s) => !isBundleIndex(this.meta!.deckPicks[String(s)]));
+      const missingDecks = occupied.filter(
+        (s) => !isBundleIndex(this.meta!.deckPicks[String(s)]) && !this.meta!.customDecks[String(s)],
+      );
       if (missingDecks.length > 0) {
         return Response.json({ error: 'need-decks' }, { status: 400 });
       }
@@ -428,12 +469,18 @@ export class Room implements DurableObject {
 
       const tokens: Record<string, string> = {};
       const deckByGame: Record<string, number> = {};
+      const customByGame: Record<string, DeckBundle> = {};
       for (const lobbySeat of occupied) {
         const gameSeat = plan.seatMap[String(lobbySeat)]!;
         const tok = this.meta.tokens[String(lobbySeat)];
         if (tok) tokens[String(gameSeat)] = tok;
-        const pick = this.meta.deckPicks[String(lobbySeat)];
-        if (isBundleIndex(pick)) deckByGame[String(gameSeat)] = pick;
+        const custom = this.meta.customDecks[String(lobbySeat)];
+        if (custom) {
+          customByGame[String(gameSeat)] = custom;
+        } else {
+          const pick = this.meta.deckPicks[String(lobbySeat)];
+          if (isBundleIndex(pick)) deckByGame[String(gameSeat)] = pick;
+        }
       }
 
       this.meta.botSeats = plan.botGameSeats;
@@ -441,11 +488,14 @@ export class Room implements DurableObject {
       this.meta.seatMap = plan.seatMap;
       this.meta.playerCount = plan.playerCount;
       this.meta.deckPicks = deckByGame;
+      this.meta.customDecks = customByGame;
       this.meta.lobbyGrace = {};
       this.meta.phase = 'playing';
       this.meta.firstPlayer = firstPlayer;
       this.host = this.buildHost(plan.botGameSeats);
-      await this.host.create(roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, firstPlayer));
+      await this.host.create(
+        roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer),
+      );
       await this.persist();
       this.broadcastLobby();
       // Lobby sockets are done — clients close and open game WS.
@@ -630,7 +680,10 @@ export class Room implements DurableObject {
       const buf = new Uint32Array(1);
       crypto.getRandomValues(buf);
       this.meta.seed = buf[0]! % 1_000_000;
-      await this.host.restart(seat, roomConfig(this.meta.seed, n, this.meta.botSeats, this.meta.deckPicks, this.meta.firstPlayer));
+      await this.host.restart(
+        seat,
+        roomConfig(this.meta.seed, n, this.meta.botSeats, this.meta.deckPicks, this.meta.customDecks, this.meta.firstPlayer),
+      );
       edgeLog('room.restart', { roomId: roomIdOf(this.ctx), seat, seed: this.meta.seed });
       await this.persist();
       return;
@@ -701,4 +754,6 @@ export interface Env {
   DISCORD_NOVIDADES_CHANNEL_ID?: string;
   DISCORD_TAG_FIXED?: string;
   DISCORD_REPORTER_IDS?: string;
+  /** V1.4 I1 (ADR-054): online decklist import resolves names against D1 — optional until `wrangler d1 create` + `pnpm cards:sync-d1` are run. */
+  CARDS_DB?: D1Database;
 }

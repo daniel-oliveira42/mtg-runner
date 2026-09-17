@@ -19,6 +19,7 @@ import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync } from 
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectTokenSpecs, tokenOracleId, type CardDefinition, type DeckEntry, type OracleId } from '@mtg-runner/engine';
+import { parseDecklist } from '../packages/cards/src/decklist';
 import { getCardByName, getDefinition, getPrinting, openDatabase, type Db } from '../packages/cards/src/db';
 import { TOKEN_ART } from '../packages/cards/src/tokenArt';
 
@@ -26,33 +27,6 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
 const BUNDLE_DIR = resolve(ROOT, 'apps/desktop/src/decks');
 const LIST_DIR = resolve(ROOT, 'decks');
-
-interface ParsedLine {
-  count: number;
-  name: string;
-  commander: boolean;
-}
-
-export function parseDecklist(text: string): ParsedLine[] {
-  const out: ParsedLine[] = [];
-  let commander = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (line.startsWith('//') || line.startsWith('#')) {
-      const marker = line.replace(/^[/#]+\s*/, '').toLowerCase();
-      if (marker.startsWith('comandante') || marker.startsWith('commander')) commander = true;
-      else if (marker.startsWith('deck') || marker.startsWith('main')) commander = false;
-      continue;
-    }
-    // "4 Lightning Bolt", "4x Lightning Bolt" or just "Lightning Bolt"
-    const m = /^(\d+)\s*x?\s+(.+)$/.exec(line);
-    const count = m ? Number(m[1]) : 1;
-    const name = (m ? m[2]! : line).replace(/\s*\(.*?\)\s*$/, '').trim();
-    if (name) out.push({ count, name, commander });
-  }
-  return out;
-}
 
 function decklistPaths(argv: string[]): string[] {
   if (argv.length) return argv.map((p) => resolve(ROOT, p));

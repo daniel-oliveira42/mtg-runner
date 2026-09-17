@@ -13,6 +13,7 @@ data/*.sqlite-wal
 data/*.sqlite-shm
 data/images/
 data/bulk/
+data/d1-sync.sql
 
 # Cache local opcional de arte (copyright WotC) — nunca entra no repositório.
 # Os bundles de exemplo (apps/desktop/src/decks/*.json) ENTRAM no git: regras +
