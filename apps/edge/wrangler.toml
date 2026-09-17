@@ -35,7 +35,7 @@ class_name = "Limiter"
 [[d1_databases]]
 binding = "CARDS_DB"
 database_name = "mtg-runner-cards"
-database_id = "REPLACE_ME — rode: wrangler d1 create mtg-runner-cards"
+database_id = "f9e807e1-7fd2-40db-a11a-c3aec16a5e85"
 
 [[migrations]]
 tag = "v1"
