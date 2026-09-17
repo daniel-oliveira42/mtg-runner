@@ -9,7 +9,15 @@
  * armed when the seat's own main 1 arrived.
  */
 import { describe, expect, it } from 'vitest';
-import { fixtures, type Action, type Choice, type DecisionRequest, type GameConfig, type Seat } from '@mtg-runner/engine';
+import {
+  fixtures,
+  type Action,
+  type Choice,
+  type DecisionRequest,
+  type GameConfig,
+  type PlayerController,
+  type Seat,
+} from '@mtg-runner/engine';
 import { DEFAULT_YIELD, Host, type FromWorker } from '@mtg-runner/host';
 
 function config(seed: number): GameConfig {
@@ -76,7 +84,38 @@ function latestAnchors(sinkA: FromWorker[]): { seq: number; label: string; seat?
 
 const armed = { ...DEFAULT_YIELD, passTurn: true, stops: new Set<never>() };
 
+const passiveBot: PlayerController = { decide: async (_view, req) => passively(req) };
+
 describe('passTurn expiry', () => {
+  // The solo table: every other seat is a bot, so `drive` never breaks for them
+  // and ONE batch can span from the seat's own main 1 all the way back around to
+  // its next one. That is the table the report came from.
+  it('expires on the seat’s own next main 1 even when one drive spans the whole round', async () => {
+    const host = new Host();
+    host.connect(0 as Seat, () => {});
+    host.setBots(new Map([[1 as Seat, passiveBot]]));
+    await host.create(config(7));
+    await driveUntil(
+      host,
+      () => host.getState()!.pending?.kind === 'priority' && host.getState()!.turn.active === 0 && host.getState()!.turn.step === 'main1',
+    );
+    const armedOn = host.getState()!.turn.number;
+
+    host.setPolicy(0 as Seat, armed);
+    await host.resume();
+
+    // The drive that answers this F6 runs uninterrupted past the bot's turn and
+    // back into seat 0's next one. `Host.state` is only assigned once that whole
+    // batch returns, so an expiry keyed on `this.state.turn.number` still reads
+    // the turn the batch STARTED on and never fires.
+    const st = host.getState()!;
+    expect(st.turn.number).toBeGreaterThan(armedOn);
+    expect(st.pending!.seat).toBe(0);
+    expect(st.pending!.kind).toBe('priority');
+    expect(st.turn.step).toBe('main1');
+    expect(st.turn.active).toBe(0);
+  });
+
   it('a policy repost while F6 is armed does not push expiry into the next own turn', async () => {
     const { host } = await atMain(7);
     expect(host.getState()!.turn.number).toBe(1);

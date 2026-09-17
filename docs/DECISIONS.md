@@ -1376,6 +1376,18 @@ posta a política INTEIRA; e ajustar cessão à mão (`setHold`/`setYieldOthers`
 fita desarma o F6 — steering e "pular adiante" são intenções incompatíveis, e sem isso `passTurn`
 vencia o `holdOnce` que o rewind arma e o Ctrl+Z passava batido pela janela pedida.
 
+Segunda rodada, mesmo sintoma por outra causa — **a expiração do F6 lia um número de turno velho**.
+A trava acima só cobria o F6 armado sem querer; um F6 legítimo, apertado no próprio main 1, continuava
+engolindo o turno SEGUINTE. `Host.clearPassTurn` comparava o turno armado contra `this.state.turn.number`,
+mas `Host.state` só é atribuído quando o lote inteiro do `drive()` retorna — e com bots nos outros
+assentos (a mesa solo) o `drive` nunca quebra por eles, então um único lote corre do seu main 1, pela
+rodada toda, até o seu main 1 seguinte. Ao chegar lá, `this.state` ainda era o turno em que o lote
+começou, `now <= armed` continuava verdadeiro e o F6 nunca expirava — auto-passando aquele turno
+inteiro até o descarte do cleanup. `DriveDeps.clearPassTurn` passou a receber
+`(seat, turnNumber)` com o turno que o **drive** alcançou, que é o único que conhece o presente. O
+teste que cobre isso monta a mesa solo de propósito (bot no assento vizinho), porque uma mesa só de
+humanos quebra o lote a cada janela própria do oponente e esconde o bug.
+
 ## ADR-046 — Feedback fase 2: o caminho de volta (CI anuncia, changelog.json avisa)
 
 Contexto: a fase 1 (ADR-044) fechou metade do laço — o relato vira issue e thread — mas nada volta

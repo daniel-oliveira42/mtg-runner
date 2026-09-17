@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+4d04a07",
+    "date": "2026-09-17T01:03:32.603Z",
+    "highlights": [],
+    "fixes": [
+      "passar o turno não engole mais o seu turno seguinte"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/68a66e28a9b44ac15c35ff7852145c01dbe2e3dc...4d04a07abe2f61eb01e304706e545b85226ee55a"
+  },
+  {
     "version": "0.0.1+475bf1c",
     "date": "2026-09-16T22:33:42.437Z",
     "highlights": [],
