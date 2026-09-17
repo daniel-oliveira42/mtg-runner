@@ -1,0 +1,124 @@
+# Checks on every PR; on push to develop also deploys the edge Worker when
+# edge-relevant paths change, so staging Pages and mtg-runner-edge stay in sync
+# (ADR-043). Deploy still drops live Durable Object rooms until I4. After a
+# green push, `announce` posts to #novidades and updates changelog.json
+# (V1.6 fase 2, ADR-046).
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Pages Function at repo root
+        run: |
+          test -f "functions/api/edge/[[path]].ts"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  # Wrangler bundles apps/edge plus workspace deps and the Commander JSON the
+  # Room imports from apps/desktop/src/decks (see apps/edge/src/bundles.ts).
+  edge-paths:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.detect.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: detect
+        name: Detect edge-relevant changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          BEFORE="${{ github.event.before }}"
+          PATTERN='^(apps/edge/|packages/(engine|ai|host)/|apps/desktop/src/decks/|pnpm-lock\.yaml)'
+          if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "No previous SHA; will deploy."
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BEFORE" "${{ github.sha }}" || true)
+          if printf '%s\n' "$CHANGED" | grep -qE "$PATTERN"; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "Edge-relevant paths changed; will deploy."
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "No edge-relevant paths changed; skipping deploy."
+          fi
+
+  deploy-edge:
+    needs: [check, edge-paths]
+    if: needs.edge-paths.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Deploy edge Worker
+        working-directory: apps/edge
+        run: pnpm exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # V1.6 fase 2 (ADR-046): posts release notes to #novidades, comments+retags
+  # the Discord thread of every report closed since the last announcement, and
+  # commits apps/desktop/public/changelog.json — that push is what makes Pages
+  # rebuild the bundle with the new entry the app's "novidades" modal reads.
+  # `[skip announce]` on that commit is what stops it from retriggering this.
+  announce:
+    needs: [check, edge-paths, deploy-edge]
+    if: |
+      always() &&
+      github.event_name == 'push' && github.ref == 'refs/heads/develop' &&
+      !contains(github.event.head_commit.message, '[skip announce]') &&
+      needs.check.result == 'success' &&
+      (needs.deploy-edge.result == 'success' || needs.deploy-edge.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: develop
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Announce release and update changelog.json
+        run: pnpm announce
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}

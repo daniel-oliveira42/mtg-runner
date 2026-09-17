@@ -6,9 +6,6 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  INSECT_TOKEN,
-  TREASURE_TOKEN,
-  ZOMBIE_DRUID_TOKEN,
   isFullDecision,
   parseManaCost,
   paysCost,
@@ -23,16 +20,62 @@ import {
   type Target,
 } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { attackPairs, possibleDefenders, toggleAttacker } from './attackAssign';
+import { artOf } from '../game/setup';
+import { attackPairs, type AttackTarget } from './attackAssign';
+import type { InspectedCard } from './Board';
 import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
 import { ArrangeTopOverlay, LibrarySearchOverlay } from './LibraryOverlays';
 import { AssistButtons } from './CardActions';
+import { usePromptMulligan, usePromptPrimary } from './promptShortcuts';
+
+/** Registers Enter / M against the same handlers as the on-screen buttons. */
+function PromptKeybinds({
+  primary,
+  ready = true,
+  mulligan,
+}: {
+  primary?: (() => void) | null;
+  ready?: boolean;
+  mulligan?: (() => void) | null;
+}) {
+  usePromptPrimary(primary ?? null, ready);
+  usePromptMulligan(mulligan ?? null);
+  return null;
+}
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
-export function usePrompt(table: Table): { node: ReactNode; interaction: Interaction; yourMove: boolean } {
-  const { snapshot, act, youSeat } = table;
+const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
+  startingRoll: 'quem começa',
+  priority: 'prioridade',
+  targets: 'alvos',
+  chooseModes: 'escolher modos',
+  chooseX: 'escolher X',
+  payment: 'pagamento',
+  attackers: 'atacantes',
+  blockers: 'bloqueadores',
+  mulligan: 'mulligan',
+  bottom: 'fundo',
+  order: 'ordem',
+  discard: 'descarte',
+  enterUntapped: 'entrar desvirado',
+  chooseObjects: 'escolher',
+  optional: 'opcional',
+  librarySearch: 'biblioteca',
+  arrangeTop: 'topo',
+  resolveUnscripted: 'papelão',
+  loopBreak: 'loop',
+};
+
+export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => void): {
+  node: ReactNode;
+  interaction: Interaction;
+  yourMove: boolean;
+  /** PromptDock auto-opens only when the board click is not the whole answer. */
+  dockStartsOpen: boolean;
+} {
+  const { snapshot, act, youSeat, awaySeats } = table;
   const pending = snapshot.pending;
   const view = snapshot.view;
 
@@ -40,16 +83,17 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
   const [targets, setTargets] = useState<(Target | null)[]>([]);
   /** attacker → defending seat: with more than one opponent the pair is the choice (ADR-023) */
   const [attackers, setAttackers] = useState<Map<ObjectId, Seat>>(new Map());
-  const [attackFocus, setAttackFocus] = useState<Seat | null>(null);
-  /** attacker → the planeswalker it attacks, and the planeswalker new attackers go at (ADR-033) */
+  /** attacker → the planeswalker it attacks (ADR-033) */
   const [attackWalkers, setAttackWalkers] = useState<Map<ObjectId, ObjectId>>(new Map());
-  const [walkerFocus, setWalkerFocus] = useState<ObjectId | null>(null);
+  const [armedAttacker, setArmedAttacker] = useState<ObjectId | null>(null);
   const [blocks, setBlocks] = useState<Map<ObjectId, ObjectId>>(new Map());
   const [armedBlocker, setArmedBlocker] = useState<ObjectId | null>(null);
   const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
   /** trigger order picked so far, in click order (item ids, not objectIds) */
   const [orderPicks, setOrderPicks] = useState<number[]>([]);
   const [discardPicks, setDiscardPicks] = useState<Set<ObjectId>>(new Set());
+  /** a modal spell's modes picked so far, by index (ADR-042) */
+  const [modePicks, setModePicks] = useState<Set<number>>(new Set());
   /** mana sources reserved at the priority prompt, in click order (ADR-015) */
   const [reserved, setReserved] = useState<ObjectId[]>([]);
   const [paymentPicks, setPaymentPicks] = useState<Set<ObjectId>>(new Set());
@@ -61,13 +105,13 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
     setTargets([]);
     setAttackers(new Map());
     setAttackWalkers(new Map());
-    setWalkerFocus(null);
-    setAttackFocus(null);
+    setArmedAttacker(null);
     setBlocks(new Map());
     setArmedBlocker(null);
     setBottomPicks(new Set());
     setOrderPicks([]);
     setDiscardPicks(new Set());
+    setModePicks(new Set());
     // a fresh priority prompt clears the reservation too — it belonged to the
     // cast/activation that just finished (or was cancelled back to priority)
     if (pending.kind === 'priority') setReserved([]);
@@ -87,85 +131,102 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
       const el = e.target;
       if (el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
       e.preventDefault();
+      // Shift+Space is F6: arm passTurn and let the host resume() auto-pass.
+      // Sending a pass here races that resume (`stale decision`).
+      if (e.shiftKey) {
+        table.setPassTurn(true);
+        return;
+      }
       decide({ kind: 'pass' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pending, youSeat, decide]);
+  }, [pending, youSeat, decide, table.setPassTurn]);
 
-  if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false };
+  if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false, dockStartsOpen: false };
 
   if (!pending) {
     return {
-      node: <span className="prompt__idle">{snapshot.queued > 0 ? 'animando…' : 'aguarde…'}</span>,
+      node: <span className="prompt__idle">{snapshot.queued > 0 ? 'Animando…' : 'Aguarde…'}</span>,
       interaction: NO_INTERACTION,
       yourMove: false,
+      dockStartsOpen: false,
     };
   }
 
   if (!isFullDecision(pending) || pending.seat !== youSeat) {
     const who = view.players[pending.seat]?.name ?? `assento ${pending.seat}`;
+    const away = awaySeats.has(pending.seat);
     if (pending.kind === 'loopBreak') {
       return {
         node: (
           <div className="loop-modal" role="dialog" aria-modal="true">
             <div className="loop-modal__card">
               <h2 className="loop-modal__title">Loop atingiu o limite</h2>
-              <p className="loop-modal__copy">aguardando {who} declarar o resultado</p>
+              <p className="loop-modal__copy">Aguardando {who} declarar o resultado</p>
             </div>
           </div>
         ),
         interaction: NO_INTERACTION,
         yourMove: false,
+        dockStartsOpen: false,
       };
     }
     return {
-      node: <span className="prompt__idle">aguardando {who} — {pending.kind}</span>,
+      node: (
+        <span className="prompt__idle">
+          Aguardando {who}
+          {away ? ' (ausente)' : ''} — {KIND_LABEL[pending.kind]}
+        </span>
+      ),
       interaction: NO_INTERACTION,
       yourMove: false,
+      dockStartsOpen: false,
     };
   }
 
   switch (pending.kind) {
+    // ADR-051: the "quem começa?" panel (Table.tsx) IS the prompt for this one — nothing to render here.
+    case 'startingRoll':
+      return { node: null, interaction: NO_INTERACTION, yourMove: true, dockStartsOpen: false };
     case 'priority':
       return {
-        ...priorityPrompt(pending, view, decide, reserved, setReserved, youSeat, table.setPassTurn),
+        ...priorityPrompt(pending, view, decide, reserved, setReserved, youSeat),
         yourMove: true,
       };
     case 'targets':
-      return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true };
+      return { ...targetsPrompt(pending, view, decide, targets, setTargets), yourMove: true, dockStartsOpen: false };
+    case 'chooseModes':
+      return { ...chooseModesPrompt(pending, decide, modePicks, setModePicks), yourMove: true, dockStartsOpen: false };
     case 'chooseX':
-      return { ...chooseXPrompt(pending, decide), yourMove: true };
+      return { ...chooseXPrompt(pending, decide), yourMove: true, dockStartsOpen: false };
     case 'payment':
-      return { ...paymentPrompt(pending, view, decide, paymentPicks, setPaymentPicks), yourMove: true };
+      return { ...paymentPrompt(pending, view, decide, paymentPicks, setPaymentPicks), yourMove: true, dockStartsOpen: false };
     case 'attackers':
       return {
-        ...attackersPrompt(pending, view, decide, attackers, setAttackers, attackFocus, setAttackFocus, {
-          walkers: attackWalkers,
-          setWalkers: setAttackWalkers,
-          focus: walkerFocus,
-          setFocus: setWalkerFocus,
-        }),
+        ...attackersPrompt(pending, view, decide, attackers, setAttackers, attackWalkers, setAttackWalkers, armedAttacker, setArmedAttacker),
         yourMove: true,
+        dockStartsOpen: true,
       };
     case 'blockers':
-      return { ...blockersPrompt(pending, view, decide, blocks, setBlocks, armedBlocker, setArmedBlocker), yourMove: true };
+      return { ...blockersPrompt(pending, view, decide, blocks, setBlocks, armedBlocker, setArmedBlocker), yourMove: true, dockStartsOpen: true };
     case 'mulligan':
-      return { ...mulliganPrompt(pending, decide), yourMove: true };
+      return { ...mulliganPrompt(pending, decide), yourMove: true, dockStartsOpen: false };
     case 'bottom':
-      return { ...bottomPrompt(pending, view, decide, bottomPicks, setBottomPicks, youSeat), yourMove: true };
+      return { ...bottomPrompt(pending, view, decide, bottomPicks, setBottomPicks, youSeat), yourMove: true, dockStartsOpen: false };
     case 'order':
-      return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true };
+      return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true, dockStartsOpen: false };
     case 'discard':
-      return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks, youSeat), yourMove: true };
+      return { ...discardPrompt(pending, view, decide, discardPicks, setDiscardPicks, youSeat), yourMove: true, dockStartsOpen: false };
     case 'enterUntapped':
-      return { ...enterUntappedPrompt(pending, view, decide, youSeat), yourMove: true };
+      return { ...enterUntappedPrompt(pending, view, decide, youSeat), yourMove: true, dockStartsOpen: false };
     case 'chooseObjects':
-      return { ...chooseObjectsPrompt(pending, view, decide, discardPicks, setDiscardPicks), yourMove: true };
+      return { ...chooseObjectsPrompt(pending, view, decide, discardPicks, setDiscardPicks), yourMove: true, dockStartsOpen: false };
     case 'optional':
       return {
         node: (
           <div className="prompt">
+            <PromptKeybinds primary={() => decide({ kind: 'optional', accept: true })} />
             <span className="prompt__label">{pending.prompt}</span>
             <div className="prompt__actions">
               <button className="btn--primary" onClick={() => decide({ kind: 'optional', accept: true })}>
@@ -177,33 +238,44 @@ export function usePrompt(table: Table): { node: ReactNode; interaction: Interac
         ),
         interaction: NO_INTERACTION,
         yourMove: true,
+        dockStartsOpen: false,
       };
     case 'librarySearch':
       return {
         node: (
-          <>
-            <span className="prompt__label">procurando na biblioteca…</span>
-            <LibrarySearchOverlay p={pending} view={view} decide={decide} />
-          </>
+          <div className="prompt">
+            <LibrarySearchOverlay
+              p={pending}
+              view={view}
+              decide={decide}
+              onHover={(card) => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+            />
+          </div>
         ),
         interaction: NO_INTERACTION,
         yourMove: true,
+        dockStartsOpen: false,
       };
     case 'arrangeTop':
       return {
         node: (
-          <>
-            <span className="prompt__label">olhando o topo da biblioteca…</span>
-            <ArrangeTopOverlay p={pending} view={view} decide={decide} />
-          </>
+          <div className="prompt">
+            <ArrangeTopOverlay
+              p={pending}
+              view={view}
+              decide={decide}
+              onHover={(card) => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+            />
+          </div>
         ),
         interaction: NO_INTERACTION,
         yourMove: true,
+        dockStartsOpen: false,
       };
     case 'resolveUnscripted':
-      return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat, table), yourMove: true };
+      return { ...resolveUnscriptedPrompt(pending, view, decide, act, youSeat, table), yourMove: true, dockStartsOpen: false };
     case 'loopBreak':
-      return { node: loopBreakPrompt(pending, view, decide), interaction: NO_INTERACTION, yourMove: true };
+      return { node: loopBreakPrompt(pending, view, decide), interaction: NO_INTERACTION, yourMove: true, dockStartsOpen: false };
   }
 }
 
@@ -258,21 +330,35 @@ function priorityPrompt(
   reserved: ObjectId[],
   setReserved: (ids: ObjectId[]) => void,
   youSeat: Seat,
-  setPassTurn: (v: boolean) => void,
-): { node: ReactNode; interaction: Interaction } {
+): { node: ReactNode; interaction: Interaction; dockStartsOpen: boolean } {
   const playable = p.options.filter((o) => o.kind !== 'pass');
 
-  const costOf = (objectId: ObjectId) => {
-    const card = view.zones[youSeat]?.hand.find((c) => !('hidden' in c) && c.objectId === objectId);
-    if (!card || 'hidden' in card) return undefined;
-    return view.defs[card.oracleId]?.faces[0]?.manaCost;
-  };
-
-  // Only playLand/cast are click-the-card actions: a permanent can carry more
-  // than one activated ability, so those are only offered as their own buttons
-  // below — a card that's merely highlighted but does nothing on click would
-  // be worse than one that isn't highlighted at all.
+  // playLand/cast and a permanent with exactly one activated ability are
+  // click-the-card. Two or more activates on the same object stay as buttons:
+  // highlighting a card that does nothing on click would be worse than no
+  // highlight. A modal DFC offers both faces — click casts, the land face
+  // keeps its button (the only way to pick it).
   const clickable = playable.filter((o): o is Exclude<typeof o, { kind: 'activate' }> => o.kind !== 'activate');
+  const activatesByObject = new Map<ObjectId, Extract<(typeof playable)[number], { kind: 'activate' }>[]>();
+  for (const o of playable) {
+    if (o.kind !== 'activate') continue;
+    const list = activatesByObject.get(o.objectId) ?? [];
+    list.push(o);
+    activatesByObject.set(o.objectId, list);
+  }
+  const singleActivate = new Set([...activatesByObject.entries()].filter(([, list]) => list.length === 1).map(([id]) => id));
+  const clickOf = (objectId: ObjectId) =>
+    clickable.find((x) => x.objectId === objectId && x.kind === 'cast') ?? clickable.find((x) => x.objectId === objectId);
+
+  // Buttons the board click does not already cover — these are why the dock
+  // exists at priority. Everything else (play the highlighted land, pass)
+  // lives on the cards and on Space.
+  const extras = playable.filter((o) => {
+    if (o.kind === 'cast') return false;
+    if (o.kind === 'activate') return (activatesByObject.get(o.objectId)?.length ?? 0) > 1;
+    const click = clickOf(o.objectId);
+    return !(click?.kind === 'playLand' && (click.faceIndex ?? 0) === (o.faceIndex ?? 0));
+  });
 
   // Untapped mana sources (lands and dorks alike, ADR-015) are clickable too —
   // not a decision of their own, just a reservation for whatever gets cast or
@@ -284,95 +370,93 @@ function priorityPrompt(
     setReserved(reserved.includes(objectId) ? reserved.filter((id) => id !== objectId) : [...reserved, objectId]);
   const pay = { prefer: reserved, confirmCreatures: true };
 
-  // Priority is asked at every step, but the client only surfaces it on the
-  // stack, your main, a phase stop, or full control (autoPass.ts). Naming the
-  // top of the stack is what turns "sua vez" into "responder?".
+  // Priority is asked at every step, but the client only surfaces it on an
+  // opponent's stack object, your empty main, a phase stop, or hold priority
+  // (autoPass.ts). Naming the top of the stack is what turns "sua vez" into
+  // "Responder?".
   const top = view.stack.at(-1);
   const label = top
     ? `Responder — ${top.name} de ${view.players[top.controller]?.name ?? `assento ${top.controller}`}`
     : `${STEP_LABEL[p.step]} — sua vez`;
 
   return {
+    dockStartsOpen: extras.length > 0,
     interaction: {
-      choosable: new Set(clickable.map((o) => o.objectId)),
+      choosable: new Set([...clickable.map((o) => o.objectId), ...singleActivate]),
       selected: new Set(reserved),
       reservable,
       dim: true,
       onCard: (objectId) => {
-        // a modal double-faced card offers both: clicking it casts, its land face has its own button
-        const o = clickable.find((x) => x.objectId === objectId && x.kind === 'cast') ?? clickable.find((x) => x.objectId === objectId);
+        const o = clickOf(objectId);
         if (o) {
           decide(o.kind === 'playLand' ? { kind: 'playLand', objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) } : { kind: 'cast', objectId, pay });
+          return;
+        }
+        const acts = activatesByObject.get(objectId);
+        if (acts?.length === 1) {
+          decide({ kind: 'activate', objectId, abilityIndex: acts[0].abilityIndex, pay });
           return;
         }
         if (reservable.has(objectId)) toggleReserve(objectId);
       },
     },
     node: (
-      <div className="prompt">
+      <div className="prompt prompt--stacked">
         <span className="prompt__label">{label}</span>
-        {sources.length > 0 && (
+        {reserved.length > 0 && (
           <div className="prompt__reserve">
-            {reserved.length > 0 ? (
-              <>
-                <span>
-                  reservado:{' '}
-                  {reserved.map((id) => {
-                    const src = sources.find((s) => s.objectId === id);
-                    return <Pips key={id} symbols={src ? manaSourceSymbols(src) : []} />;
-                  })}
-                </span>
-                <em className="prompt__hint">clique de novo para soltar</em>
-                <button onClick={() => setReserved([])}>limpar</button>
-              </>
-            ) : (
-              <em className="prompt__hint">clique num terreno ou numa criatura de mana para reservá-lo</em>
-            )}
+            <span>
+              Reservado:{' '}
+              {reserved.map((id) => {
+                const src = sources.find((s) => s.objectId === id);
+                return <Pips key={id} symbols={src ? manaSourceSymbols(src) : []} />;
+              })}
+            </span>
+            <em className="prompt__hint">Clique de novo para soltar</em>
+            <button onClick={() => setReserved([])}>Limpar</button>
           </div>
         )}
         <div className="prompt__actions">
-          {playable.map((o) =>
-            o.kind === 'playLand' ? (
-              <button
-                key={`l${o.objectId}-${o.faceIndex ?? 0}`}
-                onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
-              >
-                Jogar {o.name}
-              </button>
-            ) : o.kind === 'cast' ? (
-              <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>
-                Conjurar {o.name} <Cost cost={costOf(o.objectId)} />
-                {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
-                {!o.scripted && <em className="prompt__hint"> (papelão)</em>}
-              </button>
-            ) : (
-              <button
-                key={`a${o.objectId}-${o.abilityIndex}`}
-                onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay })}
-              >
-                Ativar {o.name}{' '}
-                {o.loyalty !== undefined && (
-                  <b className={`prompt__loyalty ${o.loyalty > 0 ? 'is-up' : o.loyalty < 0 ? 'is-down' : ''}`}>
-                    {o.loyalty > 0 ? `+${o.loyalty}` : o.loyalty === 0 ? '0' : `−${-o.loyalty}`}
-                  </b>
-                )}
-                <Cost cost={o.manaCost} />
-                {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
-              </button>
-            ),
+          {extras.length > 0 && (
+            <div className="prompt__cast-actions">
+              {extras.map((o) =>
+                o.kind === 'playLand' ? (
+                  <button
+                    key={`l${o.objectId}-${o.faceIndex ?? 0}`}
+                    onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
+                  >
+                    Jogar {o.name}
+                  </button>
+                ) : o.kind === 'cast' ? (
+                  <button key={`c${o.objectId}`} onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>
+                    Conjurar {o.name}
+                    {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
+                    {!o.scripted && <em className="prompt__hint"> (papelão)</em>}
+                  </button>
+                ) : (
+                  <button
+                    key={`a${o.objectId}-${o.abilityIndex}`}
+                    onClick={() => decide({ kind: 'activate', objectId: o.objectId, abilityIndex: o.abilityIndex, pay })}
+                  >
+                    Ativar {o.name}{' '}
+                    {o.loyalty !== undefined && (
+                      <b className={`prompt__loyalty ${o.loyalty > 0 ? 'is-up' : o.loyalty < 0 ? 'is-down' : ''}`}>
+                        {o.loyalty > 0 ? `+${o.loyalty}` : o.loyalty === 0 ? '0' : `−${-o.loyalty}`}
+                      </b>
+                    )}
+                    <Cost cost={o.manaCost} />
+                    {o.needsTargets && <em className="prompt__hint"> (alvo)</em>}
+                  </button>
+                ),
+              )}
+            </div>
           )}
-          <button className="btn--primary" onClick={() => decide({ kind: 'pass' })}>
-            Passar
-          </button>
-          <button
-            title="ceder até a sua próxima fase principal (F6 do Arena) — ainda para se algo for à pilha"
-            onClick={() => {
-              setPassTurn(true);
-              decide({ kind: 'pass' });
-            }}
-          >
-            Passar o turno
-          </button>
+          <div className="prompt__yield-actions">
+            <em className="prompt__hint">Espaço · passar</em>
+            <em className="prompt__hint" title="Ceder até a sua próxima fase principal (F6 do Arena), pilha inclusive">
+              Shift+Espaço · passar o turno
+            </em>
+          </div>
         </div>
       </div>
     ),
@@ -447,6 +531,10 @@ function targetsPrompt(
           ))}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds
+            primary={() => decide({ kind: 'targets', targets: chosen.filter((t): t is Target => !!t) })}
+            ready={complete}
+          />
           <button
             className="btn--primary"
             disabled={!complete}
@@ -455,6 +543,73 @@ function targetsPrompt(
             Confirmar
           </button>
           {p.context.kind !== 'trigger' && <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>}
+        </div>
+      </div>
+    ),
+  };
+}
+
+// ---------------------------------------------------------------- chooseModes
+
+/**
+ * CR 601.2b/700.2: a modal spell's modes are announced first, before X and
+ * targets (ADR-042). One button per mode the card prints, disabled when the
+ * engine said it has no legal target right now. "Choose one" decides on the
+ * click; anything wider toggles modes and confirms once the count is within
+ * `min..max` — sent in printed order, which is the order they resolve in.
+ */
+function chooseModesPrompt(
+  p: Extract<DecisionRequest, { kind: 'chooseModes' }>,
+  decide: (c: Choice) => void,
+  picked: Set<number>,
+  setPicked: (s: Set<number>) => void,
+): { node: ReactNode; interaction: Interaction } {
+  const single = p.max === 1;
+  const toggle = (i: number) => {
+    if (single) return decide({ kind: 'chooseModes', modes: [i] });
+    const next = new Set(picked);
+    if (next.has(i)) next.delete(i);
+    else if (next.size < p.max) next.add(i);
+    setPicked(next);
+  };
+  const count = p.min !== p.max ? `de ${p.min} a ${p.max} modos` : p.min === 1 ? 'um modo' : `${p.min} modos`;
+  return {
+    interaction: NO_INTERACTION,
+    node: (
+      <div className="prompt">
+        <span className="prompt__label">
+          {p.context.name}: escolha {count}
+        </span>
+        <div className="prompt__slots">
+          {p.modes.map((m, i) => (
+            <button
+              key={m.label}
+              className={picked.has(i) ? 'btn--picked' : ''}
+              disabled={!m.legal || (!single && !picked.has(i) && picked.size >= p.max)}
+              title={m.legal ? undefined : 'sem alvo legal agora'}
+              onClick={() => toggle(i)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <div className="prompt__actions">
+          {!single && (
+            <>
+              <PromptKeybinds
+                primary={() => decide({ kind: 'chooseModes', modes: [...picked].sort((a, b) => a - b) })}
+                ready={picked.size >= p.min && picked.size <= p.max}
+              />
+              <button
+                className="btn--primary"
+                disabled={picked.size < p.min || picked.size > p.max}
+                onClick={() => decide({ kind: 'chooseModes', modes: [...picked].sort((a, b) => a - b) })}
+              >
+                Confirmar
+              </button>
+            </>
+          )}
+          <button onClick={() => decide({ kind: 'cancel' })}>Cancelar</button>
         </div>
       </div>
     ),
@@ -544,6 +699,7 @@ function paymentPrompt(
           ))}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'payment', sources: [...picked] })} ready={complete} />
           <button className="btn--primary" disabled={!complete} onClick={() => decide({ kind: 'payment', sources: [...picked] })}>
             Confirmar
           </button>
@@ -571,108 +727,94 @@ function attackersPrompt(
   decide: (c: Choice) => void,
   picked: Map<ObjectId, Seat>,
   setPicked: (s: Map<ObjectId, Seat>) => void,
-  focus: Seat | null,
-  setFocus: (s: Seat | null) => void,
-  pw: { walkers: Map<ObjectId, ObjectId>; setWalkers: (m: Map<ObjectId, ObjectId>) => void; focus: ObjectId | null; setFocus: (id: ObjectId | null) => void },
+  walkers: Map<ObjectId, ObjectId>,
+  setWalkers: (m: Map<ObjectId, ObjectId>) => void,
+  armed: ObjectId | null,
+  setArmed: (id: ObjectId | null) => void,
 ): { node: ReactNode; interaction: Interaction } {
-  const defenders = possibleDefenders(p.candidates);
-  const target = focus ?? defenders[0] ?? null;
-  const walkers = p.planeswalkers ?? [];
-  const walkerIds = new Set(walkers.map((w) => w.objectId));
-  const focusedWalker = walkers.find((w) => w.objectId === pw.focus) ?? null;
+  const pwList = p.planeswalkers ?? [];
+  const planeswalkers = new Map(pwList.map((w) => [w.objectId, w.controller]));
+  const canAttack = new Map(p.candidates.map((c) => [c.objectId, c.defenders]));
 
-  const toggle = (objectId: ObjectId) => {
-    if (walkerIds.has(objectId)) {
-      // clicking an opposing planeswalker aims the next attackers at it
-      pw.setFocus(pw.focus === objectId ? null : objectId);
-      return;
+  const assign = (attacker: ObjectId, target: AttackTarget | null) => {
+    const next = new Map(picked);
+    const nextWalkers = new Map(walkers);
+    if (target === null) {
+      next.delete(attacker);
+      nextWalkers.delete(attacker);
+    } else if (target.kind === 'player') {
+      next.set(attacker, target.seat);
+      nextWalkers.delete(attacker);
+    } else {
+      next.set(attacker, target.controller);
+      nextWalkers.set(attacker, target.objectId);
     }
-    const aim = focusedWalker ? focusedWalker.controller : target;
-    const next = toggleAttacker(picked, p.candidates, objectId, aim);
-    const nextWalkers = new Map(pw.walkers);
-    if (next.has(objectId) && focusedWalker && next.get(objectId) === focusedWalker.controller) nextWalkers.set(objectId, focusedWalker.objectId);
-    else nextWalkers.delete(objectId);
-    pw.setWalkers(nextWalkers);
     setPicked(next);
+    setWalkers(nextWalkers);
+    setArmed(null);
   };
+
   const nameOf = (objectId: ObjectId) => p.candidates.find((c) => c.objectId === objectId)?.name ?? `#${objectId}`;
   const whoIs = (seat: Seat) => view.players[seat]?.name ?? `assento ${seat}`;
-  const walkerName = (id: ObjectId) => walkers.find((w) => w.objectId === id)?.name ?? `#${id}`;
+  const walkerName = (id: ObjectId) => pwList.find((w) => w.objectId === id)?.name ?? `#${id}`;
   const send = () =>
     decide({
       kind: 'attackers',
-      attackers: attackPairs(picked).map((a) => (pw.walkers.has(a.objectId) ? { ...a, planeswalker: pw.walkers.get(a.objectId)! } : a)),
+      attackers: attackPairs(picked).map((a) => (walkers.has(a.objectId) ? { ...a, planeswalker: walkers.get(a.objectId)! } : a)),
     });
 
   return {
     interaction: {
-      choosable: new Set([...p.candidates.map((c) => c.objectId), ...walkerIds]),
-      selected: new Set([...picked.keys(), ...(pw.focus !== null ? [pw.focus] : [])]),
+      choosable: new Set(p.candidates.map((c) => c.objectId)),
+      selected: new Set(picked.keys()),
+      spotlight: new Set(pwList.map((w) => w.objectId)),
       dim: true,
-      onCard: toggle,
-      ...(defenders.length > 1
-        ? { players: { choosable: new Set(defenders), focused: target, onPlayer: setFocus } }
-        : {}),
+      onCard: undefined,
+      attack: {
+        assignments: picked,
+        walkers,
+        canAttack,
+        planeswalkers,
+        armed,
+        onArm: setArmed,
+        onAssign: assign,
+      },
     },
     node: (
       <div className="prompt">
         <span className="prompt__label">
-          {focusedWalker
-            ? `Declare atacantes — atacando o planeswalker ${focusedWalker.name}`
-            : defenders.length > 1 && target !== null
-              ? `Declare atacantes — atacando ${whoIs(target)}`
-              : 'Declare atacantes'}
+          {p.candidates.length === 0
+            ? 'Nenhum atacante possível'
+            : armed
+              ? `Atacar com ${nameOf(armed)} — clique ou solte no oponente`
+              : 'Declare atacantes — arraste uma criatura até o oponente'}
         </span>
-        {walkers.length > 0 && (
-          <div className="prompt__defenders">
-            {walkers.map((w) => (
-              <button
-                key={w.objectId}
-                className={pw.focus === w.objectId ? 'btn--picked' : ''}
-                title="atacar este planeswalker"
-                onClick={() => pw.setFocus(pw.focus === w.objectId ? null : w.objectId)}
-              >
-                ⛨ {w.name} · {view.battlefield.find((o) => o.objectId === w.objectId)?.counters.loyalty ?? '?'}
-              </button>
-            ))}
-          </div>
-        )}
-        {defenders.length > 1 && (
-          <div className="prompt__defenders">
-            {defenders.map((seat) => (
-              <button
-                key={seat}
-                className={seat === target ? 'btn--picked' : ''}
-                title="atacar este jogador"
-                onClick={() => setFocus(seat)}
-              >
-                {whoIs(seat)} · {view.players[seat]?.life ?? '?'}
-              </button>
-            ))}
-          </div>
-        )}
-        {picked.size > 0 && (defenders.length > 1 || walkers.length > 0) && (
+        {p.candidates.length > 0 && <em className="prompt__hint">Solte na barra do oponente</em>}
+        {picked.size > 0 && (
           <div className="prompt__pairs">
             {[...picked.entries()].map(([objectId, defender]) => (
-              <button key={objectId} className="prompt__pair" title="remover este atacante" onClick={() => toggle(objectId)}>
-                {nameOf(objectId)} → {pw.walkers.has(objectId) ? `⛨ ${walkerName(pw.walkers.get(objectId)!)}` : whoIs(defender)}
+              <button key={objectId} className="prompt__pair" title="Remover este atacante" onClick={() => assign(objectId, null)}>
+                {nameOf(objectId)} → {walkers.has(objectId) ? `⛨ ${walkerName(walkers.get(objectId)!)}` : whoIs(defender)}
               </button>
             ))}
           </div>
         )}
         <div className="prompt__actions">
-          {p.candidates.map((c) => (
+          {picked.size > 0 && (
             <button
-              key={c.objectId}
-              className={picked.has(c.objectId) ? 'btn--picked' : ''}
-              onClick={() => toggle(c.objectId)}
+              onClick={() => {
+                setPicked(new Map());
+                setWalkers(new Map());
+                setArmed(null);
+              }}
             >
-              {c.name}
+              Limpar
             </button>
-          ))}
+          )}
           <button className="btn--primary" onClick={send}>
             {picked.size ? `Atacar com ${picked.size}` : 'Não atacar'}
           </button>
+          <PromptKeybinds primary={send} />
         </div>
       </div>
     ),
@@ -728,8 +870,9 @@ function blockersPrompt(
               ? `Bloquear com ${nameOf(armed)} — clique ou solte no atacante`
               : 'Bloqueie — arraste uma criatura até um atacante'}
         </span>
+        {p.candidates.length > 0 && <em className="prompt__hint">Solte no atacante</em>}
         {p.attackers.length > 0 && (
-          <em className="prompt__hint">chegando: {p.attackers.map((a) => a.name).join(', ')}</em>
+          <em className="prompt__hint">Chegando: {p.attackers.map((a) => a.name).join(', ')}</em>
         )}
         {blocks.size > 0 && (
           <div className="prompt__pairs">
@@ -737,7 +880,7 @@ function blockersPrompt(
               <button
                 key={blocker}
                 className="prompt__pair"
-                title="remover este bloqueio"
+                title="Remover este bloqueio"
                 onClick={() => assign(blocker, null)}
               >
                 {nameOf(blocker)} → {nameOf(attacker)}
@@ -767,6 +910,14 @@ function blockersPrompt(
           >
             {blocks.size ? `Confirmar ${blocks.size} bloqueio${blocks.size > 1 ? 's' : ''}` : 'Não bloquear'}
           </button>
+          <PromptKeybinds
+            primary={() =>
+              decide({
+                kind: 'blockers',
+                blockers: [...blocks.entries()].map(([blocker, attacker]) => ({ blocker, attacker })),
+              })
+            }
+          />
         </div>
       </div>
     ),
@@ -784,13 +935,22 @@ function mulliganPrompt(
     node: (
       <div className="prompt">
         <span className="prompt__label">
-          {p.mulligans === 0 ? 'Sua mão de abertura' : `Mão nova (mulligan ${p.mulligans}x)`} — ficar ou dar mulligan?
+          {p.mulligans === 0
+            ? 'Sua mão de abertura'
+            : `Mão nova (mulligan ${p.mulligans}x)`}
+          {p.canMulligan ? ' — Manter mão ou Mulligar?' : ' — limite de mulligans; só dá para manter'}
         </span>
         <div className="prompt__actions">
+          <PromptKeybinds
+            primary={() => decide({ kind: 'mulligan', keep: true })}
+            mulligan={p.canMulligan ? () => decide({ kind: 'mulligan', keep: false }) : null}
+          />
           <button className="btn--primary" onClick={() => decide({ kind: 'mulligan', keep: true })}>
             Ficar com a mão
           </button>
-          <button onClick={() => decide({ kind: 'mulligan', keep: false })}>Mulligan (embaralhar e comprar 7)</button>
+          {p.canMulligan && (
+            <button onClick={() => decide({ kind: 'mulligan', keep: false })}>Mulligan</button>
+          )}
         </div>
       </div>
     ),
@@ -841,6 +1001,7 @@ function bottomPrompt(
           })}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'bottom', objectIds: [...picked] })} ready={picked.size === p.count} />
           <button
             className="btn--primary"
             disabled={picked.size !== p.count}
@@ -882,6 +1043,7 @@ function orderPrompt(
           })}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'order', order: picked })} ready={complete} />
           <button className="btn--primary" disabled={!complete} onClick={() => decide({ kind: 'order', order: picked })}>
             Confirmar
           </button>
@@ -936,6 +1098,7 @@ function discardPrompt(
           })}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'discard', objectIds: [...picked] })} ready={picked.size === p.count} />
           <button
             className="btn--primary"
             disabled={picked.size !== p.count}
@@ -986,6 +1149,7 @@ function chooseObjectsPrompt(
           ))}
         </div>
         <div className="prompt__actions">
+          <PromptKeybinds primary={() => decide({ kind: 'chooseObjects', objectIds: [...picked] })} ready={ok} />
           <button className="btn--primary" disabled={!ok} onClick={() => decide({ kind: 'chooseObjects', objectIds: [...picked] })}>
             Confirmar
           </button>
@@ -1025,17 +1189,20 @@ function enterUntappedPrompt(
         <div className="prompt__slots">
           {reveal.map((id) => (
             <button key={id} onClick={() => decide({ kind: 'enterUntapped', with: { reveal: id } })}>
-              revelar {nameOf(id)}
+              Revelar {nameOf(id)}
             </button>
           ))}
         </div>
         <div className="prompt__actions">
           {p.payLife !== undefined && (
-            <button className="btn--primary" onClick={() => decide({ kind: 'enterUntapped', with: 'payLife' })}>
-              pagar {p.payLife} de vida
-            </button>
+            <>
+              <PromptKeybinds primary={() => decide({ kind: 'enterUntapped', with: 'payLife' })} />
+              <button className="btn--primary" onClick={() => decide({ kind: 'enterUntapped', with: 'payLife' })}>
+                Pagar {p.payLife} de vida
+              </button>
+            </>
           )}
-          <button onClick={() => decide({ kind: 'enterUntapped', with: 'decline' })}>deixar virado</button>
+          <button onClick={() => decide({ kind: 'enterUntapped', with: 'decline' })}>Deixar virado</button>
         </div>
       </div>
     ),
@@ -1050,7 +1217,6 @@ function resolveUnscriptedPrompt(
   youSeat: Seat,
   table: Table,
 ): { node: ReactNode; interaction: Interaction } {
-  const opponents = view.players.filter((pl) => !pl.lost && pl.seat !== youSeat);
   const top = view.stack.at(-1);
   // the card's own shortcuts right where its text is being resolved (ADR-034)
   const resolvedCard =
@@ -1068,30 +1234,25 @@ function resolveUnscriptedPrompt(
           {p.permanent ? ' entrou no campo' : ''}
         </span>
         {p.oracleText && <em className="prompt__hint">{p.oracleText}</em>}
+        {/* the card's own how-to and shortcuts, never a generic row that could pass for its options (ADR-034/ADR-042) */}
+        {!!p.manualText?.length && (
+          <ul className="inspector__manual">
+            {p.manualText.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
         {resolvedCard && <AssistButtons card={resolvedCard} view={view} table={table} />}
         <div className="prompt__actions">
           {top && (
             <button onClick={() => act({ type: 'manual.counter', seat: youSeat, stackId: top.stackId })}>
-              anular {top.name}
-            </button>
-          )}
-          <button onClick={() => act({ type: 'manual.mill', seat: youSeat, player: youSeat, count: 3 })}>moer 3</button>
-          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: TREASURE_TOKEN })}>Treasure</button>
-          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: INSECT_TOKEN })}>Inseto</button>
-          <button onClick={() => act({ type: 'manual.createToken', seat: youSeat, token: ZOMBIE_DRUID_TOKEN })}>Zumbi</button>
-          {opponents.length > 0 && (
-            <button
-              onClick={() => {
-                for (const pl of opponents) act({ type: 'manual.adjustLife', seat: youSeat, player: pl.seat, delta: -1 });
-                act({ type: 'manual.adjustLife', seat: youSeat, player: youSeat, delta: opponents.length });
-              }}
-            >
-              oponentes −1 / você +
+              Anular {top.name}
             </button>
           )}
           <button className="btn--primary" onClick={() => decide({ kind: 'done' })}>
             Feito
           </button>
+          <PromptKeybinds primary={() => decide({ kind: 'done' })} />
         </div>
       </div>
     ),

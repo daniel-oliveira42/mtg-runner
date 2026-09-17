@@ -25,7 +25,11 @@ pnpm tauri dev       # a janela nativa (precisa de rustup + MSVC C++)
 
 1. Feature branch a partir de `develop` (nunca a partir de `main`).
 2. Valida local: `pnpm typecheck && pnpm test` verdes antes de abrir PR.
-3. PR da feature branch para `develop`. CI/CD publica `develop` em staging a cada merge.
+3. PR da feature branch para `develop`. Check (typecheck) no PR; no merge,
+   Pages publica o client e `.github/workflows/ci.yml` faz `wrangler deploy` do edge
+   só se mudou path relevante (`apps/edge`, `packages/{engine,ai,host}`,
+   `apps/desktop/src/decks`, `pnpm-lock.yaml` — `CLOUDFLARE_API_TOKEN` +
+   `CLOUDFLARE_ACCOUNT_ID` nos secrets do repo).
 4. Com o PR aberto e os checks verdes, o merge para `develop` é automático — não espera aprovação
    manual a cada vez.
 5. Quando `develop` está estável o suficiente para release, corta-se um snapshot dela para `main`.
@@ -57,12 +61,12 @@ docs/             arquitetura, ADRs, roadmap
 
 1. `apply(state, action) → { steps: {event, state}[], state, pending, error? }`
    - um estado por evento (Immer, structural sharing). A UI renderiza `steps[i].state` enquanto anima `steps[i].event`; nunca o estado final antes da fila drenar.
-   - `pending` está SEMPRE presente enquanto o jogo corre: a engine está sempre esperando exatamente um assento escolher entre opções enumeradas. Controladores (humano ou bot) escolhem, não calculam legalidade.
+   - `pending` está SEMPRE presente enquanto o jogo corre: a engine está sempre esperando exatamente um assento escolher entre opções enumeradas. Controladores (humano ou bot) escolhem, não calculam legalidade. Única exceção, e só no pré-jogo (rolagem de quem começa e mulligan, ADR-051): `GameState.open` guarda um pedido por assento ainda decidindo, e `pending` é o espelho de `open[0]` — `dispatch` valida um `decide` do pré-jogo contra `open`, nunca contra o espelho, então qualquer assento responde a qualquer momento sem esperar a vez dos outros.
    - ação inválida → `error`, estado intacto (atômico).
 2. Quatro identidades: `PrintId` (arte), `OracleId` (regras → script, por face), `CardId` (carta física da partida: `layoutId`, comandante, undo), `ObjectId` (objeto de regras, novo a cada troca de zona, CR 400.7: alvos). Contadores inteiros no estado, nunca UUID.
-3. Enforcement híbrido por carta: pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha; carta sem script é "papelão": a engine paga o mana e a põe na pilha como item opaco (`scripted: false`), emite `unscriptedResolved`, e o humano executa o efeito com ações `manual.*` (que passam PELA engine e geram eventos). Com humano em todo assento, papelão é o mecanismo PRINCIPAL, não a exceção (ADR-021) — script é automação, não pré-requisito para a carta existir na mesa. Bots só têm `manualAllowed: false` e só jogam cartas com script. **Mana é a única exceção dura**: não existe `manual.addMana` nem pool, então fonte que `manaSources` não enxerga é permanente morto, sem contorno manual — hoje ela enxerga tipo básico de terreno e habilidade de mana de custo `{T}`, com quantidade e tipo separados (ADR-022).
+3. Enforcement híbrido por carta: pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha; carta sem script é "papelão": a engine paga o mana e a põe na pilha como item opaco (`scripted: false`), emite `unscriptedResolved`, e o humano executa o efeito com ações `manual.*` (que passam PELA engine e geram eventos). Com humano em todo assento, papelão é o mecanismo PRINCIPAL, não a exceção (ADR-021) — script é automação, não pré-requisito para a carta existir na mesa. Bots só têm `manualAllowed: false` e só jogam cartas com script. **Mana scriptada continua o caminho normal** (`manaSources`/`planPayment`); geração que a engine não enxerga tem contorno de papelão (ADR-049): `manual.addMana` / `manual.produceMana` creditam um pool flutuante que o pagamento gasta como cobertura extra e que esvazia no fim do step. Com o pool vazio o planejador é idêntico ao de antes. Hoje `manaSources` enxerga tipo básico de terreno e habilidade de mana de custo `{T}`, com quantidade e tipo separados (ADR-022).
 4. Habilidades são JSON puro (`effects.ts`): sem closures, para bots inspecionarem a árvore (`effectPolarity`) e para a mesa descrever o que vai acontecer. Álgebra própria, pequena, dimensionada pelo que vale a pena automatizar nos decks da mesa. Um transpilador Forge → JSON é um adaptador futuro; o schema não se curva ao Forge.
-5. `project(state, seat | 'god')` é a única coisa que cruza a fronteira do Worker — e, com multiplayer online (ADR-021), a fronteira de SEGURANÇA: é o que impede um cliente de ver o que não é dele. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões dinâmicas com validade.
+5. `project(state, seat | 'god')` é a única coisa que cruza a fronteira do Worker — e, com multiplayer online (ADR-021), a fronteira de SEGURANÇA: é o que impede um cliente de ver o que não é dele. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões dinâmicas com validade. `PlayerView.waiting`/`firstPlayer` (ADR-051) são públicos pros dois: quem ainda decide no pré-jogo e quem começa/como está sendo decidido, sem expor a mão ou a rolagem de ninguém além da própria.
 
 ## Lista negativa (não implemente sem uma ADR)
 
@@ -87,13 +91,14 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Nomes de eventos são fatos no passado (`cardMoved`, `spellCast`). Nomes de ações são intenções (`decide`, `manual.moveCard`).
 - Quando uma decisão nova for necessária (ex.: ordenar gatilhos), ela vira um `DecisionRequest.kind` novo com opções enumeradas — nunca um callback.
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
+- Mensagem de commit `feat:`/`fix:` é texto pro jogador (ADR-048): frase curta em português, sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR — é ela que vira nota em `#novidades` e no changelog do app, palavra por palavra. Os tópicos nesses dois lugares também vão em sentence case e sem emoji ("Novidades"/"Correções"). Outros tipos (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) são internos e nunca chegam lá; `scripts/announce-release.ts`'s `classifyNotes` descarta qualquer coisa que não comece com `feat:`/`fix:`.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede com host autoritativo V1.2 código completo)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede LAN V1.2 + online V1.2.1 I1–I4, quem começa + pré-jogo simultâneo)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
 tokens, ações manuais, reveals, view por assento, **mulligan London completo** (`kind: 'mulligan'` +
-`kind: 'bottom'`, sequencial por assento — ADR-013), **habilidades ativadas** (custo tap/sacrifício/
+`kind: 'bottom'`, simultâneo por assento — ADR-013 + ADR-051), **habilidades ativadas** (custo tap/sacrifício/
 mana, alvo opcional, pela pilha — `activate.ts`) **e habilidades de mana** (off-stack, CR 605.3a,
 direto no `planPayment`/`manaSources`, sem pool — ADR-014). **Pagamento de
 mana com planejador** (ADR-015): terreno e artefato antes de criatura, menor corpo primeiro;
@@ -120,6 +125,16 @@ enumera, ADR-003), e `withX` dobra o valor escolhido em `generic` no mesmo ponto
 comandante já mexe no custo, nunca um modificador de custo genérico. `Amount` ganha a variante `'x'`,
 lida por `dealDamage`/`draw`/`loseLife`/`createToken`/`Condition.compare` de graça. Mágica e habilidade
 ativada, incluindo a combinação `{X}`+tap+sacrifício (Cinder Elemental).
+**Mágicas modais** (ADR-042): a variante `spell` de `Ability` virou união com
+`ModalSpellAbility { modes: { min, max, maxIf?, list: { label, targets?, effect }[] } }`; `kind:
+'chooseModes'` enumera os modos antes do X e dos alvos (CR 601.2b), com `legal: false` para modo sem
+alvo legal (CR 700.2a), e os modos escolhidos (crescentes, sem repetir) viajam pelos contextos como o
+X. `composeModes` achata os alvos e encadeia os efeitos em ordem impressa, deslocando os índices de
+alvo com `mapTargetRefs` (walker genérico; pula scripts de ficha/emblema) — um `env` por resolução,
+fizzle intacto. `TargetSpec` `playerOrPlaneswalker`. Boros Charm, Cleansing Nova, Farewell, Austere
+Command, Sheoldred's Edict e Akroma's Will (parcial, `maxIf` de comandante) saíram do papelão; ativada
+e gatilho modais, Tiered e spree ficam de fora. O prompt de papelão perdeu os cinco botões fixos que
+pareciam modos e mostra o `manualText` da carta.
 **Gatilhos com alvo e ordenados** (ADR-016 + ADR-018): `GameState.triggerBatches` agrupa gatilhos que
 dispararam juntos por controlador — lote de 1 empilha/enfileira direto como antes; lote maior abre
 `kind: 'order'` primeiro (CR 603.3b), com ou sem alvo dentro do lote —, drenado em `requestPriority`;
@@ -136,7 +151,9 @@ assento ativo, sempre antes do resto da limpeza (CR 514.1 antes de 514.2) — `T
 
 **Mesa (4 assentos, local)** — `apps/desktop` roda em Tauri 2 e no browser: Worker com a engine,
 `AnimationQueue` animando um evento por vez, prompts sobre as opções enumeradas (mulligan, bottom,
-ativar habilidade), god view, painel manual, auto-pass das janelas de prioridade vazias. O combate
+ativar habilidade), god view, kit manual (gestos numa carta no botão direito dela — campo, mão,
+cemitério, exílio, comando: `CardMenu.tsx`; o resto da mesa no modal ⚡ Atalhos; a lateral só mostra),
+auto-pass das janelas de prioridade vazias. O combate
 mantém atacantes destacados e declara bloqueadores no próprio campo por setas, com confirmação antes
 de enviar `Choice.blockers` (ADR-020). **Quatro assentos** (ADR-023): `SEATS`/`YOU`/`BOT_SEATS` em
 `setup.ts`, bot em todo assento sem gente, oponentes em linha no topo (`.seats--{n}`, contagem vinda
@@ -180,6 +197,79 @@ que mão alheia continua oculta e `pending` completo só chega pro decisor; outr
 rede" com o passo a passo pra hospedar/entrar. **Falta só o playtest real com os amigos em 2+
 máquinas** — o único pedaço que não é código — e o resto listado em "Pendências conhecidas".
 
+**Rede na internet (V1.2.1 I1–I4, ADR-043 + ADR-050)** — `packages/host` é a fronteira compartilhada;
+`apps/edge` é um Worker + Durable Object `Room` por partida (Free, hibernação, snapshot). Access no
+**Pages** (PIN + whitelist); HTTP via `/api/edge` + `EDGE_PROXY_SECRET`; WS com token por assento;
+`VITE_EDGE_URL` no cliente. **I2:** `POST /rooms` abre espera
+(`phase: lobby`, sem `createGame`); um convite `?room=&lobby=`; ocupação por WebSocket de lobby
+(sem poll HTTP); `POST /start`
+preenche vazios com LinearBot e só então sobe a mesa. **I3:** rate limit em `POST /rooms` (5/15 min),
+logs sem vazar mão, JWT Access opcional no Worker (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`), TTL ~6 h.
+**I4 (ADR-050) — a partida sobrevive a um deploy do Worker**: o storage do DO já gravava `GameState` a
+cada ação (ADR-043); faltava o cliente voltar sozinho. `networkRelay.ts` reconecta com backoff
+exponencial em vez de avisar `disconnected` uma vez só, e um assento reconectando **desloca** o socket
+velho (`4409`/`'replaced'`, fecho terminal — sem isso duas abas do mesmo assento se expulsariam em
+loop) em vez de tomar 409 "seat already taken"; `hostServer.ts` (LAN) trata `pnpm host` reiniciado na
+mesma porta do mesmo jeito. Heartbeat via `ctx.setWebSocketAutoResponse('ping'/'pong')` sem acordar o
+isolate. `HostSnapshot` medido: ~534 KiB depois de 30 turnos com decks reais, bem dentro dos 2 MiB
+reais do backend SQLite do DO (não os 128 KiB do backend KV legado) — sem precisar separar
+`GameState.defs` ainda. Sem outbox: ação composta com o socket fora é descartada, não enfileirada
+(`manual.*` não tem `decisionId` para detectar reenvio). LAN (`pnpm host`) continua para dev, bots
+decididos na subida.
+
+**Feedback com registro de verdade (ADR-044)** — relato da mesa vira **issue no GitHub** (a fonte da
+verdade: labels `tipo:*` + `via:mesa`, diagnóstico dobrado em `<details>`) e ganha uma **thread num
+canal Forum do Discord** (a notificação, com tag de status); o canal onde os amigos conversam nunca
+recebe nada automatizado. `POST /feedback` no edge Worker (`apps/edge/src/feedback.ts`) porque o PAT
+do GitHub não pode viajar no bundle; entra pelo catch-all `/api/edge` já existente, herda
+`gateAccess` e ganha bucket próprio no `Limiter` (`post-feedback`, 10/10 min — o DO passou a aceitar
+`limit`/`windowMs` do chamador). Discord fora do ar ainda responde 200: a issue é o registro. Morreu
+o proxy aberto `functions/__discord_webhook` (encaminhava qualquer webhook, sem allowlist nem
+segredo) junto com a capability do Tauri e `VITE_DISCORD_WEBHOOK_URL`. `__APP_VERSION__` vem do
+`vite.config.ts` (package.json + short SHA) — era `'0.0.1'` chumbado. **Fase 2 — o caminho de volta
+(ADR-046)** — job `announce` do `ci.yml`, depois do deploy verde em `develop`, roda
+`scripts/announce-release.ts`: chama `POST /release` (`apps/edge/src/release.ts`, mesmos segredos
+do Worker da fase 1) que posta as notas em `#novidades` e, pra cada issue `via:mesa` fechada desde
+o último anúncio, comenta na thread (achada pelo `<!-- discord-thread: … -->` da fase 1), troca a
+tag pra `corrigido` e menciona quem relatou (`DISCORD_REPORTER_IDS`, mapa nome → id, opcional); e
+escreve/comita `apps/desktop/public/changelog.json` — o push é o que faz o Pages reconstruir o
+bundle com a entrada nova, `[skip announce]` no commit evita autodisparo. O app compara
+`/changelog.json` contra `localStorage` (`game/changelog.ts`) e abre o modal "novidades"
+(`ui/Changelog.tsx`) só com o que ainda não foi visto. **Fase 3 — votação vira prioridade
+(ADR-047)** — `reactStarter` reage 👍 na mensagem inicial de cada thread assim que ela nasce (mesmo
+id de thread e mensagem num Forum); um Cron Trigger no mesmo Worker (`wrangler.toml`, sem job de CI
+novo) chama `tallyVotes` a cada 30 min: soma `reactions[].count` descontando a própria reação do bot,
+escreve `votos:N` na issue só quando muda, e mantém um post fixado (flag `PINNED` — Forum não aceita
+mensagem solta) em `#relatos` com o ranking, reencontrado por nome entre as threads ativas da guild a
+cada corrida, sem armazenamento novo.
+
+**Jogo que voa + voltar a fita (ADR-045, supersede item 5 da ADR-027)** — `yieldOthers` (padrão
+ligado) auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive; no próprio turno,
+objeto de outro assento ainda para, mas a **sua** mágica/habilidade/gatilho no topo cede — responder
+a si mesmo só com `fullControl` (segurar prioridade, H) ou `holdOnce`. `passTurn`/F6 atravessa a
+própria pilha também (F6 virou "terminei mesmo esta rodada", como no Arena de verdade). Nada disso
+olha para a mão — só de quem é o turno, quem controla o topo e o que foi marcado — então não há
+canal de tempo para vazar (a proibição da ADR-027, "Instant na mão nunca é critério", continua
+valendo ao pé da letra). `Host` mantém um anel de estados em
+memória (um por evento, podado por turno) e `Host.rewind(seat, to)` volta a mesa para antes de
+qualquer ponto do turno corrente — unilateral, sem aprovação alheia, com um banner "fulano voltou a
+fita" para todo mundo e o log como antídoto, mesmo princípio do papelão. `Ctrl+Z` mira a última
+decisão do próprio assento. A partida em si passou a sobreviver a deploy/hibernação do DO (ADR-050,
+I4) — o anel de rewind continua de fora do snapshot de propósito (multiplicaria o tamanho gravado a
+cada ação pelo comprimento do anel), então só o rewind não sobrevive; log de ações persistido e
+replay continuam fora, reservados para ADR própria (ADR-026).
+
+**Quem começa e pré-jogo simultâneo (ADR-051, supersede a ordem da ADR-013)** — o host escolhe, antes
+da partida, entre `'d20'` (cada assento rola no próprio botão; maior começa; empate rola de novo só
+entre os empatados) e `'random'` (o app sorteia); omitido continua o de sempre, assento 0, sem evento
+nem RNG gasto. `GameState.open` guarda um pedido por assento ainda decidindo (rolagem, mulligan ou
+bottom) e `GameState.pending` é o espelho de `open[0]` — o único jeito de nenhum consumidor existente
+(`drive`, bots, `helpers.start()`) precisar mudar. O mulligan deixou de ser um de cada vez: toda mão é
+distribuída junto e todo assento decide quando quiser, sem esperar a vez de ninguém.
+`FirstPlayerPanel.tsx` (mesa) mostra a rolagem/sorteio até a primeira mão sair, reaproveitando o popup
+de dado que já existia; `FirstPlayerPicker.tsx` fica no `DeckPicker` solo e do lado do seletor de Bots
+na `WaitingRoom` online — mesmo dono da escolha que Bots já tinha (quem aperta Começar).
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
@@ -212,8 +302,9 @@ na main1 da mesa de quatro tem 8 cartas, não 7).
 Ordenação de gatilhos (ADR-018), combate multi-fase (trample/first strike/double strike/menace/
 múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH real (ADR-022), mesa de
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
-alheio (ADR-024), X no custo de mana (ADR-025) e rede com host autoritativo, código completo passos
-1-5/5 (V1.2, ADR-026), já ENTREGUES.
+alheio (ADR-024), X no custo de mana (ADR-025), rede com host autoritativo, código completo passos
+1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042), rede na internet I1–I4 (ADR-043, ADR-050) e quem
+começa/pré-jogo simultâneo (ADR-051), já ENTREGUES.
 
 1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
    resolvido contra o banco do host) e deck builder sobre FTS5, quando `tauri-plugin-sql` entra
@@ -227,6 +318,10 @@ alheio (ADR-024), X no custo de mana (ADR-025) e rede com host autoritativo, có
    Exotic Orchard, Reflecting Pool — ADR-024). Cada uma das que restam precisa da própria ADR; o
    cabeçalho de `scripts.ts` lista o resto.
 
+Playtest humano de V1.2.1 I1–I4 continua em aberto (2+ browsers, Access, e agora também derrubar o
+Worker no meio de uma partida — `pnpm edge:deploy` — para confirmar a reconexão de verdade); nenhuma
+sessão de código fecha isso sozinha.
+
 Ampliar o pool scriptado deixou de ser caminho crítico (ADR-021): com humano em todo assento, carta
 sem script é papelão jogável. Fast-check (determinismo, "fuzzer nunca ilegal", vida nunca sobe sem
 evento) continua valendo como teste, não como IA — a dependência ainda não foi instalada.
@@ -235,21 +330,30 @@ Pendências conhecidas da mesa:
 
 - **Modo solo continua um humano só.** `BOT_SEATS` põe `LinearBot` em todo assento que não é `YOU`
   quando `mode: 'solo'`; uma mesa com mais de um humano de verdade precisa do modo rede.
-- **Rede é LAN, seat estático, reconexão manual.** Sem NAT traversal/sinalização (WebRTC fica para
-  quando a mesa precisar de internet de verdade); assento sem gente vira bot decidido na subida do
-  `pnpm host`, nunca por promoção dinâmica em tempo real; um cliente que cai não reconecta sozinho —
-  o jogador reabre `NetworkJoin` (que pelo menos lembra o último host+assento). Sem log de ações
-  persistido: se o PRÓPRIO processo do host cair, a partida se perde — reconexão hoje só cobre o
-  cliente caindo, não o host (ver ADR-026).
-- **Rede nunca jogou uma partida real com pessoas de verdade em máquinas diferentes.** O isolamento
-  e o binding na LAN estão provados por teste (`networkIsolation.test.ts`); o passo que falta —
-  abrir `pnpm host`, três amigos conectando de casa deles — é o único item do V1.2 que não é código,
-  e por isso nenhuma sessão de código pode marcá-lo como feito sozinha.
+- **Rede: seat estático, sem NAT/WebRTC.** Online (I2) espera na sala e só põe LinearBot nos
+  vazios na subida; `pnpm host` ainda decide bots na subida — trocar de assento depois de entrar
+  continua não existindo. Reconexão agora é automática (backoff no cliente, deslocamento de assento
+  em vez de "seat already taken" — ADR-050), e a partida sobrevive tanto a um deploy do Worker quanto
+  a um `pnpm host` reiniciado na mesma porta: o storage do DO já persistia `GameState`, faltava só o
+  cliente voltar sozinho. Sem log de ações persistido: se o PRÓPRIO processo host/DO morrer de vez
+  (não só reiniciar), a partida se perde — problema diferente, reservado para ADR própria (ADR-026).
+- **Rede nunca jogou uma partida real com pessoas de verdade em máquinas diferentes.** Isolamento LAN
+  está testado; online I1–I4 é código — o playtest com Access + amigos (agora incluindo derrubar o
+  Worker no meio da partida) não é sessão de código.
 - **Mão de oponente ainda é uma linha de cartas viradas.** Com três oponentes isso gasta altura para
   dizer o que a barra já diz em número; um leque compacto precisa resolver o `layoutId` da carta que
   sai da mão para o campo (é o que faz a animação hand→campo funcionar).
 
-- **Sem undo/replay.** Os estados retidos e o log de ações + seed já dão os dois; falta a UI.
+- **Feedback só registra com o Worker no ar.** `pnpm dev` puro cai no clipboard; precisa de
+  `pnpm edge:dev` junto. Sem `GITHUB_TOKEN`/`GITHUB_REPO` o endpoint responde 501. As três fases
+  (ADR-044/046/047) são código e testes, verdes; nenhuma rodou contra um `#relatos`/`develop` de
+  verdade ainda — falta o playtest real: o job `announce` nunca disparou contra um deploy de
+  verdade, e o Cron Trigger da fase 3 precisa confirmar que o bot tem "Gerenciar tópicos" no fórum
+  (pin) e que postar sem tag é aceito lá.
+- **Undo é só dentro do turno, e não sobrevive a deploy — a partida em si, desde a ADR-050, sim.**
+  `Host.rewind` (ADR-045) usa um anel em memória podado por turno — cruzar para o turno anterior ou
+  sobreviver a uma hibernação/deploy do DO fica de fora (o próprio anel fica de fora do snapshot de
+  propósito). Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
   responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).
 - **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte
@@ -258,14 +362,12 @@ Pendências conhecidas da mesa:
 - **Decks são os dos amigos.** Aragorn, Giada, Prosper, Cloud, Hearthhull, Sephiroth e Grist —
   listas reais, todas scriptadas ou com atalhos; o que o script não faz aparece em `manualText` na carta.
   Um deck novo começa papelão: `pnpm cards:coverage <deck>` lista o que falta.
-- **Fonte de mana que a engine não enxerga continua permanente morto — mas a lista encurtou de novo.**
-  Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico já pagam custo (ADR-022); Command
-  Tower, Arcane Signet, Fellwar Stone, Exotic Orchard e Reflecting Pool também, com a cor resolvida
-  contra o estado do jogo em vez de fixa no script (ADR-024); e todo terreno não-básico dos sete decks
-  (ADR-028: entra virado, shock/snarl, painland, tainted, filter de `{1}`), menos os que buscam no
-  grimório e Cabal Coffers. Fica de fora fonte com custo de sacrifício ou híbrido (Lotus Petal,
-  Treasure, Fire-Lit Thicket) e quantidade computada de mana. Como antes, não há `manual.addMana` nem
-  pool, então não há contorno manual.
+- **Fonte de mana que a engine não enxerga não trava mais o cast.** Sol Ring, Thran Dynamo, Birds of
+  Paradise e terreno sem tipo básico já pagam custo (ADR-022); Command Tower, Arcane Signet, Fellwar
+  Stone, Exotic Orchard e Reflecting Pool também (ADR-024); e todo terreno não-básico dos sete decks
+  (ADR-028), menos os que buscam no grimório e Cabal Coffers. Fonte com custo de sacrifício ou híbrido
+  (Lotus Petal, Treasure, Fire-Lit Thicket) e quantidade computada continuam sem script automático —
+  o humano credita o pip na barra ou produz de uma fonte reconhecida (ADR-049). O planejador não muda.
 - **Sete bundles para quatro assentos.** `tableSetup` embaralha `BUNDLES` pela seed e distribui sem
   repetir enquanto houver bundles suficientes (ADR-025) — três ficam de fora naquela partida. Os
   JSON dos amigos entram no git; arte é URL do Scryfall, não JPEG no `dist`.
@@ -275,5 +377,5 @@ Pendências conhecidas da mesa:
   `drive.test.ts` documenta o comportamento real.
 - **Loop infinito não é CR 729.** Caps duros (pilha, gatilhos, objetos, eventos por `apply`,
   decisões do `drive`) param de crescer e abrem `kind: 'loopBreak'` — empate ou vitória de um
-  assento vivo, atalho voluntário só com carga alta (ADR-042). Detectar "o mesmo estado se
+  assento vivo, atalho voluntário só com carga alta (ADR-052). Detectar "o mesmo estado se
   repete" e resolver N cópias continua fora.

@@ -1,0 +1,141 @@
+/**
+ * Messages between the UI thread and the engine Worker / network host.
+ * The UI never holds a GameState; it holds PlayerViews (one per step) and the
+ * pending decision.
+ */
+import type { Action, DecisionRequest, GameConfig, GameEvent, PendingSummary, PlayerView, Seat } from '@mtg-runner/engine';
+import type { YieldPolicyWire } from './autoPass';
+
+export type ToWorker =
+  | { type: 'create'; config: GameConfig; viewer: Seat | 'god' }
+  | { type: 'apply'; action: Action }
+  | { type: 'setViewer'; viewer: Seat | 'god' }
+  /** bots run inside the Worker: which seats are bots and with which profile */
+  | { type: 'bots'; seats: { seat: Seat; profile: 'linear' | 'random' | 'horde'; seed?: number }[] }
+  /**
+   * per-seat yield (see autoPass.ts). `seat` is only read by the local Worker,
+   * where the viewer may be 'god' and is not the seat being played. Network:
+   * the host ignores it and applies the policy to the claimed seat.
+   */
+  | { type: 'options'; policy: YieldPolicyWire; seat?: Seat }
+  /**
+   * Rewind the table to just before history entry `to` (ADR-045). The seat is
+   * the connection's, never the payload's — same rule as `awayAct`. Unilateral
+   * on purpose: the host announces what it undid and the log keeps it.
+   */
+  | { type: 'rewind'; to: number }
+  /**
+   * Start a fresh game on the same table (same decks, new seed). Network only:
+   * the host owns the config, the seat is the connection's. Solo remounts the
+   * Worker instead. Unilateral, like rewind — the table hears `restarted`.
+   */
+  | { type: 'restart' }
+  /**
+   * network.worker.ts only (V1.2 passo 3a): dial a real host over WebSocket
+   * instead of running a local game. The URL already carries the seat
+   * (`?seat=<n>`, see hostServer.ts) — the host decides everything else
+   * (config, bots, what this seat may see), so `create`/`setViewer`/`bots`
+   * are meaningless here. `options` is forwarded: yield is per connecting seat.
+   */
+  | { type: 'connect'; url: string }
+  /**
+   * Remaining humans ask the host to unstick an away seat. The requester's
+   * socket identity is the actor — `seat` here is the TARGET. Host injects
+   * pass/concede or installs a bot; the client must not forge `action.seat`.
+   */
+  | { type: 'awayAct'; seat: Seat; op: AwayOp };
+
+export type AwayOp = 'pass' | 'bot' | 'concede';
+
+export function isAwayAct(msg: unknown): msg is { type: 'awayAct'; seat: Seat; op: AwayOp } {
+  if (!msg || typeof msg !== 'object') return false;
+  const m = msg as { type?: unknown; seat?: unknown; op?: unknown };
+  if (m.type !== 'awayAct') return false;
+  if (typeof m.seat !== 'number' || !Number.isInteger(m.seat) || m.seat < 0) return false;
+  return m.op === 'pass' || m.op === 'bot' || m.op === 'concede';
+}
+
+export function isRewind(msg: unknown): msg is { type: 'rewind'; to: number } {
+  if (!msg || typeof msg !== 'object') return false;
+  const m = msg as { type?: unknown; to?: unknown };
+  if (m.type !== 'rewind') return false;
+  return typeof m.to === 'number' && Number.isInteger(m.to) && m.to >= 0;
+}
+
+export function isRestart(msg: unknown): msg is { type: 'restart' } {
+  return !!msg && typeof msg === 'object' && (msg as { type?: unknown }).type === 'restart';
+}
+
+export interface ViewStep {
+  event: GameEvent;
+  /**
+   * Absent for an event the table does not paint (`priorityPassed`,
+   * `stepBegan`): the host skips `project()` for those, and the queue keeps the
+   * view it already has. With ADR-045 yielding through whole stacks, these are
+   * most of the events in a burst — projecting them was the expensive loop.
+   */
+  view?: PlayerView;
+  /** history anchor: where `rewind` goes to land just BEFORE this event */
+  seq: number;
+}
+
+/** A point this turn the table can be rewound to (ADR-045). */
+export interface RewindAnchor {
+  seq: number;
+  label: string;
+  /** the seat whose submitted action produced this point, when it was a human/bot decision */
+  seat?: Seat;
+}
+
+export type Pending = DecisionRequest | PendingSummary | null;
+
+export type FromWorker =
+  | {
+      type: 'steps';
+      steps: ViewStep[];
+      pending: Pending;
+      anchors: RewindAnchor[];
+      /**
+       * Board after this burst. The queue paints per-step views while events
+       * animate, then adopts this on drain — `stepBegan` is silent and does
+       * not carry a view, so without it PhaseBar stays on the last painted
+       * step (draw/combat) while pending is already main/end/discard.
+       */
+      view: PlayerView;
+    }
+  /** the board as it is NOW, discarding anything still queued (viewer changed, new game, rewind) */
+  | { type: 'view'; view: PlayerView; pending: Pending; anchors: RewindAnchor[] }
+  /**
+   * A seat rewound the table (ADR-045). Everyone gets it, with what was undone,
+   * because the rewind is unilateral and the log is the antidote (ADR-021).
+   */
+  | { type: 'rewound'; by: Seat; to: number; undone: string[] }
+  /**
+   * A seat started a fresh game on this table (same decks, new seed). Everyone
+   * gets it, then a `steps` burst of the new deal — the client drops the old
+   * queue on this message the same way rewind drops it on `view`.
+   */
+  | { type: 'restarted'; by: Seat }
+  | { type: 'error'; message: string }
+  /**
+   * network.worker.ts only (V1.2 passo 4): the socket dropped or never sent
+   * anything coherent. Synthetic — Host never emits this over the wire;
+   * networkRelay.ts produces it locally from onclose/onerror. Distinct from
+   * 'error' (a message DID arrive, just malformed) so the UI can show a clear
+   * "desconectado" state instead of a one-off toast.
+   *
+   * `retrying` (I4, ADR-050): the relay is auto-reconnecting with backoff — the
+   * host process/DO can come back (a deploy, a `pnpm host` restart) with the
+   * game state intact, so this isn't necessarily the dead end `disconnectReason`
+   * alone used to mean. `retrying: false` (or absent) is that dead end: a
+   * terminal close, or backoff exhausted — the table falls back to the manual
+   * "Reconectar" button.
+   */
+  | { type: 'disconnected'; reason: string; retrying?: boolean; attempt?: number; nextAttemptInMs?: number }
+  /**
+   * Human seats that had a socket and lost it (not bots, not never-joined).
+   * Host emits this on connect/disconnect so everyone else can show "ausente".
+   * Distinct from `disconnected`, which is the client's own socket dying.
+   */
+  | { type: 'presence'; away: Seat[] }
+  | { type: 'over'; winner: Seat | null };

@@ -22,7 +22,13 @@ export function PhaseBar({
           key={phase}
           type="button"
           className={`phasebar__step ${current === phase ? 'is-current' : ''} ${stops.has(phase) ? 'has-stop' : ''}`}
-          title="parar quando você tiver prioridade aqui"
+          title={
+            phase === 'main1'
+              ? '1ª principal — parar quando você tiver prioridade aqui'
+              : phase === 'main2'
+                ? '2ª principal — parar quando você tiver prioridade aqui'
+                : 'parar quando você tiver prioridade aqui'
+          }
           onClick={() => onToggle(phase)}
         >
           {PHASE_LABEL[phase]}

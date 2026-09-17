@@ -8,12 +8,15 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import type { MouseEvent, ReactNode } from 'react';
-import type { CardDefinition, CardId, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
+import { Crown, X } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
-import type { BlockDrag, Interaction } from './interaction';
+import type { AttackDrag, BlockDrag, Interaction } from './interaction';
+import { isLegalAttack } from './attackAssign';
+import { Icon } from './Icon';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -31,9 +34,13 @@ export interface ZoneProps {
   /** Purely visual — not a game decision, so it stays out of Interaction. */
   onHoverCard?: (info: InspectedCard) => void;
   blockDrag?: BlockDrag | null;
+  attackDrag?: AttackDrag | null;
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
   onOpenZone?: (seat: Seat, zone: 'graveyard' | 'exile') => void;
   onCounterStack?: (stackId: number) => void;
+  /** cards ctrl/cmd-clicked into the current batch selection (BatchMenu.tsx) */
+  batchSelect?: Set<ObjectId>;
+  onToggleBatch?: (objectId: ObjectId) => void;
 }
 
 function cardProps(
@@ -43,20 +50,46 @@ function cardProps(
   layoutId: string,
   onHoverCard?: (info: InspectedCard) => void,
   blockDrag?: BlockDrag | null,
+  attackDrag?: AttackDrag | null,
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void,
+  batchSelect?: Set<ObjectId>,
+  onToggleBatch?: (objectId: ObjectId) => void,
 ) {
   const choosable = i.choosable.has(card.objectId);
   const reservable = !!i.reservable?.has(card.objectId);
   const spotlight = !!i.spotlight?.has(card.objectId);
   const inCombat = card.attacking !== null || card.blocking.length > 0;
   const block = i.block;
-  const source = blockDrag?.from ?? block?.armed ?? null;
-  const legal = source !== null ? (block?.canBlock.get(source) ?? []) : [];
-  const droppable = legal.includes(card.objectId);
+  const attack = i.attack;
+  const blockSource = blockDrag?.from ?? block?.armed ?? null;
+  const blockLegal = blockSource !== null ? (block?.canBlock.get(blockSource) ?? []) : [];
+  const blockDroppable = blockLegal.includes(card.objectId);
   const blockingPreview = !!block?.assignments.has(card.objectId);
   const blockedBy = block ? [...block.assignments.values()].filter((id) => id === card.objectId).length : 0;
+
+  const attackSource = attackDrag?.from ?? attack?.armed ?? null;
+  const pwDroppable =
+    attackSource !== null &&
+    attack !== undefined &&
+    attack.planeswalkers.has(card.objectId) &&
+    isLegalAttack(attack.canAttack, attack.planeswalkers, attackSource, {
+      kind: 'planeswalker',
+      objectId: card.objectId,
+      controller: attack.planeswalkers.get(card.objectId)!,
+    });
+  const attackingPreview = !!attack?.assignments.has(card.objectId);
+  const droppable = blockDroppable || pwDroppable;
+  const dropHover =
+    (blockDrag?.hover === card.objectId && blockDroppable) ||
+    (attackDrag?.hoverObject === card.objectId && pwDroppable);
+  const dragging = blockDrag?.from === card.objectId || attackDrag?.from === card.objectId;
+  const grabbable = !!block?.canBlock.has(card.objectId) || !!attack?.canAttack.has(card.objectId);
+
   const def = view.defs[card.oracleId];
   const art = artOf(card.oracleId, card.faceIndex);
+  // the stack is the engine's to move (manual.counter lives on the stack item),
+  // so a spell there is never part of a batch selection either
+  const batchable = !!onToggleBatch && card.zone !== 'stack';
   return {
     card,
     def,
@@ -64,18 +97,21 @@ function cardProps(
     layoutId,
     choosable,
     spotlight,
-    grabbable: !!block?.canBlock.has(card.objectId),
+    grabbable,
     droppable,
-    dropHover: blockDrag?.hover === card.objectId && droppable,
-    dragging: blockDrag?.from === card.objectId,
-    blockingPreview,
+    dropHover,
+    dragging,
+    blockingPreview: blockingPreview || attackingPreview,
     badge: blockedBy > 0 ? blockedBy : undefined,
     // Combatants stay readable: a blockers prompt would otherwise fade the
     // incoming attackers (only your blockers are `choosable`) and a priority
     // window would fade the whole combat.
-    dimmed: !!i.dim && !choosable && !reservable && !spotlight && !inCombat && !droppable && !blockingPreview,
-    selected: i.selected.has(card.objectId) || block?.armed === card.objectId,
+    dimmed:
+      !!i.dim && !choosable && !reservable && !spotlight && !inCombat && !droppable && !blockingPreview && !attackingPreview,
+    selected: i.selected.has(card.objectId) || block?.armed === card.objectId || attack?.armed === card.objectId,
+    batchSelected: !!batchSelect?.has(card.objectId),
     onClick: (choosable || reservable) && i.onCard ? () => i.onCard!(card.objectId) : undefined,
+    onToggleBatch: batchable ? () => onToggleBatch!(card.objectId) : undefined,
     onHover: onHoverCard ? () => onHoverCard({ card, def, art }) : undefined,
     onContextMenu: onCardMenu
       ? (e: MouseEvent) => {
@@ -86,16 +122,26 @@ function cardProps(
   };
 }
 
-export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+/**
+ * How many card widths a row holds, as `--n` on the row: the focused vista
+ * (styles.css) sizes cards to share the row's width instead of scrolling. An
+ * attachment is drawn at 0.6 of its host there. No effect on the classic table.
+ */
+function rowWidth(hosts: ObjectView[], view: PlayerView): CSSProperties {
+  const attached = view.battlefield.filter((o) => hosts.some((h) => h.objectId === o.attachedTo)).length;
+  return { '--n': Math.max(1, hosts.length + attached * 0.6) } as CSSProperties;
+}
+
+export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const rest = view.battlefield.filter((o) => o.controller === seat && !o.types.includes('Land') && o.attachedTo === null);
   const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
-    <div className="row row--permanents">
+    <div className="row row--permanents" style={rowWidth(rest, view)}>
       {rest.map((o) => (
         <div key={o.objectId} className="card-stack">
-          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, onCardMenu)} />
+          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
           {attachedOf(o.objectId).map((a) => (
-            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, onCardMenu)} compact />
+            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
           ))}
         </div>
       ))}
@@ -104,16 +150,16 @@ export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard,
   );
 }
 
-export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const lands = view.battlefield.filter((o) => o.controller === seat && o.types.includes('Land') && o.attachedTo === null);
   const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
-    <div className="row row--lands">
+    <div className="row row--lands" style={rowWidth(lands, view)}>
       {lands.map((o) => (
         <div key={o.objectId} className="card-stack">
-          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, onCardMenu)} compact />
+          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
           {attachedOf(o.objectId).map((a) => (
-            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, onCardMenu)} compact />
+            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
           ))}
         </div>
       ))}
@@ -123,7 +169,7 @@ export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, block
 }
 
 /** Top of the pile (most recently buried) + how many are under it — not the full stack of cards. */
-export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu, onOpenZone }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onOpenZone, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const pile = view.zones[seat]?.graveyard ?? [];
   const top = pile[pile.length - 1];
   if (!top) {
@@ -135,32 +181,32 @@ export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, b
   }
   return (
     <div className="asidezone__hit" onClick={() => onOpenZone?.(seat, 'graveyard')}>
-      <CardBox {...cardProps(top, view, interaction, layoutIdFor(top), onHoverCard, blockDrag, onCardMenu)} compact badge={pile.length} />
+      <CardBox {...cardProps(top, view, interaction, layoutIdFor(top), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact badge={pile.length} />
     </div>
   );
 }
 
-export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu }: Omit<ZoneProps, 'hiddenLayoutId'>) {
+export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
   const cmd = view.zones[seat]?.command ?? [];
   if (cmd.length === 0) return <span className="asidezone__empty">em jogo</span>;
   return (
     <>
       {cmd.map((c) => (
-        <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, onCardMenu)} compact />
+        <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
       ))}
     </>
   );
 }
 
-export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, onCardMenu }: ZoneProps) {
+export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: ZoneProps) {
   const hand = view.zones[seat]?.hand ?? [];
   return (
-    <div className="row row--hand">
+    <div className="row row--hand" style={{ '--n': Math.max(1, hand.length) } as CSSProperties}>
       {hand.map((c) =>
         'hidden' in c ? (
           <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
         ) : (
-          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, onCardMenu)} />
+          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
         ),
       )}
       {hand.length === 0 && <span className="row__empty">mão vazia</span>}
@@ -168,8 +214,8 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
   );
 }
 
-export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, onCardMenu, onCounterStack }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
-  if (view.stack.length === 0) return <div className="stack stack--empty">pilha vazia</div>;
+export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onCounterStack }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
+  if (view.stack.length === 0) return <div className="stack stack--empty">Stack vazia</div>;
   return (
     <div className="stack">
       {[...view.stack].reverse().map((item) => (
@@ -189,7 +235,7 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
           </div>
           {item.spell && (
             <div className="stack__card">
-              <CardBox {...cardProps(item.spell, view, interaction, layoutIdFor(item.spell), onHoverCard, blockDrag, onCardMenu)} compact />
+              <CardBox {...cardProps(item.spell, view, interaction, layoutIdFor(item.spell), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
             </div>
           )}
         </motion.div>
@@ -221,6 +267,45 @@ function availableMana(view: PlayerView, seat: Seat): { pips: [string, number][]
   return { pips: [...bySymbol], lands, creatures, total };
 }
 
+function ManaPips({
+  pips,
+  float,
+  total,
+}: {
+  pips: [string, number][];
+  float: [string, number][];
+  total: number;
+}) {
+  return (
+    <>
+      <em className="playerbar__mana-label">mana</em>
+      {total === 0 && float.length === 0 ? (
+        <em className="playerbar__nomana">—</em>
+      ) : (
+        pips.map(([symbol, n]) => (
+          <b key={`s${symbol}`} className={pipClass(symbol)} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol} no campo`}>
+            {n}
+          </b>
+        ))
+      )}
+      {float.length > 0 && (
+        <span className="playerbar__mana-float" title="mana flutuante">
+          {float.map(([symbol, n]) => (
+            <b key={`f${symbol}`} className={pipClass(symbol)} title={`${n} ${symbol} flutuante`}>
+              {n}
+            </b>
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
+function floatingPips(view: PlayerView, seat: Seat): [string, number][] {
+  const mana = view.players[seat]?.mana ?? {};
+  return MANA_TYPES.filter((t) => (mana[t] ?? 0) > 0).map((t) => [t, mana[t]!]);
+}
+
 /**
  * Commander damage is per COMMANDER, not per player (CR 903.10a), so the bar
  * names the commander that dealt it. A `CardId` outlives every zone change, so
@@ -248,27 +333,55 @@ export function PlayerBar({
   side,
   you,
   interaction,
+  attackDrag,
   lifeControls,
+  manaControls,
   onOpenExile,
+  onOpenGraveyard,
   onRemoveEmblem,
   shuffling,
+  onFocusSeat,
+  focused,
+  cue,
+  away,
 }: {
   view: PlayerView;
   seat: Seat;
   side: 'top' | 'bottom';
   you?: boolean;
   interaction?: Interaction;
+  attackDrag?: AttackDrag | null;
   lifeControls?: ReactNode;
+  manaControls?: ReactNode;
   onOpenExile?: () => void;
+  onOpenGraveyard?: () => void;
   onRemoveEmblem?: (emblemId: number) => void;
   /** the library is being shuffled right now: the event being animated */
   shuffling?: boolean;
+  /** click the bar to focus this seat's board (vista) when not picking an attack target */
+  onFocusSeat?: (seat: Seat) => void;
+  /** this seat's board is the one in focus: clicking the bar goes back to the table */
+  focused?: boolean;
+  /** settled (or upcoming) decision cue — not `view.turn.priority`, which flickers */
+  cue?: 'priority' | 'yours' | null;
+  away?: boolean;
 }) {
+  const [open, setOpen] = useState<'life' | 'mana' | null>(null);
+  const vitalsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: globalThis.MouseEvent) => {
+      if (vitalsRef.current && !vitalsRef.current.contains(e.target as Node)) setOpen(null);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [open]);
+
   const p = view.players[seat];
   const z = view.zones[seat];
   if (!p || !z) return null;
   const active = view.turn.active === seat;
-  const priority = view.turn.priority === seat;
   const { pips, lands, creatures, total } = availableMana(view, seat);
   const cmdDamage = commanderDamage(view, seat);
   const monarch = view.designations.monarch === seat;
@@ -276,49 +389,123 @@ export function PlayerBar({
   const counters = Object.entries(p.counters).filter(([, v]) => v > 0);
   const emblems = view.emblems.filter((e) => e.controller === seat);
   const players = interaction?.players;
+  const attack = interaction?.attack;
   const clickable = players?.choosable.has(seat) ?? false;
+  const droppable =
+    attack !== undefined &&
+    [...attack.canAttack.values()].some((seats) => seats.includes(seat));
+  const source = attackDrag?.from ?? attack?.armed ?? null;
+  const legalDrop =
+    source !== null &&
+    attack !== undefined &&
+    isLegalAttack(attack.canAttack, attack.planeswalkers, source, { kind: 'player', seat });
+  const dropHover = attackDrag?.hoverSeat === seat && legalDrop;
+  const targeted = attack !== undefined && [...attack.assignments.values()].includes(seat);
+  const focusable = !!onFocusSeat && !clickable;
+  const float = floatingPips(view, seat);
+  const floatTotal = float.reduce((n, [, c]) => n + c, 0);
+  const manaTitle = `${total} mana no campo${floatTotal ? `, ${floatTotal} flutuante` : ''} — ${lands} terreno(s) + ${creatures} criatura(s)`;
+  const toggle = (which: 'life' | 'mana') => (e: MouseEvent) => {
+    e.stopPropagation();
+    setOpen((cur) => (cur === which ? null : which));
+  };
 
   return (
     <div
+      data-seat={seat}
       className={[
         'playerbar',
         `playerbar--${side}`,
         p.lost ? 'playerbar--lost' : '',
         active ? 'is-active' : '',
         clickable ? 'is-choosable' : '',
+        focusable ? 'is-focusable' : '',
         players?.focused === seat ? 'is-focused' : '',
+        droppable ? 'is-droppable' : '',
+        dropHover ? 'is-drop-hover' : '',
+        targeted ? 'is-attack-target' : '',
+        away ? 'is-away' : '',
       ]
         .filter(Boolean)
         .join(' ')}
-      onClick={clickable ? () => players!.onPlayer(seat) : undefined}
-      title={clickable ? 'atacar este jogador' : undefined}
+      onClick={
+        clickable
+          ? () => players!.onPlayer(seat)
+          : focusable
+            ? () => onFocusSeat!(seat)
+            : undefined
+      }
+      title={
+        clickable
+          ? 'atacar este jogador'
+          : droppable
+            ? 'solte aqui para atacar'
+            : focusable
+              ? focused
+                ? 'voltar à mesa (Esc)'
+                : you
+                  ? 'focar: só eu'
+                  : `focar ${p.name}`
+              : undefined
+      }
     >
       <span className="playerbar__name">
         {p.name}
-        {you && <em className="playerbar__you">você</em>}
-      </span>
-      <span className="playerbar__life" title="vida">
-        {p.life}
-        {lifeControls}
+        {you && p.name !== 'Você' && <em className="playerbar__you">Você</em>}
       </span>
 
-      <span className="playerbar__mana" title={`${total} mana disponível — ${lands} terreno(s) + ${creatures} criatura(s)`}>
-        {total === 0 ? (
-          <em className="playerbar__nomana">sem mana</em>
-        ) : (
-          pips.map(([symbol, n]) => (
-            <b key={symbol} className={pipClass(symbol)} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol}`}>
-              {n}
-            </b>
-          ))
-        )}
-      </span>
+      <div className="playerbar__vitals" ref={vitalsRef}>
+        <span className={`playerbar__life${open === 'life' ? ' is-open' : ''}`} title="vida">
+          {lifeControls ? (
+            <button
+              type="button"
+              className="playerbar__life-toggle"
+              aria-expanded={open === 'life'}
+              aria-label={`vida ${p.life}, ajustar`}
+              onClick={toggle('life')}
+            >
+              {p.life}
+            </button>
+          ) : (
+            <span className="playerbar__life-value">{p.life}</span>
+          )}
+          {open === 'life' && lifeControls && (
+            <span className="playerbar__expand playerbar__expand--life" onClick={(e) => e.stopPropagation()}>
+              {lifeControls}
+            </span>
+          )}
+        </span>
+
+        <span className={`playerbar__mana${open === 'mana' ? ' is-open' : ''}`}>
+          {manaControls ? (
+            <button
+              type="button"
+              className="playerbar__mana-toggle"
+              title={manaTitle}
+              aria-expanded={open === 'mana'}
+              aria-label={manaTitle}
+              onClick={toggle('mana')}
+            >
+              <ManaPips pips={pips} float={float} total={total} />
+            </button>
+          ) : (
+            <span className="playerbar__mana-read" title={manaTitle}>
+              <ManaPips pips={pips} float={float} total={total} />
+            </span>
+          )}
+          {open === 'mana' && manaControls && (
+            <span className="playerbar__expand playerbar__expand--mana" onClick={(e) => e.stopPropagation()}>
+              {manaControls}
+            </span>
+          )}
+        </span>
+      </div>
 
       {(monarch || initiative || counters.length > 0 || emblems.length > 0) && (
         <span className="playerbar__marks">
           {monarch && (
             <b className="playerbar__crown" title="monarca: compra um card no começo da própria etapa final">
-              ♛
+              <Icon icon={Crown} size={13} />
             </b>
           )}
           {initiative && (
@@ -336,7 +523,7 @@ export function PlayerBar({
               emblema {e.name}
               {onRemoveEmblem && (
                 <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title="remover emblema">
-                  ×
+                  <Icon icon={X} size={11} />
                 </button>
               )}
             </b>
@@ -360,16 +547,44 @@ export function PlayerBar({
           {p.librarySize}
         </b>{' '}
         bib
+        {z.graveyard.length > 0 && (
+          <button
+            type="button"
+            className="playerbar__zone-btn"
+            title="cemitério"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenGraveyard?.();
+            }}
+          >
+            <b>{z.graveyard.length}</b> cem
+          </button>
+        )}
         {z.exile.length > 0 && (
-          <button type="button" className="playerbar__exile" onClick={onOpenExile}>
+          <button
+            type="button"
+            className="playerbar__zone-btn"
+            title="exílio"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenExile?.();
+            }}
+          >
             <b>{z.exile.length}</b> exí
           </button>
         )}
+        {z.command.length > 0 && (
+          <span title={z.command.map((c) => c.name).join(', ')}>
+            <b>{z.command.length}</b> cmd
+          </span>
+        )}
       </span>
 
-      {active && <span className="playerbar__turn">turno dele</span>}
-      {priority && !active && <span className="playerbar__turn playerbar__turn--prio">prioridade</span>}
-      {p.lost && <span className="playerbar__lost">perdeu</span>}
+      <span className="playerbar__cues">
+        {away && <span className="playerbar__away">ausente</span>}
+        {active && !cue && <span className="playerbar__turn">{you ? 'Seu turno' : 'Turno dele'}</span>}
+      </span>
+      {p.lost && <span className="playerbar__lost">Perdeu</span>}
     </div>
   );
 }

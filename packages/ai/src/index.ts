@@ -40,6 +40,9 @@ export class RandomController implements PlayerController {
   }
   decide(view: PlayerView, req: DecisionRequest): Choice {
     switch (req.kind) {
+      // ADR-051: nothing to pick — always rolls when asked.
+      case 'startingRoll':
+        return { kind: 'startingRoll' };
       case 'priority': {
         const nonPass = req.options.filter((o) => o.kind !== 'pass');
         if (nonPass.length === 0 || nextInt(this.rng, 100) < this.passBias * 100) return { kind: 'pass' };
@@ -54,6 +57,16 @@ export class RandomController implements PlayerController {
       case 'chooseX':
         // mostly picks a real value — a fuzzer that always cancels never exercises payment with X
         return nextInt(this.rng, 4) === 0 ? { kind: 'cancel' } : { kind: 'chooseX', x: this.pick(req.options) };
+      case 'chooseModes': {
+        // like chooseX: mostly a real pick, some legal subset of the allowed size, in printed order (ADR-042)
+        if (nextInt(this.rng, 4) === 0) return { kind: 'cancel' };
+        const pool = req.modes.flatMap((m, i) => (m.legal ? [i] : []));
+        const most = Math.min(req.max, pool.length);
+        const n = req.min + nextInt(this.rng, Math.max(most - req.min, 0) + 1);
+        const modes: number[] = [];
+        for (let i = 0; i < n && pool.length; i++) modes.push(...pool.splice(nextInt(this.rng, pool.length), 1));
+        return { kind: 'chooseModes', modes: modes.sort((a, b) => a - b) };
+      }
       case 'payment':
         // exercises both the plan's own suggestion and a deliberate abort
         return nextInt(this.rng, 2) === 1 ? { kind: 'payment', sources: req.suggested } : { kind: 'cancel' };
@@ -80,7 +93,9 @@ export class RandomController implements PlayerController {
         return { kind: 'blockers', blockers };
       }
       case 'mulligan':
-        // mostly keeps — a fuzzer that mulligans forever would just be slow, not more thorough
+        // mostly keeps — a fuzzer that mulligans forever would just be slow, not more thorough;
+        // never take an illegal 8th+ mulligan (engine refuses when !canMulligan).
+        if (!req.canMulligan) return { kind: 'mulligan', keep: true };
         return { kind: 'mulligan', keep: nextInt(this.rng, 100) >= 20 };
       case 'bottom': {
         const pool = [...req.candidates];
@@ -161,6 +176,9 @@ export class LinearBot implements PlayerController {
 
   decide(view: PlayerView, req: DecisionRequest): Choice {
     switch (req.kind) {
+      // ADR-051: nothing to pick — always rolls when asked.
+      case 'startingRoll':
+        return { kind: 'startingRoll' };
       case 'priority':
         return this.priority(view, req);
       case 'targets':
@@ -169,6 +187,9 @@ export class LinearBot implements PlayerController {
       // reason to hold mana back, and there is no pool to save it in anyway.
       case 'chooseX':
         return { kind: 'chooseX', x: req.options.at(-1) ?? 0 };
+      // The first modes it may — the same first mode `spellEffect` judged the spell by, whenever that one is legal (ADR-042).
+      case 'chooseModes':
+        return { kind: 'chooseModes', modes: req.modes.flatMap((m, i) => (m.legal ? [i] : [])).slice(0, req.min) };
       // LinearBot never sets `confirmCreatures` (below), so this never actually
       // comes up — kept only so the switch stays exhaustive over DecisionRequest.
       case 'payment':
@@ -291,12 +312,16 @@ export class LinearBot implements PlayerController {
     return activate ? { kind: 'activate', objectId: activate.objectId, abilityIndex: activate.abilityIndex } : { kind: 'pass' };
   }
 
-  /** Reads a hand spell's effect tree from the view (own hand cards carry their definitions). */
+  /**
+   * Reads a hand spell's effect tree from the view (own hand cards carry their definitions).
+   * A modal spell is judged by its first mode — an approximation, matching the modes it picks (ADR-042).
+   */
   private spellEffect(view: PlayerView, objectId: ObjectId): Effect | null {
     const card = view.zones[this.seat]?.hand.find((c) => c.objectId === objectId);
     if (!card || 'hidden' in card) return null;
     const spell = view.defs[card.oracleId]?.faces[0]?.script?.abilities.find((a) => a.kind === 'spell');
-    return spell?.kind === 'spell' ? spell.effect : null;
+    if (spell?.kind !== 'spell') return null;
+    return 'modes' in spell ? (spell.modes.list[0]?.effect ?? null) : spell.effect;
   }
 
   /** Reads a battlefield permanent's activated ability from the view. */
@@ -396,6 +421,7 @@ export class LinearBot implements PlayerController {
 
   /** Mulligan a hand with no lands or all lands, up to twice; otherwise keep. */
   private mulligan(view: PlayerView, req: Extract<DecisionRequest, { kind: 'mulligan' }>): Choice {
+    if (!req.canMulligan) return { kind: 'mulligan', keep: true };
     const hand = view.zones[this.seat]?.hand.filter((c): c is ObjectView => !('hidden' in c)) ?? [];
     const lands = hand.filter((c) => c.types.includes('Land')).length;
     const bad = hand.length > 0 && (lands === 0 || lands === hand.length);

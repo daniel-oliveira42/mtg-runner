@@ -18,6 +18,8 @@ describe('Sephiroth, Fabled SOLDIER', () => {
   it('drains on each death and transforms on the fourth, leaving the Super Nova emblem', () => {
     let s = game(['Sephiroth, Fabled SOLDIER', 'Swamp'], ['Viscera Seer', 'Swamp']);
     s = settle(put(s, 0, 'Sephiroth, Fabled SOLDIER', 'battlefield'));
+    // not transformed yet: must not carry the back face's flying (regression, keywords used to leak across faces)
+    expect(objectView(s, onField(s, 'Sephiroth, Fabled SOLDIER')[0]!).keywords).not.toContain('flying');
     for (let i = 0; i < 4; i++) s = put(s, 1, 'Viscera Seer', 'battlefield');
     const life = s.players[1]!.life;
     const seers = onField(s, 'Viscera Seer');
@@ -27,6 +29,7 @@ describe('Sephiroth, Fabled SOLDIER', () => {
     s = kill(s, seers[3]!);
     const angel = onField(s, 'Sephiroth, One-Winged Angel')[0]!;
     expect(angel).toBeDefined();
+    expect(objectView(s, angel).keywords).toContain('flying');
     expect(s.emblems.map((e) => e.name)).toContain('Super Nova');
     expect(s.players[1]!.life).toBe(life - 4);
   });
@@ -115,5 +118,19 @@ describe('the aristocrats, on real cards', () => {
     s = resolveAll(decide(s, { kind: 'activate', objectId: liliana, abilityIndex: 1 }).state);
     expect(onField(s, 'Zombie')).toHaveLength(1);
     expect(objectView(s, onField(s, 'Zombie')[0]!).power).toBe(2);
+  });
+});
+
+describe('modal spells (ADR-042)', () => {
+  it("Sheoldred's Edict takes the chosen kind of permanent: a creature token, not the nontoken creature", () => {
+    let s = game(["Sheoldred's Edict", 'Swamp'], ['Nine-Lives Familiar', 'Swamp']);
+    for (let i = 0; i < 3; i++) s = put(s, 0, 'Swamp', 'battlefield');
+    s = put(s, 1, 'Nine-Lives Familiar', 'battlefield');
+    s = act(s, { type: 'manual.createToken', seat: 1, token: { name: 'Zombie', colors: ['B'], types: ['Creature'], subtypes: ['Zombie'], keywords: [], power: 2, toughness: 2 } }).state;
+    s = cast(put(s, 0, "Sheoldred's Edict", 'hand'), "Sheoldred's Edict");
+    expect((s.pending as Extract<DecisionRequest, { kind: 'chooseModes' }>).modes.map((m) => m.legal)).toEqual([true, true, true]);
+    s = settle(decide(s, { kind: 'chooseModes', modes: [1] }).state);
+    expect(onField(s, 'Zombie')).toHaveLength(0);
+    expect(onField(s, 'Nine-Lives Familiar')).toHaveLength(1);
   });
 });

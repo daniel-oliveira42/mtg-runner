@@ -51,6 +51,8 @@ button:disabled {
 .boot {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 12px;
   height: 100%;
   color: var(--muted);
 }
@@ -70,7 +72,6 @@ button:disabled {
   color: var(--accent);
   margin-bottom: 14px;
   text-align: center;
-  text-transform: lowercase;
   font-size: 15px;
 }
 
@@ -98,15 +99,217 @@ button:disabled {
   font-size: 11px;
 }
 
-.lobby__choice {
+.deckpicker__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  justify-content: center;
+}
+
+/* ADR-051: "quem começa" — solo (DeckPicker, above the deck grid) and online (WaitingRoom, next to Bots) */
+.firstplayerpicker {
+  margin-bottom: 16px;
+}
+
+.firstplayerpicker__label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.firstplayerpicker__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.firstplayerpicker__opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.firstplayerpicker__opt.is-picked {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 1px var(--ok) inset;
+}
+
+.firstplayerpicker__icon {
+  font-size: 18px;
+}
+
+.firstplayerpicker__title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.firstplayerpicker__hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* ---------------------------------------------------------------- landing (Lobby choose) */
+
+.landing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(216, 164, 74, 0.14), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 85% 90%, rgba(44, 52, 68, 0.55), transparent 50%),
+    radial-gradient(ellipse 45% 35% at 10% 80%, rgba(23, 27, 36, 0.9), transparent 45%),
+    var(--bg);
+}
+
+.landing__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(223, 228, 238, 0.035) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+}
+
+.landing__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(420px, 90vw);
+  text-align: center;
+  animation: landing-in 0.55s ease-out both;
+}
+
+.landing__brand {
+  margin: 0;
+  font-family: Fraunces, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  font-size: clamp(3.2rem, 9vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  text-shadow: 0 0 40px rgba(216, 164, 74, 0.25);
+  animation: landing-brand 0.7s ease-out both;
+}
+
+.landing__quip {
+  margin: 0.85rem 0 0;
+  max-width: 28rem;
+  font-size: 1.05rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--muted);
+  animation: landing-quip 0.65s ease-out 0.12s both;
+}
+
+.landing__actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
+  margin-top: 2rem;
+  animation: landing-actions 0.6s ease-out 0.22s both;
 }
 
-.lobby__option {
-  padding: 14px;
-  text-align: left;
+.landing__cta {
+  width: 100%;
+  padding: 16px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.landing__cta:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--panel-2);
+  transform: translateY(-1px);
+}
+
+.landing__feedback {
+  width: 100%;
+  margin-top: 6px;
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+  background: #2a251c;
+  border: 1px solid #6a5530;
+  border-radius: 8px;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.landing__feedback:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: #342c1f;
+  transform: translateY(-1px);
+}
+
+@keyframes landing-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes landing-brand {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-quip {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-actions {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .networkjoin__field {
@@ -134,19 +337,151 @@ button:disabled {
   margin-top: 4px;
 }
 
+.networkjoin__tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.networkjoin__hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+
+.networkjoin__error {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #c44;
+}
+
+.networkjoin__invites {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.networkjoin__invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.networkjoin__invite {
+  flex: 1 1 200px;
+  font-size: 11px;
+  word-break: break-all;
+  background: var(--panel-2);
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.deckpicker__panel--waiting {
+  width: min(720px, 92vw);
+}
+
+.waiting__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.waiting__seats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.waiting__seat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.waiting__seat.is-you {
+  border-color: var(--accent);
+}
+
+.waiting__seat.is-taken {
+  border-color: var(--line);
+  opacity: 0.92;
+}
+
+.waiting__seat-info {
+  flex: 1 1 140px;
+}
+
+.waiting__seat-name {
+  font-weight: 600;
+}
+
+.waiting__seat-deck {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.waiting__seat-status {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 4.5rem;
+}
+
+.waiting__seat-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.waiting__deck {
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
+.waiting__bots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.waiting__bots-select {
+  width: auto;
+  margin-top: 0;
+  min-width: 7rem;
+}
+
 /* ---------------------------------------------------------------- layout */
 
 .table {
   display: grid;
-  grid-template-columns: 1fr 260px;
-  grid-template-rows: auto 1fr auto;
+  grid-template-columns: 1fr 300px;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
-    'top    side'
-    'body   side'
-    'prompt prompt';
+    'top  side'
+    'body side';
   height: 100%;
   gap: 1px;
   background: var(--line);
+}
+
+.table--aside-collapsed {
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    'top'
+    'body';
+}
+
+.table--aside-collapsed .sidebar {
+  display: none;
 }
 
 .topbar {
@@ -177,6 +512,84 @@ button:disabled {
   font-size: 12px;
 }
 
+.turn-counter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.turn-counter__tally {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6rem;
+  padding: 3px 8px 2px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 #ffffff0a, 0 1px 0 #00000055;
+  cursor: default;
+  outline: none;
+}
+
+.turn-counter__tally:hover,
+.turn-counter__tally:focus-visible {
+  border-color: var(--accent);
+}
+
+.turn-counter__num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.1;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.turn-counter__label {
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.turn-counter__round {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  padding: 5px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px #00000066;
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s;
+}
+
+.turn-counter__tally:hover .turn-counter__round,
+.turn-counter__tally:focus-visible .turn-counter__round {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.turn-counter__active {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .phasebar {
   display: flex;
   align-items: center;
@@ -196,6 +609,8 @@ button:disabled {
 .phasebar__step.is-current {
   color: var(--accent);
   font-weight: 600;
+  background: #d8a44a22;
+  border-radius: 4px;
 }
 
 .phasebar__step.has-stop::after {
@@ -218,6 +633,25 @@ button:disabled {
 .topbar__over {
   color: var(--accent);
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar__restart {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* "aguardando Fulano — atacantes" etc: never a floating panel, just a quiet
+   line in the topbar for a decision that isn't yours. */
+.topbar__status {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
 }
 
 .topbar__controls {
@@ -236,7 +670,6 @@ button:disabled {
 .topmenu__btn {
   font-size: 16px;
   line-height: 1;
-  padding: 5px 11px;
 }
 
 .topmenu__panel {
@@ -267,6 +700,19 @@ button:disabled {
   background: #3a2028;
   color: #f0c2cc;
   border-bottom: 1px solid var(--danger);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.banner__report {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: #f0c2cc;
+  background: #0004;
+  border: 1px solid #f0c2cc66;
 }
 
 .banner--warning {
@@ -275,14 +721,39 @@ button:disabled {
   border-bottom: 1px solid var(--accent);
 }
 
+.banner__actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.banner__away-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.playerbar.is-away {
+  opacity: 0.78;
+}
+
+.playerbar__away {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f0dcaa;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: #d8a44a22;
+}
+
 .table__body {
   grid-area: body;
   position: relative;
   display: grid;
-  /* Opponents share the top row however many they are, and it gets the smaller
-     share: their cards are drawn smaller, and your own three zones (campo,
-     terrenos, mão) are the ones that must stay readable. */
-  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   background: var(--bg);
@@ -298,10 +769,9 @@ button:disabled {
   overflow: hidden;
 }
 
-/* Stack, graveyards and command zones: kept out of the board flow on
+/* Graveyards, exile and command zones: kept out of the board flow on
    purpose, so they never compete with campo/mão/terrenos for space. Live in
-   the sidebar, below the inspector — position (topo = oponente, embaixo =
-   você) already tells the two apart, so no "seu"/"dele" prefix needed. */
+   the sidebar, below the inspector, one labelled group per seat. */
 .reference-zones {
   flex: 1;
   min-height: 0;
@@ -341,9 +811,7 @@ button:disabled {
 
 .asidezone__label {
   color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 11px;
   text-align: center;
 }
 
@@ -353,20 +821,6 @@ button:disabled {
   font-style: italic;
 }
 
-.reference-zones__stack {
-  flex: 1 0 auto;
-  min-height: 96px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.reference-zones__stack .stack {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
 .history-cta {
   flex-shrink: 0;
   width: 100%;
@@ -374,65 +828,68 @@ button:disabled {
   color: var(--muted);
 }
 
-/* The opponents' row: one column per opponent, side by side (ADR-023). The
-   count comes from the view, so a 1v1 config still gets a single wide field. */
+/* Every seat — yours included — is one equal-size quadrant of the same grid
+   (ADR-023). The count comes from the view, so a 1v1 config still gets two
+   wide fields side by side instead of a lopsided row+row split. Divider
+   lines are drawn by the grid gap showing the container's own background
+   through it, which works for both the single-row (2/3 seats) and the 2x2
+   (4 seats) case without separate border-left/border-top rules. */
 .seats {
   display: grid;
+  gap: 1px;
+  background: var(--line);
   min-width: 0;
   min-height: 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.seats--1 {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .seats--2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
 .seats--3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.seats .seat + .seat {
-  border-left: 1px solid var(--line);
+.seats--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
-/* Three boards in the width of one: smaller cards and a tighter label column,
-   or nothing fits. Your own board keeps the full size. */
+/* Three or four boards sharing the body: smaller cards and a tighter label
+   column, or nothing fits. Two boards still get the full size. */
 .seats--3 .card,
-.seats--2 .card {
+.seats--4 .card {
   --w: 74px;
 }
 
 .seats--3 .zone__label,
-.seats--2 .zone__label {
+.seats--4 .zone__label {
   flex: 0 0 42px;
   font-size: 8px;
 }
 
 .seats--3 .seat,
-.seats--2 .seat {
+.seats--4 .seat {
   padding: 7px 9px;
   gap: 4px;
 }
 
 .seats--3 .playerbar,
-.seats--2 .playerbar {
+.seats--4 .playerbar {
   gap: 7px;
   font-size: 11px;
   flex-wrap: wrap;
 }
 
 .seats--3 .playerbar__life,
-.seats--2 .playerbar__life {
+.seats--4 .playerbar__life {
   font-size: 17px;
   min-width: 24px;
 }
 
 .seats--3 .playerbar__name,
-.seats--2 .playerbar__name {
+.seats--4 .playerbar__name {
   font-size: 12px;
 }
 
@@ -444,16 +901,175 @@ button:disabled {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  /* opaque, so the 1px gap on .seats shows through as a divider line */
+  background: var(--bg);
+  position: relative;
+}
+
+/* priority / "sua vez" — pinned to the top-right of the whole seat */
+.seat__cue {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 2;
+  font-size: 11px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 1px 6px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.seat__cue--prio {
+  color: var(--text);
+  border-color: var(--accent);
+  background: #d8a44a22;
 }
 
 /* whose turn it is, without having to read the topbar */
 .seat.is-active {
   background: #ffffff06;
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
+/* ---- vista em foco: one seat's board gets the whole body, and its cards grow
+   into the room instead of keeping the classic table's size. */
+
+.table__body--focus-you,
+.table__body--focus-other {
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.table__body--focus-you .seats .seat:not(.is-focused),
+.table__body--focus-other .seats .seat:not(.is-focused) {
+  display: none;
+}
+
+.table__body--focus-you .seats,
+.table__body--focus-other .seats {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.table__body--focus-you .seat.is-focused,
+.table__body--focus-other .seat.is-focused {
+  padding: 12px 18px;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.table__body--focus-you .seat--you > :first-child {
+  margin-top: 0;
+}
+
+/* undo the three/four-boards-in-one-body squeeze of .seats--3/4 */
+.table__body--focus-you .zone__label,
+.table__body--focus-other .zone__label {
+  flex: 0 0 62px;
+  font-size: 11px;
+}
+
+.table__body--focus-other .playerbar {
+  gap: 12px;
+  font-size: 12px;
+  flex-wrap: nowrap;
+}
+
+.table__body--focus-other .playerbar__name {
+  font-size: 15px;
+}
+
+.table__body--focus-you .playerbar__life,
+.table__body--focus-other .playerbar__life {
+  font-size: 26px;
+  min-width: 36px;
+}
+
+/* Each zone takes a share of the height instead of its content's height.
+   Your own hand is what you read most; an opponent's is card backs, so the
+   field takes that room. */
+.table__body--focus-you .zone,
+.table__body--focus-other .zone {
+  min-height: 0;
+  align-items: stretch;
+}
+
+.table__body--focus-you .zone--field {
+  flex: 1.3 1 0;
+}
+
+.table__body--focus-you .zone--lands {
+  flex: 0.7 1 0;
+}
+
+.table__body--focus-you .zone--hand {
+  flex: 1.2 1 0;
+}
+
+.table__body--focus-other .zone--field {
+  flex: 1.5 1 0;
+}
+
+.table__body--focus-other .zone--lands {
+  flex: 0.75 1 0;
+}
+
+.table__body--focus-other .zone--hand {
+  flex: 0.45 1 0;
+}
+
+/* Each row is the box its cards measure: as tall as the row allows, and no
+   wider than `--n` cards sharing the row's width allow (Board.tsx sets it).
+   Still one row — past the floor it scrolls sideways. */
+.table__body--focus-you .row,
+.table__body--focus-other .row {
+  container-type: size;
+  align-items: center;
+}
+
+.table__body--focus-you .row .card,
+.table__body--focus-other .row .card {
+  --fit: min(calc((100cqh - 14px) / 1.4), calc((100cqw - (var(--n, 1) - 1) * 7px) / var(--n, 1)));
+  --w: clamp(64px, var(--fit), 300px);
+}
+
+.table__body--focus-you .row--lands .card,
+.table__body--focus-other .row--lands .card {
+  --w: clamp(48px, var(--fit), 300px);
+}
+
+/* the row has a fixed height here, so an aura sits beside its host, smaller */
+.table__body--focus-you .card-stack,
+.table__body--focus-other .card-stack {
+  flex-direction: row;
+  align-items: center;
+}
+
+.table__body--focus-you .row .card--attached,
+.table__body--focus-other .row .card--attached {
+  --w: clamp(40px, calc(var(--fit) * 0.6), 180px);
+}
+
+.seat--opponent .row__empty {
+  display: none;
+}
+
+.playerbar.is-focusable {
+  cursor: pointer;
+}
+
+.playerbar.is-focusable:hover {
+  outline: 1px solid var(--line);
+}
+
+/* Just an accent now — every seat is an equal quadrant of .seats, so this no
+   longer marks off a bigger area of its own. background-image (not the
+   shorthand) layers over .seat's own opaque background instead of replacing
+   it, which would otherwise let the grid's divider-line color bleed through. */
 .seat--you {
-  border-top: 1px solid var(--line);
-  background: linear-gradient(#0000, #ffffff05);
+  background-image: linear-gradient(#0000, #ffffff05);
 }
 
 /* Your zones hug the player bar when there is room to spare. An auto margin
@@ -464,7 +1080,7 @@ button:disabled {
 }
 
 .seat--you.is-active {
-  background: linear-gradient(#0000, #ffffff0a);
+  background-image: linear-gradient(#0000, #ffffff0a);
 }
 
 /* ---------------------------------------------------------------- zones */
@@ -479,9 +1095,7 @@ button:disabled {
 
 .zone__label {
   color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 11px;
   flex: 0 0 62px;
   padding-top: 4px;
   user-select: none;
@@ -536,6 +1150,13 @@ button:disabled {
   --w: 76px;
 }
 
+.card__tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease;
+}
+
 .card__inner {
   position: absolute;
   inset: 0;
@@ -543,15 +1164,18 @@ button:disabled {
   overflow: hidden;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: box-shadow 0.18s ease;
 }
 
 .card--clickable {
   cursor: pointer;
 }
 
-.card--clickable:hover .card__inner {
+.card--clickable:hover .card__tilt {
   transform: translateY(-4px);
+}
+
+.card--clickable:hover .card__inner {
   box-shadow: 0 6px 16px #0008;
 }
 
@@ -565,6 +1189,15 @@ button:disabled {
   box-shadow: 0 0 0 3px var(--ok);
 }
 
+.card--batchpicked .card__inner {
+  border-color: #8a6fd1;
+  box-shadow: 0 0 0 2px #8a6fd1;
+}
+
+.card--batchable {
+  cursor: pointer;
+}
+
 .card--attacking .card__inner {
   border-color: var(--danger);
   box-shadow: 0 0 0 2px var(--danger), 0 0 14px #c9556a88;
@@ -575,8 +1208,11 @@ button:disabled {
   box-shadow: 0 0 0 2px #5b86c9;
 }
 
-.card--tapped .card__inner {
+.card--tapped .card__tilt {
   transform: rotate(9deg);
+}
+
+.card--tapped .card__inner {
   filter: brightness(0.68);
 }
 
@@ -585,7 +1221,7 @@ button:disabled {
   filter: brightness(0.9);
 }
 
-.card--tapped.card--clickable:hover .card__inner {
+.card--tapped.card--clickable:hover .card__tilt {
   transform: rotate(9deg) translateY(-4px);
 }
 
@@ -599,8 +1235,11 @@ button:disabled {
   z-index: 4;
 }
 
-.card--dragging .card__inner {
+.card--dragging .card__tilt {
   transform: translateY(-8px);
+}
+
+.card--dragging .card__inner {
   box-shadow: 0 10px 24px #000a;
 }
 
@@ -609,11 +1248,11 @@ button:disabled {
   box-shadow: 0 0 0 3px var(--ok), 0 0 16px #5aa46988;
 }
 
-.card--drop-hover .card__inner {
+.card--drop-hover .card__tilt {
   transform: translateY(4px) scale(1.05);
 }
 
-.card--tapped.card--drop-hover .card__inner {
+.card--tapped.card--drop-hover .card__tilt {
   transform: rotate(9deg) translateY(4px) scale(1.05);
 }
 
@@ -629,6 +1268,7 @@ button:disabled {
 }
 
 .card--hidden .card__inner {
+  /* hatch until /card-back.jpg paints (or if the asset is missing) */
   background: repeating-linear-gradient(45deg, #232a38, #232a38 5px, #1c2230 5px, #1c2230 10px);
 }
 
@@ -696,24 +1336,6 @@ button:disabled {
 
 /* overlays sobre a arte */
 
-.card__label {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  padding: 2px 4px;
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: #fff;
-  background: linear-gradient(#000d, #0000);
-  text-shadow: 0 1px 2px #000;
-  pointer-events: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .card__pt {
   position: absolute;
   right: 3px;
@@ -733,26 +1355,159 @@ button:disabled {
   margin-left: 2px;
 }
 
-.card__counters {
-  position: absolute;
-  left: 3px;
-  bottom: 3px;
-  display: flex;
-  gap: 2px;
+.card__pt.is-flash {
+  animation: pt-flash 0.4s ease-out;
 }
 
-.card__counters b {
+@keyframes pt-flash {
+  from {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.card-status {
+  position: absolute;
+  left: 3px;
+  top: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.card-status__chip,
+.card-status__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #12151eec;
+  border: 1px solid #ffffff22;
+  color: #e8eef8;
+  line-height: 1;
+}
+
+.card-status__chip--plus {
   background: var(--ok);
   color: #0d1410;
-  border-radius: 4px;
-  padding: 0 3px;
+  border-color: transparent;
   font-size: 9px;
+  font-weight: 700;
+}
+
+.card-status__chip--minus {
+  background: var(--danger);
+  color: #fff;
+  border-color: transparent;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.card-status__chip--pump {
+  background: #c9a227;
+  color: #1a1408;
+  border-color: transparent;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.card-status__chip--counter {
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.card-status__text {
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.card-status__more {
+  pointer-events: auto;
+  position: relative;
+  padding: 0 4px;
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: default;
+}
+
+.card-status__pop {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 120px;
+  padding: 6px 8px;
+  background: #12151ef2;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 8px 20px #0008;
+  pointer-events: none;
+}
+
+.card-status__pop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.card-status--compact .card-status__chip,
+.card-status--compact .card-status__more {
+  min-width: 14px;
+  height: 14px;
+}
+
+.card-fly {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.card-fly__item {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #12151ef0;
+  border: 1px solid #ffffff22;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.card-fly__item--good {
+  color: var(--ok);
+}
+
+.card-fly__item--bad {
+  color: var(--danger);
 }
 
 .card__tag {
   position: absolute;
   left: 3px;
-  top: 16px;
+  top: 3px;
   background: #12151ce0;
   border-radius: 3px;
   padding: 0 3px;
@@ -827,6 +1582,235 @@ button:disabled {
   margin-top: 5px;
 }
 
+/* The stack floats over the field (StackDock.tsx). A grid item of .table in
+   the body's own area, so it overlays the board without scrolling with it,
+   raised above your player bar so it never covers turn cues on the bar.
+   The wrapper lets clicks through; only the button and panel take them. */
+.stack-dock {
+  grid-area: body;
+  align-self: end;
+  justify-self: end;
+  position: relative;
+  z-index: 25;
+  margin: 0 16px 12px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.stack-dock > * {
+  pointer-events: auto;
+}
+
+.stack-dock__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel-2);
+  box-shadow: 0 6px 18px #0009;
+}
+
+.stack-dock__cta b {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  text-align: center;
+  background: var(--line);
+  color: var(--text);
+}
+
+.stack-dock__cta.has-items {
+  color: var(--text);
+  border-color: var(--accent);
+  animation: stack-glow 1.8s ease-in-out infinite;
+}
+
+.stack-dock__cta.has-items b {
+  background: var(--accent);
+  color: #1b1e27;
+}
+
+@keyframes stack-glow {
+  50% {
+    box-shadow: 0 6px 18px #0009, 0 0 16px #d8a44a66;
+  }
+}
+
+.stack-dock__panel {
+  width: 320px;
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px #000a;
+  overflow: hidden;
+}
+
+.stack-dock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.stack-dock__head em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.stack-dock__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+/* Opposite corner from the stack: a "Stack" for the cards you've ctrl/cmd-clicked
+   into a batch selection (BatchMenu.tsx), not the game's stack. */
+.batch-dock {
+  grid-area: body;
+  align-self: end;
+  justify-self: start;
+  position: relative;
+  z-index: 25;
+  margin: 0 0 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  box-shadow: 0 6px 18px #0009, 0 0 0 1px #8a6fd188;
+}
+
+.batch-dock__count {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.batch-dock__cta {
+  border: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: #1b1e27;
+  background: #8a6fd1;
+}
+
+.batch-dock__clear {
+  border: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+/* Rubber-band multi-select (useMarqueeSelect) — screen-fixed, purple like batch. */
+.marquee {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  border: 1px solid #8a6fd1;
+  background: #8a6fd133;
+  box-sizing: border-box;
+}
+
+.help-modal {
+  width: min(520px, 94vw);
+  max-height: 88vh;
+}
+
+.help-modal__body {
+  overflow-y: auto;
+  padding: 12px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.help-section__title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.help-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.help-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.help-list strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.help-keys {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-keys__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 38%) 1fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.help-keys dt {
+  margin: 0;
+}
+
+.help-keys dd {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.help-keys kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--text);
+  white-space: nowrap;
+}
+
 
 /* ---------------------------------------------------------------- log */
 
@@ -895,6 +1879,50 @@ button:disabled {
   flex: 1;
 }
 
+/* ---------------------------------------------------------------- reconectando */
+
+/* Table.tsx: blocks input while networkRelay.ts auto-retries after a deploy or
+   a `pnpm host` restart (I4, ADR-050) — same click-catcher language as
+   .history-overlay, since a click dropped during the gap does not replay on
+   its own (networkRelay.ts keeps no outbox). */
+.reconnect-overlay {
+  position: fixed;
+  inset: 0;
+  background: #00000099;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 55;
+}
+
+.reconnect-overlay__panel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 16px 48px #000a;
+}
+
+.reconnect-overlay__spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  animation: reconnect-spin 0.8s linear infinite;
+}
+
+@keyframes reconnect-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ---------------------------------------------------------------- prompt */
 
 .prompt {
@@ -902,12 +1930,44 @@ button:disabled {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
+  width: 100%;
+}
+
+.prompt--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .prompt__label {
   font-weight: 600;
   color: var(--accent);
-  white-space: nowrap;
+  white-space: normal;
+}
+
+.prompt__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.prompt__cast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.prompt__yield-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
 }
 
 .prompt__idle {
@@ -920,6 +1980,11 @@ button:disabled {
   gap: 6px;
   flex-wrap: wrap;
   align-items: center;
+}
+
+.prompt--stacked .prompt__actions {
+  width: 100%;
+  align-items: flex-start;
 }
 
 .prompt__slot {
@@ -969,12 +2034,33 @@ button:disabled {
 .prompt__pair {
   font-size: 11px;
   padding: 3px 8px;
-  border-color: #5b86c9;
-  color: #c5d6ef;
+  border-color: var(--line);
+  color: var(--muted);
 }
 
 .prompt__pair:hover {
   border-color: var(--danger);
+  color: var(--text);
+}
+
+.btn--quiet {
+  color: var(--muted);
+  background: transparent;
+}
+
+.btn--quiet:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.btn--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
 }
 
 .prompt__reserve {
@@ -1011,8 +2097,7 @@ button:disabled {
 
 /* ---------------------------------------------------------------- controls */
 
-.speed select,
-.manual select {
+.speed select {
   font: inherit;
   color: inherit;
   background: var(--panel-2);
@@ -1028,7 +2113,6 @@ button:disabled {
 
 /* ---------------------------------------------------------------- side panels */
 
-.manual,
 .godpanel {
   border-bottom: 1px solid var(--line);
   padding: 8px 10px;
@@ -1038,56 +2122,10 @@ button:disabled {
   overflow-y: auto;
 }
 
-.manual__title,
 .godpanel__title {
   font-weight: 700;
   color: var(--accent);
   margin-bottom: 6px;
-  text-transform: lowercase;
-}
-
-.manual fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.manual fieldset:disabled {
-  opacity: 0.4;
-}
-
-.manual__warn {
-  color: var(--danger);
-  margin-bottom: 6px;
-}
-
-.manual__row {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-
-.manual__label {
-  color: var(--muted);
-  min-width: 62px;
-}
-
-.manual__group {
-  display: inline-flex;
-  gap: 3px;
-  align-items: center;
-}
-
-.manual__group b {
-  font-weight: 600;
-  margin-right: 2px;
-}
-
-.manual button {
-  padding: 2px 6px;
-  font-size: 11px;
 }
 
 .godpanel__search {
@@ -1123,24 +2161,90 @@ button:disabled {
 
 /* ---------------------------------------------------------------- inspector */
 
+/* The card gets the sidebar's full width; the text under it scrolls, the card
+   never shrinks. Collapsed (inspector--collapsed) is a one-line strip so
+   graveyard / exile / command take the rest of the sidebar. */
 .inspector {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 10px;
   border-bottom: 1px solid var(--line);
-  flex-shrink: 0;
-  max-height: 42%;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 78%;
 }
 
 .inspector .card {
-  --w: 190px;
+  --w: min(100%, 30vh);
 }
 
 .inspector--empty {
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 110px;
+}
+
+.inspector--empty .inspector__hint {
+  margin: auto 0;
+}
+
+.inspector__chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 22px;
+}
+
+.inspector__chrome-spacer {
+  flex: 1;
+}
+
+.inspector__collapse {
+  width: 24px;
+  height: 22px;
+  margin-left: auto;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.inspector--collapsed {
+  flex: 0 0 auto;
+  max-height: none;
+  min-height: 0;
+  padding: 4px 8px;
+}
+
+.inspector__restore {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.inspector__restore:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--panel-2);
+  border-color: transparent;
+}
+
+.inspector__peek {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text);
+  font-style: normal;
 }
 
 .inspector__hint {
@@ -1151,10 +2255,30 @@ button:disabled {
   padding: 0 6px;
 }
 
+.inspector__zoomhint {
+  color: var(--muted);
+  font-size: 10px;
+  flex: 1;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0 4px;
+  font: 600 10px/1.5 ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  font-style: normal;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+}
+
 .inspector__text {
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .inspector__head {
@@ -1166,7 +2290,7 @@ button:disabled {
 
 .inspector__name {
   font-weight: 700;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .inspector__cost {
@@ -1181,7 +2305,7 @@ button:disabled {
   align-items: baseline;
   gap: 6px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   margin-top: 2px;
 }
 
@@ -1201,7 +2325,46 @@ button:disabled {
 .inspector__paper {
   margin: 6px 0 0;
   color: var(--accent);
+  font-size: 11px;
+}
+
+.inspector__effects {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.inspector__effects-label {
+  display: block;
   font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.inspector__effects-list,
+.inspector__mods {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.inspector__effects-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.inspector__mods {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .inspector__manual {
@@ -1210,40 +2373,203 @@ button:disabled {
   color: var(--text);
 }
 
+/* ---------------------------------------------------------------- zoom (Alt) */
+
+/* Over everything, but never in the way of the pointer: the card under the
+   mouse keeps its hover while Alt is held. */
+.card-zoom {
+  position: fixed;
+  top: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  background: #10131af2;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px #000c;
+  pointer-events: none;
+  transform: translateY(-50%);
+  animation: zoom-in 0.12s ease-out;
+}
+
+.card-zoom--left {
+  left: 24px;
+}
+
+.card-zoom--right {
+  right: 24px;
+}
+
+.card-zoom .card {
+  --w: min(460px, 34vw, calc(80vh / 1.4));
+  border-radius: 14px;
+}
+
+.card-zoom__text {
+  width: 280px;
+  max-height: calc(80vh);
+  font-size: 13px;
+}
+
+.card-zoom__text .inspector__name {
+  font-size: 17px;
+}
+
+.card-zoom__text .inspector__type {
+  font-size: 12px;
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.96);
+  }
+}
+
 
 /* ---------------------------------------------------------------- clareza */
 
-.card--dimmed .card__inner {
+.card--dimmed .card__tilt {
   opacity: 0.34;
+}
+
+.card--dimmed .card__inner {
   filter: saturate(0.5);
+}
+
+.card--dimmed.card--attacking .card__tilt,
+.card--dimmed.card--blocking .card__tilt {
+  opacity: 1;
 }
 
 .card--dimmed.card--attacking .card__inner,
 .card--dimmed.card--blocking .card__inner {
-  opacity: 1;
   filter: none;
 }
 
-.card--dimmed.card--clickable:hover .card__inner {
+.card--dimmed.card--clickable:hover .card__tilt {
   opacity: 0.6;
 }
 
-/* e a sua vez: a barra para de ser mobilia */
-.promptbar {
-  grid-area: prompt;
+/* PromptPanel.tsx: floats near the card the decision is about
+   (promptAnchor.ts). Never the bottom of the screen — the rare case where
+   the anchor card isn't in the DOM falls back to a small fixed panel in a
+   top corner instead (--fallback), not a reserved row or a bottom overlay. */
+.prompt-panel {
   background: var(--panel);
-  border-top: 1px solid var(--line);
-  min-height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px #000a;
   padding: 9px 14px;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: min(640px, calc(100vw - 32px));
 }
 
-/* é a sua vez: a barra deixa de ser mobília */
-.promptbar--yours {
+.prompt-panel--anchored {
+  position: fixed;
+  z-index: 28;
+}
+
+.prompt-panel--fallback {
+  position: fixed;
+  top: 56px;
+  right: 16px;
+  z-index: 28;
+}
+
+/* é a sua vez: o painel deixa de ser mobília */
+.prompt-panel--yours {
   background: linear-gradient(#1f2431, #1a1f2b);
-  border-top: 2px solid var(--accent);
-  box-shadow: 0 -6px 20px #d8a44a14;
+  border-color: var(--accent);
+  box-shadow: 0 16px 48px #000a, 0 0 20px #d8a44a2a;
+}
+
+/* ---------------------------------------------------------------- prompt dock */
+
+/* PromptDock.tsx: the topbar's "Sua vez" button — combat confirmation and
+   the rare priority leftover (multi-activate, MDFC land face) hang here
+   instead of floating over the board. A highlighted card in hand does not
+   pop this; the button still glows so Space/pass hints stay one click away.
+   Same disclosure idiom as .topmenu below. */
+.prompt-dock {
+  position: relative;
+  display: inline-flex;
+}
+
+.prompt-dock__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  box-shadow: 0 6px 18px #0009;
+}
+
+.prompt-dock__cta--glow {
+  border-color: var(--accent);
+  animation: stack-glow 1.8s ease-in-out infinite;
+}
+
+.prompt-dock__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 28;
+  min-width: 280px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 14px;
+  background: linear-gradient(#1f2431, #1a1f2b);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px #000a, 0 0 20px #d8a44a2a;
+}
+
+.prompt-dock__close {
+  float: right;
+  margin: -2px -4px 4px 8px;
+}
+
+/* ---------------------------------------------------------------- prompt modal */
+
+/* PromptModal.tsx: same centered-overlay language as .history-overlay
+   (ManualPanel.tsx) for decisions that don't need the board visible —
+   mulligan, bottom N, order triggers, discard, optional, library search,
+   arrange top. No backdrop/Escape dismissal: the engine is waiting on it. */
+/* Unlike .history-overlay this is NOT a click-catcher: the backdrop is
+   pointer-events:none so hovering/Alt-zooming/right-clicking your own hand
+   or anything else on the board still works while a decision (mulligan,
+   discard, ...) is pending — CardZoom.tsx renders above this (z-index 60)
+   on purpose, for exactly that. Only the panel itself takes pointer events. */
+.prompt-modal {
+  position: fixed;
+  inset: 0;
+  background: #00000055;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.prompt-modal__panel {
+  pointer-events: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px #000a;
+  padding: 14px 18px;
+  max-width: min(640px, calc(100vw - 32px));
+  max-height: 80vh;
+  overflow-y: auto;
 }
 
 .loop-modal {
@@ -1309,9 +2635,7 @@ button:disabled {
 
 .playerbar__you {
   font-style: normal;
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 10px;
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -1319,23 +2643,113 @@ button:disabled {
 }
 
 .playerbar__life {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 21px;
   font-weight: 800;
   min-width: 32px;
   font-variant-numeric: tabular-nums;
 }
 
-.playerbar__mana {
-  display: flex;
-  gap: 3px;
+.playerbar__vitals {
+  display: inline-flex;
   align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
 }
 
-.playerbar__mana .pip {
+.playerbar__life-toggle,
+.playerbar__mana-toggle {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.playerbar__life-toggle:hover,
+.playerbar__mana-toggle:hover,
+.playerbar__life.is-open .playerbar__life-toggle,
+.playerbar__mana.is-open .playerbar__mana-toggle {
+  color: var(--accent);
+}
+
+.playerbar__life-value {
+  display: inline-block;
+}
+
+.playerbar__mana {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.playerbar__mana-label {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.playerbar__mana-read,
+.playerbar__mana-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.playerbar__mana-float {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding-left: 5px;
+  border-left: 1px dashed var(--line);
+}
+
+.playerbar__mana-total {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.2em;
+  text-align: center;
+}
+
+.playerbar__expand--mana {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px;
+  gap: 6px;
+}
+
+.playerbar__mana .pip,
+.playerbar__mana-float .pip {
   width: 17px;
   height: 17px;
   font-size: 10px;
   font-weight: 700;
+}
+
+.playerbar__expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
 }
 
 .playerbar__nomana {
@@ -1362,11 +2776,15 @@ button:disabled {
   margin-left: 0;
 }
 
-.playerbar__turn {
+.playerbar__cues {
   margin-left: auto;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.playerbar__turn {
+  font-size: 11px;
   color: var(--accent);
   border: 1px solid var(--accent);
   border-radius: 4px;
@@ -1374,8 +2792,9 @@ button:disabled {
 }
 
 .playerbar__turn--prio {
-  color: var(--muted);
-  border-color: var(--line);
+  color: var(--text);
+  border-color: var(--accent);
+  background: #d8a44a22;
 }
 
 .playerbar__lost {
@@ -1406,7 +2825,7 @@ button:disabled {
   border-color: var(--danger);
 }
 
-/* a bar you may click is a defender you may attack (ADR-023) */
+/* a bar you may click is a defender you may attack (ADR-023); droppable during declare-attackers DnD */
 .playerbar.is-choosable {
   cursor: pointer;
   border-radius: 6px;
@@ -1418,6 +2837,23 @@ button:disabled {
 .playerbar.is-choosable.is-focused {
   background: #ff6b6b18;
   box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.playerbar.is-droppable {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--ok);
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.playerbar.is-droppable.is-drop-hover {
+  background: #6bff6b18;
+  box-shadow: inset 0 0 0 2px var(--ok);
+}
+
+.playerbar.is-attack-target {
+  box-shadow: inset 0 0 0 2px var(--danger);
+  background: #ff6b6b12;
 }
 
 /* ---------------------------------------------------------------- combat arrows */
@@ -1471,14 +2907,8 @@ button:disabled {
   box-shadow: inset 0 0 0 2px #c9a227;
 }
 
-.card__stuck {
-  position: absolute;
-  right: 3px;
-  top: 16px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #c9a227;
+.btn--icon svg {
+  display: block;
 }
 
 .card-stack {
@@ -1488,35 +2918,6 @@ button:disabled {
   gap: 2px;
 }
 
-.card-actions {
-  margin-top: 6px;
-  font-size: 11px;
-}
-
-.card-actions--locked {
-  opacity: 0.5;
-}
-
-.card-actions__warn {
-  display: block;
-  color: var(--danger);
-  margin-bottom: 4px;
-}
-
-.card-actions__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin-bottom: 4px;
-  align-items: center;
-}
-
-.card-actions__label {
-  color: var(--muted);
-  min-width: 48px;
-}
-
-.card-actions button,
 .life-btns button {
   padding: 2px 6px;
   font-size: 11px;
@@ -1525,24 +2926,235 @@ button:disabled {
 .life-btns {
   display: inline-flex;
   gap: 2px;
-  margin-left: 6px;
 }
 
+.mana-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mana-btns__pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mana-btns__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mana-btns__row .pip {
+  width: 17px;
+  height: 17px;
+  font-size: 10px;
+}
+
+.mana-btns__produce {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.mana-btns__produce button {
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+/* The card's own shortcuts inside the "resolver papelão" prompt (ADR-034). */
+.assists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.assists__label {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.assists .assist {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- card menu (right click) */
+
+/* No transform/filter on the menu: its submenus are position: fixed and would
+   otherwise be placed against the menu instead of the window. */
 .card-menu {
   position: fixed;
-  z-index: 40;
-  min-width: 220px;
-  max-width: 320px;
+  z-index: 45;
+  min-width: 210px;
+  max-width: 280px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 4px;
+  font-size: 12px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 8px;
-  box-shadow: 0 8px 24px #0008;
+  box-shadow: 0 12px 32px #000b, 0 0 0 1px #0006;
+  animation: card-menu-in 0.1s ease-out;
+}
+
+@keyframes card-menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.card-menu--sub {
+  min-width: 170px;
+  z-index: 46;
+}
+
+.card-menu__head {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 8px 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 3px;
+}
+
+.card-menu__head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .card-menu__name {
   font-weight: 700;
-  margin-bottom: 6px;
+  color: var(--text);
+}
+
+.card-menu__where {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.card-menu__batch-toggle {
+  flex: none;
+  border: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel-2);
+}
+
+.card-menu__batch-toggle.is-on {
+  color: #1b1e27;
+  background: #8a6fd1;
+}
+
+.card-menu__warn {
+  display: block;
+  padding: 2px 8px 4px;
+  color: var(--danger);
+  font-size: 11px;
+}
+
+.card-menu__body {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.card-menu__body:disabled {
+  opacity: 0.45;
+}
+
+.card-menu__group + .card-menu__group {
+  border-top: 1px solid var(--line);
+  margin-top: 3px;
+  padding-top: 3px;
+}
+
+.card-menu__label {
+  display: block;
+  padding: 3px 8px 1px;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.card-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+}
+
+.card-menu__item:hover:not(:disabled),
+.card-menu__item.is-open {
+  background: var(--panel-2);
+}
+
+.card-menu__item > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-menu__hint,
+.card-menu__chevron {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.card-menu__item.is-picked {
+  color: var(--ok);
+}
+
+.card-menu__item--assist {
+  color: var(--accent);
+}
+
+.card-menu__item--assist:hover:not(:disabled) {
+  background: #d8a44a1f;
+}
+
+.card-menu__stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+}
+
+.card-menu__stepper > span {
+  flex: 1;
+}
+
+.card-menu__stepper > b {
+  min-width: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-menu__stepper button {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  line-height: 1;
 }
 
 .zone-overlay {
@@ -1573,17 +3185,35 @@ button:disabled {
 }
 
 .zone-overlay__list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
   gap: 10px;
 }
 
 .zone-overlay__item {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px;
+}
+
+.zone-overlay__item.is-hit {
+  cursor: pointer;
+}
+
+.zone-overlay__item.is-hit:hover {
+  border-color: var(--line);
+  background: var(--panel-2);
+}
+
+.zone-overlay__hint {
+  margin-left: auto;
+  margin-right: 10px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .zone-overlay__empty,
@@ -1598,7 +3228,7 @@ button:disabled {
   font-size: 10px;
 }
 
-.playerbar__exile {
+.playerbar__zone-btn {
   background: none;
   border: 0;
   color: inherit;
@@ -1607,50 +3237,159 @@ button:disabled {
   padding: 0;
 }
 
-/* ---------------------------------------------------------------- kit manual (ADR-029) */
+/* ---------------------------------------------------------------- atalhos: kit manual (ADR-029) */
 
-.manual__num input {
-  width: 42px;
-  font: inherit;
-  color: inherit;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 2px 4px;
+/* A modal of its own behind ⚡: sections as tiles, the per-player ones
+   (vida, marcadores) spanning the whole width. */
+.manual-modal {
+  width: min(760px, 94vw);
+  max-height: 88vh;
 }
 
-.manual__emblem input {
-  flex: 1;
-  min-width: 80px;
+.manual {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  border: 0;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.manual:disabled {
+  opacity: 0.45;
+}
+
+.manual__warn {
+  padding: 8px 14px 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.manual__section {
+  padding: 8px 10px 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.manual__section--wide {
+  grid-column: 1 / -1;
+}
+
+.manual__title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.manual__row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.manual button {
+  padding: 3px 8px;
+  font-size: 12px;
+  background: var(--panel);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.manual button.btn--picked {
+  border-color: var(--ok);
+}
+
+.manual__num {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.manual__num input {
+  width: 52px;
   font: inherit;
   color: inherit;
-  background: var(--panel-2);
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 3px 6px;
 }
 
-.manual {
-  overflow-x: hidden;
+.manual__emblem input {
+  flex: 1;
+  min-width: 70px;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+
+.manual__players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.manual__group {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.manual__group b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.manual__group em {
+  color: var(--muted);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  margin-right: 2px;
 }
 
 .manual__markers {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .manual__marker-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 6px;
+  gap: 4px 8px;
   align-items: center;
-  padding: 3px 0;
+  padding: 5px 0;
+}
+
+.manual__marker-row + .manual__marker-row {
   border-top: 1px solid var(--line);
 }
 
 .manual__marker-who {
-  flex-basis: 100%;
+  width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
 
@@ -1661,9 +3400,15 @@ button:disabled {
 }
 
 .manual__counter > span {
-  min-width: 36px;
+  min-width: 72px;
   text-align: center;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.manual__counter button {
+  width: 22px;
+  padding: 3px 0;
 }
 
 .libview__grid {
@@ -1687,6 +3432,8 @@ button:disabled {
 }
 
 .playerbar__crown {
+  display: inline-flex;
+  align-items: center;
   color: #f3c969;
   border-color: #b8923a !important;
   box-shadow: 0 0 8px #f3c96955;
@@ -1810,10 +3557,119 @@ button:disabled {
   }
 }
 
-.zone-overlay__side {
+/* ADR-051: "quem começa?" — persists under the dice-toast pop until hands start being dealt. */
+.firstplayer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 38;
+  pointer-events: none;
+  background: #00000055;
+}
+
+.firstplayer__panel {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 16px;
+  min-width: 300px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 22px 28px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px #000a, 0 0 24px #d8a44a22;
+}
+
+.firstplayer__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: center;
+}
+
+.firstplayer__seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.firstplayer__seats--2,
+.firstplayer__seats--3 {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.firstplayer__seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 84px;
+  justify-content: center;
+  transition: opacity 0.2s ease;
+}
+
+.firstplayer__seat.is-chosen {
+  border-color: var(--accent);
+  animation: stack-glow 1.6s ease-in-out infinite;
+}
+
+.firstplayer__seat.is-out {
+  opacity: 0.45;
+}
+
+.firstplayer__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.firstplayer__die {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.firstplayer__result {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.firstplayer__waiting {
+  font-size: 11px;
+  color: var(--muted);
+  min-height: 1em;
+}
+
+.firstplayer__roll {
+  font-size: 13px;
+  padding: 6px 14px;
+}
+
+.firstplayer__crown {
+  font-size: 18px;
+  animation: crown-in 0.5s ease-out;
+}
+
+.firstplayer__order {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.turn-counter--pregame {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
 }
 
 .zone-overlay__facedown {
@@ -1856,6 +3712,24 @@ button:disabled {
   width: min(1000px, 95vw);
   height: auto;
   max-height: 90vh;
+}
+
+.libview__headright {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.libview__min {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+}
+
+.libview__restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .libview__head,
@@ -2069,13 +3943,167 @@ button:disabled {
   background: #8a2f3f;
 }
 
-.card-actions__assists .assist {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 .inspector__flip {
   margin-left: auto;
   padding: 1px 6px;
   font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------------- feedback / report */
+
+.report-bug {
+  width: min(480px, 94vw);
+  max-height: 90vh;
+}
+
+.report-bug__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
+  overflow: auto;
+}
+
+.report-bug__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.report-bug__field textarea,
+.report-bug__field input,
+.report-bug__field select {
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.report-bug__field textarea {
+  min-height: 96px;
+  color: var(--text, #e8e4dc);
+}
+
+.report-bug__diag {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.report-bug__diag summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.report-bug__pre {
+  margin: 6px 0 0;
+  padding: 8px;
+  max-height: 160px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.report-bug__status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.report-bug__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-bug__actions a.btn--primary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.report-bug__hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.report-bug__filed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.report-bug__filed p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.changelog {
+  width: min(480px, 94vw);
+  max-height: 90vh;
+}
+
+.changelog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 14px 14px;
+  overflow: auto;
+}
+
+.changelog__entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.changelog__entry-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.changelog__entry ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.changelog__topic {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.changelog__topic h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.changelog__entry a {
+  font-size: 12px;
+  align-self: flex-start;
+}
+
+.changelog__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 14px 14px;
 }

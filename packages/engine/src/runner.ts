@@ -15,7 +15,7 @@ export interface PlayerController {
 }
 
 export interface RunOptions {
-  /** safety valve against infinite pass loops — trips `loopBreak` instead of throwing (ADR-042) */
+  /** safety valve against infinite pass loops — trips `loopBreak` instead of throwing (ADR-052) */
   maxDecisions?: number;
   onStep?: (step: Step) => void;
   onDecision?: (request: DecisionRequest, choice: Choice) => void;

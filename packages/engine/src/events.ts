@@ -7,6 +7,7 @@
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Emblem, Modifier, PlayPermission, Step, Target, Zone } from './state';
 import type { CastFromZone } from './decisions';
+import type { ManaType } from './cards';
 
 export type MoveReason =
   | 'draw'
@@ -32,6 +33,10 @@ export type MoveReason =
 
 export type GameEvent =
   | { type: 'gameStarted'; seed: number; players: number; format: string }
+  // --- ADR-051: who goes first ---------------------------------------------
+  | { type: 'startingRollMade'; seat: Seat; round: number; result: number }
+  | { type: 'startingRollTied'; round: number; seats: Seat[] }
+  | { type: 'startingPlayerChosen'; seat: Seat; rule: 'd20' | 'random' }
   | { type: 'turnBegan'; turn: number; active: Seat }
   | { type: 'stepBegan'; step: Step; active: Seat }
   | { type: 'priorityPassed'; seat: Seat }
@@ -63,6 +68,8 @@ export type GameEvent =
       targets: Target[];
       /** X as paid (ADR-025); 0 when the cost had no {X} */
       x: number;
+      /** a modal spell's chosen modes, by label, in printed order (ADR-042) */
+      modeLabels?: string[];
     }
   | { type: 'spellResolved'; stackId: number; name: string; controller: Seat }
   /** unscripted spell resolved: the engine did nothing, the human executes the effect on the table */
@@ -92,6 +99,10 @@ export type GameEvent =
     }
   | { type: 'abilityResolved'; stackId: number; name: string; controller: Seat }
   | { type: 'manaPaid'; seat: Seat; tapped: ObjectId[]; cost: string }
+  /** cardboard credit or debit on the floating pool (ADR-049) */
+  | { type: 'manaChanged'; seat: Seat; pip: ManaType; delta: number; total: number }
+  /** unused floating mana emptied at the end of the step (CR 500.4, ADR-049) */
+  | { type: 'manaEmptied'; seat: Seat }
   | { type: 'tapped'; objectId: ObjectId; tapped: boolean; manual?: boolean }
   | {
       type: 'damageDealt';

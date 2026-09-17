@@ -1,12 +1,15 @@
 /**
- * Hard caps against runaway loops (ADR-042). The apply that *would* exceed a
+ * Hard caps against runaway loops (ADR-052). The apply that *would* exceed a
  * cap stops enqueueing and parks `pending: 'loopBreak'` — it does not throw,
  * because an error would roll the whole action back and erase the legal prefix.
  *
  * CR 729 (detect a repeating game state and shortcut N iterations) is out of
  * scope: the table's shortcut is declaring the result, not simulating the loop.
  */
+import type { LoopBreakReason } from './decisions';
 import type { GameState } from './state';
+
+export type { LoopBreakReason };
 
 export const MAX_STACK = 256;
 export const MAX_TRIGGER_ITEMS = 256;
@@ -16,8 +19,6 @@ export const MAX_SBA_PASSES = 64;
 export const MAX_RESOLUTION_STEPS = 200;
 /** Voluntary `declareLoop` is refused below this load so a normal stack cannot end the game. */
 export const DECLARE_LOOP_FLOOR = 16;
-
-export type LoopBreakReason = 'stack' | 'triggers' | 'objects' | 'events' | 'sba' | 'resolution' | 'drive';
 
 export function triggerItemCount(state: GameState): number {
   let n = 0;

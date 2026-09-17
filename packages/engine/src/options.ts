@@ -2,7 +2,7 @@ import type { GameObject, GameState } from './state';
 import type { CastFromZone, PriorityOption } from './decisions';
 import type { CardId, ObjectId, Seat } from './ids';
 import { BASIC_TYPE_COLOR, MANA_TYPES, manaValue, parseManaCost, withX, type Color, type ManaCost, type ManaType } from './cards';
-import { manaUnits, type Ability, type ComputedManaTypes, type Effect, type ManaYield } from './effects';
+import { manaUnits, type Ability, type ComputedManaTypes, type Effect, type ManaYield, type SpellModes } from './effects';
 import { computeCharacteristics, faceOf, type Characteristics } from './characteristics';
 import { evalCondition, envFor } from './conditions';
 import { canPayExtra } from './costs';
@@ -245,8 +245,9 @@ function manaPool(sources: ManaSource[]): ManaType[][] {
  * "Nothing superfluous" is minimality of the SOURCE set — no source can be
  * dropped and still pay — not equal size, which is what it meant while every
  * source made exactly one mana (ADR-015). Sol Ring pays a `{1}` cost by
- * itself and wastes the second mana; that is a legal way to pay, and there is
- * no pool to hold the leftover (ADR-022).
+ * itself and wastes the second mana; that is a legal way to pay. Surplus from
+ * a TAP still is not stored — the floating pool (ADR-049) is a separate bucket
+ * filled only by `manual.addMana` / `manual.produceMana`.
  */
 export function paysCost(cost: ManaCost, sources: ManaSource[]): boolean {
   // {X} must be folded into `generic` by `withX` first (ADR-025) — a raw `x > 0`
@@ -335,19 +336,48 @@ function efficiently(state: GameState, a: ManaSource, b: ManaSource): number {
 }
 
 /**
+ * Floating mana already in the seat's pool, as 1-pip synthetic sources (ADR-049).
+ * Colorless first so `trimToMinimal` (drops from the back) spends `{C}` on
+ * generic before a colored pip. Never a battlefield object — `objectId` is negative.
+ */
+export function floatingMana(state: GameState, seat: Seat): ManaSource[] {
+  const mana = state.players[seat]?.mana;
+  if (!mana) return [];
+  const out: ManaSource[] = [];
+  let n = 0;
+  for (const t of ['C', 'W', 'U', 'B', 'R', 'G'] as const) {
+    const count = mana[t] ?? 0;
+    for (let i = 0; i < count; i++) {
+      out.push({ objectId: -(++n), mana: [[t]], land: false, creature: false });
+    }
+  }
+  return out;
+}
+
+/**
  * Drops every source the others can do without, from the least-preferred end
  * forward — coverage is monotonic in the source set, so one backward pass
  * leaves a set `paysCost` accepts as minimal. Dropping index `i` never shifts
  * anything below it, so the walk stays aligned with `order`.
+ *
+ * `extra` is always counted toward coverage and never trimmed — the floating
+ * pool (ADR-049). With `extra` empty this is the same walk as before.
  */
-function trimToMinimal(cost: ManaCost, order: ManaSource[]): ManaSource[] | null {
-  if (!coverable(cost, order)) return null;
+function trimToMinimal(cost: ManaCost, order: ManaSource[], extra: ManaSource[] = []): ManaSource[] | null {
+  if (!coverable(cost, [...extra, ...order])) return null;
   let candidate = order;
   for (let i = order.length - 1; i >= 0; i--) {
     const test = candidate.filter((_, idx) => idx !== i);
-    if (coverable(cost, test)) candidate = test;
+    if (coverable(cost, [...extra, ...test])) candidate = test;
   }
   return candidate;
+}
+
+/** Physical sources are a legal exact payment given the floating pool (ADR-049). */
+export function paysCostWithPool(cost: ManaCost, sources: ManaSource[], pool: ManaSource[]): boolean {
+  if (cost.unsupported.length || cost.x > 0) return false;
+  if (!coverable(cost, [...pool, ...sources])) return false;
+  return sources.every((_, i) => !coverable(cost, [...pool, ...sources.filter((_, j) => j !== i)]));
 }
 
 const creaturesIn = (plan: ManaSource[]) => plan.filter((s) => s.creature).length;
@@ -394,6 +424,7 @@ export function planPayment(state: GameState, seat: Seat, cost: ManaCost, opts: 
   if (manaValue(cost) === 0) return [];
 
   const all = manaSources(state, seat, opts.exclude);
+  const pool = floatingMana(state, seat);
   const bySource = new Map(all.map((s) => [s.objectId, s]));
 
   const preferred: ManaSource[] = [];
@@ -407,12 +438,27 @@ export function planPayment(state: GameState, seat: Seat, cost: ManaCost, opts: 
   }
   const rest = all.filter((s) => !seen.has(s.objectId));
 
-  const cautious = trimToMinimal(cost, [...preferred, ...[...rest].sort((a, b) => cautiously(state, a, b))]);
+  const cautious = trimToMinimal(cost, [...preferred, ...[...rest].sort((a, b) => cautiously(state, a, b))], pool);
   if (!cautious) return null; // no order covers it if this one doesn't
-  const efficient = trimToMinimal(cost, [...preferred, ...[...rest].sort((a, b) => efficiently(state, a, b))]);
+  const efficient = trimToMinimal(cost, [...preferred, ...[...rest].sort((a, b) => efficiently(state, a, b))], pool);
 
   const plan = efficient && comparePlans(efficient, cautious) < 0 ? efficient : cautious;
   return plan.map((s) => s.objectId);
+}
+
+/** Which floating pips to spend given the permanents already chosen to tap (ADR-049). */
+export function floatingSpend(state: GameState, seat: Seat, cost: ManaCost, tapped: ObjectId[], exclude?: ObjectId): Partial<Record<ManaType, number>> {
+  const physical = manaSources(state, seat, exclude).filter((s) => tapped.includes(s.objectId));
+  const pool = floatingMana(state, seat);
+  if (pool.length === 0) return {};
+  const kept = trimToMinimal(cost, pool, physical);
+  if (!kept?.length) return {};
+  const spend: Partial<Record<ManaType, number>> = {};
+  for (const s of kept) {
+    const t = s.mana[0]![0]!;
+    spend[t] = (spend[t] ?? 0) + 1;
+  }
+  return spend;
 }
 
 /** `planPayment` with no preference — the plain "does something pay this?" check. */
@@ -441,8 +487,17 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
   if (!autoPay(state, seat, withX(cost, 0))) return null;
   const spell = face.script?.abilities.find((a) => a.kind === 'spell');
   if (spell?.kind === 'spell' && spell.cost && !canPayExtra(state, seat, spell.cost, null, objectId)) return null;
-  const specs = spell?.kind === 'spell' ? (spell.targets ?? []) : [];
-  if (specs.some((spec) => legalTargets(state, spec, seat, objectId).length === 0)) return null;
+  let needsTargets: boolean;
+  if (spell?.kind === 'spell' && 'modes' in spell) {
+    // CR 700.2a: castable only while at least `min` modes can be chosen (ADR-042)
+    const legal = modeLegality(state, seat, objectId, spell.modes);
+    if (legal.filter(Boolean).length < spell.modes.min) return null;
+    needsTargets = spell.modes.list.some((m, i) => legal[i] && (m.targets?.length ?? 0) > 0);
+  } else {
+    const specs = spell?.kind === 'spell' && !('modes' in spell) ? (spell.targets ?? []) : [];
+    if (specs.some((spec) => legalTargets(state, spec, seat, objectId).length === 0)) return null;
+    needsTargets = specs.length > 0;
+  }
   return {
     kind: 'cast',
     objectId,
@@ -452,8 +507,19 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
     manaValue: manaValue(cost),
     x: cost.x,
     permanent: ch.isPermanent,
-    needsTargets: specs.length > 0,
+    needsTargets,
   };
+}
+
+/** CR 700.2a: a mode can be chosen only while every target it needs has a legal choice — one entry per mode, printed order (ADR-042). */
+export function modeLegality(state: GameState, seat: Seat, objectId: ObjectId, modes: SpellModes): boolean[] {
+  return modes.list.map((m) => (m.targets ?? []).every((spec) => legalTargets(state, spec, seat, objectId).length > 0));
+}
+
+/** How many modes may be chosen right now: `maxIf` is checked as the spell is cast ("if you control a commander as you cast this spell"). */
+export function modeMax(state: GameState, seat: Seat, objectId: ObjectId, modes: SpellModes): number {
+  const raised = modes.maxIf && evalCondition(state, modes.maxIf.condition, envFor(seat, objectId)) ? modes.maxIf.max : modes.max;
+  return Math.min(modes.list.length, raised);
 }
 
 /** Parses a face's mana cost and adds the commander tax (ADR-025: extracted so callers share it). */

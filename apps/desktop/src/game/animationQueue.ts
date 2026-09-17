@@ -14,15 +14,24 @@ export interface QueueSnapshot {
   view: PlayerView | null;
   /** the event currently being animated (null when idle) */
   event: GameEvent | null;
-  /** only non-null when the queue is empty */
+  /** only non-null when the queue is empty — the prompt waits for this */
   pending: Pending;
+  /**
+   * The engine's latest pending, even while steps are still playing. Layout
+   * (mulligan zoom) may react to this; the prompt still waits for `pending`.
+   */
+  nextPending: Pending;
   queued: number;
 }
 
 /** Milliseconds each event holds the board — tune per event type, keep the total per action short. */
-export function defaultDuration(e: GameEvent): number {
+export function defaultDuration(e: GameEvent, view?: PlayerView | null): number {
   switch (e.type) {
     case 'cardMoved':
+      // ADR-051: every seat's hand is dealt in one burst before the first
+      // mulligan prompt even shows — at the normal draw pace that's ~5s of
+      // dead time for a 4-seat table before anyone can act.
+      if (view && view.turn.number === 0) return 60;
       return e.reason === 'draw' ? 180 : 320;
     case 'spellCast':
     case 'triggerPushed':
@@ -36,14 +45,24 @@ export function defaultDuration(e: GameEvent): number {
       return 800;
     case 'dieRolled':
       return 1100;
+    case 'startingRollMade':
+      return 900;
+    case 'startingRollTied':
+      return 1400;
+    case 'startingPlayerChosen':
+      return 2200;
     case 'libraryShuffled':
       return 450;
+    case 'countersChanged':
+    case 'modifierAdded':
+    case 'modifierRemoved':
+      return 420;
     case 'designationChanged':
     case 'emblemCreated':
       return 400;
     case 'priorityPassed':
     case 'stepBegan':
-      return 0; // no visual, just state
+      return 0; // no visual — AnimationQueue collapses these without a paint
     default:
       return 120;
   }
@@ -52,11 +71,25 @@ export function defaultDuration(e: GameEvent): number {
 export class AnimationQueue {
   private queue: ViewStep[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, queued: 0 };
+  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, nextPending: null, queued: 0 };
   private heldPending: Pending = null;
+  /** Adopted on drain/flush — the board after silent stepBegan events. */
+  private heldView: PlayerView | null = null;
+  private hasHeldView = false;
+  /**
+   * ADR-051: the pending shown right before the CURRENT run of steps started
+   * animating. Several seats can each have their own open request at once,
+   * so another seat's simultaneous decision (their reroll, their bottom)
+   * sends a burst of steps too — if it settles back on the SAME id you were
+   * already looking at, that decision is still exactly as valid as before,
+   * and blanking it for the ~1-2s the burst takes to animate would look like
+   * your own prompt vanished for no reason. A genuinely different id (your
+   * own decision was just answered) still blanks normally.
+   */
+  private pendingBeforeBatch: Pending = null;
   private listeners = new Set<() => void>();
 
-  constructor(private duration: (e: GameEvent) => number = defaultDuration, private speed = 1) {}
+  constructor(private duration: (e: GameEvent, view?: PlayerView | null) => number = defaultDuration, private speed = 1) {}
 
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
@@ -68,15 +101,25 @@ export class AnimationQueue {
   }
 
   /** Called with each `steps` message from the Worker. */
-  push(steps: ViewStep[], pending: Pending): void {
+  push(steps: ViewStep[], pending: Pending, view?: PlayerView | null): void {
+    const wasIdle = !this.timer;
     this.heldPending = pending; // the latest pending always wins
+    if (view !== undefined) {
+      this.heldView = view;
+      this.hasHeldView = true;
+    }
+    // Only remember what was on screen at the START of a fresh run of steps —
+    // a second push arriving while one is still animating (two seats deciding
+    // within the same second) must not move this goalpost mid-flight.
+    if (wasIdle) this.pendingBeforeBatch = this.snapshot.pending;
+    // A loop break (or a huge batch) must not wait on hundreds of token animations (ADR-052).
     if ((pending && pending.kind === 'loopBreak') || steps.length > 80) {
       this.queue.push(...steps);
       this.flush();
       return;
     }
     this.queue.push(...steps);
-    if (!this.timer) this.next();
+    if (wasIdle) this.next();
     else this.set({ queued: this.queue.length });
   }
 
@@ -90,6 +133,9 @@ export class AnimationQueue {
     this.timer = null;
     this.queue = [];
     this.heldPending = pending;
+    this.pendingBeforeBatch = pending;
+    this.heldView = view;
+    this.hasHeldView = true;
     this.set({ view, event: null, pending, queued: 0 });
   }
 
@@ -99,7 +145,8 @@ export class AnimationQueue {
     this.timer = null;
     const last = this.queue[this.queue.length - 1];
     this.queue = [];
-    this.set({ view: last?.view ?? this.snapshot.view, event: null, pending: this.heldPending, queued: 0 });
+    const view = this.hasHeldView ? this.heldView : (last?.view ?? this.snapshot.view);
+    this.set({ view, event: null, pending: this.heldPending, queued: 0 });
   }
 
   setSpeed(speed: number): void {
@@ -107,19 +154,50 @@ export class AnimationQueue {
   }
 
   private next(): void {
-    const step = this.queue.shift();
-    if (!step) {
-      this.timer = null;
-      this.set({ event: null, pending: this.heldPending, queued: 0 });
-      return;
+    while (true) {
+      const step = this.queue.shift();
+      if (!step) {
+        this.timer = null;
+        this.set({
+          view: this.hasHeldView ? this.heldView : this.snapshot.view,
+          event: null,
+          pending: this.heldPending,
+          queued: 0,
+        });
+        return;
+      }
+      // ADR-045: the host skips project() for events that never paint
+      // (priorityPassed/stepBegan) — most of a yield burst. Keep the view we
+      // already have instead of blanking the board.
+      const view = step.view ?? this.snapshot.view;
+      const ms = this.duration(step.event, view) / this.speed;
+      // ADR-051: this batch is settling back on the exact decision that was
+      // already showing — keep it visible instead of blanking it mid-animation.
+      const keepPending =
+        this.pendingBeforeBatch && this.heldPending && this.pendingBeforeBatch.id === this.heldPending.id
+          ? this.pendingBeforeBatch
+          : null;
+      if (ms > 0) {
+        this.set({ view, event: step.event, pending: keepPending, queued: this.queue.length });
+        this.timer = setTimeout(() => this.next(), ms);
+        return;
+      }
+      // Zero-duration events still advance the held view (so drain shows the
+      // real board) but must not notify: setTimeout(0) used to yield a paint
+      // of each auto-passed window, flashing "Prioridade" around the table.
+      this.snapshot = {
+        ...this.snapshot,
+        view,
+        event: step.event,
+        pending: keepPending,
+        queued: this.queue.length,
+        nextPending: this.heldPending,
+      };
     }
-    this.set({ view: step.view, event: step.event, pending: null, queued: this.queue.length });
-    const ms = this.duration(step.event) / this.speed;
-    this.timer = setTimeout(() => this.next(), ms);
   }
 
   private set(patch: Partial<QueueSnapshot>): void {
-    this.snapshot = { ...this.snapshot, ...patch };
+    this.snapshot = { ...this.snapshot, ...patch, nextPending: this.heldPending };
     for (const l of this.listeners) l();
   }
 }

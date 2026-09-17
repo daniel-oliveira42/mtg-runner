@@ -39,7 +39,7 @@ Contexto: a ARCHITECTURE.md prevê o app consultando `data/cards.sqlite` via `ta
 Contexto: scriptar carta real de memória erra, e um script errado é pior que script nenhum — o bot passa a jogar a carta acreditando numa mentira, e nada denuncia. Decisão: cada entrada de `CARD_SCRIPTS` carrega o `oracleText` contra o qual foi escrita; `pnpm cards:script` compara com o banco e **recusa** instalar se divergir. Cartas de texto vazio recebem `{ abilities: [] }` em massa, o que é correto por construção (sem texto, sem habilidades) — é o que permite um deck inteiro de cartas reais jogável pelo bot hoje. Consequências: mudança de oracle do Scryfall vira falha ruidosa na próxima importação, não um bug silencioso; carta com habilidade que a álgebra não expressa (ativadas, mana) fica sem script e vira papelão, em vez de ser scriptada "quase certa".
 
 ## ADR-013 — Mulligan (London) sequencial por assento, com decisão nova de "bottom"
-Contexto: M0 desenhava 7 cartas fixas por assento em `createGame` e ia direto para o turno 1 — sem mulligan a mão de abertura é fixa, o que decide partidas por sorte de embaralhamento sozinha, e estava na lista negativa do M0/M1. A regra real (CR 103.4) é: cada jogador embaralha e compra 7, decide manter ou fazer mulligan (comprar 7 de novo), repetindo à vontade; ao manter, põe uma carta no fundo por mulligan feito. Decisão: sequencial por assento (assento 0 decide e termina antes do assento 1 começar) em vez de simultâneo — simplificação segura, já que informação oculta já impede um assento de depender da escolha de outro. Dois `DecisionRequest.kind` novos: `mulligan` (manter ou comprar de novo) e `bottom` (quais N cartas descer, N = mulligans feitos), ambos com opções enumeradas — nunca um callback (ADR-003). `GameState.mulligan` guarda de quem é a vez durante essa fase pré-jogo; `createGame` chama `beginMulligans` em vez de comprar direto, e `beginTurn` só roda quando todo mundo manteve. Consequências: **todo teste que chama `createGame`/`start()` diretamente precisa resolver o mulligan antes de chegar à main1** — `test/helpers.ts`'s `start()` mantém as duas mãos automaticamente por trás; código que fala com a engine por fora dos testes (bots, o Worker do app) responde pelo mesmo mecanismo de `pending`, sem caminho especial. `RandomController`/`LinearBot` ganharam heurísticas (aleatória com viés de manter; mão sem terreno nenhum ou só terreno faz o LinearBot arriscar até 2 mulligans). Concessão durante o mulligan de outro assento pula esse assento (`advanceMulligan` ignora quem já perdeu); concessão que deixa ≤1 assento vivo encerra o jogo pelo SBA de sempre, sem tratamento especial.
+Contexto: M0 desenhava 7 cartas fixas por assento em `createGame` e ia direto para o turno 1 — sem mulligan a mão de abertura é fixa, o que decide partidas por sorte de embaralhamento sozinha, e estava na lista negativa do M0/M1. A regra real (CR 103.4) é: cada jogador embaralha e compra 7, decide manter ou fazer mulligan (comprar 7 de novo), repetindo; ao manter, põe uma carta no fundo por mulligan feito. Decisão: sequencial por assento (assento 0 decide e termina antes do assento 1 começar) em vez de simultâneo — simplificação segura, já que informação oculta já impede um assento de depender da escolha de outro. Dois `DecisionRequest.kind` novos: `mulligan` (manter ou comprar de novo; `canMulligan: false` quando `mulligans >= handSize`, porque um mulligan a mais pediria devolver mais cartas do que a mão tem) e `bottom` (quais N cartas descer, N = mulligans feitos), ambos com opções enumeradas — nunca um callback (ADR-003). Quando `mulligans` cobre a mão inteira, o único conjunto legal é a própria mão — a engine desce tudo na ordem atual sem abrir `kind: 'bottom'` (CR permite qualquer ordem; a UI de bottom multi-carta nunca pediu ordem de propósito). `GameState.mulligan` guarda de quem é a vez durante essa fase pré-jogo; `createGame` chama `beginMulligans` em vez de comprar direto, e `beginTurn` só roda quando todo mundo manteve. Consequências: **todo teste que chama `createGame`/`start()` diretamente precisa resolver o mulligan antes de chegar à main1** — `test/helpers.ts`'s `start()` mantém as duas mãos automaticamente por trás; código que fala com a engine por fora dos testes (bots, o Worker do app) responde pelo mesmo mecanismo de `pending`, sem caminho especial. `RandomController`/`LinearBot` ganharam heurísticas (aleatória com viés de manter; mão sem terreno nenhum ou só terreno faz o LinearBot arriscar até 2 mulligans). Concessão durante o mulligan de outro assento pula esse assento (`advanceMulligan` ignora quem já perdeu); concessão que deixa ≤1 assento vivo encerra o jogo pelo SBA de sempre, sem tratamento especial. **A ordem sequencial em si foi superada pela ADR-051**: com humano em todo assento, esperar a vez de mulligar não faz sentido — o mecanismo (`kind: 'mulligan'`/`'bottom'`, canMulligan, bottom da mão inteira) continua o mesmo, só a orquestração deixou de ser "um de cada vez".
 
 ## ADR-014 — Habilidades ativadas pela pilha; fontes de mana simples fora dela (supersede parte da ADR-008)
 Contexto: `Ability` já tinha `kind: 'activated'` no schema desde o M0, mas `validateScriptForM0` rejeitava qualquer carta que a usasse — era a maior lacuna do pool scriptável (nenhum elfo de mana, nenhuma rocha, nenhum "{T}: faça X"). Decisão, em duas metades:
@@ -331,32 +331,34 @@ Decisão, em quatro partes:
    física): com a sidebar ocupando a direita e a barra de prompt a base, sobrariam faixas verticais
    de menos de 200px para dois dos oponentes — ilegível é o único resultado inaceitável aqui.
 
-4. **O defensor entra na declaração de atacantes, como par.** `attackersPrompt` deixa de guardar
-   `Set<ObjectId>` e guarda `Map<ObjectId, Seat>`: a escolha é o par (atacante, defensor), que é o
-   que CR 508.1a manda e o que `Choice.attackers` já aceitava. O fluxo é "escolha o defensor, depois
-   as criaturas": clicar na barra de um oponente (ou num botão da linha de defensores, que traz o
-   nome e a vida) foca aquele jogador, e cada criatura escolhida em seguida vai nele. Uma criatura
-   barrada do defensor focado cai no primeiro defensor que a engine ofereceu para ela em vez de o
-   clique não fazer nada. Cada par aparece como chip `Criatura → Jogador` e clicar no chip remove o
-   atacante — mesmo idioma do `blockersPrompt` da ADR-020, de propósito; retargetar é remover e
-   escolher de novo. Com um defensor só, a linha e os chips não aparecem, e o prompt fica idêntico ao
-   que a mesa de dois sempre foi. `Interaction` ganhou `players: { choosable, focused, onPlayer }`,
-   o análogo de `choosable`/`onCard` para jogadores — continua sendo projeção das opções enumeradas
-   (ADR-003), sem `DecisionRequest.kind` novo. Foi REJEITADO focar defensor por chip por atacante
-   (um seletor dentro de cada par): com sete atacantes a barra de prompt viraria uma planilha.
+4. **O defensor entra na declaração de atacantes, como par.** `attackersPrompt` guarda
+   `Map<ObjectId, Seat>`: a escolha é o par (atacante, defensor), que é o que CR 508.1a manda e o
+   que `Choice.attackers` já aceitava. O gesto na mesa é o **mesmo idioma da ADR-020**: arrastar uma
+   criatura candidata até a barra do oponente (`data-seat`) ou até um planeswalker no campo, com
+   setas SVG provisórias (`AttackArrows`); clicar para armar e depois clicar no alvo é a alternativa.
+   As atribuições só atravessam o Worker no confirm do `Choice.attackers` completo. Cada par aparece
+   como chip `Criatura → Jogador|PW` (Limpar / Confirmar no prompt). Foi REJEITADO o fluxo anterior
+   "focar o defensor na barra, depois toggle nas criaturas" como gesto principal — contra-intuitivo
+   ao lado do drag de bloqueadores. `Interaction.attack` carrega assignments, walkers, `canAttack` e
+   o armado; `players: { choosable, focused, onPlayer }` permanece para outros prompts que precisem
+   de clique em assento, mas deixa de ser o caminho do declare-attackers. Continua sendo projeção
+   das opções enumeradas (ADR-003), sem `DecisionRequest.kind` novo. Foi REJEITADO focar defensor
+   por chip por atacante (um seletor dentro de cada par): com sete atacantes a barra de prompt
+   viraria uma planilha.
 
 Bloqueio não precisou de nada: `pending: 'blockers'` é perguntado a um assento de cada vez e a mesa
 já só renderiza prompt do `pending` que é seu, então "bloqueio do assento defensor da vez" caiu de
-graça. `CombatArrows.tsx` mede por `[data-object-id]` dentro do `.table__body`, que agora contém os
-quatro campos, então as setas continuam ligando as cartas certas sem mudança.
+graça. `CombatArrows.tsx` mede por `[data-object-id]` (e, no ataque, `[data-seat]`) dentro do
+`.table__body`, que contém os quatro campos, então as setas ligam cartas e barras certas.
 
 Consequências: `packages/engine/test/multiplayer.test.ts` novo (8 casos) — defensores oferecidos,
 ataque dividido entre dois jogadores, recusa de defensor não oferecido, assento que já perdeu sai da
 lista, fila de bloqueio na ordem a partir do ativo e só para quem foi atacado, defensor sem criatura
 nunca perguntado, e dois comandantes contando separado no mesmo alvo. `helpers.ts` ganhou
-`multiplayerConfig`. A lógica do par virou `apps/desktop/src/ui/attackAssign.ts`, puro e testado
-(`attackAssign.test.ts`, 13 casos), no mesmo espírito do `blockAssign.ts` da ADR-020 — o prompt é
-React e não é testado, o gesto é. `drive.test.ts` mudou de duas formas que valem registro: os bots
+`multiplayerConfig`. A lógica do par e do gesto virou `apps/desktop/src/ui/attackAssign.ts`, puro e
+testado (`attackAssign.test.ts`, inclusive `resolveAttackGesture`), no mesmo espírito do
+`blockAssign.ts` da ADR-020 — o prompt é React e não é testado, o gesto é. `drive.test.ts` mudou de
+duas formas que valem registro: os bots
 agora são `BOT_SEATS`, e a mão de abertura na main1 passou de 7 para 8 cartas, porque `skipFirstDraw`
 só vale para dois jogadores — a mesa de quatro compra na primeira vez. A barra de jogador passou a
 mostrar o dano de comandante recebido por comandante (`playerbar__cmd`, chip vermelho em 21), que é a
@@ -555,7 +557,10 @@ Decisão, em cinco partes:
    promove quem não entrou". `Host.disconnect(seat)` só remove o `Sink`; um assento sem `Sink` já era
    tratado como "sem decisão manual disponível" desde o passo 1, então bot-fill (passo 3c-iii) não
    precisou mudar nada em `Host`/`hostServer.ts`. Consequência direta, usada no passo 5: um assento
-   HUMANO que cai também não vira bot — ele só fica parado até reconectar.
+   HUMANO que cai também não vira bot automaticamente — ele só fica parado até reconectar.
+   Os que ficaram na mesa podem destravar com `{type:'awayAct', op:'pass'|'bot'|'concede'}`
+   (o Host injeta a ação; o cliente não forja `action.seat`). `pass` só na `priority` deles;
+   `bot` instala um LinearBot no assento (token gira); `concede` é o `concede` da engine.
 5. **Reconexão reusa a projeção ao vivo; não é replay do log de ações (passo 4, corrige
    `ARCHITECTURE.md`)**: `Host.connect(viewer, sink)` já mandava um `{type:'view', view, pending}` de
    `project(state, viewer)` toda vez que qualquer `Sink` se registra — inclusive uma segunda vez para
@@ -1076,7 +1081,686 @@ desvirados", conjurar permanentes do cemitério com condição, devorar (Famishe
 morreria antes de um gatilho), guarda, descartar card de terreno como custo, portas de Room e "até X
 alvos".
 
-## ADR-042 — Guardrails de loop: caps duros e `kind: 'loopBreak'`
+## ADR-042 — Mágicas modais: `chooseModes` antes do X, modos compostos em ordem impressa
+
+Contexto: o bug que abriu esta ADR foi o Boros Charm. Ele era `manual([...])`, então resolvia pelo
+prompt de papelão (`resolveUnscripted`), que mostrava o texto "Choose one — …" seguido de cinco botões
+fixos — Moer 3, Treasure, Inseto, Zumbi, "Oponentes −1 / você +". Eram sobra dos decks placeholder
+(commit `0d4c6fe`), já duplicados no `ManualPanel`, e pareciam os modos da carta. Pior: o
+`manualText` da carta ("Escolha um: …") não aparecia em lugar nenhum — o prompt só mostrava o oracle,
+e o inspetor só mostrava `manualText` de carta scriptada. Por baixo do bug de mesa havia a lacuna de
+regra: a engine não tinha mágica modal, e as ADR-036 a ADR-040 listavam "mágicas modais" como fora.
+Doze cartas "Choose one/two/one or more" dos decks eram papelão por isso.
+
+Decisão, em seis partes:
+
+1. **Schema: a variante `spell` de `Ability` vira união** (`effects.ts`) — `SimpleSpellAbility` (a de
+   sempre) | `ModalSpellAbility { kind: 'spell'; modes: SpellModes; cost? }`, com
+   `SpellModes { min; max; maxIf?; list: SpellMode[] }` e `SpellMode { label; targets?; effect }`. Sem
+   campo `never`: toda leitura de `spell.effect`/`spell.targets` deixou de compilar e apontou os sítios
+   (`cast.ts`, `options.ts`, `LinearBot.spellEffect`), estreitados com `'modes' in spell`. Os alvos de
+   um modo são DELE: `{ target: 0 }` é o primeiro alvo daquele modo. `label` é texto de mesa, em
+   português. `maxIf { condition, max }` é "se você controlar um comandante ao conjurar, pode escolher
+   os dois" — dado, avaliado com `evalCondition` no momento do anúncio, nunca uma op nova.
+
+2. **`TargetSpec` `playerOrPlaneswalker`**, o "jogador ou planeswalker alvo" do Boros Charm:
+   `legalTargets` junta os casos `object {types: ['Planeswalker']}` e `player who: 'any'` já existentes,
+   então hexproof/shroud (ADR-036) e dano que tira lealdade (ADR-033) vieram de graça.
+
+3. **`DecisionRequest.kind: 'chooseModes'`** (ADR-003: enumerado) com `context` de cast, `min`, `max` e
+   `modes: { label, legal }[]` em ordem impressa. A ordem é CR 601.2b: modos, depois X, depois alvos
+   (601.2c) — `beginCast` abre `chooseModes` numa mágica modal e o novo `chooseCastX` (a metade X que
+   estava em `beginCast`) segue dali. `legal: false` é modo com um alvo sem escolha legal agora, e não
+   pode ser escolhido (CR 700.2a). `Choice { kind: 'chooseModes'; modes: number[] }` é validado por
+   `validateModes`: índices inteiros de modos `legal`, estritamente crescentes (sem repetir, CR 700.2d,
+   e já na ordem em que resolvem), entre `min` e `max` — qualquer outra coisa é erro atômico.
+   `castOptionFor` só oferece a mágica com pelo menos `min` modos legais; `needsTargets` é "algum modo
+   legal tem alvo". `cancel` volta à prioridade como em `chooseX`, e `reissuePending` cancela um
+   `chooseModes` em voo depois de ação manual (nenhum dos dois switches do `engine.ts` acusa caso
+   faltando no compilador — os testes cobrem).
+
+4. **Os modos escolhidos viajam como o X** (ADR-025, parte 5): `modes?: number[]` opcional nos
+   contextos cast de `XChoiceContext`, `TargetChoiceContext` e `PaymentChoiceContext` (e por herança no
+   `chooseObjects.forCost`), repassado nos quatro pontos do `engine.ts` que já repassavam `c.x`.
+   `finishCast` continua relendo a face — `spellAsCast(face, modes)` devolve alvos e efeito, simples ou
+   compostos — em vez de carregar efeito composto nos contextos. Na pilha, `StackItem.modes` e
+   `description` com os rótulos unidos por " + "; no log, `spellCast.modeLabels` (o log não tem defs).
+   Todo campo novo só entra quando presente: JSON de mágica não modal fica idêntico.
+
+5. **`composeModes`/`mapTargetRefs` em vez de um ambiente por modo**: uma resolução tem um
+   `env.targets` só (`GameState.resolution`, ADR-030), então os modos escolhidos viram UMA mágica — os
+   alvos de cada modo um depois do outro, e os efeitos em ordem impressa (CR 700.2) com os índices de
+   alvo de cada modo deslocados pelos alvos dos modos anteriores. Um modo só continua o efeito cru (bots
+   leem o `op` do topo). `mapTargetRefs` é um walker genérico do JSON: reescreve `target` e
+   `controllerOf` numéricos — refs de objeto/jogador/"any", Amounts (`manaValueOf`, `powerOf`…) e
+   `Condition.targetIs` têm a mesma chave — e pula `token` e `script`, que carregam refs próprias
+   (ficha e emblema). Genérico de propósito: uma op futura com as refs de sempre é coberta sem tocar
+   nele, onde um walker tipado compilaria e esqueceria um Amount aninhado. Com alvos achatados, o
+   fizzle (CR 608.2b) continua certo sem mudar `resolveTop`: a mágica só é anulada se TODO alvo de
+   TODO modo sumiu, e o mesmo objeto pode ser alvo de dois modos (CR 115.3).
+
+6. **`unsupportedScriptFeatures` passa a olhar mágica modal**: pelo menos dois modos;
+   `1 <= min <= max <= modos`; `maxIf.max` acima de `max` e até o número de modos; rótulos não vazios e
+   distintos (são chave de React); nenhum `effect`/`targets` no topo junto de `modes` (bundle JSON não
+   passa pelo compilador); e todo índice de alvo dentro do efeito de um modo é menor que os alvos
+   daquele modo — pega o autor que escreve índice global. O walker de palavras-chave de
+   `scripts.test.ts` desce nos modos (o ramo `'effect' in ab` pularia em silêncio).
+
+Seis cartas reais saíram do papelão, texto de oracle conferido contra `data/cards.sqlite` (ADR-012):
+**Boros Charm** (Aragorn), **Cleansing Nova**, **Farewell** e **Akroma's Will** (Giada), **Austere
+Command** (Cloud e Giada) e **Sheoldred's Edict** (Sephiroth). Akroma's Will é script parcial: os dois
+modos e o `maxIf` de comandante são regra, "proteção contra cada cor" fica em `manualText`. Continuam
+manuais, cada uma por um modo que a álgebra não diz: **Rakdos Charm** (a fonte do dano é cada
+criatura, não a mágica — vínculo com a vida e toque mortal mudariam o resultado), **You Find Some
+Prisoners** (escolher sem mover, e mana "como se fosse de qualquer cor"), **Jeska's Will** (adiciona
+mana; não há pool) e **Cloud's Limit Break** (Tiered: custo adicional por modo). Quatro fixtures
+inventadas (`TEST_TRIAD_CHARM` com X e `playerOrPlaneswalker`, `TEST_TWIN_COMMAND` com toda ref
+aninhada que um modo carrega, `TEST_OMEN_SWEEP` sem alvo, `TEST_COMMAND_WILL` com `maxIf`),
+`packages/engine/test/modes.test.ts` (31 casos), fuzz de RandomController e LinearBot com um deck só
+de modais em `bots.test.ts`, e um caso por carta nos testes de deck.
+
+A mesa, junto: `chooseModesPrompt` em `usePrompt.tsx` — um botão por modo, desabilitado sem alvo legal;
+"escolha um" decide no clique, o resto alterna e confirma dentro de `min..max`; Cancelar sempre.
+`choosingTargets` trava o painel manual durante `chooseModes`. O prompt de papelão perdeu os cinco
+botões fixos (fica Anular e Feito) e mostra o `manualText` da carta, que o `resolveUnscripted` passa a
+carregar como `oracleText` já carregava; o inspetor mostra `manualText` também de carta `manualOnly`.
+
+Consequências: `RandomController` cancela 1 em 4 e escolhe um subconjunto legal do tamanho permitido;
+`LinearBot` escolhe os primeiros `min` modos legais e julga a mágica pelo primeiro modo (aproximação:
+bate com o que ele escolhe sempre que esse modo é legal). As listas de "fora" das ADR-036 a ADR-040
+ficam como registro do que era verdade quando foram escritas; os cabeçalhos dos arquivos de deck foram
+atualizados. Fica de fora, cada um esperando a própria ADR: habilidade ativada modal (Cankerbloom já é
+duas ativadas), gatilho modal (CR 700.2b, escolhido ao empilhar — Black Market Connections segue com
+atalhos), custo por modo (Tiered), modo repetível e spree/escalate.
+
+## ADR-043 — Rede na internet: Durable Object autoritativo + Access Free (US$0)
+
+Contexto: a ADR-026 entregou host autoritativo por WebSocket **LAN**. Amigos em casas diferentes
+precisam de um host alcançável sem instalar `cloudflared`/`pnpm host` em casa, com segurança à
+frente do custo. O cliente web já está publicado; o círculo de amigos já usa Cloudflare Zero Trust
+(Access com OTP por e-mail + whitelist).
+
+Decisão:
+
+1. **Autoridade na Cloudflare**: um Worker + Durable Object `Room` por partida. O `Host`
+   transport-agnóstico (agora em `packages/host`) roda dentro do DO; clientes só recebem
+   `project(state, seat)`. LAN (`pnpm host` + `hostServer.ts`) permanece para dev.
+
+2. **Custo US$0 no MVP**: Workers Free + DO SQLite Free + Access Free (≤50 users). Hibernation
+   WebSocket entre ações de EDH. Workers Paid (~US$5) só se as quotas Free apertarem — mesmo código.
+
+3. **Auth**: (a) Cloudflare Access no **Pages** (`mtg-runner.pages.dev` — PIN + allowlist);
+   (b) HTTP do browser → proxy same-origin `/api/edge` (Pages Function) com
+   `EDGE_PROXY_SECRET` no Worker — **sem** Access no hostname do Worker (cookie Access
+   `pages.dev`↔`workers.dev` é third-party e quebra o SPA; o browser reporta como CORS);
+   (c) `roomId` aleatório + **token por assento** no DO para WS/assento. Nunca Access
+   “Worker destination” (403 no upgrade WebSocket).
+
+4. **Persistência para hibernação**: `Host.snapshot()` / `restore()` grava `GameState` + policies no
+   storage do DO após cada `submit`/`create`. TTL por alarm (~6 h sem atividade). Deploy do Worker
+   ainda derruba WS (sobrevivência mid-deploy fica para iteração futura / log de ações).
+
+5. **UX**: `POST /rooms` (via `/api/edge`) abre uma sala de espera (ainda sem `createGame`). Um
+   convite (`?room=&lobby=`) basta; quem entra recebe o próximo assento livre (fixo — sem trocar)
+   e escolhe o deck entre os bundles Commander já scriptados (mini-picker; import de lista é V1.4).
+   Presença e snapshot da espera vão por **WebSocket hibernável** no Worker (`VITE_EDGE_URL`,
+   mesmo caminho da partida); `claim`/`start`/deck continuam HTTP no proxy. Sem poll GET. Fechar
+   o socket inicia grace (~25 s) para F5; depois o assento libera. Quem sobe a sala escolhe quantos
+   bots preenchem vazios (0..vazios); a mesa empacota em 2–4 assentos densos.
+   `POST /rooms/:id/start` cria a partida e empurra `phase: playing` nos sockets de lobby.
+   Durante a partida, `Host.connect`/`disconnect` emite `{type:'presence', away}` (humanos que
+   já sentaram e cairam). A mesa mostra chip/banner após ~2,5 s (F5 não pisca) e oferece
+   `awayAct` para passar prioridade, pôr um bot ou eliminar. Nome na mesa é o do deck.
+
+Fora: Tunnel/`cloudflared`, WebRTC para estado do jogo, Containers (plano B se o isolate bloquear),
+identidade forte por conta além do Access, picker de deck por assento no create (MVP embaralha os
+bundles Commander pela seed como o setup solo).
+
+Consequências: `packages/host` é a fronteira compartilhada desktop/edge; testes LAN existentes
+continuam; playtest online exige deploy `pnpm --filter @mtg-runner/edge run deploy` + app Access
+self-hosted no hostname + emails dos amigos na policy. I3 endurece o Worker sem mudar o contrato:
+rate limit em `POST /rooms` (DO `Limiter`, 5/15 min por e-mail Access ou IP), logs JSON sem mão/
+`pending`/token, JWT Access opcional no processo (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`; wrangler
+local continua aberto). Iterações I1–I4 (critérios de entrega) vivem em `docs/ROADMAP.md` § V1.2.1
+— não nesta ADR.
+
+## ADR-044 — Feedback: GitHub Issues é o registro, o Discord é a notificação
+
+Contexto: o "Enviar feedback" da mesa montava um embed do Discord — com dump dos últimos 40
+eventos do log — e publicava num canal único (`VITE_DISCORD_WEBHOOK_URL`). Os quatro tipos de
+relato caíam todos no mesmo lugar, diferenciados só pela cor. Esse canal é onde os quatro amigos
+conversam: o espaço social virou depósito de log. Pior, mensagem de chat não tem estado — não
+fecha, não prioriza, não tem dono e não volta pro autor. Não havia caminho de volta nenhum: o CI
+não anunciava nada, não havia changelog, e `APP_VERSION` estava chumbado em `'0.0.1'`, então todo
+relato reportava a mesma versão. A feature nunca teve ADR.
+
+Decisão:
+
+1. **GitHub Issues é a fonte da verdade.** O relato vira issue com labels `tipo:<kind>` e
+   `via:mesa`; o texto livre abre o corpo e o diagnóstico (versão, modo, assento, seed, erro,
+   últimos eventos) fica dobrado num `<details>`. É onde triagem, milestone e fechamento junto do
+   commit já acontecem. O Discord nunca guarda estado; ele reflete o estado.
+
+2. **Três superfícies no Discord, e o chat não é uma delas.** O canal de conversa dos jogadores
+   não recebe nada automatizado, nunca. `#relatos` é um canal **Forum**: uma thread por relato,
+   com tags espelhando o estado da issue (`aberto`/`em andamento`/`corrigido`/`não é bug`). Post
+   de fórum não entra na timeline do chat, então o barulho some por construção, cada bug ganha
+   thread pra discussão e a tag dá o display de status de graça. `#novidades` recebe uma mensagem
+   por deploy. A thread é um ponteiro: leva o texto livre e o link da issue, nunca o log.
+
+3. **Bot sem processo.** Tudo que o bot faz é REST (`POST /channels/:id/threads` e, nas fases
+   seguintes, `PATCH` de tags e `GET` de reações). Sem gateway, sem host, sem uptime pra cuidar.
+
+4. **O endpoint mora no edge Worker** (`POST /feedback`, `apps/edge/src/feedback.ts`). Um PAT do
+   GitHub nunca pode viajar no bundle — `VITE_*` é público —, mesmo raciocínio do
+   `EDGE_PROXY_SECRET` da ADR-043. `functions/api/edge/[[path]].ts` já é catch-all, então
+   `POST /api/edge/feedback` chega no Worker sem Pages Function nova. Herda `gateAccess` e ganha
+   bucket próprio no `Limiter` (`post-feedback`, 10/10 min), o que exigiu o DO aceitar
+   `limit`/`windowMs` do chamador em vez das constantes fixas de `POST /rooms`.
+
+5. **Falha parcial é sucesso.** Criada a issue, um Discord fora do ar ainda responde 200: o relato
+   está salvo e a mesa está no meio de uma partida. O id da thread é escrito de volta no corpo da
+   issue (`<!-- discord-thread: … -->`), que é como o job de deploy acha a thread pra marcar
+   "corrigido".
+
+6. **Morre o proxy aberto.** `functions/__discord_webhook/[[path]].ts` (duas cópias) encaminhava
+   qualquer `<id>/<token>` pra qualquer webhook do Discord, sem allowlist, sem segredo e sem rate
+   limit. Some junto o proxy do Vite, a capability `http:default` do Tauri para
+   `discord.com/api/webhooks/*`, a env `VITE_DISCORD_WEBHOOK_URL` e o guard do arquivo no CI.
+
+7. **A versão passa a se mover sozinha**: `vite.config.ts` injeta `__APP_VERSION__` de
+   `package.json` + short SHA. Sem isso o campo "versão" do relato é ruído e a fase 2 não consegue
+   dizer "corrigido na versão X".
+
+Fora (fases seguintes, ver `docs/ROADMAP.md`): o job de deploy que posta em `#novidades`, comenta
+"corrigido" na thread e menciona o autor; o modal de novidades in-app; e a votação por reação
+virando prioridade. Fora também: OAuth do Discord — quem relata é um nome lembrado no
+`localStorage` (`mesao.reporter`), prefilado com o nome do assento, o que basta num grupo de quatro
+amigos e não inventa um cadastro.
+
+Consequências: `pnpm dev` puro não registra relato — precisa do `wrangler dev` no `apps/edge`; sem
+ele o modal cai no fallback de clipboard, que continua existindo pra qualquer falha (o texto do
+jogador nunca se perde). Secrets novos no Worker: `GITHUB_TOKEN` (PAT fine-grained, só
+`Issues: write`), `GITHUB_REPO`, e os opcionais `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`,
+`DISCORD_FORUM_CHANNEL_ID`, `DISCORD_TAG_OPEN` — sem eles o relato vira issue e o Discord é pulado.
+`tauri-plugin-http` continua registrado no Rust mas nenhum código JS o usa mais.
+
+
+## ADR-045 — Jogo que voa + voltar a fita (yield agressivo e rewind, supersede item 5 da ADR-027)
+
+Contexto: com quatro humanos na mesa, prioridade rigorosa (ADR-004) significa que toda mágica, toda
+habilidade ativada, todo gatilho gera uma rodada de "passar" pelos quatro assentos antes de resolver.
+O auto-pass da ADR-027 item 5 (`packages/host/src/autoPass.ts`) já resolvia as janelas vazias, mas
+tinha um portão duro — `if (stackSize > 0) return false` — que mandava QUALQUER coisa na pilha
+perguntar aos quatro assentos, em série. Duas alternativas foram descartadas antes desta: um auto-pass
+que olhasse `pending.options`/a mão para decidir se para (vaza pelo relógio — exatamente o que a
+ADR-027 já proibia: "Instant na mão nunca é critério") e uma janela de resposta uniforme de alguns
+segundos por objeto na pilha (não vaza, mas troca "muitos prompts curtos" por "muitas pausas curtas" —
+ainda atrasa o jogo). A decisão foi inverter o problema: o jogo nunca espera, e quem quis agir sobre
+algo que já aconteceu volta a fita.
+
+Decisão:
+
+1. **`YieldPolicy` ganha `yieldOthers` (padrão `true`) e `holdOnce`** (`packages/host/src/autoPass.ts`).
+   `yieldOthers` auto-passa toda janela no turno de OUTRO assento, pilha cheia inclusive — é o "sempre
+   passar no turno alheio". No seu PRÓPRIO turno, um objeto de OUTRO assento no topo ainda para
+   (responder ao oponente); o objeto que **você** acabou de pôr na pilha cede, no mesmo espírito do
+   Arena — responder a si mesmo só com `fullControl` (segurar prioridade, tecla H) ou `holdOnce`.
+   `passTurn` (F6) atravessa a própria pilha também — "terminei mesmo esta rodada". `holdOnce` é
+   one-shot: força uma parada real na próxima janela do assento, armado só por `Host.rewind` e limpo
+   assim que essa janela é servida (`Host.submit`). Nada aqui olha para a mão — controlador do topo
+   da pilha é informação pública, e a proibição da ADR-027 continua valendo ao pé da letra.
+2. **`Host` mantém um anel de histórico** (`{seq, state, label, seat?}[]`, `packages/host/src/host.ts`),
+   um estado por evento de `drive()`, com o off-by-one deliberado de guardar o estado **anterior** ao
+   evento — rewind para aí desfaz o evento e tudo depois; guardar o posterior faria você voltar e ser
+   auto-passado de novo no mesmo instante. Só a PRIMEIRA entrada do lote de um `submit()` carrega o
+   assento que agiu (as demais são auto-pass de outros assentos, não decisão de ninguém) — é o que
+   permite Ctrl+Z mirar "minha última decisão" sem precisar atribuir autor a cada tipo de evento.
+   Podado no início de cada turno mais um teto rígido (500); **não entra em `HostSnapshot`** (ADR-043
+   já persiste `GameState`+policies a cada `submit`, mas serializar o anel multiplicaria o tamanho do
+   snapshot pelo comprimento dele) — rewind não sobrevive a hibernação do DO nem a deploy, mesma
+   fronteira que a I4 da ADR-043 já deixa em aberto para o log de ações.
+3. **`Host.rewind(seat, to)`** é unilateral: qualquer assento volta quando quiser, sem espera nem
+   votação — coerente com a ADR-021/027 (papelão já confia no humano e usa o log como antídoto, não
+   trava o jogo pedindo aprovação). Restaura o estado, arma `holdOnce` no assento que pediu (sem isso
+   o re-drive é determinístico — mesmo RNG, mesmos bots — e auto-passaria esse assento de volta ao
+   mesmo lugar), transmite `{type:'rewound', by, to, undone}` para a mesa inteira e reprojeta `view`
+   fresco por assento. Alcance limitado ao turno corrente pela mesma poda do item 2. Protocolo aditivo
+   em `packages/host/src/protocol.ts`: `ToWorker.rewind`/`FromWorker.rewound`/`isRewind` (mesma regra
+   de identidade do `awayAct` — o assento vem da conexão, nunca do payload); `ViewStep.seq` e
+   `anchors: {seq, label, seat?}[]` (pontos de retorno do turno, mandados junto de toda projeção).
+4. **`ViewStep.view` vira opcional**, e o host pula `project()` para `priorityPassed`/`stepBegan`
+   (nunca pintam — `AnimationQueue` já os colapsa sem paint desde a ADR-027). Isso não é sobre o anel
+   de histórico — guardar um estado retido é barato (Immer compartilha estrutura; é só um estado a
+   mais vivo na árvore) — é sobre o fan-out de projeção em `Host.run()`, que roda `sinks × steps`
+   vezes: sem este corte, deixar `yieldOthers` de fato atravessar uma pilha cheia multiplicaria
+   exatamente essas chamadas de `project()`, a maioria delas descartadas pelo cliente de qualquer
+   jeito. `AnimationQueue` mantém a view corrente quando `view` vem ausente em vez de apagar o tabuleiro.
+5. **UI**: `Controls.tsx` ganha o toggle de `yieldOthers` ao lado do de controle total; `Ctrl+Z` mira
+   a entrada mais recente do anel marcada com o seu assento; a mesa mostra um banner "fulano voltou a
+   fita — desfez N eventos" com botão de dispensar; a política persiste em `localStorage` (antes,
+   Worker novo sempre voltava para `DEFAULT_YIELD`). De caminho, corrigido um bug antigo:
+   `engine.worker.ts` aplicava a política ao `viewer` em vez do assento — quebrava em god view, caindo
+   no assento 0.
+
+Fora: janela de veto ou consentimento para o rewind; rewind cruzando turno; log de ações persistido e
+replay (continua reservado para ADR própria, ADR-026); sobrevivência a deploy/hibernação (I4 da
+ADR-043); qualquer afrouxamento de prioridade na engine — `packages/engine` não muda nesta ADR, só
+`packages/host` e o cliente.
+
+Consequências: rewind não desfaz informação já revelada (quem viu, viu) nem sobrevive a uma queda do
+processo host/DO — é uma rede de segurança de sessão, não um log de partida. F6 mudou de
+comportamento (agora atravessa a própria pilha também): `apps/desktop/test/autoPass.test.ts` foi
+reescrito para a semântica nova. `DEFAULT_YIELD.yieldOthers = true` é a mudança de comportamento
+visível — mesa nova já sobe com o jogo voando; quem quer controle total continua tendo o botão de
+sempre. Revisão posterior: o próprio objeto no topo também cede (não pergunta "Responder?" a você
+mesmo), salvo `fullControl` / parada de fase / `holdOnce` — `shouldAutoPass` passou a receber o
+controlador do topo em vez do tamanho da pilha.
+
+Revisão posterior — **o F6 arma contra a janela que você está vendo, nunca contra uma que a animação
+ainda não alcançou**. A mesa relatou o sintoma como bug de descarte: com 8 cartas na mão o prompt
+"Mão acima do limite" abria antes de qualquer jogada e fechava o turno. O descarte era só o sintoma —
+`shouldAutoPass` só responde janela de prioridade, então o descarte do cleanup é a primeira coisa
+capaz de parar um assento cujo turno inteiro foi auto-passado. A causa é que `passTurn` é armado pelo
+cliente e expirado pelo host (`Host.clearPassTurn`, só num turno POSTERIOR ao de armamento), e os dois
+discordavam sobre "agora": a `AnimationQueue` só libera `pending` quando drena, enquanto o host já
+está parado no seu próprio main 1 do turno seguinte. Um F6 apertado ali era carimbado no turno que
+ainda não tinha começado na tela, e nunca expirava dentro dele. O host não consegue separar esse caso
+de um F6 legítimo no próprio main 1 — mesmo turno, mesma `pending`, mesmo `decisionId` —, então a
+trava é do cliente: `canArmPassTurn` exige uma janela de prioridade aberta do próprio assento (a mesma
+guarda que o Shift+Espaço já tinha), e desarmar segue livre, porque com F6 vivo não sobra janela para
+cancelar. Três reforços vieram junto: `loadPolicy` zera `passTurn`/`holdOnce` (armes de um tiro não
+são preferência, e o `useRef` que datava o armamento não sobrevivia ao reload, deixando um F6 eterno
+no `localStorage`); `Host.setPolicy` só carimba na transição false→true, já que todo setter do cliente
+posta a política INTEIRA; e ajustar cessão à mão (`setHold`/`setYieldOthers`/`toggleStop`) ou voltar a
+fita desarma o F6 — steering e "pular adiante" são intenções incompatíveis, e sem isso `passTurn`
+vencia o `holdOnce` que o rewind arma e o Ctrl+Z passava batido pela janela pedida.
+
+Segunda rodada, mesmo sintoma por outra causa — **a expiração do F6 lia um número de turno velho**.
+A trava acima só cobria o F6 armado sem querer; um F6 legítimo, apertado no próprio main 1, continuava
+engolindo o turno SEGUINTE. `Host.clearPassTurn` comparava o turno armado contra `this.state.turn.number`,
+mas `Host.state` só é atribuído quando o lote inteiro do `drive()` retorna — e com bots nos outros
+assentos (a mesa solo) o `drive` nunca quebra por eles, então um único lote corre do seu main 1, pela
+rodada toda, até o seu main 1 seguinte. Ao chegar lá, `this.state` ainda era o turno em que o lote
+começou, `now <= armed` continuava verdadeiro e o F6 nunca expirava — auto-passando aquele turno
+inteiro até o descarte do cleanup. `DriveDeps.clearPassTurn` passou a receber
+`(seat, turnNumber)` com o turno que o **drive** alcançou, que é o único que conhece o presente. O
+teste que cobre isso monta a mesa solo de propósito (bot no assento vizinho), porque uma mesa só de
+humanos quebra o lote a cada janela própria do oponente e esconde o bug.
+
+## ADR-046 — Feedback fase 2: o caminho de volta (CI anuncia, changelog.json avisa)
+
+Contexto: a fase 1 (ADR-044) fechou metade do laço — o relato vira issue e thread — mas nada volta
+pro autor quando o bug é corrigido, e `APP_VERSION` andar sozinho (ADR-044 item 7) não servia pra
+nada sem alguém lendo essa versão em algum lugar. `docs/ROADMAP.md` já previa "job de CI depois do
+deploy verde... posta as notas em `#novidades`... comenta na thread, troca a tag pra `corrigido` e
+menciona quem relatou... changelog.json no bundle... modal de novidades quando a versão muda".
+
+Decisão:
+
+1. **`POST /release` é a continuação de `POST /feedback`, no mesmo Worker.** `apps/edge/src/
+   release.ts` reusa o raciocínio da ADR-044 (PAT e bot token nunca saem do Worker) em vez de dar
+   ao GitHub Actions seus próprios segredos de GitHub/Discord — CI só precisa saber falar com o
+   Worker, não com as duas APIs. O gate é o mesmo `gateAccess` de sempre: CI chama o Worker direto
+   (não pelo proxy do Pages) com `X-Mesao-Proxy-Secret`, que também precisa existir como secret do
+   **repositório** GitHub (valor igual ao secret do Worker) — são dois cofres diferentes com o
+   mesmo segredo dentro.
+2. **O endpoint faz duas coisas, as duas best-effort.** Posta as notas em `#novidades` (canal de
+   texto comum, não o fórum `#relatos`); e, pra cada issue com label `via:mesa` fechada desde
+   `since` (busca por `GET /search/issues`), acha a thread pelo `<!-- discord-thread: … -->` que a
+   ADR-044 já escreve no corpo, comenta "corrigido em `<versão>`" nela, troca a tag pra
+   `DISCORD_TAG_FIXED` e menciona quem relatou — lido do fato `- quem: …` que `bugReport.ts` já
+   grava no corpo, resolvido contra `DISCORD_REPORTER_IDS` (JSON `nome → id do Discord`, secret
+   novo do Worker; sem mapa, ou sem o nome nele, cai pro nome em texto puro, sem menção real).
+3. **`since` mora no próprio changelog, não num processo ou Durable Object novo.** O script de CI
+   (`scripts/announce-release.ts`) usa a `date` da entrada mais recente de `apps/desktop/public/
+   changelog.json` como o corte de "issues fechadas desde o último anúncio" — o arquivo já é a
+   fonte da verdade de "quando foi o último anúncio", então não precisa de outro lugar pra
+   lembrar disso.
+4. **`changelog.json` é um arquivo estático no bundle do Pages, não uma rota do Worker.** O
+   roadmap pedia "no bundle", e servir por rota exigiria o mesmo Access/proxy-secret que o app já
+   tenta evitar pra um dado que não é sensível. Em vez disso, o script de CI escreve o arquivo,
+   comita com `git commit`/`git push` pra `develop` — usando o `GITHUB_TOKEN` que o próprio Actions
+   já injeta pro job (`permissions: contents: write`), nenhum PAT novo — e é ESSE push (não o
+   deploy) que faz o Cloudflare Pages reconstruir o bundle com a entrada nova dentro. A mensagem do
+   commit carrega `[skip announce]`; o job `announce` do `ci.yml` recusa rodar de novo quando o
+   commit que o disparou já tem essa marca, senão o próprio push viraria um novo push.
+5. **O app só faz `fetch('/changelog.json')` e compara contra `localStorage`.** Sem "seen version"
+   guardado (primeiro lançamento deste navegador), mostra só a entrada mais nova, nunca o
+   histórico inteiro. `unseenEntries` (`apps/desktop/src/game/changelog.ts`) é puro o bastante pra
+   testar sem tocar em `localStorage`/`fetch` de verdade.
+6. **Notas do changelog vêm do `git log`, não das issues fechadas.** São coisas técnicas diferentes
+   — "o que mudou nesse deploy" (commits) vs. "quais relatos esse deploy resolve" (issues) — e
+   nada garante que todo commit fecha uma issue nem vice-versa. `git log --no-merges` entre o SHA
+   anterior e o atual, sem merges, é o texto mais barato que já existe pra "o que mudou".
+
+Fora (fase 3, ver `docs/ROADMAP.md`): votação por reação virando `votos:N` na issue e um ranking
+fixado em `#relatos`.
+
+Consequências: dois secrets novos precisam existir nos dois lugares — `EDGE_PROXY_SECRET` também
+como secret do **repositório** GitHub (Settings → Secrets → Actions), além do já existente no
+Worker; e "Workflow permissions" do repositório precisa permitir leitura/escrita pro
+`GITHUB_TOKEN` do Actions, senão o `git push` do changelog falha. Sem `DISCORD_NOVIDADES_CHANNEL_ID`
+o anúncio é pulado (mas o changelog.json ainda é escrito); sem `DISCORD_TAG_FIXED` a thread recebe
+o comentário mas não muda de tag; sem `DISCORD_REPORTER_IDS` (ou sem o nome nele) a thread menciona
+o nome em texto, não a pessoa de verdade. Sem commit novo desde o último anúncio (`git log` vazio),
+o job não publica nada — não existe "changelog vazio" no ar.
+
+## ADR-047 — Feedback fase 3: votação por reação vira prioridade
+
+Contexto: as fases 1 e 2 (ADR-044, ADR-046) fecham o relato e o retorno, mas nada diz qual relato
+importa mais pros quatro amigos — hoje a única ordem é "o que a issue lista", sem sinal de quantas
+pessoas bateram no mesmo problema. `docs/ROADMAP.md` já previa a peça que falta: "o bot reage 👍 no
+primeiro post de cada thread... um cron lê as reações, escreve `votos:N` como label na issue e
+atualiza uma mensagem fixada em `#relatos` com o ranking."
+
+Decisão:
+
+1. **Votar é reagir.** `reactStarter` (`apps/edge/src/votes.ts`) roda dentro de `fileFeedback`
+   (ADR-044) assim que a thread é criada: o bot reage 👍 na mensagem inicial dela. Num canal Forum a
+   mensagem inicial de uma thread SEMPRE compartilha o id da própria thread, então um único id (o que
+   `createThread` já devolve) basta pra reagir e, depois, pra contar. Nenhum comando novo, nenhuma
+   conta nova — clicar no emoji que o próprio bot deixou pronto é o voto.
+2. **Um cron no mesmo Worker, não um job de CI novo.** Mesmo raciocínio do item 3 da ADR-044 ("bot
+   sem processo", que já previa "PATCH de tags e GET de reações" como o resto do trabalho): um Cron
+   Trigger do Cloudflare Workers (`[triggers] crons` no `wrangler.toml`, `scheduled()` em
+   `apps/edge/src/index.ts`) chama `tallyVotes`, que reusa os mesmos `GITHUB_TOKEN`/
+   `DISCORD_BOT_TOKEN` do Worker — nenhum segredo novo, nenhum runner de CI precisando falar com
+   GitHub ou Discord. Free tier cobre cron triggers; `*/30 * * * *` (a cada 30 min) é conservador o
+   bastante pra uma mesa de quatro amigos sem estourar o rate limit de `/search/issues` do GitHub
+   (30/min autenticado).
+3. **A contagem lê a mensagem, não lista reagentes.** `GET /channels/{id}/messages/{id}` já devolve
+   `reactions[].count` e `reactions[].me` por emoji — não precisa paginar `GET .../reactions/{emoji}`
+   pra somar gente. `me: true` é a própria reação do bot (item 1), descontada da contagem final; sem
+   isso todo relato nasceria com um voto fantasma.
+4. **`votos:N` é escrito só quando há voto, e só quando muda.** Um relato sem reação não ganha
+   `votos:0` (ruído permanente na issue); um relato cujo `N` já está correto não sofre PATCH
+   nenhum — `syncVoteLabel` compara o conjunto de labels antes de chamar o GitHub. A label em si é
+   criada sob demanda (`POST /repos/.../labels`, best-effort, uma tentativa por nome por corrida):
+   como o placar sobe e desce, o repositório acumula uma `votos:N` por contagem já vista — é o preço
+   literal de "a label é o contador", não um bug.
+5. **"Mensagem fixada em #relatos" é um post de fórum fixado, não uma mensagem solta.** Um canal
+   Forum não aceita mensagem fora de uma thread, então "fixar uma mensagem" só existe como fixar um
+   POST (thread) — a flag `PINNED` (`1 << 1`) do canal-thread, a mesma usada pelo cliente oficial do
+   Discord no botão "fixar post". `tallyVotes` acha esse post de novo a cada corrida por nome
+   (`📊 ranking de votos`) entre as threads ativas da guild (`GET /guilds/{id}/threads/active`,
+   filtrado por `parent_id`) — sem DO, sem KV, sem estado novo pra lembrar o id. Ele nasce na
+   primeira corrida com voto nenhum (mensagem "ainda sem votos") e depois só tem o conteúdo
+   reescrito; edita só quando o texto muda, pelo mesmo motivo do item 4 — sem isso, cada corrida do
+   cron reeditaria a mensagem à toa.
+6. **Sem tag no post do ranking.** As tags do fórum espelham estado de UM relato (`aberto`/
+   `corrigido`, ADR-044); o ranking não é um relato, então não carrega `DISCORD_TAG_OPEN` nem tag
+   nenhuma. Se o fórum um dia exigir tag obrigatória pra postar, a criação desse post passa a falhar
+   silenciosamente (best-effort, como todo o resto desta ADR) até alguém desmarcar essa opção no
+   Discord.
+
+Fora: notificar quem seria "dono" do ranking; decair voto por tempo; exigir reação de assento
+específico (um 👍 de qualquer conta no servidor conta — mesmo espírito de "não inventa cadastro" da
+ADR-044); paginar mais de 10 relatos no ranking (`RANKING_TOP_N`); mover o placar pra uma Durable
+Object própria — sem necessidade enquanto o Discord já guarda a contagem de graça.
+
+Consequências: pinar o post do ranking exige a permissão "Gerenciar tópicos" pro bot no canal
+`#relatos` — sem ela, a criação/edição do conteúdo ainda funciona, só o post não fica no topo depois
+de inativo. `DISCORD_GUILD_ID` passa a ser obrigatório pro ranking (já era opcional só pra montar a
+URL de convite da thread, ADR-044) — sem ele, `tallyVotes` ainda escreve `votos:N` nas issues,
+só pula o post fixado. Nenhum secret novo: reusa os mesmos do Worker desde a ADR-044/046.
+
+## ADR-048 — Feedback fase 4: notas de changelog em linguagem de jogador
+
+Contexto: as mensagens que o job `announce` posta em `#novidades` (e o mesmo conteúdo no modal
+"novidades" do app, ADR-046) vinham de `git log --pretty=format:%s` quase sem tratamento — o array de
+subject lines virava, ao mesmo tempo, `changelog.json`'s `notes` e o corpo da mensagem do Discord. O
+resultado real misturava `refactor: update Controls component UI and functionality`, inglês e
+português, e um link de compare do GitHub com dois hashes de 40 caracteres — "muito técnico" pros
+quatro amigos que só querem saber o que mudou na mesa. O item 6 da ADR-046 já dizia por quê: `git log`
+cru era "o texto mais barato que já existe" — uma escolha de custo de engenharia, não de tom.
+
+Decisão:
+
+1. **Tipo de commit já diz se a linha interessa a quem joga.** `classifyNotes`
+   (`scripts/announce-release.ts`) lê a subject line no formato conventional-commit
+   (`tipo(escopo)?: texto`) e só deixa passar `feat:` (vira o tópico "Novidades") e `fix:` (vira
+   "Correções"); qualquer outro tipo (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) ou
+   commit sem prefixo reconhecido é descartado antes de chegar em `ChangelogEntry`/`ReleaseRequest`.
+   Isso empurra "escrever pro jogador" pro momento de escrever o commit — `feat:`/`fix:` vira texto
+   final, palavra por palavra, sem reescrita nem tradução automática (não há LLM nesse pipeline, e
+   adicionar um seria complexidade desproporcional pro tamanho do projeto). A convenção correspondente
+   entrou em `CLAUDE.md` (seção Convenções): subject de `feat:`/`fix:` é frase curta em português,
+   sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR. Os cabeçalhos dos
+   tópicos (modal e `#novidades`) também vão em sentence case e sem emoji — "Novidades"/"Correções".
+2. **`ChangelogEntry`/`ReleaseRequest` trocam `notes: string[]` por `highlights`/`fixes`.** Os dois
+   arrays via o mesmo caminho de sempre (CI → `POST /release` → Discord, e CI → `changelog.json` →
+   modal do app) — só que agora já classificados na origem; `apps/edge/src/release.ts` não faz
+   nenhuma classificação, só formata o que recebe.
+3. **Deploy sem `feat:`/`fix:` não anuncia nada.** Antes, qualquer commit (mesmo um `refactor:`
+   isolado) disparava um post "novidades" com aquele texto cru. Agora, se `highlights` e `fixes`
+   saem vazios da classificação, o script pula o release inteiro (mesmo caminho de "nada novo desde o
+   último anúncio") — sem post no Discord, sem entrada nova no changelog.json. Menos ruído pros
+   quatro amigos é melhor do que um "ajustes internos" a cada refactor.
+4. **O link de compare do GitHub some da mensagem do Discord.** Dois hashes de 40 caracteres eram o
+   artefato mais "cru" da mensagem e não ajudavam quem só quer saber o que mudou; `compareUrl`
+   continua em `changelog.json` e no botão "ver diff" do modal do app (opt-in, útil pro próprio
+   Daniel), só não vai mais pro `#novidades`.
+5. **Versão exibida perde o sufixo do commit.** `0.0.1+de43643` vira `v0.0.1` em toda superfície que
+   o bot posta no Discord e no cabeçalho do modal (`displayVersion`, duplicada de propósito em
+   `apps/edge/src/release.ts` e `apps/desktop/src/game/changelog.ts` — mesmo padrão de não
+   compartilhar um pacote novo só pra isso que o resto do pipeline já segue). O `version` completo
+   com sufixo continua sendo a chave de unicidade gravada em `changelog.json` e em
+   `localStorage['mesao.seenVersion']` — só a exibição muda.
+6. **As quatro entradas existentes de `changelog.json` foram reescritas à mão** pra forma nova
+   (`highlights`/`fixes`), com as linhas `refactor:` removidas e o texto restante em português
+   direto, sem nome de componente nem ADR — não valia a pena escrever uma migração pra quatro
+   entradas.
+
+Fora: reescrita automática/LLM do texto do commit; enforcement de conventional commits via
+commitlint/hook (a regra em `CLAUDE.md` é disciplina, não ferramenta); categorias além de
+"Novidades"/"Correções" (`perf`, por exemplo, continua caindo fora até haver necessidade real).
+
+Consequências: um commit que devia aparecer pro jogador mas não usa `feat:`/`fix:` simplesmente não
+aparece — o conserto é escrever o commit certo, não o pipeline adivinhar. `scripts/**/*.test.ts` entrou
+no `test.include` do `vitest.config.ts` (nunca tinha cobertura de teste antes) pra `classifyNotes` ser
+testável isolado; o `await main()` de topo de arquivo de `announce-release.ts` passou a rodar só
+quando o script é executado direto (`tsx scripts/announce-release.ts`), não quando importado num
+teste.
+
+## ADR-049 — Pool flutuante de papelão: complementa o planejador, não o substitui
+
+Contexto: a ADR-021/022 fizeram da mana a única exceção dura do enforcement híbrido — sem
+`manual.addMana`, sem pool, fonte que `manaSources` não enxerga era permanente morto. Na mesa isso
+travava o cast quando a geração era papelão (Lotus Petal, Signet, filtro híbrido): virar no menu
+ainda piorava, porque a fonte saía da lista e não havia onde guardar o mana. O pedido da mesa foi
+poder tapar, ver o total, e conjurar — sem trocar o gesto de hoje (clicar o feitiço auto-paga).
+
+Decisão, em partes:
+
+1. **O planejador continua o caminho normal.** Clique no feitiço, reserva (`pay.prefer`),
+   `confirmCreatures` e o prompt `payment` não mudam. Com o pool vazio, `planPayment` devolve o
+   mesmo conjunto de taps de antes (teste de regressão). Bots (`manualAllowed: false`) nunca
+   enxergam o pool.
+
+2. **`PlayerState.mana`** é `Partial<Record<ManaType, number>>` (W/U/B/R/G/C, zeros omitidos),
+   público na view. Duas ações manuais, mesmo gate de `adjustLife`:
+   - `manual.addMana { player, pip, delta: ±1 }` — crédito de papelão na barra. Evento `manaChanged`.
+   - `manual.produceMana { objectId, pips }` — opcional, no menu da carta / expand; a fonte precisa
+     estar em `manaSources` do controlador e sem `debt`. Tapa, coloca no pool, dispara
+     `sideEffect`/sacrifício. Any-color: o jogador escolhe o pip. **Virar** continua sem gerar mana.
+
+3. **Pagamento = fontes + pool como cobertura.** `coverable` conta o flutuante; `trimToMinimal`
+   só corta permanentes. `castOptionFor` oferece a carta quando pool + fontes cobrem — um `{1}{G}`
+   com uma Floresta acende depois de `+C`, e a Floresta ainda é tapada pelo plano. Sobra fica até
+   o fim do step. Surplus de um TAP (Sol Ring pagando `{1}` pelo auto-pay) continua perdido.
+
+4. **Esvazia no fim do step** (CR 500.4) em `nextStep`: `manaEmptied` se havia sobra. Não esvazia
+   ao passar prioridade.
+
+Consequências: a barra mostra o rótulo **mana** e os pips das fontes (o que já existia, agora
+legível); o flutuante aparece à parte, só quando há crédito. Lotus Petal e Signet continuam sem
+script automático — o humano vira, põe o pip, conjura. O log é o antídoto, como no resto do
+papelão. Produce com dívida genérica fica de fora (encadear pagamento dentro do produce).
+
+## ADR-050 — I4: a partida sobrevive a um deploy (reconexão, não log de ações)
+
+Contexto: `docs/ROADMAP.md` § V1.2.1 deixava a I4 em aberto — "partida sobrevive a deploy mid-game
+(hoje deploy derruba WS)". A ADR-043 item 4 tinha deixado essa sobrevivência para "iteração futura /
+log de ações", e a ADR-026 já reservava log de ações persistido + replay para um problema diferente
+(o PRÓPRIO processo host caindo/reiniciando, não um cliente caindo — "espera a própria ADR se/quando
+entrar"). Investigar a I4 achou que metade do trabalho já estava pronta e ninguém tinha percebido: o
+construtor do `Room` reidrata `GameState` de `ctx.storage` dentro de `blockConcurrencyWhile`
+(`room.ts`), `persist()` grava `host.snapshot()` depois de toda ação, e `reattachSinks()`/
+`ensureLive()` reconstroem o `Sink` de cada assento a partir de `ctx.getWebSockets()` depois de um
+despejo. Um deploy do Worker derruba o isolate e os WebSockets hibernados junto — mas não apaga o
+storage do DO. O que faltava não era persistência; era o CLIENTE voltar sozinho. Não é o problema que
+a ADR-026 reservou (log de ações + replay contra `createGame(seed)`, para quando o processo host em
+si morre/reinicia) — é reconexão sobre um estado que a ADR-043 já persiste.
+
+Decisão:
+
+1. **Reconexão automática no cliente** (`apps/desktop/src/game/networkRelay.ts`): um close não
+   solicitado agenda um novo `connect()` com backoff exponencial + jitter
+   (`apps/desktop/src/game/reconnect.ts`, 500 ms·2^n até 15 s, ±20%, teto de 8 tentativas) em vez de
+   só avisar `disconnected` uma vez. `Host.connect()` já empurra um `view` completo assim que o
+   socket volta — a "reconexão" É simplesmente conectar de novo. `FromWorker.disconnected`
+   (`packages/host/src/protocol.ts`) ganha campos opcionais `retrying`/`attempt`/`nextAttemptInMs`;
+   continua sintético (só o relay o constrói, nunca `room.ts`/`hostServer.ts`), então nenhum servidor
+   muda. **Sem outbox**: uma ação composta enquanto o socket está fora é descartada, não enfileirada
+   — `manual.*` não tem chave de idempotência como `decide` tem via `decisionId`
+   (`packages/engine/src/engine.ts`), então reenviar depois arriscaria aplicar duas vezes; como
+   ninguém mais consegue agir enquanto o DO está fora, o estado congelado ainda é válido quando a
+   conexão volta. `Table.tsx` mostra um overlay "reconectando…" que bloqueia clique enquanto
+   `retrying` é `true`, em vez do banner de "Reconectar" manual — que continua existindo para quando
+   as tentativas se esgotam ou o close é terminal.
+2. **Deslocamento de assento em vez de recusa** (`room.ts`, `hostServer.ts`): a reconexão automática
+   do item 1 corre com a própria notificação de close ainda não entregue, então um 409 "seat already
+   taken" trancaria o jogador do lado de fora da própria cadeira. O socket novo sempre é aceito; o(s)
+   socket(s) velho(s) daquele assento fecham com `4409`/`'replaced'` — código que o cliente trata como
+   TERMINAL (`isTerminalClose`, `reconnect.ts`), senão duas abas do mesmo assento se despejariam uma à
+   outra para sempre. Corrigido de caminho: `webSocketClose`/`webSocketError` (e o ramo de lobby)
+   checavam `ctx.getWebSockets()` sem excluir o próprio socket em fechamento — que a API ainda lista
+   nesse momento — então um `hasGameWs(seat)` daquele ponto sempre se via a si mesmo; virou
+   `otherHoldsSeat(all, seat, self)` (`apps/edge/src/sockets.ts`, novo, extraído para ser testável sem
+   um Durable Object de verdade).
+3. **Heartbeat sem acordar o isolate**: `ctx.setWebSocketAutoResponse(new
+   WebSocketRequestResponsePair('ping', 'pong'))` no construtor do `Room` responde ping/pong pela
+   plataforma, sem custo de invocação — mantém o US$0 da ADR-043 item 2. Deliberadamente não toca
+   `lastActiveAt`, então sala conectada-mas-ociosa ainda expira pelo TTL de ~6 h. `hostServer.ts`
+   (LAN) ganha o tratamento equivalente na mão, já que não tem auto-resposta de plataforma.
+4. **Tamanho do `HostSnapshot` medido, não redesenhado**: `wrangler.toml` põe `Room` no backend SQLite
+   do Durable Object (`new_sqlite_classes`), cujo limite por chave/valor é **2 MiB** — não os 128 KiB
+   do backend KV legado que se poderia supor por padrão
+   (developers.cloudflare.com/durable-objects/platform/limits/). `apps/desktop/test/
+   snapshotSize.test.ts` dirige uma mesa Commander de 4 com decks reais por ~30 turnos e mede
+   `JSON.stringify(host.snapshot())`: **~534 KiB**, uns 25% do limite real. `GameState.defs` (toda
+   definição de carta dos quatro decks) domina o tamanho e é praticamente constante; o que cresce com
+   o jogo (`objects`/`cards`, fichas, cópias) ainda tem folga de sobra numa partida de EDH normal.
+
+Fora: log de ações persistido + replay (continua reservado para a ADR própria que a ADR-026 previu —
+resolve o processo host caindo, não um cliente); anel de rewind dentro do `HostSnapshot` (a ADR-045
+já decidiu isso e continua valendo — rewind não sobrevive a deploy/hibernação, é rede de segurança de
+sessão, não log de partida); separar `GameState.defs` numa chave própria do storage (o número medido
+no item 4 mostra que não é urgente; fica pronto para quando deixar de ser); enfileirar ações enquanto
+desconectado (outbox — decisão explícita do item 1); Workers Paid (segue "só se as quotas Free
+apertarem", ADR-043 item 2).
+
+Consequências: a partida sobrevive tanto a um deploy do Worker quanto a um `pnpm host` reiniciado na
+mesma porta (LAN), sem intervenção manual — dentro do que `persist()` já tinha gravado antes da queda;
+o que foi digitado durante a lacuna se perde silenciosamente por decisão (item 1), não por bug.
+`docs/ARCHITECTURE.md` § "Fronteira de rede" e `docs/ROADMAP.md` § V1.2.1 precisam perder a cláusula
+"deploy do Worker ainda derruba WS" — I4 fecha no código; falta o mesmo playtest humano que fechou
+I1–I3 (2+ browsers contra um deploy de verdade). `apps/edge` ganhou seu primeiro arquivo de teste
+sobre lógica do `Room` (`sockets.test.ts`) sem precisar de miniflare — o mesmo truque de extrair
+função pura que já sustentava `lobby.test.ts`.
+
+## ADR-051 — Quem começa (d20 ou sorteio) e pré-jogo simultâneo (supersede a ordem da ADR-013)
+
+Contexto: o assento 0 sempre começava — `GameConfig.startingPlayer` já existia mas nada passava
+valor — e o mulligan (ADR-013) era sequencial: o assento 0 decidia inteiro antes do assento 1 começar
+sequer a puxar carta. Com bot no lugar de gente isso nunca incomodou; com quatro pessoas de verdade na
+mesa, três ficam olhando a quarta mulligar à toa, e nada decide quem começa além de "sempre o mesmo".
+Pedido: o host escolhe, no início da partida, entre todo mundo rolar um d20 (maior começa, empate rola
+de novo só entre os empatados, turnos seguem no sentido horário a partir dali) ou o app sortear —
+visual e sem espera, o que força mexer também na ordem do mulligan.
+
+Decisão:
+
+1. **`GameConfig.startingPlayer` vira `Seat | 'd20' | 'random'`.** Um número (ou omitido, o padrão de
+   sempre) não muda em nada: `createGame` chama `startPregame` (`pregame.ts`, novo) em vez de
+   `beginMulligans` direto, mas para esse caso `startPregame` só repassa pro mulligan sem rolar dado
+   nem emitir evento novo — todo teste e toda mesa que nunca configurar a regra continua bit a bit
+   igual a antes. `'random'`: um `nextInt(state.rng, n)` decide na hora, emite `startingPlayerChosen`
+   e segue pro mulligan. `'d20'`: abre `kind: 'startingRoll'` (`{round, sides: 20}`) pra todo assento
+   vivo ao mesmo tempo; cada rolagem fecha o próprio pedido e emite `startingRollMade`; quando todos os
+   contendores da rodada rolaram, o maior vence, ou empate emite `startingRollTied` e reabre só pros
+   empatados (`round++`, `GameState.firstPlayer.contenders` vira só eles). `GameState.firstPlayer:
+   { rule, round, contenders, rolls, chosen } | null` é público pras duas regras — a sala online cria
+   a partida antes de qualquer cliente conectar, então os eventos do `createGame` nunca chegam a
+   ninguém; o painel "quem começa?" (`FirstPlayerPanel.tsx`) lê o resultado de dentro do `PlayerView`,
+   não de um evento que passou.
+2. **Pré-jogo simultâneo, não só o mulligan** (ADR-013 supersedida na ordem, não no mecanismo):
+   `GameState.open: DecisionRequest[]` guarda um pedido por assento ainda decidindo (rolagem, ou
+   mulligan/bottom), ordenado a partir do primeiro jogador; `GameState.pending` — o único pedido que o
+   contrato 1 promete — vira um ESPELHO de `open[0]`, escrito só por `setOpen` (`ctx.ts`). Isso é o que
+   deixa `drive`, os bots, `helpers.start()` e todo `keepAllHands` de teste funcionando sem tocar uma
+   linha: continuam vendo exatamente um `pending` por vez, só que nem sempre do mesmo assento.
+   `dispatch` valida um `decide` do pré-jogo contra `open` diretamente — nunca contra o espelho —
+   então responder fora da ordem de `open[0]` nunca é "decisão velha", e o id de outro assento é
+   sempre "não é sua decisão". `beginMulligans` (`mulligan.ts`) deixou de sortear quem decide: distribui
+   a mão pra todo assento vivo de uma vez (mesma ordem por assento de sempre — nenhuma mão muda de seed
+   pra seed) e abre `mulligan` pra todos; `decideMulligan`/`chooseBottom` mexem só no pedido do PRÓPRIO
+   assento, nunca renumeram o de outro. `manual.*` é recusado inteiro enquanto `turn.number === 0`
+   (sem isso, uma sessão de biblioteca manual estacionaria o espelho, e um assento poderia mexer na mão
+   de outro em pleno bottom). Concessão no meio do pré-jogo (`reconcileRoll`/`reconcileMulligan`) só
+   tira o assento perdido de `open` e reavalia se a fase fecha sem ele; `gameEnded` limpa `open` junto
+   com `pending`. `migrateState`/`completePregameMigration` (`state.ts`/`mulligan.ts`, expostos por
+   `packages/host`'s `Host.restore`) tratam um snapshot salvo antes desta ADR: `open`/`firstPlayer`
+   ausentes viram vazio/null, e um `mulligan: {seat, phase}` antigo vira `{kept}` mais os assentos que
+   o modelo velho nunca tinha chegado a distribuir mão — resolvidos ali mesmo antes de qualquer
+   `project`/`drive` olhar pro estado.
+3. **`Host` ganha uma fila de promessas** (`packages/host/src/host.ts`): o pré-jogo é o primeiro lugar
+   onde mais de um assento tem decisão legítima ao mesmo tempo, então dois `submit`s podem chegar sem
+   um esperar o outro (`hostServer.ts` entrega vários quadros do mesmo tick) — sem serialização, o
+   segundo leria `this.state` antes do primeiro terminar de escrever. Todo método público que mexe em
+   `this.state` (`create`/`start`/`submit`/`resume`/`rewind`/`awayAct`) passa a rodar atrás de
+   `enqueue()`; uma chamada interna de um método pro outro usa a versão `*Inner` pra não esperar a
+   própria vez na fila. `packages/host/src/drive.ts` resolve o pedido de um BOT assim que ele existir,
+   mesmo que o espelho aponte pra um humano ainda decidindo — sem isso um bot atrás de um humano lento
+   na ordem de turno nunca rolaria sozinho.
+4. **Nada do pré-jogo vira âncora de rewind**: `Host.run` só empilha no anel quando o estado ANTES do
+   evento já tem `turn.number > 0` — voltar a fita pra dentro da rolagem ou do mulligan desfaria a
+   decisão de outro assento (não é mais "sua própria decisão", a garantia que ADR-045 dá), e
+   reproduzir clicando em outra ordem gastaria o RNG diferente (pescar um resultado de dado ou de mão
+   redistribuindo). `seq` continua avançando por evento normalmente, só o que entra no anel é que fica
+   de fora.
+5. **Mesa**: `FirstPlayerPanel.tsx` — visível desde a primeira rolagem/sorteio até a revelação, some
+   sozinho assim que a primeira mão é distribuída (`view.zones.every(z => z.hand.length === 0)`,
+   nenhum outro sinal precisa existir) — reaproveita o popup `.dice-toast` já existente pra cada rolagem
+   individual (`startingRollMade`) em vez de inventar um segundo. `AnimationQueue` ganhou duas coisas
+   novas por causa da simultaneidade: `cardMoved` na pré-partida anima em 60 ms em vez de 180–320 (28
+   compras de 4 assentos não podem levar 5 s antes de alguém poder agir), e um lote de passos que
+   resolve de volta no MESMO id de pedido que já estava na tela continua mostrando esse pedido durante
+   a animação em vez de apagá-lo — sem isso, seu próprio prompt de mulligan piscaria toda vez que outro
+   assento mulliganasse ao mesmo tempo, o oposto do que a ADR pede. Seletor
+   (`FirstPlayerPicker.tsx`, dado ou sorteio, lembrado em `localStorage`) no topo do `DeckPicker`
+   solo e do lado do seletor de Bots na `WaitingRoom` online — mesmo dono da decisão que já vale pra
+   Bots: quem aperta Começar. Assentos passam a desenhar em ordem de turno a partir de você
+   (`clockwiseOpponents`, `apps/desktop/src/game/seatOrder.ts`), não em ordem crescente de número —
+   sem efeito em solo (você é sempre o assento 0), corrige online/LAN quando você não é.
+
+Fora: sincronizar a escolha de regra entre clientes antes de o host apertar Começar (mesma decisão que
+Bots já tomou: não é votação, é de quem sobe a mesa); UI dedicada para o ausente rolar/mulligar durante
+o pré-jogo (`awayAct` continua só passando prioridade — um humano que caiu no meio do pré-jogo trava a
+fase até reconectar ou virar bot, igual antes desta ADR); desabilitar visualmente `ManualPanel`/
+`CardMenu` durante o pré-jogo (o motor já recusa `manual.*` com erro claro; a mesa ainda não esconde os
+botões — cosmético, não risco de estado inconsistente).
+
+Consequências: `CLAUDE.md` contrato 1 ganha a ressalva do espelho; contrato 5 (`project`) ganha
+`waiting`/`firstPlayer` como campos públicos novos do `PlayerView`. `apps/edge`'s `POST /rooms/:id/
+start` aceita `firstPlayer?: 'd20' | 'random'` no corpo (guardado em `RoomMeta.firstPlayer`, repassado
+em restart); `pnpm host` ganha um 5º argumento posicional opcional. Nenhum teste existente mudou de
+comportamento fora da forma de `GameState.mulligan` e da mensagem "a mesma decisão de outro assento" —
+o espelho reproduz a sequência de sempre pra qualquer teste que só resolva sempre `state.pending`, seat
+a seat, em ordem.
+
+## ADR-052 — Guardrails de loop: caps duros e `kind: 'loopBreak'`
 
 Contexto: interações scriptadas (e o `LinearBot` que aceita todo `optional`) podem encher a pilha,
 criar fichas sem fim ou girar prioridade para sempre. O driver já tinha uma válvula
@@ -1084,7 +1768,7 @@ criar fichas sem fim ou girar prioridade para sempre. O driver já tinha uma vá
 para quatro humanos, e inútil contra um único `apply` que empilha 300 gatilhos de uma vez. Continuar
 passado o teto (subir o cap em fatias) fura a premissa de segurança. Simular "as próximas N cópias"
 exige detectar repetição de estado (CR 729), que continua fora. Na mesa de papel o atalho real é
-declarar o resultado: empate, ou vitória de alguém.
+declarar o resultado: empate, ou vitória de alguém. (Numeração: ADR-042 já é mágicas modais.)
 
 Decisão:
 

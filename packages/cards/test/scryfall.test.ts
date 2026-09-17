@@ -61,6 +61,26 @@ describe('scryfall conversion', () => {
     expect(rows.faces).toHaveLength(2);
   });
 
+  it("does not leak a keyword onto a face whose own oracle text doesn't have it (transform cards, Sephiroth-shaped)", () => {
+    const transformCard: ScryfallCard = {
+      id: 'print-3',
+      oracle_id: 'oracle-3',
+      name: 'Front Soldier // Back Angel',
+      layout: 'transform',
+      color_identity: ['B'],
+      // Scryfall's card-level keywords union both faces' abilities.
+      keywords: ['Transform', 'Flying'],
+      card_faces: [
+        { name: 'Front Soldier', mana_cost: '{2}{B}', type_line: 'Creature — Soldier', oracle_text: 'Whenever this creature attacks, transform it.' },
+        { name: 'Back Angel', type_line: 'Creature — Angel', oracle_text: 'Flying' },
+      ],
+    };
+    const def = toCardDefinition(transformCard);
+    expect(def.faces[0]!.keywords).not.toContain('flying');
+    expect(def.faces[0]!.keywords).toContain('transform');
+    expect(def.faces[1]!.keywords).toEqual(['flying']);
+  });
+
   it('non-numeric power (*) is left undefined instead of NaN', () => {
     const def = toCardDefinition({ ...legendary, power: '*', toughness: '1+*' });
     expect(def.faces[0]!.power).toBeUndefined();

@@ -3,7 +3,7 @@
  * and structurally shared between steps via Immer. Nothing in here is a class.
  */
 import type { CardId, Counters, ObjectId, OracleId, PrintId, Seat } from './ids';
-import type { CardDefinition } from './cards';
+import type { CardDefinition, ManaType } from './cards';
 import type { Ability, Condition, Effect, FaceScript, TargetSpec } from './effects';
 import type { RngState } from './rng';
 import type { DecisionRequest } from './decisions';
@@ -144,6 +144,8 @@ export interface StackItem {
   targets: Target[];
   /** the value chosen for X when this went on the stack (CR 601.2b/602.2b); 0 when the cost had no {X} (ADR-025) */
   x: number;
+  /** a modal spell's chosen modes, ascending — `effect`/`targetSpecs` are already those modes composed (ADR-042) */
+  modes?: number[];
   /** a triggered ability's subject: the object and/or player the trigger is about (ADR-030) */
   subject?: ObjectId | null;
   subjectPlayer?: Seat | null;
@@ -223,6 +225,11 @@ export interface PlayerState {
   startingLife?: number;
   /** additional land plays granted by effects this turn (ADR-041) */
   extraLandsThisTurn?: number;
+  /**
+   * Floating mana already produced this step (ADR-049): W/U/B/R/G/C, zeros omitted.
+   * Complements `manaSources` — empty means `planPayment` is the same as before.
+   */
+  mana?: Partial<Record<ManaType, number>>;
 }
 
 export interface PlayerZones {
@@ -243,6 +250,8 @@ export interface Reveal {
 
 export interface TurnState {
   number: number;
+  /** full cycle of alive seats from startingPlayer; bumps when the round leader begins a turn */
+  round: number;
   active: Seat;
   step: Step;
   priority: Seat | null;
@@ -266,14 +275,35 @@ export interface TurnState {
 }
 
 /**
- * Pregame London mulligan, in progress. `seat` is whoever is currently deciding;
- * once every seat has kept a hand (and bottomed, if they mulliganed), this goes
- * back to null and `beginTurn` runs. Sequential per seat — a fine M0
- * simplification, since hidden information already keeps decisions independent.
+ * Pregame London mulligan, in progress (ADR-051): `kept` lists seats that
+ * already kept a hand (and bottomed, if they mulliganed) — hidden information
+ * already keeps one seat's decision independent of another's, so every alive
+ * seat not yet in `kept` has its own request in `GameState.open` and decides
+ * at the same time as everyone else, not one at a time. Once every alive seat
+ * is in `kept`, this goes back to null and `beginTurn` runs.
  */
 export interface MulliganState {
-  seat: Seat;
-  phase: 'decide' | 'bottom';
+  kept: Seat[];
+}
+
+/** `GameConfig.startingPlayer` as a rule instead of a fixed seat (ADR-051). */
+export type StartingPlayerRule = 'd20' | 'random';
+
+/**
+ * Who goes first, while it's being decided or once it's settled (ADR-051):
+ * public regardless of the rule, since the client builds the "quem começa?"
+ * panel from the view alone (online, the room may create the game before any
+ * client connects, so the pregame's own events never reach a client — the
+ * panel has to read the outcome back out of state instead).
+ */
+export interface FirstPlayerState {
+  rule: StartingPlayerRule;
+  /** bumps on a tie — round 1 always exists, `'random'` never bumps it */
+  round: number;
+  /** still in the running this round; only meaningful mid-roll (`chosen === null`) */
+  contenders: Seat[];
+  rolls: { seat: Seat; round: number; result: number }[];
+  chosen: Seat | null;
 }
 
 /**
@@ -324,7 +354,23 @@ export interface GameState {
   /** last = top */
   stack: StackItem[];
   turn: TurnState;
+  /**
+   * The one decision the engine is waiting on outside the pregame (contract 1).
+   * During the pregame (ADR-051), this MIRRORS `open[0]` (ordered from the
+   * starting player) so every existing seat-at-a-time consumer — `drive`,
+   * bots, `helpers.start()` — keeps working unmodified; `dispatch` validates a
+   * `decide` against `open` directly, never against this mirror, so answering
+   * out of `open[0]` order is not a "stale decision".
+   */
   pending: DecisionRequest | null;
+  /**
+   * Pregame-only (ADR-051): one request per seat still deciding a starting
+   * roll or a mulligan/bottom, at most one per seat, ordered from the starting
+   * player. Empty once the game proper begins (`turn.number` becomes 1).
+   */
+  open: DecisionRequest[];
+  /** who goes first and how that's being decided, or null when no rule was configured (ADR-051) */
+  firstPlayer: FirstPlayerState | null;
   reveals: Reveal[];
   over: { winner: Seat | null } | null;
   /** null once every seat has kept a hand and the game proper has begun */
@@ -354,4 +400,34 @@ export interface GameState {
 export interface EntryChoice {
   objectId: ObjectId;
   controller: Seat;
+}
+
+/**
+ * Normalizes a `GameState` snapshot saved before ADR-051 (simultaneous
+ * pregame): adds `open`/`firstPlayer`, and reshapes an old-format `mulligan`
+ * (`{ seat, phase }`, seat-at-a-time) into the current one (`{ kept }`) —
+ * every seat before the one it names already kept a hand under the old rule.
+ * A seat after it never got dealt one; `completeMigratedMulligan` (mulligan.ts)
+ * finishes that half, since dealing cards needs a `Ctx` this pure function
+ * doesn't have. Idempotent — a no-op on an already-current state.
+ */
+export function migrateState(state: GameState): GameState {
+  // A snapshot from before ADR-051 is, at runtime, not actually a `GameState`
+  // yet — that's the whole point of this function — so the usual narrowing
+  // rules fight the very checks it needs to make. `any` here is deliberate:
+  // it's reading whatever JSON was actually on disk, not the current type.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const raw = state as any;
+  const open: DecisionRequest[] = Array.isArray(raw.open) ? raw.open : [];
+  const firstPlayer: FirstPlayerState | null = raw.firstPlayer ?? null;
+  let mulligan = raw.mulligan;
+  let openOut = open;
+  if (mulligan && typeof mulligan.seat === 'number') {
+    const oldSeat: Seat = mulligan.seat;
+    const kept: Seat[] = [];
+    for (let s = 0; s < oldSeat; s++) if (!raw.players[s]?.lost) kept.push(s);
+    mulligan = { kept };
+    openOut = raw.pending ? [raw.pending] : [];
+  }
+  return { ...raw, open: openOut, firstPlayer, mulligan };
 }

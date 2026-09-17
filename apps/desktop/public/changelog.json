@@ -1,0 +1,145 @@
+[
+  {
+    "version": "0.0.1+4914ed0",
+    "date": "2026-09-17T03:36:26.696Z",
+    "highlights": [
+      "escolha de quem começa com d20 ou sorteio, e mulligan ao mesmo tempo para todos"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/2323c940a4156bfb7bfb3d95c62815df8062ae52...4914ed08468797ca1d6b5b80c15c892c81b0c58e"
+  },
+  {
+    "version": "0.0.1+a2f0406",
+    "date": "2026-09-17T01:15:56.115Z",
+    "highlights": [
+      "implement random seed generation for game restarts"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/e1fb2b30f3cb36aad4f6bf0b0a9a062b6b89487f...a2f0406a3a4f9c0aeb962d9b02a0161a8d309658"
+  },
+  {
+    "version": "0.0.1+4d04a07",
+    "date": "2026-09-17T01:03:32.603Z",
+    "highlights": [],
+    "fixes": [
+      "passar o turno não engole mais o seu turno seguinte"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/68a66e28a9b44ac15c35ff7852145c01dbe2e3dc...4d04a07abe2f61eb01e304706e545b85226ee55a"
+  },
+  {
+    "version": "0.0.1+475bf1c",
+    "date": "2026-09-16T22:33:42.437Z",
+    "highlights": [],
+    "fixes": [
+      "passar o turno não pula mais o seu turno seguinte direto para o descarte"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/70cdfbbe229b00cb8100eb597a6c6cf8d5809d6c...475bf1c36508663ba9d6ea239372de685a04daf6"
+  },
+  {
+    "version": "0.0.1+40aa50e",
+    "date": "2026-09-16T20:58:02.724Z",
+    "highlights": [
+      "enhance passTurn functionality and auto-pass logic"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/ddea059b7cae5be40fac7c9bd831fdfaa2772325...40aa50eeeafd03558b3262a6f8c22b3e84ee1fb1"
+  },
+  {
+    "version": "0.0.1+b28df32",
+    "date": "2026-09-16T20:56:06.035Z",
+    "highlights": [
+      "partida sobrevive a deploy do Worker (I4, ADR-048)"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/db26d7b6cff593e096d5d40dc0421e4cdca6e8a7...b28df321343c95f92bfe854659c5f4f0c2638528"
+  },
+  {
+    "version": "0.0.1+369669a",
+    "date": "2026-09-16T20:54:09.693Z",
+    "highlights": [],
+    "fixes": [
+      "acerta a ponta torta da seta de combate e deixa o ataque mais preciso na barra do oponente"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/90992e14669017b1c07255b256caa3ecdbd67df1...369669a188feaafc572b2d89b4d93cb6b88377d9"
+  },
+  {
+    "version": "0.0.1+48dbfe1",
+    "date": "2026-09-16T20:16:11.246Z",
+    "highlights": [
+      "enhance AnimationQueue to adopt held view during drain"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/734dad9871e4921ca060dbfdee0d6284ee742099...48dbfe1e85eeb635d42875725e8a74cd6798cd3e"
+  },
+  {
+    "version": "0.0.1+0ee77fe",
+    "date": "2026-09-16T19:20:57.765Z",
+    "highlights": [
+      "implementação de reserva de mana flutuante e ações manuais para produção de mana"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/795260c39a3b69fe25cd5838a81775ef5d62fef8...0ee77fee31985be808aea1d596d80a9ed39501c0"
+  },
+  {
+    "version": "0.0.1+8f60170",
+    "date": "2026-09-16T18:55:08.134Z",
+    "highlights": [
+      "update UI for card inspector and player bar"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/765bf7f3bdde6aac81a8083f26509d9981cc521d...8f60170ca498319a7776fd0850d10448be8853c8"
+  },
+  {
+    "version": "0.0.1+c02ebb7",
+    "date": "2026-09-16T18:18:58.395Z",
+    "highlights": [
+      "changelog e #novidades em tópicos e linguagem leiga (ADR-048)"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/e1044a61b3af66748b0640bc1e5f3ae7b046c462...c02ebb7d6e2c3c047d19dd04c4307b02f5f9e1c1"
+  },
+  {
+    "version": "0.0.1+194e4cc",
+    "date": "2026-09-16T17:29:13.213Z",
+    "highlights": [],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/9b5aa3d83a5c02ad2bda4d6dee21b23d38d92cb8...194e4ccd176fa791243c44dfdbd277dc84da5bb4"
+  },
+  {
+    "version": "0.0.1+c487126",
+    "date": "2026-09-16T16:52:14.724Z",
+    "highlights": [
+      "inspecionar uma carta ficou mais fácil, com ajustes na interface"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/bdc0eaa8faee65f5515bf550317442b404bfefad...c4871269fbf33eeb091d3f3fa166a812123bdc4f"
+  },
+  {
+    "version": "0.0.1+de43643",
+    "date": "2026-09-15T23:07:39.637Z",
+    "highlights": [
+      "agora dá pra reiniciar a mesa direto pelo jogo",
+      "segurar a prioridade pra responder sua própria mágica ficou mais previsível"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/42cca71b2429ff8aca072567f9981c69b782de1e...de43643d0532be95d828b4d4c2dd195cc2258cba"
+  },
+  {
+    "version": "0.0.1+267efd6",
+    "date": "2026-09-15T21:32:18.332Z",
+    "highlights": [
+      "relatos agora podem ser votados com uma reação no Discord — os mais votados sobem de prioridade"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/b455b2e3c17b7ea05c93070126d0b279074b4a67...267efd6a2542c85b95ef5ec307d96d3819abf315"
+  },
+  {
+    "version": "0.0.1+046f865",
+    "date": "2026-09-15T21:08:47.109Z",
+    "highlights": [
+      "quando um bug relatado é corrigido, o Discord agora avisa quem relatou"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/4cec00bcd2b9a7d136854bf327a466d53f7827c8...046f865e3314e5a232508f852cd60ee391360eab"
+  }
+]

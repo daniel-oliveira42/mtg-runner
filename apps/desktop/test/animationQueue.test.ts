@@ -29,7 +29,7 @@ function realSteps(): ViewStep[] {
       { name: 'B', deck: fixtures.GREEN_STOMPY, manualAllowed: false },
     ],
   });
-  return keepBothHands(r).map((s) => ({ event: s.event, view: project(s.state, 0) }));
+  return keepBothHands(r).map((s, i) => ({ event: s.event, view: project(s.state, 0), seq: i }));
 }
 
 const PENDING = { id: 9, seat: 0, kind: 'priority' } as unknown as NonNullable<Pending>;
@@ -47,17 +47,39 @@ describe('AnimationQueue', () => {
 
   const queue = () => new AnimationQueue(() => FIXED);
 
+  it('surfaces the opening mulligan as nextPending on the first deal step', () => {
+    const r = createGame({
+      seed: 42,
+      format: 'freeform',
+      defs: fixtures.ALL_FIXTURES,
+      players: [
+        { name: 'A', deck: fixtures.RED_AGGRO },
+        { name: 'B', deck: fixtures.GREEN_STOMPY, manualAllowed: false },
+      ],
+    });
+    expect(r.pending).toMatchObject({ kind: 'mulligan', seat: 0 });
+    const opening = r.steps.map((s, i) => ({ event: s.event, view: project(s.state, 0), seq: i }));
+    const q = queue();
+    q.push(opening, r.pending);
+    expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().nextPending).toMatchObject({ kind: 'mulligan', seat: 0 });
+    expect(q.getSnapshot().view).not.toBeNull();
+  });
+
   it('holds the pending decision until the queue drains', () => {
     const q = queue();
     q.push(steps, PENDING);
 
     expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().nextPending).toBe(PENDING);
     vi.advanceTimersByTime(FIXED * (steps.length - 1));
     expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().nextPending).toBe(PENDING);
     expect(q.getSnapshot().queued).toBe(0);
 
     vi.advanceTimersByTime(FIXED); // the last step's dwell expires
     expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().nextPending).toBe(PENDING);
     expect(q.getSnapshot().event).toBeNull();
   });
 
@@ -120,7 +142,7 @@ describe('AnimationQueue', () => {
     vi.advanceTimersByTime(FIXED);
     expect(q.getSnapshot().queued).toBeGreaterThan(0);
 
-    const godView = steps[0]!.view;
+    const godView = steps[0]!.view ?? null;
     q.replace(godView, null);
     expect(q.getSnapshot().view).toBe(godView);
     expect(q.getSnapshot().queued).toBe(0);
@@ -132,15 +154,38 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().view).toBe(godView);
   });
 
-  it('drains zero-duration events too (priorityPassed, stepBegan)', () => {
+  it('drains zero-duration events synchronously (priorityPassed, stepBegan)', () => {
     const q = new AnimationQueue(defaultDuration);
     const zero = steps.filter((s) => defaultDuration(s.event) === 0);
     expect(zero.length).toBeGreaterThan(0);
 
     q.push(zero, PENDING);
-    vi.advanceTimersByTime(1 * zero.length);
+    // no timer: a paint per auto-pass was the flicker
     expect(q.getSnapshot().pending).toBe(PENDING);
     expect(q.getSnapshot().queued).toBe(0);
+    expect(q.getSnapshot().event).toBeNull();
+    expect(q.getSnapshot().view).toBe(zero[zero.length - 1]!.view);
+  });
+
+  it('does not paint zero-duration events between visuals', () => {
+    const q = new AnimationQueue(defaultDuration);
+    const visual = steps.filter((s) => defaultDuration(s.event) > 0);
+    const zero = steps.filter((s) => defaultDuration(s.event) === 0);
+    expect(visual.length).toBeGreaterThan(1);
+    expect(zero.length).toBeGreaterThan(0);
+
+    const painted: Array<string | 'idle'> = [];
+    q.subscribe(() => {
+      painted.push(q.getSnapshot().event?.type ?? 'idle');
+    });
+    q.push([zero[0]!, visual[0]!, ...zero.slice(1, 3), visual[1]!], PENDING);
+
+    expect(q.getSnapshot().event).toBe(visual[0]!.event);
+    expect(painted).toEqual([visual[0]!.event.type]);
+
+    vi.advanceTimersByTime(defaultDuration(visual[0]!.event));
+    expect(q.getSnapshot().event).toBe(visual[1]!.event);
+    expect(painted).toEqual([visual[0]!.event.type, visual[1]!.event.type]);
   });
 
   it('notifies subscribers and stops after unsubscribe', () => {
@@ -156,11 +201,78 @@ describe('AnimationQueue', () => {
     expect(calls).toBe(before);
   });
 
-  it('speed divides the dwell time', () => {
+  it('ADR-045: a step with no view keeps whatever view is already showing', () => {
     const q = queue();
-    q.setSpeed(4);
-    q.push(steps.slice(0, 2), PENDING);
-    vi.advanceTimersByTime(FIXED / 4 + FIXED / 4);
+    const first = steps[0]!;
+    q.push([first], null);
+    vi.advanceTimersByTime(FIXED);
+    expect(q.getSnapshot().view).toBe(first.view);
+
+    // the host skips project() for events that never paint (priorityPassed,
+    // stepBegan) — the queue must not blank the board when `view` is absent
+    const noView: ViewStep = { event: steps[1]!.event, seq: steps[1]!.seq };
+    q.push([noView], null);
+    expect(q.getSnapshot().view).toBe(first.view);
+  });
+
+  it('adopts the burst-final view on drain so silent stepBegan does not leave the board on the last painted step', () => {
+    const q = new AnimationQueue(defaultDuration);
+    const first = steps[0]!;
+    const later = steps[1]!.view!;
+    expect(later).not.toBe(first.view);
+
+    q.push([first], null);
+    vi.advanceTimersByTime(defaultDuration(first.event) || FIXED);
+    expect(q.getSnapshot().view).toBe(first.view);
+
+    const silent: ViewStep = { event: { type: 'stepBegan', step: 'main1', active: 0 }, seq: 99 };
+    q.push([silent], PENDING, later);
     expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().view).toBe(later);
+  });
+
+  it('ADR-051: a batch that settles back on the SAME pending id stays visible through it', () => {
+    const q = queue();
+    q.push(steps.slice(0, 2), PENDING);
+    vi.advanceTimersByTime(FIXED * 2);
+    expect(q.getSnapshot().pending).toBe(PENDING); // your own prompt, drained and showing
+
+    // another seat's simultaneous decision (e.g. their own mulligan) sends a
+    // burst too — your own request never changed, so it must not blank out
+    // for the ~duration of THEIR animation.
+    q.push(steps.slice(2, 5), PENDING);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+    vi.advanceTimersByTime(FIXED);
+    expect(q.getSnapshot().pending).toBe(PENDING); // still mid-animation, still visible
+    vi.advanceTimersByTime(FIXED * 2);
+    expect(q.getSnapshot().pending).toBe(PENDING); // drained, unchanged
+  });
+
+  it('ADR-051: a batch that settles on a DIFFERENT pending id still blanks during it', () => {
+    const q = queue();
+    const OTHER = { id: 10, seat: 1, kind: 'priority' } as unknown as NonNullable<Pending>;
+    q.push(steps.slice(0, 2), PENDING);
+    vi.advanceTimersByTime(FIXED * 2);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+
+    // this time it really is a different decision (yours was just answered)
+    q.push(steps.slice(2, 5), OTHER);
+    expect(q.getSnapshot().pending).toBeNull();
+    vi.advanceTimersByTime(FIXED);
+    expect(q.getSnapshot().pending).toBeNull(); // still animating the transition
+    vi.advanceTimersByTime(FIXED * 2);
+    expect(q.getSnapshot().pending).toBe(OTHER); // only revealed once drained
+  });
+
+  it('gives counter and modifier events time for a flyover', () => {
+    expect(defaultDuration({ type: 'countersChanged', objectId: 1, counter: '+1/+1', delta: 1, total: 1 })).toBe(420);
+    expect(
+      defaultDuration({
+        type: 'modifierAdded',
+        objectId: 1,
+        modifier: { id: 1, source: 'effect', power: 2, toughness: 2, until: 'endOfTurn' },
+      }),
+    ).toBe(420);
+    expect(defaultDuration({ type: 'modifierRemoved', objectId: 1, modifierId: 1 })).toBe(420);
   });
 });

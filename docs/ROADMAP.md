@@ -8,7 +8,8 @@ quatro pessoas. Horde e perfis de bot são V2.
 
 Consequência prática na ordem das coisas: com humano em todo assento, carta sem script continua
 jogável como papelão (ADR-004), então **ampliar o pool scriptado deixa de ser caminho crítico** — mas
-**mana não**, porque a engine é o único caminho para pagar custo e não existe `manual.addMana`.
+**mana não era**, porque a engine era o único caminho para pagar custo e não existia `manual.addMana`.
+O pool flutuante (ADR-049) é o contorno de geração — o planejador continua o caminho normal.
 
 Os marcos M0–M3 e M5 abaixo ficam com a numeração original: comentários no código e em
 `rules/format.ts` citam "M1"/"M4", e reciclar número faria comentário existente mentir.
@@ -27,8 +28,10 @@ deixada para o fim.
 ### Conteúdo interativo: spells reais nos decks jogados — ENTREGUE
 
 A engine e a UI já sabiam lidar com "responder à pilha" (prioridade rigorosa desde o M0, o client já
-não auto-passa com a pilha não-vazia — `apps/desktop/src/game/autoPass.ts`), mas os dois decks que os
-bots realmente jogam (`decks/verde-elfos.txt`, `decks/vermelho-pingers.txt`) eram só criaturas e mana
+não auto-passa com a pilha não-vazia — `apps/desktop/src/game/autoPass.ts`; revisto pela ADR-045, que
+passou a auto-passar pilha cheia no turno de OUTRO assento e a própria mágica no topo, salvo
+segurar prioridade), mas os
+dois decks que os bots realmente jogam (`decks/verde-elfos.txt`, `decks/vermelho-pingers.txt`) eram só criaturas e mana
 dorks — nunca havia nada pra responder numa partida real. ~~`Giant Growth`/`Titanic Growth` no
 mono-verde, `Lightning Bolt`/`Shock`/`Lava Spike` no mono-vermelho~~ ENTREGUE: sete spells já
 scriptados (`packages/cards/src/scripts.ts`) agora entram nos decks reais, e o prompt de prioridade
@@ -60,7 +63,8 @@ com bots preenchendo os assentos que ainda não têm gente.
   ENTREGUE: oponentes em linha no topo (`.seats--{n}`, carta menor), você embaixo em tamanho cheio;
   a contagem vem da view, então mesa de dois continua desenhando um campo largo
 - ~~escolher QUEM atacar~~ ENTREGUE: `attackersPrompt` guarda `Map<ObjectId, Seat>` e o defensor é
-  escolhido clicando na barra do oponente ou na linha de defensores (`attackAssign.ts`, puro e testado)
+  escolhido arrastando a criatura até a barra do oponente / planeswalker (`attackAssign.ts` +
+  `AttackArrows`, mesmo idioma dos bloqueadores)
 - ~~múltiplos defensores declarando bloqueadores no mesmo combate~~ ENTREGUE de graça: a fila
   `blockersPending` pergunta um assento por vez e a mesa só renderiza o `pending` que é seu
 - ~~`apps/desktop/src/game/setup.ts` deixa de ser `HUMAN_SEAT`/`BOT_SEAT` e passa a uma lista de
@@ -117,11 +121,35 @@ fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não 
   entrando pelo próprio `pnpm dev`). Uma sessão de código não pode marcar isso como feito sozinha;
   quando isso acontecer de verdade, V1.2 fecha por completo
 
+### V1.2.1 — Rede na internet (ADR-043)
+
+Autoridade num Durable Object na Cloudflare (Workers Free + hibernação); Access no hostname
+(OTP + whitelist); token por assento; cliente com `VITE_EDGE_URL`. LAN (`pnpm host`) continua
+para dev. Critérios de entrega numerados (uma I por sessão de código):
+
+| Iteração | Status | Entrega | Critério “amigos jogam” |
+|---|---|---|---|
+| **I1 — jogável a US$0** | código + deploy | `packages/host`; `apps/edge` (Worker Free + DO `Room`); Access hostname; tokens; `wss`; `NetworkJoin` Online; snapshot/persistência; bundles Commander | PIN Access → criar sala → 4 links → mesa Commander; $0 (Free) |
+| **I2 — sala de espera** | código | UI: criar sala, copiar convites, assentos ocupados visíveis, bots só nos vazios na subida da sala | Menos fricção que colar 4 links crus |
+| **I3 — endurecer** | código | TTL agressivo documentado (~6 h já no DO); rate limit `POST /rooms` (5/15 min); logs sem vazar mão; opcional validar JWT Access no Worker | Abuse/scrape mitigado |
+| **I4 — sobrevivência / folga** | código, falta playtest | Partida sobrevive a *deploy* mid-game (reconexão automática + snapshot que a ADR-043 já gravava, ADR-050); Workers Paid (~US$5) **só** se quotas Free apertarem | Partida longa estável |
+
+- ~~I1 código: DO `Room`, `packages/host`, Access+token, NetworkJoin, alias Vite `@mtg-runner/host`~~ ENTREGUE
+- ~~I2 código: sala de espera (`phase: lobby` até `POST /start`); um convite (`?room=&lobby=`); ocupação por WebSocket de lobby (sem poll HTTP); LinearBot só nos vazios na subida~~ ENTREGUE
+- ~~I3 código: rate limit `POST /rooms` (Limiter DO, 5/15 min por e-mail Access ou IP); logs estruturados sem mão/`pending`/token; JWT Access opcional (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`); TTL ~6 h documentado~~ ENTREGUE
+- ~~I4 código: reconexão automática com backoff no cliente (`networkRelay.ts`); deslocamento de assento em vez de 409 (`room.ts`/`hostServer.ts`, código `4409` terminal no cliente); heartbeat via `setWebSocketAutoResponse` sem acordar o isolate; `HostSnapshot` medido (~534 KiB/30 turnos, bem dentro do limite real de 2 MiB do backend SQLite do DO — ADR-050)~~ ENTREGUE
+- **falta (humano):** playtest real com Access + `.env.local` `VITE_EDGE_URL` + 2+ browsers/amigos —
+  agora cobrindo I1–I4 juntas: criar sala, jogar, e no meio da partida rodar `pnpm edge:deploy` para
+  confirmar que os dois lados voltam sozinhos com o jogo intacto
+- **próxima sessão de código:** correção pontual se o playtest falhar; senão, V1.4 ou V1.5 (ver abaixo)
+
+Fora de V1.2.1 (não misturar): WebRTC/voz, Tunnel/`cloudflared`, Containers, identidade por conta além do Access.
+
 ### V1.3 — Mana de EDH real — ENTREGUE, menos híbrido (ADR-022, ADR-025)
 
 Era o bloqueio duro: sem isso, toda fonte de mana que não é terreno básico é um permanente morto na
-mão do amigo, e — ao contrário de um efeito sem script — não há contorno manual (não existe
-`manual.addMana` nem pool).
+mão do amigo. O pool flutuante (ADR-049) passou a ser o contorno de geração; o planejador continua
+o caminho normal.
 
 - ~~mais de um mana por ativação (Sol Ring)~~ ENTREGUE: `ManaYield { amount, types }` separa
   quantidade de opção de tipo, e `validateScriptForM0` virou `unsupportedScriptFeatures`
@@ -146,7 +174,10 @@ mão do amigo, e — ao contrário de um efeito sem script — não há contorno
   que buscam no grimório (ADR-030) e Cabal Coffers (quantidade computada)
 - fonte com custo de sacrifício ou híbrido (Lotus Petal, Treasure, Fire-Lit Thicket) e quantidade
   computada de mana (Cabal Coffers, Nykthos) — `packages/cards/src/lands.ts` e o cabeçalho de
-  `scripts.ts` listam o que ficou de fora e por quê
+  `scripts.ts` listam o que ficou de fora e por quê. **Geração de papelão** (ADR-049): o humano
+  credita o pip na barra (`manual.addMana`) ou produz de uma fonte reconhecida
+  (`manual.produceMana`); o feitiço acende quando pool + fontes cobrem. O script automático dessas
+  fontes continua fora.
 - Command Tower/Arcane Signet dependem de identidade de cor do comandante, que o schema não modela;
   Fellwar Stone/Exotic Orchard dependem dos terrenos dos outros jogadores
 
@@ -178,10 +209,53 @@ Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Tr
   veneno/energia/experiência, monarca/iniciativa, dado pelo RNG, ficha cópia, exílio face para baixo,
   "pode jogar" para outro jogador, desvirar tudo, combate extra, emblemas
 - ~~loops infinitos na pilha / fichas / decisões: caps duros e `kind: 'loopBreak'` (empate ou
-  vitória declarada — ADR-042)~~ ENTREGUE. CR 729 (detectar repetição de estado e atalhar N
+  vitória declarada — ADR-052)~~ ENTREGUE. CR 729 (detectar repetição de estado e atalhar N
   iterações) continua fora
 - log de partida legível por todos — é o que torna o enforcement híbrido auditável entre amigos
-- undo pelos estados retidos; replay pelo log de ações + seed
+- ~~undo pelos estados retidos~~ ENTREGUE em parte (ADR-045): `Host.rewind` volta a fita dentro do
+  turno corrente (anel de histórico em memória, unilateral, Ctrl+Z mira a última decisão do próprio
+  assento). Faltou: cruzar turno, e sobreviver a deploy/hibernação do DO (mesma fronteira da I4).
+  Replay pelo log de ações + seed continua em aberto, reservado para ADR própria (ADR-026).
+
+### V1.6 — Feedback e integração dos jogadores (ADR-044) — ENTREGUE no código, falta o playtest
+
+O relato deixou de ser mensagem no chat do Discord e virou registro com estado. Três fases, todas
+entregues.
+
+- ~~**Fase 1 — o relato vai pro lugar certo.**~~ ENTREGUE (ADR-044): `POST /feedback` no edge
+  Worker abre issue no GitHub (labels `tipo:*` + `via:mesa`, diagnóstico em `<details>`) e espelha
+  numa thread do canal Forum `#relatos`; o modal mostra "registrado como #N" com link. Morreu o
+  proxy aberto `__discord_webhook`; `__APP_VERSION__` passou a vir do build.
+- ~~**Fase 2 — o caminho de volta.**~~ ENTREGUE (ADR-046): job `announce` no `ci.yml`, depois do
+  deploy verde em `develop`, roda `scripts/announce-release.ts`, que chama `POST /release` no edge
+  Worker (`apps/edge/src/release.ts`) — posta as notas em `#novidades`; para cada issue `via:mesa`
+  fechada desde o último anúncio, comenta na thread, troca a tag pra `corrigido` (`DISCORD_TAG_
+  FIXED`) e menciona quem relatou via `DISCORD_REPORTER_IDS` (mapa `nome → id do Discord`, opcional)
+  — e escreve/comita `apps/desktop/public/changelog.json`, cujo próprio push é o que faz o Pages
+  reconstruir o bundle com a entrada nova. O app compara `/changelog.json` contra
+  `localStorage` e abre o modal "novidades" (`ui/Changelog.tsx`) só com o que ainda não foi visto.
+  `[skip announce]` no commit do changelog evita que o push se autodispare.
+- ~~**Fase 3 — votação vira prioridade.**~~ ENTREGUE (ADR-047): `reactStarter`
+  (`apps/edge/src/votes.ts`) reage 👍 na mensagem inicial de cada thread assim que `fileFeedback`
+  (ADR-044) a cria — votar é um clique, sem conta nova. Um Cron Trigger no mesmo Worker
+  (`[triggers] crons` no `wrangler.toml`, `scheduled()` em `index.ts`, a cada 30 min — mesmo
+  raciocínio "bot sem processo" da ADR-044) chama `tallyVotes`: soma `reactions[].count` (descontando
+  a própria reação do bot) de cada relato aberto, escreve `votos:N` na issue só quando muda (sem
+  `votos:0` permanente), e mantém um POST fixado (flag `PINNED`, já que um canal Forum não aceita
+  mensagem solta) em `#relatos` com o ranking — achado de novo a cada corrida por nome entre as
+  threads ativas da guild, sem armazenamento novo.
+- ~~**Fase 4 — notas em linguagem de jogador.**~~ ENTREGUE (ADR-048): `classifyNotes`
+  (`scripts/announce-release.ts`) só deixa passar `feat:`/`fix:` pro changelog/Discord — vira
+  "Novidades"/"Correções", em tópicos (sentence case, sem emoji), nos dois lugares que liam a mesma
+  lista crua de subject lines (`#novidades` e o modal "novidades" do app); qualquer outro tipo de
+  commit (chore/refactor/docs/style/test/ci/build) é interno e nunca aparece. Deploy sem `feat:`/`fix:`
+  não anuncia nada (antes, um `refactor:` isolado já disparava post). O link de compare do GitHub
+  saiu da mensagem do Discord (continua no botão "ver diff" do app); a versão exibida perde o
+  sufixo do commit (`0.0.1+de43643` → `v0.0.1`). Nova regra em `CLAUDE.md`: subject de `feat:`/`fix:`
+  é texto pro jogador, curto, em português, sentence case, sem emoji, sem nome de componente nem ADR.
+- **falta, e só o Daniel pode fazer isso**: nenhuma sessão de código roda o cron de verdade contra um
+  `#relatos` real — o playtest confirma se "Gerenciar tópicos" está concedido ao bot (pin) e se o
+  fórum aceita post sem tag (item 6 da ADR-047).
 
 ## V2 — IA (adiado)
 

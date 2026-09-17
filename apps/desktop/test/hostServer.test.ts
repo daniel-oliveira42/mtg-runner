@@ -61,6 +61,19 @@ class TestClient {
     }
   }
 
+  async waitForType<T extends FromWorker['type']>(
+    type: T,
+    timeoutMs = 2000,
+  ): Promise<Extract<FromWorker, { type: T }>> {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      const found = this.messages.find((m): m is Extract<FromWorker, { type: T }> => m.type === type);
+      if (found) return found;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw new Error(`timed out waiting for ${type}, got ${this.messages.map((m) => m.type).join(',') || 'nothing'}`);
+  }
+
   waitClosed(timeoutMs = 2000): Promise<{ code: number; reason: string }> {
     if (this.closeInfo) return Promise.resolve(this.closeInfo);
     return new Promise((resolve, reject) => {
@@ -111,7 +124,7 @@ describe('hostServer (real WebSocket transport)', () => {
     theirs.socket.close();
   });
 
-  it('rejects a connection with a missing, invalid, or already-taken seat', async () => {
+  it('rejects a connection with a missing or invalid seat', async () => {
     const url = await startServer();
 
     const missing = new TestClient(url);
@@ -119,47 +132,50 @@ describe('hostServer (real WebSocket transport)', () => {
 
     const invalid = new TestClient(`${url}/?seat=99`);
     expect((await invalid.waitClosed()).code).toBe(4000);
+  });
 
+  it('displaces a stale connection instead of rejecting the new one (I4, ADR-050)', async () => {
+    const url = await startServer();
     const first = new TestClient(`${url}/?seat=${YOU}`);
     await first.waitOpen();
-    const duplicate = new TestClient(`${url}/?seat=${YOU}`);
-    expect((await duplicate.waitClosed()).code).toBe(4000);
+    await first.waitForType('view');
 
-    first.socket.close();
+    // The old socket never closes itself — same shape as a client racing its
+    // own not-yet-delivered close notification after a reconnect.
+    const second = new TestClient(`${url}/?seat=${YOU}`);
+    await second.waitOpen();
+    await second.waitForType('view');
+
+    expect((await first.waitClosed()).code).toBe(4409);
+
+    // The host must route to the NEW socket, not the displaced one.
+    const view = await second.waitForType('view');
+    second.send({ type: 'decide', seat: YOU, decisionId: view.pending!.id, choice: { kind: 'pass' } });
+    await second.waitForType('steps');
+
+    second.socket.close();
   });
 
   it('lets a seat reconnect after dropping and continues the live game, not a fresh one', async () => {
     const url = await startServer();
     const first = new TestClient(`${url}/?seat=${YOU}`);
     await first.waitOpen();
-    await first.waitForMessages(1);
-    const initial = first.messages[0]!;
-    if (initial.type !== 'view') throw new Error(`expected a 'view' message, got ${initial.type}`);
+    const initial = await first.waitForType('view');
     const firstDecisionId = initial.pending!.id;
 
     // Advance the game once before dropping — a reconnect that got a FRESH game
     // instead of the live one would echo this same pre-drop decision back.
     first.send({ type: 'decide', seat: YOU, decisionId: firstDecisionId, choice: { kind: 'pass' } });
-    await first.waitForMessages(2);
+    await first.waitForType('steps');
     first.socket.close();
     await first.waitClosed();
 
-    // hostServer's close handler frees the seat asynchronously relative to the
-    // client's own close event, so retry briefly instead of assuming it already ran.
-    let second: TestClient | undefined;
-    const start = Date.now();
-    while (!second && Date.now() - start < 2000) {
-      const attempt = new TestClient(`${url}/?seat=${YOU}`);
-      await attempt.waitOpen();
-      await new Promise((r) => setTimeout(r, 20));
-      if (attempt.closeInfo?.code === 4000) continue; // still taken, retry
-      second = attempt;
-    }
-    if (!second) throw new Error('timed out reclaiming the seat');
+    // Displacement means reconnecting no longer races a "still taken" 4000 —
+    // the seat is free the instant the close handler drops it from `bySeat`.
+    const second = new TestClient(`${url}/?seat=${YOU}`);
+    await second.waitOpen();
 
-    await second.waitForMessages(1);
-    const reconnected = second.messages[0]!;
-    if (reconnected.type !== 'view') throw new Error(`expected a 'view' catch-up, got ${reconnected.type}`);
+    const reconnected = await second.waitForType('view');
     expect(reconnected.pending).not.toBeNull();
     expect(reconnected.pending!.id).not.toBe(firstDecisionId);
 
@@ -170,15 +186,66 @@ describe('hostServer (real WebSocket transport)', () => {
     const url = await startServer();
     const impostor = new TestClient(`${url}/?seat=${BOT_SEATS[0]}`);
     await impostor.waitOpen();
-    await impostor.waitForMessages(1); // the initial catch-up view
+    await impostor.waitForType('view');
 
     impostor.send({ type: 'decide', seat: YOU, decisionId: 0, choice: { kind: 'pass' } });
-    await impostor.waitForMessages(2);
-
-    const reply = impostor.messages[1]!;
-    if (reply.type !== 'error') throw new Error(`expected an 'error' message, got ${reply.type}`);
+    const reply = await impostor.waitForType('error');
     expect(reply.message).toMatch(/not your seat/);
 
     impostor.socket.close();
+  });
+
+  it('broadcasts presence when a human seat drops', async () => {
+    const host = new Host({
+      bots: new Map([
+        [2 as Seat, new LinearBot(2)],
+        [3 as Seat, new LinearBot(3)],
+      ]),
+    });
+    await host.start(keepAllHands(createGame(tableConfig(42, 0))));
+    handle = await createHostServer(host, { port: 0, seatCount: SEATS.length });
+    const url = `ws://127.0.0.1:${handle.port}`;
+
+    const a = new TestClient(`${url}/?seat=0`);
+    const b = new TestClient(`${url}/?seat=1`);
+    await Promise.all([a.waitOpen(), b.waitOpen()]);
+    await a.waitForType('view');
+    await b.waitForType('view');
+
+    b.socket.close();
+    await b.waitClosed();
+
+    const start = Date.now();
+    let away: Extract<FromWorker, { type: 'presence' }> | undefined;
+    while (Date.now() - start < 2000) {
+      away = [...a.messages].reverse().find((m): m is Extract<FromWorker, { type: 'presence' }> => m.type === 'presence');
+      if (away?.away.includes(1)) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(away?.away).toContain(1);
+    a.socket.close();
+  });
+
+  it('restarts the live table for every connected seat (new seed, same decks)', async () => {
+    const host = new Host({ bots: botsOnly() });
+    await host.create(tableConfig(42, 0));
+    handle = await createHostServer(host, { port: 0, seatCount: SEATS.length });
+    const url = `ws://127.0.0.1:${handle.port}`;
+
+    const mine = new TestClient(`${url}/?seat=${YOU}`);
+    await mine.waitOpen();
+    await mine.waitForType('view');
+
+    mine.send({ type: 'restart' });
+    const notice = await mine.waitForType('restarted');
+    expect(notice.by).toBe(YOU);
+    await mine.waitForType('steps');
+
+    const after = host.getState();
+    expect(after).not.toBeNull();
+    expect(after!.pending?.kind).toBe('mulligan');
+    expect(after!.seed).not.toBe(42);
+
+    mine.socket.close();
   });
 });

@@ -1,0 +1,301 @@
+/**
+ * Edge entry: create rooms and proxy HTTP/WebSocket to a Room Durable Object.
+ * HTTP auth: Pages Access + /api/edge proxy secret (ADR-043); optional in-Worker
+ * JWT when ACCESS_TEAM_DOMAIN + ACCESS_AUD are set (V1.2.1 I3). WebSocket
+ * upgrades skip that gate — Room authenticates with seat token.
+ * POST /rooms is rate-limited per Access email / IP.
+ */
+import { gateAccess } from './access';
+import { corsHeadersFor } from './cors';
+import { FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS, fileFeedback, parseFeedback } from './feedback';
+import { Limiter } from './limiter';
+import { seatJoinUrl, wsOriginFromHttp } from './lobby';
+import { edgeLog } from './log';
+import { identityKind, rateLimitIdentity, type ConsumeResult } from './rateLimit';
+import { announceRelease, parseRelease } from './release';
+import { Room, type Env } from './room';
+import { tallyVotes } from './votes';
+
+export { Limiter, Room };
+
+function corsHeaders(request: Request, env: Env): HeadersInit {
+  return corsHeadersFor(request, env.CORS_ORIGINS);
+}
+
+function json(request: Request, env: Env, data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders(request, env) },
+  });
+}
+
+function withCors(request: Request, env: Env, res: Response): Response {
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(corsHeaders(request, env))) headers.set(k, v);
+  return new Response(res.body, { status: res.status, headers });
+}
+
+/** One named Limiter instance per bucket, each with its own window. */
+async function allow(
+  env: Env,
+  bucket: string,
+  key: string,
+  limit?: number,
+  windowMs?: number,
+  now = Date.now(),
+): Promise<ConsumeResult | { error: 'limiter' }> {
+  try {
+    const stub = env.LIMITER.get(env.LIMITER.idFromName(bucket));
+    const res = await stub.fetch(
+      new Request('https://limiter/consume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, now, limit, windowMs }),
+      }),
+    );
+    if (!res.ok) return { error: 'limiter' };
+    return (await res.json()) as ConsumeResult;
+  } catch {
+    return { error: 'limiter' };
+  }
+}
+
+function limitedResponse(request: Request, env: Env, retryAfterMs: number): Response {
+  return new Response(JSON.stringify({ error: 'rate limit', retryAfterMs }), {
+    status: 429,
+    headers: {
+      'Content-Type': 'application/json',
+      'Retry-After': String(Math.ceil(retryAfterMs / 1000)),
+      ...corsHeaders(request, env),
+    },
+  });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    }
+
+    const url = new URL(request.url);
+    const origin = `${url.protocol}//${url.host}`;
+    const wsOrigin = wsOriginFromHttp(url.protocol, url.host);
+
+    const access = await gateAccess(request, env);
+    if (!access.ok) {
+      edgeLog('access.denied', {
+        status: 401,
+        reason: access.error,
+        method: request.method,
+        path: url.pathname,
+      });
+      return json(request, env, { error: 'unauthorized' }, 401);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/rooms') {
+      const key = rateLimitIdentity(request, access.email);
+      const limited = await allow(env, 'post-rooms', key);
+      if ('error' in limited) {
+        edgeLog('rooms.limiter-error', { status: 503, identityKind: identityKind(key) });
+        return json(request, env, { error: 'rate limiter unavailable' }, 503);
+      }
+      if (!limited.ok) {
+        edgeLog('rooms.limited', {
+          status: 429,
+          retryAfterMs: limited.retryAfterMs,
+          identityKind: identityKind(key),
+        });
+        return limitedResponse(request, env, limited.retryAfterMs);
+      }
+      let body: { seed?: number } = {};
+      try {
+        body = (await request.json()) as typeof body;
+      } catch {
+        /* empty body is fine */
+      }
+      const id = env.ROOMS.newUniqueId();
+      const stub = env.ROOMS.get(id);
+      const init = await stub.fetch(
+        new Request('https://room/init', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      );
+      if (!init.ok) {
+        const err = await init.text();
+        return json(request, env, { error: err || 'failed to create room' }, init.status);
+      }
+      const created = (await init.json()) as {
+        seed: number;
+        lobbyToken: string;
+        phase: string;
+        botSeats: number[];
+        labels: string[];
+        seats: { seat: number; token: string }[];
+      };
+      const roomId = id.toString();
+      edgeLog('rooms.created', { roomId, seed: created.seed, phase: created.phase });
+      return json(request, env, {
+        roomId,
+        seed: created.seed,
+        lobbyToken: created.lobbyToken,
+        phase: created.phase,
+        botSeats: created.botSeats,
+        labels: created.labels,
+        lobbyUrl: `${origin}/rooms/${roomId}?lobby=${created.lobbyToken}`,
+        seats: created.seats.map((s) => ({
+          seat: s.seat,
+          token: s.token,
+          url: seatJoinUrl(wsOrigin, roomId, s.seat, s.token),
+        })),
+      });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/feedback') {
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
+        edgeLog('feedback.unconfigured', { status: 501 });
+        return json(request, env, { error: 'feedback não configurado' }, 501);
+      }
+      const key = rateLimitIdentity(request, access.email);
+      const limited = await allow(env, 'post-feedback', key, FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS);
+      if ('error' in limited) {
+        edgeLog('feedback.limiter-error', { status: 503, identityKind: identityKind(key) });
+        return json(request, env, { error: 'rate limiter unavailable' }, 503);
+      }
+      if (!limited.ok) {
+        edgeLog('feedback.limited', {
+          status: 429,
+          retryAfterMs: limited.retryAfterMs,
+          identityKind: identityKind(key),
+        });
+        return limitedResponse(request, env, limited.retryAfterMs);
+      }
+      let raw: unknown;
+      try {
+        raw = await request.json();
+      } catch {
+        return json(request, env, { error: 'corpo inválido' }, 400);
+      }
+      const parsed = parseFeedback(raw);
+      if ('error' in parsed) {
+        edgeLog('feedback.rejected', { status: 400, reason: parsed.error });
+        return json(request, env, { error: parsed.error }, 400);
+      }
+      try {
+        const filed = await fileFeedback(env, parsed);
+        // Never log title/body/summary — free text can quote a hand.
+        edgeLog('feedback.filed', { ok: true, issue: filed.issueNumber });
+        return json(request, env, filed);
+      } catch (e) {
+        edgeLog('feedback.failed', {
+          status: 502,
+          error: e instanceof Error ? e.message : 'erro',
+        });
+        return json(request, env, { error: 'não deu pra registrar o relato' }, 502);
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/release') {
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
+        edgeLog('release.unconfigured', { status: 501 });
+        return json(request, env, { error: 'release não configurado' }, 501);
+      }
+      let raw: unknown;
+      try {
+        raw = await request.json();
+      } catch {
+        return json(request, env, { error: 'corpo inválido' }, 400);
+      }
+      const parsed = parseRelease(raw);
+      if ('error' in parsed) {
+        edgeLog('release.rejected', { status: 400, reason: parsed.error });
+        return json(request, env, { error: parsed.error }, 400);
+      }
+      try {
+        const result = await announceRelease(env, parsed);
+        edgeLog('release.announced', { ok: true, version: parsed.version, closed: result.closed.length });
+        return json(request, env, result);
+      } catch (e) {
+        edgeLog('release.failed', { status: 502, error: e instanceof Error ? e.message : 'erro' });
+        return json(request, env, { error: 'não deu pra anunciar' }, 502);
+      }
+    }
+
+    const roomMatch = url.pathname.match(/^\/rooms\/([^/]+)(?:\/(claim|start))?$/);
+    if (roomMatch) {
+      const roomId = roomMatch[1]!;
+      const action = roomMatch[2];
+      let id: DurableObjectId;
+      try {
+        id = env.ROOMS.idFromString(roomId);
+      } catch {
+        return json(request, env, { error: 'invalid room id' }, 400);
+      }
+      const stub = env.ROOMS.get(id);
+
+      if (request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
+        return stub.fetch(request);
+      }
+
+      if (action === 'claim' && request.method === 'POST') {
+        const res = await stub.fetch(
+          new Request('https://room/claim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: await request.text(),
+          }),
+        );
+        if (!res.ok) return withCors(request, env, res);
+        const claimed = (await res.json()) as { seat: number; token: string; phase: string };
+        return json(request, env, {
+          ...claimed,
+          url: seatJoinUrl(wsOrigin, roomId, claimed.seat, claimed.token),
+        });
+      }
+
+      if (action === 'start' && request.method === 'POST') {
+        const res = await stub.fetch(
+          new Request('https://room/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: await request.text(),
+          }),
+        );
+        return withCors(request, env, res);
+      }
+
+      if (!action && request.method === 'GET') {
+        const res = await stub.fetch(new Request(`https://room/lobby${url.search}`));
+        return withCors(request, env, res);
+      }
+    }
+
+    if (url.pathname === '/' || url.pathname === '/health') {
+      const accept = request.headers.get('Accept') ?? '';
+      if (accept.includes('text/html')) {
+        return new Response(
+          `<!doctype html><meta charset=utf-8><title>Mesão edge</title>
+           <body style="font-family:system-ui;max-width:36rem;margin:2rem auto;padding:0 1rem">
+           <h1>Mesão edge</h1>
+           <p>Worker OK — HTTP autenticado pelo proxy do Pages (<code>EDGE_PROXY_SECRET</code>); WS por token de assento.</p>
+           <p><code>POST /rooms</code> abre a sala de espera; <code>POST /rooms/:id/start</code> sobe a partida (vazios viram bot).</p>
+           </body>`,
+          { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', ...corsHeaders(request, env) } },
+        );
+      }
+      return json(request, env, { ok: true, service: 'mtg-runner-edge' });
+    }
+
+    return json(request, env, { error: 'not found' }, 404);
+  },
+
+  /** Cron Trigger (V1.6 fase 3, ADR-047): tally 👍 reactions into `votos:N` labels and the ranking post. */
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      tallyVotes(env)
+        .then((result) => edgeLog('votes.tallied', result))
+        .catch((e) => edgeLog('votes.failed', { error: e instanceof Error ? e.message : 'erro' })),
+    );
+  },
+} satisfies ExportedHandler<Env>;

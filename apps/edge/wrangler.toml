@@ -1,0 +1,39 @@
+# mtg-runner-edge — Free-tier Durable Object rooms (ADR-043).
+# Auth: Access on Pages only; browser HTTP via /api/edge + EDGE_PROXY_SECRET
+# (wrangler secret put EDGE_PROXY_SECRET). Do NOT put hostname Access on this
+# Worker — cross-site cookies from *.pages.dev break the SPA (looks like CORS).
+# Never use Worker-destination Access (403 on WebSocket upgrade).
+#
+# I3 (optional in-Worker JWT): set in the dashboard or
+#   pnpm --filter @mtg-runner/edge exec wrangler secret put ACCESS_TEAM_DOMAIN
+#   pnpm --filter @mtg-runner/edge exec wrangler secret put ACCESS_AUD
+# Leave unset for wrangler local.
+#
+# CORS allowlist for rare direct browser hits / OPTIONS bypass leftovers.
+name = "mtg-runner-edge"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+CORS_ORIGINS = "https://mtg-runner.pages.dev,*.mtg-runner.pages.dev,http://localhost:1420,http://127.0.0.1:1420"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Limiter"]
+
+# V1.6 fase 3 (ADR-047): soma reações 👍 em votos:N + ranking fixado em #relatos.
+[triggers]
+crons = ["*/30 * * * *"]

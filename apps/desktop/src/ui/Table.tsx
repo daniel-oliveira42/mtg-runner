@@ -1,19 +1,37 @@
 /**
- * Layout: opponents in a row on top, you on the bottom (ADR-023). The seat row
- * takes however many opponents the VIEW has, not however many `SEATS` has, so
- * a two-seat config still draws a table instead of three empty fields.
+ * Layout: every seat, you included, is one equal-size quadrant of the same
+ * grid (ADR-023) — `.seats--N` sizes N tracks (2 seats: two rows; 3 seats: one
+ * row; 4 seats: 2x2). N coming from the VIEW's player count, not however many `SEATS` has,
+ * so a two-seat config still draws a table instead of three empty fields. You
+ * always sit at the start of the last row of `allSeats` — the leftmost seat,
+ * and (at 4 seats, the only case with two rows) still the bottom one, same as
+ * before this became a grid.
  *
- * Stack, graveyards and command zones live inside the sidebar, below the card
- * inspector — no separate column for them. With four seats those zones can no
- * longer be told apart by position, so each group is labelled with the player's
- * name. The event log is rare enough in normal play that it hides behind a
- * "histórico" button instead of sitting on screen all the time; opening it
- * floats a panel over the board.
+ * Graveyards, exile and command zones live inside the sidebar, below the card
+ * inspector — no separate column for them. The inspector's enlarged card is
+ * collapsible (CardInspector.tsx) so those zones fit without scrolling; Alt
+ * zoom still reads the card. The sidebar only shows: every gesture on a card
+ * is its right-click menu (CardMenu.tsx), wherever the card is drawn, and the
+ * table-wide kit is the ⚡ modal. With four seats those zones can no longer be
+ * told apart by position, so each group is labelled with the player's name.
+ * The stack is a floating button over the field whose panel opens by itself
+ * when something is cast (StackDock.tsx), and the event log is rare enough in
+ * normal play that it hides behind a "histórico" button.
  *
- * Zones are labelled and the prompt bar shouts when it is your move: the table
- * should never leave you wondering what it wants from you.
+ * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
+ * one seat (vista) hands that board the whole body, and styles.css scales its
+ * cards to the room it now has.
+ *
+ * Zones are labelled and a pending decision of yours always lands somewhere
+ * that isn't the bottom of the screen (promptPlacement.ts): floating next to
+ * the card it's about (PromptPanel.tsx/promptAnchor.ts), in the topbar's
+ * "Sua vez" dock for combat confirmation and the rare priority leftover
+ * (PromptDock.tsx — a highlighted land in hand does not pop it), or as a
+ * centered modal for anything else (PromptModal.tsx) — with your own seat
+ * bar glowing too, the table should never leave you wondering what it wants
+ * from you.
  */
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import {
@@ -23,18 +41,40 @@ import {
   Hand,
   Lands,
   PlayerBar,
-  Stack,
   type InspectedCard,
   type ZoneProps,
 } from './Board';
-import { CombatArrows, useBlockPointer } from './CombatArrows';
-import { NO_INTERACTION, type BlockDrag, type Interaction } from './interaction';
+import { AttackArrows, CombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
+import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
+import { CardZoom, useAltZoom } from './CardZoom';
+import { StackDock } from './StackDock';
 import { EventLog } from './EventLog';
 import { PhaseBar } from './PhaseBar';
-import { CardActions, choosingTargets, lifeButtons } from './CardActions';
+import { TurnCounter } from './TurnCounter';
+import { PromptPanel } from './PromptPanel';
+import { PromptDock } from './PromptDock';
+import { PromptModal } from './PromptModal';
+import { placementFor } from './promptPlacement';
+import { lifeButtons, manaButtons } from './CardActions';
+import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
+import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay } from './ZoneOverlay';
 import { artOf } from '../game/setup';
+import { clockwiseOpponents } from '../game/seatOrder';
+import { FirstPlayerPanel } from './FirstPlayerPanel';
+import { priorityCue } from './format';
+import type { TableVista } from './Controls';
+import { useMarqueeSelect } from './useMarqueeSelect';
+import { useShortcuts } from './useShortcuts';
+
+const noop = () => {};
+
+function joinPt(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length === 2) return `${names[0]} e ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
 
 export interface TableProps {
   table: TableModel;
@@ -42,28 +82,113 @@ export interface TableProps {
   prompt?: ReactNode;
   /** true when the prompt is a decision of yours, not a "waiting…" line */
   yourMove?: boolean;
+  /** PromptDock auto-opens only when clicking the board is not enough */
+  dockStartsOpen?: boolean;
   controls?: ReactNode;
   aside?: ReactNode;
+  asideOpen?: boolean;
+  vista?: TableVista;
+  onVista?: (v: TableVista) => void;
+  /** Opens the feedback modal with the banner error pre-filled. */
+  onReportError?: (message: string) => void;
+  onToggleManual?: () => void;
+  onToggleHelp?: () => void;
+  /** Leave boot / cancel before the first view arrives — returns to the lobby. */
+  onLeave?: () => void;
+  /** Restart the table (solo = new seed; network = host-wide). */
+  onRestart?: () => void;
+  inspected: InspectedCard | null;
+  /** Purely visual — not a game decision. Also fed by prompt overlays (LibraryOverlays.tsx) via usePrompt. */
+  onHoverCard: (info: InspectedCard) => void;
 }
 
-export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, controls, aside }: TableProps) {
-  const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason } = table;
+export function Table({
+  table,
+  interaction = NO_INTERACTION,
+  prompt,
+  yourMove,
+  dockStartsOpen = false,
+  controls,
+  aside,
+  asideOpen = true,
+  vista = { kind: 'mesa' },
+  onVista,
+  onReportError,
+  onToggleManual,
+  onToggleHelp,
+  onLeave,
+  onRestart,
+  inspected,
+  onHoverCard: setInspected,
+}: TableProps) {
+  const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason, retrying, reconnectAttempt, awaySeats } = table;
   const view = snapshot.view;
-  const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
-  const [menu, setMenu] = useState<{ card: ObjectView; x: number; y: number } | null>(null);
+  const [attackDrag, setAttackDrag] = useState<AttackDrag | null>(null);
+  const [menu, setMenu] = useState<CardMenuAt | null>(null);
+  const [batchSelect, setBatchSelect] = useState<Set<ObjectId>>(new Set());
+  const [batchMenuAt, setBatchMenuAt] = useState<BatchMenuAt | null>(null);
   const [pile, setPile] = useState<{ seat: Seat; zone: 'graveyard' | 'exile' } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const onBlockDrag = useCallback((d: BlockDrag | null) => setBlockDrag(d), []);
+  const onAttackDrag = useCallback((d: AttackDrag | null) => setAttackDrag(d), []);
   const { onPointerDown: onBlockPointerDown } = useBlockPointer(bodyRef, interaction.block, onBlockDrag);
+  const { onPointerDown: onAttackPointerDown } = useAttackPointer(bodyRef, interaction.attack, onAttackDrag);
+  const zoom = useAltZoom();
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const closeBatchMenu = useCallback(() => setBatchMenuAt(null), []);
+  const clearBatchSelect = useCallback(() => setBatchSelect(new Set()), []);
+  const toggleBatch = useCallback((objectId: ObjectId) => {
+    setBatchSelect((prev) => {
+      const next = new Set(prev);
+      if (next.has(objectId)) next.delete(objectId);
+      else next.add(objectId);
+      return next;
+    });
+  }, []);
+  const marqueeEnabled = !!view?.players[youSeat]?.manualAllowed && !interaction.attack && !interaction.block;
+  const { onPointerDown: onMarqueePointerDown, marqueeRect } = useMarqueeSelect(
+    bodyRef,
+    marqueeEnabled,
+    setBatchSelect,
+    clearBatchSelect,
+  );
+  useShortcuts({
+    table,
+    onToggleManual: onToggleManual ?? noop,
+    onToggleHelp: onToggleHelp ?? noop,
+    clearBatchSelect,
+    batchCount: batchSelect.size,
+  });
 
   useEffect(() => {
     if (!interaction.block) setBlockDrag(null);
   }, [interaction.block]);
+  useEffect(() => {
+    if (!interaction.attack) setAttackDrag(null);
+  }, [interaction.attack]);
+  // a card that changes zone (CR 400.7) or leaves the game is a new object: drop stale ids quietly.
+  // Escape clears the selection only when no menu/overlay is open (useShortcuts) — dismissing
+  // CardMenu must not wipe a selection mid-build.
+  useEffect(() => {
+    if (!view || batchSelect.size === 0) return;
+    const next = new Set([...batchSelect].filter((id) => menuCard(view, id)));
+    if (next.size !== batchSelect.size) setBatchSelect(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
 
   if (!view) {
-    return <main className="boot">{error ? <span className="boot__error">{error}</span> : 'embaralhando…'}</main>;
+    return (
+      <main className="boot">
+        {error ? <span className="boot__error">{error}</span> : 'embaralhando…'}
+        {onLeave ? (
+          <button type="button" onClick={onLeave}>
+            Voltar ao lobby
+          </button>
+        ) : null}
+      </main>
+    );
   }
 
   const layoutIdFor = (card: ObjectView) => `card-${card.cardId}`;
@@ -72,12 +197,26 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
     const cardId = cardIdOf(objectId);
     return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
   };
+  const manual = !!view.players[youSeat]?.manualAllowed;
+  // a card that's part of a 2+ selection opens the batch menu instead of its own; anything else,
+  // including a lone selected card, keeps the familiar single-card menu
   const onCardMenu = (card: ObjectView, e: MouseEvent) => {
     setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex) });
-    setMenu({ card, x: e.clientX, y: e.clientY });
+    if (!canOpenCardMenu(view, youSeat, card)) {
+      setMenu(null);
+      setBatchMenuAt(null);
+      return;
+    }
+    if (batchSelect.size > 1 && batchSelect.has(card.objectId)) {
+      setMenu(null);
+      setBatchMenuAt({ x: e.clientX, y: e.clientY });
+    } else {
+      setBatchMenuAt(null);
+      setMenu({ objectId: card.objectId, x: e.clientX, y: e.clientY });
+    }
   };
   const onOpenZone = (seat: Seat, zone: 'graveyard' | 'exile') => setPile({ seat, zone });
-  const onCounterStack = view.players[youSeat]?.manualAllowed
+  const onCounterStack = manual
     ? (stackId: number) => table.act({ type: 'manual.counter', seat: youSeat, stackId })
     : undefined;
   const zones = {
@@ -87,72 +226,257 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
     view,
     onHoverCard: setInspected,
     blockDrag,
+    attackDrag,
     onCardMenu,
     onOpenZone,
     onCounterStack,
+    batchSelect,
+    onToggleBatch: manual ? toggleBatch : undefined,
   };
   const active = view.players[view.turn.active]?.name ?? '';
-  const opponents = view.players.map((p) => p.seat).filter((seat) => seat !== youSeat);
+  const nSeats = view.players.length;
+  // clockwise from you (ADR-051's reveal names this same order) — matters once
+  // you aren't seat 0, which never happens solo but does online/LAN.
+  const opponents = clockwiseOpponents(nSeats, youSeat);
+  // you always land at the start of the grid's last row. Two seats are stacked
+  // (opponent on top) — side-by-side columns fight the campo-to-campo axis.
+  const seatCols = nSeats === 4 ? 2 : nSeats === 2 ? 1 : nSeats;
+  const seatRows = nSeats === 4 || nSeats === 2 ? 2 : 1;
+  const youIndex = (seatRows - 1) * seatCols;
+  const allSeats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
+  const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
+  const onBodyPointerDown = (e: ReactPointerEvent) => {
+    onCombatPointerDown?.(e);
+    onMarqueePointerDown?.(e);
+  };
+  const deciding = snapshot.pending ?? snapshot.nextPending;
+  const visibleAway = [...awaySeats].filter(
+    (seat) => seat !== youSeat && !view.players[seat]?.lost,
+  );
+  const livePlacement = yourMove ? placementFor(snapshot.pending) : null;
+  // Keep the topbar "Sua vez" button mounted while the queue plays toward a
+  // dock decision of yours — otherwise it unmounts (pending is held) and the
+  // glow restarts on drain, which is the flicker.
+  const keepDock =
+    !yourMove && deciding?.seat === youSeat && placementFor(deciding) === 'dock';
+  const showDock = livePlacement === 'dock' || keepDock;
+  const bodyFocusClass =
+    vista.kind === 'you' ? 'table__body--focus-you' : vista.kind === 'focus' ? 'table__body--focus-other' : '';
+  const isFocused = (seat: Seat) =>
+    seat === youSeat ? vista.kind === 'you' : vista.kind === 'focus' && vista.seat === seat;
+  // the bar of the board in focus is the way back to the table
+  const focusSeat = (seat: Seat) => {
+    if (!onVista) return;
+    if (isFocused(seat)) onVista({ kind: 'mesa' });
+    else if (seat === youSeat) onVista({ kind: 'you' });
+    else onVista({ kind: 'focus', seat });
+  };
 
   return (
-    <main className="table">
+    <main className={`table ${asideOpen ? '' : 'table--aside-collapsed'}`.trim()}>
       <header className="topbar">
-        <span className="topbar__turn">
-          turno {view.turn.number}
-          <b>{active}</b>
-          <PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />
-        </span>
+        {view.turn.number > 0 ? (
+          <TurnCounter
+            turn={view.turn.number}
+            round={view.turn.round}
+            activeName={active}
+            phaseBar={<PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />}
+          />
+        ) : (
+          <span className="turn-counter turn-counter--pregame">preparando a mesa…</span>
+        )}
         {snapshot.queued > 0 && <span className="topbar__queue">{snapshot.queued} na fila</span>}
         {view.over && (
           <span className="topbar__over">
             fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
+            {onRestart && (
+              <button type="button" className="topbar__restart" onClick={onRestart}>
+                Reiniciar
+              </button>
+            )}
           </span>
         )}
+        {livePlacement === null && !keepDock && prompt && <span className="topbar__status">{prompt}</span>}
         <div className="topbar__controls">{controls}</div>
+        {showDock && (
+          <PromptDock
+            prompt={livePlacement === 'dock' ? prompt : null}
+            decisionId={deciding?.id ?? null}
+            startsOpen={livePlacement === 'dock' && dockStartsOpen}
+          />
+        )}
       </header>
 
-      {error && <div className="banner banner--error">{error}</div>}
-      {mode === 'network' && !connected && (
+      {error && (
+        <div className="banner banner--error">
+          <span>{error}</span>
+          {onReportError && (
+            <button type="button" className="banner__report" onClick={() => onReportError(error)}>
+              Reportar
+            </button>
+          )}
+        </div>
+      )}
+      {/* Auto-retrying (I4, ADR-050): the host can come back with the game intact
+          (deploy, `pnpm host` restart), so this blocks input instead of offering
+          the dead-end banner below — a click during the gap is silently dropped
+          by networkRelay.ts (no outbox), so a click-catcher is what makes that
+          honest instead of confusing. */}
+      {mode === 'network' && !connected && retrying && (
+        <div className="reconnect-overlay" role="status" aria-live="polite">
+          <div className="reconnect-overlay__panel">
+            <span className="reconnect-overlay__spinner" aria-hidden="true" />
+            <span>reconectando ao host{reconnectAttempt > 0 ? ` — tentativa ${reconnectAttempt}` : ''}…</span>
+          </div>
+        </div>
+      )}
+      {mode === 'network' && !connected && !retrying && (
         <div className="banner banner--warning">
-          desconectado do host{disconnectReason ? ` — ${disconnectReason}` : ''} — volte ao lobby para reconectar
+          <span>desconectado do host{disconnectReason ? ` — ${disconnectReason}` : ''}</span>
+          <span className="banner__actions">
+            <button type="button" className="banner__report" onClick={() => table.reconnect()}>
+              Reconectar
+            </button>
+            {onLeave && (
+              <button type="button" className="banner__report" onClick={onLeave}>
+                Voltar ao lobby
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+      {mode === 'network' && connected && visibleAway.length > 0 && (
+        <div className="banner banner--warning">
+          <span>
+            {joinPt(visibleAway.map((s) => view.players[s]?.name ?? `assento ${s}`))}{' '}
+            {visibleAway.length === 1 ? 'está ausente' : 'estão ausentes'} — esperando reconectar
+          </span>
+          <span className="banner__actions">
+            {visibleAway.map((seat) => {
+              const name = view.players[seat]?.name ?? `assento ${seat}`;
+              const canPass = deciding?.seat === seat && deciding.kind === 'priority';
+              return (
+                <span key={seat} className="banner__away-ops">
+                  {canPass && (
+                    <button type="button" className="banner__report" onClick={() => table.awayAct(seat, 'pass')}>
+                      Passar prioridade
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="banner__report"
+                    onClick={() => {
+                      if (window.confirm(`${name} passa a ser jogado por um bot. Continuar?`)) {
+                        table.awayAct(seat, 'bot');
+                      }
+                    }}
+                  >
+                    Bot no lugar
+                  </button>
+                  <button
+                    type="button"
+                    className="banner__report"
+                    onClick={() => {
+                      if (window.confirm(`Eliminar ${name} da partida (concede). Continuar?`)) {
+                        table.awayAct(seat, 'concede');
+                      }
+                    }}
+                  >
+                    Eliminar
+                  </button>
+                </span>
+              );
+            })}
+          </span>
+        </div>
+      )}
+      {table.rewound && (
+        <div className="banner banner--warning">
+          <span>
+            {view.players[table.rewound.by]?.name ?? `assento ${table.rewound.by}`} voltou a fita — desfez{' '}
+            {table.rewound.undone.length} {table.rewound.undone.length === 1 ? 'evento' : 'eventos'}
+          </span>
+          <span className="banner__actions">
+            <button type="button" className="banner__report" onClick={() => table.clearRewound()}>
+              Ok
+            </button>
+          </span>
+        </div>
+      )}
+      {table.restarted && (
+        <div className="banner banner--warning">
+          <span>
+            {view.players[table.restarted.by]?.name ?? `assento ${table.restarted.by}`} reiniciou a partida
+          </span>
+          <span className="banner__actions">
+            <button type="button" className="banner__report" onClick={() => table.clearRestarted()}>
+              Ok
+            </button>
+          </span>
         </div>
       )}
 
-      <div className="table__body" ref={bodyRef} onPointerDown={onBlockPointerDown}>
-        <div className={`seats seats--${opponents.length}`}>
-          {opponents.map((seat) => (
-            <SeatPanel key={seat} zones={zones} view={view} seat={seat} interaction={interaction} table={table} />
+      <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onBodyPointerDown}>
+        <div className={`seats seats--${allSeats.length}`}>
+          {allSeats.map((seat) => (
+            <SeatPanel
+              key={seat}
+              zones={zones}
+              view={view}
+              seat={seat}
+              interaction={interaction}
+              attackDrag={attackDrag}
+              table={table}
+              you={seat === youSeat}
+              away={awaySeats.has(seat) && seat !== youSeat && !view.players[seat]?.lost}
+              focused={isFocused(seat)}
+              onFocusSeat={onVista ? focusSeat : undefined}
+            />
           ))}
         </div>
 
-        <SeatPanel zones={zones} view={view} seat={youSeat} interaction={interaction} table={table} you />
-
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
+        {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} />}
+        {marqueeRect && (
+          <div
+            className="marquee"
+            style={{
+              left: marqueeRect.left,
+              top: marqueeRect.top,
+              width: marqueeRect.right - marqueeRect.left,
+              height: marqueeRect.bottom - marqueeRect.top,
+            }}
+          />
+        )}
       </div>
 
+      <StackDock {...zones} />
+      {manual && (
+        <BatchDock
+          count={batchSelect.size}
+          onAct={(e) => setBatchMenuAt({ x: e.clientX, y: e.clientY })}
+          onClear={clearBatchSelect}
+        />
+      )}
+
       <aside className="sidebar">
-        <CardInspector inspected={inspected} table={table} view={view} />
+        <CardInspector inspected={inspected} manual={manual} />
         {aside}
 
         <div className="reference-zones">
-          <div className="reference-zones__stack">
-            <span className="zone__label">pilha</span>
-            <Stack {...zones} />
-          </div>
-
           {[youSeat, ...opponents].map((seat) => (
             <div className="asidezone-group" key={seat}>
               <span className="asidezone-group__who">{view.players[seat]?.name}</span>
               <div className="asidezone">
-                <span className="asidezone__label">cemitério</span>
+                <span className="asidezone__label">Cemitério</span>
                 <Graveyard {...zones} seat={seat} />
               </div>
               <div className="asidezone asidezone--hit" onClick={() => setPile({ seat, zone: 'exile' })}>
-                <span className="asidezone__label">exílio</span>
+                <span className="asidezone__label">Exílio</span>
                 <span className="asidezone__empty">{view.zones[seat]?.exile.length ?? 0}</span>
               </div>
               <div className="asidezone">
-                <span className="asidezone__label">comando</span>
+                <span className="asidezone__label">Comando</span>
                 <Command {...zones} seat={seat} />
               </div>
             </div>
@@ -160,7 +484,7 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
         </div>
 
         <button className="history-cta" onClick={() => setHistoryOpen(true)}>
-          histórico
+          Histórico
         </button>
       </aside>
 
@@ -168,8 +492,8 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
         <div className="history-overlay" onClick={() => setHistoryOpen(false)}>
           <div className="history-overlay__panel" onClick={(e) => e.stopPropagation()}>
             <div className="history-overlay__head">
-              <span>histórico</span>
-              <button onClick={() => setHistoryOpen(false)}>fechar</button>
+              <span>Histórico</span>
+              <button onClick={() => setHistoryOpen(false)}>Fechar</button>
             </div>
             <EventLog log={log} view={view} />
           </div>
@@ -178,20 +502,37 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
 
       {pile && (
         <ZoneOverlay
-          table={table}
           view={view}
           seat={pile.seat}
           zone={pile.zone}
           onClose={() => setPile(null)}
           onHover={(card) => setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+          onCardMenu={manual ? onCardMenu : undefined}
         />
       )}
       {menu && (
-        <div className="card-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>
-          <div className="card-menu__name">{menu.card.name}</div>
-          <CardActions card={menu.card} view={view} table={table} locked={choosingTargets(table)} />
-        </div>
+        <CardMenu
+          key={`${menu.objectId}-${menu.x}-${menu.y}`}
+          at={menu}
+          view={view}
+          table={table}
+          onClose={closeMenu}
+          batchSelect={batchSelect}
+          onToggleBatch={toggleBatch}
+        />
       )}
+      {batchMenuAt && (
+        <BatchMenu
+          key={`${[...batchSelect].join(',')}-${batchMenuAt.x}-${batchMenuAt.y}`}
+          at={batchMenuAt}
+          ids={[...batchSelect]}
+          view={view}
+          table={table}
+          onClose={closeBatchMenu}
+          onClear={clearBatchSelect}
+        />
+      )}
+      {zoom.open && inspected && <CardZoom inspected={inspected} side={zoom.side} />}
       {snapshot.event?.type === 'dieRolled' && (
         <div className="dice-toast" key={`${snapshot.event.seat}-${log.length}`}>
           <span className="dice-toast__who">{view.players[snapshot.event.seat]?.name}</span>
@@ -201,7 +542,29 @@ export function Table({ table, interaction = NO_INTERACTION, prompt, yourMove, c
           </b>
         </div>
       )}
-      <footer className={`promptbar ${yourMove ? 'promptbar--yours' : ''}`}>{prompt}</footer>
+      {/* ADR-051: the same die-roll popup, for "quem começa?" */}
+      {snapshot.event?.type === 'startingRollMade' && (
+        <div className="dice-toast" key={`starting-${snapshot.event.seat}-${log.length}`}>
+          <span className="dice-toast__who">{view.players[snapshot.event.seat]?.name}</span>
+          <span className="dice-toast__die">d20</span>
+          <b className="dice-toast__result">{snapshot.event.result}</b>
+        </div>
+      )}
+      {/* ADR-051: shown from the first roll/pick through the reveal, gone the moment hands start being dealt. */}
+      {view.turn.number === 0 && view.firstPlayer && view.zones.every((z) => z.hand.length === 0) && (
+        <FirstPlayerPanel
+          view={view}
+          firstPlayer={view.firstPlayer}
+          pending={snapshot.pending}
+          onRoll={() => {
+            if (snapshot.pending?.kind === 'startingRoll') {
+              table.act({ type: 'decide', seat: youSeat, decisionId: snapshot.pending.id, choice: { kind: 'startingRoll' } });
+            }
+          }}
+        />
+      )}
+      {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
+      {livePlacement === 'modal' && <PromptModal prompt={prompt} />}
     </main>
   );
 }
@@ -216,16 +579,26 @@ function SeatPanel({
   view,
   seat,
   interaction,
+  attackDrag,
   table,
   you,
+  away,
+  focused,
+  onFocusSeat,
 }: {
   zones: Omit<ZoneProps, 'seat'>;
   view: PlayerView;
   seat: Seat;
   interaction: Interaction;
+  attackDrag?: AttackDrag | null;
   table: TableModel;
   you?: boolean;
+  away?: boolean;
+  focused?: boolean;
+  onFocusSeat?: (seat: Seat) => void;
 }) {
+  const deciding = table.snapshot.pending ?? table.snapshot.nextPending;
+  const cue = priorityCue(deciding, seat, !!you);
   const bar = (
     <PlayerBar
       view={view}
@@ -233,37 +606,53 @@ function SeatPanel({
       side={you ? 'bottom' : 'top'}
       you={you}
       interaction={interaction}
+      attackDrag={attackDrag}
       lifeControls={view.players[table.youSeat]?.manualAllowed ? lifeButtons(table, view, seat) : undefined}
+      manaControls={view.players[table.youSeat]?.manualAllowed ? manaButtons(table, view, seat) : undefined}
       onOpenExile={() => zones.onOpenZone?.(seat, 'exile')}
+      onOpenGraveyard={() => zones.onOpenZone?.(seat, 'graveyard')}
       onRemoveEmblem={
         view.players[table.youSeat]?.manualAllowed
           ? (emblemId) => table.act({ type: 'manual.removeEmblem', seat: table.youSeat, emblemId })
           : undefined
       }
       shuffling={table.snapshot.event?.type === 'libraryShuffled' && table.snapshot.event.seat === seat}
+      onFocusSeat={onFocusSeat}
+      focused={focused}
+      away={away}
+      cue={cue}
     />
   );
   const hand = (
     <div className="zone zone--hand">
-      <span className="zone__label">mão</span>
+      <span className="zone__label">Mão</span>
       <Hand {...zones} seat={seat} />
     </div>
   );
   const lands = (
     <div className="zone zone--lands">
-      <span className="zone__label">terrenos</span>
+      <span className="zone__label">Terrenos</span>
       <Lands {...zones} seat={seat} />
     </div>
   );
   const field = (
     <div className="zone zone--field">
-      <span className="zone__label">campo</span>
+      <span className="zone__label">Campo</span>
       <Battlefield {...zones} seat={seat} />
     </div>
   );
 
   return (
-    <section className={`seat ${you ? 'seat--you' : 'seat--opponent'} ${view.turn.active === seat ? 'is-active' : ''}`}>
+    <section
+      className={[
+        'seat',
+        you ? 'seat--you' : 'seat--opponent',
+        view.turn.active === seat ? 'is-active' : '',
+        focused ? 'is-focused' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {you ? (
         <>
           {field}
@@ -279,6 +668,8 @@ function SeatPanel({
           {field}
         </>
       )}
+      {cue === 'priority' && <span className="seat__cue seat__cue--prio">Prioridade</span>}
+      {cue === 'yours' && <span className="seat__cue seat__cue--prio">Sua vez</span>}
     </section>
   );
 }

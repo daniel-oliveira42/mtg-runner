@@ -9,7 +9,9 @@ import type { Condition, Effect, TargetSpec } from './effects';
 import type { Step, Target } from './state';
 import type { ManaSource } from './options';
 import type { CostPicks } from './costs';
-import type { LoopBreakReason } from './runaway';
+
+/** Why a `loopBreak` decision opened (ADR-052). Lives here to avoid a decisions↔runaway cycle via state. */
+export type LoopBreakReason = 'stack' | 'triggers' | 'objects' | 'events' | 'sba' | 'resolution' | 'drive';
 
 /** Where a spell or land is being played from. Hand and command are the historic pair; exile/graveyard are cardboard play-from-zone (ADR-027). */
 export type CastFromZone = 'hand' | 'command' | 'exile' | 'graveyard';
@@ -72,6 +74,8 @@ export type TargetChoiceContext =
       /** X as already chosen (CR 601.2b comes before 601.2c); 0 when the cost had no X (ADR-025) */
       x: number;
       pay?: PaymentPreference;
+      /** a modal spell's modes as already announced (CR 601.2b, ADR-042); `effect`/specs are already the composed ones */
+      modes?: number[];
     }
   | {
       kind: 'activate';
@@ -106,16 +110,43 @@ export type TargetChoiceContext =
 
 /** What `finishCast`/`finishActivate` still needs once targets (if any) are settled. */
 export type PaymentChoiceContext =
-  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; targets: Target[]; x: number; picks?: CostPicks }
+  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; targets: Target[]; x: number; picks?: CostPicks; modes?: number[] }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; targets: Target[]; x: number; picks?: CostPicks };
 
 /** What a cast/activation still needs once X (if any) is chosen — CR 601.2b/602.2b comes first. */
 export type XChoiceContext =
-  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; pay?: PaymentPreference }
+  | { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; pay?: PaymentPreference; modes?: number[] }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; name: string; pay?: PaymentPreference };
+
+/** What a modal spell's cast still needs once its modes are chosen — nothing is decided before them (ADR-042). */
+export type ModeChoiceContext = { kind: 'cast'; objectId: ObjectId; fromZone: CastFromZone; name: string; pay?: PaymentPreference };
 
 export type DecisionRequest =
   | { id: number; seat: Seat; kind: 'priority'; step: Step; options: PriorityOption[] }
+  /**
+   * ADR-051: who goes first, decided by a d20 roll — every seat still in the
+   * running rolls at once (`GameState.open`, not the old one-seat-at-a-time
+   * `pending`); highest starts, a tie rerolls only among the tied (`round`
+   * bumps, `sides` is always 20 for now but carried so a future rule need not
+   * add a new kind).
+   */
+  | { id: number; seat: Seat; kind: 'startingRoll'; round: number; sides: number }
+  /**
+   * CR 601.2b/700.2: a modal spell's caster announces which modes it has —
+   * between `min` and `max` different ones, answered in printed order — before
+   * X and targets. `modes` lists every mode in printed order; `legal: false`
+   * is a mode that needs a target no object or player can be right now, which
+   * can't be chosen (CR 700.2a) (ADR-042).
+   */
+  | {
+      id: number;
+      seat: Seat;
+      kind: 'chooseModes';
+      context: ModeChoiceContext;
+      min: number;
+      max: number;
+      modes: { label: string; legal: boolean }[];
+    }
   /**
    * CR 601.2b/602.2b: the caster/activator announces a value for X before
    * targets are chosen and before the cost is determined or paid. `options` is
@@ -148,8 +179,12 @@ export type DecisionRequest =
       attackers: { objectId: ObjectId; name: string; attacking: Seat }[];
       candidates: { objectId: ObjectId; name: string; canBlock: ObjectId[] }[];
     }
-  /** London mulligan: keep this 7-card hand, or shuffle it back and draw 7 again. */
-  | { id: number; seat: Seat; kind: 'mulligan'; mulligans: number }
+  /**
+   * London mulligan: keep this hand, or shuffle it back and draw again.
+   * `canMulligan` is false once further mulligans would bottom more cards than
+   * the hand holds (`mulligans >= handSize`) — only keep remains legal.
+   */
+  | { id: number; seat: Seat; kind: 'mulligan'; mulligans: number; canMulligan: boolean }
   /** kept a hand after mulliganing: put `count` cards from it on the bottom, in any order. */
   | { id: number; seat: Seat; kind: 'bottom'; count: number; candidates: ObjectId[] }
   /**
@@ -261,13 +296,14 @@ export type DecisionRequest =
       objectId: ObjectId | null;
       permanent: boolean;
       oracleText: string;
+      /** the card's own how-to for the table (`FaceScript.manualText`, ADR-034) — "Escolha um: …" */
+      manualText?: string[];
     }
   /**
    * A hard cap tripped (or the table declared a loop shortcut). Mandatory: draw
-   * or name a living winner. `cancel` is refused (ADR-042).
+   * or name a living winner. `cancel` is refused (ADR-052).
    */
   | { id: number; seat: Seat; kind: 'loopBreak'; reason: LoopBreakReason; alive: Seat[] };
-
 export type SearchDestination = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
 export type ArrangeDestination = 'top' | 'bottom' | 'graveyard' | 'exile' | 'hand';
 
@@ -280,13 +316,17 @@ export interface PendingSummary {
 
 export type Choice =
   | { kind: 'pass' }
+  /** answers `startingRoll`: roll your d20 (ADR-051) — nothing to pick, the result is the engine's RNG */
+  | { kind: 'startingRoll' }
   | { kind: 'playLand'; objectId: ObjectId; faceIndex?: number }
   | { kind: 'cast'; objectId: ObjectId; pay?: PaymentPreference }
   | { kind: 'activate'; objectId: ObjectId; abilityIndex: number; pay?: PaymentPreference }
   | { kind: 'targets'; targets: Target[] }
   /** answers a `chooseX` decision: one of the enumerated `options` (ADR-025) */
   | { kind: 'chooseX'; x: number }
-  /** abort a cast or an activation while choosing X, choosing targets, or confirming payment */
+  /** answers `chooseModes`: indices of `legal` modes, ascending, no repeats, between `min` and `max` of them (ADR-042) */
+  | { kind: 'chooseModes'; modes: number[] }
+  /** abort a cast or an activation while choosing modes, choosing X, choosing targets, or confirming payment */
   | { kind: 'cancel' }
   /** `planeswalker`: attack that planeswalker, controlled by `defender`, instead of the player (ADR-033) */
   | { kind: 'attackers'; attackers: { objectId: ObjectId; defender: Seat; planeswalker?: ObjectId }[] }

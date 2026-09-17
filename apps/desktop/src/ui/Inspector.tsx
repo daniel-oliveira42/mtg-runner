@@ -19,7 +19,7 @@ export function GodPanel({ view }: { view: PlayerView }) {
 
   return (
     <div className="godpanel">
-      <div className="godpanel__title">god view</div>
+      <div className="godpanel__title">God view</div>
       <input
         className="godpanel__search"
         placeholder="buscar carta…"
@@ -44,10 +44,10 @@ function SeatZones({ name, zone, matches }: { name: string; zone: ZoneView; matc
   return (
     <div className="godpanel__seat">
       <b>{name}</b>
-      <ZoneList label="mão" items={hand} />
-      <ZoneList label="biblioteca" items={library} />
-      <ZoneList label="cemitério" items={graveyard} />
-      <ZoneList label="exílio" items={exile} />
+      <ZoneList label="Mão" items={hand} />
+      <ZoneList label="Biblioteca" items={library} />
+      <ZoneList label="Cemitério" items={graveyard} />
+      <ZoneList label="Exílio" items={exile} />
     </div>
   );
 }

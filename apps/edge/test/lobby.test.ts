@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import {
+  autoClaim,
+  botsAtStart,
+  dropSeat,
+  firstFreeSeat,
+  isFresh,
+  LOBBY_GRACE_MS,
+  nextAlarmAt,
+  occupancyOf,
+  occupiedSeats,
+  OCCUPANCY_MS,
+  planStart,
+  seatJoinUrl,
+  seatsPastGrace,
+  tryClaimOrRefresh,
+  wsOriginFromHttp,
+} from '../src/lobby';
+
+describe('waiting-room occupancy', () => {
+  it('treats lastSeen inside the occupancy window as occupied', () => {
+    const now = 1_000_000;
+    expect(isFresh(now - OCCUPANCY_MS + 1, now)).toBe(true);
+    expect(isFresh(now - OCCUPANCY_MS, now)).toBe(false);
+    expect(isFresh(undefined, now)).toBe(false);
+  });
+
+  it('lists occupied seats and leaves the rest free', () => {
+    const now = 50_000;
+    const lastSeen = { '0': now, '2': now - 1_000 };
+    expect(occupiedSeats(lastSeen, now)).toEqual([0, 2]);
+    expect(occupancyOf(lastSeen, now).map((s) => s.occupied)).toEqual([true, false, true, false]);
+    expect(firstFreeSeat(lastSeen, now)).toBe(1);
+  });
+
+  it('keeps a live lobby socket occupied even when lastSeen is stale', () => {
+    const now = 100_000;
+    const lastSeen = { '1': 0 };
+    const live = new Set<0 | 1 | 2 | 3>([1]);
+    expect(isFresh(lastSeen['1'], now)).toBe(false);
+    expect(occupancyOf(lastSeen, now, live).map((s) => s.occupied)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(firstFreeSeat(lastSeen, now, live)).toBe(0);
+  });
+
+  it('fills bots only on the empty seats at start', () => {
+    expect(botsAtStart([])).toEqual([0, 1, 2, 3]);
+    expect(botsAtStart([0])).toEqual([1, 2, 3]);
+    expect(botsAtStart([0, 1, 2, 3])).toEqual([]);
+  });
+
+  it('plans a start with a chosen bot count, including zero', () => {
+    const twoHumans = planStart([0, 2], 0);
+    expect(twoHumans.ok).toBe(true);
+    if (!twoHumans.ok) return;
+    expect(twoHumans.playerCount).toBe(2);
+    expect(twoHumans.seatMap).toEqual({ '0': 0, '2': 1 });
+    expect(twoHumans.botGameSeats).toEqual([]);
+
+    const withBot = planStart([0], 1);
+    expect(withBot.ok).toBe(true);
+    if (!withBot.ok) return;
+    expect(withBot.playerCount).toBe(2);
+    expect(withBot.botLobbySeats).toEqual([1]);
+    expect(withBot.botGameSeats).toEqual([1]);
+
+    expect(planStart([0], 0)).toEqual({ ok: false, error: 'need-two' });
+    expect(planStart([0], 4)).toEqual({ ok: false, error: 'bad-bot-count' });
+  });
+
+  it('refuses a second claim on a fresh seat unless refreshing', () => {
+    const now = 10_000;
+    const first = tryClaimOrRefresh('lobby', {}, 1, now, false);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const stolen = tryClaimOrRefresh('lobby', first.lastSeen, 1, now + 1, false);
+    expect(stolen).toEqual({ ok: false, error: 'taken' });
+    const mine = tryClaimOrRefresh('lobby', first.lastSeen, 1, now + 1, true);
+    expect(mine.ok).toBe(true);
+  });
+
+  it('lets an expired seat be claimed again', () => {
+    const now = OCCUPANCY_MS + 5;
+    const again = tryClaimOrRefresh('lobby', { '2': 0 }, 2, now, false);
+    expect(again.ok).toBe(true);
+  });
+
+  it('blocks claims after the game has started', () => {
+    expect(tryClaimOrRefresh('playing', {}, 0, 1, false)).toEqual({ ok: false, error: 'started' });
+  });
+
+  it('auto-assigns the first free seat, preferring a hint when free', () => {
+    const now = 20_000;
+    const a = autoClaim('lobby', {}, now, {});
+    expect(a).toEqual({ ok: true, seat: 0, lastSeen: { '0': now } });
+    if (!a.ok) return;
+    const b = autoClaim('lobby', a.lastSeen, now, { prefer: 0 });
+    expect(b.ok).toBe(true);
+    if (!b.ok) return;
+    expect(b.seat).toBe(1);
+    const c = autoClaim('lobby', b.lastSeen, now, { prefer: 3 });
+    expect(c).toEqual({ ok: true, seat: 3, lastSeen: { ...b.lastSeen, '3': now } });
+  });
+
+  it('can drop a seat from occupancy (lobby WS grace expiry)', () => {
+    const now = 30_000;
+    const held = autoClaim('lobby', {}, now, {});
+    expect(held).toEqual({ ok: true, seat: 0, lastSeen: { '0': now } });
+    if (!held.ok) return;
+    const released = dropSeat(held.lastSeen, 0);
+    expect(released).toEqual({});
+    expect(occupancyOf(released, now).map((s) => s.occupied)).toEqual([false, false, false, false]);
+  });
+
+  it('schedules the earliest lobby grace before room TTL', () => {
+    const lastActive = 1_000_000;
+    const ttl = 6 * 60 * 60 * 1000;
+    const graceAt = lastActive + LOBBY_GRACE_MS;
+    expect(nextAlarmAt(lastActive, { '0': graceAt }, ttl, lastActive)).toBe(graceAt);
+    expect(nextAlarmAt(lastActive, {}, ttl, lastActive)).toBe(lastActive + ttl);
+  });
+
+  it('lists seats whose reconnect grace has elapsed without a live socket', () => {
+    const now = 50_000;
+    const grace = { '0': now - 1, '2': now + LOBBY_GRACE_MS };
+    expect(seatsPastGrace(grace, now, new Set())).toEqual([0]);
+    expect(seatsPastGrace(grace, now, new Set([0]))).toEqual([]);
+  });
+
+  it('reports full when every seat is occupied', () => {
+    const now = 1;
+    const full = { '0': now, '1': now, '2': now, '3': now };
+    expect(autoClaim('lobby', full, now, {})).toEqual({ ok: false, error: 'full' });
+  });
+
+  it('builds the seat WebSocket URL from the HTTP origin', () => {
+    expect(wsOriginFromHttp('https:', 'edge.example')).toBe('wss://edge.example');
+    expect(seatJoinUrl('wss://edge.example', 'abc', 2, 'tok')).toBe(
+      'wss://edge.example/rooms/abc?seat=2&token=tok',
+    );
+  });
+});

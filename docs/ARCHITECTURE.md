@@ -38,6 +38,12 @@ apply(state: GameState, action: Action): {
 }
 ```
 
+Exceção ao "sempre exatamente um assento" (ADR-051): no pré-jogo (rolagem de quem começa e mulligan),
+`GameState.open` guarda um pedido por assento ainda decidindo, e `pending` é o espelho de `open[0]` —
+`dispatch` valida contra `open`, não contra o espelho, então qualquer assento responde a qualquer
+momento. Fora do pré-jogo isso não existe: `open` está sempre vazio e o contrato acima vale ao pé da
+letra.
+
 Três artefatos, três usos — não os misture:
 
 | artefato | uso | fonte de verdade? |
@@ -53,6 +59,7 @@ Por que um estado por evento e não `{events, nextState}`: se a UI renderiza o e
 A engine nunca pergunta "o que você quer fazer?". Pergunta "qual destes?":
 
 - `priority`: `pass`, `playLand(objectId)`, `cast(objectId, fromZone)` — só o que é legal e pagável agora.
+- `chooseModes`: os modos de uma mágica modal em ordem impressa, cada um com `legal` (tem alvo agora?), mais `min`/`max` — antes do X e dos alvos (ADR-042).
 - `targets`: `specs[]` + `legal[i][]` por slot, mais `context.effect` (a árvore JSON) para o bot ler a polaridade.
 - `attackers`: candidatos com os defensores possíveis.
 - `blockers`: atacantes que chegam e, para cada candidato, quais pode bloquear.
@@ -63,13 +70,14 @@ Consequência: `LinearBot` tem ~150 linhas e nunca calcula uma regra. Toda decis
 
 `Interaction` (`apps/desktop/src/ui/interaction.ts`) é estado efêmero de UI: traduz as opções do
 `pending` em cartões selecionáveis, sem virar estado da partida. No combate, atacantes permanecem
-visíveis e destacados mesmo quando não são uma escolha; durante `blockers`, `CombatArrows.tsx`
-desenha as atribuições provisórias e permite arrastar um bloqueador até um atacante legal. A barra
-inferior confirma todas as atribuições de uma vez e só então envia `Choice.blockers` à engine.
+visíveis e destacados mesmo quando não são uma escolha; durante `blockers` e `attackers`,
+`CombatArrows.tsx` / `AttackArrows` desenham as atribuições provisórias e permitem arrastar a
+criatura até o alvo legal (atacante no bloqueio; barra do oponente ou planeswalker no ataque). A
+barra inferior confirma todas as atribuições de uma vez e só então envia o `Choice` à engine.
 
 O tabuleiro não mantém coordenadas nem uma ordem manual das cartas. Terrenos e não-terrenos continuam
 nas linhas derivadas de `PlayerView`; isso preserva a reconciliação por `CardId` e deixa o único
-arraste do campo com significado de regra — declarar um bloqueio.
+arraste do campo com significado de regra — declarar ataque ou bloqueio.
 
 ## Contrato 3 — PlayerController
 
@@ -80,6 +88,31 @@ interface PlayerController { decide(view: PlayerView, request: DecisionRequest):
 Humano (UI), `LinearBot`, `RandomController` (fuzzer) e `HordeController` implementam a mesma coisa. `runGame` (headless) e o `engine.worker.ts` (app) usam o mesmo loop.
 
 O retorno é `Promise<Choice>` desde o dia 1, então **um controlador remoto cabe aqui sem mudar a assinatura**: a latência da rede ocupa o mesmo lugar que a latência de um humano pensando. O host não precisa saber se o assento é gente na sala, gente na rede ou bot.
+
+## Yield e rewind (ADR-027 item 5, ADR-045)
+
+A engine pede prioridade a cada assento em cada janela (CR rigoroso, ADR-004); sem ajuda, quatro
+humanos veriam um "passar" por objeto na pilha. `drive()` (`packages/host/src/drive.ts`) é o laço que
+carrega o jogo de uma decisão humana à próxima: bots respondem os próprios assentos, e para todo
+assento sem bot, `shouldAutoPass` (`packages/host/src/autoPass.ts`) decide se essa janela é
+respondida automaticamente por uma `YieldPolicy` por assento (`fullControl`, `passTurn`,
+`yieldOthers`, `holdOnce`, `stops`) ou se `drive()` para ali para um humano decidir de verdade. Nada
+nessa política olha para o conteúdo da mão — só para de quem é o turno, quem controla o topo da
+pilha e o que o assento marcou — porque parar (ou não) com base no que a mão contém vazaria
+informação pelo relógio. A própria mágica no topo cede (não pergunta "Responder?" a você mesmo)
+salvo `fullControl` (segurar prioridade). Todo auto-pass ainda passa por `apply()`: emite
+`priorityPassed` e aparece no log como qualquer decisão, só que decidida pela política em vez de por
+um clique.
+
+`Host` mantém, só em memória, um anel dos estados por onde o jogo passou nesta partida
+(`{seq, state, label, seat?}[]`, podado no início de cada turno). `Host.rewind(seat, to)` volta o
+estado autoritativo para antes da entrada `to`, arma um `holdOnce` de uma janela no assento que pediu
+(sem isso o re-drive, determinístico, auto-passaria esse assento de volta ao mesmo lugar) e transmite
+`{type:'rewound'}` para a mesa inteira — unilateral, sem aprovação alheia, com o log como antídoto
+(mesmo princípio do papelão, ADR-021/027). O anel **não** entra em `HostSnapshot`: sobrevive à sessão
+do host, não a uma hibernação do Durable Object nem a um deploy — mesmo com a partida em si já
+sobrevivendo a ambos desde a ADR-050, rewind continua sendo rede de segurança de sessão, não log de
+partida.
 
 ## Enforcement híbrido por carta
 
@@ -93,9 +126,21 @@ O retorno é `Promise<Choice>` desde o dia 1, então **um controlador remoto cab
 
 Bots (`manualAllowed: false`) só jogam cartas com script. Com humano em todo assento (ADR-021), papelão é o caminho **normal**, não a exceção: script é automação e conforto, não pré-requisito para a carta entrar na mesa, então o pool a scriptar é "o que vale a pena automatizar", nunca "Magic inteiro".
 
-A linha de mana é a exceção dura, e por isso está separada das outras: não existe `manual.addMana` nem pool de mana em `Action`, então pagar custo passa obrigatoriamente por `manaSources`/`planPayment`. Fonte que a engine não enxerga é permanente morto, e o humano não tem como resolver à mão como faria com um efeito — foi por isso que o modelo de mana (ADR-022) veio antes de ampliar o pool de efeitos, e não o contrário.
+A linha de mana **foi** a exceção dura: até a ADR-049 não existia `manual.addMana` nem pool, então
+pagar custo passava só por `manaSources`/`planPayment`. Fonte que a engine não enxergava era
+permanente morto. O modelo de mana (ADR-022) veio antes de ampliar o pool de efeitos por isso.
 
-Hoje `manaSources` enxerga tipo básico de terreno e habilidade de mana `{T}` de qualquer permanente, com quantidade e opções de tipo separadas (`ManaYield { amount, types }`) — Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo básico pagam custo. Continua morta a fonte cujo custo não é exatamente `{T}` (Signets, Lotus Petal), a que filtra mana, e a que depende de contexto que o schema não modela (identidade de cor do comandante em Command Tower/Arcane Signet; terrenos alheios em Fellwar Stone). `unsupportedScriptFeatures` (antes `validateScriptForM0`) recusa esses scripts na instalação, então a falha aparece no instalador e não em `createGame`.
+Hoje o planejador continua o caminho normal (clicar o feitiço auto-paga). O pool flutuante
+(`PlayerState.mana`, ADR-049) é o papelão de **geração**: `manual.addMana` / `manual.produceMana`
+creditam pips já escolhidos, o pagamento gasta o pool como cobertura extra, e o que sobrar esvazia
+no fim do step (CR 500.4). Com o pool vazio, `planPayment` é idêntico ao de antes. Bots não
+enxergam o pool.
+
+`manaSources` enxerga tipo básico de terreno e habilidade de mana `{T}` de qualquer permanente, com
+quantidade e opções de tipo separadas (`ManaYield { amount, types }`) — Sol Ring, Thran Dynamo,
+Birds of Paradise e terreno sem tipo básico pagam custo. Fonte cujo custo não é exatamente `{T}`
+(Signets, Lotus Petal) e filtro híbrido continuam sem script automático: o humano produz à mão e
+põe o pip. `unsupportedScriptFeatures` recusa esses scripts na instalação.
 
 ## Identidade (4 ids)
 
@@ -122,14 +167,28 @@ UUIDs quebrariam o determinismo (replay, fork de bot): os contadores vivem em `s
 
 Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fronteira de segurança: o que não atravessa `project` é exatamente o que um cliente não consegue trapacear. Três consequências que deixam de ser boas práticas e viram compromissos:
 
-- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`.
+- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`. Na LAN o host é o processo Node (`pnpm host`); na internet (ADR-043) é um Durable Object `Room` no Worker — mesmo `Host` em `packages/host`.
 - **`pending` é endereçado.** Mandar o `pending` inteiro para todo mundo entregaria a mão do assento decisor junto com as opções de `cast` dele.
-- **Reconexão reusa a projeção, não reconstrói o estado (ADR-026).** O processo do host mantém o
-  `GameState` inteiro em memória entre uma ação e outra (`Host.state`); um assento que cai e
-  reconecta com o mesmo `?seat=` simplesmente recebe `project(state, seat)` de novo — dump do agora,
+- **Reconexão reusa a projeção, não reconstrói o estado (ADR-026).** O host mantém o
+  `GameState` (LAN: RAM do processo; online: snapshot no storage do DO para hibernação) entre uma ação e outra; um assento que cai e
+  reconecta com o mesmo `?seat=` (e token online) simplesmente recebe `project(state, seat)` de novo — dump do agora,
   não replay do histórico. Log de ações + seed continua sendo a fonte de verdade da tabela em
-  "Contrato 1" e é o que salva a mesa se o PRÓPRIO processo do host cair (nada disso persiste hoje —
-  fica para uma ADR própria se/quando entrar), mas não é o mecanismo usado por uma reconexão comum.
+  "Contrato 1", reservado (ADR-026) para o dia em que o PRÓPRIO processo host precisar sobreviver a
+  uma queda/reinício — problema diferente do cliente que cai.
+- **A partida sobrevive a um deploy do Worker (ADR-050, I4).** O storage do DO já persistia
+  `GameState` a cada ação (ADR-043 item 4); o que faltava era o cliente voltar sozinho.
+  `networkRelay.ts` reconecta com backoff exponencial em vez de só avisar `disconnected` uma vez, e um
+  assento reconectando DESLOCA o socket velho (`4409`/`'replaced'`, terminal no cliente) em vez de ser
+  recusado por já estar "ocupado" — sem isso a própria notificação de queda, ainda não entregue,
+  trancaria o jogador do lado de fora da própria cadeira. `hostServer.ts` (LAN) trata `pnpm host`
+  reiniciado na mesma porta do mesmo jeito. Sem outbox: uma ação composta enquanto o socket está fora
+  é descartada, não enfileirada — `manual.*` não tem `decisionId` para detectar reenvio duplicado.
+- **Online (ADR-043):** Access no **Pages** (OTP + whitelist). HTTP do cliente via proxy
+  `/api/edge` + `EDGE_PROXY_SECRET` no Worker (sem Access no hostname do Worker — cookie
+  cross-site `pages.dev`↔`workers.dev` quebra o SPA). WS com token por assento. Nunca Access
+  Worker-destination (quebra WebSocket). A sala nasce em espera (`lobby`); presença via WebSocket
+  hibernável (sem poll HTTP); `start` preenche vazios com LinearBot. I3: `POST /rooms` limitado
+  (5/15 min); logs sem mão/`pending`/token; JWT Access opcional no Worker; sala ~6 h.
 
 Enforcement híbrido (abaixo) só fecha socialmente porque os quatro assentos são amigos: papelão resolvido à mão é confiável entre pessoas que se conhecem. O antídoto técnico disponível é o log — toda ação `manual.*` gera evento e aparece no histórico de todos.
 

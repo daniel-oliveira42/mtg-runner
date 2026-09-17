@@ -109,3 +109,37 @@ describe('the pieces, on real cards', () => {
     expect(s.objects[elephant]!.controller).toBe(1);
   });
 });
+
+describe('modal spells (ADR-042)', () => {
+  const modes = (s: GameState) => s.pending as Extract<DecisionRequest, { kind: 'chooseModes' }>;
+  const charm = (cards: string[] = [], opponent: string[] = ['Plains']) => {
+    let s = game(['Boros Charm', 'Mountain', 'Plains', ...cards], opponent);
+    s = put(put(s, 0, 'Mountain', 'battlefield'), 0, 'Plains', 'battlefield');
+    return put(s, 0, 'Boros Charm', 'hand');
+  };
+
+  it('Boros Charm asks which mode — double strike only with a creature to target — and deals 4 to a player', () => {
+    let s = cast(charm(), 'Boros Charm');
+    expect(modes(s).modes.map((m) => m.legal)).toEqual([true, true, false]);
+    const life = s.players[1]!.life;
+    s = decide(s, { kind: 'chooseModes', modes: [0] }).state;
+    s = settle(decide(s, { kind: 'targets', targets: [{ kind: 'player', seat: 1 }] }).state);
+    expect(s.players[1]!.life).toBe(life - 4);
+  });
+
+  it('Boros Charm makes your permanents indestructible, or gives a creature double strike', () => {
+    let s = put(charm(['Selfless Squire']), 0, 'Selfless Squire', 'battlefield');
+    const squire = onField(s, 'Selfless Squire')[0]!;
+    s = settle(decide(cast(s, 'Boros Charm'), { kind: 'chooseModes', modes: [1] }).state);
+    expect(objectView(s, squire).keywords).toContain('indestructible');
+    expect(objectView(s, onField(s, 'Plains')[0]!).keywords).toContain('indestructible');
+
+    s = put(charm(['Selfless Squire']), 0, 'Selfless Squire', 'battlefield');
+    const target = onField(s, 'Selfless Squire')[0]!;
+    s = cast(s, 'Boros Charm');
+    expect(modes(s).modes[2]!.legal).toBe(true);
+    s = decide(s, { kind: 'chooseModes', modes: [2] }).state;
+    s = settle(decide(s, { kind: 'targets', targets: [{ kind: 'object', objectId: target }] }).state);
+    expect(objectView(s, target).keywords).toContain('double strike');
+  });
+});

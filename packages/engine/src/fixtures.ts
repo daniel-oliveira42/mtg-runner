@@ -1097,7 +1097,7 @@ export const TEST_TIDE_WALKER = card(
 
 /**
  * Invented chorus: whenever a creature enters, you gain 1 life. Many copies on
- * the field fill the stack in one apply — the runaway-cap fixture (ADR-042).
+ * the field fill the stack in one apply — the runaway-cap fixture (ADR-052).
  */
 export const TEST_CHORUS = creatureCard('test-chorus', 'Test Chorus', '{W}', ['W'], [1, 1], {
   abilities: [
@@ -1105,6 +1105,107 @@ export const TEST_CHORUS = creatureCard('test-chorus', 'Test Chorus', '{W}', ['W
       kind: 'triggered',
       trigger: { on: 'entersBattlefield', which: { types: ['Creature'] } },
       effect: { op: 'gainLife', player: 'controller', amount: 1 },
+    },
+  ],
+});
+
+// --- Modal spells (ADR-042) ---------------------------------------------------
+
+/** "Choose one — • X damage to target player or planeswalker. • You gain 3 life. • Target creature gets +2/+2 until end of turn." */
+export const TEST_TRIAD_CHARM = spellCard('test-triad-charm', 'Test Triad Charm', '{X}{R}', ['Instant'], ['R'], {
+  abilities: [
+    {
+      kind: 'spell',
+      modes: {
+        min: 1,
+        max: 1,
+        list: [
+          { label: 'X de dano', targets: [{ kind: 'playerOrPlaneswalker' }], effect: { op: 'dealDamage', amount: 'x', to: { target: 0 } } },
+          { label: 'ganhe 3 de vida', effect: { op: 'gainLife', player: 'controller', amount: 3 } },
+          { label: '+2/+2', targets: [{ kind: 'object', selector: { types: ['Creature'] } }], effect: { op: 'pump', what: { target: 0 }, power: 2, toughness: 2 } },
+        ],
+      },
+    },
+  ],
+});
+
+/**
+ * "Choose two — • 2 damage to any target. • Target artifact's controller gains life equal to its mana value, then destroy it.
+ * • Target creature gets -1/-1 until end of turn; -2/-2 instead if it's tapped. • Each opponent loses 2 life."
+ * Every kind of target ref a mode can carry, so composing two modes has something to shift.
+ */
+export const TEST_TWIN_COMMAND = spellCard('test-twin-command', 'Test Twin Command', '{2}{B}', ['Instant'], ['B'], {
+  abilities: [
+    {
+      kind: 'spell',
+      modes: {
+        min: 2,
+        max: 2,
+        list: [
+          { label: '2 de dano', targets: [{ kind: 'any' }], effect: { op: 'dealDamage', amount: 2, to: { target: 0 } } },
+          {
+            label: 'destrua um artefato',
+            targets: [{ kind: 'object', selector: { types: ['Artifact'] } }],
+            effect: {
+              op: 'sequence',
+              effects: [
+                { op: 'gainLife', player: { controllerOf: 0 }, amount: { manaValueOf: { target: 0 } } },
+                { op: 'destroy', what: { target: 0 } },
+              ],
+            },
+          },
+          {
+            label: '-1/-1',
+            targets: [{ kind: 'object', selector: { types: ['Creature'] } }],
+            effect: {
+              op: 'conditional',
+              if: { kind: 'targetIs', target: 0, selector: { tapped: true } },
+              then: { op: 'pump', what: { target: 0 }, power: -2, toughness: -2 },
+              else: { op: 'pump', what: { target: 0 }, power: -1, toughness: -1 },
+            },
+          },
+          { label: 'oponentes perdem 2', effect: { op: 'loseLife', player: 'opponents', amount: 2 } },
+        ],
+      },
+    },
+  ],
+});
+
+/** "Choose one or more — • Destroy all artifacts. • Destroy all creatures. • Each player gains 2 life." No targets anywhere. */
+export const TEST_OMEN_SWEEP = spellCard('test-omen-sweep', 'Test Omen Sweep', '{1}{W}', ['Sorcery'], ['W'], {
+  abilities: [
+    {
+      kind: 'spell',
+      modes: {
+        min: 1,
+        max: 3,
+        list: [
+          { label: 'destrua os artefatos', effect: { op: 'destroy', what: { each: { types: ['Artifact'] } } } },
+          { label: 'destrua as criaturas', effect: { op: 'destroy', what: { each: { types: ['Creature'] } } } },
+          { label: 'cada jogador ganha 2', effect: { op: 'gainLife', player: 'each', amount: 2 } },
+        ],
+      },
+    },
+  ],
+});
+
+/**
+ * "Choose one. If you control a commander as you cast this spell, you may choose both instead.
+ * • Creatures you control get +1/+1 until end of turn. • You gain 4 life."
+ */
+export const TEST_COMMAND_WILL = spellCard('test-command-will', 'Test Command Will', '{1}{G}', ['Instant'], ['G'], {
+  abilities: [
+    {
+      kind: 'spell',
+      modes: {
+        min: 1,
+        max: 1,
+        maxIf: { condition: { kind: 'compare', left: { count: { commander: true, controller: 'you' } }, op: '>=', right: 1 }, max: 2 },
+        list: [
+          { label: 'suas criaturas +1/+1', effect: { op: 'pump', what: { each: { types: ['Creature'], controller: 'you' } }, power: 1, toughness: 1 } },
+          { label: 'ganhe 4 de vida', effect: { op: 'gainLife', player: 'controller', amount: 4 } },
+        ],
+      },
     },
   ],
 });
@@ -1192,6 +1293,10 @@ export const ALL_FIXTURES: CardDefinition[] = [
   TEST_SOLDIER_DFC,
   TEST_TIDE_WALKER,
   TEST_CHORUS,
+  TEST_TRIAD_CHARM,
+  TEST_TWIN_COMMAND,
+  TEST_OMEN_SWEEP,
+  TEST_COMMAND_WILL,
 ];
 
 export function deck(entries: [CardDefinition, number][], commanders: CardDefinition[] = []): DeckList {

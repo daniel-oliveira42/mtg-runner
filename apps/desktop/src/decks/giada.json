@@ -3791,10 +3791,74 @@
           "keywords": [],
           "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Creatures you control gain flying, vigilance, and double strike until end of turn.\n• Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.",
           "script": {
-            "abilities": [],
-            "manualOnly": true,
+            "abilities": [
+              {
+                "kind": "spell",
+                "modes": {
+                  "min": 1,
+                  "max": 1,
+                  "list": [
+                    {
+                      "label": "voar, vigilância e golpe duplo",
+                      "effect": {
+                        "op": "pump",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Creature"
+                            ],
+                            "controller": "you"
+                          }
+                        },
+                        "power": 0,
+                        "toughness": 0,
+                        "keywords": [
+                          "flying",
+                          "vigilance",
+                          "double strike"
+                        ]
+                      }
+                    },
+                    {
+                      "label": "vínculo com a vida, indestrutível e proteção",
+                      "effect": {
+                        "op": "pump",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Creature"
+                            ],
+                            "controller": "you"
+                          }
+                        },
+                        "power": 0,
+                        "toughness": 0,
+                        "keywords": [
+                          "lifelink",
+                          "indestructible"
+                        ]
+                      }
+                    }
+                  ],
+                  "maxIf": {
+                    "condition": {
+                      "kind": "compare",
+                      "left": {
+                        "count": {
+                          "commander": true,
+                          "controller": "you"
+                        }
+                      },
+                      "op": ">=",
+                      "right": 1
+                    },
+                    "max": 2
+                  }
+                }
+              }
+            ],
             "manualText": [
-              "Escolha um (os dois com um comandante): suas criaturas ganham voar, vigilância e golpe duplo; e/ou vínculo com a vida, indestrutível e proteção contra cada cor, até o fim do turno."
+              "Segundo modo: suas criaturas também ganham proteção contra cada cor até o fim do turno (manual)."
             ]
           }
         }
@@ -4271,6 +4335,7 @@
           ],
           "keywords": [],
           "oracleText": "+2: Creatures you control with flying get +1/+1 until end of turn.\n−3: Create a 4/4 white Angel creature token with flying and vigilance.\n−6: You get an emblem with \"If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.\"",
+          "loyalty": 4,
           "script": {
             "abilities": [
               {
@@ -4368,10 +4433,70 @@
           "keywords": [],
           "oracleText": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater.",
           "script": {
-            "abilities": [],
-            "manualOnly": true,
-            "manualText": [
-              "Escolha dois: destrua todos os artefatos; todos os encantamentos; todas as criaturas de valor de mana 3 ou menos; todas as de 4 ou mais."
+            "abilities": [
+              {
+                "kind": "spell",
+                "modes": {
+                  "min": 2,
+                  "max": 2,
+                  "list": [
+                    {
+                      "label": "destrua os artefatos",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Artifact"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "destrua os encantamentos",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Enchantment"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "destrua as criaturas de valor 3 ou menos",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Creature"
+                            ],
+                            "maxManaValue": 3
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "destrua as criaturas de valor 4 ou mais",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Creature"
+                            ],
+                            "minManaValue": 4
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
             ]
           }
         }
@@ -4400,10 +4525,43 @@
           "keywords": [],
           "oracleText": "Choose one —\n• Destroy all creatures.\n• Destroy all artifacts and enchantments.",
           "script": {
-            "abilities": [],
-            "manualOnly": true,
-            "manualText": [
-              "Escolha um: destrua todas as criaturas; ou destrua todos os artefatos e encantamentos."
+            "abilities": [
+              {
+                "kind": "spell",
+                "modes": {
+                  "min": 1,
+                  "max": 1,
+                  "list": [
+                    {
+                      "label": "destrua todas as criaturas",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Creature"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "destrua artefatos e encantamentos",
+                      "effect": {
+                        "op": "destroy",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Artifact",
+                              "Enchantment"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
             ]
           }
         }
@@ -4491,10 +4649,65 @@
           "keywords": [],
           "oracleText": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.",
           "script": {
-            "abilities": [],
-            "manualOnly": true,
-            "manualText": [
-              "Escolha um ou mais: exile todos os artefatos; todas as criaturas; todos os encantamentos; todos os cemitérios."
+            "abilities": [
+              {
+                "kind": "spell",
+                "modes": {
+                  "min": 1,
+                  "max": 4,
+                  "list": [
+                    {
+                      "label": "exile os artefatos",
+                      "effect": {
+                        "op": "exile",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Artifact"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "exile as criaturas",
+                      "effect": {
+                        "op": "exile",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Creature"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "exile os encantamentos",
+                      "effect": {
+                        "op": "exile",
+                        "what": {
+                          "each": {
+                            "types": [
+                              "Enchantment"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "label": "exile os cemitérios",
+                      "effect": {
+                        "op": "exile",
+                        "what": {
+                          "inZone": "graveyard",
+                          "of": "each"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
             ]
           }
         }
@@ -4626,7 +4839,7 @@
   "stats": {
     "total": 100,
     "distinct": 75,
-    "scripted": 60,
-    "unscripted": 6
+    "scripted": 64,
+    "unscripted": 2
   }
 }

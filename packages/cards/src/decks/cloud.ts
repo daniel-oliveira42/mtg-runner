@@ -7,7 +7,7 @@
  */
 import type { Effect, ObjectRef } from '@mtg-runner/engine';
 import type { ScriptEntry } from '../scripts';
-import { BASIC_LAND, TREASURE_TOKEN, draw, equip, equipped, etb, make, manual, s, spell, token, tutor } from './shared';
+import { BASIC_LAND, TREASURE_TOKEN, draw, equip, equipped, etb, make, manual, modal, mode, s, spell, token, tutor } from './shared';
 
 const REBEL = token('Rebel', ['R'], [2, 2], ['Rebel']);
 const EQUIPMENT = { subtypes: ['Equipment'] };
@@ -642,7 +642,14 @@ export const CLOUD_SCRIPTS: Record<string, ScriptEntry> = {
   'Austere Command': {
     oracleText:
       'Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater.',
-    script: manual(['Escolha dois: destrua todos os artefatos; todos os encantamentos; todas as criaturas de valor de mana 3 ou menos; todas as de 4 ou mais.']),
+    script: s([
+      modal(2, 2, [
+        mode('destrua os artefatos', { op: 'destroy', what: { each: { types: ['Artifact'] } } }),
+        mode('destrua os encantamentos', { op: 'destroy', what: { each: { types: ['Enchantment'] } } }),
+        mode('destrua as criaturas de valor 3 ou menos', { op: 'destroy', what: { each: { types: ['Creature'], maxManaValue: 3 } } }),
+        mode('destrua as criaturas de valor 4 ou mais', { op: 'destroy', what: { each: { types: ['Creature'], minManaValue: 4 } } }),
+      ]),
+    ]),
   },
 
   Cultivate: {

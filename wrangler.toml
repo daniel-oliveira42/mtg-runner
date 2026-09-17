@@ -1,0 +1,12 @@
+# Cloudflare Pages (Git build na raiz do monorepo).
+# Output: apps/desktop/dist. Functions: ./functions (POST /api/edge proxy).
+# Local: pnpm --filter @mtg-runner/desktop build && wrangler pages deploy apps/desktop/dist
+name = "mtg-runner"
+pages_build_output_dir = "apps/desktop/dist"
+compatibility_date = "2025-09-01"
+
+[vars]
+# Public Worker origin for the /api/edge Pages Function (runtime).
+# Client Online tab needs VITE_EDGE_URL at Vite build time — see apps/desktop/.env.production
+# (dashboard only accepts encrypted secrets; do not put EDGE_URL there).
+EDGE_URL = "https://mtg-runner-edge.dazible-xd.workers.dev"

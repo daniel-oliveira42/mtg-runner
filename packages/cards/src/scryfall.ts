@@ -91,17 +91,29 @@ function toFace(f: ScryfallFace, keywords: string[]): CardFace {
   };
 }
 
+/**
+ * Scryfall only exposes `keywords` on the whole card (union across every
+ * face) — `card_faces[i]` has no `keywords` field of its own. For a
+ * multi-face card, keep a keyword on a face only when that face's own oracle
+ * text mentions it — otherwise a transform card's front face inherits
+ * keywords (e.g. flying) that only the back face actually has. Single-face
+ * cards skip this filter: the card-level list is already exactly that one
+ * face's, and a keyword can appear in a conjugated form the reminder text
+ * doesn't use verbatim ("mill" the keyword vs. "mills" in the ability text).
+ */
+function keywordsForFace(text: string | undefined, allKeywords: string[]): string[] {
+  const t = (text ?? '').toLowerCase();
+  return allKeywords.filter((k) => new RegExp(`\\b${k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(t));
+}
+
 /** Faces are unscripted by default; scripts are attached later from the scripts table by oracleId + face index. */
 export function toCardDefinition(card: ScryfallCard): CardDefinition {
   const oracleId = card.oracle_id ?? card.card_faces?.[0]?.oracle_id ?? card.id;
   const keywords = card.keywords ?? [];
   const faces =
-    card.card_faces && card.card_faces.length > 0 && card.layout !== 'split' && card.layout !== 'adventure'
-      ? card.card_faces.map((f) => toFace(f, keywords))
-      : card.card_faces && card.card_faces.length > 0
-        ? // split/adventure: one object with two halves; M0 models it as faces too (engine casts face 0 only)
-          card.card_faces.map((f) => toFace(f, keywords))
-        : [toFace(card, keywords)];
+    card.card_faces && card.card_faces.length > 0
+      ? card.card_faces.map((f) => toFace(f, keywordsForFace(f.oracle_text, keywords)))
+      : [toFace(card, keywords)];
   return {
     oracleId,
     name: card.name,

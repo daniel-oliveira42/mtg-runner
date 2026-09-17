@@ -7,9 +7,10 @@
 import { produce, type Draft } from 'immer';
 import type { GameState, GameObject, Modifier, QueuedTrigger, Target, Zone } from './state';
 import type { GameEvent, MoveReason } from './events';
+import type { DecisionRequest } from './decisions';
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Ability, Condition, Effect, Selector, TargetSpec, Trigger } from './effects';
-import type { TokenSpec } from './cards';
+import type { ManaType, TokenSpec } from './cards';
 import { tokenToDefinition } from './cards';
 import {
   baseCharacteristics,
@@ -123,6 +124,58 @@ export function nextAliveAfter(state: GameState, seat: Seat): Seat {
     if (!state.players[s]!.lost) return s;
   }
   return seat;
+}
+
+/** First alive seat at or after startingPlayer — the seat that opens each round. */
+export function roundLeader(state: GameState): Seat {
+  const n = state.players.length;
+  const start = state.turn.startingPlayer;
+  for (let i = 0; i < n; i++) {
+    const s = (start + i) % n;
+    if (!state.players[s]!.lost) return s;
+  }
+  return start;
+}
+
+/** Alive seat that plays immediately before `seat` in turn order. */
+export function lastAliveBefore(state: GameState, seat: Seat): Seat {
+  const n = state.players.length;
+  for (let i = 1; i <= n; i++) {
+    const s = (seat - i + n) % n;
+    if (!state.players[s]!.lost) return s;
+  }
+  return seat;
+}
+
+/**
+ * Mints `n` fresh decision ids in one go (ADR-051: the pregame opens several
+ * requests — one per seat — in the same step, not just one).
+ */
+export function mintDecisionIds(ctx: Ctx, n: number): number[] {
+  const start = ctx.state.counters.decision;
+  ctx.set((d) => {
+    d.counters.decision += n;
+  });
+  return Array.from({ length: n }, (_, i) => start + i);
+}
+
+/**
+ * The sole writer of `GameState.open` and its mirror, `pending` (ADR-051):
+ * `pending` becomes `open[0]`, ordered from the starting player, so a caller
+ * that still thinks in terms of one global pending decision — `drive`, bots,
+ * `helpers.start()` — keeps seeing exactly one at a time, just not always the
+ * same seat's. Sorting never changes an entry's `id`, so a seat whose request
+ * carries over untouched keeps answering with the same id it already has.
+ */
+export function setOpen(ctx: Ctx, open: DecisionRequest[]): void {
+  const n = ctx.state.players.length;
+  const start = ctx.state.turn.startingPlayer;
+  const order = (seat: Seat) => (seat - start + n) % n;
+  const sorted = [...open].sort((a, b) => order(a.seat) - order(b.seat));
+  ctx.set((d) => {
+    d.open = sorted;
+    d.pending = sorted[0] ?? null;
+  });
 }
 
 export function isCommanderCard(state: GameState, cardId: CardId): boolean {
@@ -343,6 +396,45 @@ export function changeLife(ctx: Ctx, seat: Seat, delta: number, reason: 'gain' |
     if (reason !== 'manual' && delta < 0) pl.lifeLostThisTurn = (pl.lifeLostThisTurn ?? 0) - delta;
   });
   if (reason === 'gain' && delta > 0) fireTriggers(ctx, { on: 'lifeGained', player: seat, amount: delta });
+}
+
+/** Cardboard credit/debit on the floating pool (ADR-049). Total never goes negative. */
+export function changeMana(ctx: Ctx, seat: Seat, pip: ManaType, delta: number): void {
+  if (delta === 0) return;
+  const current = ctx.state.players[seat]!.mana?.[pip] ?? 0;
+  const total = current + delta;
+  if (total < 0) throw new Error('no mana of that type');
+  ctx.emit({ type: 'manaChanged', seat, pip, delta, total }, (d) => {
+    writeMana(d.players[seat]!, pip, total);
+  });
+}
+
+/** Silent spend during payment — the spell/activation is the audit trail. */
+export function spendFloating(ctx: Ctx, seat: Seat, spend: Partial<Record<ManaType, number>>): void {
+  const entries = Object.entries(spend).filter(([, n]) => n);
+  if (!entries.length) return;
+  ctx.set((d) => {
+    const pl = d.players[seat]!;
+    for (const [pip, n] of entries) writeMana(pl, pip as ManaType, (pl.mana?.[pip as ManaType] ?? 0) - (n ?? 0));
+  });
+}
+
+/** CR 500.4 / ADR-049: unused floating mana empties when the step ends. */
+export function emptyManaPools(ctx: Ctx): void {
+  for (const p of ctx.state.players) {
+    if (!p.mana || Object.keys(p.mana).length === 0) continue;
+    ctx.emit({ type: 'manaEmptied', seat: p.seat }, (d) => {
+      delete d.players[p.seat]!.mana;
+    });
+  }
+}
+
+function writeMana(pl: { mana?: Partial<Record<ManaType, number>> }, pip: ManaType, total: number): void {
+  const mana = { ...(pl.mana ?? {}) };
+  if (total <= 0) delete mana[pip];
+  else mana[pip] = total;
+  if (Object.keys(mana).length === 0) delete pl.mana;
+  else pl.mana = mana;
 }
 
 export function dealDamage(ctx: Ctx, source: ObjectId | null, target: Target, amount: number, combat: boolean): void {

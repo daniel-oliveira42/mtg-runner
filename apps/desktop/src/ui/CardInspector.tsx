@@ -1,27 +1,110 @@
 /**
  * Sidebar preview of the card currently under the mouse — the only place on
- * the table where rules text is actually legible. Read-only: no onClick, no
- * game-decision wiring, just `card`/`def`/`art` handed to `CardBox`.
+ * the table where rules text is legible without holding Alt (CardZoom.tsx
+ * blows the same card up over the table). Read-only: no onClick, no
+ * game-decision wiring, just `card`/`def`/`art` handed to `CardBox`. What you
+ * can do to a card is on its right-click menu (CardMenu.tsx), not here.
  *
  * Sticky on purpose: it keeps showing the last-hovered card instead of
  * clearing on mouseleave, so it doesn't flash empty while the mouse crosses
  * gaps between cards.
+ *
+ * The enlarged card (and its oracle text) can be collapsed so graveyard,
+ * exile and command fit on screen — Alt zoom still works either way. The
+ * preference sticks in localStorage.
  */
-import { useState } from 'react';
-import type { PlayerView } from '@mtg-runner/engine';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
-import type { Table } from '../game/useTable';
 import { CardBox } from './CardBox';
-import { CardActions, choosingTargets } from './CardActions';
 import { manaSymbols } from './format';
 import type { InspectedCard } from './Board';
+import { Icon } from './Icon';
+import { StatusGlyph } from './CardStatus';
+import { cardStatusItems, describeModifier } from './statusItems';
 
-export function CardInspector({ inspected, table, view }: { inspected: InspectedCard | null; table: Table; view: PlayerView }) {
+const INSPECTOR_CARD_KEY = 'mesao.inspectorCard';
+
+function inspectorCardOpen(): boolean {
+  try {
+    return localStorage.getItem(INSPECTOR_CARD_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function setInspectorCardOpen(open: boolean): void {
+  try {
+    localStorage.setItem(INSPECTOR_CARD_KEY, open ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+}
+
+export function CardInspector({ inspected, manual }: { inspected: InspectedCard | null; manual?: boolean }) {
   const [peekKey, setPeekKey] = useState<string | null>(null);
+  const [cardOpen, setCardOpen] = useState(inspectorCardOpen);
+
+  const toggleCard = () => {
+    setCardOpen((open) => {
+      const next = !open;
+      setInspectorCardOpen(next);
+      return next;
+    });
+  };
+
+  const peekName = inspected
+    ? (inspected.def?.faces[inspected.card.faceIndex]?.name ?? inspected.card.name)
+    : null;
+
+  if (!cardOpen) {
+    return (
+      <div className="inspector inspector--collapsed">
+        <button
+          type="button"
+          className="inspector__restore"
+          onClick={toggleCard}
+          title="mostrar carta"
+          aria-expanded={false}
+        >
+          <span className="inspector__peek">{peekName ?? 'mostrar carta'}</span>
+          <Icon icon={ChevronDown} size={14} />
+        </button>
+      </div>
+    );
+  }
+
+  const chrome = (
+    <div className="inspector__chrome">
+      {inspected ? (
+        <span className="inspector__zoomhint">
+          <kbd>Alt</kbd> amplia{manual && ' · botão direito: ações'}
+        </span>
+      ) : (
+        <span className="inspector__chrome-spacer" />
+      )}
+      <button
+        type="button"
+        className="inspector__collapse btn--icon"
+        onClick={toggleCard}
+        title="esconder carta — ver cemitério, exílio e comando"
+        aria-label="esconder carta"
+        aria-expanded={true}
+      >
+        <Icon icon={ChevronUp} size={14} />
+      </button>
+    </div>
+  );
+
   if (!inspected) {
     return (
       <div className="inspector inspector--empty">
-        <span className="inspector__hint">passe o mouse sobre uma carta para ver os detalhes</span>
+        {chrome}
+        <span className="inspector__hint">
+          passe o mouse sobre uma carta para ver os detalhes — segure <kbd>Alt</kbd> para ampliar
+          {manual && ', botão direito para mexer nela'}
+        </span>
       </div>
     );
   }
@@ -31,58 +114,114 @@ export function CardInspector({ inspected, table, view }: { inspected: Inspected
   const key = `${card.objectId}`;
   const peeking = peekKey === key && (def?.faces.length ?? 0) > 1;
   const faceIndex = peeking ? (card.faceIndex === 0 ? 1 : 0) : card.faceIndex;
-  const face = def?.faces[faceIndex] ?? def?.faces[0];
   const art = artOf(card.oracleId, faceIndex) ?? inspected.art;
-  // the face being looked at, not the one that is up, when peeking
-  const shown = peeking && face ? { ...card, faceIndex, name: face.name, power: face.power ?? null, toughness: face.toughness ?? null } : card;
-  const cost = manaSymbols(face?.manaCost);
-  const creature = shown.power !== null && shown.toughness !== null;
+  const shown = faceShown(card, def, faceIndex);
 
   return (
     <div className="inspector">
+      {chrome}
       <CardBox card={shown} def={def} art={art} layoutId="inspector-card" />
       <div className="inspector__text">
-        <div className="inspector__head">
-          <span className="inspector__name">{face?.name ?? card.name}</span>
-          {(def?.faces.length ?? 0) > 1 && (
-            <button className="inspector__flip" onClick={() => setPeekKey(peeking ? null : key)} title="ver a outra face">
-              ⟲ {peeking ? 'face atual' : 'outra face'}
-            </button>
-          )}
-          {cost.length > 0 && (
-            <span className="inspector__cost">
-              {cost.map((s, i) => (
-                <i key={i} className={`pip pip--${s}`}>
-                  {s}
-                </i>
-              ))}
-            </span>
+        <CardDetails
+          card={shown}
+          def={def}
+          flip={
+            (def?.faces.length ?? 0) > 1 && (
+              <button className="inspector__flip" onClick={() => setPeekKey(peeking ? null : key)} title="ver a outra face">
+                <Icon icon={RotateCcw} size={12} /> {peeking ? 'face atual' : 'outra face'}
+              </button>
+            )
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The card as seen through one face — the one that is up unless someone is peeking at the other. */
+export function faceShown(card: ObjectView, def: CardDefinition | undefined, faceIndex: number): ObjectView {
+  if (faceIndex === card.faceIndex) return card;
+  const face = def?.faces[faceIndex];
+  return face ? { ...card, faceIndex, name: face.name, power: face.power ?? null, toughness: face.toughness ?? null } : card;
+}
+
+/** Name, cost, type line, oracle text and what the script leaves to the table — shared by the inspector and the Alt zoom. */
+export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardDefinition; flip?: ReactNode }) {
+  const face = def?.faces[card.faceIndex] ?? def?.faces[0];
+  const cost = manaSymbols(face?.manaCost);
+  const creature = card.power !== null && card.toughness !== null;
+  const manualText = face?.script?.manualText ?? [];
+
+  return (
+    <>
+      <div className="inspector__head">
+        <span className="inspector__name">{face?.name ?? card.name}</span>
+        {flip}
+        {cost.length > 0 && (
+          <span className="inspector__cost">
+            {cost.map((s, i) => (
+              <i key={i} className={`pip pip--${s}`}>
+                {s}
+              </i>
+            ))}
+          </span>
+        )}
+      </div>
+      {face && (
+        <div className="inspector__type">
+          {face.typeLine}
+          {creature && (
+            <b className="inspector__pt">
+              {card.power}/{card.toughness}
+            </b>
           )}
         </div>
-        {face && (
-          <div className="inspector__type">
-            {face.typeLine}
-            {creature && (
-              <b className="inspector__pt">
-                {shown.power}/{shown.toughness}
-              </b>
-            )}
-          </div>
-        )}
-        {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
-        {!card.scripted && <p className="inspector__paper">papelão — sem script, resolva manualmente</p>}
-        {card.scripted && !!face?.script?.manualText?.length && (
-          <div className="inspector__paper">
-            automático em parte — fica com a mesa:
+      )}
+      {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
+      <EffectsBlock card={card} />
+      {/* a manualOnly card is papelão AND carries its how-to (ADR-034): show both */}
+      {(!card.scripted || !!manualText.length) && (
+        <div className="inspector__paper">
+          {card.scripted ? 'automático em parte — fica com a mesa:' : 'papelão — sem script, resolva manualmente'}
+          {!!manualText.length && (
             <ul className="inspector__manual">
-              {face.script.manualText.map((t) => (
+              {manualText.map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ul>
-          </div>
-        )}
-        <CardActions card={card} view={view} table={table} locked={choosingTargets(table)} />
-      </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function EffectsBlock({ card }: { card: ObjectView }) {
+  const items = cardStatusItems(card);
+  if (items.length === 0 && card.modifiers.length === 0) return null;
+  return (
+    <div className="inspector__effects">
+      <span className="inspector__effects-label">Efeitos</span>
+      {items.length > 0 && (
+        <ul className="inspector__effects-list">
+          {items.map((item) => (
+            <li key={item.id}>
+              {(item.kind === 'keyword' || item.kind === 'flag') && <StatusGlyph item={item} size={13} />}
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {card.modifiers.length > 0 && (
+        <ul className="inspector__mods">
+          {card.modifiers.map((m) => (
+            <li key={m.id}>
+              {describeModifier(m)}
+              {m.source === 'manual' ? ' · manual' : ''}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

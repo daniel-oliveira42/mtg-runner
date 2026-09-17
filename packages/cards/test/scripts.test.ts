@@ -46,6 +46,8 @@ function grantedKeywords(script: FaceScript): string[] {
   };
   for (const ab of script.abilities) {
     if (ab.kind === 'static') out.push(...(ab.keywords ?? []));
+    // a modal spell's effects live in its modes (ADR-042) — `'effect' in ab` would skip them silently
+    else if (ab.kind === 'spell' && 'modes' in ab) ab.modes.list.forEach((m) => walk(m.effect));
     else if ('effect' in ab) walk(ab.effect);
   }
   return out;

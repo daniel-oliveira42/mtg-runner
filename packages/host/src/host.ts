@@ -1,0 +1,453 @@
+/**
+ * Host: owns the GameState and drives it forward, projecting one view per
+ * connected seat. Transport-agnostic (ADR-026 / ADR-043): sinks are local,
+ * WebSocket, or Durable Object attachments.
+ *
+ * No `self`, no postMessage — testable with plain in-memory sinks. Reuses
+ * project()'s seat/god pending reduction instead of a second copy of it.
+ */
+import {
+  apply,
+  completePregameMigration,
+  createGame,
+  migrateState,
+  project,
+  type Action,
+  type GameConfig,
+  type GameEvent,
+  type GameState,
+  type PlayerController,
+  type Seat,
+  type StepResult,
+} from '@mtg-runner/engine';
+import { DEFAULT_YIELD, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
+import { drive } from './drive';
+import type { AwayOp, FromWorker, RewindAnchor, ViewStep } from './protocol';
+
+export type Sink = (message: FromWorker) => void;
+
+/** Skip the presence fan-out while reattaching sinks after hibernation. */
+export type ConnectOpts = { silent?: boolean };
+
+/** These never paint (AnimationQueue collapses them, animationQueue.ts) — skip project() for them too. */
+const SILENT_EVENTS = new Set(['priorityPassed', 'stepBegan']);
+
+/** Cheap for now — event kind only. The UI already has describeEvent() for display prose. */
+function labelFor(event: GameEvent): string {
+  return event.type;
+}
+
+interface HistoryEntry {
+  seq: number;
+  /** state just BEFORE this entry's event fired — rewinding here undoes that event and everything after */
+  state: GameState;
+  label: string;
+  /** the seat whose submitted Action started this batch — only the batch's first entry carries it */
+  seat?: Seat;
+}
+
+/** JSON-safe Host internals for Durable Object hibernation (ADR-043). */
+export interface HostSnapshot {
+  state: GameState;
+  policies: { seat: Seat; policy: YieldPolicyWire }[];
+  passTurnFromTurn: { seat: Seat; turn: number }[];
+  defaultFullControl: boolean;
+  /** Human seats that have connected at least once — drives `presence.away`. */
+  seen?: Seat[];
+}
+
+export class Host {
+  private state: GameState | null = null;
+  private bots: Map<Seat, PlayerController>;
+  private readonly policies = new Map<Seat, YieldPolicy>();
+  /** turn number when passTurn was armed — F6 lasts until a later turn's main 1 */
+  private readonly passTurnFromTurn = new Map<Seat, number>();
+  private defaultFullControl: boolean;
+  private readonly sinks = new Map<Seat | 'god', Sink>();
+  /** Human seats that have held a sink at least once this game. */
+  private readonly seen = new Set<Seat>();
+  /**
+   * Rewind ring (ADR-045), pruned to the current turn plus a hard cap. Not in
+   * HostSnapshot on purpose: these states don't share JSON structure the way
+   * they share memory, so persisting the ring would multiply snapshot size by
+   * its length. Rewind does not survive hibernation or a Worker restart.
+   */
+  private history: HistoryEntry[] = [];
+  private nextSeq = 0;
+  private static readonly HISTORY_CAP = 500;
+  /** Last `create()` config — `restart()` reuses decks and bumps the seed. */
+  private lastConfig: GameConfig | null = null;
+  /**
+   * Serializes every public mutation (ADR-051): the pregame is the first
+   * place more than one seat can have a legitimately pending decision at
+   * once, so two `submit`s can arrive without either `await`ing the other —
+   * `hostServer.ts` can hand the WS server several frames in the same tick.
+   * Each public method's body runs behind this chain instead of touching
+   * `this.state` directly; an internal call from one locked method to
+   * another (e.g. `awayAct` → `resume`) uses the `*Inner` version so it
+   * doesn't await its own place in the queue.
+   */
+  private queue: Promise<void> = Promise.resolve();
+
+  private enqueue<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(fn, fn);
+    this.queue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  constructor(deps: { bots?: Map<Seat, PlayerController>; holdPriority?: boolean } = {}) {
+    this.bots = deps.bots ?? new Map();
+    this.defaultFullControl = deps.holdPriority ?? false;
+  }
+
+  /** Registers a sink for a seat (or 'god'); if a game is already running, sends it the current board right away. */
+  connect(viewer: Seat | 'god', sink: Sink, opts?: ConnectOpts): void {
+    this.sinks.set(viewer, sink);
+    if (typeof viewer === 'number' && !this.bots.has(viewer)) this.seen.add(viewer);
+    if (this.state) {
+      const view = project(this.state, viewer);
+      sink({ type: 'view', view, pending: view.pending, anchors: this.anchors() });
+    }
+    if (!opts?.silent) this.broadcastPresence();
+  }
+
+  disconnect(viewer: Seat | 'god', opts?: ConnectOpts): void {
+    this.sinks.delete(viewer);
+    if (!opts?.silent) this.broadcastPresence();
+  }
+
+  /**
+   * Human seats that connected earlier and currently have no sink. Bots and
+   * never-joined seats stay off the list — "ausente" means they left, not that
+   * they have not sat down yet.
+   */
+  broadcastPresence(): void {
+    if (!this.state) return;
+    this.broadcast({ type: 'presence', away: this.awaySeats() });
+  }
+
+  private awaySeats(): Seat[] {
+    const away: Seat[] = [];
+    for (const seat of this.seen) {
+      if (this.bots.has(seat)) continue;
+      if (!this.sinks.has(seat)) away.push(seat);
+    }
+    return away.sort((a, b) => a - b);
+  }
+
+  hasBot(seat: Seat): boolean {
+    return this.bots.has(seat);
+  }
+
+  /**
+   * Unstick a human who dropped. `from` must still have a sink; `target` must
+   * be in `presence.away`. Auto-promotion is still forbidden (ADR-026) — this
+   * is a remaining player choosing pass / LinearBot / concede.
+   */
+  async awayAct(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): Promise<void> {
+    return this.enqueue(() => this.awayActInner(from, target, op, bot));
+  }
+
+  private async awayActInner(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): Promise<void> {
+    const err = this.awayActError(from, target, op, bot);
+    if (err) {
+      this.sinks.get(from)?.({ type: 'error', message: err });
+      return;
+    }
+    if (op === 'bot') {
+      const next = new Map(this.bots);
+      next.set(target, bot!);
+      this.bots = next;
+      this.broadcastPresence();
+      await this.resumeInner();
+      return;
+    }
+    if (op === 'concede') {
+      await this.submitInner({ type: 'concede', seat: target });
+      this.broadcastPresence();
+      return;
+    }
+    const pending = this.state!.pending!;
+    await this.submitInner({
+      type: 'decide',
+      seat: target,
+      decisionId: pending.id,
+      choice: { kind: 'pass' },
+    });
+  }
+
+  private awayActError(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): string | null {
+    if (!this.state) return 'no game';
+    if (from === target) return 'not away';
+    if (!this.sinks.has(from)) return 'not your seat';
+    if (!this.seen.has(target) || this.bots.has(target) || this.sinks.has(target)) return 'not away';
+    if (op === 'bot') return bot ? null : 'bot controller required';
+    if (op === 'concede') return null;
+    const pending = this.state.pending;
+    if (!pending || pending.seat !== target || pending.kind !== 'priority') return 'cannot pass that decision';
+    return null;
+  }
+
+  setBots(bots: Map<Seat, PlayerController>): void {
+    this.bots = bots;
+  }
+
+  setPolicy(seat: Seat, policy: YieldPolicy): void {
+    this.policies.set(seat, policy);
+    // Only the false→true edge arms F6. Every client setter posts the WHOLE
+    // policy, so a stop toggle mid-turn used to re-stamp the arming turn and
+    // push expiry past the main 1 that was supposed to end it.
+    if (!policy.passTurn) this.passTurnFromTurn.delete(seat);
+    else if (!this.passTurnFromTurn.has(seat)) this.passTurnFromTurn.set(seat, this.state?.turn.number ?? 0);
+  }
+
+  private anchors(): RewindAnchor[] {
+    return this.history.map(({ seq, label, seat }) => (seat === undefined ? { seq, label } : { seq, label, seat }));
+  }
+
+  /**
+   * Rewind to just before history entry `to` (ADR-045): unilateral, the table
+   * gets a `rewound` broadcast naming what was undone, and the log is the
+   * antidote (ADR-021) — nobody has to approve it first.
+   */
+  async rewind(seat: Seat, to: number): Promise<void> {
+    return this.enqueue(() => this.rewindInner(seat, to));
+  }
+
+  private async rewindInner(seat: Seat, to: number): Promise<void> {
+    if (!this.state) return this.sinks.get(seat)?.({ type: 'error', message: 'no game' });
+    if (!this.sinks.has(seat)) return this.sinks.get(seat)?.({ type: 'error', message: 'not your seat' });
+    const idx = this.history.findIndex((h) => h.seq === to);
+    if (idx < 0) {
+      this.sinks.get(seat)?.({ type: 'error', message: 'fora do alcance — só dentro do turno' });
+      return;
+    }
+    const undone = this.history.slice(idx).map((h) => h.label);
+    const entry = this.history[idx];
+    this.history = this.history.slice(0, idx);
+    this.state = entry.state;
+    // the re-drive below is deterministic (same RNG, same bots) and would
+    // otherwise auto-pass this seat's own window right back to where it was.
+    // F6 beats holdOnce in shouldAutoPass, so rewinding has to disarm it too —
+    // "take me back" and "skip ahead" cannot both be live.
+    this.policies.set(seat, { ...this.policyFor(seat), holdOnce: true, passTurn: false });
+    this.passTurnFromTurn.delete(seat);
+    this.broadcast({ type: 'rewound', by: seat, to, undone });
+    const anchors = this.anchors();
+    for (const [viewer, sink] of this.sinks) {
+      const view = project(this.state, viewer);
+      sink({ type: 'view', view, pending: view.pending, anchors });
+    }
+    await this.resumeInner();
+  }
+
+  /** @deprecated use setPolicy — kept so older call sites still compile */
+  setHoldPriority(holdPriority: boolean): void {
+    this.defaultFullControl = holdPriority;
+  }
+
+  /** Current authoritative state, or null before create/start. */
+  getState(): GameState | null {
+    return this.state;
+  }
+
+  /** Serialize for Durable Object storage — sinks are not included (reattach on wake). */
+  snapshot(): HostSnapshot | null {
+    if (!this.state) return null;
+    return {
+      state: this.state,
+      policies: [...this.policies.entries()].map(([seat, policy]) => ({ seat, policy: wirePolicy(policy) })),
+      passTurnFromTurn: [...this.passTurnFromTurn.entries()].map(([seat, turn]) => ({ seat, turn })),
+      defaultFullControl: this.defaultFullControl,
+      seen: [...this.seen],
+    };
+  }
+
+  /** Restore after hibernation; call setBots before or after — sinks stay empty until reconnect. */
+  restore(snap: HostSnapshot): void {
+    // ADR-051: a snapshot saved before simultaneous pregame may lack `open`/
+    // `firstPlayer` entirely, or hold the old one-seat-at-a-time `mulligan`
+    // shape — normalize it, then deal in any alive seat the old order never
+    // got to, before anything else (project, drive) ever looks at it.
+    this.state = completePregameMigration(migrateState(snap.state));
+    this.defaultFullControl = snap.defaultFullControl;
+    this.policies.clear();
+    for (const { seat, policy } of snap.policies) this.policies.set(seat, parsePolicy(policy));
+    this.passTurnFromTurn.clear();
+    for (const { seat, turn } of snap.passTurnFromTurn) this.passTurnFromTurn.set(seat, turn);
+    this.sinks.clear();
+    this.seen.clear();
+    for (const seat of snap.seen ?? []) this.seen.add(seat);
+    // rewind ring is not part of the snapshot (ADR-045) — starts empty on wake
+    this.history = [];
+  }
+
+  private policyFor(seat: Seat): YieldPolicy {
+    return this.policies.get(seat) ?? { ...DEFAULT_YIELD, fullControl: this.defaultFullControl };
+  }
+
+  /**
+   * `now` comes from the drive, never from `this.state`: that field is only
+   * assigned once a whole batch returns, and with bots in the other seats one
+   * batch runs from this seat's main 1 all the way back around to the next one.
+   * Reading the stale turn number left F6 armed through the turn it was meant
+   * to expire on, which auto-passed that entire turn down to the cleanup discard.
+   */
+  private clearPassTurn(seat: Seat, now: number): void {
+    const armed = this.passTurnFromTurn.get(seat);
+    if (armed === undefined || now <= armed) return;
+    const cur = this.policies.get(seat);
+    if (cur?.passTurn) this.policies.set(seat, { ...cur, passTurn: false, stops: new Set(cur.stops) });
+    this.passTurnFromTurn.delete(seat);
+  }
+
+  async create(config: GameConfig): Promise<void> {
+    return this.enqueue(() => this.createInner(config));
+  }
+
+  private async createInner(config: GameConfig): Promise<void> {
+    this.lastConfig = config;
+    this.resetGameBookkeeping();
+    try {
+      await this.startInner(createGame(config));
+    } catch (e) {
+      this.broadcast({ type: 'error', message: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  /**
+   * Fresh game, same table: keep sinks/bots/yield prefs, drop history and F6.
+   * `config` wins when the room rebuilt it (new seed); otherwise bump the last
+   * create's seed. Unilateral, like rewind — everyone hears `restarted`.
+   */
+  async restart(by: Seat, config?: GameConfig): Promise<void> {
+    return this.enqueue(() => this.restartInner(by, config));
+  }
+
+  private async restartInner(by: Seat, config?: GameConfig): Promise<void> {
+    if (!this.sinks.has(by)) return;
+    const next =
+      config ??
+      (this.lastConfig ? { ...this.lastConfig, seed: (this.lastConfig.seed + 1) >>> 0 } : null);
+    if (!next) {
+      this.sinks.get(by)?.({ type: 'error', message: 'no game to restart' });
+      return;
+    }
+    this.broadcast({ type: 'restarted', by });
+    await this.createInner(next);
+  }
+
+  private resetGameBookkeeping(): void {
+    this.history = [];
+    this.nextSeq = 0;
+    this.passTurnFromTurn.clear();
+    for (const [seat, policy] of this.policies) {
+      if (!policy.passTurn && !policy.holdOnce) continue;
+      this.policies.set(seat, { ...policy, passTurn: false, holdOnce: false, stops: new Set(policy.stops) });
+    }
+  }
+
+  /** Like create(), but from an already-built StepResult — lets tests skip pregame steps before wiring up the host. */
+  async start(result: StepResult): Promise<void> {
+    return this.enqueue(() => this.startInner(result));
+  }
+
+  private async startInner(result: StepResult): Promise<void> {
+    await this.run(result);
+  }
+
+  async submit(action: Action): Promise<void> {
+    return this.enqueue(() => this.submitInner(action));
+  }
+
+  private async submitInner(action: Action): Promise<void> {
+    if (!this.state) return this.broadcast({ type: 'error', message: 'no game' });
+    const r = apply(this.state, action);
+    if (r.error) {
+      // A pass (F6, double Space, animation-lagged click) that names a window
+      // the host already auto-passed. Not a table error — the game moved on.
+      if (r.error === 'stale decision') return;
+      return this.broadcast({ type: 'error', message: r.error });
+    }
+    // a real decision from this seat means any armed holdOnce has done its job
+    if (action.type === 'decide') this.clearHoldOnce(action.seat);
+    await this.run(r, action.seat);
+  }
+
+  private clearHoldOnce(seat: Seat): void {
+    const cur = this.policies.get(seat);
+    if (cur?.holdOnce) this.policies.set(seat, { ...cur, holdOnce: false });
+  }
+
+  /** Re-drives the current pending decision — e.g. auto-pass was toggled back on mid-window. */
+  async resume(): Promise<void> {
+    return this.enqueue(() => this.resumeInner());
+  }
+
+  private async resumeInner(): Promise<void> {
+    if (!this.state || this.state.over || !this.state.pending) return;
+    await this.run({ steps: [], state: this.state, pending: this.state.pending });
+  }
+
+  /**
+   * `actorSeat` is whoever submitted the Action that started this batch — only
+   * the batch's FIRST history entry gets tagged with it. That entry is exactly
+   * "state right before this seat's decision fired," which is what a Ctrl+Z
+   * ("undo my last decision") wants; the auto-passed filler after it is not
+   * anyone's decision to undo individually (ADR-045).
+   */
+  private async run(start: StepResult, actorSeat?: Seat): Promise<void> {
+    const out = await drive(start, {
+      bots: this.bots,
+      policyFor: (seat) => this.policyFor(seat),
+      clearPassTurn: (seat, turnNumber) => this.clearPassTurn(seat, turnNumber),
+    });
+
+    // History entry i stores the state just BEFORE out.steps[i] fired — the
+    // off-by-one that lets rewind land you back at your own priority window
+    // instead of replaying straight past it (ADR-045).
+    const startSeq = this.nextSeq;
+    let prev = this.state ?? start.state;
+    out.steps.forEach((step, i) => {
+      // ADR-051: nothing from the pregame (roll or mulligan) goes in the ring
+      // — several seats can each have their own open request there, so
+      // rewinding into it would undo a decision that isn't the rewinder's,
+      // and replaying with a different click order would re-spend the RNG
+      // (re-roll the d20, redraw a mulliganed hand) instead of reproducing
+      // what happened. `seq` still advances for every step regardless, so a
+      // later (turn ≥ 1) entry's `seq` never collides with one already sent.
+      if (prev.turn.number > 0) {
+        this.history.push({ seq: this.nextSeq, state: prev, label: labelFor(step.event), seat: i === 0 ? actorSeat : undefined });
+      }
+      this.nextSeq++;
+      prev = step.state;
+    });
+    const turnNumber = out.state.turn.number;
+    while (this.history.length && this.history[0].state.turn.number < turnNumber) this.history.shift();
+    while (this.history.length > Host.HISTORY_CAP) this.history.shift();
+
+    this.state = out.state;
+    if (out.error) this.broadcast({ type: 'error', message: out.error });
+    const anchors = this.anchors();
+    for (const [viewer, sink] of this.sinks) {
+      const view = project(out.state, viewer);
+      const steps: ViewStep[] = out.steps.map((s, i) => ({
+        event: s.event,
+        seq: startSeq + i,
+        // priorityPassed/stepBegan never paint (AnimationQueue collapses them);
+        // projecting a full PlayerView for each was the expensive part of a
+        // yield burst, not the history ring (see ADR-045's perf note)
+        view: SILENT_EVENTS.has(s.event.type) ? undefined : project(s.state, viewer),
+      }));
+      sink({ type: 'steps', steps, pending: view.pending, anchors, view });
+    }
+    if (out.state.over) this.broadcast({ type: 'over', winner: out.state.over.winner });
+  }
+
+  private broadcast(m: FromWorker): void {
+    for (const sink of this.sinks.values()) sink(m);
+  }
+}

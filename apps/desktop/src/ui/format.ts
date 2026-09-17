@@ -1,5 +1,21 @@
 /** Presentation helpers: no rules here, only how things read on screen. */
 import type { GameEvent, ManaSource, Seat, Step, Target } from '@mtg-runner/engine';
+import { describeModifier } from './statusItems';
+
+/**
+ * Gold tag on a player bar. Driven by the *settled* decision (`pending`, or
+ * `nextPending` while the queue is still playing) — never `view.turn.priority`,
+ * which flickers through every auto-passed window.
+ */
+export function priorityCue(
+  deciding: { seat: Seat; kind: string } | null | undefined,
+  seat: Seat,
+  you: boolean,
+): 'priority' | 'yours' | null {
+  if (!deciding || deciding.seat !== seat) return null;
+  if (deciding.kind === 'priority') return 'priority';
+  return you ? 'yours' : 'priority';
+}
 
 export function manaSymbols(cost: string | undefined): string[] {
   if (!cost) return [];
@@ -14,6 +30,13 @@ export function manaSourceSymbols(source: ManaSource): string[] {
   return source.mana.map((unit) => (unit.length === 1 ? unit[0]! : ANY_MANA));
 }
 
+/** Pips `manual.produceMana` can send without a color picker — `null` if the source needs a choice or has debt. */
+export function fixedProducePips(source: ManaSource): string[] | null {
+  if (source.debt) return null;
+  if (source.mana.some((u) => u.length !== 1)) return null;
+  return source.mana.map((u) => u[0]!);
+}
+
 /** `*` is not a CSS-safe modifier and has no letter to print, so it gets a name and a glyph of its own. */
 export function pipClass(symbol: string): string {
   return `pip pip--${symbol === ANY_MANA ? 'any' : symbol}`;
@@ -24,18 +47,18 @@ export function pipGlyph(symbol: string): string {
 }
 
 export const STEP_LABEL: Record<Step, string> = {
-  untap: 'desvirar',
-  upkeep: 'manutenção',
-  draw: 'compra',
-  main1: 'principal 1',
-  beginCombat: 'início do combate',
-  declareAttackers: 'atacantes',
-  declareBlockers: 'bloqueadores',
-  combatDamage: 'dano de combate',
-  endCombat: 'fim do combate',
-  main2: 'principal 2',
-  end: 'final',
-  cleanup: 'limpeza',
+  untap: 'Desvirar',
+  upkeep: 'Manutenção',
+  draw: 'Compra',
+  main1: 'Principal 1',
+  beginCombat: 'Início do combate',
+  declareAttackers: 'Atacantes',
+  declareBlockers: 'Bloqueadores',
+  combatDamage: 'Dano de combate',
+  endCombat: 'Fim do combate',
+  main2: 'Principal 2',
+  end: 'Final',
+  cleanup: 'Limpeza',
 };
 
 const ZONE_LABEL: Record<string, string> = {
@@ -45,7 +68,7 @@ const ZONE_LABEL: Record<string, string> = {
   graveyard: 'cemitério',
   exile: 'exílio',
   command: 'comando',
-  stack: 'pilha',
+  stack: 'stack',
 };
 
 /** One line for the event feed. `null` = not worth a line. */
@@ -53,6 +76,12 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
   switch (e.type) {
     case 'gameStarted':
       return `partida iniciada (seed ${e.seed})`;
+    case 'startingRollMade':
+      return `${nameOf(e.seat)} rola d20 para começar: ${e.result}`;
+    case 'startingRollTied':
+      return `empate no dado — ${e.seats.map(nameOf).join(' e ')} rolam de novo`;
+    case 'startingPlayerChosen':
+      return e.rule === 'd20' ? `${nameOf(e.seat)} tira o maior dado e começa` : `${nameOf(e.seat)} foi sorteado para começar`;
     case 'turnBegan':
       return `— turno ${e.turn}: ${nameOf(e.active)}`;
     case 'stepBegan':
@@ -66,7 +95,7 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
     case 'landPlayed':
       return `${nameOf(e.seat)} joga um terreno`;
     case 'spellCast':
-      return `${nameOf(e.seat)} conjura ${e.name}${e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : ''}`;
+      return `${nameOf(e.seat)} conjura ${e.name}${e.modeLabels?.length ? ` (${e.modeLabels.join(' + ')})` : ''}${e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : ''}`;
     case 'spellResolved':
       return `${e.name} resolve`;
     case 'unscriptedResolved':
@@ -81,6 +110,10 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${e.name} resolve`;
     case 'manaPaid':
       return null;
+    case 'manaChanged':
+      return `${nameOf(e.seat)}: ${e.delta > 0 ? '+' : ''}${e.delta} ${e.pip} (${e.total})`;
+    case 'manaEmptied':
+      return `${nameOf(e.seat)}: mana não usado esvaziou`;
     case 'tapped':
       return null;
     case 'damageDealt':
@@ -88,11 +121,11 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
     case 'lifeChanged':
       return `${nameOf(e.seat)}: ${e.delta > 0 ? '+' : ''}${e.delta} de vida (${e.life})`;
     case 'countersChanged':
-      return `${e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (total ${e.total})`;
+      return `${targetName({ kind: 'object', objectId: e.objectId })}: ${e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (total ${e.total})`;
     case 'modifierAdded':
-      return null;
+      return `${targetName({ kind: 'object', objectId: e.objectId })} ganha ${describeModifier(e.modifier)}`;
     case 'modifierRemoved':
-      return null;
+      return `${targetName({ kind: 'object', objectId: e.objectId })} perde um efeito`;
     case 'attackersDeclared':
       return e.attackers.length ? `${nameOf(e.seat)} ataca com ${e.attackers.length}` : `${nameOf(e.seat)} não ataca`;
     case 'blockersDeclared':

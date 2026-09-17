@@ -1,0 +1,120 @@
+/**
+ * What a permanent is showing right now: computed keywords, modifier flags,
+ * temporary pumps and counters that are not already a keyword. Pure — the
+ * overlay and the inspector both read this list.
+ */
+import { SUPPORTED_KEYWORDS, type Modifier, type ModifierFlag, type ObjectView } from '@mtg-runner/engine';
+
+export type StatusKind = 'keyword' | 'flag' | 'pump' | 'plus' | 'minus' | 'counter';
+
+export interface StatusItem {
+  id: string;
+  kind: StatusKind;
+  /** lookup key for the icon map (keyword, flag, '+1/+1', 'pump', …) */
+  key: string;
+  label: string;
+  count?: number;
+  text?: string;
+}
+
+export const STATUS_MAX = 4;
+export const STATUS_MAX_COMPACT = 2;
+
+export const KEYWORD_LABEL: Record<string, string> = {
+  flying: 'voar',
+  reach: 'alcance',
+  deathtouch: 'toque mortal',
+  lifelink: 'vínculo com a vida',
+  haste: 'ímpeto',
+  vigilance: 'vigilância',
+  defender: 'defensor',
+  flash: 'lampejo',
+  trample: 'atropelar',
+  'first strike': 'iniciativa',
+  'double strike': 'golpe duplo',
+  menace: 'ameaça',
+  indestructible: 'indestrutível',
+  hexproof: 'resistência a magia',
+  shroud: 'manto',
+};
+
+export const FLAG_LABEL: Record<ModifierFlag, string> = {
+  doesntUntap: 'não desvira',
+  cantAttack: 'não ataca',
+  cantBlock: 'não bloqueia',
+  losesAbilities: 'perde habilidades',
+  unblockable: 'não pode ser bloqueado',
+};
+
+const FLAG_ORDER: ModifierFlag[] = ['doesntUntap', 'cantAttack', 'cantBlock', 'losesAbilities', 'unblockable'];
+
+/** Signed P/T chip: `+2/+2`, `−1/−1`, `+3/+0`. */
+export function formatPump(power: number, toughness: number): string {
+  const fmt = (n: number) => (n > 0 ? `+${n}` : n === 0 ? '+0' : `−${Math.abs(n)}`);
+  return `${fmt(power)}/${fmt(toughness)}`;
+}
+
+export function describeModifier(m: Modifier): string {
+  const bits: string[] = [];
+  if (m.power !== undefined || m.toughness !== undefined) bits.push(formatPump(m.power ?? 0, m.toughness ?? 0));
+  for (const k of m.keywords ?? []) bits.push(KEYWORD_LABEL[k.toLowerCase()] ?? k);
+  for (const f of m.flags ?? []) bits.push(FLAG_LABEL[f]);
+  const body = bits.join(', ') || m.note || 'efeito';
+  return m.until === 'endOfTurn' ? `${body} até o fim do turno` : body;
+}
+
+export function cardStatusItems(card: ObjectView): StatusItem[] {
+  const items: StatusItem[] = [];
+  const keywordSet = new Set(card.keywords.map((k) => k.toLowerCase()));
+
+  for (const raw of card.keywords) {
+    const key = raw.toLowerCase();
+    items.push({ id: `kw:${key}`, kind: 'keyword', key, label: KEYWORD_LABEL[key] ?? raw });
+  }
+
+  const flags = new Set<ModifierFlag>();
+  let pumpP = 0;
+  let pumpT = 0;
+  for (const m of card.modifiers) {
+    for (const f of m.flags ?? []) flags.add(f);
+    if (m.power !== undefined || m.toughness !== undefined) {
+      pumpP += m.power ?? 0;
+      pumpT += m.toughness ?? 0;
+    }
+  }
+  for (const f of FLAG_ORDER) {
+    if (!flags.has(f)) continue;
+    items.push({ id: `flag:${f}`, kind: 'flag', key: f, label: FLAG_LABEL[f] });
+  }
+  if (pumpP !== 0 || pumpT !== 0) {
+    const text = formatPump(pumpP, pumpT);
+    items.push({ id: 'pump', kind: 'pump', key: 'pump', label: text, text });
+  }
+
+  const walker = card.types.includes('Planeswalker');
+  for (const [name, n] of Object.entries(card.counters)) {
+    if (n === 0) continue;
+    if (name === 'loyalty' && walker) continue;
+    const lower = name.toLowerCase();
+    if (SUPPORTED_KEYWORDS.has(lower) && keywordSet.has(lower)) continue;
+    if (name === '+1/+1') {
+      items.push({ id: 'c:+1/+1', kind: 'plus', key: '+1/+1', label: formatPump(n, n), count: n, text: `+${n}` });
+    } else if (name === '-1/-1') {
+      items.push({ id: 'c:-1/-1', kind: 'minus', key: '-1/-1', label: formatPump(-n, -n), count: n, text: `−${n}` });
+    } else {
+      items.push({ id: `c:${name}`, kind: 'counter', key: name, label: `${name} ${n}`, count: n, text: String(n) });
+    }
+  }
+
+  return items;
+}
+
+export function visibleStatus(items: StatusItem[], max: number): { shown: StatusItem[]; overflow: number } {
+  if (items.length <= max) return { shown: items, overflow: 0 };
+  return { shown: items.slice(0, max), overflow: items.length - max };
+}
+
+export function statusTitle(card: ObjectView): string {
+  const labels = cardStatusItems(card).map((i) => i.label);
+  return labels.length ? `${card.name} — ${labels.join(', ')}` : card.name;
+}

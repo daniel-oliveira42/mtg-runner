@@ -3,11 +3,11 @@
  * monarch is a rule already (ADR-030); the Courts and the Gondor cards read
  * it. What stays with the table: "choose a creature type" (Door of Destinies,
  * Herald's Horn, Vanquisher's Banner), Sagas, Auras, ward, phasing, goad,
- * control changes, modal spells and delayed triggers.
+ * control changes and delayed triggers. Modal spells are a rule (ADR-042).
  */
 import type { Ability, Color, Effect, Selector, TokenSpec } from '@mtg-runner/engine';
 import type { ScriptEntry } from '../scripts';
-import { draw, etb, make, manual, s, spell, token } from './shared';
+import { draw, etb, make, manual, modal, mode, s, spell, token } from './shared';
 
 const creature: Selector = { types: ['Creature'] };
 const creatureYouControl: Selector = { types: ['Creature'], controller: 'you' };
@@ -449,7 +449,13 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Boros Charm': {
     oracleText: 'Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn.',
-    script: manual(['Escolha um: 4 de dano a um jogador ou planeswalker alvo; seus permanentes ganham indestrutível até o fim do turno; ou uma criatura alvo ganha golpe duplo até o fim do turno.']),
+    script: s([
+      modal(1, 1, [
+        mode('4 de dano a um jogador ou planeswalker', { op: 'dealDamage', amount: 4, to: { target: 0 } }, [{ kind: 'playerOrPlaneswalker' }]),
+        mode('seus permanentes ganham indestrutível', { op: 'pump', what: { each: { controller: 'you' } }, power: 0, toughness: 0, keywords: ['indestructible'] }),
+        mode('uma criatura ganha golpe duplo', { op: 'pump', what: { target: 0 }, power: 0, toughness: 0, keywords: ['double strike'] }, [{ kind: 'object', selector: creature }]),
+      ]),
+    ]),
   },
 
   Counterspell: {

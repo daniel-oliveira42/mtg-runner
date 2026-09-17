@@ -1,5 +1,5 @@
 /**
- * Hard caps and `kind: 'loopBreak'` (ADR-042): a runaway apply stops growing
+ * Hard caps and `kind: 'loopBreak'` (ADR-052): a runaway apply stops growing
  * and asks the table to declare a draw or a winner. It does not throw, and
  * `declareLoop` is refused until the load is already high.
  */
@@ -37,7 +37,7 @@ function untilLoopBreak(s: GameState): GameState {
   throw new Error('loopBreak was not reached');
 }
 
-describe('runaway caps (ADR-042)', () => {
+describe('runaway caps (ADR-052)', () => {
   it('a single apply that would grow forever stops at MAX_STACK and parks loopBreak', () => {
     const s = untilLoopBreak(game());
     expect(s.pending?.kind).toBe('loopBreak');

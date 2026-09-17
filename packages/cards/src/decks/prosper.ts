@@ -3,8 +3,9 @@
  * top card, you may play it" is `exileTop` with a play permission, and "play a
  * card from exile" is a cast (or a land entering) whose object came from
  * exile. What stays with the table: replacement effects (Academy Manufactor,
- * Xorn, Dauthi Voidwalker), cascade, free casts, modal spells, and every
- * "add {R}" (there is no mana pool).
+ * Xorn, Dauthi Voidwalker), cascade, free casts, and every "add {R}" (there is
+ * no mana pool). Modal spells are a rule (ADR-042), but Rakdos Charm, You Find
+ * Some Prisoners and Jeska's Will each have a mode the algebra can't say.
  */
 import type { Ability, Effect, Selector, TokenSpec } from '@mtg-runner/engine';
 import type { ScriptEntry } from '../scripts';

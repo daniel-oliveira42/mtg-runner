@@ -10,9 +10,9 @@ import type { GameObject, GameState, PlayerState, PlayerZones } from './state';
 import type { Action, TokenOverrides } from './actions';
 import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition, TokenSpec } from './cards';
-import { copiedOracleId, isScripted } from './cards';
+import { copiedOracleId, isScripted, MANA_TYPES } from './cards';
 import { finishArrange, finishSearch, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
-import { answerChooseObjects, answerOptional, continueResolution } from './interpreter';
+import { answerChooseObjects, answerOptional, continueResolution, runManaSideEffects } from './interpreter';
 import { nextInt } from './rng';
 import { faceOf } from './characteristics';
 import { unsupportedScriptFeatures } from './effects';
@@ -23,6 +23,7 @@ import {
   addCounters,
   addModifier,
   changeLife,
+  changeMana,
   createToken,
   drawCards,
   finishLoopBreak,
@@ -60,12 +61,14 @@ import {
   blockerCandidates,
   checkStateBasedActions,
 } from './turn';
-import { beginCast, cancelCast, chooseCastTargets, finishCast, playLand, validateTargets } from './cast';
+import { beginCast, cancelCast, chooseCastTargets, chooseCastX, finishCast, playLand, validateModes, validateTargets } from './cast';
 import { beginActivate, chooseActivateTargets, finishActivate } from './activate';
-import { beginMulligans, chooseBottom, decideMulligan, reissueBottom, reissueMulligan } from './mulligan';
+import { chooseBottom, completeMigratedMulligan, decideMulligan, reconcileMulligan } from './mulligan';
+import { decideStartingRoll, reconcileRoll, startPregame } from './pregame';
 import { computeCharacteristics } from './characteristics';
 import { canDeclareLoop, type LoopBreakReason } from './runaway';
-
+import { manaSources } from './options';
+import type { StartingPlayerRule } from './state';
 export interface DeckEntry {
   oracleId: OracleId;
   count: number;
@@ -87,7 +90,13 @@ export interface GameConfig {
   format: 'commander' | 'freeform';
   players: PlayerConfig[];
   defs: CardDefinition[];
-  startingPlayer?: Seat;
+  /**
+   * A fixed seat (or omitted, defaulting to seat 0) is today's behavior — no
+   * roll, no extra event. `'d20'`/`'random'` hand the choice to `startPregame`
+   * (ADR-051): the initial `turn.active`/`startingPlayer` below is a
+   * placeholder either way, overwritten once the rule resolves.
+   */
+  startingPlayer?: Seat | StartingPlayerRule;
   startingLife?: number;
   handSize?: number;
   /** throw if a scripted card uses features the M0 engine cannot run (default true) */
@@ -114,7 +123,8 @@ export function createGame(config: GameConfig): StepResult {
 
   const n = config.players.length;
   if (n < 2) throw new Error('need at least two players');
-  const startingPlayer = config.startingPlayer ?? 0;
+  const rule = config.startingPlayer;
+  const startingPlayer = typeof rule === 'number' ? rule : 0;
   const state: GameState = {
     format: config.format,
     seed: config.seed,
@@ -129,6 +139,7 @@ export function createGame(config: GameConfig): StepResult {
     stack: [],
     turn: {
       number: 0,
+      round: 0,
       active: startingPlayer,
       step: 'cleanup',
       priority: null,
@@ -141,6 +152,8 @@ export function createGame(config: GameConfig): StepResult {
       extraCombats: 0,
     },
     pending: null,
+    open: [],
+    firstPlayer: null,
     reveals: [],
     over: null,
     mulligan: null,
@@ -209,7 +222,7 @@ export function createGame(config: GameConfig): StepResult {
 
   const ctx = new Ctx(state);
   ctx.emit({ type: 'gameStarted', seed: config.seed, players: n, format: config.format });
-  beginMulligans(ctx);
+  startPregame(ctx, rule);
   return { steps: ctx.steps, state: ctx.state, pending: ctx.state.pending };
 }
 
@@ -224,7 +237,7 @@ export function apply(state: GameState, action: Action): StepResult {
   return { steps: ctx.steps, state: ctx.state, pending: ctx.state.pending };
 }
 
-/** Internal: drive/runGame trip this when they hit maxDecisions (ADR-042). Not a client Action. */
+/** Internal: drive/runGame trip this when they hit maxDecisions (ADR-052). Not a client Action. */
 export function tripRunaway(state: GameState, reason: LoopBreakReason = 'drive'): StepResult {
   if (state.over) return { steps: [], state, pending: null, error: 'game is over' };
   if (state.pending?.kind === 'loopBreak') return { steps: [], state, pending: state.pending };
@@ -240,6 +253,17 @@ function dispatch(ctx: Ctx, action: Action): void {
   if (player.lost) throw new Error('player has lost');
 
   if (action.type === 'decide') {
+    if (state.turn.number === 0 && state.open.length > 0) {
+      // ADR-051: several seats may each have their own open request at once —
+      // validate against THAT seat's entry, never against the `pending` mirror,
+      // so answering out of open[0] order is never a "stale decision".
+      const foreign = state.open.find((r) => r.id === action.decisionId && r.seat !== action.seat);
+      if (foreign) throw new Error('not your decision');
+      const mine = state.open.find((r) => r.seat === action.seat);
+      if (!mine || mine.id !== action.decisionId) throw new Error('stale decision');
+      handleChoice(ctx, mine, action.choice);
+      return;
+    }
     const p = state.pending;
     if (!p) throw new Error('no pending decision');
     if (p.id !== action.decisionId) throw new Error('stale decision');
@@ -260,6 +284,10 @@ function dispatch(ctx: Ctx, action: Action): void {
     return;
   }
   if (!player.manualAllowed) throw new Error('manual actions are not allowed for this seat');
+  // ADR-051: nothing manual during the pregame — a library session or a hand
+  // gesture would park the `open`/`pending` mirror invariant mid-roll or
+  // mid-mulligan, and another seat's cards are still hidden information.
+  if (ctx.state.turn.number === 0) throw new Error('cannot use manual actions before the game begins');
   handleManual(ctx, action);
   reissuePending(ctx);
 }
@@ -267,6 +295,9 @@ function dispatch(ctx: Ctx, action: Action): void {
 function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void {
   const seat = pending.seat;
   switch (pending.kind) {
+    case 'startingRoll':
+      if (choice.kind !== 'startingRoll') throw new Error('expected a startingRoll choice');
+      return decideStartingRoll(ctx, seat);
     case 'priority': {
       if (choice.kind === 'pass') return onPass(ctx, seat);
       if (choice.kind === 'playLand') {
@@ -300,7 +331,7 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       ctx.set((d) => {
         d.pending = null;
       });
-      if (c.kind === 'cast') return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.x, c.pay);
+      if (c.kind === 'cast') return finishCast(ctx, seat, c.objectId, c.fromZone, choice.targets, c.x, c.pay, {}, c.modes);
       if (c.kind === 'activate') return finishActivate(ctx, seat, c.objectId, c.abilityIndex, choice.targets, c.x, c.pay);
       return finishTrigger(ctx, c, specs, choice.targets);
     }
@@ -312,7 +343,7 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         d.pending = null;
       });
       return c.kind === 'cast'
-        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, { exact: choice.sources }, c.picks)
+        ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, { exact: choice.sources }, c.picks, c.modes)
         : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, c.x, { exact: choice.sources }, c.picks);
     }
     case 'chooseX': {
@@ -325,8 +356,20 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         d.pending = null;
       });
       return c.kind === 'cast'
-        ? chooseCastTargets(ctx, seat, c.objectId, c.fromZone, choice.x, c.pay)
+        ? chooseCastTargets(ctx, seat, c.objectId, c.fromZone, choice.x, c.pay, c.modes)
         : chooseActivateTargets(ctx, seat, c.objectId, c.abilityIndex, choice.x, c.pay);
+    }
+    case 'chooseModes': {
+      if (choice.kind === 'cancel') return cancelCast(ctx);
+      if (choice.kind !== 'chooseModes') throw new Error('expected a modes choice');
+      // ADR-003/ADR-042: only the enumerated, legal modes — anything else leaves the state untouched
+      validateModes(pending, choice.modes);
+      const c = pending.context;
+      const modes = [...choice.modes];
+      ctx.set((d) => {
+        d.pending = null;
+      });
+      return chooseCastX(ctx, seat, c.objectId, c.fromZone, c.pay, modes);
     }
     case 'attackers':
       if (choice.kind !== 'attackers') throw new Error('expected attackers');
@@ -373,7 +416,7 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
         });
         const picks = { ...c.picks, [pending.purpose]: ids };
         return c.kind === 'cast'
-          ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, c.pay, picks)
+          ? finishCast(ctx, seat, c.objectId, c.fromZone, c.targets, c.x, c.pay, picks, c.modes)
           : finishActivate(ctx, seat, c.objectId, c.abilityIndex, c.targets, c.x, c.pay, picks);
       }
       if (choice.kind !== 'chooseObjects') throw new Error('expected a chooseObjects choice');
@@ -417,6 +460,27 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.adjustLife':
       changeLife(ctx, action.player, action.delta, 'manual');
       return;
+    case 'manual.addMana': {
+      if (!ctx.state.players[action.player] || ctx.state.players[action.player]!.lost) throw new Error('no such player');
+      if (!(MANA_TYPES as readonly string[]).includes(action.pip)) throw new Error('unknown mana type');
+      if (action.delta !== 1 && action.delta !== -1) throw new Error('delta must be ±1');
+      changeMana(ctx, action.player, action.pip, action.delta);
+      return;
+    }
+    case 'manual.produceMana': {
+      const src = manaSources(ctx.state, action.seat).find((s) => s.objectId === action.objectId);
+      if (!src) throw new Error('cannot produce mana from that');
+      if (src.debt) throw new Error('cannot produce from a source with a mana cost');
+      if (action.pips.length !== src.mana.length) throw new Error('wrong number of mana pips');
+      for (let i = 0; i < action.pips.length; i++) {
+        if (!src.mana[i]!.includes(action.pips[i]!)) throw new Error('illegal mana type for that source');
+      }
+      tapObject(ctx, action.objectId, true, true);
+      for (const pip of action.pips) changeMana(ctx, action.seat, pip, 1);
+      if (src.drawback) runManaSideEffects(ctx, action.seat, [action.objectId]);
+      if (src.sacrifice) putInGraveyardOrCommandZone(ctx, action.objectId, 'sacrifice');
+      return;
+    }
     case 'manual.setCounters': {
       const o = ctx.obj(action.objectId);
       if (!o) throw new Error('no such object');
@@ -664,10 +728,18 @@ function resumeSuspended(ctx: Ctx): void {
  * the pending decision is recomputed under a NEW id (stale choices are rejected).
  */
 function reissuePending(ctx: Ctx): void {
-  const p = ctx.state.pending;
   checkStateBasedActions(ctx);
   if (ctx.state.over) return;
   if (ctx.state.pending?.kind === 'loopBreak') return;
+  // ADR-051: a concede is the only thing that reaches here during the pregame
+  // (manual actions are refused outright) — drop the lost seat's own open
+  // request, if any, and let the roll/mulligan phase re-check whether it can
+  // resolve without them, rather than falling into the single-`pending` switch.
+  if (ctx.state.turn.number === 0) {
+    if (ctx.state.firstPlayer && ctx.state.firstPlayer.chosen === null) return reconcileRoll(ctx);
+    if (ctx.state.mulligan) return reconcileMulligan(ctx);
+  }
+  const p = ctx.state.pending;
   if (!p) {
     requestPriority(ctx);
     return;
@@ -686,6 +758,7 @@ function reissuePending(ctx: Ctx): void {
       cancelCast(ctx);
       return;
     case 'chooseX':
+    case 'chooseModes':
       // Same as 'targets'/'payment': still in progress, recompute lazily by cancelling back to priority.
       cancelCast(ctx);
       return;
@@ -707,10 +780,9 @@ function reissuePending(ctx: Ctx): void {
       askNextBlockers(ctx);
       return;
     }
-    case 'mulligan':
-      return reissueMulligan(ctx, p.seat);
-    case 'bottom':
-      return reissueBottom(ctx, p.seat);
+    // 'mulligan'/'bottom' are pregame-only (ADR-051) — the branch above this
+    // switch handles a concede during the pregame and returns before we ever
+    // get here, so `state.pending` outside it is never one of these two kinds.
     case 'order':
       return reissueOrder(ctx, p.seat);
     case 'discard':
@@ -744,9 +816,21 @@ function reissuePending(ctx: Ctx): void {
     }
     case 'resolveUnscripted':
       return reissueResolveUnscripted(ctx, p);
-    case 'loopBreak':
-      return;
+    // `loopBreak` never reaches here: early return above keeps the decision parked.
   }
+}
+
+/**
+ * ADR-051 migration follow-up: completes an old sequential-mulligan snapshot
+ * (`migrateState`, state.ts) that has alive seats never dealt a hand under
+ * the old one-seat-at-a-time order — dealing cards needs a `Ctx`, which a
+ * pure state migration doesn't have. A no-op when there's nothing to catch up.
+ */
+export function completePregameMigration(state: GameState): GameState {
+  if (!state.mulligan) return state;
+  const ctx = new Ctx(state);
+  completeMigratedMulligan(ctx);
+  return ctx.state;
 }
 
 /** Convenience for tests and tools: names of a seat's hand. */

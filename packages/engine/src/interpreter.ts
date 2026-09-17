@@ -28,15 +28,15 @@ import {
   moveCard,
   openLoopBreak,
   putInGraveyardOrCommandZone,
+  spendFloating,
   tapObject,
   type Ctx,
 } from './ctx';
 import { nextInt } from './rng';
 import type { CostPicks } from './costs';
 import { shuffleLibrary } from './library';
-import { manaSideEffectOf, manaSideEffects, manaSources, planPayment } from './options';
+import { floatingSpend, manaSideEffectOf, manaSideEffects, manaSources, planPayment } from './options';
 import { isLoopBreakPending, MAX_RESOLUTION_STEPS } from './runaway';
-
 export type { Env };
 
 /**
@@ -658,8 +658,10 @@ export function payMana(ctx: Ctx, seat: Seat, cost: ManaCost, tapped: ObjectId[]
   const sacrificed = manaSources(ctx.state, seat, exclude)
     .filter((src) => src.sacrifice && tapped.includes(src.objectId))
     .map((src) => src.objectId);
+  const spend = floatingSpend(ctx.state, seat, cost, tapped, exclude);
   for (const id of tapped) tapObject(ctx, id, true);
   if (tapped.length) ctx.emit({ type: 'manaPaid', seat, tapped, cost: formatManaCost(cost) });
+  spendFloating(ctx, seat, spend);
   runManaSideEffects(ctx, seat, side);
   for (const id of sacrificed) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
 }
@@ -707,6 +709,12 @@ export function legalTargets(state: GameState, spec: TargetSpec, you: Seat, self
         .map((objectId) => ({ kind: 'object', objectId }));
       return [...creatures, ...seats.map((seat): Target => ({ kind: 'player', seat }))];
     }
+    case 'playerOrPlaneswalker':
+      // Boros Charm (ADR-042): the two halves of "any target" without creatures
+      return [
+        ...legalTargets(state, { kind: 'object', selector: { types: ['Planeswalker'] } }, you, self),
+        ...legalTargets(state, { kind: 'player', who: 'any' }, you, self),
+      ];
   }
 }
 

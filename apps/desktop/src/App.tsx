@@ -1,54 +1,199 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
+import type { Pending } from './game/animationQueue';
+import type { ReportKind } from './game/bugReport';
+import { fetchChangelog, markSeen, seenVersion, unseenEntries, type ChangelogEntry } from './game/changelog';
 import { Table } from './ui/Table';
+import type { InspectedCard } from './ui/Board';
 import { usePrompt } from './ui/usePrompt';
-import { Controls } from './ui/Controls';
+import { Controls, type TableVista } from './ui/Controls';
 import { GodPanel } from './ui/Inspector';
 import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
+import { HelpPanel } from './ui/HelpPanel';
+import { ReportBug } from './ui/ReportBug';
+import { Changelog } from './ui/Changelog';
+import { clockwiseOpponents } from './game/seatOrder';
+
+function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
+  return !!pending && (pending.kind === 'mulligan' || pending.kind === 'bottom') && pending.seat === youSeat;
+}
 
 export function App() {
   const [source, setSource] = useState<TableSource | null>(null);
   // Survives setSource(null) (the "sair da partida" path) so a dropped connection's
   // host+seat can pre-fill NetworkJoin instead of making the player retype it (V1.2 passo 4).
   const [lastNetwork, setLastNetwork] = useState<{ address: string; seat: Seat } | null>(null);
+  // Leaving a table with `?room=&lobby=` still in the URL must land on choose,
+  // not auto-rejoin the waiting room (which would bounce back into the game).
+  const [stayOnLanding, setStayOnLanding] = useState(false);
   const table = useTable(source);
-  const { node, interaction, yourMove } = usePrompt(table);
+  const [inspected, setInspected] = useState<InspectedCard | null>(null);
+  const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table, setInspected);
   const [manual, setManual] = useState(false);
+  const closeManual = useCallback(() => setManual(false), []);
+  const [help, setHelp] = useState(false);
+  const closeHelp = useCallback(() => setHelp(false), []);
+  const [asideOpen, setAsideOpen] = useState(true);
+  const [vista, setVista] = useState<TableVista>({ kind: 'mesa' });
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportWhat, setReportWhat] = useState('');
+  const [reportKind, setReportKind] = useState<ReportKind>('bug');
+  const [newsEntries, setNewsEntries] = useState<ChangelogEntry[]>([]);
   const view = table.snapshot.view;
+  const pending = table.snapshot.pending;
+  // Opening-hand review must zoom on first paint of the deal, not after the
+  // AnimationQueue drains — `pending` is gated, `nextPending` is not.
+  const handReview = reviewingOwnHand(table.snapshot.nextPending, table.youSeat);
+  const boardVista: TableVista = handReview ? { kind: 'you' } : vista;
+
+  // Combat needs every defender visible — snap back to the classic table.
+  useEffect(() => {
+    if (pending && (pending.kind === 'attackers' || pending.kind === 'blockers')) {
+      setVista({ kind: 'mesa' });
+    }
+  }, [pending]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setVista({ kind: 'mesa' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setNewsEntries([]);
+    fetchChangelog().then((entries) => {
+      if (cancelled) return;
+      const unseen = unseenEntries(entries, seenVersion());
+      if (unseen.length > 0) setNewsEntries(unseen);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const closeNews = () => {
+    if (newsEntries[0]) markSeen(newsEntries[0].version);
+    setNewsEntries([]);
+  };
 
   const chooseSource = (s: TableSource) => {
     if (s.mode === 'network') setLastNetwork({ address: s.address, seat: s.seat });
     setSource(s);
+    setStayOnLanding(false);
+    setVista({ kind: 'mesa' });
+    setAsideOpen(true);
+    setManual(false);
+    setHelp(false);
   };
 
+  const leaveTable = () => {
+    setSource(null);
+    setStayOnLanding(true);
+  };
+
+  const requestRestart = () => {
+    if (table.mode === 'network' && !window.confirm('Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos.')) {
+      return;
+    }
+    table.restart();
+  };
+
+  const openReport = (opts?: { what?: string; kind?: ReportKind }) => {
+    setReportWhat(opts?.what ?? '');
+    setReportKind(opts?.kind ?? 'bug');
+    setReportOpen(true);
+  };
+
+  const toggleManual = useCallback(() => {
+    setManual((m) => {
+      if (!m) setHelp(false);
+      return !m;
+    });
+  }, []);
+  const toggleHelp = useCallback(() => {
+    setHelp((h) => {
+      if (!h) setManual(false);
+      return !h;
+    });
+  }, []);
+
+  const report = (
+    <ReportBug
+      open={reportOpen}
+      onClose={() => setReportOpen(false)}
+      initialWhat={reportWhat}
+      initialKind={reportKind}
+      mode={source?.mode ?? null}
+      seat={source === null ? null : table.youSeat}
+      error={table.error}
+      log={table.log}
+      nameOf={view ? (seat) => view.players[seat]?.name ?? `assento ${seat}` : undefined}
+    />
+  );
+
+  const news = newsEntries.length > 0 && <Changelog entries={newsEntries} onClose={closeNews} />;
+
   if (source === null) {
-    return <Lobby onSource={chooseSource} initialNetwork={lastNetwork ?? undefined} />;
+    return (
+      <>
+        <Lobby onSource={chooseSource} initialNetwork={lastNetwork ?? undefined} onReport={openReport} skipInvite={stayOnLanding} />
+        {report}
+        {news}
+      </>
+    );
   }
 
+  const opponents = view
+    ? clockwiseOpponents(view.players.length, table.youSeat).map((seat) => ({ seat, name: view.players[seat]?.name ?? `assento ${seat}` }))
+    : [];
+
   return (
-    <Table
-      table={table}
-      interaction={interaction}
-      prompt={node}
-      yourMove={yourMove}
-      controls={
-        <>
-          <Controls table={table} onChangeDeck={() => setSource(null)} />
-          <button className={manual ? 'btn--picked' : ''} onClick={() => setManual((m) => !m)}>
-            atalhos
-          </button>
-        </>
-      }
-      aside={
-        view && (
-          <>
-            {manual && <ManualPanel table={table} view={view} />}
-            <GodPanel view={view} />
-          </>
-        )
-      }
-    />
+    <>
+      <Table
+        table={table}
+        interaction={interaction}
+        prompt={node}
+        yourMove={yourMove}
+        dockStartsOpen={dockStartsOpen}
+        inspected={inspected}
+        onHoverCard={setInspected}
+        asideOpen={asideOpen}
+        vista={boardVista}
+        onVista={setVista}
+        onReportError={(msg) => openReport({ what: msg, kind: 'bug' })}
+        onToggleManual={toggleManual}
+        onToggleHelp={toggleHelp}
+        onLeave={leaveTable}
+        onRestart={requestRestart}
+        controls={
+          <Controls
+            table={table}
+            onLeave={leaveTable}
+            onRestart={requestRestart}
+            onReport={() => openReport()}
+            manual={manual}
+            onToggleManual={toggleManual}
+            help={help}
+            onToggleHelp={toggleHelp}
+            asideOpen={asideOpen}
+            onToggleAside={() => setAsideOpen((o) => !o)}
+            vista={boardVista}
+            onVista={setVista}
+            opponents={opponents}
+          />
+        }
+        aside={view && <GodPanel view={view} />}
+      />
+      {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} />}
+      {help && <HelpPanel onClose={closeHelp} />}
+      {report}
+      {news}
+    </>
   );
 }

@@ -10,6 +10,7 @@ import {
   changeLife,
   dealDamage,
   drawCards,
+  emptyManaPools,
   fireTriggers,
   moveCard,
   nextAliveAfter,
@@ -17,6 +18,8 @@ import {
   pushTrigger,
   putInGraveyardOrCommandZone,
   removeModifier,
+  roundLeader,
+  lastAliveBefore,
   tapObject,
   type Ctx,
 } from './ctx';
@@ -338,8 +341,19 @@ export function afterPlayerAction(ctx: Ctx, seat: Seat): void {
 
 export function beginTurn(ctx: Ctx, active: Seat): void {
   const number = ctx.state.turn.number + 1;
+  const leader = roundLeader(ctx.state);
+  const prevActive = ctx.state.turn.active;
+  // Round 1 opens with the first turn; later rounds open when turn order wraps
+  // back to the (possibly shifted) round leader after the last alive seat before them.
+  const round =
+    number === 1
+      ? 1
+      : active === leader && prevActive === lastAliveBefore(ctx.state, leader)
+        ? ctx.state.turn.round + 1
+        : ctx.state.turn.round;
   ctx.emit({ type: 'turnBegan', turn: number, active }, (d) => {
     d.turn.number = number;
+    d.turn.round = round;
     d.turn.active = active;
     d.turn.attackersDeclared = false;
     d.turn.blockersPending = [];
@@ -356,6 +370,7 @@ export function beginTurn(ctx: Ctx, active: Seat): void {
 }
 
 export function nextStep(ctx: Ctx): void {
+  emptyManaPools(ctx);
   const step = ctx.state.turn.step;
   if (step === 'cleanup') {
     beginTurn(ctx, nextAliveAfter(ctx.state, ctx.state.turn.active));
@@ -876,6 +891,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
     ctx.emit({ type: 'gameEnded', winner: alive[0] ?? null }, (d) => {
       d.over = { winner: alive[0] ?? null };
       d.pending = null;
+      d.open = []; // ADR-051: a concede ending the game during the pregame must not leave stale requests around
     });
   }
 }
@@ -1006,7 +1022,9 @@ export function resolveTop(ctx: Ctx): void {
 export function askResolveUnscripted(ctx: Ctx, item: StackItem, objectId: ObjectId | null): void {
   if (isLoopBreakPending(ctx.state) || ctx.state.over) return;
   const o = objectId !== null ? ctx.obj(objectId) : undefined;
-  const oracleText = o ? faceOf(ctx.state, o).oracleText : '';
+  const face = o ? faceOf(ctx.state, o) : undefined;
+  const oracleText = face?.oracleText ?? '';
+  const manualText = face?.script?.manualText ?? [];
   ctx.set((d) => {
     d.pending = {
       id: d.counters.decision++,
@@ -1017,6 +1035,7 @@ export function askResolveUnscripted(ctx: Ctx, item: StackItem, objectId: Object
       objectId,
       permanent: item.permanent,
       oracleText,
+      ...(manualText.length ? { manualText: [...manualText] } : {}),
     };
   });
 }

@@ -8,7 +8,7 @@ export * from './actions';
 export * from './events';
 export * from './characteristics';
 export { effectPolarity, legalTargets, sameTarget } from './interpreter';
-export { autoPay, manaSources, paysCost, planPayment, priorityOptions, canCastNow, affordableX, castCost } from './options';
+export { autoPay, manaSources, paysCost, paysCostWithPool, planPayment, floatingMana, floatingSpend, priorityOptions, canCastNow, affordableX, castCost } from './options';
 export type { ManaSource, PlanPaymentOptions } from './options';
 export { attackerCandidates, blockerCandidates } from './turn';
 export * from './rules/format';

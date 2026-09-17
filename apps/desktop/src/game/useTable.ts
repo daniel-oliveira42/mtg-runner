@@ -4,13 +4,43 @@
  * never the state the engine has already reached.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { Action, CardId, GameEvent, ObjectId, Seat } from '@mtg-runner/engine';
+import type { Action, CardId, GameEvent, ObjectId, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
-import type { FromWorker, ToWorker } from './protocol';
-import { DEFAULT_YIELD, wirePolicy, type Phase, type YieldPolicy } from './autoPass';
+import type { AwayOp, FromWorker, RewindAnchor, ToWorker } from './protocol';
+import { DEFAULT_YIELD, parsePolicy, wirePolicy, type Phase, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
 
 const LOG_LIMIT = 200;
+/** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
+const AWAY_GRACE_MS = 2_500;
+/** Persist across Worker restarts (ADR-045) — a fresh Worker used to always reset to DEFAULT_YIELD. */
+const POLICY_STORAGE_KEY = 'mtg-runner:yieldPolicy';
+
+/** Same range as solo restart / edge room restart — never a fixed seed. */
+function randomSeed(): number {
+  return Math.floor(Math.random() * 1_000_000);
+}
+
+function loadPolicy(): YieldPolicy {
+  try {
+    const raw = localStorage.getItem(POLICY_STORAGE_KEY);
+    if (!raw) return DEFAULT_YIELD;
+    // passTurn/holdOnce are one-shot arms, not preferences. `passTurnArmedOn`
+    // is a ref that resets to null on reload, so a stored F6 could never expire
+    // client-side — this is the migration for anyone already carrying one.
+    return { ...parsePolicy(JSON.parse(raw) as YieldPolicyWire), passTurn: false, holdOnce: false };
+  } catch {
+    return DEFAULT_YIELD;
+  }
+}
+
+function savePolicy(policy: YieldPolicy): void {
+  try {
+    localStorage.setItem(POLICY_STORAGE_KEY, JSON.stringify(wirePolicy(policy)));
+  } catch {
+    // private window / storage disabled — the policy just won't survive a reload
+  }
+}
 
 /**
  * Where the game comes from: a local Worker running the engine itself, or a
@@ -19,7 +49,8 @@ const LOG_LIMIT = 200;
  * 'solo' is ever constructed, and this hook behaves exactly as before.
  */
 export type TableSource =
-  | { mode: 'solo'; yourDeckIndex: number }
+  // `firstPlayer` (ADR-051): omitted keeps today's default (seat 0 starts).
+  | { mode: 'solo'; yourDeckIndex: number; firstPlayer?: StartingPlayerRule }
   /** `address` is the raw host:port the user typed — kept alongside the derived `url` so a
    *  dropped connection can pre-fill NetworkJoin with where it came from (V1.2 passo 4). */
   | { mode: 'network'; url: string; seat: Seat; address: string };
@@ -30,6 +61,7 @@ export interface Table {
   youSeat: Seat;
   snapshot: QueueSnapshot;
   viewer: Seat | 'god';
+  /** hold priority (`fullControl`): respond to your own spells and stop at every window */
   holdPriority: boolean;
   passTurn: boolean;
   stops: ReadonlySet<Phase>;
@@ -38,17 +70,47 @@ export interface Table {
   /** network mode only (V1.2 passo 4) — always true for 'solo' */
   connected: boolean;
   disconnectReason: string | null;
+  /**
+   * The relay is auto-reconnecting with backoff (I4, ADR-050) — the host can
+   * come back with the game intact (deploy, `pnpm host` restart), so this is
+   * not the dead end `disconnectReason` alone used to mean. False once the
+   * table gives up (terminal close, or attempts exhausted) and falls back to
+   * the manual "Reconectar" button.
+   */
+  retrying: boolean;
+  /** 1-based attempt number of the current retry loop; 0 when not retrying */
+  reconnectAttempt: number;
+  /**
+   * Human seats that dropped their game socket (network only). Empty in solo.
+   * Populated from `{type:'presence'}` after a short grace so F5 does not flash.
+   */
+  awaySeats: ReadonlySet<Seat>;
   log: GameEvent[];
+  /** yield every window on another seat's turn, stack included (ADR-045) */
+  yieldOthers: boolean;
+  /** points this turn `rewind` can land on, oldest first (ADR-045) */
+  anchors: RewindAnchor[];
+  /** last rewind the table saw, for a "fulano voltou a fita" banner — null once dismissed */
+  rewound: { by: Seat; undone: string[] } | null;
+  /** last table-wide restart (network), for a "fulano reiniciou" banner — null once dismissed */
+  restarted: { by: Seat } | null;
   /** CardId of an object we have seen move — lets hidden cards keep a stable layoutId */
   cardIdOf(objectId: ObjectId): CardId | undefined;
   act(action: Action): void;
+  awayAct(seat: Seat, op: AwayOp): void;
+  reconnect(): void;
   setViewer(v: Seat | 'god'): void;
   setHold(v: boolean): void;
   setPassTurn(v: boolean): void;
+  setYieldOthers(v: boolean): void;
   toggleStop(phase: Phase): void;
   setSpeed(v: number): void;
   flush(): void;
   restart(): void;
+  /** ADR-045: undo everything from history entry `to` onward, table-wide */
+  rewind(to: number): void;
+  clearRewound(): void;
+  clearRestarted(): void;
 }
 
 export function useTable(source: TableSource | null): Table {
@@ -59,25 +121,37 @@ export function useTable(source: TableSource | null): Table {
   const workerRef = useRef<Worker | null>(null);
   const cardIds = useRef(new Map<ObjectId, CardId>());
 
-  const [seed, setSeed] = useState(42);
+  /** Bumps on solo restart so the create effect rolls a fresh seed. */
+  const [soloDeal, setSoloDeal] = useState(0);
   const [youSeat, setYouSeat] = useState<Seat>(YOU);
   const [viewer, setViewerState] = useState<Seat | 'god'>(YOU);
-  const [yieldPolicy, setYieldState] = useState<YieldPolicy>(DEFAULT_YIELD);
+  const [yieldPolicy, setYieldState] = useState<YieldPolicy>(loadPolicy);
   const passTurnArmedOn = useRef<number | null>(null);
   const [speed, setSpeedState] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(true);
   const [disconnectReason, setDisconnectReason] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [reconnectAttempt, setReconnectAttempt] = useState(0);
+  const [awaySeats, setAwaySeats] = useState<ReadonlySet<Seat>>(() => new Set());
+  const awayShownRef = useRef<Set<Seat>>(new Set());
+  const awayTimersRef = useRef<Map<Seat, ReturnType<typeof setTimeout>>>(new Map());
+  const [reconnectNonce, setReconnectNonce] = useState(0);
   const [log, setLog] = useState<GameEvent[]>([]);
+  const [anchors, setAnchors] = useState<RewindAnchor[]>([]);
+  const [rewound, setRewound] = useState<{ by: Seat; undone: string[] } | null>(null);
+  const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
+
+  const sourceRef = useRef(source);
+  sourceRef.current = source;
 
   const subscribe = useCallback((fn: () => void) => queue.subscribe(fn), [queue]);
   const getSnapshot = useCallback(() => queue.getSnapshot(), [queue]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
 
-  // One Worker per game. `seed` in the deps is what makes restart() a new solo
-  // game (meaningless for 'network' — the host owns the seed — but nothing
-  // calls restart() there yet). No source chosen yet (the lobby is still up)
-  // means no game to create.
+  // One Worker per game. `soloDeal` in the deps is what makes solo restart() a
+  // new deal (fresh random seed); network restart() asks the host instead.
+  // No source chosen yet (the lobby is still up) means no game to create.
   useEffect(() => {
     if (source === null) return;
     // Vite statically detects `new Worker(new URL('literal', import.meta.url))` to split
@@ -91,9 +165,18 @@ export function useTable(source: TableSource | null): Table {
     cardIds.current = new Map();
     queue.replace(null, null);
     setLog([]);
+    setAnchors([]);
+    setRewound(null);
+    setRestarted(null);
     setError(null);
     setConnected(true);
     setDisconnectReason(null);
+    setRetrying(false);
+    setReconnectAttempt(0);
+    awayShownRef.current = new Set();
+    for (const t of awayTimersRef.current.values()) clearTimeout(t);
+    awayTimersRef.current.clear();
+    setAwaySeats(new Set());
     setYouSeat(source.mode === 'solo' ? YOU : source.seat);
     setViewerState(source.mode === 'solo' ? YOU : source.seat);
 
@@ -106,6 +189,8 @@ export function useTable(source: TableSource | null): Table {
           // from this closure.
           setConnected(true);
           setDisconnectReason(null);
+          setRetrying(false);
+          setReconnectAttempt(0);
           for (const s of m.steps) {
             // cardMoved always carries both ids and never a card name, so this
             // mapping is public information: it only buys a stable layoutId.
@@ -114,12 +199,35 @@ export function useTable(source: TableSource | null): Table {
               if (s.event.oldObjectId !== null) cardIds.current.set(s.event.oldObjectId, s.event.cardId);
             }
           }
-          queue.push(m.steps, m.pending);
+          queue.push(m.steps, m.pending, m.view);
+          setAnchors(m.anchors);
           return;
         case 'view':
           setConnected(true);
           setDisconnectReason(null);
+          setRetrying(false);
+          setReconnectAttempt(0);
           queue.replace(m.view, m.pending);
+          setAnchors(m.anchors);
+          return;
+        case 'rewound':
+          setRewound({ by: m.by, undone: m.undone });
+          return;
+        case 'restarted':
+          cardIds.current = new Map();
+          queue.replace(null, null);
+          setLog([]);
+          setAnchors([]);
+          setRewound(null);
+          setError(null);
+          setRestarted({ by: m.by });
+          passTurnArmedOn.current = null;
+          setYieldState((cur) => {
+            if (!cur.passTurn) return cur;
+            const next = { ...cur, passTurn: false, stops: new Set(cur.stops) };
+            savePolicy(next);
+            return next;
+          });
           return;
         case 'error':
           setError(m.message);
@@ -127,6 +235,33 @@ export function useTable(source: TableSource | null): Table {
         case 'disconnected':
           setConnected(false);
           setDisconnectReason(m.reason);
+          setRetrying(m.retrying === true);
+          setReconnectAttempt(m.attempt ?? 0);
+          return;
+        case 'presence':
+          if (source.mode !== 'network') return;
+          {
+            const next = new Set(m.away);
+            for (const s of [...awayShownRef.current]) {
+              if (!next.has(s)) awayShownRef.current.delete(s);
+            }
+            for (const [s, t] of awayTimersRef.current) {
+              if (!next.has(s)) {
+                clearTimeout(t);
+                awayTimersRef.current.delete(s);
+              }
+            }
+            for (const s of next) {
+              if (awayShownRef.current.has(s) || awayTimersRef.current.has(s)) continue;
+              const timer = setTimeout(() => {
+                awayTimersRef.current.delete(s);
+                awayShownRef.current.add(s);
+                setAwaySeats(new Set(awayShownRef.current));
+              }, AWAY_GRACE_MS);
+              awayTimersRef.current.set(s, timer);
+            }
+            setAwaySeats(new Set(awayShownRef.current));
+          }
           return;
         case 'over':
           return;
@@ -138,8 +273,8 @@ export function useTable(source: TableSource | null): Table {
       // Every seat without a person in it gets a bot (ADR-023) — with one human
       // that is three of them, and with four it would be none.
       send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
-      send({ type: 'options', policy: wirePolicy(yieldPolicy) });
-      send({ type: 'create', config: tableConfig(seed, source.yourDeckIndex), viewer: YOU });
+      send({ type: 'options', policy: wirePolicy(yieldPolicy), seat: YOU });
+      send({ type: 'create', config: tableConfig(randomSeed(), source.yourDeckIndex, source.firstPlayer), viewer: YOU });
     } else {
       // The host decides bots, options and the config — this Worker only relays.
       send({ type: 'connect', url: source.url });
@@ -149,10 +284,12 @@ export function useTable(source: TableSource | null): Table {
       worker.onmessage = null;
       worker.terminate();
       workerRef.current = null;
+      for (const t of awayTimersRef.current.values()) clearTimeout(t);
+      awayTimersRef.current.clear();
     };
     // yield policy is pushed by its own helpers; re-creating the game on it would be wrong
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, source, queue]);
+  }, [soloDeal, source, queue, reconnectNonce]);
 
   // The log follows the ANIMATION, not the arrival of the steps: a line must not
   // appear before the board shows it (same reason the queue exists at all).
@@ -171,42 +308,88 @@ export function useTable(source: TableSource | null): Table {
     workerRef.current?.postMessage({ type: 'apply', action } satisfies ToWorker);
   }, []);
 
+  const awayAct = useCallback((seat: Seat, op: AwayOp) => {
+    setError(null);
+    workerRef.current?.postMessage({ type: 'awayAct', seat, op } satisfies ToWorker);
+  }, []);
+
+  const reconnect = useCallback(() => {
+    setReconnectNonce((n) => n + 1);
+  }, []);
+
   const setViewer = useCallback((v: Seat | 'god') => {
     setViewerState(v);
     workerRef.current?.postMessage({ type: 'setViewer', viewer: v } satisfies ToWorker);
   }, []);
 
-  const setHold = useCallback((v: boolean) => {
-    setYieldState((cur) => {
-      const next = { ...cur, fullControl: v, stops: new Set(cur.stops) };
-      workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next) } satisfies ToWorker);
-      return next;
-    });
+  // Common tail of every yield-policy setter: update state, persist it (a
+  // fresh Worker used to always reset to DEFAULT_YIELD), push it to whichever
+  // Worker is live. `seat` fixes the god-view bug where the policy used to
+  // land on the viewer instead of the player (engine.worker.ts) — a network
+  // host ignores it and uses the claimed seat instead (hostServer.ts).
+  const applyPolicy = useCallback(
+    (updater: (cur: YieldPolicy) => YieldPolicy) => {
+      setYieldState((cur) => {
+        const next = updater(cur);
+        savePolicy(next);
+        workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next), seat: youSeat } satisfies ToWorker);
+        return next;
+      });
+    },
+    [youSeat],
+  );
+
+  // Steering your own yield mid-flight is the opposite of "skip ahead", so it
+  // disarms F6 — same call as rewind (Host.rewind). It also keeps a stale
+  // `passTurn: true` from riding along on an unrelated change and re-arming the
+  // host: everything below posts the WHOLE policy, and the host has no way to
+  // tell that repost apart from a fresh F6.
+  const setHold = useCallback(
+    (v: boolean) => applyPolicy((cur) => ({ ...cur, fullControl: v, passTurn: false, stops: new Set(cur.stops) })),
+    [applyPolicy],
+  );
+
+  const setPassTurn = useCallback(
+    (v: boolean) => {
+      passTurnArmedOn.current = v ? (queue.getSnapshot().view?.turn.number ?? 0) : null;
+      applyPolicy((cur) => ({ ...cur, passTurn: v, stops: new Set(cur.stops) }));
+    },
+    [applyPolicy, queue],
+  );
+
+  const setYieldOthers = useCallback(
+    (v: boolean) => applyPolicy((cur) => ({ ...cur, yieldOthers: v, passTurn: false, stops: new Set(cur.stops) })),
+    [applyPolicy],
+  );
+
+  const toggleStop = useCallback(
+    (phase: Phase) =>
+      applyPolicy((cur) => {
+        const stops = new Set(cur.stops);
+        if (stops.has(phase)) stops.delete(phase);
+        else stops.add(phase);
+        return { ...cur, passTurn: false, stops };
+      }),
+    [applyPolicy],
+  );
+
+  const restart = useCallback(() => {
+    if (sourceRef.current?.mode === 'network') {
+      workerRef.current?.postMessage({ type: 'restart' } satisfies ToWorker);
+      return;
+    }
+    setSoloDeal((n) => n + 1);
   }, []);
-
-  const setPassTurn = useCallback((v: boolean) => {
-    passTurnArmedOn.current = v ? (queue.getSnapshot().view?.turn.number ?? 0) : null;
-    setYieldState((cur) => {
-      const next = { ...cur, passTurn: v, stops: new Set(cur.stops) };
-      workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next) } satisfies ToWorker);
-      return next;
-    });
-  }, [queue]);
-
-  const toggleStop = useCallback((phase: Phase) => {
-    setYieldState((cur) => {
-      const stops = new Set(cur.stops);
-      if (stops.has(phase)) stops.delete(phase);
-      else stops.add(phase);
-      const next = { ...cur, stops };
-      workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next) } satisfies ToWorker);
-      return next;
-    });
-  }, []);
-
-  const restart = useCallback(() => setSeed(Math.floor(Math.random() * 1_000_000)), []);
   const flush = useCallback(() => queue.flush(), [queue]);
   const cardIdOf = useCallback((objectId: ObjectId) => cardIds.current.get(objectId), []);
+
+  const rewind = useCallback((to: number) => {
+    setError(null);
+    workerRef.current?.postMessage({ type: 'rewind', to } satisfies ToWorker);
+  }, []);
+
+  const clearRewound = useCallback(() => setRewound(null), []);
+  const clearRestarted = useCallback(() => setRestarted(null), []);
 
   // F6 expires on a later turn's own main 1 (same rule as Host.clearPassTurn)
   const view = snapshot.view;
@@ -231,15 +414,28 @@ export function useTable(source: TableSource | null): Table {
     error,
     connected,
     disconnectReason,
+    retrying,
+    reconnectAttempt,
+    awaySeats,
     log,
+    yieldOthers: yieldPolicy.yieldOthers,
+    anchors,
+    rewound,
+    restarted,
     cardIdOf,
     act,
+    awayAct,
+    reconnect,
     setViewer,
     setHold,
     setPassTurn,
+    setYieldOthers,
     toggleStop,
     setSpeed: setSpeedState,
     flush,
     restart,
+    rewind,
+    clearRewound,
+    clearRestarted,
   };
 }

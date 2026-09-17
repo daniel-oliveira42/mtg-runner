@@ -4,7 +4,7 @@
  * seat's hidden information or full decision options.
  */
 import { describe, expect, it } from 'vitest';
-import { apply, createGame, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
+import { apply, createGame, fixtures, type PlayerController, type Seat, type StepResult } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { Host } from '../src/game/host';
 import type { FromWorker } from '../src/game/protocol';
@@ -42,11 +42,24 @@ describe('Host (multi-client projection fan-out)', () => {
       return steps[steps.length - 1]!;
     };
 
+    // ADR-045: the host skips project() for events that never paint
+    // (priorityPassed/stepBegan), so the batch's LAST step may have no view —
+    // scan back for the last one that does.
+    const lastView = (msg: Extract<FromWorker, { type: 'steps' }>) => {
+      for (let i = msg.steps.length - 1; i >= 0; i--) {
+        const v = msg.steps[i]!.view;
+        if (v) return v;
+      }
+      throw new Error('no view in steps batch');
+    };
+
     // drive() stops at YOU's first real decision (main1 priority, per drive.test.ts)
     const mine = last(YOU);
     expect(mine.pending).not.toBeNull();
     expect(mine.pending!.seat).toBe(YOU);
     expect('options' in mine.pending!).toBe(true); // full DecisionRequest for the decider
+    expect(mine.view.turn.step).toBe('main1');
+    expect(mine.view.turn.active).toBe(YOU);
 
     for (const other of BOT_SEATS) {
       const theirs = last(other);
@@ -56,14 +69,14 @@ describe('Host (multi-client projection fan-out)', () => {
     }
 
     // own hand visible to yourself, hidden to everyone else; god sees all
-    const myHandInMyInbox = last(YOU).steps.at(-1)!.view.zones[YOU]!.hand;
+    const myHandInMyInbox = lastView(last(YOU)).zones[YOU]!.hand;
     expect(myHandInMyInbox.every((c) => !('hidden' in c))).toBe(true);
 
     const otherSeat = BOT_SEATS[0]!;
-    const myHandInTheirInbox = last(otherSeat).steps.at(-1)!.view.zones[YOU]!.hand;
+    const myHandInTheirInbox = lastView(last(otherSeat)).zones[YOU]!.hand;
     expect(myHandInTheirInbox.every((c) => 'hidden' in c)).toBe(true);
 
-    const myHandInGodInbox = last('god').steps.at(-1)!.view.zones[YOU]!.hand;
+    const myHandInGodInbox = lastView(last('god')).zones[YOU]!.hand;
     expect(myHandInGodInbox.every((c) => !('hidden' in c))).toBe(true);
   });
 
@@ -87,7 +100,65 @@ describe('Host (multi-client projection fan-out)', () => {
     const late: FromWorker[] = [];
     host.connect(1, (m) => late.push(m));
 
-    expect(late).toHaveLength(1);
     expect(late[0]!.type).toBe('view');
+    expect(late.some((m) => m.type === 'presence')).toBe(true);
+  });
+
+  function twoHumans() {
+    return createGame({
+      seed: 1,
+      format: 'freeform',
+      defs: fixtures.ALL_FIXTURES,
+      players: [
+        { name: 'a', deck: fixtures.RED_AGGRO },
+        { name: 'b', deck: fixtures.GREEN_STOMPY },
+      ],
+    });
+  }
+
+  it('lists a disconnected human in presence.away and lets the other pass their priority', async () => {
+    const host = new Host();
+    const inbox0: FromWorker[] = [];
+    const inbox1: FromWorker[] = [];
+    await host.start(keepAllHands(twoHumans()));
+    host.connect(0, (m) => inbox0.push(m));
+    host.connect(1, (m) => inbox1.push(m));
+
+    const pendingSeat = host.getState()!.pending!.seat;
+    const other = (pendingSeat === 0 ? 1 : 0) as Seat;
+    host.disconnect(pendingSeat);
+
+    const otherInbox = other === 0 ? inbox0 : inbox1;
+    const away = [...otherInbox]
+      .reverse()
+      .find((m): m is Extract<FromWorker, { type: 'presence' }> => m.type === 'presence' && m.away.includes(pendingSeat));
+    expect(away?.away).toEqual([pendingSeat]);
+
+    const before = host.getState()!.pending!.id;
+    await host.awayAct(other, pendingSeat, 'pass');
+    expect(host.getState()!.pending?.id).not.toBe(before);
+  });
+
+  it('remaining player can concede an away seat', async () => {
+    const host = new Host();
+    await host.start(keepAllHands(twoHumans()));
+    host.connect(0, () => {});
+    host.connect(1, () => {});
+    host.disconnect(0);
+    await host.awayAct(1, 0, 'concede');
+    expect(host.getState()!.players[0]!.lost).toBe(true);
+  });
+
+  it('remaining player can install a LinearBot on an away seat', async () => {
+    const host = new Host();
+    await host.start(keepAllHands(twoHumans()));
+    host.connect(0, () => {});
+    host.connect(1, () => {});
+    const pendingSeat = host.getState()!.pending!.seat;
+    const other = (pendingSeat === 0 ? 1 : 0) as Seat;
+    host.disconnect(pendingSeat);
+    await host.awayAct(other, pendingSeat, 'bot', new LinearBot(pendingSeat));
+    expect(host.hasBot(pendingSeat)).toBe(true);
+    expect(host.getState()!.pending?.seat).not.toBe(pendingSeat);
   });
 });

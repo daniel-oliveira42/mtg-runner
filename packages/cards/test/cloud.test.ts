@@ -114,3 +114,18 @@ describe('the new pieces, on real cards', () => {
     expect(onField(s, 'Helitrooper')).toEqual([mine]);
   });
 });
+
+describe('modal spells (ADR-042)', () => {
+  it('Austere Command destroys exactly the two chosen groups', () => {
+    let s = game(['Austere Command', 'Plains'], ['Colossus Hammer', 'Professor Hojo', 'Tifa, Martial Artist', 'Plains']);
+    for (let i = 0; i < 6; i++) s = put(s, 0, 'Plains', 'battlefield');
+    for (const name of ['Colossus Hammer', 'Professor Hojo', 'Tifa, Martial Artist']) s = put(s, 1, name, 'battlefield');
+    s = cast(put(s, 0, 'Austere Command', 'hand'), 'Austere Command');
+    expect(s.pending).toMatchObject({ kind: 'chooseModes', min: 2, max: 2 });
+    // artifacts, and creatures with mana value 3 or less
+    s = resolveAll(decide(s, { kind: 'chooseModes', modes: [0, 2] }).state);
+    expect(onField(s, 'Colossus Hammer')).toHaveLength(0);
+    expect(onField(s, 'Professor Hojo')).toHaveLength(0);
+    expect(onField(s, 'Tifa, Martial Artist')).toHaveLength(1);
+  });
+});

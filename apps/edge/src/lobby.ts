@@ -1,0 +1,229 @@
+/**
+ * Waiting-room occupancy (V1.2.1 I2). Pure so tests don't need a Durable Object:
+ * a seat is occupied while a lobby WebSocket is live, or while lastSeen is still
+ * inside the reconnect grace window; bots fill the rest only when the room
+ * actually starts, never at create.
+ */
+import type { Seat } from '@mtg-runner/engine';
+
+/** Freshness window for lastSeen (covers reconnect grace after lobby WS drop). */
+export const OCCUPANCY_MS = 45_000;
+/** After lobby WS close, keep the seat reserved this long for F5 reconnect. */
+export const LOBBY_GRACE_MS = 25_000;
+export const ALL_SEATS: Seat[] = [0, 1, 2, 3];
+
+export type RoomPhase = 'lobby' | 'playing';
+export type ClaimFail = 'invalid-seat' | 'started' | 'taken' | 'full' | 'fixed-seat';
+
+export function isFresh(lastSeen: number | undefined, now: number, windowMs = OCCUPANCY_MS): boolean {
+  return lastSeen !== undefined && now - lastSeen < windowMs;
+}
+
+/**
+ * Occupied = open lobby socket, or lastSeen still inside the window (grace after
+ * disconnect). Live sockets win even if lastSeen would have expired.
+ */
+export function occupancyOf(
+  lastSeen: Record<string, number>,
+  now: number,
+  liveSeats?: ReadonlySet<number>,
+  windowMs = OCCUPANCY_MS,
+): { seat: Seat; occupied: boolean }[] {
+  return ALL_SEATS.map((seat) => ({
+    seat,
+    occupied: (liveSeats?.has(seat) ?? false) || isFresh(lastSeen[String(seat)], now, windowMs),
+  }));
+}
+
+export function occupiedSeats(
+  lastSeen: Record<string, number>,
+  now: number,
+  liveSeats?: ReadonlySet<number>,
+  windowMs = OCCUPANCY_MS,
+): Seat[] {
+  return occupancyOf(lastSeen, now, liveSeats, windowMs)
+    .filter((s) => s.occupied)
+    .map((s) => s.seat);
+}
+
+export function firstFreeSeat(
+  lastSeen: Record<string, number>,
+  now: number,
+  liveSeats?: ReadonlySet<number>,
+  windowMs = OCCUPANCY_MS,
+): Seat | null {
+  for (const seat of ALL_SEATS) {
+    const occupied =
+      (liveSeats?.has(seat) ?? false) || isFresh(lastSeen[String(seat)], now, windowMs);
+    if (!occupied) return seat;
+  }
+  return null;
+}
+
+/** Drop a seat from occupancy without mutating the input map. */
+export function dropSeat(
+  lastSeen: Record<string, number>,
+  seat: number,
+): Record<string, number> {
+  const next = { ...lastSeen };
+  delete next[String(seat)];
+  return next;
+}
+
+/** Next Durable Object alarm: earliest lobby grace, else room TTL deadline. */
+export function nextAlarmAt(
+  lastActiveAt: number,
+  lobbyGrace: Record<string, number> | undefined,
+  ttlMs: number,
+  now = Date.now(),
+): number {
+  let next = lastActiveAt + ttlMs;
+  if (lobbyGrace) {
+    for (const dropAt of Object.values(lobbyGrace)) {
+      if (dropAt < next) next = dropAt;
+    }
+  }
+  // Never schedule in the past — DO alarms need a future timestamp.
+  return Math.max(next, now + 1);
+}
+
+/**
+ * Seats whose grace deadline has elapsed and that have no live lobby socket —
+ * callers drop occupancy + rotate tokens.
+ */
+export function seatsPastGrace(
+  lobbyGrace: Record<string, number>,
+  now: number,
+  liveSeats: ReadonlySet<number>,
+): Seat[] {
+  const out: Seat[] = [];
+  for (const [key, dropAt] of Object.entries(lobbyGrace)) {
+    if (dropAt > now) continue;
+    const seat = Number(key) as Seat;
+    if (!liveSeats.has(seat)) out.push(seat);
+  }
+  return out;
+}
+
+/** Empty seats become LinearBots at start — never earlier. */
+export function botsAtStart(occupied: readonly Seat[]): Seat[] {
+  const taken = new Set(occupied);
+  return ALL_SEATS.filter((s) => !taken.has(s));
+}
+
+export type StartPlanFail = 'need-two' | 'bad-bot-count' | 'need-human';
+
+/**
+ * Humans keep their lobby seats until start; then we pack into dense game seats
+ * 0..n-1. `botCount` of the empty lobby seats (lowest numbers first) become bots;
+ * the rest are dropped from the table.
+ */
+export function planStart(
+  occupied: readonly Seat[],
+  botCount: number,
+):
+  | { ok: false; error: StartPlanFail }
+  | {
+      ok: true;
+      /** lobby seats in the game, sorted — index in this list = game seat */
+      lobbySeats: Seat[];
+      botLobbySeats: Seat[];
+      seatMap: Record<string, number>;
+      botGameSeats: Seat[];
+      playerCount: number;
+    } {
+  if (occupied.length < 1) return { ok: false, error: 'need-human' };
+  const empty = ALL_SEATS.filter((s) => !occupied.includes(s));
+  if (!Number.isInteger(botCount) || botCount < 0 || botCount > empty.length) {
+    return { ok: false, error: 'bad-bot-count' };
+  }
+  const botLobbySeats = empty.slice(0, botCount);
+  const lobbySeats = [...occupied, ...botLobbySeats].sort((a, b) => a - b);
+  if (lobbySeats.length < 2) return { ok: false, error: 'need-two' };
+  const seatMap: Record<string, number> = {};
+  const botGameSeats: Seat[] = [];
+  lobbySeats.forEach((lobby, game) => {
+    seatMap[String(lobby)] = game;
+    if (botLobbySeats.includes(lobby)) botGameSeats.push(game as Seat);
+  });
+  return {
+    ok: true,
+    lobbySeats,
+    botLobbySeats,
+    seatMap,
+    botGameSeats,
+    playerCount: lobbySeats.length,
+  };
+}
+
+/**
+ * Occupy a free (or expired) seat, or refresh one this client already holds.
+ * A fresh seat you don't hold is `taken`.
+ */
+export function tryClaimOrRefresh(
+  phase: RoomPhase,
+  lastSeen: Record<string, number>,
+  seat: number,
+  now: number,
+  refresh: boolean,
+  windowMs = OCCUPANCY_MS,
+  liveSeats?: ReadonlySet<number>,
+): { ok: true; lastSeen: Record<string, number> } | { ok: false; error: ClaimFail } {
+  if (!Number.isInteger(seat) || seat < 0 || seat > 3) return { ok: false, error: 'invalid-seat' };
+  if (phase !== 'lobby') return { ok: false, error: 'started' };
+  const key = String(seat);
+  const occupied =
+    (liveSeats?.has(seat as Seat) ?? false) || isFresh(lastSeen[key], now, windowMs);
+  if (occupied && !refresh) return { ok: false, error: 'taken' };
+  return { ok: true, lastSeen: { ...lastSeen, [key]: now } };
+}
+
+/**
+ * Auto-assign: refresh an already-held seat, take `prefer` if free, else first free.
+ * Omitting both `seat` and `prefer` just takes the first free seat.
+ * Seat is fixed after claim — callers must not move to another seat with the same token.
+ */
+export function autoClaim(
+  phase: RoomPhase,
+  lastSeen: Record<string, number>,
+  now: number,
+  opts: { seat?: number; prefer?: number; refresh?: boolean } = {},
+  windowMs = OCCUPANCY_MS,
+  liveSeats?: ReadonlySet<number>,
+): { ok: true; seat: Seat; lastSeen: Record<string, number> } | { ok: false; error: ClaimFail } {
+  if (phase !== 'lobby') return { ok: false, error: 'started' };
+
+  if (opts.refresh && opts.seat !== undefined) {
+    const r = tryClaimOrRefresh(phase, lastSeen, opts.seat, now, true, windowMs, liveSeats);
+    if (!r.ok) return r;
+    return { ok: true, seat: opts.seat as Seat, lastSeen: r.lastSeen };
+  }
+
+  const candidates: number[] = [];
+  if (opts.seat !== undefined) candidates.push(opts.seat);
+  else {
+    if (opts.prefer !== undefined) candidates.push(opts.prefer);
+    const free = firstFreeSeat(lastSeen, now, liveSeats, windowMs);
+    if (free !== null && !candidates.includes(free)) candidates.push(free);
+  }
+
+  for (const seat of candidates) {
+    const r = tryClaimOrRefresh(phase, lastSeen, seat, now, false, windowMs, liveSeats);
+    if (r.ok) return { ok: true, seat: seat as Seat, lastSeen: r.lastSeen };
+    if (r.error === 'invalid-seat' || r.error === 'started') return r;
+  }
+
+  if (opts.seat !== undefined) return { ok: false, error: 'taken' };
+  return {
+    ok: false,
+    error: firstFreeSeat(lastSeen, now, liveSeats, windowMs) === null ? 'full' : 'taken',
+  };
+}
+
+export function seatJoinUrl(wsOrigin: string, roomId: string, seat: number, token: string): string {
+  return `${wsOrigin}/rooms/${roomId}?seat=${seat}&token=${token}`;
+}
+
+export function wsOriginFromHttp(protocol: string, host: string): string {
+  return `${protocol === 'http:' ? 'ws:' : 'wss:'}//${host}`;
+}

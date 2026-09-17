@@ -63,10 +63,13 @@ class AutoClient {
       for (const step of m.steps) {
         const e = step.event;
         if (e.type === 'revealed' && (e.to === 'all' || e.to.includes(this.seat))) for (const id of e.objectIds) this.granted.add(id);
-        this.checkView(step.view);
+        // ADR-045: the host skips project() for events that never paint
+        // (priorityPassed/stepBegan) — nothing to check when there is no view
+        if (step.view) this.checkView(step.view);
       }
+      this.checkView(m.view);
       this.checkPending(m.pending);
-      await this.maybeDecide(m.pending, m.steps.at(-1)?.view ?? this.lastView);
+      await this.maybeDecide(m.pending, m.view);
     } else if (m.type === 'view') {
       this.checkView(m.view);
       this.checkPending(m.pending);

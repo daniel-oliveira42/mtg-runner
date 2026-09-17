@@ -1,11 +1,16 @@
 /**
  * London mulligan (mulligan.ts): draw 7, keep or shuffle back and redraw, then
- * bottom one card per mulligan taken. `start()` (helpers.ts) short-circuits this
- * for every OTHER test; this file exercises the real thing.
+ * bottom one card per mulligan taken. Every alive seat decides at the same
+ * time (ADR-051) — `state.pending` is the `open[0]` mirror (ordered from the
+ * starting player, seat 0 by default here), so a test that only ever answers
+ * for `state.pending.seat` still walks the seats one at a time, in order,
+ * exactly as before; a test of the simultaneity itself answers a SPECIFIC
+ * seat instead. `start()` (helpers.ts) short-circuits this for every OTHER
+ * test; this file exercises the real thing.
  */
 import { describe, expect, it } from 'vitest';
-import { apply, createGame, fixtures, handNames, isFullDecision, type GameState, type StepResult } from '@mtg-runner/engine';
-import { act, decide, twoPlayerConfig } from './helpers';
+import { apply, createGame, fixtures, handNames, isFullDecision, project, type GameState, type StepResult } from '@mtg-runner/engine';
+import { act, decide, multiplayerConfig, twoPlayerConfig } from './helpers';
 
 const config = () => twoPlayerConfig(fixtures.RED_AGGRO, fixtures.GREEN_STOMPY);
 
@@ -16,11 +21,21 @@ function begin(): StepResult {
 }
 
 describe('mulligan', () => {
-  it('opens on seat 0 choosing to keep or mulligan a 7-card hand', () => {
+  it('deals every seat its 7-card hand up front, opening on seat 0 (the mirror, ADR-051)', () => {
     const r = begin();
-    expect(r.pending).toEqual({ id: expect.any(Number), seat: 0, kind: 'mulligan', mulligans: 0 });
+    expect(r.pending).toEqual({
+      id: expect.any(Number),
+      seat: 0,
+      kind: 'mulligan',
+      mulligans: 0,
+      canMulligan: true,
+    });
+    // both seats got dealt at once — not just the one currently deciding
     expect(r.state.zones[0]!.hand).toHaveLength(7);
-    expect(r.state.mulligan).toEqual({ seat: 0, phase: 'decide' });
+    expect(r.state.zones[1]!.hand).toHaveLength(7);
+    expect(r.state.mulligan).toEqual({ kept: [] });
+    expect(r.state.open).toHaveLength(2);
+    expect(r.state.open.map((req) => req.seat)).toEqual([0, 1]);
   });
 
   it('keeping immediately moves straight to the next seat, then to turn 1', () => {
@@ -137,11 +152,31 @@ describe('mulligan', () => {
     expect(wrongSeat.error).toMatch(/not your decision/);
   });
 
-  it('the opponent only sees that a mulligan decision is pending, not the hand behind it', () => {
+  it('every seat sees its OWN mulligan decision in full, at the same time (ADR-051)', () => {
+    const s = begin().state;
+    expect(project(s, 0).pending).toMatchObject({ seat: 0, kind: 'mulligan', mulligans: 0 });
+    expect(project(s, 1).pending).toMatchObject({ seat: 1, kind: 'mulligan', mulligans: 0 });
+    expect(project(s, 0).waiting.sort()).toEqual([0, 1]);
+  });
+
+  it('a seat who already kept sees only a summary of another seat still deciding', () => {
     // PendingSummary strips everything but id/seat/kind — checked indirectly via
     // the shape: a full mulligan DecisionRequest also carries `mulligans`.
+    let s = begin().state;
+    s = decide(s, { kind: 'mulligan', keep: true }).state; // seat 0 is done; seat 1 still deciding
+    const seat0View = project(s, 0).pending;
+    expect(seat0View).toEqual({ id: expect.any(Number), seat: 1, kind: 'mulligan' });
+    expect(project(s, 0).waiting).toEqual([1]);
+  });
+
+  it('seats can decide out of order — seat 1 first does not wait on seat 0 (ADR-051)', () => {
     const s = begin().state;
-    expect(s.pending).toHaveProperty('mulligans');
+    const r = act(s, { type: 'decide', seat: 1, decisionId: project(s, 1).pending!.id, choice: { kind: 'mulligan', keep: true } });
+    expect(r.state.mulligan).toEqual({ kept: [1] });
+    expect(project(r.state, 0).pending).toMatchObject({ seat: 0, kind: 'mulligan', mulligans: 0 }); // untouched
+    const done = act(r.state, { type: 'decide', seat: 0, decisionId: project(r.state, 0).pending!.id, choice: { kind: 'mulligan', keep: true } });
+    expect(done.state.mulligan).toBeNull();
+    expect(done.state.turn.number).toBe(1);
   });
 
   it('the deciding seat\'s own mulligan/bottom requests are full decisions, not a summary', () => {
@@ -195,7 +230,31 @@ describe('mulligan', () => {
   it('respects a configured hand size', () => {
     const r = createGame({ ...config(), handSize: 4 });
     expect(r.state.zones[0]!.hand).toHaveLength(4);
-    expect(r.pending).toMatchObject({ kind: 'mulligan', mulligans: 0 });
+    expect(r.pending).toMatchObject({ kind: 'mulligan', mulligans: 0, canMulligan: true });
+  });
+
+  it('refuses a mulligan past handSize — keeping then bottoms the whole hand', () => {
+    const r = createGame({ ...config(), handSize: 3 });
+    let s = r.state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    expect(s.pending).toMatchObject({ kind: 'mulligan', mulligans: 3, canMulligan: false });
+    expect(s.zones[0]!.hand).toHaveLength(3);
+
+    const tooMany = apply(s, {
+      type: 'decide',
+      seat: 0,
+      decisionId: s.pending!.id,
+      choice: { kind: 'mulligan', keep: false },
+    });
+    expect(tooMany.error).toMatch(/cannot mulligan more than 3/);
+    expect(tooMany.state.players[0]!.mulligans).toBe(3); // atomic
+
+    s = decide(s, { kind: 'mulligan', keep: true }).state;
+    // whole-hand bottom is automatic — no `kind: 'bottom'` prompt to click through
+    expect(s.zones[0]!.hand).toHaveLength(0);
+    expect(s.pending).toMatchObject({ seat: 1, kind: 'mulligan' });
   });
 
   it('a lost player is skipped entirely, not asked to mulligan at all', () => {
@@ -211,13 +270,31 @@ describe('mulligan', () => {
       ],
     };
     let s: GameState = createGame(threeSeat).state;
+    // all three were already dealt a hand and had an open request (ADR-051) — conceding drops seat 1's
+    expect(s.open).toHaveLength(3);
     s = act(s, { type: 'concede', seat: 1 }).state;
-    expect(s.pending).toMatchObject({ seat: 0, kind: 'mulligan' }); // seat 0 hadn't drawn yet either
+    expect(s.open.map((r) => r.seat)).toEqual([0, 2]); // seat 1's request is gone, seats 0/2's untouched
+    expect(s.pending).toMatchObject({ seat: 0, kind: 'mulligan' });
 
     s = decide(s, { kind: 'mulligan', keep: true }).state;
     expect(s.pending).toMatchObject({ seat: 2, kind: 'mulligan' }); // seat 1 skipped
     s = decide(s, { kind: 'mulligan', keep: true }).state;
     expect(s.mulligan).toBeNull();
     expect(s.turn.number).toBe(1);
+  });
+
+  it('the last seat still deciding conceding mid-mulligan finishes the pregame right there', () => {
+    // three seats: seat 0 keeps, then seat 2 (the only one left) concedes —
+    // reconcileMulligan must notice everyone left alive is already `kept`.
+    const threeSeat = multiplayerConfig([fixtures.RED_AGGRO, fixtures.GREEN_STOMPY, fixtures.RED_AGGRO]);
+    let s: GameState = createGame(threeSeat).state;
+    s = decide(s, { kind: 'mulligan', keep: true }).state; // seat 0 done, kept: [0]
+    s = decide(s, { kind: 'mulligan', keep: true }).state; // seat 1 done, kept: [0, 1]
+    const r = act(s, { type: 'concede', seat: 2 });
+    expect(r.state.players[2]!.lost).toBe(true);
+    expect(r.state.mulligan).toBeNull();
+    expect(r.state.open).toEqual([]);
+    expect(r.state.turn.number).toBe(1);
+    expect(r.state.turn.active).toBe(0); // roundLeader among the two survivors
   });
 });

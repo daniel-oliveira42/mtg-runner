@@ -3,6 +3,7 @@
  * components so editing a component keeps Fast Refresh working.
  */
 import type { ObjectId, Seat } from '@mtg-runner/engine';
+import type { AttackTarget } from './attackAssign';
 
 export interface BlockInteraction {
   /** blocker → attacker */
@@ -14,6 +15,21 @@ export interface BlockInteraction {
   armed: ObjectId | null;
   onArm: (blocker: ObjectId | null) => void;
   onAssign: (blocker: ObjectId, attacker: ObjectId | null) => void;
+}
+
+export interface AttackInteraction {
+  /** attacker → defending seat */
+  assignments: Map<ObjectId, Seat>;
+  /** attacker → planeswalker it is attacking (subset of assignments) */
+  walkers: Map<ObjectId, ObjectId>;
+  /** candidate → legal defending seats (engine-enumerated) */
+  canAttack: Map<ObjectId, Seat[]>;
+  /** planeswalker objectId → its controller */
+  planeswalkers: Map<ObjectId, Seat>;
+  /** creature armed by a click, waiting for a defender click */
+  armed: ObjectId | null;
+  onArm: (attacker: ObjectId | null) => void;
+  onAssign: (attacker: ObjectId, target: AttackTarget | null) => void;
 }
 
 export interface Interaction {
@@ -37,11 +53,11 @@ export interface Interaction {
   reservable?: Set<ObjectId>;
   /** declare-blockers overlay: arrows + drag from your creature onto an attacker */
   block?: BlockInteraction;
+  /** declare-attackers overlay: arrows + drag from your creature onto a seat / PW */
+  attack?: AttackInteraction;
   /**
-   * Seats the current prompt lets you click, which today means exactly one
-   * thing: picking who an attack goes at, on a table with more than one
-   * opponent (ADR-023). The engine enumerates them in
-   * `attackers.candidates[].defenders`; the bar just renders them.
+   * Seats the current prompt lets you click. Kept for non-combat prompts that
+   * still need a seat pick; attack declaration uses `attack` drop targets.
    */
   players?: { choosable: Set<Seat>; focused: Seat | null; onPlayer: (seat: Seat) => void };
 }
@@ -52,5 +68,13 @@ export const NO_INTERACTION: Interaction = { choosable: new Set(), selected: new
 export interface BlockDrag {
   from: ObjectId;
   hover: ObjectId | null;
+  at: { x: number; y: number };
+}
+
+/** Live pointer while dragging an attack arrow onto a seat bar or planeswalker. */
+export interface AttackDrag {
+  from: ObjectId;
+  hoverSeat: Seat | null;
+  hoverObject: ObjectId | null;
   at: { x: number; y: number };
 }

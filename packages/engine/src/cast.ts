@@ -1,16 +1,18 @@
 import type { Target } from './state';
 import type { ObjectId, Seat } from './ids';
-import type { CastFromZone, PaymentPreference, PriorityOption } from './decisions';
+import type { CastFromZone, DecisionRequest, PaymentPreference, PriorityOption } from './decisions';
 import { formatManaCost, withX } from './cards';
 import { computeCharacteristics, faceOf } from './characteristics';
 import { fireTriggers, moveCard, putInGraveyardOrCommandZone, type Ctx } from './ctx';
+import { composeModes, type Ability, type Effect, type FaceScript, type TargetSpec } from './effects';
 import { legalTargets, payExtraCost, payMana, sameTarget } from './interpreter';
-import { affordableX, castCost, manaSources } from './options';
+import { affordableX, castCost, manaSources, modeLegality, modeMax } from './options';
 import { nextPick, type CostPicks } from './costs';
 import { settlePayment, type PaymentInstruction } from './payment';
 import { afterPlayerAction, requestPriority } from './turn';
 
 type CastOption = Extract<PriorityOption, { kind: 'cast' }>;
+type SpellAbility = Extract<Ability, { kind: 'spell' }>;
 
 export function playLand(ctx: Ctx, seat: Seat, objectId: ObjectId, faceIndex = 0): void {
   const newId = moveCard(ctx, objectId, 'battlefield', 'play', { controller: seat, ...(faceIndex ? { faceIndex } : {}) });
@@ -20,22 +22,58 @@ export function playLand(ctx: Ctx, seat: Seat, objectId: ObjectId, faceIndex = 0
   afterPlayerAction(ctx, seat);
 }
 
-/** CR 601.2b: X first (if the cost has one), then targets, then the cost. */
+/** CR 601.2b: modes first (a modal spell), then X (if the cost has one), then targets, then the cost. */
 export function beginCast(ctx: Ctx, seat: Seat, option: CastOption, pay?: PaymentPreference): void {
-  if (option.x === 0) {
-    chooseCastTargets(ctx, seat, option.objectId, option.fromZone, 0, pay);
-    return;
-  }
   const o = ctx.obj(option.objectId);
   if (!o) throw new Error('spell object vanished');
   const face = faceOf(ctx.state, o);
-  const base = castCost(ctx.state, seat, o.cardId, option.fromZone, face.manaCost);
+  const spell = face.script?.abilities.find((a) => a.kind === 'spell');
+  if (spell?.kind !== 'spell' || !('modes' in spell)) {
+    chooseCastX(ctx, seat, option.objectId, option.fromZone, pay);
+    return;
+  }
+  const legal = modeLegality(ctx.state, seat, option.objectId, spell.modes);
+  const max = modeMax(ctx.state, seat, option.objectId, spell.modes);
+  ctx.set((d) => {
+    d.pending = {
+      id: d.counters.decision++,
+      seat,
+      kind: 'chooseModes',
+      context: { kind: 'cast', objectId: option.objectId, fromZone: option.fromZone, name: face.name, ...(pay ? { pay } : {}) },
+      min: spell.modes.min,
+      max,
+      modes: spell.modes.list.map((m, i) => ({ label: m.label, legal: legal[i]! })),
+    };
+  });
+}
+
+/** CR 700.2a/700.2d: legal modes, each once, in printed order, as many as the decision allows (ADR-042). */
+export function validateModes(pending: Extract<DecisionRequest, { kind: 'chooseModes' }>, chosen: number[]): void {
+  if (!Array.isArray(chosen)) throw new Error('expected a list of modes');
+  if (chosen.length < pending.min || chosen.length > pending.max) throw new Error(`choose between ${pending.min} and ${pending.max} mode(s)`);
+  chosen.forEach((m, i) => {
+    if (!Number.isInteger(m) || !pending.modes[m]) throw new Error(`no mode ${m}`);
+    if (i > 0 && m <= chosen[i - 1]!) throw new Error('each mode is chosen once, in printed order');
+    if (!pending.modes[m]!.legal) throw new Error(`mode ${m} has no legal target`);
+  });
+}
+
+/** X (if the cost has one) — reached once the modes (if any) are settled. */
+export function chooseCastX(ctx: Ctx, seat: Seat, objectId: ObjectId, fromZone: CastFromZone, pay?: PaymentPreference, modes?: number[]): void {
+  const o = ctx.obj(objectId);
+  if (!o) throw new Error('spell object vanished');
+  const face = faceOf(ctx.state, o);
+  const base = castCost(ctx.state, seat, o.cardId, fromZone, face.manaCost);
+  if (base.x === 0) {
+    chooseCastTargets(ctx, seat, objectId, fromZone, 0, pay, modes);
+    return;
+  }
   ctx.set((d) => {
     d.pending = {
       id: d.counters.decision++,
       seat,
       kind: 'chooseX',
-      context: { kind: 'cast', objectId: option.objectId, fromZone: option.fromZone, name: face.name, ...(pay ? { pay } : {}) },
+      context: { kind: 'cast', objectId, fromZone, name: face.name, ...(pay ? { pay } : {}), ...(modes ? { modes } : {}) },
       cost: formatManaCost(base),
       xCount: base.x,
       options: affordableX(ctx.state, seat, base),
@@ -43,7 +81,21 @@ export function beginCast(ctx: Ctx, seat: Seat, option: CastOption, pay?: Paymen
   });
 }
 
-/** The old body of `beginCast` — reached once X (if any) is settled. */
+/**
+ * The spell ability as it is being cast: its targets and effect, or — for a
+ * modal spell — the chosen modes composed (ADR-042). Re-read from the face at
+ * each step rather than carried in the decision contexts.
+ */
+function spellAsCast(face: { script?: FaceScript }, modes: number[] | undefined): { spell?: SpellAbility; specs: TargetSpec[]; effect: Effect | null; labels?: string[] } {
+  const spell = face.script?.abilities.find((a): a is SpellAbility => a.kind === 'spell');
+  if (!spell) return { specs: [], effect: null };
+  if (!('modes' in spell)) return { spell, specs: spell.targets ?? [], effect: spell.effect };
+  if (!modes) throw new Error('a modal spell is cast with its modes chosen');
+  const composed = composeModes(spell.modes, modes);
+  return { spell, specs: composed.targets, effect: composed.effect, labels: composed.labels };
+}
+
+/** Targets (if any) — reached once modes and X are settled. */
 export function chooseCastTargets(
   ctx: Ctx,
   seat: Seat,
@@ -51,14 +103,14 @@ export function chooseCastTargets(
   fromZone: CastFromZone,
   x: number,
   pay?: PaymentPreference,
+  modes?: number[],
 ): void {
   const o = ctx.obj(objectId);
   if (!o) throw new Error('spell object vanished');
   const face = faceOf(ctx.state, o);
-  const spell = face.script?.abilities.find((a) => a.kind === 'spell');
-  const specs = spell?.kind === 'spell' ? (spell.targets ?? []) : [];
+  const { specs, effect } = spellAsCast(face, modes);
   if (specs.length === 0) {
-    finishCast(ctx, seat, objectId, fromZone, [], x, pay);
+    finishCast(ctx, seat, objectId, fromZone, [], x, pay, {}, modes);
     return;
   }
   const legal = specs.map((spec) => legalTargets(ctx.state, spec, seat, objectId));
@@ -72,9 +124,10 @@ export function chooseCastTargets(
         objectId,
         fromZone,
         name: face.name,
-        effect: spell?.kind === 'spell' ? spell.effect : null,
+        effect,
         x,
         ...(pay ? { pay } : {}),
+        ...(modes ? { modes } : {}),
       },
       specs,
       legal,
@@ -98,14 +151,16 @@ export function finishCast(
   x: number,
   pay?: PaymentInstruction,
   given: CostPicks = {},
+  modes?: number[],
 ): void {
   const o = ctx.obj(objectId);
   if (!o) throw new Error('spell object vanished');
   const face = faceOf(ctx.state, o);
   const ch = computeCharacteristics(ctx.state, o);
   const cost = withX(castCost(ctx.state, seat, o.cardId, fromZone, face.manaCost), x);
-  const spellAbility = face.script?.abilities.find((a) => a.kind === 'spell');
-  const extra = spellAbility?.kind === 'spell' ? (spellAbility.cost ?? {}) : {};
+  const { spell, specs, effect, labels } = spellAsCast(face, modes);
+  const extra = spell?.cost ?? {};
+  const chosenModes = modes ? { modes } : {};
   if (extra.life !== undefined && ctx.state.players[seat]!.life < extra.life) throw new Error('not enough life');
 
   // An additional cost's sacrifices and discards are chosen as it is paid (CR 601.2h, ADR-030).
@@ -122,7 +177,7 @@ export function finishCast(
         min: step.ask.count,
         max: step.ask.count,
         label: `${face.name}: ${step.ask.purpose === 'sacrifice' ? 'sacrifique' : 'descarte'} ${step.ask.count}`,
-        forCost: { kind: 'cast', objectId, fromZone, name: face.name, targets, x, picks: given, ...(preference ? { pay: preference } : {}) },
+        forCost: { kind: 'cast', objectId, fromZone, name: face.name, targets, x, picks: given, ...(preference ? { pay: preference } : {}), ...chosenModes },
       };
     });
     return;
@@ -136,7 +191,7 @@ export function finishCast(
         id: d.counters.decision++,
         seat,
         kind: 'payment',
-        context: { kind: 'cast', objectId, fromZone, name: face.name, targets, x, picks },
+        context: { kind: 'cast', objectId, fromZone, name: face.name, targets, x, picks, ...chosenModes },
         cost: formatManaCost(cost),
         sources: manaSources(ctx.state, seat),
         suggested: result.ask,
@@ -147,14 +202,24 @@ export function finishCast(
   payMana(ctx, seat, cost, result.tap);
   payExtraCost(ctx, seat, extra, picks);
 
-  const spell = face.script?.abilities.find((a) => a.kind === 'spell');
   const scripted = ch.scripted;
   const permanent = ch.isPermanent;
   const newId = moveCard(ctx, objectId, 'stack', 'cast', { controller: seat });
   const stackId = ctx.state.counters.stackItem;
-  const specs = spell?.kind === 'spell' ? (spell.targets ?? []) : [];
   ctx.emit(
-    { type: 'spellCast', seat, stackId, objectId: newId, cardId: o.cardId, name: face.name, scripted, fromZone, targets, x },
+    {
+      type: 'spellCast',
+      seat,
+      stackId,
+      objectId: newId,
+      cardId: o.cardId,
+      name: face.name,
+      scripted,
+      fromZone,
+      targets,
+      x,
+      ...(labels ? { modeLabels: labels } : {}),
+    },
     (d) => {
       d.counters.stackItem++;
       d.stack.push({
@@ -162,15 +227,16 @@ export function finishCast(
         kind: 'spell',
         controller: seat,
         name: face.name,
-        description: scripted ? (spell?.kind === 'spell' ? 'spell' : permanent ? 'permanent' : '') : 'unscripted',
+        description: scripted ? (labels ? labels.join(' + ') : spell ? 'spell' : permanent ? 'permanent' : '') : 'unscripted',
         objectId: newId,
         cardId: o.cardId,
         scripted,
         permanent,
-        effect: spell?.kind === 'spell' ? spell.effect : null,
+        effect,
         targetSpecs: specs,
         targets,
         x,
+        ...chosenModes,
         castFrom: fromZone,
       });
       if (fromZone === 'command') {

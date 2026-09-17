@@ -14,6 +14,7 @@
     "paths": {
       "@mtg-runner/engine": ["packages/engine/src/index.ts"],
       "@mtg-runner/ai": ["packages/ai/src/index.ts"],
+      "@mtg-runner/host": ["packages/host/src/index.ts"],
       "@mtg-runner/cards": ["packages/cards/src/index.ts"]
     },
     "types": ["node"]
