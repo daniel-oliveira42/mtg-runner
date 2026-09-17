@@ -38,9 +38,11 @@ Banco de cartas (nesta ordem; tudo em `data/` é derivado e gitignorado):
 
 ```bash
 pnpm cards:import                    # bulk do Scryfall → data/cards.sqlite (~30s, 32k cartas)
-pnpm cards:script                    # instala os scripts (vanilla em massa + os escritos à mão);
-                                     # recusa script cujo texto de oracle mudou ou que a engine não aceita
-pnpm cards:deck                      # bundles dos decks/*.txt (arte = URL do Scryfall)
+pnpm cards:tokens                    # fetch dirigido das fichas curadas em tokenArt.ts (ADR-053)
+pnpm cards:script                    # instala os scripts (vanilla em massa + os escritos à mão) e
+                                     # valida a arte de fichas; recusa script cujo texto de oracle
+                                     # mudou, arte de ficha órfã, ou o que a engine não aceita
+pnpm cards:deck                      # bundles dos decks/*.txt (arte = URL do Scryfall, cartas e fichas)
 pnpm cards:deck decks/<nome>.txt     # um deck só
 ```
 
@@ -279,6 +281,11 @@ Cinder Elemental; sete decks dos amigos (Aragorn, Giada, Prosper, Cloud, Hearthh
 Grist) — listas reais, **todas as cartas com script ou atalhos (F6, ADR-035 a ADR-041;
 `pnpm cards:coverage` mostra papelão 0 em cada deck)**, scripts por deck em `packages/cards/src/decks/`, com arte por URL do Scryfall;
 `apps/desktop/src/game/setup.ts` sorteia o restante pela seed (`shuffleInPlace`) para os bots.
+**Fichas também têm arte real agora** (ADR-053): `pnpm cards:tokens` busca no Scryfall só os
+`print_id`s curados à mão em `packages/cards/src/tokenArt.ts` (o bulk normal nunca traz fichas) e
+`pnpm cards:deck` usa `collectTokenSpecs` para achar toda ficha que os scripts/atalhos de um deck podem
+criar e põe a arte dela no bundle pelo mesmo id sintético (`tokenOracleId`) que a ficha carrega em
+jogo — zero mudança em `artOf`/`CardBox`.
 
 **A mesa é Commander de verdade agora**: 40 de vida, zona de comando, comandante conjurável. Os decks
 vêm de bundles exportados (ADR-011); sem bundle, cai nos fixtures em vez de quebrar.

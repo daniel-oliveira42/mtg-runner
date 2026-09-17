@@ -133,7 +133,13 @@ export function isCommanderLegal(card: ScryfallCard): boolean {
   return card.legalities?.commander === 'legal' || card.legalities?.commander === 'restricted';
 }
 
-/** Skip digital-only and non-English printings for the local DB. */
+/**
+ * Skip digital-only and non-English printings for the local DB. `oracle_cards`
+ * (the bulk this repo imports) never actually contains token/emblem/art-only
+ * objects, but the filter stays defensive in case that ever changes; token art
+ * itself comes through a separate, targeted fetch (`pnpm cards:tokens`,
+ * ADR-053) that bypasses this filter on purpose — see `import-token-art.ts`.
+ */
 export function isWantedPrinting(card: ScryfallCard): boolean {
   return !card.digital && (card.lang ?? 'en') === 'en' && !['token', 'emblem', 'art_series', 'double_faced_token'].includes(card.layout);
 }

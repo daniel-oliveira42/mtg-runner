@@ -118,4 +118,12 @@ describe('junk filtering', () => {
     const vanilla = { ...junk('Vanilla Beater', 'Legendary Creature — Ooze'), power: '9', toughness: '7', mana_cost: '{2}{G}{G}{G}' };
     expect(toRows(vanilla)?.cards.name).toBe('Vanilla Beater');
   });
+
+  it('drops tokens, emblems and art-only objects from the general bulk import (token art comes through a separate fetch, ADR-053)', () => {
+    // has a real recognized type, so only the layout check (not the junk-type filter) is what excludes it here
+    expect(toRows({ ...junk('Treasure', 'Token Artifact — Treasure'), layout: 'token', image_uris: { normal: 'https://example.invalid/treasure.jpg' } })).toBeNull();
+    expect(toRows({ ...junk('Monarch', 'Emblem'), layout: 'emblem' })).toBeNull();
+    expect(toRows({ ...junk('Some Art', 'Card'), layout: 'art_series' })).toBeNull();
+    expect(toRows({ ...junk('Some Token Front // Back', 'Token Creature — Human'), layout: 'double_faced_token' })).toBeNull();
+  });
 });

@@ -165,6 +165,44 @@ export function copiedOracleId(oracleId: OracleId): OracleId | null {
   return oracleId.slice('token:copy:'.length).split(':')[0] ?? null;
 }
 
+function isTokenSpec(v: unknown): v is TokenSpec {
+  return !!v && typeof v === 'object' && 'name' in v && 'colors' in v && 'types' in v && 'subtypes' in v;
+}
+
+/**
+ * Every `TokenSpec` a card's script (or its `assists`, ADR-034) can create,
+ * deduped by `tokenOracleId`. Copy tokens (`copyOf`, ADR-029) are excluded —
+ * their art comes from the copied card, not from a curated token art entry.
+ * Generic over the JSON tree on purpose, same shape as `mapTargetRefs`: a new
+ * op that carries a `token` field is picked up without touching this.
+ */
+export function collectTokenSpecs(def: CardDefinition): TokenSpec[] {
+  const found: TokenSpec[] = [];
+  const seen = new Set<string>();
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    if (node === null || typeof node !== 'object') return;
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+      if (k === 'token' && isTokenSpec(v)) {
+        if (!v.copyOf) {
+          const id = tokenOracleId(v);
+          if (!seen.has(id)) {
+            seen.add(id);
+            found.push(v);
+          }
+        }
+        continue;
+      }
+      visit(v);
+    }
+  };
+  for (const face of def.faces) if (face.script) visit(face.script);
+  return found;
+}
+
 export function tokenToDefinition(spec: TokenSpec): CardDefinition {
   return {
     oracleId: tokenOracleId(spec),

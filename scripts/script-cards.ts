@@ -13,7 +13,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unsupportedScriptFeatures } from '@mtg-runner/engine';
 import { CARD_SCRIPTS, VANILLA } from '../packages/cards/src/scripts';
-import { getCardByName, openDatabase, putScript, type Db } from '../packages/cards/src/db';
+import { TOKEN_ART } from '../packages/cards/src/tokenArt';
+import { getCardByName, getPrinting, openDatabase, putScript, type Db } from '../packages/cards/src/db';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
@@ -23,7 +24,7 @@ function installVanilla(db: Db): number {
     .prepare(
       `SELECT c.oracle_id FROM cards c
        JOIN faces f ON f.oracle_id = c.oracle_id AND f.face_index = 0
-       WHERE f.oracle_text = '' AND f.type_line LIKE '%Creature%'`,
+       WHERE f.oracle_text = '' AND f.type_line LIKE '%Creature%' AND c.layout != 'token'`,
     )
     .all() as unknown as { oracle_id: string }[];
   db.exec('BEGIN');
@@ -96,6 +97,30 @@ function installHandWritten(db: Db): { installed: number; refused: string[] } {
   return { installed, refused };
 }
 
+/**
+ * `TOKEN_ART` (ADR-053) is hand-picked, not locked to oracle text like
+ * `CARD_SCRIPTS` — this instead confirms each entry's `print_id` still exists,
+ * is actually a token printing, and still carries the name it was picked for.
+ */
+function checkTokenArt(db: Db): string[] {
+  const refused: string[] = [];
+  for (const [key, entry] of Object.entries(TOKEN_ART)) {
+    const printing = getPrinting(db, entry.printId);
+    if (!printing) {
+      refused.push(`${key}: print_id ${entry.printId} não está no banco (rode pnpm cards:import?)`);
+      continue;
+    }
+    if (printing.layout !== 'token') {
+      refused.push(`${key}: print_id ${entry.printId} não é uma ficha (layout: ${printing.layout})`);
+      continue;
+    }
+    if (printing.name.toLowerCase() !== entry.name.toLowerCase()) {
+      refused.push(`${key}: esperava a ficha "${entry.name}", print_id ${entry.printId} é "${printing.name}"`);
+    }
+  }
+  return refused;
+}
+
 function main(): void {
   if (!existsSync(DB_PATH)) throw new Error(`${DB_PATH} não existe — rode pnpm cards:import antes`);
   const db = openDatabase(DB_PATH);
@@ -103,19 +128,22 @@ function main(): void {
   const vanilla = installVanilla(db);
   const basics = installBasicLands(db);
   const { installed, refused } = installHandWritten(db);
+  const tokenArtRefused = checkTokenArt(db);
 
   console.log(`vanilla (texto vazio):   ${vanilla}`);
   console.log(`terrenos básicos:        ${basics}`);
   console.log(`escritos à mão:          ${installed}/${Object.keys(CARD_SCRIPTS).length}`);
-  if (refused.length) {
-    console.error(`\nRECUSADOS (${refused.length}):`);
-    for (const r of refused) console.error(`  - ${r}`);
+  console.log(`arte de fichas:          ${Object.keys(TOKEN_ART).length - tokenArtRefused.length}/${Object.keys(TOKEN_ART).length}`);
+  const allRefused = [...refused, ...tokenArtRefused];
+  if (allRefused.length) {
+    console.error(`\nRECUSADOS (${allRefused.length}):`);
+    for (const r of allRefused) console.error(`  - ${r}`);
   }
 
   const total = (db.prepare('SELECT COUNT(*) n FROM scripts').get() as { n: number }).n;
   db.close();
   console.log(`\ntotal na tabela scripts: ${total}`);
-  if (refused.length) process.exit(1);
+  if (allRefused.length) process.exit(1);
 }
 
 main();

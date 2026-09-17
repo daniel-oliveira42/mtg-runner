@@ -212,3 +212,32 @@ export function countCards(db: Db): number {
   const r = db.prepare('SELECT COUNT(*) AS n FROM cards').get() as { n: number };
   return Number(r.n);
 }
+
+export interface PrintingRow {
+  printId: string;
+  oracleId: OracleId;
+  name: string;
+  layout: string;
+  imageUrl: string | null;
+  imageUrlBack: string | null;
+}
+
+/** One specific printing by Scryfall id — used to resolve a curated `TOKEN_ART` entry to its image. */
+export function getPrinting(db: Db, printId: string): PrintingRow | null {
+  const row = db
+    .prepare(
+      `SELECT p.print_id, p.oracle_id, c.name, c.layout, p.image_url, p.image_url_back
+       FROM printings p JOIN cards c ON c.oracle_id = p.oracle_id
+       WHERE p.print_id = ?`,
+    )
+    .get(printId) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    printId: String(row['print_id']),
+    oracleId: String(row['oracle_id']),
+    name: String(row['name']),
+    layout: String(row['layout']),
+    imageUrl: (row['image_url'] as string | null) ?? null,
+    imageUrlBack: (row['image_url_back'] as string | null) ?? null,
+  };
+}

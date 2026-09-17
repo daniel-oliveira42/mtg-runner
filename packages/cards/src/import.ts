@@ -27,6 +27,24 @@ export interface ImportRow {
 /** Pure mapping used by the importer; tested without a database. */
 export function toRows(card: ScryfallCard): ImportRow | null {
   if (!isWantedPrinting(card)) return null;
+  return buildRow(card);
+}
+
+/**
+ * Same conversion as `toRows`, but for a token printing fetched on purpose
+ * (`import-token-art.ts`, ADR-053) — `isWantedPrinting` stays as the bulk
+ * import's gate and is never asked about a layout it always refuses.
+ */
+export function toTokenRow(card: ScryfallCard): ImportRow | null {
+  if (card.layout !== 'token' || card.digital || (card.lang ?? 'en') !== 'en') return null;
+  const row = buildRow(card);
+  // `toLayout` has no 'token' case (a real in-game CardDefinition never needs one — `tokenToDefinition`
+  // always emits 'normal') and folds it into 'other'; keep the raw layout in the DB row so
+  // `checkTokenArt` (script-cards.ts) can tell a token printing apart from any other 'other' card.
+  return row && { ...row, cards: { ...row.cards, layout: 'token' } };
+}
+
+function buildRow(card: ScryfallCard): ImportRow | null {
   const def = toCardDefinition(card);
   /*
    * Secret Lair sticker sheets, art cards and the like have a type line of

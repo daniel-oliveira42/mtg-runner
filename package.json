@@ -22,6 +22,7 @@
     "cf:proxy-secrets": "tsx scripts/set-edge-proxy-secrets.ts",
     "announce": "tsx scripts/announce-release.ts",
     "cards:import": "tsx scripts/import-cards.ts",
+    "cards:tokens": "tsx scripts/import-token-art.ts",
     "cards:script": "tsx scripts/script-cards.ts",
     "cards:deck": "tsx scripts/build-deck.ts",
     "cards:coverage": "tsx scripts/deck-coverage.ts"

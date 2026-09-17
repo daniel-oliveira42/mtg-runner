@@ -18,8 +18,9 @@
 import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CardDefinition, DeckEntry, OracleId } from '@mtg-runner/engine';
-import { getCardByName, getDefinition, openDatabase, type Db } from '../packages/cards/src/db';
+import { collectTokenSpecs, tokenOracleId, type CardDefinition, type DeckEntry, type OracleId } from '@mtg-runner/engine';
+import { getCardByName, getDefinition, getPrinting, openDatabase, type Db } from '../packages/cards/src/db';
+import { TOKEN_ART } from '../packages/cards/src/tokenArt';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
@@ -95,6 +96,20 @@ function exportDeck(db: Db, listPath: string): void {
     process.exit(1);
   }
 
+  // Fichas (ADR-053): toda ficha que os scripts/atalhos do deck podem criar,
+  // com arte curada de propósito em `packages/cards/src/tokenArt.ts`.
+  const tokensMissingArt: string[] = [];
+  for (const def of defs.values()) {
+    for (const spec of collectTokenSpecs(def)) {
+      const id = tokenOracleId(spec);
+      if (art[id]) continue;
+      const entry = TOKEN_ART[id];
+      const printing = entry ? getPrinting(db, entry.printId) : null;
+      if (printing?.imageUrl) art[id] = printing.imageUrl;
+      else tokensMissingArt.push(`${spec.name} (${id})`);
+    }
+  }
+
   const isLand = (d: CardDefinition) => d.faces[0]?.types.includes('Land') ?? false;
   const nonland = [...defs.values()].filter((d) => !isLand(d));
   const scripted = nonland.filter((d) => !!d.faces[0]?.script && !d.faces[0]?.script.manualOnly);
@@ -116,6 +131,7 @@ function exportDeck(db: Db, listPath: string): void {
 
   console.log(`${deckName}: ${total} cartas (${defs.size} distintas), comandante: ${commanders.length}`);
   console.log(`  não-terrenos scriptados: ${scripted.length}/${nonland.length}  (o bot só conjura os scriptados)`);
+  if (tokensMissingArt.length) console.log(`  fichas sem arte curada: ${tokensMissingArt.join(', ')}`);
   console.log(`  bundle: ${out}`);
 }
 
