@@ -34,8 +34,8 @@ describe('isTerminalClose', () => {
     expect(isTerminalClose(1001, 'room expired')).toBe(true);
   });
 
-  it('does NOT treat a generic 1001 (e.g. hostServer graceful shutdown) as terminal', () => {
-    // "host encerrado" — a `pnpm host` restart the client should retry through.
+  it('does NOT treat a generic 1001 (e.g. a Worker deploy) as terminal', () => {
+    // "host encerrado" — a deploy the client should retry through, not a dead end.
     expect(isTerminalClose(1001, 'host encerrado')).toBe(false);
   });
 

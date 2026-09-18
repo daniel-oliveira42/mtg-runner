@@ -525,6 +525,11 @@ de ativação diferente de `{T}` (Signets, Lotus Petal, filter lands) e mana fil
 
 ## ADR-026 — Rede: host autoritativo por WebSocket, seat estático, reconexão por projeção (V1.2, passos 1-4)
 
+> Nota (ADR-056): as partes 2 e 3 abaixo (`hostServer.ts` como processo Node à parte, `pnpm host`,
+> seat decidido pela URL "LAN apenas") descrevem a LAN, removida depois que a rede online (ADR-043 +
+> ADR-050) foi validada em playtest — o resto desta ADR (`Host` transporte-agnóstico, identidade por
+> assento, reconexão por projeção) continua valendo tal como escrito, só o listener LAN saiu.
+
 Contexto: a fronteira Worker/`postMessage` (ADR-001/ADR-021) já tinha a forma da fronteira de rede —
 mensagens serializáveis, uma projeção por assento — então o trabalho era trocar o transporte, não a
 arquitetura (`docs/ARCHITECTURE.md`, "Fronteira de rede"). Os quatro primeiros passos do V1.2 já
@@ -1184,7 +1189,8 @@ Decisão:
 
 1. **Autoridade na Cloudflare**: um Worker + Durable Object `Room` por partida. O `Host`
    transport-agnóstico (agora em `packages/host`) roda dentro do DO; clientes só recebem
-   `project(state, seat)`. LAN (`pnpm host` + `hostServer.ts`) permanece para dev.
+   `project(state, seat)`. LAN (`pnpm host` + `hostServer.ts`) permanecia para dev — removida na
+   ADR-056, depois que esta rede online foi validada em playtest.
 
 2. **Custo US$0 no MVP**: Workers Free + DO SQLite Free + Access Free (≤50 users). Hibernation
    WebSocket entre ações de EDH. Workers Paid (~US$5) só se as quotas Free apertarem — mesmo código.
@@ -1661,14 +1667,15 @@ no item 4 mostra que não é urgente; fica pronto para quando deixar de ser); en
 desconectado (outbox — decisão explícita do item 1); Workers Paid (segue "só se as quotas Free
 apertarem", ADR-043 item 2).
 
-Consequências: a partida sobrevive tanto a um deploy do Worker quanto a um `pnpm host` reiniciado na
-mesma porta (LAN), sem intervenção manual — dentro do que `persist()` já tinha gravado antes da queda;
-o que foi digitado durante a lacuna se perde silenciosamente por decisão (item 1), não por bug.
-`docs/ARCHITECTURE.md` § "Fronteira de rede" e `docs/ROADMAP.md` § V1.2.1 precisam perder a cláusula
-"deploy do Worker ainda derruba WS" — I4 fecha no código; falta o mesmo playtest humano que fechou
-I1–I3 (2+ browsers contra um deploy de verdade). `apps/edge` ganhou seu primeiro arquivo de teste
+Consequências: a partida sobrevive a um deploy do Worker sem intervenção manual — dentro do que
+`persist()` já tinha gravado antes da queda; o que foi digitado durante a lacuna se perde
+silenciosamente por decisão (item 1), não por bug. `apps/edge` ganhou seu primeiro arquivo de teste
 sobre lógica do `Room` (`sockets.test.ts`) sem precisar de miniflare — o mesmo truque de extrair
 função pura que já sustentava `lobby.test.ts`.
+
+> Nota (ADR-056): playtest humano de I1–I4 feito e validado (2+ browsers, `pnpm edge:deploy` no meio
+> da partida). A cláusula "LAN (`pnpm host`) reiniciado na mesma porta" acima descrevia `hostServer.ts`,
+> removido junto com a LAN — a reconexão pra ele deixou de existir com o transporte que a carregava.
 
 ## ADR-051 — Quem começa (d20 ou sorteio) e pré-jogo simultâneo (supersede a ordem da ADR-013)
 
@@ -1948,3 +1955,48 @@ lista traz anotação (timeout curto, no máximo 2 requests). `pnpm cards:deck` 
 então colar um export num `decks/*.txt` passa a dar a arte certa offline; as sete listas commitadas
 são nomes puros, e nenhum bundle mudou. Fora: picker de impressão na UI (é deck builder, ADR-011),
 cache local da imagem e legalidade de Commander.
+
+## ADR-056 — Rede só online: LAN removida (supersede partes 2 e 3 da ADR-026)
+
+Contexto: a V1.2.1 online (ADR-043 + ADR-050, I1–I4) foi playtestada e validada com os amigos —
+criar sala, jogar, e um deploy do Worker no meio da partida, com o cliente reconectando sozinho. A
+LAN da V1.2 (`pnpm host` + `apps/desktop/src/server/hostServer.ts`, um processo Node à parte porque
+um WebView só é cliente, nunca servidor) provou o desenho de `Host` transporte-agnóstico antes de a
+rede online existir, mas nunca chegou a ser jogada de verdade em 2+ máquinas — e desde que a online
+existe, cobre o mesmo caso de uso ("os quatro em casas ou máquinas diferentes") a US$0 no Free, sem
+achar IP nem abrir porta no firewall. Manter os dois significava dois listeners (`hostServer.ts` e
+`room.ts`) parseando a mesma mensagem de assento (`options`/`awayAct`/`rewind`/`restart`/`Action`) de
+dois jeitos ligeiramente diferentes, e só um deles (`hostServer.ts`) tinha teste de isolamento
+multi-cliente sobre transporte de verdade — o outro (`room.ts`) não tinha nenhum.
+
+Decisão:
+
+1. **LAN sai inteira.** `scripts/host.ts`, `apps/desktop/src/server/hostServer.ts` e o script `host`
+   da raiz foram apagados; a dependência `ws` saiu de `apps/desktop` (continua como transitiva de
+   `wrangler` em `apps/edge`, sem relação). `NetworkJoin.tsx` perdeu a aba/`joinLan` — resta um único
+   campo de convite, que aceita tanto `?room=&lobby=` (sala) quanto um `wss://…?seat=&token=` (reconexão
+   direta de assento, `parseOnlineInvite`'s `kind: 'seat'`) — não é LAN, é o mesmo formato que a
+   reconexão manual da online já usava.
+2. **O parsing de mensagem de assento virou `routeSeatMessage`** (`packages/host/src/route.ts`),
+   extraído de `room.ts` e do `hostServer.ts` já removido antes de apagar este último — uma função
+   pura testada isoladamente (`packages/host/test/route.test.ts`) em vez de duas cópias quase iguais.
+   `room.ts` passa hooks (`makeBot`, `onBotInstalled`, `restartConfig`, `reply`) para as partes que são
+   específicas do Durable Object (rotação de token ao instalar bot, config de restart reconstruída do
+   `RoomMeta`) — `packages/host` continua sem depender de `@mtg-runner/ai`.
+3. **O teste de isolamento do passo 5 (ADR-026) passou a rodar sobre um transporte em memória**
+   (`apps/desktop/test/support/memoryTransport.ts`, `MemoryServer`/`MemoryWebSocket`) em vez de um
+   socket TCP real — ainda round-tripping cada mensagem por `JSON.stringify`/`JSON.parse` nos dois
+   sentidos, então o formato de fio continua exercitado de verdade, só não o socket em si.
+   `apps/desktop/test/seatIsolation.test.ts` substitui `networkIsolation.test.ts`: mesmas asserções
+   (mão alheia sempre oculta, `pending` completo só pro decisor) numa partida real de 4 assentos com
+   `LinearBot` do lado do cliente. `networkRelay.test.ts`/`networkRelay.reconnect.test.ts` trocaram
+   `hostServer.ts` real pelo mesmo `MemoryServer`; `MemoryServer.swapHost()` simula um deploy/hibernação
+   "no mesmo endereço" sem precisar rebindar uma porta TCP de verdade.
+
+Consequências: `docs/ROADMAP.md` § V1.2 fecha por completo (o "falta o playtest com os amigos" saía do
+código, não de uma feature perdida). `docs/ARCHITECTURE.md` e `CLAUDE.md` perdem toda menção a
+`pnpm host`/`hostServer.ts`/`ws`. `TableSource`'s variante `network` perdeu o campo `address` (era só
+o texto bruto digitado, redundante com `url` desde que só sobra o campo de convite). Nada na engine
+muda — isto é só transporte. Se um dia a rede em rede local sem depender da Cloudflare voltar a
+importar, a extração de `routeSeatMessage` faz o listener novo começar bem mais barato do que
+`hostServer.ts` começou.

@@ -1,29 +1,28 @@
 /**
- * hostServer.test.ts proves isolation once, at the very first catch-up view,
- * for 2 of 4 seats. This proves it holds CONTINUOUSLY across a real multi-turn
- * game, with all 4 seats connected as real WebSocket clients and every single
- * decision — mulligan through combat — round-tripping over the real transport
- * (V1.2 passo 5/5), decided by a real LinearBot per seat instead of a
- * server-side one. Client-side bots, not `Host`'s own bot map, is the point:
- * it forces every decision through hostServer.ts/networkRelay's real wire
- * format instead of resolving server-side with no socket involved.
+ * route.test.ts (@mtg-runner/host) proves routeSeatMessage's parsing once,
+ * in isolation. This proves the isolation that actually matters CONTINUOUSLY
+ * across a real multi-turn game, with all 4 seats connected as clients and
+ * every single decision — mulligan through combat — round-tripping through
+ * JSON.stringify/parse (MemoryServer, replacing LAN's hostServer.ts, removed
+ * I0/ADR-056), decided by a real LinearBot per seat instead of a server-side
+ * one. Client-side bots, not `Host`'s own bot map, is the point: it forces
+ * every decision through the wire format instead of resolving server-side
+ * with no socket involved.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { isFullDecision, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
-import { networkInterfaces } from 'node:os';
-import WebSocket from 'ws';
 import { Host } from '../src/game/host';
-import { createHostServer, type HostServerHandle } from '../src/server/hostServer';
+import { MemoryServer, MemoryWebSocket } from './support/memoryTransport';
 import type { FromWorker, Pending } from '../src/game/protocol';
-import { SEATS, tableConfig, YOU } from '../src/game/setup';
+import { SEATS, tableConfig } from '../src/game/setup';
 
 /** Safety valve, same spirit as engine's MAX_DECISIONS_PER_DRIVE — bounds the test's wall time
- *  instead of running an entire game to completion over real sockets. */
+ *  instead of running an entire game to completion. */
 const DECISION_BUDGET = 250;
 
 class AutoClient {
-  readonly socket: WebSocket;
+  readonly socket: MemoryWebSocket;
   readonly violations: string[] = [];
   private readonly bot: LinearBot;
   private opened: Promise<void>;
@@ -35,19 +34,19 @@ class AutoClient {
   over = false;
 
   constructor(
-    url: string,
+    server: MemoryServer,
     private readonly seat: Seat,
     private readonly budget: { remaining: number },
   ) {
     this.bot = new LinearBot(seat);
-    this.socket = new WebSocket(`${url}/?seat=${seat}`);
+    this.socket = server.connect(`ws://memory/?seat=${seat}`);
     this.opened = new Promise((resolve, reject) => {
-      this.socket.once('open', () => resolve());
-      this.socket.once('error', reject);
+      this.socket.onopen = () => resolve();
+      this.socket.onerror = () => reject(new Error('socket error'));
     });
-    this.socket.on('message', (raw) => {
-      void this.handle(JSON.parse(raw.toString()) as FromWorker);
-    });
+    this.socket.onmessage = (ev) => {
+      void this.handle(JSON.parse(ev.data) as FromWorker);
+    };
   }
 
   waitOpen(): Promise<void> {
@@ -124,27 +123,23 @@ async function waitFor(check: () => boolean, timeoutMs = 45000): Promise<void> {
   }
 }
 
-describe('network isolation over a real multi-turn game (V1.2 passo 5/5)', () => {
-  let handle: HostServerHandle | undefined;
+describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo 5/5)', () => {
   let clients: AutoClient[] = [];
 
-  afterEach(async () => {
+  afterEach(() => {
     for (const c of clients) c.socket.close();
     clients = [];
-    await handle?.close();
-    handle = undefined;
   });
 
-  // 250 real decisions round-tripping over 4 real sockets is comfortably real work — give it
+  // 250 real decisions round-tripping over 4 clients is comfortably real work — give it
   // more room than vitest's 5s default instead of racing the clock.
   it('never leaks a hand or full decision options to the wrong seat across a whole real game', async () => {
     const host = new Host({});
     await host.create(tableConfig(7, 0));
-    handle = await createHostServer(host, { port: 0, seatCount: SEATS.length });
-    const url = `ws://127.0.0.1:${handle.port}`;
+    const server = new MemoryServer(host, SEATS.length);
 
     const budget = { remaining: DECISION_BUDGET };
-    clients = SEATS.map((seat) => new AutoClient(url, seat, budget));
+    clients = SEATS.map((seat) => new AutoClient(server, seat, budget));
     await Promise.all(clients.map((c) => c.waitOpen()));
 
     await waitFor(() => budget.remaining <= 0 || clients.some((c) => c.over));
@@ -154,34 +149,4 @@ describe('network isolation over a real multi-turn game (V1.2 passo 5/5)', () =>
 
     for (const c of clients) expect(c.violations).toEqual([]);
   }, 60000);
-
-  // `hostServer.ts` never passes a `host` option to `WebSocketServer`, so it defers to Node's
-  // default (all interfaces) — but that had never actually been exercised over anything but
-  // 127.0.0.1/localhost. A friend on the LAN connects via the host's real IP, not loopback.
-  it('accepts a connection over the machine\'s real LAN address, not just loopback', async () => {
-    const lanAddress = Object.values(networkInterfaces())
-      .flat()
-      .find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
-    if (!lanAddress) {
-      console.warn('no non-loopback IPv4 interface found in this environment — skipping');
-      return;
-    }
-
-    const host = new Host({});
-    await host.create(tableConfig(1, 0));
-    handle = await createHostServer(host, { port: 0, seatCount: SEATS.length });
-
-    const socket = new WebSocket(`ws://${lanAddress}:${handle.port}/?seat=${YOU}`);
-    const opened = new Promise<void>((resolve, reject) => {
-      socket.once('open', () => resolve());
-      socket.once('error', reject);
-    });
-    const firstMessage = new Promise<FromWorker>((resolve) => socket.once('message', (raw) => resolve(JSON.parse(raw.toString()))));
-
-    await opened;
-    const msg = await firstMessage;
-    expect(msg.type).toBe('view');
-
-    socket.close();
-  });
 });

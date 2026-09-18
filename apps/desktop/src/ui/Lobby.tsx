@@ -44,8 +44,8 @@ export function Lobby({
   skipInvite,
 }: {
   onSource: (source: TableSource) => void;
-  /** last host+seat this client used (V1.2 passo 4) — lets a rejoin skip retyping the address */
-  initialNetwork?: { address: string; seat: Seat };
+  /** last invite URL+seat this client used (V1.2 passo 4) — lets a rejoin skip retyping it */
+  initialNetwork?: { url: string; seat: Seat };
   onReport: (opts?: { what?: string; kind?: ReportKind }) => void;
   /** leaving a table must not auto-rejoin via `?room=&lobby=` still in the URL */
   skipInvite?: boolean;

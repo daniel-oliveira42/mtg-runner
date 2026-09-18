@@ -155,7 +155,6 @@ export function WaitingRoom({
         mode: 'network',
         url: mine.url,
         seat: mine.seat,
-        address: mine.url,
       });
     },
     [onJoin],

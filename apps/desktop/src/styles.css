@@ -369,12 +369,6 @@ button:disabled {
   margin-top: 4px;
 }
 
-.networkjoin__tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
 .networkjoin__hint {
   font-size: 12px;
   color: var(--muted);
@@ -1913,10 +1907,10 @@ button:disabled {
 
 /* ---------------------------------------------------------------- reconectando */
 
-/* Table.tsx: blocks input while networkRelay.ts auto-retries after a deploy or
-   a `pnpm host` restart (I4, ADR-050) — same click-catcher language as
-   .history-overlay, since a click dropped during the gap does not replay on
-   its own (networkRelay.ts keeps no outbox). */
+/* Table.tsx: blocks input while networkRelay.ts auto-retries after a Worker
+   deploy (I4, ADR-050) — same click-catcher language as .history-overlay,
+   since a click dropped during the gap does not replay on its own
+   (networkRelay.ts keeps no outbox). */
 .reconnect-overlay {
   position: fixed;
   inset: 0;

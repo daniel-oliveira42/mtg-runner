@@ -122,8 +122,8 @@ proxy `/api/edge` + `EDGE_PROXY_SECRET`; WebSocket autentica com token de assent
    Push em `develop` roda `wrangler deploy` do edge depois do typecheck **só se**
    mudou path relevante (`apps/edge`, `packages/{engine,ai,host}`,
    `apps/desktop/src/decks`, `pnpm-lock.yaml` — ver
-   [`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Deploy ainda derruba
-   salas ao vivo (I4).
+   [`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Um deploy não derruba
+   mais salas ao vivo (I4, ADR-050) — o cliente reconecta sozinho.
 3. **Access no Pages** (`mtg-runner.pages.dev`): self-hosted + e-mails + One-time PIN.
 4. **Remova Access do hostname do Worker** (Zero Trust → Access → Applications → app de
    `mtg-runner-edge…workers.dev` → Delete). **Mantenha** Access no Pages. Cookie Access entre
@@ -157,48 +157,20 @@ proxy `/api/edge` + `EDGE_PROXY_SECRET`; WebSocket autentica com token de assent
 **Na mesa:**
 
 1. Cada um abre o cliente web publicado (PIN do Access no **Pages**).
-2. Lobby → “Conectar numa rede” → **Online** → “Criar sala”. A sala atribui um assento
+2. Landing → “Jogar online” → “Criar sala”. A sala atribui um assento
    automaticamente; escolha seu deck e quantos bots entram (0 é válido — mesa de só gente,
    mínimo 2 jogadores no total). Copie **um** convite (`?room=&lobby=`). “Começar” empacota
    a mesa (assentos densos) e sobe a partida.
-3. Reconexão no meio do jogo continua manual (sair → o lobby lembra o último assento).
+3. Se a conexão cair (rede, deploy do Worker), o cliente reconecta sozinho com backoff — nada pra
+   clicar. Só se as tentativas se esgotarem (ou a sala expirar) é que "sair da partida" volta pro
+   lobby, que já lembra o último convite usado.
 
-Decks online são os bundles Commander reais (embaralhados pela seed). Reconexão manual como na LAN.
-Sala expira ~6 h sem atividade. Logs do Worker não incluem mão, `pending` nem token.
+Decks online são os bundles Commander reais (embaralhados pela seed). A partida sobrevive tanto a um
+deploy do Worker quanto a uma hibernação (I4, ADR-050) — o Durable Object persiste `GameState` a cada
+ação. Sala expira ~6 h sem atividade. Logs do Worker não incluem mão, `pending` nem token.
 
-### LAN (V1.2 / ADR-026) — mesma Wi-Fi
-
-Um dos amigos hospeda a partida rodando um processo à parte; os outros conectam de dentro da mesa
-normal (`pnpm dev`), sem instalar nada a mais. Só LAN.
-
-**Quem hospeda:**
-
-1. Descubra o IP da sua máquina na rede local:
-   - Windows: `ipconfig` (procure "Endereço IPv4" na sua placa de rede/Wi-Fi)
-   - macOS/Linux: `ifconfig` ou `ip addr` (procure algo como `192.168.x.x` ou `10.x.x.x`)
-2. Na raiz do repo: `pnpm host [seed] [porta] [assentosComBot]` — por exemplo:
-   ```bash
-   pnpm host 1 8787        # 4 assentos, todos esperando gente conectar
-   pnpm host 1 8787 2,3    # assentos 2 e 3 viram LinearBot; só 0 e 1 precisam entrar
-   ```
-   O terminal imprime os assentos livres. O Windows pode pedir permissão de firewall na primeira
-   vez — permita (rede privada/particular basta, não precisa expor na rede pública).
-3. Passe seu IP + porta pros amigos (ex.: `192.168.0.5:8787`).
-
-**Quem entra:**
-
-1. `cd apps/desktop && pnpm dev` (cada um na própria máquina — não precisa do banco de cartas nem do
-   host rodando localmente).
-2. Na tela inicial, "conectar numa rede" → digite `<ip-de-quem-hospeda>:<porta>` → escolha o assento
-   combinado → "conectar".
-
-Se cair no meio da partida, a reconexão é sempre manual: "sair da partida" volta pro lobby, que já
-lembra o último host+assento — só clicar em "conectar" de novo. O jogo continua de onde estava
-enquanto o processo do host (ou o Durable Object online) viver; se o host LAN cair, a partida se
-perde (log persistido ainda não existe — ver `docs/ROADMAP.md`).
-
-Hoje `pnpm host` (LAN) usa decks de teste da engine (fixtures). Online usa bundles Commander.
-"Jogar sozinho" continua 100% offline.
+"Jogar sozinho" continua 100% offline. (LAN, V1.2/`pnpm host`, foi removida — ADR-056: nunca chegou a
+ser testada com pessoas de verdade, e online cobre o mesmo caso de uso a US$0.)
 
 ## Enviar feedback (bugs e sugestões)
 

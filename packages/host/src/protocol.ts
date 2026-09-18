@@ -33,9 +33,10 @@ export type ToWorker =
   /**
    * network.worker.ts only (V1.2 passo 3a): dial a real host over WebSocket
    * instead of running a local game. The URL already carries the seat
-   * (`?seat=<n>`, see hostServer.ts) — the host decides everything else
-   * (config, bots, what this seat may see), so `create`/`setViewer`/`bots`
-   * are meaningless here. `options` is forwarded: yield is per connecting seat.
+   * (`?seat=<n>`, see apps/edge/src/room.ts) — the host decides everything
+   * else (config, bots, what this seat may see), so `create`/`setViewer`/
+   * `bots` are meaningless here. `options` is forwarded: yield is per
+   * connecting seat.
    */
   | { type: 'connect'; url: string }
   /**
@@ -125,8 +126,8 @@ export type FromWorker =
    * "desconectado" state instead of a one-off toast.
    *
    * `retrying` (I4, ADR-050): the relay is auto-reconnecting with backoff — the
-   * host process/DO can come back (a deploy, a `pnpm host` restart) with the
-   * game state intact, so this isn't necessarily the dead end `disconnectReason`
+   * DO can come back (a Worker deploy) with the game state intact, so this
+   * isn't necessarily the dead end `disconnectReason`
    * alone used to mean. `retrying: false` (or absent) is that dead end: a
    * terminal close, or backoff exhausted — the table falls back to the manual
    * "Reconectar" button.

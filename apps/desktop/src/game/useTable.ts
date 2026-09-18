@@ -52,9 +52,7 @@ export type TableSource =
   // `firstPlayer` (ADR-051): omitted keeps today's default (seat 0 starts).
   // `seed`: when set, the opening deal uses it; restart always rolls a fresh one.
   | { mode: 'solo'; yourDeckIndex: number; firstPlayer?: StartingPlayerRule; seed?: number }
-  /** `address` is the raw host:port the user typed — kept alongside the derived `url` so a
-   *  dropped connection can pre-fill NetworkJoin with where it came from (V1.2 passo 4). */
-  | { mode: 'network'; url: string; seat: Seat; address: string };
+  | { mode: 'network'; url: string; seat: Seat };
 
 export interface Table {
   mode: TableSource['mode'];
@@ -73,8 +71,8 @@ export interface Table {
   disconnectReason: string | null;
   /**
    * The relay is auto-reconnecting with backoff (I4, ADR-050) — the host can
-   * come back with the game intact (deploy, `pnpm host` restart), so this is
-   * not the dead end `disconnectReason` alone used to mean. False once the
+   * come back with the game intact (a Worker deploy), so this is not the
+   * dead end `disconnectReason` alone used to mean. False once the
    * table gives up (terminal close, or attempts exhausted) and falls back to
    * the manual "Reconectar" button.
    */
@@ -331,7 +329,7 @@ export function useTable(source: TableSource | null): Table {
   // fresh Worker used to always reset to DEFAULT_YIELD), push it to whichever
   // Worker is live. `seat` fixes the god-view bug where the policy used to
   // land on the viewer instead of the player (engine.worker.ts) — a network
-  // host ignores it and uses the claimed seat instead (hostServer.ts).
+  // host ignores it and uses the claimed seat instead (room.ts).
   const applyPolicy = useCallback(
     (updater: (cur: YieldPolicy) => YieldPolicy) => {
       setYieldState((cur) => {

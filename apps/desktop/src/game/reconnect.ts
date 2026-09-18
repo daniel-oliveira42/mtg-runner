@@ -23,10 +23,9 @@ export function backoffMs(attempt: number, rnd: () => number = Math.random): num
 
 /**
  * A close the client should NOT retry: the seat was displaced by another
- * connection (4409, room.ts/hostServer.ts), the room expired (1001 'room
- * expired', the DO's TTL alarm), or a protocol-level rejection (4000-4003 —
- * invalid seat/token/JSON). Anything else (host restart, deploy, network blip)
- * is worth retrying.
+ * connection (4409, room.ts), the room expired (1001 'room expired', the
+ * DO's TTL alarm), or a protocol-level rejection (4000-4003 — invalid
+ * seat/token/JSON). Anything else (deploy, network blip) is worth retrying.
  */
 export function isTerminalClose(code: number, reason: string): boolean {
   if (code === 4409 || reason === 'replaced') return true;

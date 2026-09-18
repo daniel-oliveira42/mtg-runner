@@ -236,7 +236,7 @@ export function Table({
   const active = view.players[view.turn.active]?.name ?? '';
   const nSeats = view.players.length;
   // clockwise from you (ADR-051's reveal names this same order) — matters once
-  // you aren't seat 0, which never happens solo but does online/LAN.
+  // you aren't seat 0, which never happens solo but does online.
   const opponents = clockwiseOpponents(nSeats, youSeat);
   // you always land at the start of the grid's last row. Two seats are stacked
   // (opponent on top) — side-by-side columns fight the campo-to-campo axis.
@@ -318,8 +318,8 @@ export function Table({
         </div>
       )}
       {/* Auto-retrying (I4, ADR-050): the host can come back with the game intact
-          (deploy, `pnpm host` restart), so this blocks input instead of offering
-          the dead-end banner below — a click during the gap is silently dropped
+          (a Worker deploy), so this blocks input instead of offering the
+          dead-end banner below — a click during the gap is silently dropped
           by networkRelay.ts (no outbox), so a click-catcher is what makes that
           honest instead of confusing. */}
       {mode === 'network' && !connected && retrying && (

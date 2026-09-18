@@ -1,24 +1,25 @@
 /**
- * The browser side of V1.2's transport (ADR-021): relays ToWorker/FromWorker
- * over a real WebSocket instead of running a local Host (see
- * apps/desktop/src/server/hostServer.ts, the listening side, for why that
- * has to be a separate Node process). useTable.ts doesn't need to know which
- * Worker it's talking to — both speak the same protocol.ts messages.
+ * The browser side of the online transport (ADR-021, ADR-043): relays
+ * ToWorker/FromWorker over a real WebSocket to the edge Worker's `Room`
+ * Durable Object instead of running a local Host. useTable.ts doesn't need
+ * to know which Worker it's talking to — both speak the same protocol.ts
+ * messages. (LAN's `hostServer.ts`, the listening side this used to also
+ * talk to, was removed in I0, ADR-056 — online is the only transport now.)
  *
  * Lives outside network.worker.ts on purpose, same reasoning as drive.ts and
  * host.ts: no `self`, no postMessage, testable with a plain in-memory `post`
- * and a real WebSocket against a real hostServer.
+ * and an injectable WebSocket constructor (see test/support/memoryTransport.ts).
  *
  * A connection is bound to exactly one seat for its whole lifetime — decided
- * by the URL's `?seat=` at connect time, server-side (hostServer.ts). The
- * host owns the game, the bots, and what each seat may see, so `create`,
+ * by the URL's `?seat=` at connect time, server-side (room.ts). The host
+ * owns the game, the bots, and what each seat may see, so `create`,
  * `setViewer` and `bots` don't apply to a network client. `options` is the
  * seat's own yield policy and is forwarded (the host applies it to `?seat=`).
  *
- * Auto-reconnect (I4, ADR-050): a deploy of the edge Worker (or a `pnpm host`
- * restart) evicts the connection but not the game — `Room`/`Host` snapshot and
- * restore GameState, so the fix on this side is purely "come back and ask for
- * a view again". No outbox: while the socket is down nobody else can act
+ * Auto-reconnect (I4, ADR-050): a deploy of the edge Worker evicts the
+ * connection but not the game — `Room`/`Host` snapshot and restore
+ * GameState, so the fix on this side is purely "come back and ask for a
+ * view again". No outbox: while the socket is down nobody else can act
  * either (the room is frozen), and `manual.*` actions have no idempotency key
  * the way `decide` does via `decisionId`, so anything not already sent is
  * simply dropped rather than risk a double-apply on reconnect.

@@ -8,17 +8,8 @@
  * LinearBots and then createGame.
  */
 import { LinearBot } from '@mtg-runner/ai';
-import type { Action, PlayerController, Seat, StartingPlayerRule } from '@mtg-runner/engine';
-import {
-  Host,
-  isAwayAct,
-  isRestart,
-  isRewind,
-  parsePolicy,
-  type FromWorker,
-  type HostSnapshot,
-  type YieldPolicyWire,
-} from '@mtg-runner/host';
+import type { PlayerController, Seat, StartingPlayerRule } from '@mtg-runner/engine';
+import { Host, routeSeatMessage, type FromWorker, type HostSnapshot } from '@mtg-runner/host';
 import { bundleCatalog, customArtPayload, isBundleIndex, labelsFromPicks, roomConfig, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
 import {
@@ -67,10 +58,6 @@ function actionTypeOf(msg: unknown): string | undefined {
     return (msg as { type: string }).type;
   }
   return undefined;
-}
-
-function isYieldOptions(msg: unknown): msg is { type: 'options'; policy: YieldPolicyWire } {
-  return !!msg && typeof msg === 'object' && (msg as { type?: string }).type === 'options' && 'policy' in msg;
 }
 
 function randomToken(): string {
@@ -656,64 +643,40 @@ export class Room implements DurableObject {
       return;
     }
     const seat = att.seat;
-    let msg: unknown;
+    const raw = typeof message === 'string' ? message : new TextDecoder().decode(message);
+    const meta = this.meta;
+    let peeked: unknown;
     try {
-      msg = JSON.parse(typeof message === 'string' ? message : new TextDecoder().decode(message));
+      peeked = JSON.parse(raw);
     } catch {
-      edgeLog('room.ws.bad-json', { roomId: roomIdOf(this.ctx), seat });
-      ws.send(JSON.stringify({ type: 'error', message: 'invalid JSON' }));
-      return;
+      /* routeSeatMessage below logs+replies the same way for bad JSON */
     }
-    if (isYieldOptions(msg)) {
-      this.host.setPolicy(seat, parsePolicy(msg.policy));
-      await this.host.resume();
-      await this.persist();
-      return;
-    }
-    if (isAwayAct(msg)) {
-      if (msg.op === 'bot') {
-        await this.host.awayAct(seat, msg.seat as Seat, 'bot', new LinearBot(msg.seat as Seat));
-        if (!this.meta.botSeats.includes(msg.seat as Seat)) {
-          this.meta.botSeats = [...this.meta.botSeats, msg.seat as Seat];
+    edgeLog('room.ws.message', { roomId: roomIdOf(this.ctx), seat, actionType: actionTypeOf(peeked) });
+
+    const mutated = await routeSeatMessage(this.host, seat, raw, {
+      makeBot: (target) => new LinearBot(target),
+      onBotInstalled: (target) => {
+        if (!meta.botSeats.includes(target)) meta.botSeats = [...meta.botSeats, target];
+        meta.tokens[String(target)] = randomToken();
+      },
+      restartConfig: () => {
+        // rewind ring lives only in this DO's memory, not in HostSnapshot — a
+        // hibernation between the spell and the rewind loses the ability to undo it
+        const n = meta.playerCount ?? 4;
+        const buf = new Uint32Array(1);
+        crypto.getRandomValues(buf);
+        meta.seed = buf[0]! % 1_000_000;
+        return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer);
+      },
+      reply: (m) => {
+        try {
+          ws.send(JSON.stringify(m));
+        } catch {
+          /* closing */
         }
-        this.meta.tokens[String(msg.seat)] = randomToken();
-        edgeLog('room.away.bot', { roomId: roomIdOf(this.ctx), seat: msg.seat, actionType: 'bot' });
-      } else {
-        await this.host.awayAct(seat, msg.seat as Seat, msg.op);
-        edgeLog('room.away', { roomId: roomIdOf(this.ctx), seat: msg.seat, actionType: msg.op });
-      }
-      await this.persist();
-      return;
-    }
-    if (isRewind(msg)) {
-      // rewind ring lives only in this DO's memory, not in HostSnapshot — a
-      // hibernation between the spell and the rewind loses the ability to undo it
-      await this.host.rewind(seat, msg.to);
-      edgeLog('room.rewind', { roomId: roomIdOf(this.ctx), seat });
-      await this.persist();
-      return;
-    }
-    if (isRestart(msg)) {
-      const n = this.meta.playerCount ?? 4;
-      const buf = new Uint32Array(1);
-      crypto.getRandomValues(buf);
-      this.meta.seed = buf[0]! % 1_000_000;
-      await this.host.restart(
-        seat,
-        roomConfig(this.meta.seed, n, this.meta.botSeats, this.meta.deckPicks, this.meta.customDecks, this.meta.firstPlayer),
-      );
-      edgeLog('room.restart', { roomId: roomIdOf(this.ctx), seat, seed: this.meta.seed });
-      await this.persist();
-      return;
-    }
-    const action = msg as Action;
-    if (action.seat !== seat) {
-      ws.send(JSON.stringify({ type: 'error', message: 'not your seat' }));
-      return;
-    }
-    edgeLog('room.action', { roomId: roomIdOf(this.ctx), seat, actionType: actionTypeOf(action) });
-    await this.host.submit(action);
-    await this.persist();
+      },
+    });
+    if (mutated) await this.persist();
   }
 
   async webSocketClose(ws: WebSocket, _code: number, _reason: string, _wasClean: boolean): Promise<void> {

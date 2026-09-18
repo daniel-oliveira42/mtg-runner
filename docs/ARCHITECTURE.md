@@ -167,22 +167,22 @@ UUIDs quebrariam o determinismo (replay, fork de bot): os contadores vivem em `s
 
 Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fronteira de segurança: o que não atravessa `project` é exatamente o que um cliente não consegue trapacear. Três consequências que deixam de ser boas práticas e viram compromissos:
 
-- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`. Na LAN o host é o processo Node (`pnpm host`); na internet (ADR-043) é um Durable Object `Room` no Worker — mesmo `Host` em `packages/host`.
+- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`. O host é um Durable Object `Room` no Worker (ADR-043) — `Host` em `packages/host`. (A LAN provou esse desenho rodando o mesmo `Host` num processo Node à parte; removida na ADR-056 depois que a rede online foi validada em playtest.)
 - **`pending` é endereçado.** Mandar o `pending` inteiro para todo mundo entregaria a mão do assento decisor junto com as opções de `cast` dele.
 - **Reconexão reusa a projeção, não reconstrói o estado (ADR-026).** O host mantém o
-  `GameState` (LAN: RAM do processo; online: snapshot no storage do DO para hibernação) entre uma ação e outra; um assento que cai e
-  reconecta com o mesmo `?seat=` (e token online) simplesmente recebe `project(state, seat)` de novo — dump do agora,
+  `GameState` (snapshot no storage do DO para hibernação) entre uma ação e outra; um assento que cai e
+  reconecta com o mesmo `?seat=` e token simplesmente recebe `project(state, seat)` de novo — dump do agora,
   não replay do histórico. Log de ações + seed continua sendo a fonte de verdade da tabela em
-  "Contrato 1", reservado (ADR-026) para o dia em que o PRÓPRIO processo host precisar sobreviver a
-  uma queda/reinício — problema diferente do cliente que cai.
-- **A partida sobrevive a um deploy do Worker (ADR-050, I4).** O storage do DO já persistia
-  `GameState` a cada ação (ADR-043 item 4); o que faltava era o cliente voltar sozinho.
+  "Contrato 1", reservado (ADR-026) para o dia em que o PRÓPRIO Durable Object precisar sobreviver a
+  uma queda de vez — problema diferente do cliente que cai.
+- **A partida sobrevive a um deploy do Worker (ADR-050, I4), validado em playtest.** O storage do DO
+  já persistia `GameState` a cada ação (ADR-043 item 4); o que faltava era o cliente voltar sozinho.
   `networkRelay.ts` reconecta com backoff exponencial em vez de só avisar `disconnected` uma vez, e um
   assento reconectando DESLOCA o socket velho (`4409`/`'replaced'`, terminal no cliente) em vez de ser
   recusado por já estar "ocupado" — sem isso a própria notificação de queda, ainda não entregue,
-  trancaria o jogador do lado de fora da própria cadeira. `hostServer.ts` (LAN) trata `pnpm host`
-  reiniciado na mesma porta do mesmo jeito. Sem outbox: uma ação composta enquanto o socket está fora
-  é descartada, não enfileirada — `manual.*` não tem `decisionId` para detectar reenvio duplicado.
+  trancaria o jogador do lado de fora da própria cadeira. Sem outbox: uma ação composta enquanto o
+  socket está fora é descartada, não enfileirada — `manual.*` não tem `decisionId` para detectar
+  reenvio duplicado.
 - **Online (ADR-043):** Access no **Pages** (OTP + whitelist). HTTP do cliente via proxy
   `/api/edge` + `EDGE_PROXY_SECRET` no Worker (sem Access no hostname do Worker — cookie
   cross-site `pages.dev`↔`workers.dev` quebra o SPA). WS com token por assento. Nunca Access
