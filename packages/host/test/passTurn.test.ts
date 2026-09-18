@@ -116,6 +116,36 @@ describe('passTurn expiry', () => {
     expect(st.turn.active).toBe(0);
   });
 
+  it('a second passTurn:true after the first F6 expired does not skip the next own turn', async () => {
+    const host = new Host();
+    host.connect(0 as Seat, () => {});
+    host.setBots(new Map([[1 as Seat, passiveBot]]));
+    await host.create(config(7));
+    await driveUntil(
+      host,
+      () => host.getState()!.pending?.kind === 'priority' && host.getState()!.turn.active === 0 && host.getState()!.turn.step === 'main1',
+    );
+
+    const armedOn = host.getState()!.turn.number;
+    host.setPolicy(0 as Seat, { ...armed, passTurnFrom: armedOn });
+    await host.resume();
+    const first = host.getState()!;
+    expect(first.pending!.kind).toBe('priority');
+    expect(first.turn.step).toBe('main1');
+    const landedOn = first.turn.number;
+
+    // Same payload the client sends twice under Strict Mode: F6 armed on the
+    // ORIGINAL turn, not the one the first drive already landed on.
+    host.setPolicy(0 as Seat, { ...armed, passTurnFrom: armedOn });
+    await host.resume();
+
+    const st = host.getState()!;
+    expect(st.turn.number).toBe(landedOn);
+    expect(st.pending!.kind).toBe('priority');
+    expect(st.turn.step).toBe('main1');
+    expect(st.turn.active).toBe(0);
+  });
+
   it('a policy repost while F6 is armed does not push expiry into the next own turn', async () => {
     const { host } = await atMain(7);
     expect(host.getState()!.turn.number).toBe(1);

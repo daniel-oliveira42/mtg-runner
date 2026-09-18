@@ -77,6 +77,14 @@ export interface YieldPolicy {
   /** yield until this seat's next main 1, through a non-empty stack too (Arena F6) */
   passTurn: boolean;
   /**
+   * Turn the client was looking at when it armed F6. The host stamps expiry
+   * from this, not `Host.state.turn.number` — a duplicate `options` after the
+   * first drive already landed on the next own main 1 would otherwise re-arm
+   * on that later turn and skip it too (React Strict Mode double-invokes the
+   * setState updater that used to post the policy).
+   */
+  passTurnFrom?: number;
+  /**
    * Yield every window on another seat's turn, non-empty stack included
    * (ADR-045). Persistent and on by default: with four humans the table only
    * moves if nobody has to confirm each other player's spell.
@@ -98,6 +106,8 @@ export interface YieldPolicyWire {
   passTurn: boolean;
   yieldOthers?: boolean;
   holdOnce?: boolean;
+  /** present only while F6 is armed — the client's turn, not the host's */
+  passTurnFrom?: number;
   stops: Phase[];
 }
 
@@ -115,6 +125,7 @@ export function wirePolicy(policy: YieldPolicy): YieldPolicyWire {
     passTurn: policy.passTurn,
     yieldOthers: policy.yieldOthers,
     holdOnce: policy.holdOnce,
+    ...(policy.passTurn && policy.passTurnFrom !== undefined ? { passTurnFrom: policy.passTurnFrom } : {}),
     stops: [...policy.stops],
   };
 }
@@ -126,6 +137,7 @@ export function parsePolicy(wire: YieldPolicyWire): YieldPolicy {
     // absent means an older client or snapshot: take the ADR-045 default
     yieldOthers: wire.yieldOthers !== false,
     holdOnce: !!wire.holdOnce,
+    ...(wire.passTurn && typeof wire.passTurnFrom === 'number' ? { passTurnFrom: wire.passTurnFrom } : {}),
     stops: new Set(wire.stops ?? []),
   };
 }

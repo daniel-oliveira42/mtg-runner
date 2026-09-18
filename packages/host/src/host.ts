@@ -201,7 +201,12 @@ export class Host {
     // policy, so a stop toggle mid-turn used to re-stamp the arming turn and
     // push expiry past the main 1 that was supposed to end it.
     if (!policy.passTurn) this.passTurnFromTurn.delete(seat);
-    else if (!this.passTurnFromTurn.has(seat)) this.passTurnFromTurn.set(seat, this.state?.turn.number ?? 0);
+    else if (!this.passTurnFromTurn.has(seat)) {
+      // Prefer the turn the client armed on. `this.state` may already be the
+      // next own main 1 when a duplicate options arrives after the first F6
+      // drive returned (Strict Mode posts twice; LinearBot is sync).
+      this.passTurnFromTurn.set(seat, policy.passTurnFrom ?? this.state?.turn.number ?? 0);
+    }
   }
 
   private anchors(): RewindAnchor[] {

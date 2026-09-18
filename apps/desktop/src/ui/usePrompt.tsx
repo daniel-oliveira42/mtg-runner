@@ -135,14 +135,14 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
       // Shift+Space is F6: arm passTurn and let the host resume() auto-pass.
       // Sending a pass here races that resume (`stale decision`).
       if (e.shiftKey) {
-        table.setPassTurn(true);
+        if (!table.passTurn) table.setPassTurn(true);
         return;
       }
       decide({ kind: 'pass' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pending, youSeat, decide, table.setPassTurn]);
+  }, [pending, youSeat, decide, table.passTurn, table.setPassTurn]);
 
   if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false, dockStartsOpen: false };
 

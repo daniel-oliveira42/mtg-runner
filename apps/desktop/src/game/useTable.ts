@@ -127,6 +127,8 @@ export function useTable(source: TableSource | null): Table {
   const [youSeat, setYouSeat] = useState<Seat>(YOU);
   const [viewer, setViewerState] = useState<Seat | 'god'>(YOU);
   const [yieldPolicy, setYieldState] = useState<YieldPolicy>(loadPolicy);
+  const yieldPolicyRef = useRef(yieldPolicy);
+  yieldPolicyRef.current = yieldPolicy;
   const passTurnArmedOn = useRef<number | null>(null);
   const [speed, setSpeedState] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -225,7 +227,8 @@ export function useTable(source: TableSource | null): Table {
           passTurnArmedOn.current = null;
           setYieldState((cur) => {
             if (!cur.passTurn) return cur;
-            const next = { ...cur, passTurn: false, stops: new Set(cur.stops) };
+            const next = { ...cur, passTurn: false, passTurnFrom: undefined, stops: new Set(cur.stops) };
+            yieldPolicyRef.current = next;
             savePolicy(next);
             return next;
           });
@@ -332,12 +335,19 @@ export function useTable(source: TableSource | null): Table {
   // host ignores it and uses the claimed seat instead (room.ts).
   const applyPolicy = useCallback(
     (updater: (cur: YieldPolicy) => YieldPolicy) => {
-      setYieldState((cur) => {
-        const next = updater(cur);
-        savePolicy(next);
-        workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next), seat: youSeat } satisfies ToWorker);
-        return next;
-      });
+      // Compute outside setState: Strict Mode double-invokes updaters, and a
+      // postMessage in there armed F6 twice — the second time on the next own
+      // main 1, which skipped that whole turn down to cleanup discard.
+      const cur = yieldPolicyRef.current;
+      const updated = updater(cur);
+      const next: YieldPolicy = {
+        ...updated,
+        passTurnFrom: updated.passTurn ? (passTurnArmedOn.current ?? undefined) : undefined,
+      };
+      yieldPolicyRef.current = next;
+      savePolicy(next);
+      setYieldState(next);
+      workerRef.current?.postMessage({ type: 'options', policy: wirePolicy(next), seat: youSeat } satisfies ToWorker);
     },
     [youSeat],
   );
