@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+87a7b53",
+    "date": "2026-09-18T05:50:11.018Z",
+    "highlights": [
+      "implementa mulligan gratuito no Commander e ajusta lógica de contagem de cartas no fundo"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/f10d077b813d5d21b549fdeb34296b98d6072a9c...87a7b53da3d6eaf2a0ed115680faf956eb5ae4df"
+  },
+  {
     "version": "0.0.1+55ecfa6",
     "date": "2026-09-18T01:39:08.644Z",
     "highlights": [
