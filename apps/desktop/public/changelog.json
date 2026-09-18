@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.2+5d0b7ff",
+    "date": "2026-09-18T06:45:01.389Z",
+    "highlights": [],
+    "fixes": [
+      "Normalize release notes and advance patch versions"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/d987cb8a0855f519a310c16828b6f4490863ef53...5d0b7ff4088b03c703912af5496c529c304eecf3"
+  },
+  {
     "version": "0.0.1+f556793",
     "date": "2026-09-18T06:31:20.661Z",
     "highlights": [
