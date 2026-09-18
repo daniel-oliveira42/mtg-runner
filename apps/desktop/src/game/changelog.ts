@@ -39,17 +39,23 @@ export function markSeen(version: string): void {
   }
 }
 
+function sentenceCase(value: string): string {
+  return value.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase('pt-BR'));
+}
+
 /** Older files still had `notes`; a missing array must not crash the landing (ADR-048). */
 function normalizeEntry(raw: unknown): ChangelogEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const e = raw as Record<string, unknown>;
   if (typeof e.version !== 'string' || typeof e.date !== 'string') return null;
   const highlights = Array.isArray(e.highlights)
-    ? e.highlights.filter((n): n is string => typeof n === 'string')
+    ? e.highlights.filter((n): n is string => typeof n === 'string').map(sentenceCase)
     : Array.isArray(e.notes)
-      ? e.notes.filter((n): n is string => typeof n === 'string')
+      ? e.notes.filter((n): n is string => typeof n === 'string').map(sentenceCase)
       : [];
-  const fixes = Array.isArray(e.fixes) ? e.fixes.filter((n): n is string => typeof n === 'string') : [];
+  const fixes = Array.isArray(e.fixes)
+    ? e.fixes.filter((n): n is string => typeof n === 'string').map(sentenceCase)
+    : [];
   return {
     version: e.version,
     date: e.date,

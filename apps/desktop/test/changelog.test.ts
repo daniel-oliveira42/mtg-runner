@@ -23,9 +23,9 @@ function memoryStorage(): Storage {
 }
 
 const entries: ChangelogEntry[] = [
-  { version: '0.3.0+ccc', date: '2026-09-15T00:00:00.000Z', highlights: ['c'], fixes: [], compareUrl: null },
-  { version: '0.2.0+bbb', date: '2026-09-08T00:00:00.000Z', highlights: ['b'], fixes: [], compareUrl: null },
-  { version: '0.1.0+aaa', date: '2026-09-01T00:00:00.000Z', highlights: ['a'], fixes: [], compareUrl: null },
+  { version: '0.3.0+ccc', date: '2026-09-15T00:00:00.000Z', highlights: ['C'], fixes: [], compareUrl: null },
+  { version: '0.2.0+bbb', date: '2026-09-08T00:00:00.000Z', highlights: ['B'], fixes: [], compareUrl: null },
+  { version: '0.1.0+aaa', date: '2026-09-01T00:00:00.000Z', highlights: ['A'], fixes: [], compareUrl: null },
 ];
 
 afterEach(() => vi.unstubAllGlobals());
@@ -105,7 +105,37 @@ describe('fetchChangelog', () => {
       ),
     );
     expect(await fetchChangelog()).toEqual([
-      { version: '0.0.1+old', date: '2026-09-16T00:00:00.000Z', highlights: ['refactor: foo'], fixes: [], compareUrl: null },
+      { version: '0.0.1+old', date: '2026-09-16T00:00:00.000Z', highlights: ['Refactor: foo'], fixes: [], compareUrl: null },
+    ]);
+  });
+
+  it('normalizes current notes to sentence case', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              {
+                version: '0.0.2+new',
+                date: '2026-09-18T00:00:00.000Z',
+                highlights: ['nova opção'],
+                fixes: ['corrige o combate'],
+                compareUrl: null,
+              },
+            ]),
+            { status: 200 },
+          ),
+      ),
+    );
+    expect(await fetchChangelog()).toEqual([
+      {
+        version: '0.0.2+new',
+        date: '2026-09-18T00:00:00.000Z',
+        highlights: ['Nova opção'],
+        fixes: ['Corrige o combate'],
+        compareUrl: null,
+      },
     ]);
   });
 

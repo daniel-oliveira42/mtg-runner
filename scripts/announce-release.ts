@@ -48,6 +48,11 @@ const CONVENTIONAL_RE = /^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/;
 const HIGHLIGHT_TYPES = new Set(['feat']);
 const FIX_TYPES = new Set(['fix']);
 
+/** Uppercase the first letter without changing acronyms or the rest of the text. */
+export function sentenceCase(value: string): string {
+  return value.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase('pt-BR'));
+}
+
 /**
  * Only `feat:`/`fix:` subjects are player-facing (ADR-048) — everything else
  * (chore/refactor/docs/style/test/ci/build, or no recognized prefix) is
@@ -60,7 +65,7 @@ export function classifyNotes(subjects: string[]): { highlights: string[]; fixes
     const m = CONVENTIONAL_RE.exec(subject);
     if (!m) continue;
     const [, type, rest] = m;
-    const text = rest.trim();
+    const text = sentenceCase(rest.trim());
     if (!text) continue;
     const kind = type.toLowerCase();
     if (HIGHLIGHT_TYPES.has(kind)) highlights.push(text);
@@ -87,11 +92,24 @@ function readChangelog(): ChangelogEntry[] {
   }
 }
 
-function appVersion(sha: string): string {
+/**
+ * Each player-facing announcement is a patch release. The changelog is the
+ * state store for the announcement job, so it is also the safest source for
+ * the next number: no hand-edited package version can leave every post at
+ * v0.0.1 again.
+ */
+export function nextVersion(previous: string | undefined, fallback: string): string {
+  const match = previous?.match(/^(\d+)\.(\d+)\.(\d+)(?:[+-].*)?$/);
+  if (!match) return fallback;
+  return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+}
+
+function appVersion(sha: string, previous: string | undefined): string {
   const pkg = JSON.parse(readFileSync(resolve(ROOT, 'apps/desktop/package.json'), 'utf8')) as {
     version?: string;
   };
-  return `${pkg.version ?? '0.0.0'}+${sha.slice(0, 7)}`;
+  const base = nextVersion(previous, pkg.version ?? '0.0.0');
+  return `${base}+${sha.slice(0, 7)}`;
 }
 
 /** Commit subjects since `before`, or the last few when there is no usable range (first run). */
@@ -146,7 +164,7 @@ async function main(): Promise<void> {
   }
 
   const entry: ChangelogEntry = {
-    version: appVersion(sha),
+    version: appVersion(sha, changelog[0]?.version),
     date: new Date().toISOString(),
     highlights,
     fixes,

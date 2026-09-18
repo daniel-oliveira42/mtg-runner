@@ -8,12 +8,19 @@ const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 /**
  * Feedback filed from the table names the build it came from (ADR-044), so the
- * version has to move on its own — a hand-bumped constant reported `0.0.1` for
- * every report ever sent.
+ * version has to move on its own. The release job advances the version in the
+ * changelog; the SHA still identifies the exact build that sent the report.
  */
 function appVersion(): string {
   const pkg = JSON.parse(readFileSync(r('./package.json'), 'utf8')) as { version?: string };
-  const base = pkg.version ?? '0.0.0';
+  let base = pkg.version ?? '0.0.0';
+  try {
+    const changelog = JSON.parse(readFileSync(r('./public/changelog.json'), 'utf8')) as { version?: string }[];
+    const latest = changelog[0]?.version?.split('+')[0];
+    if (latest && /^\d+\.\d+\.\d+$/.test(latest)) base = latest;
+  } catch {
+    /* First build or malformed history: the package version remains a safe fallback. */
+  }
   const sha =
     process.env.GITHUB_SHA?.slice(0, 7) ??
     process.env.CF_PAGES_COMMIT_SHA?.slice(0, 7) ??

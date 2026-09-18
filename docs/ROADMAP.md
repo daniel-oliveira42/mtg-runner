@@ -265,8 +265,9 @@ entregues e validadas em playtest contra `#relatos`/`develop` de verdade.
   lista crua de subject lines (`#novidades` e o modal "novidades" do app); qualquer outro tipo de
   commit (chore/refactor/docs/style/test/ci/build) é interno e nunca aparece. Deploy sem `feat:`/`fix:`
   não anuncia nada (antes, um `refactor:` isolado já disparava post). O link de compare do GitHub
-  saiu da mensagem do Discord (continua no botão "ver diff" do app); a versão exibida perde o
-  sufixo do commit (`0.0.1+de43643` → `v0.0.1`). Nova regra em `CLAUDE.md`: subject de `feat:`/`fix:`
+  saiu da mensagem do Discord (continua no botão "ver diff" do app); cada anúncio incrementa o patch
+  a partir do próprio changelog e a versão exibida perde o sufixo do commit
+  (`0.0.2+de43643` → `v0.0.2`). Nova regra em `CLAUDE.md`: subject de `feat:`/`fix:`
   é texto pro jogador, curto, em português, sentence case, sem emoji, sem nome de componente nem ADR.
 - ~~playtest real: o cron contra um `#relatos` de verdade, "Gerenciar tópicos" concedido ao bot (pin)
   e o fórum aceitando post sem tag (item 6 da ADR-047)~~ VALIDADO.

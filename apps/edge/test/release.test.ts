@@ -99,9 +99,9 @@ describe('parseRelease', () => {
     expect('error' in out).toBe(false);
     const ok = out as ReleaseRequest;
     expect(ok.highlights.length).toBe(30);
-    expect(ok.highlights[0]).toBe('novidade 0');
+    expect(ok.highlights[0]).toBe('Novidade 0');
     expect(ok.fixes.length).toBe(30);
-    expect(ok.fixes[0]).toBe('correção 0');
+    expect(ok.fixes[0]).toBe('Correção 0');
   });
 });
 
@@ -112,13 +112,14 @@ describe('postNovidades', () => {
     expect(ok).toBe(true);
     const call = calls.find((c) => c.url.includes('/channels/111/messages'))!;
     const content = (call.body as { content: string }).content;
+    expect(content).toContain('**Mesão atualizado!**');
     expect(content).toContain('v0.1.0');
     expect(content).not.toContain('abc1234');
     expect(content).toContain('**Novidades**');
-    expect(content).toContain('novo tema escuro pra mesa');
+    expect(content).toContain('Novo tema escuro pra mesa');
     expect(content).toContain('**Correções**');
-    expect(content).toContain('corrige o bloqueio duplo');
-    expect(content).toContain('ajusta o tooltip do combate');
+    expect(content).toContain('Corrige o bloqueio duplo');
+    expect(content).toContain('Ajusta o tooltip do combate');
     expect(content).not.toContain(req.compareUrl!);
     expect(content).not.toContain('diff:');
   });
@@ -135,7 +136,7 @@ describe('postNovidades', () => {
     calls = mockFetch({ discordMessages: new Response('{}', { status: 200 }) });
     await postNovidades(env, empty);
     content = (calls.find((c) => c.url.includes('/channels/111/messages'))!.body as { content: string }).content;
-    expect(content).toContain('ajustes internos');
+    expect(content).toContain('Ajustes internos');
   });
 
   it('is a no-op when the bot or channel is unconfigured', async () => {

@@ -55,11 +55,15 @@ function str(v: unknown, max: number): string | null {
   return s.length > max ? s.slice(0, max) : s;
 }
 
+function sentenceCase(value: string): string {
+  return value.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase('pt-BR'));
+}
+
 function noteList(v: unknown): string[] {
   return Array.isArray(v)
     ? v
         .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
-        .map((n) => n.trim().slice(0, NOTE_MAX))
+        .map((n) => sentenceCase(n.trim().slice(0, NOTE_MAX)))
         .slice(0, NOTES_MAX)
     : [];
 }
@@ -106,17 +110,17 @@ function discordHeaders(token: string): HeadersInit {
 }
 
 function releaseMessage(req: ReleaseRequest): string {
-  const lines = [`**mesa atualizada — ${displayVersion(req.version)}**`];
+  const lines = [`**Mesão atualizado!** — ${displayVersion(req.version)}`];
   if (req.highlights.length) {
     lines.push('', '**Novidades**');
-    lines.push(...req.highlights.map((n) => `- ${n}`));
+    lines.push(...req.highlights.map((n) => `- ${sentenceCase(n)}`));
   }
   if (req.fixes.length) {
     lines.push('', '**Correções**');
-    lines.push(...req.fixes.map((n) => `- ${n}`));
+    lines.push(...req.fixes.map((n) => `- ${sentenceCase(n)}`));
   }
   if (!req.highlights.length && !req.fixes.length) {
-    lines.push('', '- ajustes internos');
+    lines.push('', '- Ajustes internos');
   }
   return lines.join('\n').slice(0, 2000);
 }

@@ -1529,7 +1529,8 @@ Decisão:
    "Correções"); qualquer outro tipo (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) ou
    commit sem prefixo reconhecido é descartado antes de chegar em `ChangelogEntry`/`ReleaseRequest`.
    Isso empurra "escrever pro jogador" pro momento de escrever o commit — `feat:`/`fix:` vira texto
-   final, palavra por palavra, sem reescrita nem tradução automática (não há LLM nesse pipeline, e
+   final, sem reescrita nem tradução automática além de garantir sentence case na primeira letra
+   (não há LLM nesse pipeline, e
    adicionar um seria complexidade desproporcional pro tamanho do projeto). A convenção correspondente
    entrou em `CLAUDE.md` (seção Convenções): subject de `feat:`/`fix:` é frase curta em português,
    sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR. Os cabeçalhos dos
@@ -1547,7 +1548,9 @@ Decisão:
    artefato mais "cru" da mensagem e não ajudavam quem só quer saber o que mudou; `compareUrl`
    continua em `changelog.json` e no botão "ver diff" do modal do app (opt-in, útil pro próprio
    Daniel), só não vai mais pro `#novidades`.
-5. **Versão exibida perde o sufixo do commit.** `0.0.1+de43643` vira `v0.0.1` em toda superfície que
+5. **Cada anúncio avança automaticamente o patch e a versão exibida perde o sufixo do commit.** O
+   job usa a entrada mais recente do próprio changelog como estado (`0.0.1` → `0.0.2`), sem depender
+   do `package.json` ser atualizado à mão. `0.0.2+de43643` vira `v0.0.2` em toda superfície que
    o bot posta no Discord e no cabeçalho do modal (`displayVersion`, duplicada de propósito em
    `apps/edge/src/release.ts` e `apps/desktop/src/game/changelog.ts` — mesmo padrão de não
    compartilhar um pacote novo só pra isso que o resto do pipeline já segue). O `version` completo
