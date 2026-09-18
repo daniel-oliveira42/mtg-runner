@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.0.1+55ecfa6",
+    "date": "2026-09-18T01:39:08.644Z",
+    "highlights": [
+      "a decklist colada agora escolhe a arte das cartas, e o deck colado aparece com arte pra mesa toda"
+    ],
+    "fixes": [
+      "recarregar a página no meio da partida volta pra mesa em vez de travar na sala de espera"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/027aa65a0868799bacfaa412795b272f2e3a8e07...55ecfa62926e90e58f45a03b5c350a773a222bfe"
+  },
+  {
     "version": "0.0.1+0c34f40",
     "date": "2026-09-17T22:56:53.107Z",
     "highlights": [
