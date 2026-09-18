@@ -13,11 +13,12 @@ import {
   parseManaCost,
   planPayment,
   project,
+  type DecisionRequest,
   type GameState,
   withX,
 } from '@mtg-runner/engine';
 
-const { deck, FOREST, MOUNTAIN, TEST_BOLT, TEST_BEAR, TEST_FILTER_LAND, TEST_NEXUS, TEST_OBELISK } = fixtures;
+const { deck, FOREST, MOUNTAIN, TEST_BOLT, TEST_BEAR, TEST_FILTER_LAND, TEST_NEXUS, TEST_OBELISK, TEST_TREASURE_MAKER, TEST_TINKERER } = fixtures;
 
 function toHand(state: GameState, seat: 0 | 1, name: string): GameState {
   const z = state.zones[seat]!;
@@ -154,5 +155,37 @@ describe('manual.produceMana', () => {
     s = act(s, { type: 'manual.produceMana', seat: 0, objectId: rock, pips: ['C', 'C'] }).state;
     expect(s.objects[rock]!.tapped).toBe(true);
     expect(s.players[0]!.mana).toEqual({ C: 2 });
+  });
+});
+
+describe('a payment decision (ADR-015) that also needs the pool (mesa bug regression)', () => {
+  it('confirming the suggested plan spends the pool alongside an unreserved Treasure, without erroring', () => {
+    const r = start(twoPlayerConfig(deck([[TEST_TREASURE_MAKER, 1], [TEST_TINKERER, 1], [MOUNTAIN, 38]]), deck([[FOREST, 40]])));
+    let s = passUntil(place(r.state, 0, 'Mountain'), atStep(0, 'main1'));
+    s = toHand(s, 0, 'Test Gilded Find');
+    s = decide(s, { kind: 'cast', objectId: findInHand(s, 0, 'Test Gilded Find')! }).state;
+    s = passUntil(s, (x) => x.stack.length === 0); // resolves: two Treasures enter, the Mountain stays tapped
+    expect(s.battlefield.filter((id) => objectView(s, id).name === 'Treasure')).toHaveLength(2);
+
+    s = act(s, { type: 'manual.addMana', seat: 0, player: 0, pip: 'C', delta: 1 }).state;
+    expect(s.players[0]!.mana).toEqual({ C: 1 });
+
+    s = toHand(s, 0, 'Test Tinkerer');
+    const tinkerer = findInHand(s, 0, 'Test Tinkerer')!;
+    // the pool covers one of the two generic mana, so the plan is a single Treasure — not two
+    const plan = planPayment(s, 0, parseManaCost('{2}'))!;
+    expect(plan).toHaveLength(1);
+
+    s = decide(s, { kind: 'cast', objectId: tinkerer, pay: { confirmCreatures: true } }).state;
+    expect(s.pending?.kind).toBe('payment'); // the Treasure is unreserved and sacrifice: true (ADR-015)
+    const pending = s.pending as Extract<DecisionRequest, { kind: 'payment' }>;
+    expect(pending.suggested).toEqual(plan);
+
+    // this is exactly what the desktop UI sends when the player accepts the highlighted plan as-is
+    // (apps/desktop/src/ui/usePrompt.tsx's paymentPrompt) — it must not throw "cannot pay mana cost"
+    s = decide(s, { kind: 'payment', sources: pending.suggested }).state;
+    expect(s.stack[0]?.name).toBe('Test Tinkerer');
+    expect(s.players[0]!.mana).toBeUndefined();
+    expect(s.battlefield.filter((id) => objectView(s, id).name === 'Treasure')).toHaveLength(1);
   });
 });

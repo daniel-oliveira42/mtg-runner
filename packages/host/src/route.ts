@@ -1,7 +1,7 @@
 /**
  * One WebSocket message from an already-connected seat, parsed and dispatched
  * to `Host` the same way regardless of who's listening. Extracted out of
- * `room.ts` (I0, ADR-054) so the Durable Object and the in-memory test
+ * `room.ts` (I0, ADR-056) so the Durable Object and the in-memory test
  * transport (`apps/desktop/test/support/memoryTransport.ts`) share this
  * instead of each carrying its own copy — LAN's `hostServer.ts` used to be
  * the third copy, before it was removed along with the LAN transport itself.

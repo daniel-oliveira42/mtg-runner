@@ -12,13 +12,39 @@ import hearthhull from '../../desktop/src/decks/hearthhull.json';
 import prosper from '../../desktop/src/decks/prosper.json';
 import sephiroth from '../../desktop/src/decks/sephiroth.json';
 
-interface DeckBundle {
+export interface DeckBundle {
   name: string;
   list: DeckList;
   defs: CardDefinition[];
   art: Record<string, string>;
   artBack?: Record<string, string>;
+  /** printId → art, for a list that named its printings (ADR-055) */
+  printArt?: Record<string, string>;
+  printArtBack?: Record<string, string>;
   stats: { total: number; distinct: number; scripted: number; unscripted: number };
+}
+
+export interface ArtPayload {
+  art: Record<string, string>;
+  artBack: Record<string, string>;
+  printArt: Record<string, string>;
+  printArtBack: Record<string, string>;
+}
+
+/**
+ * The art a client cannot already have: the catalog bundles are the same JSON
+ * on both sides (imported above from `apps/desktop/src/decks`), so only pasted
+ * decks (ADR-054) need to travel. Empty when nobody pasted anything.
+ */
+export function customArtPayload(customBySeat: Readonly<Record<string, DeckBundle>>): ArtPayload {
+  const payload: ArtPayload = { art: {}, artBack: {}, printArt: {}, printArtBack: {} };
+  for (const deck of Object.values(customBySeat)) {
+    Object.assign(payload.art, deck.art);
+    Object.assign(payload.artBack, deck.artBack ?? {});
+    Object.assign(payload.printArt, deck.printArt ?? {});
+    Object.assign(payload.printArtBack, deck.printArtBack ?? {});
+  }
+  return payload;
 }
 
 const BUNDLES: DeckBundle[] = [aragorn, cloud, giada, grist, hearthhull, prosper, sephiroth] as DeckBundle[];
@@ -40,9 +66,17 @@ export function isBundleIndex(n: unknown): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < BUNDLES.length;
 }
 
-/** Labels shown in the waiting room from live picks (empty → placeholder). */
-export function labelsFromPicks(deckBySeat: Readonly<Record<string, number>>): string[] {
+/**
+ * Labels shown in the waiting room from live picks (empty → placeholder). A
+ * custom (pasted-decklist, ADR-054) pick for a seat wins over a catalog index.
+ */
+export function labelsFromPicks(
+  deckBySeat: Readonly<Record<string, number>>,
+  customBySeat: Readonly<Record<string, DeckBundle>> = {},
+): string[] {
   return LOBBY_SEATS.map((seat) => {
+    const custom = customBySeat[String(seat)];
+    if (custom) return custom.name;
     const idx = deckBySeat[String(seat)];
     return isBundleIndex(idx) ? BUNDLES[idx]!.name : '—';
   });
@@ -50,13 +84,16 @@ export function labelsFromPicks(deckBySeat: Readonly<Record<string, number>>): s
 
 /**
  * Build the game for `playerCount` dense seats (0..n-1). Human seats use
- * `deckBySeat` when set; bots and humans without a pick get seed-shuffled leftovers.
+ * `deckBySeat`/`customBySeat` when set — a custom pick (ADR-054) wins over a
+ * catalog index for the same seat; bots and humans without a pick get
+ * seed-shuffled leftovers from the catalog.
  */
 export function roomConfig(
   seed: number,
   playerCount: number,
   botSeats: readonly Seat[],
   deckBySeat: Readonly<Record<string, number>> = {},
+  customBySeat: Readonly<Record<string, DeckBundle>> = {},
   /** ADR-051: undefined keeps the pre-existing default (seat 0 starts) — never assume 'd20' for an old client/body. */
   firstPlayer?: StartingPlayerRule,
 ): GameConfig {
@@ -66,6 +103,11 @@ export function roomConfig(
 
   for (const seat of seats) {
     if (botSeats.includes(seat)) continue;
+    const custom = customBySeat[String(seat)];
+    if (custom) {
+      seatBundle.set(seat, custom);
+      continue;
+    }
     const idx = deckBySeat[String(seat)];
     if (!isBundleIndex(idx) || used.has(idx)) continue;
     used.add(idx);
@@ -84,6 +126,7 @@ export function roomConfig(
 
   const defs = new Map<OracleId, CardDefinition>();
   for (const b of BUNDLES) for (const d of b.defs) defs.set(d.oracleId, d);
+  for (const custom of Object.values(customBySeat)) for (const d of custom.defs) defs.set(d.oracleId, d);
 
   return {
     seed,

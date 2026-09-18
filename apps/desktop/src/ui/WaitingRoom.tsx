@@ -22,6 +22,8 @@ export type BundleOption = {
   stats?: { total: number; distinct: number; scripted: number; unscripted: number };
 };
 
+export type CustomDeckStats = { name: string; stats: NonNullable<BundleOption['stats']> };
+
 export type LobbyState = {
   phase: 'lobby' | 'playing';
   labels: string[];
@@ -29,9 +31,13 @@ export type LobbyState = {
   occupancy: { seat: number; occupied: boolean }[];
   catalog: BundleOption[];
   deckPicks: Record<string, number>;
+  /** ADR-054: seat → pasted decklist already resolved against D1 (name/stats only) */
+  customDecks: Record<string, CustomDeckStats>;
   seatMap?: Record<string, number> | null;
   playerCount?: number | null;
 };
+
+type DeckError = { error: string; missing?: string[] };
 
 const RECONNECT_MS = 1_500;
 
@@ -95,12 +101,17 @@ export function WaitingRoom({
     occupancy: SEATS.map((seat) => ({ seat, occupied: false })),
     catalog: [],
     deckPicks: {},
+    customDecks: {},
   });
   const [claimed, setClaimed] = useState<ClaimedSeat | null>(() => loadClaimedSeat(roomId));
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [copied, setCopied] = useState(false);
+  // ADR-054: "colar decklist" is a second way to pick a deck, alongside the catalog <select>.
+  const [deckMode, setDeckMode] = useState<'catalog' | 'paste'>('catalog');
+  const [decklistText, setDecklistText] = useState('');
+  const [deckError, setDeckError] = useState<DeckError | null>(null);
   /** null = follow empty seats (fill all); otherwise 0..empty */
   const [botCount, setBotCount] = useState<number | null>(null);
   // ADR-051: same idea as Bots — whoever presses "Começar" is the host for this choice too.
@@ -155,6 +166,7 @@ export function WaitingRoom({
         ...data,
         catalog: data.catalog ?? [],
         deckPicks: data.deckPicks ?? {},
+        customDecks: data.customDecks ?? {},
         labels: data.labels ?? SEATS.map(() => '—'),
         seatMap: data.seatMap ?? null,
         playerCount: data.playerCount ?? null,
@@ -217,9 +229,10 @@ export function WaitingRoom({
   );
 
   const claim = useCallback(
-    async (opts: { prefer?: Seat; deckIndex?: number } = {}) => {
+    async (opts: { prefer?: Seat; deckIndex?: number; decklistText?: string } = {}) => {
       setClaiming(true);
       setError(null);
+      setDeckError(null);
       try {
         const res = await edgeFetch(`${roomApi}/claim`, {
           method: 'POST',
@@ -229,6 +242,7 @@ export function WaitingRoom({
             token: claimedRef.current?.token,
             prefer: opts.prefer,
             deckIndex: opts.deckIndex,
+            decklistText: opts.decklistText,
           }),
         });
         const denied = accessError(res);
@@ -246,6 +260,13 @@ export function WaitingRoom({
                 : body.error === 'fixed-seat'
                   ? 'Seu assento já está fixo nesta sala.'
                   : 'Não foi possível sentar agora.',
+          );
+          return null;
+        }
+        if (res.status === 422) {
+          const body = (await res.json().catch(() => ({}))) as { deckError?: DeckError };
+          setDeckError(
+            body.deckError ?? { error: 'não deu pra resolver a decklist' },
           );
           return null;
         }
@@ -272,7 +293,19 @@ export function WaitingRoom({
     if (existing) {
       claimedRef.current = existing;
       setClaimed(existing);
-      connectLobbyWs(existing);
+      // Reload of a room that already started: the lobby WebSocket would be
+      // routed to the game side and never push a `lobby` message, so the state
+      // comes over HTTP once and `applyLobby` walks straight into the table.
+      void edgeFetch(`${roomApi}?lobby=${encodeURIComponent(lobbyToken)}`)
+        .then((res) => (res.ok ? (res.json() as Promise<LobbyState>) : null))
+        .then((state) => {
+          if (intentionalClose.current || joined.current) return;
+          if (state) applyLobby(state, existing);
+          if (!joined.current) connectLobbyWs(existing);
+        })
+        .catch(() => {
+          if (!intentionalClose.current && !joined.current) connectLobbyWs(existing);
+        });
       autoClaimed.current = true;
     } else if (!autoClaimed.current) {
       autoClaimed.current = true;
@@ -293,11 +326,16 @@ export function WaitingRoom({
       }
       socketRef.current = null;
     };
-  }, [claim, connectLobbyWs, preferSeat, roomId]);
+  }, [applyLobby, claim, connectLobbyWs, lobbyToken, preferSeat, roomApi, roomId]);
 
   const pickDeck = (deckIndex: number) => {
     if (!claimed) return;
     void claim({ deckIndex });
+  };
+
+  const resolveDecklistText = () => {
+    if (!claimed || !decklistText.trim()) return;
+    void claim({ decklistText });
   };
 
   const start = async () => {
@@ -354,12 +392,14 @@ export function WaitingRoom({
 
   const occupiedSeatsList = lobby.occupancy.filter((s) => s.occupied).map((s) => s.seat);
   const occupiedCount = occupiedSeatsList.length;
-  const allDecksPicked = occupiedSeatsList.every((seat) => Number.isInteger(lobby.deckPicks[String(seat)]));
+  const hasDeck = (seat: number) => Number.isInteger(lobby.deckPicks[String(seat)]) || !!lobby.customDecks[String(seat)];
+  const allDecksPicked = occupiedSeatsList.every(hasDeck);
   const emptyCount = 4 - occupiedCount;
   const botsChosen = botCount === null ? emptyCount : Math.min(botCount, emptyCount);
   const tableSize = occupiedCount + botsChosen;
   const canStart = tableSize >= 2 && (occupiedCount > 0 || !!claimed) && allDecksPicked;
   const myDeck = claimed ? lobby.deckPicks[String(claimed.seat)] : undefined;
+  const myCustomDeck = claimed ? lobby.customDecks[String(claimed.seat)] : undefined;
   const takenDecks = new Set(
     Object.entries(lobby.deckPicks)
       .filter(([seat]) => Number(seat) !== claimed?.seat)
@@ -409,29 +449,104 @@ export function WaitingRoom({
       </div>
 
       {claimed ? (
-        <label className="networkjoin__field waiting__deck">
-          Seu deck (assento {claimed.seat})
-          <select
-            className="networkjoin__input"
-            value={myDeck ?? ''}
-            disabled={claiming || lobby.phase !== 'lobby'}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (Number.isInteger(v)) pickDeck(v);
-            }}
-          >
-            <option value="" disabled>
-              {lobby.catalog.length ? 'Escolha um deck…' : 'Carregando…'}
-            </option>
-            {lobby.catalog.map((opt) => (
-              <option key={opt.index} value={opt.index} disabled={takenDecks.has(opt.index)}>
-                {opt.name}
-                {opt.stats ? ` · ${opt.stats.scripted} scriptadas` : ''}
-                {takenDecks.has(opt.index) ? ' (ocupado)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="waiting__deck">
+          {myCustomDeck ? (
+            <div className="networkjoin__field">
+              Seu deck (assento {claimed.seat})
+              <div>
+                {myCustomDeck.name} · {myCustomDeck.stats.scripted} scriptadas
+                <button
+                  type="button"
+                  disabled={claiming || lobby.phase !== 'lobby'}
+                  onClick={() => {
+                    setDeckMode('catalog');
+                    setDecklistText('');
+                    setDeckError(null);
+                  }}
+                >
+                  trocar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="networkjoin__tabs">
+                <button
+                  type="button"
+                  className={deckMode === 'catalog' ? 'btn--primary' : ''}
+                  disabled={lobby.phase !== 'lobby'}
+                  onClick={() => setDeckMode('catalog')}
+                >
+                  Escolher da lista
+                </button>
+                <button
+                  type="button"
+                  className={deckMode === 'paste' ? 'btn--primary' : ''}
+                  disabled={lobby.phase !== 'lobby'}
+                  onClick={() => setDeckMode('paste')}
+                >
+                  Colar decklist
+                </button>
+              </div>
+              {deckMode === 'catalog' ? (
+                <label className="networkjoin__field">
+                  Seu deck (assento {claimed.seat})
+                  <select
+                    className="networkjoin__input"
+                    value={myDeck ?? ''}
+                    disabled={claiming || lobby.phase !== 'lobby'}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      if (Number.isInteger(v)) pickDeck(v);
+                    }}
+                  >
+                    <option value="" disabled>
+                      {lobby.catalog.length ? 'Escolha um deck…' : 'Carregando…'}
+                    </option>
+                    {lobby.catalog.map((opt) => (
+                      <option key={opt.index} value={opt.index} disabled={takenDecks.has(opt.index)}>
+                        {opt.name}
+                        {opt.stats ? ` · ${opt.stats.scripted} scriptadas` : ''}
+                        {takenDecks.has(opt.index) ? ' (ocupado)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label className="networkjoin__field">
+                  Sua decklist (assento {claimed.seat})
+                  <textarea
+                    className="networkjoin__input"
+                    rows={6}
+                    value={decklistText}
+                    disabled={claiming || lobby.phase !== 'lobby'}
+                    onChange={(e) => setDecklistText(e.target.value)}
+                    placeholder={'// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n...'}
+                  />
+                  <button
+                    type="button"
+                    className="btn--primary"
+                    disabled={claiming || lobby.phase !== 'lobby' || !decklistText.trim()}
+                    onClick={resolveDecklistText}
+                  >
+                    {claiming ? 'Resolvendo…' : 'Resolver decklist'}
+                  </button>
+                  {deckError ? (
+                    <div className="networkjoin__error">
+                      {deckError.error === 'missing' && deckError.missing
+                        ? `Cartas não encontradas: ${deckError.missing.join(', ')}`
+                        : deckError.error === 'unconfigured'
+                          ? 'Import de decklist não está configurado nesta implantação.'
+                          : deckError.error === 'empty'
+                            ? 'Decklist vazia.'
+                            : 'Não deu pra resolver a decklist.'}
+                    </div>
+                  ) : null}
+                </label>
+              )}
+            </>
+          )}
+        </div>
       ) : (
         <p className="networkjoin__hint">{claiming ? 'Sentando…' : 'Atribuindo assento…'}</p>
       )}

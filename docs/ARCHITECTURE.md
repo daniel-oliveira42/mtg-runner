@@ -167,7 +167,7 @@ UUIDs quebrariam o determinismo (replay, fork de bot): os contadores vivem em `s
 
 Com multiplayer online (ADR-021), a fronteira de informação acima **é** a fronteira de segurança: o que não atravessa `project` é exatamente o que um cliente não consegue trapacear. Três consequências que deixam de ser boas práticas e viram compromissos:
 
-- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`. O host é um Durable Object `Room` no Worker (ADR-043) — `Host` em `packages/host`. (A LAN provou esse desenho rodando o mesmo `Host` num processo Node à parte; removida na ADR-054 depois que a rede online foi validada em playtest.)
+- **Autoridade é do host.** O cliente manda `Action` e recebe `ViewStep[]` da própria projeção; quem decide legalidade é sempre a engine do host. Cliente não simula regra para "adiantar" — a mesma razão pela qual a UI nunca segura um `GameState`. O host é um Durable Object `Room` no Worker (ADR-043) — `Host` em `packages/host`. (A LAN provou esse desenho rodando o mesmo `Host` num processo Node à parte; removida na ADR-056 depois que a rede online foi validada em playtest.)
 - **`pending` é endereçado.** Mandar o `pending` inteiro para todo mundo entregaria a mão do assento decisor junto com as opções de `cast` dele.
 - **Reconexão reusa a projeção, não reconstrói o estado (ADR-026).** O host mantém o
   `GameState` (snapshot no storage do DO para hibernação) entre uma ação e outra; um assento que cai e

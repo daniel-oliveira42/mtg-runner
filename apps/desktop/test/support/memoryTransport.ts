@@ -1,7 +1,7 @@
 /**
  * In-memory stand-in for the online transport (`Room`'s game WebSocket),
  * built for tests that used to run `hostServer.ts` (LAN, removed I0,
- * ADR-054) over a real loopback TCP socket. Every message still goes through
+ * ADR-056) over a real loopback TCP socket. Every message still goes through
  * `JSON.stringify`/`JSON.parse` in both directions, so a test on top of this
  * still exercises the real wire format and `routeSeatMessage` — only the
  * socket itself is fake.

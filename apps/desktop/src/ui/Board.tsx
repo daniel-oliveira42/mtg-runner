@@ -86,7 +86,7 @@ function cardProps(
   const grabbable = !!block?.canBlock.has(card.objectId) || !!attack?.canAttack.has(card.objectId);
 
   const def = view.defs[card.oracleId];
-  const art = artOf(card.oracleId, card.faceIndex);
+  const art = artOf(card.oracleId, card.faceIndex, card.printId);
   // the stack is the engine's to move (manual.counter lives on the stack item),
   // so a spell there is never part of a batch selection either
   const batchable = !!onToggleBatch && card.zone !== 'stack';

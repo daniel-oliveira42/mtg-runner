@@ -525,7 +525,7 @@ de ativação diferente de `{T}` (Signets, Lotus Petal, filter lands) e mana fil
 
 ## ADR-026 — Rede: host autoritativo por WebSocket, seat estático, reconexão por projeção (V1.2, passos 1-4)
 
-> Nota (ADR-054): as partes 2 e 3 abaixo (`hostServer.ts` como processo Node à parte, `pnpm host`,
+> Nota (ADR-056): as partes 2 e 3 abaixo (`hostServer.ts` como processo Node à parte, `pnpm host`,
 > seat decidido pela URL "LAN apenas") descrevem a LAN, removida depois que a rede online (ADR-043 +
 > ADR-050) foi validada em playtest — o resto desta ADR (`Host` transporte-agnóstico, identidade por
 > assento, reconexão por projeção) continua valendo tal como escrito, só o listener LAN saiu.
@@ -1190,7 +1190,7 @@ Decisão:
 1. **Autoridade na Cloudflare**: um Worker + Durable Object `Room` por partida. O `Host`
    transport-agnóstico (agora em `packages/host`) roda dentro do DO; clientes só recebem
    `project(state, seat)`. LAN (`pnpm host` + `hostServer.ts`) permanecia para dev — removida na
-   ADR-054, depois que esta rede online foi validada em playtest.
+   ADR-056, depois que esta rede online foi validada em playtest.
 
 2. **Custo US$0 no MVP**: Workers Free + DO SQLite Free + Access Free (≤50 users). Hibernation
    WebSocket entre ações de EDH. Workers Paid (~US$5) só se as quotas Free apertarem — mesmo código.
@@ -1673,7 +1673,7 @@ silenciosamente por decisão (item 1), não por bug. `apps/edge` ganhou seu prim
 sobre lógica do `Room` (`sockets.test.ts`) sem precisar de miniflare — o mesmo truque de extrair
 função pura que já sustentava `lobby.test.ts`.
 
-> Nota (ADR-054): playtest humano de I1–I4 feito e validado (2+ browsers, `pnpm edge:deploy` no meio
+> Nota (ADR-056): playtest humano de I1–I4 feito e validado (2+ browsers, `pnpm edge:deploy` no meio
 > da partida). A cláusula "LAN (`pnpm host`) reiniciado na mesma porta" acima descrevia `hostServer.ts`,
 > removido junto com a LAN — a reconexão pra ele deixou de existir com o transporte que a carregava.
 
@@ -1844,7 +1844,119 @@ Decisão:
 Fora: escolha automática de impressão (nenhuma heurística troca a curadoria à mão), download/cache
 local da imagem (mesmo caminho preguiçoso da arte de carta real, ADR-011), arte para fichas emblema.
 
-## ADR-054 — Rede só online: LAN removida (supersede partes 2 e 3 da ADR-026)
+## ADR-054 — Import de decklist por texto, resolvida contra D1 (V1.4 I1, online only)
+
+Contexto: `docs/ROADMAP.md`'s V1.4 pedia "import de decklist por texto, resolvida contra o banco do
+host (o cliente não precisa ter o SQLite; quem valida nomes é quem tem a fonte da verdade)". Decidido
+com o Daniel, antes de desenhar: **LAN sai do produto** (`pnpm host`/`scripts/host.ts`/`hostServer.ts`
+deixam de existir — decisão dele, fora do escopo desta ADR, que só não constrói nada novo em cima
+desse caminho) e **solo não se aplica** — solo roda 100% no browser, sem processo host algum, e é
+exatamente por isso que a ADR-011 existe (SQLite nunca chega no browser). Sobra o Durable Object
+`Room` (`apps/edge`, ADR-043) como único "host" candidato. Mas Workers não rodam `node:sqlite` (o que
+`packages/cards/src/db.ts` usa) nem enxergam `data/cards.sqlite` (~60 MB, inviável no bundle do
+Worker, que tem limite de poucos MB).
+
+Decisão: usar **D1** (SQLite gerenciado pela Cloudflare) como o banco do host, com um schema PRÓPRIO
+e mínimo (`apps/edge/schema.sql`: `cards` por oracle id com `definition_json` já com script anexado
+— o mesmo formato que `getDefinition()` produz — mais `card_names` para lookup por nome, incluindo
+nome de face 0 pra cartas DFC/split, mesmo critério de `getCardByName`) — não uma réplica de
+`packages/cards/schema.sql` (esse continua reservado pro deck builder com FTS5 de verdade, que
+ADR-011 já reserva pro app Tauri com `tauri-plugin-sql`, não pro Worker). Alternativas descartadas:
+um índice estático embutido no bundle do Worker (tamanho incerto, reconstrução manual a cada `pnpm
+cards:import`, sem infra nova mas mais frágil) e manter só os 7 bundles fixos (não atende "colar uma
+decklist nova").
+
+Peças novas:
+
+1. `parseDecklist`/`ParsedLine` (antes local a `scripts/build-deck.ts`) virou
+   `packages/cards/src/decklist.ts`, puro (sem `node:fs`/`node:sqlite`) — o mesmo parser
+   `// commander` / `N Nome` roda tanto no script Node quanto no Worker, exportado por
+   `@mtg-runner/cards` (que `apps/edge` passou a depender, workspace).
+2. `pnpm cards:sync-d1 [--remote]` (`scripts/sync-cards-d1.ts`) lê `data/cards.sqlite` — mesma fonte
+   de verdade de `pnpm cards:deck` — e aplica o schema + os dados no D1 via `wrangler d1 execute`.
+   Roda sempre que o banco local mudar; não é automático em CI (é infra de custo/posse, não build).
+3. `apps/edge/src/decklist.ts`'s `resolveDecklist(db, text)` resolve nomes distintos num único
+   `db.batch(...)` (um round-trip, não N), monta um `DeckBundle` (mesma forma que os 7 bundles
+   commitados) ou devolve os nomes que não bateram — mesma lista pra pessoa corrigir e reenviar.
+4. `apps/edge/src/room.ts`'s `/claim` ganha `decklistText` opcional no corpo, mutuamente exclusivo
+   com `deckIndex` — resolve na hora, grava em `RoomMeta.customDecks[seat]` (irmã de `deckPicks`,
+   nunca as duas ao mesmo tempo pro mesmo assento) e devolve 422 com a lista de faltantes em caso de
+   erro, **sem** desfazer o assento já reivindicado (mesmo princípio de "ação inválida não muda
+   estado" que a engine já segue). `apps/edge/src/bundles.ts`'s `roomConfig`/`labelsFromPicks`
+   passam a aceitar os dois mapas (índice de catálogo OU deck resolvido) por assento, com o
+   resolvido vencendo quando os dois existem pro mesmo assento.
+5. `WaitingRoom.tsx` ganha uma segunda aba ao lado do `<select>` de catálogo — colar texto, resolver,
+   corrigir nome que faltou e reenviar — mesmo componente que já escolhia bundle, mesmo endpoint.
+
+De graça: como o item 2 da V1.4 ("quatro decks por mesa, um por assento") já estava entregue pro
+online desde a ADR-043/I2 (cada assento escolhe um bundle na sala de espera), um deck colado entra
+nesse MESMO mecanismo — não foi preciso desenhar escolha por assento de novo, só um segundo jeito de
+preencher o mesmo slot.
+
+Fora de escopo, explícito: LAN (removido do produto, decisão do Daniel, não desta ADR); deck
+builder/FTS5/`tauri-plugin-sql` (segue reservado pro app Tauri, ADR-011); escolha de impressão (D1
+guarda uma arte por oracle id, a mesma impressão "arbitrária" que `getCardByName` já usa); validação
+de legalidade Commander (singleton, identidade de cor, banlist) — só resolve nomes, mesmo papelão de
+honra que já rege o resto da mesa entre amigos; fichas sem arte curada num deck colado (ADR-053 é só
+pros 7 bundles hoje). Custo: D1 free tier (5 GB armazenamento, 5M linhas lidas/dia, 100k escritas/dia)
+folga enorme pro volume de uma mesa de quatro amigos — mesmo espírito "Free até apertar" da ADR-050.
+Passo manual, fora do alcance de uma sessão de código: `wrangler d1 create mtg-runner-cards` uma vez,
+colar o `database_id` real em `apps/edge/wrangler.toml` (chega como placeholder), depois `pnpm
+cards:sync-d1 --remote` — sem isso, `pnpm edge:dev`/`pnpm edge:deploy` falham nesse binding.
+(Feito: o `database_id` real está no `wrangler.toml` desde 17/09/2026.)
+
+## ADR-055 — Escolha de impressão pela decklist, e a arte que atravessa a rede (V1.4)
+
+Contexto: o bulk `oracle_cards` traz UMA impressão por oracle id, então a arte da mesa é a impressão
+padrão do Scryfall — Lightning Bolt saindo com arte de um set inesperado é o exemplo que já estava
+nas pendências conhecidas. Quem monta deck no Moxfield/Archidekt já escolheu a impressão, e o export
+nomeia ela em cada linha (`1 Sol Ring (LTR) 123`), mas `parseDecklist` jogava isso fora; pior, a
+linha com número de coletor nem casava com o regex, então um export colado na sala da ADR-054 falhava
+inteiro como "cartas não encontradas". E havia um buraco maior embaixo: **a arte nunca atravessou a
+rede**. O cliente monta seus mapas de arte só dos sete bundles que ele mesmo empacota
+(`apps/desktop/src/game/setup.ts`), o protocolo do `packages/host` não carrega arte e o payload de
+lobby corta arte de propósito — ou seja, deck colado jogava sem arte nenhuma. Escolher impressão no
+online seria invisível sem resolver isso junto: é a mesma encanação.
+
+Decisão, em três partes.
+
+**1. A impressão vem da lista, resolvida ao vivo no Scryfall.** `ParsedLine.print` guarda `{set,
+number?}` e o parser passa a tolerar o que os sites exportam (categoria `[Ramp]` do Archidekt,
+marcador de foil `*F*`, set sem coletor). `packages/cards/src/printings.ts`'s `fetchPrintingArt` é
+puro como `decklist.ts` — roda no Node e no Worker — e bate no `/cards/collection` do Scryfall, o
+mesmo endpoint que `pnpm cards:tokens` já usa (ADR-053): ≤75 identificadores por request, teto duro
+de 150 impressões por chamada, `User-Agent` próprio. Descartadas: importar o bulk `default_cards`
+(~450 MB, só pra encher a tabela `printings` local) e replicar todas as impressões no D1 (~100k
+linhas contra as 100k escritas/dia do free tier). Resolver só o que a lista pede é ordens de
+grandeza menor: um deck de 100 cartas são 2 requests.
+
+**2. A impressão nunca decide qual é a carta.** O D1 resolve o nome e continua sendo a autoridade;
+acerto do Scryfall cujo `oracle_id` não bate com o que o nome resolveu é ignorado (coletor digitado
+errado não pode trocar a carta na mesa). Qualquer falha — Scryfall fora do ar, timeout de 2,5s,
+404 — cai na arte padrão de hoje e a colagem continua `ok`: a impressão é enfeite, a carta é o deck.
+`missing` no `/claim` continua sendo só sobre nome que o D1 não conhece.
+
+**3. A arte viaja por rota própria da sala, não pelo protocolo.** `GET /rooms/:id/art` devolve
+`customArtPayload(customDecks)` — só a arte dos decks COLADOS, porque os sete do catálogo são o mesmo
+JSON dos dois lados; sala sem colagem devolve vazio. Autorizada pelo token de lobby ou pelo token do
+assento, somente leitura (não mexe em presença nem em `lastActiveAt`), e o cliente busca ao entrar na
+mesa e ao voltar. Descartadas: o push de lobby (dispara a cada claim/presença, reserializando o mapa
+inteiro toda vez) e o protocolo do `packages/host` (compartilhado com o host LAN, que não tem arte, e
+entraria no `HostSnapshot` gravado a cada ação — ADR-050). No cliente, `game/artRegistry.ts` passa a
+ser o dono dos mapas: `artOf(oracleId, faceIndex, printId?)` prefere a arte por impressão e cai na de
+oracle id, e quem registra arte nova avisa a mesa pra repintar. Isso reusa o `printId` que já existia
+de ponta a ponta no engine (`DeckEntry` → `CardState` → `PlayerView`) e nunca tinha sido lido pra
+arte — é o que permite duas impressões da mesma carta na mesma mesa (as básicas de um export).
+
+Consequências: comandante fica por oracle id (`DeckList.commanders` é `OracleId[]`, sem `printId`) —
+como é singleton, sobrescrever a arte por oracle id resolve, mas dois assentos com o MESMO comandante
+em impressões diferentes veriam a mesma. O `/claim` passa a incluir uma ida ao Scryfall quando a
+lista traz anotação (timeout curto, no máximo 2 requests). `pnpm cards:deck` honra a anotação também,
+então colar um export num `decks/*.txt` passa a dar a arte certa offline; as sete listas commitadas
+são nomes puros, e nenhum bundle mudou. Fora: picker de impressão na UI (é deck builder, ADR-011),
+cache local da imagem e legalidade de Commander.
+
+## ADR-056 — Rede só online: LAN removida (supersede partes 2 e 3 da ADR-026)
 
 Contexto: a V1.2.1 online (ADR-043 + ADR-050, I1–I4) foi playtestada e validada com os amigos —
 criar sala, jogar, e um deploy do Worker no meio da partida, com o cliente reconectando sozinho. A

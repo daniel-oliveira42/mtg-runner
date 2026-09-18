@@ -169,7 +169,7 @@ Decks online são os bundles Commander reais (embaralhados pela seed). A partida
 deploy do Worker quanto a uma hibernação (I4, ADR-050) — o Durable Object persiste `GameState` a cada
 ação. Sala expira ~6 h sem atividade. Logs do Worker não incluem mão, `pending` nem token.
 
-"Jogar sozinho" continua 100% offline. (LAN, V1.2/`pnpm host`, foi removida — ADR-054: nunca chegou a
+"Jogar sozinho" continua 100% offline. (LAN, V1.2/`pnpm host`, foi removida — ADR-056: nunca chegou a
 ser testada com pessoas de verdade, e online cobre o mesmo caso de uso a US$0.)
 
 ## Enviar feedback (bugs e sugestões)

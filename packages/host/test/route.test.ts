@@ -3,7 +3,7 @@
  * and dispatches it to Host — proven once here instead of once per transport
  * (room.ts's Durable Object, and apps/desktop's in-memory test transport).
  * This is the coverage hostServer.test.ts used to carry before LAN was
- * removed (I0, ADR-054).
+ * removed (I0, ADR-056).
  */
 import { describe, expect, it } from 'vitest';
 import { fixtures, type GameConfig, type PlayerController, type Seat } from '@mtg-runner/engine';

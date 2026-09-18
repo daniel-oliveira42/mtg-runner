@@ -4,7 +4,7 @@
  * across a real multi-turn game, with all 4 seats connected as clients and
  * every single decision — mulligan through combat — round-tripping through
  * JSON.stringify/parse (MemoryServer, replacing LAN's hostServer.ts, removed
- * I0/ADR-054), decided by a real LinearBot per seat instead of a server-side
+ * I0/ADR-056), decided by a real LinearBot per seat instead of a server-side
  * one. Client-side bots, not `Host`'s own bot map, is the point: it forces
  * every decision through the wire format instead of resolving server-side
  * with no socket involved.
@@ -123,7 +123,7 @@ async function waitFor(check: () => boolean, timeoutMs = 45000): Promise<void> {
   }
 }
 
-describe('seat isolation over a real multi-turn game (I0/ADR-054, was V1.2 passo 5/5)', () => {
+describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo 5/5)', () => {
   let clients: AutoClient[] = [];
 
   afterEach(() => {

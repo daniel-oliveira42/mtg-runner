@@ -24,7 +24,8 @@
     "cards:tokens": "tsx scripts/import-token-art.ts",
     "cards:script": "tsx scripts/script-cards.ts",
     "cards:deck": "tsx scripts/build-deck.ts",
-    "cards:coverage": "tsx scripts/deck-coverage.ts"
+    "cards:coverage": "tsx scripts/deck-coverage.ts",
+    "cards:sync-d1": "tsx scripts/sync-cards-d1.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

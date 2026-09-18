@@ -201,7 +201,7 @@ export function Table({
   // a card that's part of a 2+ selection opens the batch menu instead of its own; anything else,
   // including a lone selected card, keeps the familiar single-card menu
   const onCardMenu = (card: ObjectView, e: MouseEvent) => {
-    setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex) });
+    setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex, card.printId) });
     if (!canOpenCardMenu(view, youSeat, card)) {
       setMenu(null);
       setBatchMenuAt(null);
@@ -506,7 +506,7 @@ export function Table({
           seat={pile.seat}
           zone={pile.zone}
           onClose={() => setPile(null)}
-          onHover={(card) => setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+          onHover={(card) => setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, 0, card.printId) })}
           onCardMenu={manual ? onCardMenu : undefined}
         />
       )}

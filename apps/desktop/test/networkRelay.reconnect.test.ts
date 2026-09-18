@@ -4,7 +4,7 @@
  * does after a Durable Object eviction), and NetworkRelay finds its way back
  * on its own — no manual "Reconectar" needed. `MemoryServer.swapHost` stands
  * in for "same address, new listener" without a real TCP port (LAN's
- * hostServer.ts, which this used to rebind, was removed in I0, ADR-054).
+ * hostServer.ts, which this used to rebind, was removed in I0, ADR-056).
  *
  * The terminal-close and manual-close cases don't need a server at all, so they
  * run against a small fake WebSocket whose construction count proves whether a

@@ -66,7 +66,7 @@ export function ZoneOverlay({
                   <CardBox
                     card={card}
                     def={view.defs[card.oracleId]}
-                    art={artOf(card.oracleId)}
+                    art={artOf(card.oracleId, 0, card.printId)}
                     layoutId={`overlay-${card.cardId}`}
                     compact
                     onHover={onHover ? () => onHover(card) : undefined}

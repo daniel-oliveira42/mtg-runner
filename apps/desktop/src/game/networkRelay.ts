@@ -4,7 +4,7 @@
  * Durable Object instead of running a local Host. useTable.ts doesn't need
  * to know which Worker it's talking to — both speak the same protocol.ts
  * messages. (LAN's `hostServer.ts`, the listening side this used to also
- * talk to, was removed in I0, ADR-054 — online is the only transport now.)
+ * talk to, was removed in I0, ADR-056 — online is the only transport now.)
  *
  * Lives outside network.worker.ts on purpose, same reasoning as drive.ts and
  * host.ts: no `self`, no postMessage, testable with a plain in-memory `post`

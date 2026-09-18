@@ -3,7 +3,7 @@
  * straight to a seat with a `wss://…?seat=&token=` link. HTTP goes via
  * same-origin `/api/edge` on Pages; Access OTP still gates the Pages app
  * (and optionally the Worker via service token). LAN (`ws://ip:port`,
- * `pnpm host`) was removed in I0 (ADR-054) — online is the only transport now.
+ * `pnpm host`) was removed in I0 (ADR-056) — online is the only transport now.
  */
 import { useState } from 'react';
 import type { Seat } from '@mtg-runner/engine';

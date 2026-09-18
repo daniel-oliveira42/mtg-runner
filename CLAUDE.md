@@ -95,7 +95,7 @@ phyrexiano/snow em custo de conjurar; regra das lendas e escolha "para a zona de
 - Scripts do Forge são GPL-3: se algum dia houver transpilação, o resultado distribuído herda a licença. Uso pessoal é livre.
 - Mensagem de commit `feat:`/`fix:` é texto pro jogador (ADR-048): frase curta em português, sentence case, sem emoji, sem nome de componente/arquivo nem número de ADR — é ela que vira nota em `#novidades` e no changelog do app, palavra por palavra. Os tópicos nesses dois lugares também vão em sentence case e sem emoji ("Novidades"/"Correções"). Outros tipos (`chore`, `refactor`, `docs`, `style`, `test`, `ci`, `build`) são internos e nunca chegam lá; `scripts/announce-release.ts`'s `classifyNotes` descarta qualquer coisa que não comece com `feat:`/`fix:`.
 
-## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede online V1.2.1 I1–I4 validada em playtest, quem começa + pré-jogo simultâneo)
+## Estado atual (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no cleanup + mana de EDH, mesa de 4 assentos, primeira metade do M2, rede online V1.2.1 I1–I4 validada em playtest, quem começa + pré-jogo simultâneo, import de decklist online V1.4 I1)
 
 **Engine (M0 + mulligan + ativadas + gatilhos com alvo/ordenados + combate multi-fase + descarte no
 cleanup + mana de EDH)** — jogável para decks lineares: turnos, prioridade, pilha, SBA, dano e taxa de comandante, estáticos de P/T,
@@ -177,10 +177,10 @@ interveniente, custos de sacrifício/vida/descarte (`costs.ts`, `chooseObjects` 
 Terrenos dos decks (ADR-028): `entersTapped`/`enterUntapped`, mana com `sideEffect`/`requires`/dívida
 genérica e `manualText`.
 
-**Rede com host autoritativo (V1.2 → ADR-026, LAN removida na ADR-054)** — `Host` (`packages/host/src/
+**Rede com host autoritativo (V1.2 → ADR-026, LAN removida na ADR-056)** — `Host` (`packages/host/src/
 host.ts`) projeta uma view por assento conectado em vez de uma só, transporte-agnóstico. V1.2 provou
 o desenho rodando o listener como processo Node à parte na LAN (`pnpm host`); com V1.2.1 validada em
-playtest, a LAN nunca testada com gente de verdade saiu (ADR-054) — o Durable Object `Room` é o único
+playtest, a LAN nunca testada com gente de verdade saiu (ADR-056) — o Durable Object `Room` é o único
 listener agora. O parsing de uma mensagem de assento (options/awayAct/rewind/restart/action, sempre
 validado contra o assento que a conexão reivindicou — `action.seat !== seat` → erro) mora em
 `packages/host/src/route.ts` (`routeSeatMessage`), usado por `room.ts`; o mesmo roteador é testado
@@ -259,6 +259,40 @@ distribuída junto e todo assento decide quando quiser, sem esperar a vez de nin
 de dado que já existia; `FirstPlayerPicker.tsx` fica no `DeckPicker` solo e do lado do seletor de Bots
 na `WaitingRoom` online — mesmo dono da escolha que Bots já tinha (quem aperta Começar).
 
+**Import de decklist por texto — só online (V1.4 I1, ADR-054)** — LAN saiu do produto (decisão do
+Daniel; `pnpm host`/`scripts/host.ts` continuam no repo mas não recebem trabalho novo) e solo não
+tem host algum (ADR-011), então o host que resolve nomes é o Durable Object `Room`. Resolve contra
+**D1** (não `node:sqlite` — Workers não rodam, e `data/cards.sqlite` é grande demais pro bundle do
+Worker): schema próprio e mínimo (`apps/edge/schema.sql`, `cards` por oracle id com script já
+anexado + `card_names` pra lookup), populado por `pnpm cards:sync-d1 [--remote]`
+(`scripts/sync-cards-d1.ts`) a partir do mesmo `data/cards.sqlite` que `pnpm cards:deck` já lê.
+`parseDecklist` virou `packages/cards/src/decklist.ts` (puro, reaproveitado pelo script Node e pelo
+Worker). Na `WaitingRoom`, colar decklist é uma segunda aba ao lado do `<select>` de catálogo — usa
+o MESMO mecanismo de "quatro decks por mesa, um por assento" que já existia desde a ADR-043/I2, só
+que o "bundle" nasce resolvido na hora (`apps/edge/src/decklist.ts`'s `resolveDecklist`) em vez de
+vir de JSON commitado; erro de nome (422 em `/claim`) devolve a lista de faltantes sem desmanchar o
+assento. O passo manual único (`wrangler d1 create mtg-runner-cards` + `database_id` real em
+`apps/edge/wrangler.toml`) **já foi feito**; `pnpm cards:sync-d1 --remote` é o que mantém o banco
+populado a cada `pnpm cards:import` novo.
+Fora de escopo (não esquecimento): deck builder/FTS5 (segue reservado pro app Tauri, ADR-011),
+validação de legalidade Commander (singleton, identidade de cor) — só resolve
+nomes, mesmo papelão de honra de sempre.
+
+**Escolha de impressão + a arte na rede (V1.4, ADR-055)** — a anotação `(SET) número` dos exports do
+Moxfield/Archidekt deixou de ser descartada por `parseDecklist` (antes ela nem casava com o regex, e
+um export colado falhava inteiro como "cartas não encontradas"): `packages/cards/src/printings.ts`
+resolve a arte daquela impressão no `/cards/collection` do Scryfall (o mesmo endpoint do
+`pnpm cards:tokens`, ≤75 por request, teto de 150 por colagem), tanto no `Room` quanto em
+`pnpm cards:deck`. O D1 continua dono do NOME: acerto cujo `oracle_id` não bate é ignorado, e
+Scryfall fora do ar/timeout cai na arte padrão com a colagem ainda válida. Junto saiu o buraco que
+faltava da I1: **a arte atravessa a rede** — `GET /rooms/:id/art` devolve `customArtPayload`, só a
+arte dos decks colados (o catálogo é o mesmo JSON dos dois lados), e o cliente ganhou
+`game/artRegistry.ts`, onde `artOf(oracleId, faceIndex, printId?)` prefere a arte por impressão. Isso
+usa o `printId` que já existia de ponta a ponta no engine e nunca tinha sido lido pra arte — duas
+impressões da mesma carta (as básicas de um export) mostram artes diferentes. Comandante fica por
+oracle id (`DeckList.commanders` não tem `printId`). Picker de impressão na UI continua fora: é deck
+builder.
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic
@@ -298,11 +332,11 @@ múltiplos bloqueadores, ADR-017), descarte no cleanup (ADR-019), mana de EDH re
 4 assentos local (ADR-023), fontes de mana computadas por identidade de cor do comandante e terreno
 alheio (ADR-024), X no custo de mana (ADR-025), rede com host autoritativo, código completo passos
 1-5/5 (V1.2, ADR-026), mágicas modais (ADR-042), rede na internet I1–I4 (ADR-043, ADR-050) e quem
-começa/pré-jogo simultâneo (ADR-051), já ENTREGUES.
+começa/pré-jogo simultâneo (ADR-051) e import de decklist online (V1.4 I1, ADR-054), já ENTREGUES.
 
-1. **Decks dos amigos** (V1.4) — as sete listas já estão no picker; falta import na UI (texto
-   resolvido contra o banco do host) e deck builder sobre FTS5, quando `tauri-plugin-sql` entra
-   (ADR-011).
+1. **Decks dos amigos** (resto da V1.4) — import de decklist por texto ENTREGUE pro online (ADR-054,
+   falta só o passo manual de provisionar o D1); falta deck builder sobre FTS5, quando
+   `tauri-plugin-sql` entra (ADR-011), e escolha de impressão.
 2. **Regras que quatro pessoas notam** (V1.5) — regra das lendas + escolha de zona de comando
    (supersede ADR-009), UI de ações manuais à altura de papelão ser o caminho normal, undo/replay.
 3. **O que sobrou do mana** (resto da V1.3) — mana phyrexiano/snow em custo de conjurar
@@ -322,6 +356,19 @@ evento) continua valendo como teste, não como IA — a dependência ainda não 
 
 Pendências conhecidas da mesa:
 
+- **D1 do import de decklist (ADR-054) está provisionado, mas o conteúdo é derivado.**
+  `apps/edge/wrangler.toml` já tem o `database_id` real do `CARDS_DB`; quem popula é
+  `pnpm cards:sync-d1 --remote` a partir de `data/cards.sqlite`, e isso precisa rodar de novo depois
+  de cada `pnpm cards:import`. Sem o binding resolvido, `/claim` com `decklistText` responde
+  `unconfigured` e `pnpm edge:dev`/`pnpm edge:deploy` falham.
+- **A impressão só chega pela decklist (ADR-055).** Colar um export do Moxfield/Archidekt traz a arte
+  escolhida; deck do catálogo e linha sem anotação continuam na impressão padrão do Scryfall. E o
+  Scryfall é dependência viva do `/claim` quando há anotação: se ele estiver fora, a colagem funciona
+  mas sai com a arte padrão, silenciosamente.
+- **LAN saiu do produto.** Decisão do Daniel: `pnpm host`/`scripts/host.ts`/`hostServer.ts` e a aba
+  "LAN / colar URL" do `NetworkJoin` continuam no repo (nada foi desmontado) mas não recebem
+  trabalho novo — só online e solo. `scripts/host.ts` também nunca usou os bundles reais (sempre
+  fixtures), diferente do online.
 - **Modo solo continua um humano só.** `BOT_SEATS` põe `LinearBot` em todo assento que não é `YOU`
   quando `mode: 'solo'`; uma mesa com mais de um humano de verdade precisa do modo rede.
 - **Rede: seat estático, sem NAT/WebRTC.** Online (I2) espera na sala e só põe LinearBot nos
@@ -344,9 +391,10 @@ Pendências conhecidas da mesa:
   propósito). Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
   responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).
-- **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte
-  às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte de um set Marvel). Escolher
-  impressão é trabalho do deck builder.
+- **Uma impressão por carta, a menos que a lista escolha.** O bulk `oracle_cards` traz a impressão
+  padrão do Scryfall, então a arte às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte
+  de um set Marvel). Desde a ADR-055, decklist que traz `(SET) número` manda — é assim que o Moxfield
+  e o Archidekt exportam. Escolher impressão clicando na UI continua sendo trabalho do deck builder.
 - **Decks são os dos amigos.** Aragorn, Giada, Prosper, Cloud, Hearthhull, Sephiroth e Grist —
   listas reais, todas scriptadas ou com atalhos; o que o script não faz aparece em `manualText` na carta.
   Um deck novo começa papelão: `pnpm cards:coverage <deck>` lista o que falta.

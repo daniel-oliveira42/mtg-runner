@@ -81,7 +81,7 @@ Ficou pendente daqui, sem bloquear a rede:
   `layoutId` da carta que sai da mão para o campo
 - quem tem prioridade aparece só como chip na própria barra; em mesa cheia isso pede indicador mais forte
 
-### V1.2 — Rede: host autoritativo — ENTREGUE (ADR-026; LAN removida na ADR-054)
+### V1.2 — Rede: host autoritativo — ENTREGUE (ADR-026; LAN removida na ADR-056)
 
 Um amigo hospeda a engine; os outros entram como clientes. A fronteira do Worker já tem a forma da
 fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não a arquitetura.
@@ -113,7 +113,7 @@ fronteira de rede (ADR-001/ADR-021) — o trabalho é trocar o transporte, não 
   `Host`), forçando toda decisão de uma partida real (mulligan a combate) a ir e voltar pelo
   transporte, verificando em toda mensagem que mão alheia continua oculta e `pending` completo só
   chega pro assento decisor — não só na primeira view, mas ao longo do jogo inteiro
-- **LAN removida (ADR-054).** V1.2 provou o desenho (`Host` transporte-agnóstico, `hostServer.ts`
+- **LAN removida (ADR-056).** V1.2 provou o desenho (`Host` transporte-agnóstico, `hostServer.ts`
   como listener Node à parte, `pnpm host`) rodando na Wi-Fi de casa — mas nunca chegou a ser
   playtestada com os amigos em 2+ máquinas, e com V1.2.1 (abaixo) validada, manter dois listeners
   (LAN + `Room`) parseando a mesma mensagem de assento de dois jeitos deixou de valer a pena. O
@@ -187,29 +187,27 @@ o caminho normal.
 ### V1.4 — Decks dos amigos
 
 Hoje o picker lista os sete decks dos amigos (Aragorn, Giada, Prosper, Cloud, Hearthhull,
-Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots. Trocar de lista ainda
-é editar `decks/*.txt` e rodar `pnpm cards:deck` — só o Daniel consegue. Nada em tempo de execução lê
-`data/cards.sqlite` hoje (Node-only, `node:sqlite`); a arte vem dos bundles compilados no cliente.
-Cada iteração é uma sessão de código (mesmo padrão da V1.2.1):
+Sephiroth, Grist) e `tableSetup` embaralha o restante pela seed para os bots (modo solo — continua
+assim, sem host algum). Trocar de lista dos bundles commitados ainda é editar `decks/*.txt` e rodar
+`pnpm cards:deck`.
 
-- **I1 — importar e jogar com a lista.** Cada amigo cola a decklist (texto), o lado autoritativo
-  (edge Worker) resolve os nomes contra uma réplica enxuta do banco em **Cloudflare D1** (supersede
-  o "`tauri-plugin-sql` entra com o deck builder" da ADR-011 — o browser nunca ganhou um plugin
-  SQLite, e a resolução sempre teve que ser do lado de quem tem a fonte da verdade, não do cliente).
-  `pnpm cards:sync` publica a réplica por diff de hash (D1 Free: 500 MB, ~100 mil linhas
-  escritas/dia). Deck salvo guarda a lista resolvida + texto; `defs`/arte são hidratados na hora do
-  `POST /start`, então uma correção de script chega sozinha aos decks já salvos. Cada assento humano
-  escolhe o próprio deck (builtin ou importado) em vez de um bundle fixo por posição; a arte viaja do
-  `Host` para cada cliente como um delta projetado pelas mesmas chaves que `project()` já libera em
-  `view.defs` — nunca mais do que o cliente já pode ver. Solo guarda um cache local dos decks
-  importados (`localStorage`) para continuar 100% offline depois do primeiro download. Precisa de
-  ADR própria (réplica D1 + import).
-- **I2 — deck builder sobre FTS5.** Busca por nome/tipo/cor contra a mesma réplica D1 (que já roda
-  FTS5), avisos de regra de Commander (100 cartas, singleton, identidade de cor) calculados no
-  browser enquanto o jogador monta a lista.
-- **I3 — escolha de impressão.** Hoje sai a impressão padrão do Scryfall (às vezes uma reimpressão
-  inesperada); o Worker consulta `unique=prints` sob demanda em vez de replicar `default_cards`
-  inteiro no D1.
+- ~~import de decklist por texto, resolvida contra o banco do host~~ ENTREGUE (ADR-054) — **só
+  online**: `pnpm host`/LAN saiu do produto (decisão do Daniel) e solo não tem host nenhum
+  (ADR-011). O host é o Durable Object `Room`, resolvendo contra D1 (`apps/edge/schema.sql`,
+  populado por `pnpm cards:sync-d1` a partir de `data/cards.sqlite`) — o passo manual único
+  (`wrangler d1 create` + `database_id` real em `apps/edge/wrangler.toml`) JÁ FOI FEITO.
+- ~~quatro decks por mesa, um por assento, em vez de dois bundles fixos~~ ENTREGUE **no online**
+  desde a ADR-043/I2 (cada assento escolhe um bundle na sala de espera) — a ADR-054 usa o mesmo
+  mecanismo pra decklist colada, sem desenhar escolha por assento de novo
+- deck builder sobre FTS5 — é a feature que de fato precisa de consulta viva, e é quando
+  `tauri-plugin-sql` entra (ADR-011) — segue reservada pro app Tauri, não pro D1 da ADR-054
+- ~~escolha de impressão~~ ENTREGUE (ADR-055) — a decklist colada escolhe: a anotação `(SET) número`
+  dos exports do Moxfield/Archidekt deixou de ser descartada e resolve a arte ao vivo no
+  `/cards/collection` do Scryfall, com o D1 continuando dono do nome e queda pra arte padrão quando
+  o Scryfall não responde. Junto veio o buraco que faltava da I1: **a arte atravessa a rede**
+  (`GET /rooms/:id/art` só com a arte dos decks colados) — antes disso deck colado jogava sem arte
+  nenhuma. Vale pros bundles também (`pnpm cards:deck` honra a anotação). Fora: picker de impressão
+  na UI, que é deck builder
 
 ### V1.5 — Regras que quatro pessoas notam
 

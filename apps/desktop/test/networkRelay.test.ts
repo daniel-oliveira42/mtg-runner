@@ -4,7 +4,7 @@
  * apps/edge/src/room.ts) — same round trip network.worker.ts drives in
  * production, minus the Worker plumbing itself (untestable outside a
  * browser, and trivial: see network.worker.ts) and minus a real socket
- * (removed with LAN's hostServer.ts, I0, ADR-054; MemoryServer still
+ * (removed with LAN's hostServer.ts, I0, ADR-056; MemoryServer still
  * round-trips every message through JSON.stringify/parse, so the wire
  * format is exercised the same way).
  */
