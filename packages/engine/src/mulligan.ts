@@ -15,6 +15,7 @@ import type { DecisionRequest } from './decisions';
 import type { ObjectId, Seat } from './ids';
 import { aliveSeats, drawCards, mintDecisionIds, moveCard, roundLeader, setOpen, type Ctx } from './ctx';
 import { shuffleInPlace } from './rng';
+import { getRuleset } from './rules/format';
 import { beginTurn } from './turn';
 
 export function beginMulligans(ctx: Ctx): void {
@@ -27,9 +28,13 @@ export function beginMulligans(ctx: Ctx): void {
 }
 
 function canMulliganAgain(state: GameState, mulligans: number): boolean {
-  // After `handSize` mulligans, keeping bottoms the whole hand; one more would
-  // require bottoming handSize+1 cards from a handSize-card hand.
-  return mulligans < state.handSize;
+  // Free redraws do not add to the eventual bottom count. Once that count
+  // reaches handSize, one more redraw would require bottoming too many cards.
+  return mulligans < state.handSize + getRuleset(state.format).freeMulligans;
+}
+
+function bottomCount(state: GameState, mulligans: number): number {
+  return Math.max(0, mulligans - getRuleset(state.format).freeMulligans);
 }
 
 function mulliganRequest(ctx: Ctx, id: number, seat: Seat): DecisionRequest {
@@ -51,7 +56,7 @@ export function decideMulligan(ctx: Ctx, seat: Seat, keep: boolean): void {
   if (!keep) {
     const taken = ctx.state.players[seat]!.mulligans;
     if (!canMulliganAgain(ctx.state, taken)) {
-      throw new Error(`cannot mulligan more than ${ctx.state.handSize} time(s)`);
+      throw new Error(`cannot mulligan more than ${ctx.state.handSize + getRuleset(ctx.state.format).freeMulligans} time(s)`);
     }
     const hand = [...ctx.state.zones[seat]!.hand];
     for (const id of hand) moveCard(ctx, id, 'library', 'mulligan');
@@ -67,16 +72,18 @@ export function decideMulligan(ctx: Ctx, seat: Seat, keep: boolean): void {
 
   const mulligans = ctx.state.players[seat]!.mulligans;
   ctx.emit({ type: 'mulliganDecided', seat, keep: true, mulligans });
-  if (mulligans > 0) {
+  const count = bottomCount(ctx.state, mulligans);
+  if (count > 0) {
     const candidates = [...ctx.state.zones[seat]!.hand];
-    // After handSize mulligans the only legal set is the whole hand — skip the
-    // prompt (CR still allows any order; we keep current hand order). The UI
-    // never offered intentional ordering for multi-card bottom anyway.
-    if (mulligans >= candidates.length) {
+    // Once the required bottom count covers the hand, the only legal set is
+    // the whole hand — skip the prompt (CR still allows any order; we keep
+    // current hand order). The UI never offered intentional ordering for
+    // multi-card bottom anyway.
+    if (count >= candidates.length) {
       chooseBottom(ctx, seat, candidates);
       return;
     }
-    replaceOpenFor(ctx, seat, { id: mintDecisionIds(ctx, 1)[0]!, seat, kind: 'bottom', count: mulligans, candidates });
+    replaceOpenFor(ctx, seat, { id: mintDecisionIds(ctx, 1)[0]!, seat, kind: 'bottom', count, candidates });
     return;
   }
   finishSeat(ctx, seat);
@@ -84,7 +91,7 @@ export function decideMulligan(ctx: Ctx, seat: Seat, keep: boolean): void {
 
 export function chooseBottom(ctx: Ctx, seat: Seat, objectIds: ObjectId[]): void {
   const hand = ctx.state.zones[seat]!.hand;
-  const expected = ctx.state.players[seat]!.mulligans;
+  const expected = bottomCount(ctx.state, ctx.state.players[seat]!.mulligans);
   if (objectIds.length !== expected) throw new Error(`must put exactly ${expected} card(s) on the bottom`);
   if (new Set(objectIds).size !== objectIds.length) throw new Error('cannot bottom the same card twice');
   for (const id of objectIds) if (!hand.includes(id)) throw new Error(`card ${id} is not in hand`);

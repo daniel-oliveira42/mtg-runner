@@ -20,6 +20,8 @@ export interface Ruleset {
   /** null = commander damage never loses */
   commanderDamageLoss: number | null;
   skipFirstDraw(playersCount: number): boolean;
+  /** Number of opening-hand redraws that do not require a card to be bottomed. */
+  freeMulligans: number;
   /** CR 514.1 hand-size limit checked in the active player's own cleanup — deliberately
    * separate from GameConfig.handSize (the opening-hand size for mulligans, ADR-013):
    * same value today, different concept, kept apart to avoid accidental coupling. */
@@ -32,6 +34,7 @@ export const COMMANDER: Ruleset = {
   usesCommandZone: true,
   commanderDamageLoss: 21,
   skipFirstDraw: (n) => n === 2, // CR 103.8a; multiplayer draws (103.8c)
+  freeMulligans: 1,
   maxHandSize: () => 7,
 };
 
@@ -41,6 +44,7 @@ export const FREEFORM: Ruleset = {
   usesCommandZone: false,
   commanderDamageLoss: null,
   skipFirstDraw: (n) => n === 2,
+  freeMulligans: 0,
   maxHandSize: () => 7,
 };
 

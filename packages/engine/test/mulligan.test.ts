@@ -102,6 +102,23 @@ describe('mulligan', () => {
     expect(s.zones[0]!.hand).toHaveLength(5);
   });
 
+  it('makes the first Commander mulligan free, then bottoms one card per later mulligan', () => {
+    let s = createGame({ ...config(), format: 'commander' }).state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    expect(s.pending).toMatchObject({ seat: 0, kind: 'mulligan', mulligans: 1 });
+
+    s = decide(s, { kind: 'mulligan', keep: true }).state;
+    expect(s.zones[0]!.hand).toHaveLength(7);
+    expect(s.pending).toMatchObject({ seat: 1, kind: 'mulligan' });
+
+    // Start another Commander game to isolate the two-redraw bottom count.
+    s = createGame({ ...config(), format: 'commander' }).state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    s = decide(s, { kind: 'mulligan', keep: false }).state;
+    s = decide(s, { kind: 'mulligan', keep: true }).state;
+    expect(s.pending).toMatchObject({ seat: 0, kind: 'bottom', count: 1 });
+  });
+
   it('rejects bottoming the wrong number of cards', () => {
     let s = begin().state;
     s = decide(s, { kind: 'mulligan', keep: false }).state;
@@ -255,6 +272,23 @@ describe('mulligan', () => {
     // whole-hand bottom is automatic — no `kind: 'bottom'` prompt to click through
     expect(s.zones[0]!.hand).toHaveLength(0);
     expect(s.pending).toMatchObject({ seat: 1, kind: 'mulligan' });
+  });
+
+  it('allows Commander one extra mulligan because its first redraw is free', () => {
+    let s = createGame({ ...config(), format: 'commander', handSize: 3 }).state;
+    for (let i = 0; i < 4; i++) s = decide(s, { kind: 'mulligan', keep: false }).state;
+    expect(s.pending).toMatchObject({ kind: 'mulligan', mulligans: 4, canMulligan: false });
+
+    const tooMany = apply(s, {
+      type: 'decide',
+      seat: 0,
+      decisionId: s.pending!.id,
+      choice: { kind: 'mulligan', keep: false },
+    });
+    expect(tooMany.error).toMatch(/cannot mulligan more than 4/);
+
+    s = decide(s, { kind: 'mulligan', keep: true }).state;
+    expect(s.zones[0]!.hand).toHaveLength(0); // four redraws minus one free = bottom three
   });
 
   it('a lost player is skipped entirely, not asked to mulligan at all', () => {

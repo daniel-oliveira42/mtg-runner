@@ -106,8 +106,9 @@ direto no `planPayment`/`manaSources`, sem pool — ADR-014). **Pagamento de
 mana com planejador** (ADR-015): terreno e artefato antes de criatura, menor corpo primeiro;
 `Choice.cast/activate.pay.prefer` reserva fontes; `pay.confirmCreatures` abre `pending: 'payment'`
 antes de tapar um dork não reservado, validado por `paysCost`. A mesa sempre pede
-confirmação; bots nunca veem a decisão. Toda partida começa pela decisão de manter ou não a mão;
-`test/helpers.ts`'s `start()` resolve isso por trás para quem não está testando o mulligan em si.
+confirmação; bots nunca veem a decisão. Toda partida começa pela decisão de manter ou não a mão; no
+Commander, o primeiro redraw é grátis e não exige carta no fundo. `test/helpers.ts`'s `start()` resolve
+isso por trás para quem não está testando o mulligan em si.
 **Mana de EDH real** (ADR-022): `ManaType = Color | 'C'`, e quantidade deixou de se confundir com
 tipo — `ManaYield { amount, types }` no script, `ManaSource.mana: ManaType[][]` na view (um item por
 mana, com as opções daquele mana). Sol Ring, Thran Dynamo, Birds of Paradise e terreno sem tipo

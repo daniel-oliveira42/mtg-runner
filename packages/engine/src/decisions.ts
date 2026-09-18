@@ -182,7 +182,7 @@ export type DecisionRequest =
   /**
    * London mulligan: keep this hand, or shuffle it back and draw again.
    * `canMulligan` is false once further mulligans would bottom more cards than
-   * the hand holds (`mulligans >= handSize`) — only keep remains legal.
+   * the hand holds, after the format's free mulligans — only keep remains legal.
    */
   | { id: number; seat: Seat; kind: 'mulligan'; mulligans: number; canMulligan: boolean }
   /** kept a hand after mulliganing: put `count` cards from it on the bottom, in any order. */

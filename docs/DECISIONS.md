@@ -2000,3 +2000,11 @@ o texto bruto digitado, redundante com `url` desde que só sobra o campo de conv
 muda — isto é só transporte. Se um dia a rede em rede local sem depender da Cloudflare voltar a
 importar, a extração de `routeSeatMessage` faz o listener novo começar bem mais barato do que
 `hostServer.ts` começou.
+
+## ADR-057 — Primeiro mulligan grátis no Commander
+
+Contexto: o mulligan London existente usava `PlayerState.mulligans` diretamente como a quantidade de cartas a pôr no fundo, o que aplicava a mesma penalidade ao Commander e ao freeform. Commander concede um redraw inicial sem essa penalidade.
+
+Decisão: `Ruleset.freeMulligans` define quantos redraws iniciais não contam para o fundo: `1` no Commander e `0` no freeform. A quantidade exigida por `kind: 'bottom'` é `max(0, mulligans - freeMulligans)`; o limite de redraws acompanha essa conta, então um Commander pode fazer `handSize + 1` mulligans e ainda pôr no máximo `handSize` cartas no fundo. O contador e o evento continuam registrando todos os redraws, para o log continuar fiel ao que aconteceu.
+
+Consequências: manter após o primeiro mulligan Commander fecha a decisão sem abrir `kind: 'bottom'`; o segundo mulligan pede uma carta, e assim por diante. Freeform permanece bit a bit igual.
