@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.1+f556793",
+    "date": "2026-09-18T06:31:20.661Z",
+    "highlights": [
+      "enhance yield policy management and pass turn logic"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/575c96c351a0d4fe50f37d9abf933b323e813622...f556793ab831552d85a8feb450a9d016521fb42f"
+  },
+  {
     "version": "0.0.1+87a7b53",
     "date": "2026-09-18T05:50:11.018Z",
     "highlights": [
