@@ -18,7 +18,33 @@ export interface DeckBundle {
   defs: CardDefinition[];
   art: Record<string, string>;
   artBack?: Record<string, string>;
+  /** printId → art, for a list that named its printings (ADR-055) */
+  printArt?: Record<string, string>;
+  printArtBack?: Record<string, string>;
   stats: { total: number; distinct: number; scripted: number; unscripted: number };
+}
+
+export interface ArtPayload {
+  art: Record<string, string>;
+  artBack: Record<string, string>;
+  printArt: Record<string, string>;
+  printArtBack: Record<string, string>;
+}
+
+/**
+ * The art a client cannot already have: the catalog bundles are the same JSON
+ * on both sides (imported above from `apps/desktop/src/decks`), so only pasted
+ * decks (ADR-054) need to travel. Empty when nobody pasted anything.
+ */
+export function customArtPayload(customBySeat: Readonly<Record<string, DeckBundle>>): ArtPayload {
+  const payload: ArtPayload = { art: {}, artBack: {}, printArt: {}, printArtBack: {} };
+  for (const deck of Object.values(customBySeat)) {
+    Object.assign(payload.art, deck.art);
+    Object.assign(payload.artBack, deck.artBack ?? {});
+    Object.assign(payload.printArt, deck.printArt ?? {});
+    Object.assign(payload.printArtBack, deck.printArtBack ?? {});
+  }
+  return payload;
 }
 
 const BUNDLES: DeckBundle[] = [aragorn, cloud, giada, grist, hearthhull, prosper, sephiroth] as DeckBundle[];

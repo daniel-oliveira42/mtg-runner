@@ -129,7 +129,7 @@ export function LibrarySearchOverlay({
                 <CardBox
                   card={c}
                   def={view.defs[c.oracleId]}
-                  art={artOf(c.oracleId)}
+                  art={artOf(c.oracleId, 0, c.printId)}
                   layoutId={`lib-${c.cardId}`}
                   choosable={candidates.has(c.objectId) && !pick}
                   selected={!!pick}
@@ -233,7 +233,7 @@ export function ArrangeTopOverlay({
                 <CardBox
                   card={c}
                   def={view.defs[c.oracleId]}
-                  art={artOf(c.oracleId)}
+                  art={artOf(c.oracleId, 0, c.printId)}
                   layoutId={`top-${c.cardId}`}
                   onHover={onHover ? () => onHover(c) : undefined}
                 />

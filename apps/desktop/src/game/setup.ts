@@ -12,8 +12,9 @@
  * as a normal state: fewer than two bundles falls back to the engine fixtures
  * instead of failing to build.
  */
-import { copiedOracleId, fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat, type StartingPlayerRule } from '@mtg-runner/engine';
-import { resolveArtSrc, type DeckBundle } from './deck';
+import { fixtures, seedRng, shuffleInPlace, type CardDefinition, type DeckList, type GameConfig, type OracleId, type Seat, type StartingPlayerRule } from '@mtg-runner/engine';
+import { registerBundleArt } from './artRegistry';
+import type { DeckBundle } from './deck';
 
 /** Seats at the table. Four is the format (ADR-021); the engine takes any number ≥ 2. */
 export const SEATS: Seat[] = [0, 1, 2, 3];
@@ -32,19 +33,9 @@ export const BUNDLES: DeckBundle[] = Object.entries(modules)
 
 export const hasRealDecks = BUNDLES.length >= 2;
 
-/** oracleId → Scryfall URL (or leftover local filename), across every loaded bundle. */
-const ART: Record<OracleId, string> = {};
-const ART_BACK: Record<OracleId, string> = {};
-for (const b of BUNDLES) {
-  Object.assign(ART, b.art);
-  Object.assign(ART_BACK, b.artBack ?? {});
-}
+for (const b of BUNDLES) registerBundleArt(b);
 
-/** A copy token (ADR-029) wears the art of the card it copies; a transformed card shows its back (ADR-032). */
-export function artOf(oracleId: OracleId, faceIndex = 0): string | undefined {
-  const id = ART[oracleId] ? oracleId : (copiedOracleId(oracleId) ?? oracleId);
-  return resolveArtSrc((faceIndex > 0 ? ART_BACK[id] : undefined) ?? ART[id]);
-}
+export { artOf } from './artRegistry';
 
 export interface TableSetup {
   config: GameConfig;

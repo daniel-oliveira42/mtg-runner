@@ -294,7 +294,19 @@ export function WaitingRoom({
     if (existing) {
       claimedRef.current = existing;
       setClaimed(existing);
-      connectLobbyWs(existing);
+      // Reload of a room that already started: the lobby WebSocket would be
+      // routed to the game side and never push a `lobby` message, so the state
+      // comes over HTTP once and `applyLobby` walks straight into the table.
+      void edgeFetch(`${roomApi}?lobby=${encodeURIComponent(lobbyToken)}`)
+        .then((res) => (res.ok ? (res.json() as Promise<LobbyState>) : null))
+        .then((state) => {
+          if (intentionalClose.current || joined.current) return;
+          if (state) applyLobby(state, existing);
+          if (!joined.current) connectLobbyWs(existing);
+        })
+        .catch(() => {
+          if (!intentionalClose.current && !joined.current) connectLobbyWs(existing);
+        });
       autoClaimed.current = true;
     } else if (!autoClaimed.current) {
       autoClaimed.current = true;
@@ -315,7 +327,7 @@ export function WaitingRoom({
       }
       socketRef.current = null;
     };
-  }, [claim, connectLobbyWs, preferSeat, roomId]);
+  }, [applyLobby, claim, connectLobbyWs, lobbyToken, preferSeat, roomApi, roomId]);
 
   const pickDeck = (deckIndex: number) => {
     if (!claimed) return;

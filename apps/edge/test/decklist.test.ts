@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { resolveDecklist } from '../src/decklist';
 
 interface FakeRow {
@@ -93,6 +93,13 @@ describe('resolveDecklist', () => {
     expect(result.deck.stats.distinct).toBe(3);
   });
 
+  it('never calls Scryfall for a list that names no printing', async () => {
+    const db = fakeD1({ 'sol ring': row({ oracleId: SOL_RING.oracleId, name: SOL_RING.name, definition: SOL_RING }) });
+    const fetchImpl = vi.fn();
+    await resolveDecklist(db, '1 Sol Ring', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('lists every unresolved card name without touching the database further', async () => {
     const db = fakeD1({
       'sol ring': row({ oracleId: SOL_RING.oracleId, name: SOL_RING.name, definition: SOL_RING }),
@@ -103,5 +110,87 @@ describe('resolveDecklist', () => {
       error: 'missing',
       missing: ['Totally Fake Card', 'Another Fake One'],
     });
+  });
+});
+
+/** Scryfall double: answers `/cards/collection` with the cards it was given. */
+function fakeScryfall(cards: Record<string, unknown>[]) {
+  return vi.fn(async (_url: string, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body)) as { identifiers: Record<string, string>[] };
+    const data = body.identifiers
+      .map((id) => cards.find((c) => c['set'] === id['set'] && c['collector_number'] === id['collector_number']))
+      .filter(Boolean);
+    return new Response(JSON.stringify({ data }), { status: 200 });
+  });
+}
+
+const SOL_RING_LTR = {
+  id: 'print-sol-ltr',
+  oracle_id: 'sol-ring',
+  name: 'Sol Ring',
+  set: 'ltr',
+  collector_number: '123',
+  image_uris: { normal: 'https://cdn/sol-ltr.jpg' },
+};
+
+describe('resolveDecklist, printing chosen by the list (ADR-055)', () => {
+  const db = () =>
+    fakeD1({
+      'sol ring': row({ oracleId: SOL_RING.oracleId, name: SOL_RING.name, definition: SOL_RING, art: 'https://cdn/sol-default.jpg' }),
+      'aragorn, king of gondor': row({ oracleId: COMMANDER.oracleId, name: COMMANDER.name, definition: COMMANDER, art: 'https://cdn/aragorn-default.jpg' }),
+    });
+
+  it('dresses the card in the named printing and remembers its print id', async () => {
+    const fetchImpl = fakeScryfall([SOL_RING_LTR]);
+    const result = await resolveDecklist(db(), '1 Sol Ring (LTR) 123', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deck.list.cards).toEqual([{ oracleId: 'sol-ring', count: 1, printId: 'print-sol-ltr' }]);
+    expect(result.deck.art['sol-ring']).toBe('https://cdn/sol-ltr.jpg');
+    expect(result.deck.printArt).toEqual({ 'print-sol-ltr': 'https://cdn/sol-ltr.jpg' });
+  });
+
+  it('gives a commander its printing through the oracle-keyed art', async () => {
+    const fetchImpl = fakeScryfall([
+      { id: 'print-aragorn', oracle_id: 'aragorn', name: 'Aragorn, King of Gondor', set: 'ltr', collector_number: '192', image_uris: { normal: 'https://cdn/aragorn-ltr.jpg' } },
+    ]);
+    const text = '// commander\n1 Aragorn, King of Gondor (LTR) 192';
+    const result = await resolveDecklist(db(), text, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deck.list.commanders).toEqual(['aragorn']);
+    expect(result.deck.art['aragorn']).toBe('https://cdn/aragorn-ltr.jpg');
+  });
+
+  it('ignores a printing that belongs to another card', async () => {
+    const fetchImpl = fakeScryfall([{ ...SOL_RING_LTR, oracle_id: 'something-else' }]);
+    const result = await resolveDecklist(db(), '1 Sol Ring (LTR) 123', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deck.art['sol-ring']).toBe('https://cdn/sol-default.jpg');
+    expect(result.deck.list.cards).toEqual([{ oracleId: 'sol-ring', count: 1 }]);
+    expect(result.deck.printArt).toBeUndefined();
+  });
+
+  it('keeps the paste working when Scryfall is down', async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('scryfall down');
+    });
+    const result = await resolveDecklist(db(), '1 Sol Ring (LTR) 123', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deck.art['sol-ring']).toBe('https://cdn/sol-default.jpg');
+  });
+
+  it('bounds how many printings one paste may look up', async () => {
+    const names: Record<string, ReturnType<typeof row>> = {};
+    const lines: string[] = [];
+    for (let i = 0; i < 300; i++) {
+      names[`card ${i}`] = row({ oracleId: `oracle-${i}`, name: `Card ${i}`, definition: { ...SOL_RING, oracleId: `oracle-${i}` } });
+      lines.push(`1 Card ${i} (LTR) ${i}`);
+    }
+    const fetchImpl = fakeScryfall([]);
+    await resolveDecklist(fakeD1(names), lines.join('\n'), { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(fetchImpl.mock.calls.length).toBeLessThanOrEqual(2);
   });
 });

@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
+import { useRemoteArt } from './game/remoteArt';
+import { artVersion, subscribeArt } from './game/artRegistry';
 import type { Pending } from './game/animationQueue';
 import type { ReportKind } from './game/bugReport';
 import { fetchChangelog, markSeen, seenVersion, unseenEntries, type ChangelogEntry } from './game/changelog';
@@ -29,6 +31,10 @@ export function App() {
   // not auto-rejoin the waiting room (which would bounce back into the game).
   const [stayOnLanding, setStayOnLanding] = useState(false);
   const table = useTable(source);
+  // Art of decklists other seats pasted (ADR-055) arrives after the first
+  // paint, so the table subscribes and repaints when it lands.
+  useRemoteArt(source);
+  useSyncExternalStore(subscribeArt, artVersion);
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table, setInspected);
   const [manual, setManual] = useState(false);

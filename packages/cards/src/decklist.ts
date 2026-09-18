@@ -10,12 +10,32 @@
  *   // deck
  *   7 Plains
  *   1 Sol Ring
+ *
+ * Exports from Moxfield/Archidekt name the printing the deck was built with
+ * ("1 Sol Ring (LTR) 123", "1x Sol Ring (ltr) 123 [Ramp]"). That is the only
+ * printing choice this project has (ADR-055), so the hint is kept instead of
+ * discarded — see `fetchPrintingArt` in `printings.ts`.
  */
+
+/** The printing a decklist line names, when it names one. */
+export interface PrintHint {
+  set: string;
+  /** collector number; absent when the line names only a set */
+  number?: string;
+}
+
 export interface ParsedLine {
   count: number;
   name: string;
   commander: boolean;
+  print?: PrintHint;
 }
+
+/** Archidekt category (`[Ramp]`) and foil/etched markers (`*F*`) trail the name. */
+const TRAILING_MARKERS = /(\s*\[[^\]]*\])+\s*$|(\s*\*[A-Za-z]\*)+\s*$/g;
+
+/** `Name (SET) 123`, `Name (SET)` — the set code is 2-6 alphanumerics. */
+const PRINTING = /^(.*\S)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([A-Za-z0-9★-]+))?$/;
 
 export function parseDecklist(text: string): ParsedLine[] {
   const out: ParsedLine[] = [];
@@ -32,8 +52,15 @@ export function parseDecklist(text: string): ParsedLine[] {
     // "4 Lightning Bolt", "4x Lightning Bolt" or just "Lightning Bolt"
     const m = /^(\d+)\s*x?\s+(.+)$/.exec(line);
     const count = m ? Number(m[1]) : 1;
-    const name = (m ? m[2]! : line).replace(/\s*\(.*?\)\s*$/, '').trim();
-    if (name) out.push({ count, name, commander });
+    const rest = (m ? m[2]! : line).replace(TRAILING_MARKERS, '').trim();
+
+    const printed = PRINTING.exec(rest);
+    const name = (printed ? printed[1]! : rest).trim();
+    if (!name) continue;
+    const print: PrintHint | undefined = printed
+      ? { set: printed[2]!.toUpperCase(), ...(printed[3] ? { number: printed[3] } : {}) }
+      : undefined;
+    out.push({ count, name, commander, ...(print ? { print } : {}) });
   }
   return out;
 }

@@ -27,8 +27,30 @@ describe('parseDecklist', () => {
     ]);
   });
 
-  it('strips a trailing printing hint in parentheses', () => {
-    expect(parseDecklist('1 Lightning Bolt (M11)')).toEqual([{ count: 1, name: 'Lightning Bolt', commander: false }]);
+  it('keeps a printing hint that names only the set', () => {
+    expect(parseDecklist('1 Lightning Bolt (M11)')).toEqual([
+      { count: 1, name: 'Lightning Bolt', commander: false, print: { set: 'M11' } },
+    ]);
+  });
+
+  it('keeps set and collector number from a Moxfield export', () => {
+    expect(parseDecklist('1 Sol Ring (LTR) 123')).toEqual([
+      { count: 1, name: 'Sol Ring', commander: false, print: { set: 'LTR', number: '123' } },
+    ]);
+  });
+
+  it('drops the category and foil markers an Archidekt export adds', () => {
+    const text = '1x Sol Ring (ltr) 123 [Ramp]\n1x Lightning Bolt (m11) 149 *F*';
+    expect(parseDecklist(text)).toEqual([
+      { count: 1, name: 'Sol Ring', commander: false, print: { set: 'LTR', number: '123' } },
+      { count: 1, name: 'Lightning Bolt', commander: false, print: { set: 'M11', number: '149' } },
+    ]);
+  });
+
+  it('leaves a name whose parentheses are not a set code alone', () => {
+    expect(parseDecklist("1 Erase (Not the Urza's Legacy One)")).toEqual([
+      { count: 1, name: "Erase (Not the Urza's Legacy One)", commander: false },
+    ]);
   });
 
   it('skips blank lines', () => {
