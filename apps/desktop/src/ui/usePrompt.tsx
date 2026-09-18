@@ -249,7 +249,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
               p={pending}
               view={view}
               decide={decide}
-              onHover={(card) => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+              onHover={(card) => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, 0, card.printId) })}
             />
           </div>
         ),
@@ -265,7 +265,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
               p={pending}
               view={view}
               decide={decide}
-              onHover={(card) => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId) })}
+              onHover={(card) => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, 0, card.printId) })}
             />
           </div>
         ),

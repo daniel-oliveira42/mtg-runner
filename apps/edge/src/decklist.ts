@@ -6,7 +6,7 @@
  * schema.sql`); this module only reads it.
  */
 import type { CardDefinition, DeckEntry, OracleId } from '@mtg-runner/engine';
-import { parseDecklist } from '@mtg-runner/cards';
+import { fetchPrintingArt, parseDecklist, printKey, type ParsedLine, type PrintingArt, type PrintingHint } from '@mtg-runner/cards';
 import type { DeckBundle } from './bundles';
 
 export type DecklistResolution =
@@ -27,12 +27,47 @@ const LOOKUP_SQL =
   'SELECT c.oracle_id, c.name, c.definition_json, c.art, c.art_back ' +
   'FROM card_names n JOIN cards c ON c.oracle_id = n.oracle_id WHERE n.name_lower = ?';
 
+export interface ResolveDecklistOptions {
+  fetchImpl?: typeof fetch;
+  maxLookups?: number;
+  /** how long the Scryfall round-trip may hold up a claim */
+  timeoutMs?: number;
+}
+
+const PRINTING_TIMEOUT_MS = 2_500;
+
+const hintOf = (e: ParsedLine): PrintingHint => ({ name: e.name, set: e.print!.set, ...(e.print!.number ? { number: e.print!.number } : {}) });
+
+/**
+ * Art for the printings the list names (ADR-055). Never throws and never runs
+ * without annotations: a pasted decklist resolves against D1 whether or not
+ * Scryfall answers — the printing is a nicety, the card is the deck.
+ */
+async function printingArt(entries: ParsedLine[], opts: ResolveDecklistOptions): Promise<Map<string, PrintingArt>> {
+  const hints = entries.filter((e) => e.print).map(hintOf);
+  if (hints.length === 0) return new Map();
+  try {
+    const { byKey } = await fetchPrintingArt(hints, {
+      ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
+      ...(opts.maxLookups !== undefined ? { maxLookups: opts.maxLookups } : {}),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? PRINTING_TIMEOUT_MS),
+    });
+    return byKey;
+  } catch {
+    return new Map();
+  }
+}
+
 /** D1 has no binding in a deployment that hasn't run the ADR-054 setup step yet. */
 export function decklistImportConfigured(db: D1Database | undefined): db is D1Database {
   return !!db;
 }
 
-export async function resolveDecklist(db: D1Database | undefined, text: string): Promise<DecklistResolution> {
+export async function resolveDecklist(
+  db: D1Database | undefined,
+  text: string,
+  opts: ResolveDecklistOptions = {},
+): Promise<DecklistResolution> {
   if (!decklistImportConfigured(db)) return { ok: false, error: 'unconfigured' };
   const entries = parseDecklist(text);
   if (entries.length === 0) return { ok: false, error: 'empty' };
@@ -53,11 +88,15 @@ export async function resolveDecklist(db: D1Database | undefined, text: string):
     return { ok: false, error: 'missing', missing: [...new Set(original)] };
   }
 
+  const printings = await printingArt(entries, opts);
+
   const cards: DeckEntry[] = [];
   const commanders: OracleId[] = [];
   const defs = new Map<OracleId, CardDefinition>();
   const art: Record<string, string> = {};
   const artBack: Record<string, string> = {};
+  const printArt: Record<string, string> = {};
+  const printArtBack: Record<string, string> = {};
   let commanderName: string | undefined;
 
   for (const e of entries) {
@@ -66,11 +105,27 @@ export async function resolveDecklist(db: D1Database | undefined, text: string):
     if (!defs.has(oracleId)) defs.set(oracleId, JSON.parse(row.definition_json) as CardDefinition);
     if (row.art) art[oracleId] = row.art;
     if (row.art_back) artBack[oracleId] = row.art_back;
+
+    // A wrong set or collector number must not swap the card: D1 resolved the
+    // name and stays authoritative, the printing only dresses it.
+    const hit = e.print ? printings.get(printKey(hintOf(e))) : undefined;
+    const printed = hit?.oracleId === oracleId ? hit : undefined;
+    if (printed?.art) {
+      art[oracleId] = printed.art;
+      printArt[printed.printId] = printed.art;
+    }
+    if (printed?.artBack) {
+      artBack[oracleId] = printed.artBack;
+      printArtBack[printed.printId] = printed.artBack;
+    }
+
     if (e.commander) {
+      // `DeckList.commanders` is oracle ids only, so a commander wears its
+      // chosen printing through the oracle-keyed map.
       commanders.push(oracleId);
       commanderName ??= row.name;
     } else {
-      cards.push({ oracleId, count: e.count });
+      cards.push({ oracleId, count: e.count, ...(printed ? { printId: printed.printId } : {}) });
     }
   }
 
@@ -85,6 +140,8 @@ export async function resolveDecklist(db: D1Database | undefined, text: string):
     defs: [...defs.values()],
     art,
     ...(Object.keys(artBack).length ? { artBack } : {}),
+    ...(Object.keys(printArt).length ? { printArt } : {}),
+    ...(Object.keys(printArtBack).length ? { printArtBack } : {}),
     stats: { total, distinct: defs.size, scripted: scripted.length, unscripted: nonland.length - scripted.length },
   };
   return { ok: true, deck };

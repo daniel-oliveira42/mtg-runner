@@ -114,7 +114,7 @@ export function CardInspector({ inspected, manual }: { inspected: InspectedCard 
   const key = `${card.objectId}`;
   const peeking = peekKey === key && (def?.faces.length ?? 0) > 1;
   const faceIndex = peeking ? (card.faceIndex === 0 ? 1 : 0) : card.faceIndex;
-  const art = artOf(card.oracleId, faceIndex) ?? inspected.art;
+  const art = artOf(card.oracleId, faceIndex, card.printId) ?? inspected.art;
   const shown = faceShown(card, def, faceIndex);
 
   return (

@@ -19,7 +19,8 @@ import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync } from 
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectTokenSpecs, tokenOracleId, type CardDefinition, type DeckEntry, type OracleId } from '@mtg-runner/engine';
-import { parseDecklist } from '../packages/cards/src/decklist';
+import { parseDecklist, type ParsedLine } from '../packages/cards/src/decklist';
+import { fetchPrintingArt, printKey, type PrintingArt, type PrintingHint } from '../packages/cards/src/printings';
 import { getCardByName, getDefinition, getPrinting, openDatabase, type Db } from '../packages/cards/src/db';
 import { TOKEN_ART } from '../packages/cards/src/tokenArt';
 
@@ -36,15 +37,33 @@ function decklistPaths(argv: string[]): string[] {
     .map((f) => resolve(LIST_DIR, f));
 }
 
-function exportDeck(db: Db, listPath: string): void {
+const hintOf = (e: ParsedLine): PrintingHint => ({ name: e.name, set: e.print!.set, ...(e.print!.number ? { number: e.print!.number } : {}) });
+
+/**
+ * The printings a list names (ADR-055) — `data/cards.sqlite` holds one printing
+ * per card, so a `decks/*.txt` line carrying "(SET) número" (a Moxfield export
+ * pasted as-is) gets its art from Scryfall instead.
+ */
+async function printingArt(entries: ParsedLine[]): Promise<Map<string, PrintingArt>> {
+  const hints = entries.filter((e) => e.print).map(hintOf);
+  if (hints.length === 0) return new Map();
+  const { byKey, failed } = await fetchPrintingArt(hints);
+  if (failed) console.log(`  impressões que o Scryfall não resolveu: ${failed}`);
+  return byKey;
+}
+
+async function exportDeck(db: Db, listPath: string): Promise<void> {
   const deckName = basename(listPath, extname(listPath));
   const entries = parseDecklist(readFileSync(listPath, 'utf8'));
+  const printings = await printingArt(entries);
 
   const cards: DeckEntry[] = [];
   const commanders: OracleId[] = [];
   const defs = new Map<OracleId, CardDefinition>();
   const art: Record<OracleId, string> = {};
   const artBack: Record<OracleId, string> = {};
+  const printArt: Record<string, string> = {};
+  const printArtBack: Record<string, string> = {};
   const missing: string[] = [];
 
   for (const e of entries) {
@@ -61,8 +80,23 @@ function exportDeck(db: Db, listPath: string): void {
     defs.set(row.oracleId, def);
     if (row.imageUrl) art[row.oracleId] = row.imageUrl;
     if (row.imageUrlBack) artBack[row.oracleId] = row.imageUrlBack;
+
+    // A wrong set or collector number must not swap the card: the database
+    // resolved the name and stays authoritative.
+    const hit = e.print ? printings.get(printKey(hintOf(e))) : undefined;
+    const printed = hit?.oracleId === row.oracleId ? hit : undefined;
+    if (printed?.art) {
+      art[row.oracleId] = printed.art;
+      printArt[printed.printId] = printed.art;
+    }
+    if (printed?.artBack) {
+      artBack[row.oracleId] = printed.artBack;
+      printArtBack[printed.printId] = printed.artBack;
+    }
+
+    const printId = printed?.printId ?? row.printId;
     if (e.commander) commanders.push(row.oracleId);
-    else cards.push({ oracleId: row.oracleId, count: e.count, ...(row.printId ? { printId: row.printId } : {}) });
+    else cards.push({ oracleId: row.oracleId, count: e.count, ...(printId ? { printId } : {}) });
   }
 
   if (missing.length) {
@@ -96,6 +130,8 @@ function exportDeck(db: Db, listPath: string): void {
     defs: [...defs.values()],
     art,
     ...(Object.keys(artBack).length ? { artBack } : {}),
+    ...(Object.keys(printArt).length ? { printArt } : {}),
+    ...(Object.keys(printArtBack).length ? { printArtBack } : {}),
     stats: { total, distinct: defs.size, scripted: scripted.length, unscripted: nonland.length - scripted.length },
   };
 
@@ -109,17 +145,20 @@ function exportDeck(db: Db, listPath: string): void {
   console.log(`  bundle: ${out}`);
 }
 
-function main(): void {
+async function main(): Promise<void> {
   if (!existsSync(DB_PATH)) throw new Error(`${DB_PATH} não existe — rode pnpm cards:import antes`);
   const paths = decklistPaths(process.argv.slice(2));
   if (!paths.length) throw new Error('nenhuma decklist em decks/*.txt');
 
   const db: Db = openDatabase(DB_PATH);
   try {
-    for (const listPath of paths) exportDeck(db, listPath);
+    for (const listPath of paths) await exportDeck(db, listPath);
   } finally {
     db.close();
   }
 }
 
-main();
+main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});

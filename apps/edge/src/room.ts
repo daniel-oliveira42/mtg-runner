@@ -19,7 +19,7 @@ import {
   type HostSnapshot,
   type YieldPolicyWire,
 } from '@mtg-runner/host';
-import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, type DeckBundle } from './bundles';
+import { bundleCatalog, customArtPayload, isBundleIndex, labelsFromPicks, roomConfig, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
 import {
   autoClaim,
@@ -332,6 +332,24 @@ export class Room implements DurableObject {
       }
       // Read-only — presence is lobby WebSocket, not GET heartbeat.
       return Response.json(this.lobbyPayload());
+    }
+
+    /**
+     * Art for the pasted decks at this table (ADR-055). The client ships the
+     * catalog bundles itself, so only a pasted list has art it cannot know —
+     * without this a pasted deck plays as blank cards. Read-only, and open to
+     * either credential the client already holds: the lobby token in the
+     * waiting room, the seat token once it is at the table.
+     */
+    if (request.method === 'GET' && url.pathname === '/art') {
+      if (!this.meta) return Response.json({ error: 'no room' }, { status: 404 });
+      const lobby = url.searchParams.get('lobby') ?? '';
+      const token = url.searchParams.get('token') ?? '';
+      const seatToken = this.meta.tokens[String(Number(url.searchParams.get('seat')))];
+      const allowed =
+        (lobby && timingSafeEqual(lobby, this.meta.lobbyToken)) || (token && seatToken && timingSafeEqual(token, seatToken));
+      if (!allowed) return Response.json({ error: 'invalid token' }, { status: 403 });
+      return Response.json(customArtPayload(this.meta.customDecks));
     }
 
     if (request.method === 'POST' && url.pathname === '/claim') {

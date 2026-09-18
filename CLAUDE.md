@@ -284,12 +284,27 @@ Worker). Na `WaitingRoom`, colar decklist é uma segunda aba ao lado do `<select
 o MESMO mecanismo de "quatro decks por mesa, um por assento" que já existia desde a ADR-043/I2, só
 que o "bundle" nasce resolvido na hora (`apps/edge/src/decklist.ts`'s `resolveDecklist`) em vez de
 vir de JSON commitado; erro de nome (422 em `/claim`) devolve a lista de faltantes sem desmanchar o
-assento. **Falta o passo manual único**: `wrangler d1 create mtg-runner-cards` + colar o
-`database_id` real em `apps/edge/wrangler.toml` (hoje placeholder) + rodar
-`pnpm cards:sync-d1 --remote` — sem isso `pnpm edge:dev`/`pnpm edge:deploy` falham nesse binding.
+assento. O passo manual único (`wrangler d1 create mtg-runner-cards` + `database_id` real em
+`apps/edge/wrangler.toml`) **já foi feito**; `pnpm cards:sync-d1 --remote` é o que mantém o banco
+populado a cada `pnpm cards:import` novo.
 Fora de escopo (não esquecimento): deck builder/FTS5 (segue reservado pro app Tauri, ADR-011),
-escolha de impressão, validação de legalidade Commander (singleton, identidade de cor) — só resolve
+validação de legalidade Commander (singleton, identidade de cor) — só resolve
 nomes, mesmo papelão de honra de sempre.
+
+**Escolha de impressão + a arte na rede (V1.4, ADR-055)** — a anotação `(SET) número` dos exports do
+Moxfield/Archidekt deixou de ser descartada por `parseDecklist` (antes ela nem casava com o regex, e
+um export colado falhava inteiro como "cartas não encontradas"): `packages/cards/src/printings.ts`
+resolve a arte daquela impressão no `/cards/collection` do Scryfall (o mesmo endpoint do
+`pnpm cards:tokens`, ≤75 por request, teto de 150 por colagem), tanto no `Room` quanto em
+`pnpm cards:deck`. O D1 continua dono do NOME: acerto cujo `oracle_id` não bate é ignorado, e
+Scryfall fora do ar/timeout cai na arte padrão com a colagem ainda válida. Junto saiu o buraco que
+faltava da I1: **a arte atravessa a rede** — `GET /rooms/:id/art` devolve `customArtPayload`, só a
+arte dos decks colados (o catálogo é o mesmo JSON dos dois lados), e o cliente ganhou
+`game/artRegistry.ts`, onde `artOf(oracleId, faceIndex, printId?)` prefere a arte por impressão. Isso
+usa o `printId` que já existia de ponta a ponta no engine e nunca tinha sido lido pra arte — duas
+impressões da mesma carta (as básicas de um export) mostram artes diferentes. Comandante fica por
+oracle id (`DeckList.commanders` não tem `printId`). Picker de impressão na UI continua fora: é deck
+builder.
 
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
@@ -354,12 +369,15 @@ evento) continua valendo como teste, não como IA — a dependência ainda não 
 
 Pendências conhecidas da mesa:
 
-- **D1 do import de decklist (ADR-054) precisa do passo manual único.** `apps/edge/wrangler.toml`
-  já declara o binding `CARDS_DB`, mas com `database_id` placeholder — falta rodar
-  `wrangler d1 create mtg-runner-cards`, colar o id real, e então `pnpm cards:sync-d1 --remote` pra
-  popular. Até isso acontecer, `/claim` com `decklistText` responde `unconfigured`, e **`pnpm
-  edge:dev`/`pnpm edge:deploy` falham** nesse binding — não mergear essa mudança em `develop` sem
-  fazer esse passo primeiro (o CI roda `wrangler deploy` do edge a cada merge que toca `apps/edge`).
+- **D1 do import de decklist (ADR-054) está provisionado, mas o conteúdo é derivado.**
+  `apps/edge/wrangler.toml` já tem o `database_id` real do `CARDS_DB`; quem popula é
+  `pnpm cards:sync-d1 --remote` a partir de `data/cards.sqlite`, e isso precisa rodar de novo depois
+  de cada `pnpm cards:import`. Sem o binding resolvido, `/claim` com `decklistText` responde
+  `unconfigured` e `pnpm edge:dev`/`pnpm edge:deploy` falham.
+- **A impressão só chega pela decklist (ADR-055).** Colar um export do Moxfield/Archidekt traz a arte
+  escolhida; deck do catálogo e linha sem anotação continuam na impressão padrão do Scryfall. E o
+  Scryfall é dependência viva do `/claim` quando há anotação: se ele estiver fora, a colagem funciona
+  mas sai com a arte padrão, silenciosamente.
 - **LAN saiu do produto.** Decisão do Daniel: `pnpm host`/`scripts/host.ts`/`hostServer.ts` e a aba
   "LAN / colar URL" do `NetworkJoin` continuam no repo (nada foi desmontado) mas não recebem
   trabalho novo — só online e solo. `scripts/host.ts` também nunca usou os bundles reais (sempre
@@ -392,9 +410,10 @@ Pendências conhecidas da mesa:
   propósito). Replay pelo log de ações + seed continua sem existir, reservado para ADR própria.
 - **Sem reorganização manual do campo/mão.** O protótipo de snap grid foi removido: alterava o layout
   responsivo e concorria com o arraste semântico de bloqueadores (ADR-020).
-- **Uma impressão por carta.** O bulk `oracle_cards` traz a impressão padrão do Scryfall, então a arte
-  às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte de um set Marvel). Escolher
-  impressão é trabalho do deck builder.
+- **Uma impressão por carta, a menos que a lista escolha.** O bulk `oracle_cards` traz a impressão
+  padrão do Scryfall, então a arte às vezes é uma reimpressão inesperada (Lightning Bolt sai com arte
+  de um set Marvel). Desde a ADR-055, decklist que traz `(SET) número` manda — é assim que o Moxfield
+  e o Archidekt exportam. Escolher impressão clicando na UI continua sendo trabalho do deck builder.
 - **Decks são os dos amigos.** Aragorn, Giada, Prosper, Cloud, Hearthhull, Sephiroth e Grist —
   listas reais, todas scriptadas ou com atalhos; o que o script não faz aparece em `manualText` na carta.
   Um deck novo começa papelão: `pnpm cards:coverage <deck>` lista o que falta.

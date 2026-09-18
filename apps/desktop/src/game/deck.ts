@@ -9,7 +9,7 @@
  * The database stays the source of truth for the deck builder, which is the
  * feature that actually needs live search.
  */
-import type { CardDefinition, DeckList, OracleId } from '@mtg-runner/engine';
+import type { CardDefinition, DeckList, OracleId, PrintId } from '@mtg-runner/engine';
 
 export interface DeckBundle {
   name: string;
@@ -24,6 +24,13 @@ export interface DeckBundle {
   art: Record<OracleId, string>;
   /** oracleId → the back face's image, for double-faced cards (ADR-032) */
   artBack?: Record<OracleId, string>;
+  /**
+   * printId → Scryfall CDN URL, when the decklist named its printings
+   * (ADR-055). Wins over `art` for a card that carries a `printId`, which is
+   * what lets two printings of the same card show different art.
+   */
+  printArt?: Record<PrintId, string>;
+  printArtBack?: Record<PrintId, string>;
   /** how many of the nonland cards carry a script (a bot can only cast those) */
   stats: { total: number; distinct: number; scripted: number; unscripted: number };
 }
