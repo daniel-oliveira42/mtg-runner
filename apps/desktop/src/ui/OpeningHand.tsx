@@ -137,6 +137,7 @@ export function OpeningHand({
                   tabIndex={choosable ? 0 : -1}
                   aria-pressed={choosable ? isPicked : undefined}
                   aria-label={card.name}
+                  data-zoom
                   onClick={() => toggle(card.objectId)}
                   onMouseEnter={() => onHoverCard({ card, def: view.defs[card.oracleId], art })}
                   initial={still ? false : { opacity: 0, y: -140, rotate: 0, scale: 0.8 }}
@@ -152,6 +153,10 @@ export function OpeningHand({
             })}
           </AnimatePresence>
         </div>
+
+        <p className="opening__hint">
+          segure <kbd>Alt</kbd> sobre uma carta para ampliar
+        </p>
 
         <div className="opening__actions">
           {mull && (

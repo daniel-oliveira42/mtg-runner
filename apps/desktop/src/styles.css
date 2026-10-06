@@ -5893,6 +5893,20 @@ kbd {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
+.opening__hint {
+  margin: -18px 0 14px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.opening__hint kbd {
+  padding: 0 4px;
+  font: 600 10px ui-monospace, monospace;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
 .opening__actions {
   display: flex;
   justify-content: center;
