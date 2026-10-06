@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.0.6+5c614fc",
+    "date": "2026-10-06T23:21:07.890Z",
+    "highlights": [
+      "Rolagem de quem começa e mulligan com a cara da mesa"
+    ],
+    "fixes": [
+      "Segurar Alt amplia as cartas da mão de abertura"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/d0c4cb8090f4f5d9214f673de227db78124e2bbe...5c614fc9a0abf2738688d99825dc4398f73066e5"
+  },
+  {
     "version": "0.0.5+227923b",
     "date": "2026-10-06T22:36:28.138Z",
     "highlights": [
