@@ -8,7 +8,7 @@ import type { Action, CardId, GameEvent, ObjectId, Seat, StartingPlayerRule } fr
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import type { AwayOp, FromWorker, RewindAnchor, ToWorker } from './protocol';
 import { MAX_ATTEMPTS } from './reconnect';
-import { loadSettings, updateSettings, type Settings } from './settings';
+import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, parsePolicy, wirePolicy, type Phase, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
 
@@ -312,6 +312,16 @@ export function useTable(source: TableSource | null): Table {
   useEffect(() => {
     queue.setSpeed(speed);
   }, [queue, speed]);
+  // SettingsPanel writes the speed straight into the settings store; follow it
+  // so the queue (not just the effects that read the store) speeds up too.
+  useEffect(
+    () =>
+      subscribeSettings(() => {
+        const next = getSettings().animationSpeed;
+        setSpeedState((cur) => (cur === next ? cur : next));
+      }),
+    [],
+  );
 
   const act = useCallback((action: Action) => {
     setError(null);

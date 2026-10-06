@@ -77,6 +77,8 @@ import type { TableVista } from './Controls';
 import { useMarqueeSelect } from './useMarqueeSelect';
 import { useShortcuts } from './useShortcuts';
 import { getSettings, subscribeSettings } from '../game/settings';
+import { ImpactLayer } from './ImpactLayer';
+import { PhaseSting } from './PhaseSting';
 
 const noop = () => {};
 
@@ -474,8 +476,11 @@ export function Table({
           ))}
         </div>
 
-        {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} />}
-        {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} />}
+        {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} hue={youSeat} />}
+        {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} hue={youSeat} />}
+        {view.turn.number > 0 && (
+          <PhaseSting step={view.turn.step} turn={view.turn.number} active={view.turn.active} queued={snapshot.queued} />
+        )}
         {marqueeRect && (
           <div
             className="marquee"
@@ -602,6 +607,7 @@ export function Table({
           }}
         />
       )}
+      <ImpactLayer event={snapshot.event} epoch={snapshot.epoch} view={view} />
       {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
       {livePlacement === 'modal' && <PromptModal prompt={prompt} />}
     </main>
@@ -683,6 +689,7 @@ function SeatPanel({
 
   return (
     <section
+      data-hue={seat}
       className={[
         'seat',
         you ? 'seat--you' : 'seat--opponent',
