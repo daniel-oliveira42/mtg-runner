@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.3+48f3123",
+    "date": "2026-10-06T18:15:59.623Z",
+    "highlights": [
+      "Dá identidade visual Hearthstone ao resto da mesa"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/b8c8e89098b39271e39322381ac69d5bdb464ad9...48f3123299e459af5b69078662b75dbe9a8c0883"
+  },
+  {
     "version": "0.0.2+5d0b7ff",
     "date": "2026-09-18T06:45:01.389Z",
     "highlights": [],
