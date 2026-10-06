@@ -8,6 +8,9 @@
  * its hover. The card shown is the inspector's (`inspected` in Table.tsx), but
  * only while the pointer is actually over a card: `[data-object-id]` is what
  * `CardBox` renders and `HiddenBox` does not, so a hidden hand never zooms.
+ * Cards drawn outside `CardBox` (the opening-hand fan) opt in with `[data-zoom]`
+ * instead — `data-object-id` is also how prompts and arrows find a card on
+ * the board, and a second element carrying it would confuse them.
  */
 import { useEffect, useState } from 'react';
 import { CardBox } from './CardBox';
@@ -40,7 +43,7 @@ export function useAltZoom(): { open: boolean; side: ZoomSide } {
     const onVisibility = () => document.hidden && reset();
     const onOver = (e: PointerEvent) => {
       const target = e.target instanceof Element ? e.target : null;
-      setOverCard(!!target?.closest('[data-object-id]'));
+      setOverCard(!!target?.closest('[data-object-id], [data-zoom]'));
       // opposite the pointer, so the zoom never sits on top of what you are pointing at
       setSide(e.clientX > window.innerWidth / 2 ? 'left' : 'right');
       if (!e.altKey) setAlt(false);

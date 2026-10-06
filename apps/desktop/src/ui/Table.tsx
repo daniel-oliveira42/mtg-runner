@@ -72,6 +72,7 @@ import { ZoneOverlay } from './ZoneOverlay';
 import { artOf } from '../game/setup';
 import { clockwiseOpponents } from '../game/seatOrder';
 import { FirstPlayerPanel } from './FirstPlayerPanel';
+import { OpeningHand } from './OpeningHand';
 import { priorityCue } from './format';
 import type { TableVista } from './Controls';
 import { useMarqueeSelect } from './useMarqueeSelect';
@@ -592,14 +593,6 @@ export function Table({
           </b>
         </div>
       )}
-      {/* ADR-051: the same die-roll popup, for "quem começa?" */}
-      {snapshot.event?.type === 'startingRollMade' && (
-        <div className="dice-toast" key={`starting-${snapshot.event.seat}-${log.length}`}>
-          <span className="dice-toast__who">{view.players[snapshot.event.seat]?.name}</span>
-          <span className="dice-toast__die">d20</span>
-          <b className="dice-toast__result">{snapshot.event.result}</b>
-        </div>
-      )}
       {/* ADR-051: shown from the first roll/pick through the reveal, gone the moment hands start being dealt. */}
       {view.turn.number === 0 && view.firstPlayer && view.zones.every((z) => z.hand.length === 0) && (
         <FirstPlayerPanel
@@ -611,6 +604,17 @@ export function Table({
               table.act({ type: 'decide', seat: youSeat, decisionId: snapshot.pending.id, choice: { kind: 'startingRoll' } });
             }
           }}
+        />
+      )}
+      {/* ADR-051: the opening hands, from the first card dealt until turn 1 begins */}
+      {view.turn.number === 0 && !view.over && view.zones.some((z) => z.hand.length > 0) && (
+        <OpeningHand
+          view={view}
+          youSeat={youSeat}
+          pending={snapshot.pending}
+          log={log}
+          decide={(decisionId, choice) => table.act({ type: 'decide', seat: youSeat, decisionId, choice })}
+          onHoverCard={setInspected}
         />
       )}
       <ImpactLayer event={snapshot.event} epoch={snapshot.epoch} view={view} />

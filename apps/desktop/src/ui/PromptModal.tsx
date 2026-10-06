@@ -1,7 +1,7 @@
 /**
  * A floating panel near the top of the board for decisions that read best
- * with your full attention (mulligan, bottom N, order triggers, discard,
- * optional yes/no, library search, arrange top) — but unlike a classic modal
+ * with your full attention (order triggers, discard, optional yes/no,
+ * library search, arrange top) — but unlike a classic modal
  * (e.g. the ⚡ Atalhos kit's `.history-overlay`), the backdrop is
  * pointer-events:none: it never blocks hovering, Alt-zooming or
  * right-clicking your own hand or anything else on the board while you
