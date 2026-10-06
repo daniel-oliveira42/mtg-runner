@@ -121,6 +121,18 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().event).toBeNull();
   });
 
+  // the log (useTable.ts) must not lose what a flush jumped over
+  it('flush() hands over the events it skipped, once', () => {
+    const q = queue();
+    q.push(steps, PENDING);
+    vi.advanceTimersByTime(FIXED); // one step in: steps[0] animated, steps[1] showing
+
+    q.flush();
+    expect(q.getSnapshot().skipped).toEqual(steps.slice(2).map((s) => s.event));
+    q.push(steps.slice(0, 1), PENDING);
+    expect(q.getSnapshot().skipped).toEqual([]);
+  });
+
   it('appends steps pushed while it is still draining, and the latest pending wins', () => {
     const q = queue();
     const [head, ...tail] = [steps.slice(0, 3), steps.slice(3)];

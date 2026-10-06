@@ -28,7 +28,14 @@ export interface QueueSnapshot {
    * event is never replayed and nothing lingers past a fast-forward.
    */
   epoch: number;
+  /**
+   * The events a flush jumped over, oldest first — the board skips them, the
+   * log must not (useTable.ts). A fresh array on each flush, `NONE` otherwise.
+   */
+  skipped: readonly GameEvent[];
 }
+
+const NONE: readonly GameEvent[] = [];
 
 /** Milliseconds each event holds the board — tune per event type, keep the total per action short. */
 export function defaultDuration(e: GameEvent, view?: PlayerView | null): number {
@@ -83,7 +90,7 @@ export function defaultDuration(e: GameEvent, view?: PlayerView | null): number 
 export class AnimationQueue {
   private queue: ViewStep[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, nextPending: null, queued: 0, epoch: 0 };
+  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, nextPending: null, queued: 0, epoch: 0, skipped: NONE };
   private heldPending: Pending = null;
   /** Adopted on drain/flush — the board after silent stepBegan events. */
   private heldView: PlayerView | null = null;
@@ -156,9 +163,10 @@ export class AnimationQueue {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     const last = this.queue[this.queue.length - 1];
+    const skipped = this.queue.map((s) => s.event);
     this.queue = [];
     const view = this.hasHeldView ? this.heldView : (last?.view ?? this.snapshot.view);
-    this.set({ view, event: null, pending: this.heldPending, queued: 0, epoch: this.snapshot.epoch + 1 });
+    this.set({ view, event: null, pending: this.heldPending, queued: 0, epoch: this.snapshot.epoch + 1, skipped });
   }
 
   getSpeed(): number {
@@ -213,7 +221,7 @@ export class AnimationQueue {
   }
 
   private set(patch: Partial<QueueSnapshot>): void {
-    this.snapshot = { ...this.snapshot, ...patch, nextPending: this.heldPending };
+    this.snapshot = { ...this.snapshot, skipped: NONE, ...patch, nextPending: this.heldPending };
     for (const l of this.listeners) l();
   }
 }

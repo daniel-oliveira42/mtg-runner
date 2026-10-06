@@ -302,6 +302,14 @@ movimento ambiente obedece à intensidade de efeito das configurações (agora a
 também) e a `prefers-reduced-motion`. "Ver deck" abre um visualizador SÓ DE LEITURA (cartas por tipo,
 curva, texto) — o deck builder continua sendo da ADR-011. Na sala de espera, a cor de cada assento é a
 que ele terá na mesa (mesma conta de `planStart`: bots nos primeiros vazios, assentos compactados).
+O fim da partida e os modais de cartas também: `ui/GameOver.tsx` é a tela de vitória/derrota/empate
+do ponto de vista do seu assento, com a arte do vencedor e a linha do tempo de quem caiu em que turno
+e por quê (`game/gameSummary.ts`; as quedas são coletadas à parte em `useTable.falls`, porque o log
+guarda só as últimas linhas, e a arte de quem caiu vem de `useSeatPlates`, que lembra o comandante
+depois que a zona de comando esvazia). Busca no grimório, organizar o topo (arrastando), cemitério/
+exílio (abas por zona e por assento) e o histórico (agrupado por turno, cor de quem agiu) dividem a
+casca `ui/CardSheet.tsx`: herói com a arte do dono, filtro por nome/tipo (`ui/cardFilter.ts`) e a
+carta sob o mouse grande ao lado (`frontdoor/CardDetail.tsx`, o mesmo do "Ver deck").
 
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
@@ -417,7 +425,10 @@ Pendências conhecidas da mesa:
 - **Sete bundles para quatro assentos.** `tableSetup` embaralha `BUNDLES` pela seed e distribui sem
   repetir enquanto houver bundles suficientes (ADR-025) — três ficam de fora naquela partida. Os
   JSON dos amigos entram no git; arte é URL do Scryfall, não JPEG no `dist`.
-- **`flush()` engole as linhas do log** dos eventos pulados: o log segue a animação de propósito.
+- **O log do cliente guarda só as últimas 200 linhas.** `flush()` pula a animação mas entrega os
+  eventos pulados ao log (`QueueSnapshot.skipped`); numa partida longa o começo cai fora, e o
+  histórico chama o que sobrou do primeiro turno visível de "Mais cedo". O que não pode se perder
+  (quem caiu, em que turno) é coletado à parte (`useTable.falls`).
 - **`ARCHITECTURE.md` diz `state == steps.at(-1).state`; por identidade não é** — a engine emite o
   `pending` seguinte com `ctx.set()`, que avança o estado sem gerar evento. A UI não depende disso;
   `drive.test.ts` documenta o comportamento real.

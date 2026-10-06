@@ -9,8 +9,8 @@ import { X } from 'lucide-react';
 import { artOf } from '../../game/artRegistry';
 import type { DeckBundle } from '../../game/deck';
 import { deckCard, deckSections, manaCurve, type DeckEntry } from '../../game/deckGallery';
-import { manaSymbols, pipClass, pipGlyph } from '../format';
 import { Icon } from '../Icon';
+import { CardDetail } from './CardDetail';
 import { ColorPips } from './DeckTile';
 import { useFx } from './useFx';
 
@@ -31,40 +31,6 @@ export function ManaCurve({ curve, compact = false }: { curve: number[]; compact
 
 function entryArt(entry: DeckEntry): string | undefined {
   return artOf(entry.def.oracleId, 0, entry.printId);
-}
-
-function CardDetail({ entry }: { entry: DeckEntry }) {
-  const face = entry.def.faces[0];
-  const src = entryArt(entry);
-  const cost = manaSymbols(face?.manaCost);
-  const manualText = face?.script?.manualText ?? [];
-  return (
-    <aside className="deckviewer__detail">
-      {src ? <img className="deckviewer__detail-img" src={src} alt={entry.def.name} /> : <div className="deckviewer__detail-img deckviewer__detail-img--blank">{entry.def.name}</div>}
-      <div className="deckviewer__detail-head">
-        <strong>{face?.name ?? entry.def.name}</strong>
-        {cost.length > 0 && (
-          <span className="deckviewer__cost">
-            {cost.map((s, i) => (
-              <i key={i} className={pipClass(s)}>
-                {pipGlyph(s)}
-              </i>
-            ))}
-          </span>
-        )}
-      </div>
-      {face?.typeLine && <div className="deckviewer__detail-type">{face.typeLine}</div>}
-      {face?.oracleText && <p className="deckviewer__detail-text">{face.oracleText}</p>}
-      {entry.manual && <span className="deckviewer__chip">papelão — você executa o efeito à mão</span>}
-      {manualText.length > 0 && (
-        <ul className="deckviewer__manual">
-          {manualText.map((t, i) => (
-            <li key={i}>{t}</li>
-          ))}
-        </ul>
-      )}
-    </aside>
-  );
 }
 
 export function DeckViewer({ bundle, onClose }: { bundle: DeckBundle; onClose: () => void }) {
@@ -141,7 +107,7 @@ export function DeckViewer({ bundle, onClose }: { bundle: DeckBundle; onClose: (
               </section>
             ))}
           </div>
-          {picked && <CardDetail entry={picked} />}
+          {picked && <CardDetail def={picked.def} name={picked.def.name} art={entryArt(picked)} manual={picked.manual} />}
         </div>
       </div>
     </div>,

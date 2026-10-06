@@ -11,8 +11,13 @@ import { MAX_ATTEMPTS } from './reconnect';
 import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, parsePolicy, wirePolicy, type Phase, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
+import { trackFalls, type Fall } from './gameSummary';
 
 const LOG_LIMIT = 200;
+
+function capLog(log: GameEvent[]): GameEvent[] {
+  return log.length > LOG_LIMIT ? log.slice(log.length - LOG_LIMIT) : log;
+}
 /** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
 const AWAY_GRACE_MS = 2_500;
 /** Persist across Worker restarts (ADR-045) — a fresh Worker used to always reset to DEFAULT_YIELD. */
@@ -89,6 +94,8 @@ export interface Table {
    */
   awaySeats: ReadonlySet<Seat>;
   log: GameEvent[];
+  /** every seat's elimination this game, with its turn — kept apart from the capped log (GameOver.tsx) */
+  falls: readonly Fall[];
   /** yield every window on another seat's turn, stack included (ADR-045) */
   yieldOthers: boolean;
   /** points this turn `rewind` can land on, oldest first (ADR-045) */
@@ -145,6 +152,9 @@ export function useTable(source: TableSource | null): Table {
   const awayTimersRef = useRef<Map<Seat, ReturnType<typeof setTimeout>>>(new Map());
   const [reconnectNonce, setReconnectNonce] = useState(0);
   const [log, setLog] = useState<GameEvent[]>([]);
+  const [falls, setFalls] = useState<readonly Fall[]>([]);
+  /** the turn the board showed at the last event that reached the log */
+  const turnRef = useRef(0);
   const [anchors, setAnchors] = useState<RewindAnchor[]>([]);
   const [rewound, setRewound] = useState<{ by: Seat; undone: string[] } | null>(null);
   const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
@@ -172,6 +182,7 @@ export function useTable(source: TableSource | null): Table {
     cardIds.current = new Map();
     queue.replace(null, null);
     setLog([]);
+    setFalls([]);
     setAnchors([]);
     setRewound(null);
     setRestarted(null);
@@ -224,6 +235,7 @@ export function useTable(source: TableSource | null): Table {
           cardIds.current = new Map();
           queue.replace(null, null);
           setLog([]);
+          setFalls([]);
           setAnchors([]);
           setRewound(null);
           setError(null);
@@ -306,8 +318,22 @@ export function useTable(source: TableSource | null): Table {
   useEffect(() => {
     const e = snapshot.event;
     if (!e) return;
-    setLog((l) => (l.length >= LOG_LIMIT ? [...l.slice(l.length - LOG_LIMIT + 1), e] : [...l, e]));
+    setLog((l) => capLog([...l, e]));
+    const turn = snapshot.view?.turn.number ?? turnRef.current;
+    turnRef.current = turn;
+    setFalls((f) => trackFalls(f, [e], turn));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot.event]);
+  // A flush skips the animation, not the history: what it jumped over still
+  // reaches the log (and a seat that fell in it, the end-of-game screen).
+  useEffect(() => {
+    const skipped = snapshot.skipped;
+    if (skipped.length === 0) return;
+    setLog((l) => capLog([...l, ...skipped]));
+    setFalls((f) => trackFalls(f, skipped, turnRef.current));
+    turnRef.current = snapshot.view?.turn.number ?? turnRef.current;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot.skipped]);
 
   useEffect(() => {
     queue.setSpeed(speed);
@@ -453,6 +479,7 @@ export function useTable(source: TableSource | null): Table {
     maxReconnectAttempts: MAX_ATTEMPTS,
     awaySeats,
     log,
+    falls,
     yieldOthers: yieldPolicy.yieldOthers,
     anchors,
     rewound,

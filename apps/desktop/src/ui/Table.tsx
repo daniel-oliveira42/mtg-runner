@@ -58,7 +58,7 @@ import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } fro
 import { CardInspector } from './CardInspector';
 import { CardZoom, useAltZoom } from './CardZoom';
 import { StackDock } from './StackDock';
-import { EventLog } from './EventLog';
+import { HistorySheet } from './EventLog';
 import { PhaseBar } from './PhaseBar';
 import { TurnCounter } from './TurnCounter';
 import { PromptPanel } from './PromptPanel';
@@ -68,7 +68,8 @@ import { placementFor } from './promptPlacement';
 import { lifeButtons, manaButtons } from './CardActions';
 import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
-import { ZoneOverlay } from './ZoneOverlay';
+import { ZoneOverlay, type PileZone } from './ZoneOverlay';
+import { GameOver } from './GameOver';
 import { artOf } from '../game/setup';
 import { clockwiseOpponents } from '../game/seatOrder';
 import { FirstPlayerPanel } from './FirstPlayerPanel';
@@ -81,6 +82,7 @@ import { getSettings, subscribeSettings } from '../game/settings';
 import { ImpactLayer } from './ImpactLayer';
 import { LoadingScreen } from './frontdoor/LoadingScreen';
 import { MatchIntro } from './frontdoor/MatchIntro';
+import { SeatPlates, useSeatPlates } from './frontdoor/seatPlate';
 import { PhaseSting } from './PhaseSting';
 
 const noop = () => {};
@@ -160,7 +162,7 @@ export function Table({
   const [menu, setMenu] = useState<CardMenuAt | null>(null);
   const [batchSelect, setBatchSelect] = useState<Set<ObjectId>>(new Set());
   const [batchMenuAt, setBatchMenuAt] = useState<BatchMenuAt | null>(null);
-  const [pile, setPile] = useState<{ seat: Seat; zone: 'graveyard' | 'exile' } | null>(null);
+  const [pile, setPile] = useState<{ seat: Seat; zone: PileZone } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const onBlockDrag = useCallback((d: BlockDrag | null) => setBlockDrag(d), []);
   const onAttackDrag = useCallback((d: AttackDrag | null) => setAttackDrag(d), []);
@@ -210,6 +212,15 @@ export function Table({
   }, [view]);
 
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
+  // commander art per seat, remembered past the command zone emptying (cast, or the seat lost)
+  const plateOf = useSeatPlates(view);
+
+  // the end-of-game screen shows once per ending; "Ver a mesa" hides it until a restart
+  const over = !!view?.over;
+  const [overDismissed, setOverDismissed] = useState(false);
+  useEffect(() => {
+    if (!over) setOverDismissed(false);
+  }, [over]);
 
   // The versus beat plays once per table, on the first view of a fresh game —
   // not on a restart (same mount) nor on a reconnect into a game under way.
@@ -306,7 +317,7 @@ export function Table({
     else onVista({ kind: 'focus', seat });
   };
 
-  return (
+  const board = (
     <main
       className={`table ${asideOpen ? '' : 'table--aside-collapsed'}`.trim()}
       data-effect-intensity={settings.effectIntensity}
@@ -334,7 +345,9 @@ export function Table({
         {snapshot.queued > 0 && <span className="topbar__queue">{snapshot.queued} na fila</span>}
         {view.over && (
           <span className="topbar__over">
-            fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
+            <button type="button" className="topbar__result" onClick={() => setOverDismissed(false)} title="ver o resultado">
+              fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
+            </button>
             {onRestart && (
               <button type="button" className="topbar__restart" onClick={onRestart}>
                 Reiniciar
@@ -539,23 +552,15 @@ export function Table({
         </button>
       </aside>
 
-      {historyOpen && (
-        <div className="history-overlay" onClick={() => setHistoryOpen(false)}>
-          <div className="history-overlay__panel" onClick={(e) => e.stopPropagation()}>
-            <div className="history-overlay__head">
-              <span>Histórico</span>
-              <button onClick={() => setHistoryOpen(false)}>Fechar</button>
-            </div>
-            <EventLog log={log} view={view} />
-          </div>
-        </div>
-      )}
+      {historyOpen && <HistorySheet log={log} view={view} onClose={() => setHistoryOpen(false)} />}
 
       {pile && (
         <ZoneOverlay
           view={view}
           seat={pile.seat}
           zone={pile.zone}
+          seats={[youSeat, ...opponents]}
+          onPick={(seat, zone) => setPile({ seat, zone })}
           onClose={() => setPile(null)}
           onHover={(card) => setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, 0, card.printId) })}
           onCardMenu={manual ? onCardMenu : undefined}
@@ -621,8 +626,22 @@ export function Table({
       {introView && <MatchIntro view={introView} youSeat={youSeat} />}
       {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
       {livePlacement === 'modal' && <PromptModal prompt={prompt} />}
+      {view.over && !overDismissed && snapshot.queued === 0 && (
+        <GameOver
+          view={view}
+          falls={table.falls}
+          youSeat={youSeat}
+          plateOf={plateOf}
+          onRestart={onRestart}
+          onLeave={onLeave}
+          onDismiss={() => setOverDismissed(true)}
+        />
+      )}
     </main>
   );
+
+  // the library sheets render from the prompt layer, deep below: they read the remembered art from here
+  return <SeatPlates.Provider value={plateOf}>{board}</SeatPlates.Provider>;
 }
 
 /**
