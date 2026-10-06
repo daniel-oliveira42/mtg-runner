@@ -14,17 +14,34 @@ import {
 import {
   arrowShot,
   clamp,
+  edgeToward,
+  exitToward,
+  fanEnd,
   fanOffset,
+  fanSlots,
   fanSpreadFor,
   pickObjectId,
   resolveBlockGesture,
+  type Box,
+  type FanSlot,
   type Point,
 } from './blockAssign';
 import type { AttackDrag, AttackInteraction, BlockDrag, BlockInteraction } from './interaction';
 
 const DRAG_THRESHOLD = 8; // px before a pointer move counts as a drag
 
-type CardEdges = { top: Point; bottom: Point; center: Point; width: number };
+type CardEdges = { top: Point; bottom: Point; center: Point; width: number; box: Box };
+function fanSlotsByX(froms: Point[]): FanSlot[] {
+  const order = froms.map((p, i) => ({ i, x: p.x })).sort((a, b) => a.x - b.x || a.i - b.i);
+  const slots: FanSlot[] = new Array(froms.length);
+  order.forEach(({ i }, index) => {
+    slots[i] = { count: froms.length, index };
+  });
+  return slots;
+}
+
+type Shot = { key: string; d: string; head: string; drag?: boolean; ok?: boolean };
+
 type SeatEdge = { left: number; right: number; width: number; bottom: Point };
 
 function objectIdsAt(x: number, y: number): ObjectId[] {
@@ -63,6 +80,7 @@ function measureCards(container: HTMLElement, ids: Iterable<ObjectId>): Map<Obje
       bottom: { x: r.left - origin.left + r.width / 2, y: r.bottom - origin.top },
       center: { x: r.left - origin.left + r.width / 2, y: r.top - origin.top + r.height / 2 },
       width: r.width,
+      box: { left: r.left - origin.left, top: r.top - origin.top, right: r.right - origin.left, bottom: r.bottom - origin.top },
     });
   }
   return out;
@@ -299,13 +317,36 @@ export function useAttackPointer(
   return { onPointerDown: attack ? onPointerDown : undefined };
 }
 
+/**
+ * The arrows themselves, in the declaring seat's hue (`data-hue`, styles.css).
+ * A committed arrow draws itself on from the attacker (`pathLength` = 1, so
+ * the dash animation is length-independent) and its head lands last; the live
+ * drag preview stays a plain dashed line that follows the pointer.
+ */
+function ArrowLayer({ arrows, hue }: { arrows: Shot[]; hue: Seat }) {
+  if (arrows.length === 0) return null;
+  return (
+    <svg className="combat-arrows" data-hue={hue} aria-hidden>
+      {arrows.map((a) => (
+        <g key={a.key} className={`combat-arrows__shot${a.drag ? ' is-drag' : ''}${a.ok ? ' is-ok' : ''}`}>
+          {!a.drag && <path className="combat-arrows__glow" d={a.d} pathLength={1} />}
+          <path className="combat-arrows__line" d={a.d} pathLength={a.drag ? undefined : 1} />
+          <polygon className="combat-arrows__head" points={a.head} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 interface BlockArrowsProps {
   containerRef: RefObject<HTMLElement | null>;
   block: BlockInteraction;
   drag: BlockDrag | null;
+  /** the seat declaring — its hue colours the arrows */
+  hue: Seat;
 }
 
-export function CombatArrows({ containerRef, block, drag }: BlockArrowsProps) {
+export function CombatArrows({ containerRef, block, drag, hue }: BlockArrowsProps) {
   const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
 
   const idKey = [...new Set([...block.canBlock.keys(), ...block.attackers, ...block.assignments.keys(), ...block.assignments.values()])]
@@ -338,27 +379,31 @@ export function CombatArrows({ containerRef, block, drag }: BlockArrowsProps) {
     byAttacker.set(attacker, list);
   }
 
-  const arrows: { key: string; d: string; head: string; drag?: boolean; ok?: boolean }[] = [];
+  const arrows: Shot[] = [];
 
-  for (const [blocker, attacker] of block.assignments) {
-    if (drag?.from === blocker) continue;
-    const from = edges.get(blocker)?.top;
+  for (const [attacker, pack] of byAttacker) {
     const attackerEdge = edges.get(attacker);
-    const toBase = attackerEdge?.bottom;
-    if (!from || !toBase || !attackerEdge) continue;
-    const pack = byAttacker.get(attacker) ?? [blocker];
-    const spread = fanSpreadFor(attackerEdge.width, pack.length, { max: 16 });
-    const to = { x: toBase.x + fanOffset(pack.length, pack.indexOf(blocker), spread), y: toBase.y };
-    const { d, head } = arrowShot(from, to);
-    arrows.push({ key: `${blocker}-${attacker}`, d, head });
+    if (!attackerEdge) continue;
+    const live = pack.filter((b) => drag?.from !== b && edges.has(b));
+    const froms = live.map((b) => exitToward(edges.get(b)!.box, attackerEdge.center));
+    const slots = fanSlots(froms, attackerEdge.center);
+    const spread = fanSpreadFor(attackerEdge.width, live.length, { max: 16 });
+    live.forEach((blocker, i) => {
+      const from = froms[i]!;
+      const to = fanEnd(from, edgeToward(attackerEdge.box, from), slots[i]!, spread);
+      const { d, head } = arrowShot(from, to, 11, slots[i]);
+      arrows.push({ key: `${blocker}-${attacker}`, d, head });
+    });
   }
 
   if (drag) {
-    const from = edges.get(drag.from)?.top ?? drag.at;
     const hover = drag.hover;
     const legal = hover !== null && (block.canBlock.get(drag.from)?.includes(hover) ?? false);
-    const hoverEdge = hover !== null ? edges.get(hover)?.bottom : undefined;
-    const to = legal && hoverEdge ? hoverEdge : drag.at;
+    const hoverEdge = hover !== null ? edges.get(hover) : undefined;
+    const aim = legal && hoverEdge ? hoverEdge.center : drag.at;
+    const fromEdge = edges.get(drag.from);
+    const from = fromEdge ? exitToward(fromEdge.box, aim) : drag.at;
+    const to = legal && hoverEdge ? edgeToward(hoverEdge.box, from) : drag.at;
     const { d, head } = arrowShot(from, to);
     arrows.push({
       key: 'drag',
@@ -369,27 +414,17 @@ export function CombatArrows({ containerRef, block, drag }: BlockArrowsProps) {
     });
   }
 
-  if (arrows.length === 0) return null;
-
-  return (
-    <svg className="combat-arrows" aria-hidden>
-      {arrows.map((a) => (
-        <g key={a.key} className={`combat-arrows__shot${a.drag ? ' is-drag' : ''}${a.ok ? ' is-ok' : ''}`}>
-          <path className="combat-arrows__line" d={a.d} />
-          <polygon className="combat-arrows__head" points={a.head} />
-        </g>
-      ))}
-    </svg>
-  );
+  return <ArrowLayer arrows={arrows} hue={hue} />;
 }
 
 interface AttackArrowsProps {
   containerRef: RefObject<HTMLElement | null>;
   attack: AttackInteraction;
   drag: AttackDrag | null;
+  hue: Seat;
 }
 
-export function AttackArrows({ containerRef, attack, drag }: AttackArrowsProps) {
+export function AttackArrows({ containerRef, attack, drag, hue }: AttackArrowsProps) {
   const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
   const [seats, setSeats] = useState<Map<Seat, SeatEdge>>(new Map());
 
@@ -444,35 +479,40 @@ export function AttackArrows({ containerRef, attack, drag }: AttackArrowsProps) 
     }
   }
 
-  const arrows: { key: string; d: string; head: string; drag?: boolean; ok?: boolean }[] = [];
+  const arrows: Shot[] = [];
 
-  for (const [attacker, defender] of attack.assignments) {
-    if (drag?.from === attacker) continue;
-    const from = edges.get(attacker)?.top;
-    if (!from) continue;
-    const pw = attack.walkers.get(attacker);
-    if (pw !== undefined) {
-      const pwEdge = edges.get(pw);
-      if (!pwEdge) continue;
-      const pack = byWalker.get(pw) ?? [attacker];
-      const spread = fanSpreadFor(pwEdge.width, pack.length, { max: 16 });
-      const to = { x: pwEdge.bottom.x + fanOffset(pack.length, pack.indexOf(attacker), spread), y: pwEdge.bottom.y };
-      const { d, head } = arrowShot(from, to);
-      arrows.push({ key: `${attacker}-pw${pw}`, d, head });
-    } else {
-      const bar = seats.get(defender);
-      if (!bar) continue;
-      const pack = bySeat.get(defender) ?? [attacker];
-      const spread = fanSpreadFor(bar.width, pack.length);
-      const x = clamp(bar.bottom.x + fanOffset(pack.length, pack.indexOf(attacker), spread), bar.left, bar.right);
-      const to = { x, y: bar.bottom.y };
-      const { d, head } = arrowShot(from, to);
-      arrows.push({ key: `${attacker}-s${defender}`, d, head });
-    }
+  // Planeswalker tips fan across the shot (fanEnd); a seat bar is a wide
+  // horizontal edge, so its tips spread along the bar, ordered by the
+  // attackers' own x so neighbouring arrows don't swap sides.
+  const fanInto = (pack: ObjectId[], target: Point, width: number, key: (attacker: ObjectId) => string, bar?: SeatEdge) => {
+    const live = pack.filter((a) => drag?.from !== a && edges.has(a));
+    const froms = live.map((a) => exitToward(edges.get(a)!.box, target));
+    const slots = bar ? fanSlotsByX(froms) : fanSlots(froms, target);
+    const spread = fanSpreadFor(width, live.length, bar ? {} : { max: 16 });
+    live.forEach((attacker, i) => {
+      const from = froms[i]!;
+      const slot = slots[i]!;
+      const end = bar
+        ? { x: clamp(target.x + fanOffset(slot.count, slot.index, spread), bar.left, bar.right), y: target.y }
+        : fanEnd(from, target, slot, spread);
+      const { d, head } = arrowShot(from, end, 11, slot);
+      arrows.push({ key: key(attacker), d, head });
+    });
+  };
+  for (const [pw, pack] of byWalker) {
+    const pwEdge = edges.get(pw);
+    if (!pwEdge) continue;
+    const mean = pack.map((a) => edges.get(a)?.center).filter((p): p is Point => !!p);
+    const aim = mean.length ? { x: mean.reduce((n, p) => n + p.x, 0) / mean.length, y: mean.reduce((n, p) => n + p.y, 0) / mean.length } : pwEdge.center;
+    fanInto(pack, edgeToward(pwEdge.box, aim), pwEdge.width, (a) => `${a}-pw${pw}`);
+  }
+  for (const [defender, pack] of bySeat) {
+    const bar = seats.get(defender);
+    if (!bar) continue;
+    fanInto(pack, bar.bottom, bar.width, (a) => `${a}-s${defender}`, bar);
   }
 
   if (drag) {
-    const from = edges.get(drag.from)?.top ?? drag.at;
     let legal = false;
     let to = drag.at;
     if (drag.hoverObject !== null) {
@@ -483,8 +523,8 @@ export function AttackArrows({ containerRef, attack, drag }: AttackArrowsProps) 
           objectId: drag.hoverObject,
           controller,
         });
-        const hoverEdge = edges.get(drag.hoverObject)?.bottom;
-        if (legal && hoverEdge) to = hoverEdge;
+        const hoverEdge = edges.get(drag.hoverObject);
+        if (legal && hoverEdge) to = hoverEdge.center;
       }
     } else if (drag.hoverSeat !== null) {
       legal = isLegalAttack(attack.canAttack, attack.planeswalkers, drag.from, {
@@ -494,6 +534,10 @@ export function AttackArrows({ containerRef, attack, drag }: AttackArrowsProps) 
       const bar = seats.get(drag.hoverSeat);
       if (legal && bar) to = { x: clamp(drag.at.x, bar.left, bar.right), y: bar.bottom.y };
     }
+    const fromEdge = edges.get(drag.from);
+    const from = fromEdge ? exitToward(fromEdge.box, to) : drag.at;
+    const walkerEdge = legal && drag.hoverObject !== null ? edges.get(drag.hoverObject) : undefined;
+    if (walkerEdge) to = edgeToward(walkerEdge.box, from);
     const { d, head } = arrowShot(from, to);
     arrows.push({
       key: 'drag',
@@ -504,16 +548,5 @@ export function AttackArrows({ containerRef, attack, drag }: AttackArrowsProps) 
     });
   }
 
-  if (arrows.length === 0) return null;
-
-  return (
-    <svg className="combat-arrows" aria-hidden>
-      {arrows.map((a) => (
-        <g key={a.key} className={`combat-arrows__shot${a.drag ? ' is-drag' : ''}${a.ok ? ' is-ok' : ''}`}>
-          <path className="combat-arrows__line" d={a.d} />
-          <polygon className="combat-arrows__head" points={a.head} />
-        </g>
-      ))}
-    </svg>
-  );
+  return <ArrowLayer arrows={arrows} hue={hue} />;
 }

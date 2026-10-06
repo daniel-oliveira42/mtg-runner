@@ -22,6 +22,12 @@ export interface QueueSnapshot {
    */
   nextPending: Pending;
   queued: number;
+  /**
+   * Bumps every time the queue skips ahead (flush, replace). The impact
+   * overlay (ImpactLayer.tsx) clears itself on a new epoch, so a skipped
+   * event is never replayed and nothing lingers past a fast-forward.
+   */
+  epoch: number;
 }
 
 /** Milliseconds each event holds the board — tune per event type, keep the total per action short. */
@@ -33,14 +39,20 @@ export function defaultDuration(e: GameEvent, view?: PlayerView | null): number 
       // dead time for a 4-seat table before anyone can act.
       if (view && view.turn.number === 0) return 60;
       return e.reason === 'draw' ? 180 : 320;
+    // spellCast, damageDealt and the declarations carry the impact overlay's
+    // wind-up and contact (ImpactLayer.tsx); its follow-through runs after
+    // the hold without blocking the queue.
     case 'spellCast':
+      return 480;
     case 'triggerPushed':
       return 350;
     case 'damageDealt':
+      return 400;
+    case 'lifeChanged':
       return 260;
     case 'attackersDeclared':
     case 'blockersDeclared':
-      return 300;
+      return 380;
     case 'gameEnded':
       return 800;
     case 'dieRolled':
@@ -71,7 +83,7 @@ export function defaultDuration(e: GameEvent, view?: PlayerView | null): number 
 export class AnimationQueue {
   private queue: ViewStep[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, nextPending: null, queued: 0 };
+  private snapshot: QueueSnapshot = { view: null, event: null, pending: null, nextPending: null, queued: 0, epoch: 0 };
   private heldPending: Pending = null;
   /** Adopted on drain/flush — the board after silent stepBegan events. */
   private heldView: PlayerView | null = null;
@@ -136,7 +148,7 @@ export class AnimationQueue {
     this.pendingBeforeBatch = pending;
     this.heldView = view;
     this.hasHeldView = true;
-    this.set({ view, event: null, pending, queued: 0 });
+    this.set({ view, event: null, pending, queued: 0, epoch: this.snapshot.epoch + 1 });
   }
 
   /** Skip all animations (e.g. the user clicked "fast forward"). */
@@ -146,7 +158,11 @@ export class AnimationQueue {
     const last = this.queue[this.queue.length - 1];
     this.queue = [];
     const view = this.hasHeldView ? this.heldView : (last?.view ?? this.snapshot.view);
-    this.set({ view, event: null, pending: this.heldPending, queued: 0 });
+    this.set({ view, event: null, pending: this.heldPending, queued: 0, epoch: this.snapshot.epoch + 1 });
+  }
+
+  getSpeed(): number {
+    return this.speed;
   }
 
   setSpeed(speed: number): void {

@@ -17,6 +17,7 @@ import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
 import type { AttackDrag, BlockDrag, Interaction } from './interaction';
 import { isLegalAttack } from './attackAssign';
 import { Icon } from './Icon';
+import { LifeCount } from './LifeCount';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -371,16 +372,6 @@ export function PlayerBar({
   const p = view.players[seat];
   const z = view.zones[seat];
 
-  // One-shot flash on a life change, same mechanism as CardStatus.tsx's
-  // ptPulse: a counter bumped on diff, used as `key` so the span remounts
-  // and the (non-looping) pt-flash animation restarts.
-  const prevLife = useRef(p?.life);
-  const [lifePulse, setLifePulse] = useState(0);
-  useEffect(() => {
-    if (prevLife.current !== undefined && prevLife.current !== p?.life) setLifePulse((n) => n + 1);
-    prevLife.current = p?.life;
-  }, [p?.life]);
-
   useEffect(() => {
     if (!open) return;
     const onDocClick = (e: globalThis.MouseEvent) => {
@@ -469,17 +460,16 @@ export function PlayerBar({
           {lifeControls ? (
             <button
               type="button"
-              key={lifePulse}
-              className={`playerbar__life-toggle${lifePulse ? ' is-flash' : ''}`}
+              className="playerbar__life-toggle"
               aria-expanded={open === 'life'}
               aria-label={`vida ${p.life}, ajustar`}
               onClick={toggle('life')}
             >
-              {p.life}
+              <LifeCount value={p.life} />
             </button>
           ) : (
-            <span key={lifePulse} className={`playerbar__life-value${lifePulse ? ' is-flash' : ''}`}>
-              {p.life}
+            <span className="playerbar__life-value">
+              <LifeCount value={p.life} />
             </span>
           )}
           {open === 'life' && lifeControls && (

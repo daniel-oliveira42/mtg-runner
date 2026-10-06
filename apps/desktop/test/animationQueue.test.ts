@@ -264,6 +264,33 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().pending).toBe(OTHER); // only revealed once drained
   });
 
+  // The impact overlay (ImpactLayer.tsx) clears itself on a new epoch: a skip
+  // must bump it, plain playback must not.
+  it('bumps the epoch on flush and replace, never while playing', () => {
+    const q = queue();
+    const start = q.getSnapshot().epoch;
+    q.push(steps, PENDING);
+    vi.advanceTimersByTime(FIXED * 3);
+    expect(q.getSnapshot().epoch).toBe(start);
+    q.flush();
+    expect(q.getSnapshot().epoch).toBe(start + 1);
+    expect(q.getSnapshot().event).toBeNull();
+    q.replace(null, null);
+    expect(q.getSnapshot().epoch).toBe(start + 2);
+  });
+
+  it('keeps the impact holds inside their budget', () => {
+    const at = { stackId: 1, objectId: 1, cardId: 1, name: 'x', scripted: true, fromZone: 'hand' as const, targets: [], x: 0 };
+    expect(defaultDuration({ type: 'spellCast', seat: 0, ...at })).toBeLessThanOrEqual(500);
+    expect(
+      defaultDuration({ type: 'damageDealt', source: 1, target: { kind: 'player', seat: 1 }, amount: 3, combat: true, deathtouch: false, lifelink: false }),
+    ).toBeLessThanOrEqual(420);
+    expect(defaultDuration({ type: 'attackersDeclared', seat: 0, attackers: [] })).toBeLessThanOrEqual(400);
+    expect(defaultDuration({ type: 'blockersDeclared', seat: 1, blockers: [] })).toBeLessThanOrEqual(400);
+    expect(defaultDuration({ type: 'priorityPassed', seat: 0 } as never)).toBe(0);
+    expect(defaultDuration({ type: 'stepBegan', step: 'upkeep' } as never)).toBe(0);
+  });
+
   it('gives counter and modifier events time for a flyover', () => {
     expect(defaultDuration({ type: 'countersChanged', objectId: 1, counter: '+1/+1', delta: 1, total: 1 })).toBe(420);
     expect(
