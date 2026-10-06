@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.5+227923b",
+    "date": "2026-10-06T22:36:28.138Z",
+    "highlights": [
+      "Telas de entrada, sala de espera e escolha de deck com a cara da mesa"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/4c9596413c6499d86b75b76e6cb3d9dfccc39fe9...227923bd12717f7f61da2fe4b762994e7940aca6"
+  },
+  {
     "version": "0.0.4+7b17c33",
     "date": "2026-10-06T20:24:16.983Z",
     "highlights": [
