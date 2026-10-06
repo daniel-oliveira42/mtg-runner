@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backoffMs, isTerminalClose, MAX_ATTEMPTS } from '../src/game/reconnect';
+import { backoffMs, isTerminalClose, MAX_ATTEMPTS, reasonCopy } from '../src/game/reconnect';
 
 describe('backoffMs', () => {
   it('doubles from a 500ms base, +-20% jitter', () => {
@@ -47,6 +47,25 @@ describe('isTerminalClose', () => {
   it('does not treat an ordinary drop as terminal', () => {
     expect(isTerminalClose(1006, '')).toBe(false);
     expect(isTerminalClose(1011, 'no room')).toBe(false);
+  });
+});
+
+describe('reasonCopy', () => {
+  it('translates a displaced seat into player-facing copy', () => {
+    expect(reasonCopy('replaced')).toBe('outra aba ou dispositivo assumiu este assento');
+  });
+
+  it('translates a room expiry into player-facing copy', () => {
+    expect(reasonCopy('room expired')).toBe('a sala expirou');
+  });
+
+  it('passes through any other non-empty reason unchanged', () => {
+    expect(reasonCopy('erro de conexão com o host')).toBe('erro de conexão com o host');
+    expect(reasonCopy('host encerrado')).toBe('host encerrado');
+  });
+
+  it('never surfaces a raw close code — falls back to a plain sentence', () => {
+    expect(reasonCopy('')).toBe('a conexão caiu');
   });
 });
 

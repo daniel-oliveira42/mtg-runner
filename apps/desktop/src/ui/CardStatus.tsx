@@ -238,7 +238,16 @@ export function useCardFx(card: ObjectView): { flies: Fly[]; dismiss: (id: numbe
   return { flies, dismiss, ptPulse };
 }
 
-export function CardFlyovers({ flies, dismiss }: { flies: Fly[]; dismiss: (id: number) => void }) {
+export function CardFlyovers({
+  flies,
+  dismiss,
+  reduced,
+}: {
+  flies: Fly[];
+  dismiss: (id: number) => void;
+  /** settings' "intensidade de efeito: reduzida" — a quick fade, no travel */
+  reduced?: boolean;
+}) {
   if (flies.length === 0) return null;
   return (
     <div className="card-fly">
@@ -246,9 +255,9 @@ export function CardFlyovers({ flies, dismiss }: { flies: Fly[]; dismiss: (id: n
         <motion.span
           key={fly.id}
           className={`card-fly__item card-fly__item--${fly.tone}`}
-          initial={{ y: 6, opacity: 1, scale: 0.85 }}
-          animate={{ y: -22 - i * 14, opacity: 0, scale: 1 }}
-          transition={{ duration: 0.85, ease: 'easeOut' }}
+          initial={{ y: reduced ? 0 : 6, opacity: 1, scale: 0.85 }}
+          animate={{ y: reduced ? 0 : -22 - i * 14, opacity: 0, scale: 1 }}
+          transition={{ duration: reduced ? 0.35 : 0.85, ease: 'easeOut' }}
           onAnimationComplete={() => dismiss(fly.id)}
         >
           {fly.key && <Icon icon={statusIcon(fly.key)} size={11} />}

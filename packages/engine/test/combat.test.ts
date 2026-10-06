@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apply, fixtures, type DecisionRequest } from '@mtg-runner/engine';
+import { apply, fixtures, project, type DecisionRequest } from '@mtg-runner/engine';
 import { act, board, decide, passUntil, start, toAttackers, twoPlayerConfig } from './helpers';
 
 const {
@@ -195,6 +195,10 @@ describe('combat: first strike', () => {
     s = passUntil(s, (x) => x.pending?.kind === 'blockers');
     const angel = (s.pending as Extract<DecisionRequest, { kind: 'blockers' }>).candidates[0]!.objectId;
     s = decide(s, { kind: 'blockers', blockers: [{ blocker: angel, attacker: duelist }] }).state;
+    s = passUntil(s, (x) => x.turn.combatDamageSubstep === 'first');
+    expect(project(s, 0).turn.combatDamageSubstep).toBe('first');
+    s = passUntil(s, (x) => x.turn.combatDamageSubstep === 'regular');
+    expect(project(s, 1).turn.combatDamageSubstep).toBe('regular'); // both seats see the same substep
     s = passUntil(s, (x) => x.turn.step === 'endCombat');
     expect(s.objects[duelist]).toBeUndefined(); // angel's 4 in the regular phase killed the 2/1
     expect(s.objects[angel]).toBeDefined();
@@ -226,6 +230,25 @@ describe('combat: first strike', () => {
     expect(s.objects[bear2]).toBeDefined();
     expect(s.objects[bear2]!.damage).toBe(0);
     expect(s.players[1]!.life).toBe(20);
+  });
+
+  it('projects combatDamageSubstep through first then regular, visible to both seats', () => {
+    const r = start(twoPlayerConfig(deck([[TEST_DUELIST, 40]]), deck([[TEST_BEAR, 40]]), { seed: 4 }));
+    let s = board(r.state, 0, ['Test Duelist']);
+    s = board(s, 1, ['Test Bear']);
+    s = passUntil(s, (x) => x.turn.active === 1);
+    s = toAttackers(s, 0);
+    const duelist = (s.pending as Extract<DecisionRequest, { kind: 'attackers' }>).candidates[0]!.objectId;
+    s = decide(s, { kind: 'attackers', attackers: [{ objectId: duelist, defender: 1 }] }).state;
+    s = passUntil(s, (x) => x.pending?.kind === 'blockers');
+    const bear = (s.pending as Extract<DecisionRequest, { kind: 'blockers' }>).candidates[0]!.objectId;
+    s = decide(s, { kind: 'blockers', blockers: [{ blocker: bear, attacker: duelist }] }).state;
+    s = passUntil(s, (x) => x.turn.step === 'combatDamage');
+    expect(project(s, 0).turn.combatDamageSubstep).toBe('first');
+    expect(project(s, 1).turn.combatDamageSubstep).toBe('first');
+    s = passUntil(s, (x) => x.turn.step === 'endCombat');
+    // the bear died to first-strike damage, so no 'regular' pass ever ran — endCombat resets to null either way
+    expect(project(s, 0).turn.combatDamageSubstep).toBeNull();
   });
 });
 
@@ -290,6 +313,7 @@ describe('combat: no first/double strike (baseline)', () => {
     s = decide(s, { kind: 'attackers', attackers: [{ objectId: bear, defender: 1 }] }).state;
     s = passUntil(s, (x) => x.turn.step === 'combatDamage');
     expect(s.turn.combatDamageSubstep).toBeNull();
+    expect(project(s, 0).turn.combatDamageSubstep).toBeNull();
     expect(s.players[1]!.life).toBe(18); // damage already dealt on step entry
     s = passUntil(s, (x) => x.turn.step === 'endCombat');
     expect(s.players[1]!.life).toBe(18); // unchanged — no second pass

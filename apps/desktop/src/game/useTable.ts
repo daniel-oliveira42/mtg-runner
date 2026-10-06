@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { Action, CardId, GameEvent, ObjectId, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import type { AwayOp, FromWorker, RewindAnchor, ToWorker } from './protocol';
+import { MAX_ATTEMPTS } from './reconnect';
+import { loadSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, parsePolicy, wirePolicy, type Phase, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
 
@@ -79,6 +81,8 @@ export interface Table {
   retrying: boolean;
   /** 1-based attempt number of the current retry loop; 0 when not retrying */
   reconnectAttempt: number;
+  /** Retry loop gives up after this many attempts (reconnect.ts's MAX_ATTEMPTS) — lets the UI show "tentativa N de M" instead of an open-ended count. */
+  maxReconnectAttempts: number;
   /**
    * Human seats that dropped their game socket (network only). Empty in solo.
    * Populated from `{type:'presence'}` after a short grace so F5 does not flash.
@@ -130,7 +134,7 @@ export function useTable(source: TableSource | null): Table {
   const yieldPolicyRef = useRef(yieldPolicy);
   yieldPolicyRef.current = yieldPolicy;
   const passTurnArmedOn = useRef<number | null>(null);
-  const [speed, setSpeedState] = useState(1);
+  const [speed, setSpeedState] = useState<number>(() => loadSettings().animationSpeed);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(true);
   const [disconnectReason, setDisconnectReason] = useState<string | null>(null);
@@ -375,6 +379,11 @@ export function useTable(source: TableSource | null): Table {
     [applyPolicy],
   );
 
+  const setSpeed = useCallback((v: number) => {
+    setSpeedState(v);
+    updateSettings({ animationSpeed: v as Settings['animationSpeed'] });
+  }, []);
+
   const toggleStop = useCallback(
     (phase: Phase) =>
       applyPolicy((cur) => {
@@ -431,6 +440,7 @@ export function useTable(source: TableSource | null): Table {
     disconnectReason,
     retrying,
     reconnectAttempt,
+    maxReconnectAttempts: MAX_ATTEMPTS,
     awaySeats,
     log,
     yieldOthers: yieldPolicy.yieldOthers,
@@ -446,7 +456,7 @@ export function useTable(source: TableSource | null): Table {
     setPassTurn,
     setYieldOthers,
     toggleStop,
-    setSpeed: setSpeedState,
+    setSpeed,
     flush,
     restart,
     rewind,

@@ -368,6 +368,18 @@ export function PlayerBar({
 }) {
   const [open, setOpen] = useState<'life' | 'mana' | null>(null);
   const vitalsRef = useRef<HTMLDivElement>(null);
+  const p = view.players[seat];
+  const z = view.zones[seat];
+
+  // One-shot flash on a life change, same mechanism as CardStatus.tsx's
+  // ptPulse: a counter bumped on diff, used as `key` so the span remounts
+  // and the (non-looping) pt-flash animation restarts.
+  const prevLife = useRef(p?.life);
+  const [lifePulse, setLifePulse] = useState(0);
+  useEffect(() => {
+    if (prevLife.current !== undefined && prevLife.current !== p?.life) setLifePulse((n) => n + 1);
+    prevLife.current = p?.life;
+  }, [p?.life]);
 
   useEffect(() => {
     if (!open) return;
@@ -378,8 +390,6 @@ export function PlayerBar({
     return () => document.removeEventListener('mousedown', onDocClick);
   }, [open]);
 
-  const p = view.players[seat];
-  const z = view.zones[seat];
   if (!p || !z) return null;
   const active = view.turn.active === seat;
   const { pips, lands, creatures, total } = availableMana(view, seat);
@@ -459,7 +469,8 @@ export function PlayerBar({
           {lifeControls ? (
             <button
               type="button"
-              className="playerbar__life-toggle"
+              key={lifePulse}
+              className={`playerbar__life-toggle${lifePulse ? ' is-flash' : ''}`}
               aria-expanded={open === 'life'}
               aria-label={`vida ${p.life}, ajustar`}
               onClick={toggle('life')}
@@ -467,7 +478,9 @@ export function PlayerBar({
               {p.life}
             </button>
           ) : (
-            <span className="playerbar__life-value">{p.life}</span>
+            <span key={lifePulse} className={`playerbar__life-value${lifePulse ? ' is-flash' : ''}`}>
+              {p.life}
+            </span>
           )}
           {open === 'life' && lifeControls && (
             <span className="playerbar__expand playerbar__expand--life" onClick={(e) => e.stopPropagation()}>

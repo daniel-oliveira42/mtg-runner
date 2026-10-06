@@ -29,6 +29,10 @@ const GESTURES: { title: string; body: string }[] = [
     title: 'Kit manual (⚡)',
     body: 'Ações da mesa que não são de uma carta só: biblioteca, fichas, vida, dado, monarca, emblemas.',
   },
+  {
+    title: 'Sempre passar no turno alheio (⏩)',
+    body: 'Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. Se der ruim, Ctrl/Cmd+Z volta a fita.',
+  },
 ];
 
 const KEYS: { key: string; body: string }[] = [
@@ -38,6 +42,7 @@ const KEYS: { key: string; body: string }[] = [
   { key: 'M', body: 'Mulligan (quando a decisão estiver aberta)' },
   { key: 'H', body: 'Segurar prioridade — responder às próprias mágicas e parar em toda janela' },
   { key: 'F', body: 'Pular animações enfileiradas' },
+  { key: 'Ctrl/Cmd+Z', body: 'Voltar a fita — desfaz sua última decisão (ADR-045)' },
   { key: 'Z', body: 'Abrir / fechar o kit manual' },
   { key: '? / F1', body: 'Abrir / fechar esta ajuda' },
   { key: 'Escape', body: 'Fechar menus; se nada estiver aberto, limpa a seleção múltipla' },
