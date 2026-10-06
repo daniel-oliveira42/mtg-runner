@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.4+7b17c33",
+    "date": "2026-10-06T20:24:16.983Z",
+    "highlights": [
+      "Mesa com cor por jogador, setas de combate certas e impactos ao conjurar, atacar e causar dano"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/20cd9a63bb572638c88ad5d157d715e46bf0f487...7b17c33d282e817ba0b1e6696c46da98c5534850"
+  },
+  {
     "version": "0.0.3+48f3123",
     "date": "2026-10-06T18:15:59.623Z",
     "highlights": [
