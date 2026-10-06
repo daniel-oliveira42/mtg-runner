@@ -78,6 +78,8 @@ import { useMarqueeSelect } from './useMarqueeSelect';
 import { useShortcuts } from './useShortcuts';
 import { getSettings, subscribeSettings } from '../game/settings';
 import { ImpactLayer } from './ImpactLayer';
+import { LoadingScreen } from './frontdoor/LoadingScreen';
+import { MatchIntro } from './frontdoor/MatchIntro';
 import { PhaseSting } from './PhaseSting';
 
 const noop = () => {};
@@ -112,6 +114,8 @@ export interface TableProps {
   inspected: InspectedCard | null;
   /** Purely visual — not a game decision. Also fed by prompt overlays (LibraryOverlays.tsx) via usePrompt. */
   onHoverCard: (info: InspectedCard) => void;
+  /** your commander's illustration for the loading screen, when known before the first view (solo) */
+  bootArt?: string;
 }
 
 export function Table({
@@ -132,6 +136,7 @@ export function Table({
   onRestart,
   inspected,
   onHoverCard: setInspected,
+  bootArt,
 }: TableProps) {
   const {
     snapshot,
@@ -205,17 +210,18 @@ export function Table({
 
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
 
+  // The versus beat plays once per table, on the first view of a fresh game —
+  // not on a restart (same mount) nor on a reconnect into a game under way.
+  const [introView, setIntroView] = useState<PlayerView | null>(null);
+  const introSeen = useRef(false);
+  useEffect(() => {
+    if (!view || introSeen.current) return;
+    introSeen.current = true;
+    if (view.turn.number <= 1) setIntroView(view);
+  }, [view]);
+
   if (!view) {
-    return (
-      <main className="boot">
-        {error ? <span className="boot__error">{error}</span> : 'embaralhando…'}
-        {onLeave ? (
-          <button type="button" onClick={onLeave}>
-            Voltar ao lobby
-          </button>
-        ) : null}
-      </main>
-    );
+    return <LoadingScreen art={bootArt} error={error} onLeave={onLeave} />;
   }
 
   const layoutIdFor = (card: ObjectView) => `card-${card.cardId}`;
@@ -608,6 +614,7 @@ export function Table({
         />
       )}
       <ImpactLayer event={snapshot.event} epoch={snapshot.epoch} view={view} />
+      {introView && <MatchIntro view={introView} youSeat={youSeat} />}
       {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
       {livePlacement === 'modal' && <PromptModal prompt={prompt} />}
     </main>

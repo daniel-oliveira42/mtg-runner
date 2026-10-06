@@ -1,96 +1,144 @@
 /**
- * Front door: play solo (the existing deck picker) or connect to a friend's
- * host over the network (V1.2 passo 3c-ii) — either path ends in a
- * TableSource for useTable.ts, which doesn't care which one got it there.
+ * Front door: play solo (the deck gallery) or connect to a friend's room
+ * online (V1.2 passo 3c-ii) — either path ends in a TableSource for
+ * useTable.ts, which doesn't care which one got it there.
+ *
+ * One Backdrop stays mounted across the three screens so moving between them
+ * swaps the panel, not the stage. With nothing else to show, the stage cycles
+ * through the commanders of the decks in the box; a screen that has a deck in
+ * focus (the picker's selection, your pick in the waiting room) takes it over
+ * through `onArt`.
  */
-import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Globe, MessageSquareText, Settings, User } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import { parseLocationInvite } from '../game/onlineInvite';
-import { deckOptions } from '../game/setup';
+import { BUNDLES, deckOptions } from '../game/setup';
 import type { TableSource } from '../game/useTable';
 import type { ReportKind } from '../game/bugReport';
+import { APP_VERSION } from '../game/bugReport';
+import { displayVersion } from '../game/changelog';
+import { deckCard } from '../game/deckGallery';
+import { pickQuip } from '../game/quips';
 import { DeckPicker } from './DeckPicker';
 import { NetworkJoin } from './NetworkJoin';
+import { Icon } from './Icon';
+import { Backdrop } from './frontdoor/Backdrop';
+import { useFx } from './frontdoor/useFx';
 
 type Screen = 'choose' | 'solo' | 'network';
 
-/** Classic Magic table banter — one quip per visit to the landing. */
-const LANDING_QUIPS = [
-  'Stax é pra gente malvada',
-  'Mono blue não entra',
-  'Não era bracket 4?',
-  '1 land no mulligan é o suficiente',
-  'Land destruction builds character',
-  'Vamo fazer um acordo...',
-  'É só um Sol Ring, pessoal',
-  'Counterspell é sujeito a paulada',
-  'Isso gera trigger?',
-  'Board wipe só pra garantir',
-  'Minha mana base é um ato de fé',
-  'Combo no turno 3? Sem querer',
-  'Política: você não me ataca, eu não te mato',
-  'Grave é extensão da mão',
-  'Quem joga azul não tem amigos, tem alvos',
-] as const;
+const CYCLE_MS = 8000;
 
-function pickQuip(): string {
-  return LANDING_QUIPS[Math.floor(Math.random() * LANDING_QUIPS.length)]!;
+/** The commanders in the box, one after another, for a stage nobody has claimed. */
+function useCyclingArt(enabled: boolean): string | undefined {
+  const heroes = useMemo(() => BUNDLES.map((b) => deckCard(b).heroArt).filter((a): a is string => !!a), []);
+  const [i, setI] = useState(() => (heroes.length ? Math.floor(Math.random() * heroes.length) : 0));
+  useEffect(() => {
+    if (!enabled || heroes.length < 2) return;
+    const t = setInterval(() => setI((n) => (n + 1) % heroes.length), CYCLE_MS);
+    return () => clearInterval(t);
+  }, [enabled, heroes.length]);
+  return heroes[i];
 }
 
 export function Lobby({
   onSource,
   initialNetwork,
   onReport,
+  onSettings,
   skipInvite,
 }: {
   onSource: (source: TableSource) => void;
   /** last invite URL+seat this client used (V1.2 passo 4) — lets a rejoin skip retyping it */
   initialNetwork?: { url: string; seat: Seat };
   onReport: (opts?: { what?: string; kind?: ReportKind }) => void;
+  onSettings?: () => void;
   /** leaving a table must not auto-rejoin via `?room=&lobby=` still in the URL */
   skipInvite?: boolean;
 }) {
+  const fx = useFx();
   const [invite] = useState(() => (typeof window === 'undefined' ? null : parseLocationInvite(window.location.href)));
   const [screen, setScreen] = useState<Screen>(invite && !skipInvite ? 'network' : 'choose');
   const [quip] = useState(pickQuip);
+  const [claimedArt, setClaimedArt] = useState<string | undefined>();
+  const cycling = useCyclingArt(fx.level !== 'off' && !claimedArt);
+  const onArt = useCallback((art: string | undefined) => setClaimedArt(art), []);
+  const go = (next: Screen) => {
+    setClaimedArt(undefined);
+    setScreen(next);
+  };
 
-  if (screen === 'solo') {
-    return (
-      <DeckPicker
-        options={deckOptions()}
-        onPick={(yourDeckIndex, firstPlayer, seed) => onSource({ mode: 'solo', yourDeckIndex, firstPlayer, seed })}
-        onBack={() => setScreen('choose')}
-      />
-    );
-  }
-  if (screen === 'network') {
-    return (
-      <NetworkJoin
-        onJoin={onSource}
-        onBack={() => setScreen('choose')}
-        initial={initialNetwork}
-        initialInvite={invite}
-      />
-    );
-  }
+  const d = fx.dur(0.32);
+  const still = fx.level === 'off';
+
   return (
-    <main className="landing">
-      <div className="landing__glow" aria-hidden />
-      <div className="landing__content">
-        <h1 className="landing__brand">Mesão</h1>
-        <p className="landing__quip">"{quip}"</p>
-        <div className="landing__actions">
-          <button type="button" className="landing__cta" onClick={() => setScreen('solo')}>
-            Jogar sozinho
+    <Backdrop art={claimedArt ?? cycling} className="lobby">
+      <div className="lobby__corner">
+        {onSettings ? (
+          <button type="button" className="btn-ghost lobby__icon" onClick={onSettings} title="Configurações">
+            <Icon icon={Settings} size={16} />
           </button>
-          <button type="button" className="landing__cta" onClick={() => setScreen('network')}>
-            Jogar online
-          </button>
-          <button type="button" className="landing__feedback" onClick={() => onReport({ kind: 'sugestão' })}>
-            Enviar feedback
-          </button>
-        </div>
+        ) : null}
+        <span className="lobby__version">{displayVersion(APP_VERSION)}</span>
       </div>
-    </main>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={screen}
+          className="lobby__screen"
+          initial={still ? false : { opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={still ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 1.015 }}
+          transition={{ duration: d, ease: 'easeOut' }}
+        >
+          {screen === 'solo' ? (
+            <DeckPicker
+              options={deckOptions()}
+              onPick={(yourDeckIndex, firstPlayer, seed) => onSource({ mode: 'solo', yourDeckIndex, firstPlayer, seed })}
+              onBack={() => go('choose')}
+              onArt={onArt}
+            />
+          ) : screen === 'network' ? (
+            <NetworkJoin
+              onJoin={onSource}
+              onBack={() => go('choose')}
+              initial={initialNetwork}
+              initialInvite={invite}
+              onArt={onArt}
+            />
+          ) : (
+            <div className="landing">
+              <h1 className="landing__brand">Mesão</h1>
+              <p className="landing__quip">“{quip}”</p>
+              <div className="landing__actions">
+                <button type="button" className="landing__cta" onClick={() => go('solo')}>
+                  <span className="landing__cta-icon">
+                    <Icon icon={User} size={22} />
+                  </span>
+                  <span className="landing__cta-text">
+                    <strong>Jogar sozinho</strong>
+                    <span>você e três bots</span>
+                  </span>
+                </button>
+                <button type="button" className="landing__cta" onClick={() => go('network')}>
+                  <span className="landing__cta-icon">
+                    <Icon icon={Globe} size={22} />
+                  </span>
+                  <span className="landing__cta-text">
+                    <strong>Jogar online</strong>
+                    <span>crie uma sala ou entre com convite</span>
+                  </span>
+                </button>
+              </div>
+              <button type="button" className="btn-ghost landing__feedback" onClick={() => onReport({ kind: 'sugestão' })}>
+                <Icon icon={MessageSquareText} size={14} />
+                Enviar feedback
+              </button>
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </Backdrop>
   );
 }

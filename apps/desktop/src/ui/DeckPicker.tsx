@@ -1,27 +1,72 @@
 /**
- * The lobby screen: pick which deck YOU play before a match exists. Bots get
- * whatever is left of the pool, assigned by `assignBotDecks` once a seed
- * exists (see `useTable`). Optional seed + who starts (ADR-051) are chosen
- * here; a click on the deck grid commits all three.
+ * The solo deck gallery: pick which deck YOU play before a match exists. Bots
+ * get whatever is left of the pool, assigned by `assignBotDecks` once a seed
+ * exists (see `useTable`). A tile selects; "Jogar" commits the deck, the
+ * optional seed and who starts (ADR-051) together. The last deck played comes
+ * back selected.
  */
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Eye, Play, SlidersHorizontal } from 'lucide-react';
 import type { StartingPlayerRule } from '@mtg-runner/engine';
-import type { DeckOption } from '../game/setup';
+import { BUNDLES, hasRealDecks, type DeckOption } from '../game/setup';
+import { deckCard, manaCurve, type DeckCard } from '../game/deckGallery';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
 import { parseSeedInput, SeedField } from './SeedField';
+import { Icon } from './Icon';
+import { Frame } from './frontdoor/Frame';
+import { ColorPips, DeckTile } from './frontdoor/DeckTile';
+import { DeckViewer, ManaCurve } from './frontdoor/DeckViewer';
+import type { DeckBundle } from '../game/deck';
+
+const LAST_DECK_KEY = 'mtg-runner.lastDeck';
+
+/** indexed like `deckOptions()` — empty when the build fell back to fixtures */
+const GALLERY_BUNDLES: readonly DeckBundle[] = hasRealDecks ? BUNDLES : [];
+
+function loadLastDeck(count: number): number {
+  try {
+    const n = Number(localStorage.getItem(LAST_DECK_KEY));
+    return Number.isInteger(n) && n >= 0 && n < count ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveLastDeck(index: number): void {
+  try {
+    localStorage.setItem(LAST_DECK_KEY, String(index));
+  } catch {
+    // private window / storage disabled — the gallery just starts on the first deck
+  }
+}
+
+/** Fixture decks (no bundles in the build) have no art and no commander — still a tile. */
+function cardFor(opt: DeckOption, bundle: DeckBundle | undefined): DeckCard {
+  if (bundle) return deckCard(bundle);
+  return { name: opt.name, commanderNames: [], colorIdentity: [], stats: opt.stats ?? { total: 0, distinct: 0, scripted: 0, unscripted: 0 } };
+}
 
 export function DeckPicker({
   options,
   onPick,
   onBack,
+  onArt,
 }: {
   options: DeckOption[];
   onPick: (index: number, firstPlayer: StartingPlayerRule, seed?: number) => void;
   onBack: () => void;
+  /** the stage behind the gallery follows the deck in focus */
+  onArt?: (art: string | undefined) => void;
 }) {
   const [firstPlayer, setFirstPlayer] = useState<StartingPlayerRule>(loadFirstPlayerChoice);
   const [seedText, setSeedText] = useState('');
   const [seedError, setSeedError] = useState<string | null>(null);
+  const [selected, setSelected] = useState(() => loadLastDeck(options.length));
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const bundles = GALLERY_BUNDLES;
+  const cards = useMemo(() => options.map((opt) => cardFor(opt, bundles[opt.index])), [options, bundles]);
+
   const pickFirstPlayer = (choice: StartingPlayerRule) => {
     setFirstPlayer(choice);
     saveFirstPlayerChoice(choice);
@@ -33,40 +78,112 @@ export function DeckPicker({
       return;
     }
     setSeedError(null);
+    saveLastDeck(index);
     onPick(index, firstPlayer, seed);
   };
 
+  const focus = hovered ?? selected;
+  useEffect(() => {
+    onArt?.(cards[focus]?.heroArt);
+  }, [focus, cards, onArt]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (viewing !== null) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select')) return;
+      const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (step) {
+        e.preventDefault();
+        setHovered(null);
+        setSelected((s) => (s + step + options.length) % options.length);
+      } else if (e.key === 'Enter' && !target?.closest('button, summary, a')) {
+        // a focused control keeps Enter (it opens "Opções", it selects a tile) — only a bare Enter plays
+        e.preventDefault();
+        commit(options[selected]!.index);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const chosen = cards[selected];
+  const chosenBundle = bundles[options[selected]?.index ?? -1];
+  const viewingBundle = viewing === null ? undefined : bundles[viewing];
+
   return (
-    <main className="deckpicker">
-      <div className="deckpicker__panel">
-        <div className="deckpicker__title">Escolha seu deck</div>
-        <FirstPlayerPicker value={firstPlayer} onChange={pickFirstPlayer} />
-        <SeedField
-          value={seedText}
-          error={seedError}
-          onChange={(raw) => {
-            setSeedText(raw);
-            setSeedError(null);
-          }}
-        />
-        <div className="deckpicker__grid">
-          {options.map((opt) => (
-            <button key={opt.index} className="deckpicker__card" onClick={() => commit(opt.index)}>
-              <div className="deckpicker__name">{opt.name}</div>
-              {opt.stats && (
-                <div className="deckpicker__stats">
-                  {opt.stats.total} cartas · {opt.stats.distinct} distintas · {opt.stats.scripted} scriptadas
-                </div>
-              )}
+    <Frame title="Escolha seu deck" subtitle="você contra três bots — eles ficam com o que sobrar" onBack={onBack} width="wide">
+      {chosen ? (
+        <div className="deckhero">
+          <div className="deckhero__art" style={chosen.heroArt ? { backgroundImage: `url("${chosen.heroArt}")` } : undefined} />
+          <div className="deckhero__body">
+            <span className="deckhero__eyebrow">Seu comandante</span>
+            <h2 className="deckhero__name">{chosen.name}</h2>
+            <div className="deckhero__facts">
+              <ColorPips colors={chosen.colorIdentity} />
+              <span>
+                {chosen.stats.total} cartas · {chosen.stats.scripted} scriptadas
+              </span>
+            </div>
+          </div>
+          {chosenBundle ? (
+            <div className="deckhero__curve">
+              <ManaCurve curve={manaCurve(chosenBundle)} compact />
+            </div>
+          ) : null}
+          <div className="deckhero__actions">
+            {chosenBundle ? (
+              <button type="button" className="btn-ghost" onClick={() => setViewing(options[selected]!.index)}>
+                <Icon icon={Eye} size={14} />
+                Ver deck
+              </button>
+            ) : null}
+            <button type="button" className="btn-hero" onClick={() => commit(options[selected]!.index)}>
+              <Icon icon={Play} size={16} />
+              Jogar
             </button>
-          ))}
+          </div>
         </div>
-        <div className="deckpicker__actions">
-          <button type="button" onClick={onBack}>
-            Voltar
-          </button>
-        </div>
+      ) : null}
+
+      <div className="deckgallery">
+        {options.map((opt, i) => (
+          <DeckTile
+            key={opt.index}
+            card={cards[i]!}
+            hue={0}
+            selected={i === selected}
+            onSelect={() => setSelected(i)}
+            onHover={(on) => setHovered(on ? i : null)}
+            onView={bundles[opt.index] ? () => setViewing(opt.index) : undefined}
+          />
+        ))}
       </div>
-    </main>
+
+      <details className="matchopts">
+        <summary>
+          <Icon icon={SlidersHorizontal} size={14} />
+          Opções da partida
+          <span className="matchopts__peek">
+            {firstPlayer === 'd20' ? 'd20 decide quem começa' : 'o app sorteia quem começa'}
+            {seedText.trim() ? ` · seed ${seedText.trim()}` : ''}
+          </span>
+        </summary>
+        <div className="matchopts__body">
+          <FirstPlayerPicker value={firstPlayer} onChange={pickFirstPlayer} />
+          <SeedField
+            value={seedText}
+            error={seedError}
+            onChange={(raw) => {
+              setSeedText(raw);
+              setSeedError(null);
+            }}
+          />
+        </div>
+      </details>
+      {seedError ? <p className="banner banner--error">{seedError}</p> : null}
+
+      {viewingBundle ? <DeckViewer bundle={viewingBundle} onClose={() => setViewing(null)} /> : null}
+    </Frame>
   );
 }

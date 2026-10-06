@@ -18,6 +18,8 @@ import { SettingsPanel } from './ui/SettingsPanel';
 import { ReportBug } from './ui/ReportBug';
 import { Changelog } from './ui/Changelog';
 import { clockwiseOpponents } from './game/seatOrder';
+import { BUNDLES } from './game/setup';
+import { deckCard } from './game/deckGallery';
 
 function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
   return !!pending && (pending.kind === 'mulligan' || pending.kind === 'bottom') && pending.seat === youSeat;
@@ -166,12 +168,22 @@ export function App() {
   if (source === null) {
     return (
       <>
-        <Lobby onSource={chooseSource} initialNetwork={lastNetwork ?? undefined} onReport={openReport} skipInvite={stayOnLanding} />
+        <Lobby
+          onSource={chooseSource}
+          initialNetwork={lastNetwork ?? undefined}
+          onReport={openReport}
+          onSettings={toggleSettings}
+          skipInvite={stayOnLanding}
+        />
+        {settingsOpen && <SettingsPanel onClose={closeSettings} />}
         {report}
         {news}
       </>
     );
   }
+
+  const bootBundle = source.mode === 'solo' ? BUNDLES[source.yourDeckIndex] : undefined;
+  const bootArt = bootBundle ? deckCard(bootBundle).heroArt : undefined;
 
   const opponents = view
     ? clockwiseOpponents(view.players.length, table.youSeat).map((seat) => ({ seat, name: view.players[seat]?.name ?? `assento ${seat}` }))
@@ -187,6 +199,7 @@ export function App() {
         dockStartsOpen={dockStartsOpen}
         inspected={inspected}
         onHoverCard={setInspected}
+        bootArt={bootArt}
         asideOpen={asideOpen}
         vista={boardVista}
         onVista={setVista}

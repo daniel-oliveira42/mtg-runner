@@ -4,7 +4,9 @@
  * the deck grid. Online: `WaitingRoom.tsx`, next to the Bots selector — same
  * idea, whoever presses "Começar" is the host for this choice, same as Bots.
  */
+import { Dices, Shuffle } from 'lucide-react';
 import type { StartingPlayerRule } from '@mtg-runner/engine';
+import { Icon } from './Icon';
 
 const STORAGE_KEY = 'mtg-runner.firstPlayer';
 
@@ -40,7 +42,9 @@ export function FirstPlayerPicker({
           className={`firstplayerpicker__opt ${value === 'd20' ? 'is-picked' : ''}`}
           onClick={() => onChange('d20')}
         >
-          <span className="firstplayerpicker__icon">🎲</span>
+          <span className="firstplayerpicker__icon">
+            <Icon icon={Dices} size={16} />
+          </span>
           <span className="firstplayerpicker__title">Cada um rola um dado</span>
           <span className="firstplayerpicker__hint">Maior no d20 começa; empate rola de novo</span>
         </button>
@@ -49,7 +53,9 @@ export function FirstPlayerPicker({
           className={`firstplayerpicker__opt ${value === 'random' ? 'is-picked' : ''}`}
           onClick={() => onChange('random')}
         >
-          <span className="firstplayerpicker__icon">🎯</span>
+          <span className="firstplayerpicker__icon">
+            <Icon icon={Shuffle} size={16} />
+          </span>
           <span className="firstplayerpicker__title">Sorteio</span>
           <span className="firstplayerpicker__hint">O app sorteia quem começa</span>
         </button>
