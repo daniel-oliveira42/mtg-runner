@@ -88,7 +88,19 @@ export interface ZoneView {
 export interface PlayerView {
   viewer: Viewer;
   format: string;
-  turn: { number: number; round: number; active: Seat; step: Step; priority: Seat | null };
+  /**
+   * `combatDamageSubstep` is public to both seats like `step` and `priority`:
+   * everyone watches combat damage land, so splitting first strike from the
+   * regular pass reveals nothing a seat could not already see.
+   */
+  turn: {
+    number: number;
+    round: number;
+    active: Seat;
+    step: Step;
+    priority: Seat | null;
+    combatDamageSubstep: 'first' | 'regular' | null;
+  };
   players: PlayerPublic[];
   zones: ZoneView[];
   battlefield: ObjectView[];
@@ -214,7 +226,14 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
   return {
     viewer,
     format: state.format,
-    turn: { number: state.turn.number, round: state.turn.round, active: state.turn.active, step: state.turn.step, priority: state.turn.priority },
+    turn: {
+      number: state.turn.number,
+      round: state.turn.round,
+      active: state.turn.active,
+      step: state.turn.step,
+      priority: state.turn.priority,
+      combatDamageSubstep: state.turn.combatDamageSubstep,
+    },
     players,
     zones,
     battlefield,

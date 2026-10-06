@@ -8,11 +8,12 @@
  * zones (ADR-006).
  */
 import { motion } from 'motion/react';
-import type { MouseEvent, ReactNode } from 'react';
+import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { manaSymbols } from './format';
 import { CardFlyovers, CardStatus, useCardFx } from './CardStatus';
 import { statusTitle } from './statusItems';
+import { getSettings, subscribeSettings } from '../game/settings';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -74,6 +75,7 @@ export function CardBox({
   const loyalty = card.counters.loyalty;
   const doesntUntap = card.modifiers.some((m) => m.flags?.includes('doesntUntap'));
   const { flies, dismiss, ptPulse } = useCardFx(card);
+  const settings = useSyncExternalStore(subscribeSettings, getSettings);
 
   const cls = [
     'card',
@@ -93,6 +95,10 @@ export function CardBox({
     dropHover ? 'card--drop-hover' : '',
     dragging ? 'card--dragging' : '',
     card.attacking !== null || spotlight ? 'card--attacking' : '',
+    // Pulses only for a real declared attacker, not a spotlight highlight
+    // (e.g. a blockers prompt spotlighting an incoming attacker) — the
+    // urgency signal is "lethal damage incoming", not "look at this card".
+    card.attacking !== null ? 'card--attacking-live' : '',
     card.blocking.length || blockingPreview ? 'card--blocking' : '',
   ]
     .filter(Boolean)
@@ -133,7 +139,10 @@ export function CardBox({
           transition={{ duration: 0.6, ease: 'easeOut' }}
         >
         {art ? (
-          <img className="card__art" src={art} alt={card.name} draggable={false} loading="lazy" />
+          <>
+            <img className="card__art" src={art} alt={card.name} draggable={false} loading="lazy" />
+            {settings.showCardNameOverlay && <span className="card__name-overlay">{card.name}</span>}
+          </>
         ) : (
           <div className="card__text">
             <div className="card__head">
@@ -171,7 +180,9 @@ export function CardBox({
         {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
         {badge && <div className="card__badge">{badge}</div>}
         </motion.div>
-        <CardFlyovers flies={flies} dismiss={dismiss} />
+        {settings.effectIntensity !== 'off' && (
+          <CardFlyovers flies={flies} dismiss={dismiss} reduced={settings.effectIntensity === 'reduced'} />
+        )}
       </div>
     </motion.div>
   );

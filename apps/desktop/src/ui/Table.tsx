@@ -31,7 +31,16 @@
  * bar glowing too, the table should never leave you wondering what it wants
  * from you.
  */
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import {
@@ -67,6 +76,7 @@ import { priorityCue } from './format';
 import type { TableVista } from './Controls';
 import { useMarqueeSelect } from './useMarqueeSelect';
 import { useShortcuts } from './useShortcuts';
+import { getSettings, subscribeSettings } from '../game/settings';
 
 const noop = () => {};
 
@@ -121,7 +131,20 @@ export function Table({
   inspected,
   onHoverCard: setInspected,
 }: TableProps) {
-  const { snapshot, cardIdOf, log, error, youSeat, mode, connected, disconnectReason, retrying, reconnectAttempt, awaySeats } = table;
+  const {
+    snapshot,
+    cardIdOf,
+    log,
+    error,
+    youSeat,
+    mode,
+    connected,
+    disconnectReason,
+    retrying,
+    reconnectAttempt,
+    maxReconnectAttempts,
+    awaySeats,
+  } = table;
   const view = snapshot.view;
   const [historyOpen, setHistoryOpen] = useState(false);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
@@ -177,6 +200,8 @@ export function Table({
     if (next.size !== batchSelect.size) setBatchSelect(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
+
+  const settings = useSyncExternalStore(subscribeSettings, getSettings);
 
   if (!view) {
     return (
@@ -273,14 +298,26 @@ export function Table({
   };
 
   return (
-    <main className={`table ${asideOpen ? '' : 'table--aside-collapsed'}`.trim()}>
+    <main
+      className={`table ${asideOpen ? '' : 'table--aside-collapsed'}`.trim()}
+      data-effect-intensity={settings.effectIntensity}
+      data-playmat={settings.playmat}
+    >
       <header className="topbar">
         {view.turn.number > 0 ? (
           <TurnCounter
             turn={view.turn.number}
             round={view.turn.round}
             activeName={active}
-            phaseBar={<PhaseBar step={view.turn.step} stops={table.stops} onToggle={table.toggleStop} />}
+            phaseBar={
+              <PhaseBar
+                step={view.turn.step}
+                combatDamageSubstep={view.turn.combatDamageSubstep}
+                stops={table.stops}
+                onToggle={table.toggleStop}
+                yourPriority={deciding?.seat === youSeat && deciding?.kind === 'priority'}
+              />
+            }
           />
         ) : (
           <span className="turn-counter turn-counter--pregame">preparando a mesa…</span>
@@ -326,7 +363,9 @@ export function Table({
         <div className="reconnect-overlay" role="status" aria-live="polite">
           <div className="reconnect-overlay__panel">
             <span className="reconnect-overlay__spinner" aria-hidden="true" />
-            <span>reconectando ao host{reconnectAttempt > 0 ? ` — tentativa ${reconnectAttempt}` : ''}…</span>
+            <span>
+              reconectando ao host{reconnectAttempt > 0 ? ` — tentativa ${reconnectAttempt} de ${maxReconnectAttempts}` : ''}…
+            </span>
           </div>
         </div>
       )}
@@ -648,6 +687,7 @@ function SeatPanel({
         'seat',
         you ? 'seat--you' : 'seat--opponent',
         view.turn.active === seat ? 'is-active' : '',
+        cue === 'yours' ? 'is-your-cue' : '',
         focused ? 'is-focused' : '',
       ]
         .filter(Boolean)
@@ -668,7 +708,8 @@ function SeatPanel({
           {field}
         </>
       )}
-      {cue === 'priority' && <span className="seat__cue seat__cue--prio">Prioridade</span>}
+      {/* local seat's plain priority window now lives in the topbar phase strip (PhaseBar's is-your-priority glow) */}
+      {!you && cue === 'priority' && <span className="seat__cue seat__cue--prio">Prioridade</span>}
       {cue === 'yours' && <span className="seat__cue seat__cue--prio">Sua vez</span>}
     </section>
   );

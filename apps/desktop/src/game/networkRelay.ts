@@ -24,7 +24,7 @@
  * the way `decide` does via `decisionId`, so anything not already sent is
  * simply dropped rather than risk a double-apply on reconnect.
  */
-import { backoffMs as defaultBackoffMs, isTerminalClose, MAX_ATTEMPTS } from './reconnect';
+import { backoffMs as defaultBackoffMs, isTerminalClose, MAX_ATTEMPTS, reasonCopy } from './reconnect';
 import type { FromWorker, ToWorker } from './protocol';
 
 const DEFAULT_HEARTBEAT_MS = 25_000;
@@ -164,7 +164,7 @@ export class NetworkRelay {
     const url = this.url;
     const maxAttempts = this.deps.maxAttempts ?? MAX_ATTEMPTS;
     if (!url || isTerminalClose(code, reason) || this.attempt >= maxAttempts) {
-      this.deps.post({ type: 'disconnected', reason: reason || `código ${code}`, retrying: false });
+      this.deps.post({ type: 'disconnected', reason: reasonCopy(reason), retrying: false });
       return;
     }
     const backoff = this.deps.backoff ?? defaultBackoffMs;
@@ -172,7 +172,7 @@ export class NetworkRelay {
     this.attempt += 1;
     this.deps.post({
       type: 'disconnected',
-      reason: reason || `código ${code}`,
+      reason: reasonCopy(reason),
       retrying: true,
       attempt: this.attempt,
       nextAttemptInMs: delay,

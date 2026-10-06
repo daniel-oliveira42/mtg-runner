@@ -4,7 +4,7 @@
  * the layout state.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleHelp, Ellipsis, FastForward, LayoutGrid, PanelRight, Pause, Zap } from 'lucide-react';
+import { CircleHelp, Ellipsis, FastForward, LayoutGrid, PanelRight, Pause, Settings, Zap } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { Icon } from './Icon';
@@ -22,6 +22,8 @@ export function Controls({
   onToggleManual,
   help,
   onToggleHelp,
+  settingsOpen,
+  onToggleSettings,
   asideOpen,
   onToggleAside,
   vista,
@@ -36,6 +38,8 @@ export function Controls({
   onToggleManual: () => void;
   help: boolean;
   onToggleHelp: () => void;
+  settingsOpen: boolean;
+  onToggleSettings: () => void;
   asideOpen: boolean;
   onToggleAside: () => void;
   vista: TableVista;
@@ -98,6 +102,15 @@ export function Controls({
         onClick={onToggleHelp}
       >
         <Icon icon={CircleHelp} size={15} />
+      </button>
+      <button
+        type="button"
+        className={`btn--icon ${settingsOpen ? 'btn--picked' : ''}`}
+        title="configurações — velocidade, efeitos, playmat"
+        aria-label="configurações"
+        onClick={onToggleSettings}
+      >
+        <Icon icon={Settings} size={15} />
       </button>
       <div className="topmenu" ref={vistaRef}>
         <button

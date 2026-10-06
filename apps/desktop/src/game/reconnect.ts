@@ -33,3 +33,16 @@ export function isTerminalClose(code: number, reason: string): boolean {
   if (code >= 4000 && code <= 4003) return true;
   return false;
 }
+
+/**
+ * Turns a close reason into copy a non-technical player can read. `replaced`
+ * and `room expired` are raw protocol tokens (room.ts/ADR-050), never meant
+ * for the player's eyes; an empty reason means the client only has the raw
+ * WebSocket close `code`, which is even less meaningful to show.
+ */
+export function reasonCopy(reason: string): string {
+  if (reason === 'replaced') return 'outra aba ou dispositivo assumiu este assento';
+  if (reason === 'room expired') return 'a sala expirou';
+  if (reason) return reason;
+  return 'a conexão caiu';
+}

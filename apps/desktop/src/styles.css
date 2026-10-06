@@ -617,6 +617,14 @@ button:disabled {
 }
 
 .phasebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.phasebar__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -626,29 +634,79 @@ button:disabled {
   position: relative;
   background: transparent;
   border: 0;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 11px;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .phasebar__step.is-current {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 700;
   background: #d8a44a22;
-  border-radius: 4px;
+  transform: translateY(-1px);
+}
+
+.phasebar__step.is-combat-expanded {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .phasebar__step.has-stop::after {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 0;
+  bottom: 1px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--accent);
   transform: translate(-50%, 2px);
+}
+
+.phasebar__step.is-your-priority,
+.phasebar__substep.is-your-priority {
+  box-shadow: 0 0 0 1px var(--accent);
+  animation: stack-glow 1.8s ease-in-out infinite;
+}
+
+.phasebar__substeps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  animation: phasebar-bloom 0.18s ease-out;
+}
+
+.phasebar__substep {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.phasebar__substep.is-current {
+  color: var(--accent);
+  font-weight: 600;
+  background: #d8a44a22;
+}
+
+@keyframes phasebar-bloom {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .topbar__queue {
@@ -947,16 +1005,36 @@ button:disabled {
   user-select: none;
 }
 
+/* Just a locator ("this is the active seat"), not a second alarm — the
+   strong "it's your move" signal lives solely in PhaseBar's stack-glow now,
+   visible regardless of which seat/vista is on screen. */
 .seat__cue--prio {
-  color: var(--text);
-  border-color: var(--accent);
-  background: #d8a44a22;
+  color: var(--muted);
+  border-color: var(--line);
+  background: var(--panel-2);
 }
 
 /* whose turn it is, without having to read the topbar */
 .seat.is-active {
   background: #ffffff06;
   box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* One-shot bloom when the local seat's cue flips to "yours", then settles
+   into a static (non-looping) stronger edge. Deliberately not a stack-glow
+   loop — a second independently-timed pulse next to PhaseBar's would read as
+   noise, not polish, so only PhaseBar keeps the infinite animation. */
+@keyframes seat-glow-in {
+  from {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  to {
+    box-shadow: inset 3px 0 0 var(--accent), inset 0 0 24px -8px #d8a44a55;
+  }
+}
+
+.seat.is-active.is-your-cue {
+  animation: seat-glow-in 0.4s ease-out forwards;
 }
 
 /* ---- vista em foco: one seat's board gets the whole body, and its cards grow
@@ -1109,6 +1187,48 @@ button:disabled {
   background-image: linear-gradient(#0000, #ffffff0a);
 }
 
+/* Playmat (SettingsPanel, local-only — never synced): one more layer on top
+   of the same background-image stack as .seat--you above, so the grid's
+   divider line still shows through. CSS gradients only, no image asset, to
+   keep the bundle light. 'padrao' is the no-op default (no rule needed). */
+.table[data-playmat='verde-floresta'] .seat--you {
+  background-image: radial-gradient(circle at 20% 15%, #1f3d2a73, transparent 60%),
+    radial-gradient(circle at 80% 85%, #16301f61, transparent 60%), linear-gradient(#0000, #ffffff05);
+}
+
+.table[data-playmat='verde-floresta'] .seat--you.is-active {
+  background-image: radial-gradient(circle at 20% 15%, #1f3d2a73, transparent 60%),
+    radial-gradient(circle at 80% 85%, #16301f61, transparent 60%), linear-gradient(#0000, #ffffff0a);
+}
+
+.table[data-playmat='azul-gelo'] .seat--you {
+  background-image: radial-gradient(circle at 20% 85%, #1c3a5273, transparent 60%),
+    radial-gradient(circle at 80% 15%, #14304a61, transparent 60%), linear-gradient(#0000, #ffffff05);
+}
+
+.table[data-playmat='azul-gelo'] .seat--you.is-active {
+  background-image: radial-gradient(circle at 20% 85%, #1c3a5273, transparent 60%),
+    radial-gradient(circle at 80% 15%, #14304a61, transparent 60%), linear-gradient(#0000, #ffffff0a);
+}
+
+.table[data-playmat='roxo-arcano'] .seat--you {
+  background-image: radial-gradient(circle at 30% 70%, #3a235573, transparent 60%),
+    radial-gradient(circle at 70% 30%, #2a1a4461, transparent 60%), linear-gradient(#0000, #ffffff05);
+}
+
+.table[data-playmat='roxo-arcano'] .seat--you.is-active {
+  background-image: radial-gradient(circle at 30% 70%, #3a235573, transparent 60%),
+    radial-gradient(circle at 70% 30%, #2a1a4461, transparent 60%), linear-gradient(#0000, #ffffff0a);
+}
+
+.table[data-playmat='carvao'] .seat--you {
+  background-image: radial-gradient(circle at 50% 50%, #2a2a2e73, transparent 70%), linear-gradient(#0000, #ffffff05);
+}
+
+.table[data-playmat='carvao'] .seat--you.is-active {
+  background-image: radial-gradient(circle at 50% 50%, #2a2a2e73, transparent 70%), linear-gradient(#0000, #ffffff0a);
+}
+
 /* ---------------------------------------------------------------- zones */
 
 .zone {
@@ -1121,7 +1241,10 @@ button:disabled {
 
 .zone__label {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   flex: 0 0 62px;
   padding-top: 4px;
   user-select: none;
@@ -1161,6 +1284,9 @@ button:disabled {
 }
 
 /* ---------------------------------------------------------------- cards */
+/* A second .card/.card__inner pass lives at "double faces, planeswalkers"
+   below (~line 4021) — not a duplicate, it adds the flip-specific 3D
+   properties (perspective/backface-visibility) and .card__loyalty. */
 
 .card {
   --w: 104px;
@@ -1198,16 +1324,16 @@ button:disabled {
 }
 
 .card--clickable:hover .card__tilt {
-  transform: translateY(-4px);
+  transform: translateY(-6px);
 }
 
 .card--clickable:hover .card__inner {
-  box-shadow: 0 6px 16px #0008;
+  box-shadow: 0 8px 20px #000a;
 }
 
 .card--choosable .card__inner {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow: 0 0 0 3px var(--accent);
 }
 
 .card--selected .card__inner {
@@ -1227,6 +1353,20 @@ button:disabled {
 .card--attacking .card__inner {
   border-color: var(--danger);
   box-shadow: 0 0 0 2px var(--danger), 0 0 14px #c9556a88;
+}
+
+/* Reused by the commander-damage lethal chip too (same red, same meaning:
+   "someone is about to die") — faster than stack-glow's 1.8s, combat is more
+   urgent than "you have priority". Only a real declared attacker pulses
+   (card--attacking-live); a spotlight-only highlight keeps the static ring. */
+@keyframes card-danger-glow {
+  50% {
+    box-shadow: 0 0 0 2px var(--danger), 0 0 22px #c9556aaa;
+  }
+}
+
+.card--attacking-live .card__inner {
+  animation: card-danger-glow 1.4s ease-in-out infinite;
 }
 
 .card--blocking .card__inner {
@@ -1272,6 +1412,54 @@ button:disabled {
 .card--droppable .card__inner {
   border-color: var(--ok);
   box-shadow: 0 0 0 3px var(--ok), 0 0 16px #5aa46988;
+  /* Only ever applied while a block/attack drag is actually armed
+     (cardProps()'s `droppable`) — never loops on an idle board. */
+  animation: card-drop-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes card-drop-glow {
+  50% {
+    box-shadow: 0 0 0 3px var(--ok), 0 0 22px #5aa469cc;
+  }
+}
+
+/* ---------------------------------------------------------- effect intensity
+   Settings panel's "intensidade de efeito" gates every pulse-family loop
+   (stack-glow/card-danger-glow/card-drop-glow/seat-glow-in) — never the
+   information states themselves (tapped, selected, choosable rings, the
+   static base ring under each glow). `reduced` keeps the static ring but
+   drops the loop; `off` also drops the extra glow, falling back to the
+   plain existing ring. `.table[data-effect-intensity]` is set once in
+   Table.tsx, read by every descendant through these overrides. */
+.table[data-effect-intensity='reduced'] .card--attacking-live .card__inner,
+.table[data-effect-intensity='off'] .card--attacking-live .card__inner,
+.table[data-effect-intensity='reduced'] .card--droppable .card__inner,
+.table[data-effect-intensity='off'] .card--droppable .card__inner,
+.table[data-effect-intensity='reduced'] .playerbar__cmd b.is-lethal,
+.table[data-effect-intensity='off'] .playerbar__cmd b.is-lethal,
+.table[data-effect-intensity='reduced'] .phasebar__step.is-your-priority,
+.table[data-effect-intensity='off'] .phasebar__step.is-your-priority,
+.table[data-effect-intensity='reduced'] .phasebar__substep.is-your-priority,
+.table[data-effect-intensity='off'] .phasebar__substep.is-your-priority,
+.table[data-effect-intensity='reduced'] .seat.is-active.is-your-cue,
+.table[data-effect-intensity='off'] .seat.is-active.is-your-cue {
+  animation: none;
+}
+
+.table[data-effect-intensity='off'] .card--attacking .card__inner {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.table[data-effect-intensity='off'] .card--droppable .card__inner {
+  box-shadow: 0 0 0 3px var(--ok);
+}
+
+.table[data-effect-intensity='off'] .playerbar__cmd b.is-lethal {
+  box-shadow: none;
+}
+
+.table[data-effect-intensity='off'] .seat.is-active.is-your-cue {
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .card--drop-hover .card__tilt {
@@ -1373,6 +1561,25 @@ button:disabled {
   font-size: 11px;
   font-weight: 700;
   line-height: 1.5;
+}
+
+/* Settings panel's "nome da carta na mesa" — reuses card-status__chip's look. */
+.card__name-overlay {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  max-width: calc(100% - 6px);
+  background: #12151eec;
+  border: 1px solid #ffffff22;
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 9px;
+  font-weight: 600;
+  color: #e8eef8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 .card__pt em {
@@ -1837,6 +2044,84 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* ---------------------------------------------------------------- settings (SettingsPanel.tsx) */
+
+.settings-section__hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-row--stack {
+  flex-direction: column;
+}
+
+.settings-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.settings-option input {
+  margin-top: 2px;
+}
+
+.settings-option strong {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.settings-option__body {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.settings-row--swatches {
+  gap: 10px;
+}
+
+.settings-swatch {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  cursor: pointer;
+  padding: 0;
+  background-color: var(--panel-2);
+}
+
+.settings-swatch.is-picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.settings-swatch--verde-floresta {
+  background-image: radial-gradient(circle at 30% 30%, #1f3d2a, transparent 70%), linear-gradient(#1a2a1f, #0f1813);
+}
+
+.settings-swatch--azul-gelo {
+  background-image: radial-gradient(circle at 30% 70%, #1c3a52, transparent 70%), linear-gradient(#162433, #0d1620);
+}
+
+.settings-swatch--roxo-arcano {
+  background-image: radial-gradient(circle at 60% 40%, #3a2355, transparent 70%), linear-gradient(#241733, #140d1e);
+}
+
+.settings-swatch--carvao {
+  background-image: radial-gradient(circle at 50% 50%, #2a2a2e, transparent 75%), linear-gradient(#1a1a1c, #101011);
+}
 
 /* ---------------------------------------------------------------- log */
 
@@ -2712,6 +2997,12 @@ kbd {
   display: inline-block;
 }
 
+.playerbar__life-value.is-flash,
+.playerbar__life-toggle.is-flash {
+  display: inline-block;
+  animation: pt-flash 0.4s ease-out;
+}
+
 .playerbar__mana {
   position: relative;
   display: inline-flex;
@@ -2817,12 +3108,6 @@ kbd {
   padding: 1px 6px;
 }
 
-.playerbar__turn--prio {
-  color: var(--text);
-  border-color: var(--accent);
-  background: #d8a44a22;
-}
-
 .playerbar__lost {
   color: var(--danger);
   font-weight: 700;
@@ -2849,6 +3134,8 @@ kbd {
 .playerbar__cmd b.is-lethal {
   color: var(--danger);
   border-color: var(--danger);
+  /* Same red, same meaning as a declared attacker: someone is about to die. */
+  animation: card-danger-glow 1.4s ease-in-out infinite;
 }
 
 /* a bar you may click is a defender you may attack (ADR-023); droppable during declare-attackers DnD */

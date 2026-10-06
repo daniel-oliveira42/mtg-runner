@@ -14,6 +14,7 @@ import { GodPanel } from './ui/Inspector';
 import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
 import { HelpPanel } from './ui/HelpPanel';
+import { SettingsPanel } from './ui/SettingsPanel';
 import { ReportBug } from './ui/ReportBug';
 import { Changelog } from './ui/Changelog';
 import { clockwiseOpponents } from './game/seatOrder';
@@ -41,6 +42,8 @@ export function App() {
   const closeManual = useCallback(() => setManual(false), []);
   const [help, setHelp] = useState(false);
   const closeHelp = useCallback(() => setHelp(false), []);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const [asideOpen, setAsideOpen] = useState(true);
   const [vista, setVista] = useState<TableVista>({ kind: 'mesa' });
   const [reportOpen, setReportOpen] = useState(false);
@@ -118,14 +121,29 @@ export function App() {
 
   const toggleManual = useCallback(() => {
     setManual((m) => {
-      if (!m) setHelp(false);
+      if (!m) {
+        setHelp(false);
+        setSettingsOpen(false);
+      }
       return !m;
     });
   }, []);
   const toggleHelp = useCallback(() => {
     setHelp((h) => {
-      if (!h) setManual(false);
+      if (!h) {
+        setManual(false);
+        setSettingsOpen(false);
+      }
       return !h;
+    });
+  }, []);
+  const toggleSettings = useCallback(() => {
+    setSettingsOpen((s) => {
+      if (!s) {
+        setManual(false);
+        setHelp(false);
+      }
+      return !s;
     });
   }, []);
 
@@ -187,6 +205,8 @@ export function App() {
             onToggleManual={toggleManual}
             help={help}
             onToggleHelp={toggleHelp}
+            settingsOpen={settingsOpen}
+            onToggleSettings={toggleSettings}
             asideOpen={asideOpen}
             onToggleAside={() => setAsideOpen((o) => !o)}
             vista={boardVista}
@@ -198,6 +218,7 @@ export function App() {
       />
       {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} />}
       {help && <HelpPanel onClose={closeHelp} />}
+      {settingsOpen && <SettingsPanel onClose={closeSettings} />}
       {report}
       {news}
     </>
