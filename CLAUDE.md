@@ -256,8 +256,8 @@ nem RNG gasto. `GameState.open` guarda um pedido por assento ainda decidindo (ro
 bottom) e `GameState.pending` é o espelho de `open[0]` — o único jeito de nenhum consumidor existente
 (`drive`, bots, `helpers.start()`) precisar mudar. O mulligan deixou de ser um de cada vez: toda mão é
 distribuída junto e todo assento decide quando quiser, sem esperar a vez de ninguém.
-`FirstPlayerPanel.tsx` (mesa) mostra a rolagem/sorteio até a primeira mão sair, reaproveitando o popup
-de dado que já existia; `FirstPlayerPicker.tsx` fica no `DeckPicker` solo e do lado do seletor de Bots
+`FirstPlayerPanel.tsx` (mesa) mostra a rolagem/sorteio até a primeira mão sair, um d20 na placa de
+cada assento, e entrega para `OpeningHand.tsx`, que é dono do mulligan/bottom até o turno 1; `FirstPlayerPicker.tsx` fica no `DeckPicker` solo e do lado do seletor de Bots
 na `WaitingRoom` online — mesmo dono da escolha que Bots já tinha (quem aperta Começar).
 
 **Import de decklist por texto — só online (V1.4 I1, ADR-054)** — LAN saiu do produto (decisão do
@@ -296,7 +296,7 @@ builder.
 
 **A porta de entrada tem a cara da mesa** — landing, galeria de decks (solo e sala de espera),
 entrada online, tela de carregamento e o "VS" da primeira mão usam a mesma linguagem do reskin da
-mesa: Fraunces, moldura dourada, `[data-hue]` por assento e arte do comandante (`art_crop` do
+mesa — e o pré-jogo também ("quem começa?" e a mão de abertura em leque com o status de cada assento): Fraunces, moldura dourada, `[data-hue]` por assento e arte do comandante (`art_crop` do
 Scryfall, `game/deckGallery.ts`) num palco que muda com o deck em foco (`ui/frontdoor/`). Todo
 movimento ambiente obedece à intensidade de efeito das configurações (agora alcançáveis pela landing
 também) e a `prefers-reduced-motion`. "Ver deck" abre um visualizador SÓ DE LEITURA (cartas por tipo,

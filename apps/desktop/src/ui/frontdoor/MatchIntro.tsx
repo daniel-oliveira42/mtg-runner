@@ -8,31 +8,15 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { PlayerView, Seat } from '@mtg-runner/engine';
-import { artOf } from '../../game/artRegistry';
-import { artCrop } from '../../game/deckGallery';
 import { clockwiseOpponents } from '../../game/seatOrder';
+import { seatPlate, type SeatPlate as Plate } from './seatPlate';
 import { useFx } from './useFx';
 
 const HOLD_S = 1.7;
 
-interface Plate {
-  seat: Seat;
-  name: string;
-  commander?: string;
-  art?: string;
-}
-
 function plates(view: PlayerView, youSeat: Seat): Plate[] {
   const order = [...clockwiseOpponents(view.players.length, youSeat), youSeat];
-  return order.map((seat) => {
-    const cmd = view.zones[seat]?.command[0];
-    return {
-      seat,
-      name: view.players[seat]?.name ?? `assento ${seat}`,
-      commander: cmd?.name,
-      art: cmd ? artCrop(artOf(cmd.oracleId, cmd.faceIndex, cmd.printId)) : undefined,
-    };
-  });
+  return order.map((seat) => seatPlate(view, seat));
 }
 
 export function MatchIntro({ view, youSeat }: { view: PlayerView; youSeat: Seat }) {

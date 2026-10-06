@@ -28,20 +28,11 @@ import { NO_INTERACTION, type Interaction } from './interaction';
 import { manaSourceSymbols, manaSymbols, pipClass, pipGlyph, STEP_LABEL } from './format';
 import { ArrangeTopOverlay, LibrarySearchOverlay } from './LibraryOverlays';
 import { AssistButtons } from './CardActions';
-import { usePromptMulligan, usePromptPrimary } from './promptShortcuts';
+import { usePromptPrimary } from './promptShortcuts';
 
-/** Registers Enter / M against the same handlers as the on-screen buttons. */
-function PromptKeybinds({
-  primary,
-  ready = true,
-  mulligan,
-}: {
-  primary?: (() => void) | null;
-  ready?: boolean;
-  mulligan?: (() => void) | null;
-}) {
+/** Registers Enter against the same handler as the on-screen button. */
+function PromptKeybinds({ primary, ready = true }: { primary?: (() => void) | null; ready?: boolean }) {
   usePromptPrimary(primary ?? null, ready);
-  usePromptMulligan(mulligan ?? null);
   return null;
 }
 
@@ -89,7 +80,6 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
   const [armedAttacker, setArmedAttacker] = useState<ObjectId | null>(null);
   const [blocks, setBlocks] = useState<Map<ObjectId, ObjectId>>(new Map());
   const [armedBlocker, setArmedBlocker] = useState<ObjectId | null>(null);
-  const [bottomPicks, setBottomPicks] = useState<Set<ObjectId>>(new Set());
   /** trigger order picked so far, in click order (item ids, not objectIds) */
   const [orderPicks, setOrderPicks] = useState<number[]>([]);
   const [discardPicks, setDiscardPicks] = useState<Set<ObjectId>>(new Set());
@@ -109,7 +99,6 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
     setArmedAttacker(null);
     setBlocks(new Map());
     setArmedBlocker(null);
-    setBottomPicks(new Set());
     setOrderPicks([]);
     setDiscardPicks(new Set());
     setModePicks(new Set());
@@ -212,9 +201,9 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
     case 'blockers':
       return { ...blockersPrompt(pending, view, decide, blocks, setBlocks, armedBlocker, setArmedBlocker), yourMove: true, dockStartsOpen: true };
     case 'mulligan':
-      return { ...mulliganPrompt(pending, decide), yourMove: true, dockStartsOpen: false };
     case 'bottom':
-      return { ...bottomPrompt(pending, view, decide, bottomPicks, setBottomPicks, youSeat), yourMove: true, dockStartsOpen: false };
+      // the opening-hand stage (OpeningHand.tsx) owns these outright
+      return { node: null, interaction: NO_INTERACTION, yourMove: true, dockStartsOpen: false };
     case 'order':
       return { ...orderPrompt(pending, decide, orderPicks, setOrderPicks), yourMove: true, dockStartsOpen: false };
     case 'discard':
@@ -922,97 +911,6 @@ function blockersPrompt(
               })
             }
           />
-        </div>
-      </div>
-    ),
-  };
-}
-
-// ---------------------------------------------------------------- mulligan
-
-function mulliganPrompt(
-  p: Extract<DecisionRequest, { kind: 'mulligan' }>,
-  decide: (c: Choice) => void,
-): { node: ReactNode; interaction: Interaction } {
-  return {
-    interaction: NO_INTERACTION,
-    node: (
-      <div className="prompt">
-        <span className="prompt__label">
-          {p.mulligans === 0
-            ? 'Sua mão de abertura'
-            : `Mão nova (mulligan ${p.mulligans}x)`}
-          {p.canMulligan ? ' — Manter mão ou Mulligar?' : ' — limite de mulligans; só dá para manter'}
-        </span>
-        <div className="prompt__actions">
-          <PromptKeybinds
-            primary={() => decide({ kind: 'mulligan', keep: true })}
-            mulligan={p.canMulligan ? () => decide({ kind: 'mulligan', keep: false }) : null}
-          />
-          <button className="btn--primary" onClick={() => decide({ kind: 'mulligan', keep: true })}>
-            Ficar com a mão
-          </button>
-          {p.canMulligan && (
-            <button onClick={() => decide({ kind: 'mulligan', keep: false })}>Mulligan</button>
-          )}
-        </div>
-      </div>
-    ),
-  };
-}
-
-// ---------------------------------------------------------------- bottom
-
-function bottomPrompt(
-  p: Extract<DecisionRequest, { kind: 'bottom' }>,
-  view: PlayerView,
-  decide: (c: Choice) => void,
-  picked: Set<ObjectId>,
-  setPicked: (s: Set<ObjectId>) => void,
-  youSeat: Seat,
-): { node: ReactNode; interaction: Interaction } {
-  const toggle = (objectId: ObjectId) => {
-    if (!p.candidates.includes(objectId)) return;
-    const next = new Set(picked);
-    if (!next.delete(objectId)) {
-      if (next.size >= p.count) return; // already picked enough — clicking a new card does nothing until one is deselected
-      next.add(objectId);
-    }
-    setPicked(next);
-  };
-
-  return {
-    interaction: {
-      choosable: new Set(p.candidates),
-      selected: picked,
-      dim: true,
-      onCard: toggle,
-    },
-    node: (
-      <div className="prompt">
-        <span className="prompt__label">
-          Escolha {p.count} carta{p.count > 1 ? 's' : ''} para o fundo da biblioteca ({picked.size}/{p.count})
-        </span>
-        <div className="prompt__slots">
-          {p.candidates.map((id) => {
-            const card = view.zones[youSeat]?.hand.find((c) => !('hidden' in c) && c.objectId === id);
-            const name = card && !('hidden' in card) ? card.name : `#${id}`;
-            return (
-              <button key={id} className={picked.has(id) ? 'btn--picked' : ''} onClick={() => toggle(id)}>
-                {name}
-              </button>
-            );
-          })}
-        </div>
-        <div className="prompt__actions">
-          <PromptKeybinds primary={() => decide({ kind: 'bottom', objectIds: [...picked] })} ready={picked.size === p.count} />
-          <button
-            className="btn--primary"
-            disabled={picked.size !== p.count}
-            onClick={() => decide({ kind: 'bottom', objectIds: [...picked] })}
-          >
-            Confirmar
-          </button>
         </div>
       </div>
     ),

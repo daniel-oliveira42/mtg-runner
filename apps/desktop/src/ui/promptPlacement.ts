@@ -10,10 +10,10 @@ import type { DecisionRequest, PendingSummary } from '@mtg-runner/engine';
 export type Placement = 'modal' | 'dock' | 'anchored';
 
 // Decisions that don't need the board visible underneath: a modal is free to
-// cover it.
+// cover it. Mulligan and bottom aren't here — the opening-hand stage
+// (OpeningHand.tsx) shows them whenever they're open, so they never reach a
+// placement at all (usePrompt.tsx renders no node for them).
 const MODAL_KINDS = new Set<DecisionRequest['kind']>([
-  'mulligan',
-  'bottom',
   'order',
   'discard',
   'optional',
