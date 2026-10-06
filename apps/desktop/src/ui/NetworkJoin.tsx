@@ -11,14 +11,18 @@ import { edgeHttpBase, edgeWorkerUrl } from '../game/edgeBase';
 import { edgeHttpError } from '../game/edgeHttp';
 import { buildClientInvite, parseOnlineInvite, type LobbyInvite } from '../game/onlineInvite';
 import type { TableSource } from '../game/useTable';
+import { DoorOpen, SlidersHorizontal, Ticket } from 'lucide-react';
 import { parseSeedInput, SeedField } from './SeedField';
 import { WaitingRoom } from './WaitingRoom';
+import { Icon } from './Icon';
+import { Frame } from './frontdoor/Frame';
 
 export function NetworkJoin({
   onJoin,
   onBack,
   initial,
   initialInvite,
+  onArt,
 }: {
   onJoin: (source: Extract<TableSource, { mode: 'network' }>) => void;
   onBack: () => void;
@@ -26,6 +30,8 @@ export function NetworkJoin({
   initial?: { url: string; seat: Seat };
   /** deep link `?room=&lobby=` (I2) */
   initialInvite?: LobbyInvite | null;
+  /** the waiting room puts your pick's commander on the stage */
+  onArt?: (art: string | undefined) => void;
 }) {
   const workerUrl = edgeWorkerUrl();
   const httpBase = edgeHttpBase();
@@ -130,75 +136,98 @@ export function NetworkJoin({
     }
   };
 
+  const leaveRoom = () => {
+    setRoom(null);
+    setError(null);
+    onArt?.(undefined);
+    window.history.replaceState(null, '', window.location.pathname);
+  };
+
+  if (room && onlineReady) {
+    return (
+      <WaitingRoom
+        edgeUrl={httpBase}
+        workerUrl={workerUrl}
+        roomId={room.roomId}
+        lobbyToken={room.lobbyToken}
+        preferSeat={room.preferSeat}
+        onJoin={onJoin}
+        onBack={leaveRoom}
+        onArt={onArt}
+      />
+    );
+  }
+
   return (
-    <main className="deckpicker">
-      <div className={`deckpicker__panel${room ? ' deckpicker__panel--waiting' : ''}`}>
-        {room && onlineReady ? (
-          <WaitingRoom
-            edgeUrl={httpBase}
-            workerUrl={workerUrl}
-            roomId={room.roomId}
-            lobbyToken={room.lobbyToken}
-            preferSeat={room.preferSeat}
-            onJoin={onJoin}
-            onBack={() => {
-              setRoom(null);
-              setError(null);
-              window.history.replaceState(null, '', window.location.pathname);
-            }}
-          />
-        ) : (
-          <>
-            <div className="deckpicker__title">Jogar online</div>
-            {onlineReady ? (
-              <>
-                <p className="networkjoin__hint">
-                  HTTP passa pelo proxy same-origin (<code>/api/edge</code>). WebSocket usa{' '}
-                  <a href={workerUrl} target="_blank" rel="noreferrer">
-                    {workerUrl}
-                  </a>
-                  . Access no Pages; no Worker use service token no proxy (ou secret se o Access do
-                  Worker foi removido).
-                </p>
-                <SeedField
-                  value={seedText}
-                  error={seedError}
-                  onChange={(raw) => {
-                    setSeedText(raw);
-                    setSeedError(null);
-                  }}
-                />
-                <div className="networkjoin__actions">
-                  <button className="btn--primary" onClick={() => void createRoom()} disabled={creating}>
-                    {creating ? 'Criando…' : 'Criar sala'}
-                  </button>
+    <Frame title="Jogar online" subtitle="uma sala por partida, um convite pra todo mundo" onBack={onBack} width="normal">
+      <div className="joincards">
+        <section className="joincard">
+          <span className="joincard__icon">
+            <Icon icon={DoorOpen} size={22} />
+          </span>
+          <h2 className="joincard__title">Criar sala</h2>
+          <p className="joincard__hint">Você recebe o convite e escolhe quantos bots completam a mesa.</p>
+          {onlineReady ? (
+            <>
+              <details className="matchopts matchopts--inline">
+                <summary>
+                  <Icon icon={SlidersHorizontal} size={14} />
+                  Opções
+                  {seedText.trim() ? <span className="matchopts__peek">seed {seedText.trim()}</span> : null}
+                </summary>
+                <div className="matchopts__body">
+                  <SeedField
+                    value={seedText}
+                    error={seedError}
+                    onChange={(raw) => {
+                      setSeedText(raw);
+                      setSeedError(null);
+                    }}
+                  />
                 </div>
-              </>
-            ) : (
-              <p className="networkjoin__hint">
-                VITE_EDGE_URL não configurada neste build — só dá pra entrar com um link de convite.
-              </p>
-            )}
-            <label className="networkjoin__field">
-              Convite da sala ou link de assento
-              <input
-                className="networkjoin__input"
-                value={invite}
-                onChange={(e) => setInvite(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && joinInvite()}
-                placeholder="cole o convite (?room=…&lobby=…) ou um wss com seat+token"
-              />
-            </label>
-            <div className="networkjoin__actions">
-              <button className="btn--primary" onClick={joinInvite} disabled={!invite.trim()}>
-                Entrar com convite
+              </details>
+              <button className="btn-hero joincard__cta" onClick={() => void createRoom()} disabled={creating}>
+                {creating ? 'Criando…' : 'Criar sala'}
               </button>
-              <button onClick={onBack}>Voltar</button>
-            </div>
-            {error ? <p className="networkjoin__error">{error}</p> : null}
-          </>
-        )}
+            </>
+          ) : (
+            <p className="banner">Este build não tem servidor configurado — só dá pra entrar com um convite.</p>
+          )}
+        </section>
+        <section className="joincard">
+          <span className="joincard__icon">
+            <Icon icon={Ticket} size={22} />
+          </span>
+          <h2 className="joincard__title">Entrar com convite</h2>
+          <p className="joincard__hint">Cole o link que te mandaram. Um link de assento também serve.</p>
+          <input
+            className="field-input"
+            value={invite}
+            onChange={(e) => setInvite(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && joinInvite()}
+            placeholder="cole o convite da sala"
+            aria-label="Convite da sala ou link de assento"
+          />
+          <button className="btn-hero joincard__cta" onClick={joinInvite} disabled={!invite.trim()}>
+            Entrar
+          </button>
+        </section>
       </div>
-    </main>
+      {error ? <p className="banner banner--error">{error}</p> : null}
+      <details className="techdetails">
+        <summary>Detalhes técnicos</summary>
+        {onlineReady ? (
+          <p>
+            HTTP passa pelo proxy same-origin (<code>/api/edge</code>). WebSocket usa{' '}
+            <a href={workerUrl} target="_blank" rel="noreferrer">
+              {workerUrl}
+            </a>
+            . Access no Pages; no Worker use service token no proxy (ou secret se o Access do Worker foi removido).
+          </p>
+        ) : (
+          <p>VITE_EDGE_URL não configurada neste build.</p>
+        )}
+      </details>
+    </Frame>
   );
 }

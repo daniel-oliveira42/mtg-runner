@@ -294,6 +294,15 @@ impressões da mesma carta (as básicas de um export) mostram artes diferentes. 
 oracle id (`DeckList.commanders` não tem `printId`). Picker de impressão na UI continua fora: é deck
 builder.
 
+**A porta de entrada tem a cara da mesa** — landing, galeria de decks (solo e sala de espera),
+entrada online, tela de carregamento e o "VS" da primeira mão usam a mesma linguagem do reskin da
+mesa: Fraunces, moldura dourada, `[data-hue]` por assento e arte do comandante (`art_crop` do
+Scryfall, `game/deckGallery.ts`) num palco que muda com o deck em foco (`ui/frontdoor/`). Todo
+movimento ambiente obedece à intensidade de efeito das configurações (agora alcançáveis pela landing
+também) e a `prefers-reduced-motion`. "Ver deck" abre um visualizador SÓ DE LEITURA (cartas por tipo,
+curva, texto) — o deck builder continua sendo da ADR-011. Na sala de espera, a cor de cada assento é a
+que ele terá na mesa (mesma conta de `planStart`: bots nos primeiros vazios, assentos compactados).
+
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,
 Sol Ring, Thran Dynamo, Birds of Paradise, Command Tower, Arcane Signet, Fellwar Stone, Exotic

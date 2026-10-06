@@ -14,7 +14,13 @@ import {
 } from '../game/onlineInvite';
 import { SEATS } from '../game/setup';
 import type { TableSource } from '../game/useTable';
+import { Bot, Check, Link2, Minus, Play, Plus, ScrollText, SlidersHorizontal, UserRound } from 'lucide-react';
+import { bundleByName, deckCard } from '../game/deckGallery';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
+import { Icon } from './Icon';
+import { Frame } from './frontdoor/Frame';
+import { DeckTile } from './frontdoor/DeckTile';
+import { DeckViewer } from './frontdoor/DeckViewer';
 
 export type BundleOption = {
   index: number;
@@ -82,6 +88,7 @@ export function WaitingRoom({
   preferSeat,
   onJoin,
   onBack,
+  onArt,
 }: {
   /** same-origin `/api/edge` base for claim/start */
   edgeUrl: string;
@@ -93,6 +100,8 @@ export function WaitingRoom({
   preferSeat?: Seat;
   onJoin: (source: Extract<TableSource, { mode: 'network' }>) => void;
   onBack: () => void;
+  /** your pick's commander goes on the stage behind the room */
+  onArt?: (art: string | undefined) => void;
 }) {
   const [lobby, setLobby] = useState<LobbyState>({
     phase: 'lobby',
@@ -112,6 +121,7 @@ export function WaitingRoom({
   const [deckMode, setDeckMode] = useState<'catalog' | 'paste'>('catalog');
   const [decklistText, setDecklistText] = useState('');
   const [deckError, setDeckError] = useState<DeckError | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
   /** null = follow empty seats (fill all); otherwise 0..empty */
   const [botCount, setBotCount] = useState<number | null>(null);
   // ADR-051: same idea as Bots — whoever presses "Começar" is the host for this choice too.
@@ -400,181 +410,213 @@ export function WaitingRoom({
   const canStart = tableSize >= 2 && (occupiedCount > 0 || !!claimed) && allDecksPicked;
   const myDeck = claimed ? lobby.deckPicks[String(claimed.seat)] : undefined;
   const myCustomDeck = claimed ? lobby.customDecks[String(claimed.seat)] : undefined;
-  const takenDecks = new Set(
+
+  // Bots take the first empty seats and the table packs seats densely on start
+  // (apps/edge/src/lobby.ts `planStart`), so the hue each plinth will have at
+  // the table is knowable now: its index among the seats that will play.
+  const botSeatsPlanned = SEATS.filter((seat) => !occupiedSeatsList.includes(seat)).slice(0, botsChosen);
+  const playingSeats = [...occupiedSeatsList, ...botSeatsPlanned].sort((a, b) => a - b);
+  const gameHue = (seat: number): Seat | undefined => {
+    const i = playingSeats.indexOf(seat);
+    return i < 0 ? undefined : (i as Seat);
+  };
+  const myHue = claimed ? gameHue(claimed.seat) : undefined;
+  const takenBy = new Map(
     Object.entries(lobby.deckPicks)
       .filter(([seat]) => Number(seat) !== claimed?.seat)
-      .map(([, idx]) => idx),
+      .map(([seat, idx]) => [idx, Number(seat)] as const),
   );
+  const catalogBundle = (index: number | null | undefined) =>
+    index === null || index === undefined ? undefined : bundleByName(lobby.catalog.find((c) => c.index === index)?.name);
+  const myBundle = catalogBundle(myDeck);
+  const myArt = myBundle ? deckCard(myBundle).heroArt : undefined;
+  useEffect(() => {
+    onArt?.(myArt);
+  }, [myArt, onArt]);
+  const viewingBundle = catalogBundle(viewing);
+  const locked = lobby.phase !== 'lobby';
 
   return (
-    <>
-      <div className="deckpicker__title">Sala de espera</div>
-      <p className="networkjoin__hint">
-        Você recebe um assento ao entrar. Escolha seu deck e quantos bots entram (pode ser zero).
-        O convite é um só; a mesa sobe com pessoas + bots (mínimo 2).
-      </p>
-      <FirstPlayerPicker value={firstPlayer} onChange={pickFirstPlayer} />
-      <div className="waiting__toolbar">
-        <button type="button" className="btn--primary" onClick={() => void copyInvite()}>
-          {copied ? 'Convite copiado' : 'Copiar convite da sala'}
-        </button>
-        <label className="waiting__bots">
-          Bots
-          <select
-            className="networkjoin__input waiting__bots-select"
-            value={botsChosen}
-            disabled={lobby.phase !== 'lobby'}
-            onChange={(e) => setBotCount(Number(e.target.value))}
-          >
-            {Array.from({ length: emptyCount + 1 }, (_, n) => (
-              <option key={n} value={n}>
-                {n}
-                {n === 0 ? ' (só gente)' : ''}
-                {occupiedCount + n < 2 ? ' — falta jogador' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          onClick={() => void start()}
-          disabled={starting || claiming || !canStart}
-          title={!allDecksPicked ? 'Todo mundo na sala precisa escolher um deck' : undefined}
-        >
-          {starting ? 'Subindo…' : `Começar (${tableSize} jogador${tableSize === 1 ? '' : 'es'})`}
-        </button>
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
-      </div>
-
-      {claimed ? (
-        <div className="waiting__deck">
-          {myCustomDeck ? (
-            <div className="networkjoin__field">
-              Seu deck (assento {claimed.seat})
-              <div>
-                {myCustomDeck.name} · {myCustomDeck.stats.scripted} scriptadas
-                <button
-                  type="button"
-                  disabled={claiming || lobby.phase !== 'lobby'}
-                  onClick={() => {
-                    setDeckMode('catalog');
-                    setDecklistText('');
-                    setDeckError(null);
-                  }}
-                >
-                  trocar
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="networkjoin__tabs">
-                <button
-                  type="button"
-                  className={deckMode === 'catalog' ? 'btn--primary' : ''}
-                  disabled={lobby.phase !== 'lobby'}
-                  onClick={() => setDeckMode('catalog')}
-                >
-                  Escolher da lista
-                </button>
-                <button
-                  type="button"
-                  className={deckMode === 'paste' ? 'btn--primary' : ''}
-                  disabled={lobby.phase !== 'lobby'}
-                  onClick={() => setDeckMode('paste')}
-                >
-                  Colar decklist
-                </button>
-              </div>
-              {deckMode === 'catalog' ? (
-                <label className="networkjoin__field">
-                  Seu deck (assento {claimed.seat})
-                  <select
-                    className="networkjoin__input"
-                    value={myDeck ?? ''}
-                    disabled={claiming || lobby.phase !== 'lobby'}
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      if (Number.isInteger(v)) pickDeck(v);
-                    }}
-                  >
-                    <option value="" disabled>
-                      {lobby.catalog.length ? 'Escolha um deck…' : 'Carregando…'}
-                    </option>
-                    {lobby.catalog.map((opt) => (
-                      <option key={opt.index} value={opt.index} disabled={takenDecks.has(opt.index)}>
-                        {opt.name}
-                        {opt.stats ? ` · ${opt.stats.scripted} scriptadas` : ''}
-                        {takenDecks.has(opt.index) ? ' (ocupado)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : (
-                <label className="networkjoin__field">
-                  Sua decklist (assento {claimed.seat})
-                  <textarea
-                    className="networkjoin__input"
-                    rows={6}
-                    value={decklistText}
-                    disabled={claiming || lobby.phase !== 'lobby'}
-                    onChange={(e) => setDecklistText(e.target.value)}
-                    placeholder={'// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n...'}
-                  />
-                  <button
-                    type="button"
-                    className="btn--primary"
-                    disabled={claiming || lobby.phase !== 'lobby' || !decklistText.trim()}
-                    onClick={resolveDecklistText}
-                  >
-                    {claiming ? 'Resolvendo…' : 'Resolver decklist'}
-                  </button>
-                  {deckError ? (
-                    <div className="networkjoin__error">
-                      {deckError.error === 'missing' && deckError.missing
-                        ? `Cartas não encontradas: ${deckError.missing.join(', ')}`
-                        : deckError.error === 'unconfigured'
-                          ? 'Import de decklist não está configurado nesta implantação.'
-                          : deckError.error === 'empty'
-                            ? 'Decklist vazia.'
-                            : 'Não deu pra resolver a decklist.'}
-                    </div>
-                  ) : null}
-                </label>
-              )}
-            </>
-          )}
-        </div>
-      ) : (
-        <p className="networkjoin__hint">{claiming ? 'Sentando…' : 'Atribuindo assento…'}</p>
-      )}
-
-      <div className="waiting__seats">
+    <Frame title="Sala de espera" subtitle="todo mundo escolhe um deck; quem apertar Começar sobe a mesa" onBack={onBack} width="wide">
+      <div className="plinths">
         {SEATS.map((seat) => {
           const row = lobby.occupancy.find((s) => s.seat === seat);
           const occupied = !!row?.occupied;
           const mine = claimed?.seat === seat;
           const label = lobby.labels[seat] ?? '—';
+          const bot = !occupied && botSeatsPlanned.includes(seat);
+          const bundle = occupied ? bundleByName(label) : undefined;
+          const art = bundle ? deckCard(bundle).heroArt : undefined;
+          const custom = occupied && !bundle && label !== '—';
+          const status = mine ? 'você' : occupied ? 'na sala' : bot ? 'bot entra aqui' : 'vazio';
+          const state = mine ? 'is-you' : occupied ? 'is-taken' : bot ? 'is-bot' : 'is-empty';
           return (
-            <div
-              key={seat}
-              className={`waiting__seat${mine ? ' is-you' : occupied ? ' is-taken' : ''}`}
-            >
-              <div className="waiting__seat-info">
-                <div className="waiting__seat-name">
-                  Assento {seat}
-                  {mine ? ' · você' : ''}
-                </div>
-                <div className="waiting__seat-deck">{label}</div>
-              </div>
-              <div className="waiting__seat-status">{mine ? 'você' : occupied ? 'ocupado' : 'vazio'}</div>
+            <div key={`${seat}-${occupied ? 'in' : 'out'}`} className={`plinth ${state}`} data-hue={gameHue(seat)}>
+              <span className="plinth__art" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
+                {!art && (
+                  <span className="plinth__glyph">
+                    <Icon icon={occupied ? (custom ? ScrollText : UserRound) : bot ? Bot : UserRound} size={26} />
+                  </span>
+                )}
+              </span>
+              <span className="plinth__body">
+                <span className="plinth__seat">Assento {seat}</span>
+                <span className="plinth__deck">{occupied ? (label === '—' ? 'escolhendo deck…' : label) : bot ? 'LinearBot' : 'aguardando'}</span>
+                <span className="plinth__status">{status}</span>
+              </span>
             </div>
           );
         })}
       </div>
-      {error ? <div className="networkjoin__error">{error}</div> : null}
-    </>
+
+      <div className="waiting__bar">
+        <button type="button" className={`invitechip${copied ? ' is-copied' : ''}`} onClick={() => void copyInvite()} title={roomInvite}>
+          <Icon icon={copied ? Check : Link2} size={15} />
+          {copied ? 'Convite copiado' : 'Copiar convite da sala'}
+        </button>
+        <div className="stepper" aria-label="Bots">
+          <span className="stepper__label">Bots</span>
+          <button type="button" className="stepper__btn" disabled={locked || botsChosen <= 0} onClick={() => setBotCount(botsChosen - 1)} aria-label="menos um bot">
+            <Icon icon={Minus} size={14} />
+          </button>
+          <span className="stepper__value">{botsChosen}</span>
+          <button type="button" className="stepper__btn" disabled={locked || botsChosen >= emptyCount} onClick={() => setBotCount(botsChosen + 1)} aria-label="mais um bot">
+            <Icon icon={Plus} size={14} />
+          </button>
+        </div>
+        <button
+          type="button"
+          className="btn-hero waiting__start"
+          onClick={() => void start()}
+          disabled={starting || claiming || !canStart}
+          title={!allDecksPicked ? 'Todo mundo na sala precisa escolher um deck' : tableSize < 2 ? 'Precisa de pelo menos 2 jogadores' : undefined}
+        >
+          <Icon icon={Play} size={16} />
+          {starting ? 'Subindo…' : `Começar (${tableSize} jogador${tableSize === 1 ? '' : 'es'})`}
+        </button>
+      </div>
+
+      <details className="matchopts matchopts--bare">
+        <summary>
+          <Icon icon={SlidersHorizontal} size={14} />
+          Quem começa
+          <span className="matchopts__peek">{firstPlayer === 'd20' ? 'd20 decide' : 'o app sorteia'}</span>
+        </summary>
+        <div className="matchopts__body">
+          <FirstPlayerPicker value={firstPlayer} onChange={pickFirstPlayer} />
+        </div>
+      </details>
+
+      {claimed ? (
+        <div className="waiting__deck">
+          {myCustomDeck ? (
+            <div className="customdeck">
+              <span className="customdeck__icon">
+                <Icon icon={ScrollText} size={22} />
+              </span>
+              <span className="customdeck__body">
+                <strong>{myCustomDeck.name}</strong>
+                <span>
+                  {myCustomDeck.stats.total} cartas · {myCustomDeck.stats.scripted} scriptadas
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={claiming || locked}
+                onClick={() => {
+                  setDeckMode('catalog');
+                  setDecklistText('');
+                  setDeckError(null);
+                }}
+              >
+                Trocar
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="segmented" role="tablist">
+                <button type="button" role="tab" aria-selected={deckMode === 'catalog'} className={deckMode === 'catalog' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('catalog')}>
+                  Escolher da lista
+                </button>
+                <button type="button" role="tab" aria-selected={deckMode === 'paste'} className={deckMode === 'paste' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('paste')}>
+                  Colar decklist
+                </button>
+              </div>
+              {deckMode === 'catalog' ? (
+                lobby.catalog.length ? (
+                  <div className="deckgallery deckgallery--compact">
+                    {lobby.catalog.map((opt) => {
+                      const bundle = bundleByName(opt.name);
+                      const card = bundle
+                        ? deckCard(bundle)
+                        : { name: opt.name, commanderNames: [], colorIdentity: [], stats: opt.stats ?? { total: 0, distinct: 0, scripted: 0, unscripted: 0 } };
+                      const owner = takenBy.get(opt.index);
+                      return (
+                        <DeckTile
+                          key={opt.index}
+                          card={card}
+                          hue={myHue}
+                          selected={myDeck === opt.index}
+                          taken={owner === undefined ? undefined : { hue: gameHue(owner), label: `assento ${owner}` }}
+                          disabled={claiming || locked}
+                          onSelect={() => pickDeck(opt.index)}
+                          onView={bundle ? () => setViewing(opt.index) : undefined}
+                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="banner">Carregando os decks…</p>
+                )
+              ) : (
+                <div className="pastedeck">
+                  <textarea
+                    className="field-input pastedeck__text"
+                    rows={8}
+                    value={decklistText}
+                    disabled={claiming || locked}
+                    onChange={(e) => setDecklistText(e.target.value)}
+                    placeholder={'// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n...'}
+                    aria-label={`Sua decklist (assento ${claimed.seat})`}
+                  />
+                  <div className="pastedeck__foot">
+                    <span className="pastedeck__hint">Export do Moxfield/Archidekt com (SET) número traz a arte daquela impressão.</span>
+                    <button type="button" className="btn-hero" disabled={claiming || locked || !decklistText.trim()} onClick={resolveDecklistText}>
+                      {claiming ? 'Resolvendo…' : 'Resolver decklist'}
+                    </button>
+                  </div>
+                  {deckError ? (
+                    <div className="banner banner--error">
+                      {deckError.error === 'missing' && deckError.missing ? (
+                        <>
+                          Cartas não encontradas:
+                          <ul className="pastedeck__missing">
+                            {deckError.missing.map((name) => (
+                              <li key={name}>{name}</li>
+                            ))}
+                          </ul>
+                        </>
+                      ) : deckError.error === 'unconfigured' ? (
+                        'Import de decklist não está configurado nesta implantação.'
+                      ) : deckError.error === 'empty' ? (
+                        'Decklist vazia.'
+                      ) : (
+                        'Não deu pra resolver a decklist.'
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      ) : (
+        <p className="banner">{claiming ? 'Sentando…' : 'Atribuindo assento…'}</p>
+      )}
+
+      {error ? <div className="banner banner--error">{error}</div> : null}
+      {viewingBundle ? <DeckViewer bundle={viewingBundle} onClose={() => setViewing(null)} /> : null}
+    </Frame>
   );
 }
