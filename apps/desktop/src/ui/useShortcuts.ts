@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
 import type { Table } from '../game/useTable';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
+import type { PileZone } from './ZoneOverlay';
 import { hasDismissLayer, useEscapeAdvance } from './useDismiss';
 
 function typingTarget(el: EventTarget | null): boolean {
@@ -19,12 +20,14 @@ export function useShortcuts({
   table,
   onToggleManual,
   onToggleHelp,
+  onTogglePile,
   clearBatchSelect,
   batchCount,
 }: {
   table: Table;
   onToggleManual: () => void;
   onToggleHelp: () => void;
+  onTogglePile: (zone: PileZone) => void;
   clearBatchSelect: () => void;
   batchCount: number;
 }): void {
@@ -110,6 +113,12 @@ export function useShortcuts({
         return;
       }
 
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'c' || e.key === 'C' || e.key === 'x' || e.key === 'X')) {
+        e.preventDefault();
+        onTogglePile(e.key === 'c' || e.key === 'C' ? 'graveyard' : 'exile');
+        return;
+      }
+
       if (e.key === 'Escape') {
         // An open menu/panel takes Escape first (useDismiss.ts); only clear the
         // batch when nothing is open, so dismissing CardMenu does not wipe a
@@ -123,5 +132,5 @@ export function useShortcuts({
 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [table, onToggleManual, onToggleHelp, clearBatchSelect, batchCount]);
+  }, [table, onToggleManual, onToggleHelp, onTogglePile, clearBatchSelect, batchCount]);
 }

@@ -36,7 +36,7 @@ const GESTURES: { title: string; body: string }[] = [
   },
   {
     title: 'Sempre passar no turno alheio (⏩)',
-    body: 'Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. A seta abre os avanços até a etapa final, antes do seu turno ou até uma ação adversária. Esc cancela o avanço; F6 mantém o passe geral. Se der ruim, Ctrl/Cmd+Z volta a fita.',
+    body: 'Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. A seta abre os avanços até a etapa final, antes do seu turno ou até uma ação adversária. Esc cancela o avanço; F6, ou o botão ⏭ ao lado, liga e desliga o passe geral. Se der ruim, Ctrl/Cmd+Z volta a fita.',
   },
   {
     title: 'Menu ⋯',
@@ -56,6 +56,8 @@ const KEYS: { key: string; body: string }[] = [
   { key: 'F', body: 'Pular animações enfileiradas' },
   { key: 'Ctrl/Cmd+Z', body: 'Voltar a fita — desfaz sua última decisão (ADR-045)' },
   { key: 'Z', body: 'Abrir / fechar o kit manual' },
+  { key: 'C', body: 'Abrir / fechar o seu cemitério' },
+  { key: 'X', body: 'Abrir / fechar o seu exílio. Com uma das duas abertas, a outra tecla troca de zona no mesmo jogador' },
   { key: '? / F1', body: 'Abrir / fechar esta ajuda' },
   { key: 'Escape', body: 'Cancela o avanço ativo e fecha o que abriu por último (menu, painel, janela). Sem avanço nem janela aberta, limpa a seleção múltipla' },
   { key: 'Alt', body: 'Ampliar a carta sob o ponteiro' },
