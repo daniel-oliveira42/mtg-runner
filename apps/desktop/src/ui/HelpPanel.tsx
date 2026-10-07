@@ -19,6 +19,10 @@ const GESTURES: { title: string; body: string }[] = [
     body: 'Arraste da criatura até o defensor (ataque) ou do bloqueador até o atacante (bloqueio). Confirme no botão “Sua vez”, no canto de cima.',
   },
   {
+    title: 'Encaixar equipamentos',
+    body: 'Com ações manuais habilitadas, arraste um equipamento até uma criatura para anexar. Arraste a faixa do equipamento anexado até outra criatura para trocar, ou até um espaço vazio do campo para soltar. Esc cancela. É um ajuste manual; pague o custo de equipar separadamente.',
+  },
+  {
     title: 'Alt + mouse',
     body: 'Segure Alt sobre uma carta para ampliar a arte e ler o texto de oracle.',
   },

@@ -38,6 +38,7 @@ export interface CardBoxProps {
   droppable?: boolean;
   dropHover?: boolean;
   dragging?: boolean;
+  attachmentDragging?: boolean;
   /** preview the blocking ring before the engine has the assignment */
   blockingPreview?: boolean;
   badge?: ReactNode;
@@ -68,6 +69,7 @@ export function CardBox({
   droppable,
   dropHover,
   dragging,
+  attachmentDragging,
   blockingPreview,
   badge,
   compact,
@@ -103,6 +105,7 @@ export function CardBox({
     droppable ? 'card--droppable' : '',
     dropHover ? 'card--drop-hover' : '',
     dragging ? 'card--dragging' : '',
+    attachmentDragging ? 'card--attachment-dragging' : '',
     card.attacking !== null || spotlight ? 'card--attacking' : '',
     // Pulses only for a real declared attacker, not a spotlight highlight
     // (e.g. a blockers prompt spotlighting an incoming attacker) — the

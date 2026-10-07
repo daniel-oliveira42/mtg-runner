@@ -22,6 +22,7 @@ import { PlayerTimers } from './TableTimers';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
 import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
+import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -40,6 +41,8 @@ export interface ZoneProps {
   onHoverCard?: (info: InspectedCard) => void;
   blockDrag?: BlockDrag | null;
   attackDrag?: AttackDrag | null;
+  attachmentDrag?: AttachmentDrag | null;
+  attachmentEnabled?: boolean;
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
   onOpenZone?: (seat: Seat, zone: 'graveyard' | 'exile') => void;
   onCounterStack?: (stackId: number) => void;
@@ -158,6 +161,8 @@ export function Battlefield({
   onHoverCard,
   blockDrag,
   attackDrag,
+  attachmentDrag,
+  attachmentEnabled,
   onCardMenu,
   batchSelect,
   onToggleBatch,
@@ -168,13 +173,23 @@ export function Battlefield({
   if (groups.length === 0) return null;
   // creatures and support share a band at one size; only the land row is smaller
   const compact = row === 'back';
-  const props = (o: ObjectView) =>
-    cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch);
+  const source = attachmentDrag ? view.battlefield.find((o) => o.objectId === attachmentDrag.from) : undefined;
+  const props = (o: ObjectView) => ({
+    ...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch),
+    ...(attachmentEnabled ? {
+      grabbable: isDraggableAttachment(o),
+      droppable: !!source && canSnapAttachment(source, o, view.battlefield),
+      dropHover: attachmentDrag?.hover === o.objectId,
+      dragging: attachmentDrag?.from === o.objectId,
+      attachmentDragging: attachmentDrag?.from === o.objectId,
+      ...(source && (source.objectId === o.objectId || canSnapAttachment(source, o, view.battlefield)) ? { dimmed: false } : {}),
+    } : {}),
+  });
   // A pile opens up while a decision offers any copy in it (a target, a cost,
   // a payment), so it is never aimed at through a sliver. Not for `reservable`:
   // every untapped mana source is one at your priority, and your lands would
   // never pile — reserving is a side click the visible strip already takes.
-  const live = (o: ObjectView) => interaction.choosable.has(o.objectId) || !!batchSelect?.has(o.objectId);
+  const live = (o: ObjectView) => !!attachmentDrag || interaction.choosable.has(o.objectId) || !!batchSelect?.has(o.objectId);
   const stack = (slot: BoardSlot) => (
     <div key={slot.host.objectId} className="card-stack" style={{ '--peek': slot.peek } as CSSProperties}>
       {slot.attached.map((a) => (

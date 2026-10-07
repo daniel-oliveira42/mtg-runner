@@ -98,6 +98,8 @@ import { useDismiss } from './useDismiss';
 import { useFx } from './frontdoor/useFx';
 import { LiveNarrative } from './LiveNarrative';
 import { visibleObjects } from '../game/narrative';
+import { createPortal } from 'react-dom';
+import { useAttachmentPointer } from './useAttachmentPointer';
 
 const noop = () => {};
 
@@ -191,6 +193,11 @@ export function Table({
   const onAttackDrag = useCallback((d: AttackDrag | null) => setAttackDrag(d), []);
   const { onPointerDown: onBlockPointerDown } = useBlockPointer(bodyRef, interaction.block, onBlockDrag);
   const { onPointerDown: onAttackPointerDown } = useAttackPointer(bodyRef, interaction.attack, onAttackDrag);
+  const attachmentDecision = snapshot.pending ?? snapshot.nextPending;
+  const attachmentEnabled = !!view?.players[youSeat]?.manualAllowed && !view.over && !interaction.attack && !interaction.block &&
+    (!interaction.dim || attachmentDecision?.kind === 'priority');
+  const { attachmentDrag, onAttachmentPointerDown } = useAttachmentPointer(bodyRef, view, attachmentEnabled,
+    (objectId, to) => table.act({ type: 'manual.attach', seat: youSeat, objectId, to }));
   const zoom = useAltZoom();
   const closeMenu = useCallback(() => setMenu(null), []);
   const closeBatchMenu = useCallback(() => setBatchMenuAt(null), []);
@@ -305,6 +312,8 @@ export function Table({
     onHoverCard: setInspected,
     blockDrag,
     attackDrag,
+    attachmentDrag,
+    attachmentEnabled,
     onCardMenu,
     onOpenZone,
     onCounterStack,
@@ -325,6 +334,7 @@ export function Table({
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
   const onBodyPointerDown = (e: ReactPointerEvent) => {
     onCombatPointerDown?.(e);
+    onAttachmentPointerDown?.(e);
     onMarqueePointerDown?.(e);
   };
   const deciding = snapshot.pending ?? snapshot.nextPending;
@@ -533,6 +543,16 @@ export function Table({
 
 
       <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onBodyPointerDown}>
+        {attachmentDrag && createPortal((() => {
+          const card = view.battlefield.find((o) => o.objectId === attachmentDrag.from);
+          if (!card) return null;
+          const art = artOf(card.oracleId, card.faceIndex, card.printId);
+          const host = view.battlefield.find((o) => o.objectId === attachmentDrag.hover);
+          return <div className="attachment-ghost" style={{ left: attachmentDrag.x, top: attachmentDrag.y, width: attachmentDrag.width, height: attachmentDrag.height }}>
+            {art ? <img src={art} alt="" draggable={false} /> : <div className="attachment-ghost__fallback">{card.name}</div>}
+            <span role="status">{host ? `Encaixar em ${host.name}` : attachmentDrag.detach ? 'Soltar equipamento' : 'Arraste até uma criatura'}</span>
+          </div>;
+        })(), document.body)}
         <div className={`seats seats--${allSeats.length}`}>
           {allSeats.map((seat) => (
             <SeatPanel
