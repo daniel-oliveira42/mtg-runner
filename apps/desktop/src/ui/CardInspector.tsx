@@ -11,12 +11,17 @@
  * clearing on mouseleave, so it doesn't flash empty while the mouse crosses
  * gaps between cards.
  *
+ * A permanent with attachments lists them all above its text — the board shows
+ * at most three strips (boardLayout.ts). Hovering an item shows that card here
+ * without losing the host; right-clicking it opens its card menu, the way to
+ * detach or move one tucked out of reach on the board.
+ *
  * The enlarged card (and its oracle text) can be collapsed so graveyard,
  * exile and command fit on screen — Alt zoom still works either way. The
  * preference sticks in localStorage.
  */
-import { useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp, RotateCcw, RotateCw } from 'lucide-react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
 import { CardBox } from './CardBox';
@@ -44,8 +49,17 @@ function setInspectorCardOpen(open: boolean): void {
   }
 }
 
-export function CardInspector({ inspected, manual }: { inspected: InspectedCard | null; manual?: boolean }) {
+export function CardInspector({
+  inspected,
+  manual,
+  onCardMenu,
+}: {
+  inspected: InspectedCard | null;
+  manual?: boolean;
+  onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
+}) {
   const [peekKey, setPeekKey] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ host: number; id: number } | null>(null);
   const [cardOpen, setCardOpen] = useState(inspectorCardOpen);
 
   const toggleCard = () => {
@@ -56,8 +70,9 @@ export function CardInspector({ inspected, manual }: { inspected: InspectedCard 
     });
   };
 
+  const attachments = inspected?.attachments ?? [];
   const peekName = inspected
-    ? (inspected.def?.faces[inspected.card.faceIndex]?.name ?? inspected.card.name)
+    ? `${inspected.def?.faces[inspected.card.faceIndex]?.name ?? inspected.card.name}${attachments.length ? ` · ${attachments.length} anexo${attachments.length === 1 ? '' : 's'}` : ''}`
     : null;
 
   if (!cardOpen) {
@@ -111,12 +126,14 @@ export function CardInspector({ inspected, manual }: { inspected: InspectedCard 
     );
   }
 
-  const { card, def } = inspected;
+  const host = inspected.card;
+  const previewed = preview?.host === host.objectId ? attachments.find((a) => a.card.objectId === preview.id) : undefined;
+  const { card, def } = previewed ?? inspected;
   // a double-faced card shows the face that is up; the button peeks at the other one (ADR-032)
   const key = `${card.objectId}`;
   const peeking = peekKey === key && (def?.faces.length ?? 0) > 1;
   const faceIndex = peeking ? (card.faceIndex === 0 ? 1 : 0) : card.faceIndex;
-  const art = artOf(card.oracleId, faceIndex, card.printId) ?? inspected.art;
+  const art = artOf(card.oracleId, faceIndex, card.printId) ?? (previewed ?? inspected).art;
   const shown = faceShown(card, def, faceIndex);
 
   return (
@@ -124,6 +141,35 @@ export function CardInspector({ inspected, manual }: { inspected: InspectedCard 
       {chrome}
       <CardBox card={shown} def={def} art={art} layoutId="inspector-card" reference />
       <div className="inspector__text">
+        {/* above the details, so it never moves while the pointer runs down it */}
+        {attachments.length > 0 && (
+          <div className="inspector__attachments">
+            <span className="inspector__effects-label">Anexos ({attachments.length})</span>
+            <ul onMouseLeave={() => setPreview(null)}>
+              {attachments.map((a) => (
+                <li
+                  key={a.card.objectId}
+                  className={previewed?.card.objectId === a.card.objectId ? 'is-previewed' : undefined}
+                  data-hue={a.card.controller !== host.controller ? a.card.controller : undefined}
+                  onMouseEnter={() => setPreview({ host: host.objectId, id: a.card.objectId })}
+                  onContextMenu={
+                    onCardMenu
+                      ? (e) => {
+                          e.preventDefault();
+                          onCardMenu(a.card, e);
+                        }
+                      : undefined
+                  }
+                >
+                  <span className="inspector__attach-art" style={a.art ? { backgroundImage: `url("${a.art}")` } : undefined} />
+                  <span className="inspector__attach-name">{a.card.name}</span>
+                  {a.card.tapped && <Icon icon={RotateCw} size={11} />}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {previewed && <div className="inspector__attached-to">anexado a {host.name}</div>}
         <CardDetails
           card={shown}
           def={def}

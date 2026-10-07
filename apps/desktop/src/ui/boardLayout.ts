@@ -21,6 +21,11 @@
  * attachments are flattened under the same host, and an attachment whose host
  * is not on the battlefield falls back into its own section rather than
  * vanishing.
+ *
+ * A host shows at most `MAX_SHOWN_ATTACHMENTS` strips, at a readable size:
+ * what a decision offers first, then another seat's attachment (that aura is
+ * usually why you look), then the newest. The rest are tucked behind them, still mounted (Board.tsx), and the
+ * whole list lives in the inspector.
  */
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 
@@ -81,12 +86,22 @@ export function groupOf(o: Pick<ObjectView, 'types'>): PermanentGroup {
   return 'other';
 }
 
+/** strips a closed stack shows above its host; more and they get too thin to read or point at */
+export const MAX_SHOWN_ATTACHMENTS = 3;
+
 /** A host and everything attached to it, drawn behind it and peeking out above. */
 export interface BoardSlot {
   host: ObjectView;
+  /** every attachment, in board order — what an open stack draws */
   attached: ObjectView[];
-  /** how much of each attachment peeks out above the host, as a fraction of the card's height */
+  /** the strips a closed stack shows (board order kept) */
+  shown: ObjectView[];
+  /** the rest, tucked behind `shown` */
+  tucked: ObjectView[];
+  /** how much of each shown attachment peeks out above the host, as a fraction of the card's height */
   peek: number;
+  /** the same, with every attachment drawn — never taller than the closed stack once it holds 3+ */
+  openPeek: number;
 }
 
 /** One or more identical copies drawn overlapping; a single card is a pile of one. */
@@ -132,19 +147,37 @@ function pileKey(o: ObjectView): string | null {
   return plain ? `${o.oracleId}|${o.faceIndex}|${o.isToken ? 't' : 'c'}` : null;
 }
 
+/** Everything attached to `hostId`, attachments of attachments flattened depth-first, so an aura on an equipment sits right next to that equipment. */
+export function attachmentsOf(battlefield: readonly ObjectView[], hostId: number, seen = new Set<number>()): ObjectView[] {
+  const out: ObjectView[] = [];
+  for (const a of battlefield) {
+    if (a.attachedTo !== hostId || seen.has(a.objectId)) continue;
+    seen.add(a.objectId);
+    out.push(a, ...attachmentsOf(battlefield, a.objectId, seen));
+  }
+  return out;
+}
+
+/**
+ * Which attachments a closed stack shows: the ones a decision offers right now
+ * (`live` — an equip at your priority, a target), then another seat's, then
+ * the newest; board order kept.
+ */
+export function splitAttachments(
+  host: ObjectView,
+  attached: readonly ObjectView[],
+  live: (o: ObjectView) => boolean = () => false,
+): { shown: ObjectView[]; tucked: ObjectView[] } {
+  if (attached.length <= MAX_SHOWN_ATTACHMENTS) return { shown: [...attached], tucked: [] };
+  const rank = (a: ObjectView) => (live(a) ? 2 : 0) + (a.controller !== host.controller ? 1 : 0);
+  const ranked = attached.map((a, i) => ({ a, i })).sort((x, y) => rank(y.a) - rank(x.a) || y.i - x.i);
+  const keep = new Set(ranked.slice(0, MAX_SHOWN_ATTACHMENTS).map((r) => r.a.objectId));
+  return { shown: attached.filter((a) => keep.has(a.objectId)), tucked: attached.filter((a) => !keep.has(a.objectId)) };
+}
+
 export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow): RowLayout {
   const onField = new Set(view.battlefield.map((o) => o.objectId));
   const isHost = (o: ObjectView) => o.attachedTo === null || !onField.has(o.attachedTo);
-  // depth-first, so an aura on an equipment sits right next to that equipment
-  const attachedTo = (hostId: number, seen = new Set<number>()): ObjectView[] => {
-    const out: ObjectView[] = [];
-    for (const a of view.battlefield) {
-      if (a.attachedTo !== hostId || seen.has(a.objectId)) continue;
-      seen.add(a.objectId);
-      out.push(a, ...attachedTo(a.objectId, seen));
-    }
-    return out;
-  };
 
   const pile = PILED_ROWS.includes(row);
   const groups: BoardGroup[] = [];
@@ -154,8 +187,9 @@ export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow): RowLayou
     const piles: BoardPile[] = [];
     const byKey = new Map<string, BoardPile>();
     for (const host of hosts) {
-      const attached = attachedTo(host.objectId);
-      const slot: BoardSlot = { host, attached, peek: peekFor(attached.length) };
+      const attached = attachmentsOf(view.battlefield, host.objectId);
+      const { shown, tucked } = splitAttachments(host, attached);
+      const slot: BoardSlot = { host, attached, shown, tucked, peek: peekFor(shown.length), openPeek: peekFor(attached.length) };
       const key = pile && attached.length === 0 && id !== 'creature' ? pileKey(host) : null;
       const existing = key !== null ? byKey.get(key) : undefined;
       if (existing) {
@@ -178,6 +212,6 @@ export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow): RowLayou
   const pileCount = groups.reduce((n, g) => n + g.piles.length, 0);
   const n = groups.reduce((sum, g) => sum + g.piles.reduce((s, p) => s + 1 + (p.slots.length - 1) * PILE_STEP, 0), 0);
   const gutter = Math.max(0, pileCount - groups.length) * CARD_GAP + Math.max(0, groups.length - 1) * GROUP_GAP;
-  const stackh = Math.max(1, ...groups.flatMap((g) => g.piles.flatMap((p) => p.slots.map((s) => 1 + s.attached.length * s.peek))));
+  const stackh = Math.max(1, ...groups.flatMap((g) => g.piles.flatMap((p) => p.slots.map((s) => 1 + s.shown.length * s.peek))));
   return { groups, metrics: { n: Math.max(1, n), gutter, stackh } };
 }

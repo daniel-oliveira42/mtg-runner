@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, PlayerView } from '@mtg-runner/engine';
-import { groupOf, layoutRow, peekFor, type BoardRow } from '../src/ui/boardLayout';
+import { attachmentsOf, groupOf, layoutRow, peekFor, splitAttachments, type BoardRow } from '../src/ui/boardLayout';
 
 let next = 1;
 function obj(name: string, types: string[], over: Partial<ObjectView> = {}): ObjectView {
@@ -111,6 +111,64 @@ describe('layoutRow', () => {
     const v = view([bear, curse]);
     expect(layoutRow(v, 0, 'front').groups[0]!.piles[0]!.slots[0]!.attached.map((a) => a.name)).toEqual(['Curse']);
     expect(layoutRow(v, 1, 'middle').groups).toEqual([]);
+  });
+
+  it('shows at most three strips and tucks the oldest behind them', () => {
+    const bear = obj('Bear', ['Creature']);
+    const gear = ['A', 'B', 'C', 'D', 'E'].map((n) => obj(n, ['Artifact'], { attachedTo: bear.objectId }));
+    const slot = layoutRow(view([bear, ...gear]), 0, 'front').groups[0]!.piles[0]!.slots[0]!;
+    expect(slot.attached.map((a) => a.name)).toEqual(['A', 'B', 'C', 'D', 'E']);
+    expect(slot.shown.map((a) => a.name)).toEqual(['C', 'D', 'E']);
+    expect(slot.tucked.map((a) => a.name)).toEqual(['A', 'B']);
+    expect(slot.peek).toBe(peekFor(3));
+    expect(slot.openPeek).toBe(peekFor(5));
+  });
+
+  it("keeps another seat's aura in sight even when it is the oldest", () => {
+    const bear = obj('Bear', ['Creature']);
+    const curse = obj('Curse', ['Enchantment'], { controller: 1, owner: 1, attachedTo: bear.objectId });
+    const gear = ['A', 'B', 'C', 'D'].map((n) => obj(n, ['Artifact'], { attachedTo: bear.objectId }));
+    const slot = layoutRow(view([bear, curse, ...gear]), 0, 'front').groups[0]!.piles[0]!.slots[0]!;
+    expect(slot.shown.map((a) => a.name)).toEqual(['Curse', 'C', 'D']);
+    expect(slot.tucked.map((a) => a.name)).toEqual(['A', 'B']);
+  });
+
+  it('shows what a decision offers before anything else', () => {
+    const bear = obj('Bear', ['Creature']);
+    const curse = obj('Curse', ['Enchantment'], { controller: 1, owner: 1, attachedTo: bear.objectId });
+    const gear = ['A', 'B', 'C', 'D'].map((n) => obj(n, ['Artifact'], { attachedTo: bear.objectId }));
+    const { shown, tucked } = splitAttachments(bear, [curse, ...gear], (o) => o.name === 'A');
+    expect(shown.map((a) => a.name)).toEqual(['Curse', 'A', 'D']);
+    expect(tucked.map((a) => a.name)).toEqual(['B', 'C']);
+  });
+
+  it('tucks nothing with three attachments or fewer', () => {
+    const bear = obj('Bear', ['Creature']);
+    const gear = ['A', 'B', 'C'].map((n) => obj(n, ['Artifact'], { attachedTo: bear.objectId }));
+    const slot = layoutRow(view([bear, ...gear]), 0, 'front').groups[0]!.piles[0]!.slots[0]!;
+    expect(slot.shown).toEqual(slot.attached);
+    expect(slot.tucked).toEqual([]);
+    expect(slot.openPeek).toBe(slot.peek);
+  });
+
+  it('a stack is no taller with eight attachments than with three, closed or open', () => {
+    const stack = (n: number) => {
+      const bear = obj('Bear', ['Creature']);
+      const gear = Array.from({ length: n }, (_, i) => obj(`G${i}`, ['Artifact'], { attachedTo: bear.objectId }));
+      const v = view([bear, ...gear]);
+      const slot = layoutRow(v, 0, 'front').groups[0]!.piles[0]!.slots[0]!;
+      return { stackh: layoutRow(v, 0, 'front').metrics.stackh, open: 1 + slot.attached.length * slot.openPeek };
+    };
+    expect(stack(8).stackh).toBeCloseTo(stack(3).stackh);
+    expect(stack(8).open).toBeCloseTo(stack(8).stackh);
+  });
+
+  it('attachmentsOf flattens attachments of attachments depth-first', () => {
+    const bear = obj('Bear', ['Creature']);
+    const sword = obj('Sword', ['Artifact'], { attachedTo: bear.objectId });
+    const boots = obj('Boots', ['Artifact'], { attachedTo: bear.objectId });
+    const aura = obj('Aura', ['Enchantment'], { attachedTo: sword.objectId });
+    expect(attachmentsOf([bear, sword, boots, aura], bear.objectId).map((a) => a.name)).toEqual(['Sword', 'Aura', 'Boots']);
   });
 
   it('shows an attachment whose host is gone in its own section instead of losing it', () => {
