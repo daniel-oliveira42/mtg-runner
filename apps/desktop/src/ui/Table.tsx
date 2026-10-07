@@ -170,6 +170,9 @@ export function Table({
     awaySeats,
   } = table;
   const view = snapshot.view;
+  const openingEpoch = useRef<number | null>(null);
+  if (!view || view.turn.number !== 0 || view.over) openingEpoch.current = null;
+  else if (view.zones.some((z) => z.hand.length > 0)) openingEpoch.current = snapshot.epoch;
   const [historyOpen, setHistoryOpen] = useState(false);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
   const [attackDrag, setAttackDrag] = useState<AttackDrag | null>(null);
@@ -333,7 +336,7 @@ export function Table({
   };
 
   // ADR-051: the opening hands, from the first card dealt until turn 1 begins
-  const openingHand = view.turn.number === 0 && !view.over && view.zones.some((z) => z.hand.length > 0);
+  const openingHand = view.turn.number === 0 && !view.over && openingEpoch.current === snapshot.epoch;
 
   const board = (
     <main
@@ -631,7 +634,7 @@ export function Table({
         </div>
       )}
       {/* ADR-051: shown from the first roll/pick through the reveal, gone the moment hands start being dealt. */}
-      {view.turn.number === 0 && view.firstPlayer && view.zones.every((z) => z.hand.length === 0) && (
+      {!openingHand && view.turn.number === 0 && view.firstPlayer && view.zones.every((z) => z.hand.length === 0) && (
         <FirstPlayerPanel
           view={view}
           firstPlayer={view.firstPlayer}
@@ -646,9 +649,13 @@ export function Table({
       {/* the topbar stays above it: settings, help and leaving never wait on a keep/mulligan */}
       {openingHand && (
         <OpeningHand
+          key={`${youSeat}:${snapshot.epoch}`}
           view={view}
           youSeat={youSeat}
           pending={snapshot.pending}
+          settled={snapshot.queued === 0 && snapshot.event === null}
+          connected={connected}
+          error={error}
           log={log}
           decide={(decisionId, choice) => table.act({ type: 'decide', seat: youSeat, decisionId, choice })}
         />

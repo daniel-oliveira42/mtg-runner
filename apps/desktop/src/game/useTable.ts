@@ -12,6 +12,7 @@ import { getSettings, loadSettings, subscribeSettings, updateSettings, type Sett
 import { DEFAULT_YIELD, parsePolicy, wirePolicy, type Phase, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
 import { trackFalls, type Fall } from './gameSummary';
+import { preloadOpeningArt } from './preloadOpeningArt';
 
 const LOG_LIMIT = 200;
 
@@ -202,6 +203,7 @@ export function useTable(source: TableSource | null): Table {
       const m = ev.data;
       switch (m.type) {
         case 'steps':
+          preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
           // Any real data from the host means the link is up — covers the first
           // connect and a manual rejoin alike, without reading a stale `connected`
           // from this closure.
@@ -221,6 +223,7 @@ export function useTable(source: TableSource | null): Table {
           setAnchors(m.anchors);
           return;
         case 'view':
+          preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
           setConnected(true);
           setDisconnectReason(null);
           setRetrying(false);
