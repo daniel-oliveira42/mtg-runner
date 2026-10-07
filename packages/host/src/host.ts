@@ -17,6 +17,7 @@ import {
   type GameEvent,
   type GameState,
   type PlayerController,
+  type PlayerView,
   type Seat,
   type StepResult,
 } from '@mtg-runner/engine';
@@ -48,6 +49,7 @@ interface HistoryEntry {
 
 /** JSON-safe Host internals for Durable Object hibernation (ADR-043). */
 export interface HostSnapshot {
+  timing?: PlayerView['timing'];
   state: GameState;
   policies: { seat: Seat; policy: YieldPolicyWire }[];
   passTurnFromTurn: { seat: Seat; turn: number }[];
@@ -57,6 +59,8 @@ export interface HostSnapshot {
 }
 
 export class Host {
+  private timing: PlayerView['timing'];
+  private timedTurn = 0;
   private state: GameState | null = null;
   private bots: Map<Seat, PlayerController>;
   private readonly policies = new Map<Seat, YieldPolicy>();
@@ -108,7 +112,7 @@ export class Host {
     this.sinks.set(viewer, sink);
     if (typeof viewer === 'number' && !this.bots.has(viewer)) this.seen.add(viewer);
     if (this.state) {
-      const view = project(this.state, viewer);
+      const view = this.timedView(this.state, viewer);
       sink({ type: 'view', view, pending: view.pending, anchors: this.anchors() });
     }
     if (!opts?.silent) this.broadcastPresence();
@@ -234,6 +238,7 @@ export class Host {
     const entry = this.history[idx];
     this.history = this.history.slice(0, idx);
     this.state = entry.state;
+    this.updateTiming(this.state);
     // the re-drive below is deterministic (same RNG, same bots) and would
     // otherwise auto-pass this seat's own window right back to where it was.
     // F6 beats holdOnce in shouldAutoPass, so rewinding has to disarm it too —
@@ -243,7 +248,7 @@ export class Host {
     this.broadcast({ type: 'rewound', by: seat, to, undone });
     const anchors = this.anchors();
     for (const [viewer, sink] of this.sinks) {
-      const view = project(this.state, viewer);
+      const view = this.timedView(this.state, viewer);
       sink({ type: 'view', view, pending: view.pending, anchors });
     }
     await this.resumeInner();
@@ -263,6 +268,7 @@ export class Host {
   snapshot(): HostSnapshot | null {
     if (!this.state) return null;
     return {
+      timing: this.timing,
       state: this.state,
       policies: [...this.policies.entries()].map(([seat, policy]) => ({ seat, policy: wirePolicy(policy) })),
       passTurnFromTurn: [...this.passTurnFromTurn.entries()].map(([seat, turn]) => ({ seat, turn })),
@@ -278,6 +284,9 @@ export class Host {
     // shape — normalize it, then deal in any alive seat the old order never
     // got to, before anything else (project, drive) ever looks at it.
     this.state = completePregameMigration(migrateState(snap.state));
+    this.timing = snap.timing ? { ...snap.timing } : undefined;
+    this.timedTurn = this.state.turn.number;
+    this.updateTiming(this.state);
     this.defaultFullControl = snap.defaultFullControl;
     this.policies.clear();
     for (const { seat, policy } of snap.policies) this.policies.set(seat, parsePolicy(policy));
@@ -361,7 +370,37 @@ export class Host {
   }
 
   private async startInner(result: StepResult): Promise<void> {
+    this.timing = undefined;
+    this.timedTurn = 0;
+    this.updateTiming(result.steps[0]?.state ?? result.state);
     await this.run(result);
+  }
+
+  private updateTiming(state: GameState): NonNullable<PlayerView['timing']> {
+    const now = Date.now();
+    const timing = this.timing ?? { tableStartedAt: now, turnStartedAt: null, endedAt: null };
+    const playerElapsedMs = [...(timing.playerElapsedMs ?? state.players.map(() => 0))];
+    const changedTurn = state.turn.number !== this.timedTurn
+      || (timing.turnSeat != null && timing.turnSeat !== state.turn.active);
+    if (changedTurn && timing.turnStartedAt !== null && timing.turnSeat != null) {
+      playerElapsedMs[timing.turnSeat] = (playerElapsedMs[timing.turnSeat] ?? 0)
+        + Math.max(0, (timing.endedAt ?? now) - timing.turnStartedAt);
+    }
+    this.timing = {
+      ...timing,
+      playerElapsedMs,
+      turnSeat: state.turn.number > 0 ? state.turn.active : null,
+      turnStartedAt: state.turn.number > 0
+        ? (changedTurn || timing.turnStartedAt === null ? now : timing.turnStartedAt)
+        : null,
+      endedAt: state.over ? (timing.endedAt ?? now) : null,
+    };
+    this.timedTurn = state.turn.number;
+    return this.timing;
+  }
+
+  private timedView(state: GameState, viewer: Seat | 'god', timing = this.timing): PlayerView {
+    return { ...project(state, viewer), timing };
   }
 
   async submit(action: Action): Promise<void> {
@@ -405,10 +444,12 @@ export class Host {
    * anyone's decision to undo individually (ADR-045).
    */
   private async run(start: StepResult, actorSeat?: Seat): Promise<void> {
+    const stepTimings: NonNullable<PlayerView['timing']>[] = [];
     const out = await drive(start, {
       bots: this.bots,
       policyFor: (seat) => this.policyFor(seat),
       clearPassTurn: (seat, turnNumber) => this.clearPassTurn(seat, turnNumber),
+      onStep: (state) => { stepTimings.push(this.updateTiming(state)); },
     });
 
     // History entry i stores the state just BEFORE out.steps[i] fired — the
@@ -437,15 +478,17 @@ export class Host {
     this.state = out.state;
     if (out.error) this.broadcast({ type: 'error', message: out.error });
     const anchors = this.anchors();
+    // All seats share the timestamps captured as the drive advanced.
+    this.updateTiming(out.state);
     for (const [viewer, sink] of this.sinks) {
-      const view = project(out.state, viewer);
+      const view = this.timedView(out.state, viewer);
       const steps: ViewStep[] = out.steps.map((s, i) => ({
         event: s.event,
         seq: startSeq + i,
         // priorityPassed/stepBegan never paint (AnimationQueue collapses them);
         // projecting a full PlayerView for each was the expensive part of a
         // yield burst, not the history ring (see ADR-045's perf note)
-        view: SILENT_EVENTS.has(s.event.type) ? undefined : project(s.state, viewer),
+        view: SILENT_EVENTS.has(s.event.type) ? undefined : this.timedView(s.state, viewer, stepTimings[i]),
       }));
       sink({ type: 'steps', steps, pending: view.pending, anchors, view });
     }

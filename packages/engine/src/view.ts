@@ -86,6 +86,15 @@ export interface ZoneView {
 }
 
 export interface PlayerView {
+  /** Wall-clock timestamps supplied by the host, persisted across reconnects. */
+  timing?: {
+    tableStartedAt: number;
+    turnStartedAt: number | null;
+    endedAt: number | null;
+    /** Completed turns only; the active turn is added live by the UI. */
+    playerElapsedMs?: number[];
+    turnSeat?: Seat | null;
+  };
   viewer: Viewer;
   format: string;
   /**

@@ -70,6 +70,7 @@ import { StackDock } from './StackDock';
 import { HistorySheet } from './EventLog';
 import { PhaseBar } from './PhaseBar';
 import { TurnCounter } from './TurnCounter';
+import { TableDuration } from './TableTimers';
 import { PromptPanel } from './PromptPanel';
 import { PromptDock } from './PromptDock';
 import { PromptModal } from './PromptModal';
@@ -368,6 +369,7 @@ export function Table({
               round={view.turn.round}
               activeName={active}
               activeSeat={view.turn.active}
+              duration={<TableDuration timing={view.timing} />}
               phaseBar={
                 <PhaseBar
                   step={view.turn.step}
@@ -379,7 +381,9 @@ export function Table({
               }
             />
           ) : (
-            <span className="turn-counter turn-counter--pregame">preparando a mesa…</span>
+            <span className="turn-counter turn-counter--pregame">
+              preparando a mesa…
+            </span>
           )}
         </div>
         <div className="topbar__center">

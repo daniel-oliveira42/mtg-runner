@@ -32,6 +32,8 @@ export interface DriveDeps {
   clearPassTurn?: (seat: Seat, turnNumber: number) => void;
   /** safety valve: a decision that never advances would otherwise spin forever */
   maxDecisions?: number;
+  /** Observe states as they happen, before awaiting the next bot decision. */
+  onStep?: (state: GameState) => void;
 }
 
 export interface DriveOutcome {
@@ -48,6 +50,7 @@ export const MAX_DECISIONS_PER_DRIVE = 2000;
 export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOutcome> {
   const max = deps.maxDecisions ?? MAX_DECISIONS_PER_DRIVE;
   const steps = [...start.steps];
+  for (const step of start.steps) deps.onStep?.(step.state);
   let cur = start;
   let taken = 0;
 
@@ -90,6 +93,7 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
     if (taken++ >= max) {
       const tripped = tripRunaway(cur.state, 'drive');
       steps.push(...tripped.steps);
+      for (const step of tripped.steps) deps.onStep?.(step.state);
       return { state: tripped.state, pending: tripped.pending, steps, taken };
     }
 
@@ -100,6 +104,7 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
     }
     cur = next;
     steps.push(...next.steps);
+    for (const step of next.steps) deps.onStep?.(step.state);
   }
 
   return { state: cur.state, pending: cur.pending, steps, taken };

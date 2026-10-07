@@ -11,20 +11,23 @@ export function TurnCounter({
   activeName,
   activeSeat,
   phaseBar,
+  duration,
 }: {
   turn: number;
   round: number;
   activeName: string;
   activeSeat: Seat;
   phaseBar: ReactNode;
+  duration?: ReactNode;
 }) {
   return (
     <span className="turn-counter">
-      <span className="turn-counter__tally" tabIndex={0} title={`Rodada ${round}`}>
+      <span className="turn-counter__tally" tabIndex={0} aria-label={`Turno ${turn}, rodada ${round}`}>
         <span className="turn-counter__num">{turn}</span>
         <span className="turn-counter__label">turno</span>
         <span className="turn-counter__round" role="tooltip">
           Rodada {round}
+          {duration}
         </span>
       </span>
       <b className="turn-counter__active" data-hue={activeSeat} title={`Turno de ${activeName}`}>

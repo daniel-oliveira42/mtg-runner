@@ -18,6 +18,7 @@ import type { AttackDrag, BlockDrag, Interaction } from './interaction';
 import { isLegalAttack } from './attackAssign';
 import { Icon } from './Icon';
 import { LifeCount } from './LifeCount';
+import { PlayerTimers } from './TableTimers';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
 import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
@@ -774,6 +775,7 @@ export function PlayerBar({
         {active && !cue && <span className="playerbar__turn">{you ? 'Seu turno' : 'Turno dele'}</span>}
       </span>
       {p.lost && <span className="playerbar__lost">Perdeu</span>}
+      <PlayerTimers timing={view.timing} seat={seat} name={p.name} />
     </div>
   );
 }
