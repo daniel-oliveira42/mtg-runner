@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.0.12+b7106b2",
+    "date": "2026-10-07T04:44:04.067Z",
+    "highlights": [
+      "Relato da partida ao vivo, com o resumo dos turnos dos outros"
+    ],
+    "fixes": [
+      "A carta na referência fica em pé mesmo virada no campo"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/c174748e39ef271e47616f4e81b98f716ac083ba...b7106b2309b0a0d49d819ee7df63db98222ce35d"
+  },
+  {
     "version": "0.0.11+f783ece",
     "date": "2026-10-07T03:53:37.874Z",
     "highlights": [
@@ -265,14 +276,5 @@
     ],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/42cca71b2429ff8aca072567f9981c69b782de1e...de43643d0532be95d828b4d4c2dd195cc2258cba"
-  },
-  {
-    "version": "0.0.1+267efd6",
-    "date": "2026-09-15T21:32:18.332Z",
-    "highlights": [
-      "relatos agora podem ser votados com uma reação no Discord — os mais votados sobem de prioridade"
-    ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/b455b2e3c17b7ea05c93070126d0b279074b4a67...267efd6a2542c85b95ef5ec307d96d3819abf315"
   }
 ]
