@@ -16,7 +16,7 @@ function typingTarget(el: EventTarget | null): boolean {
 
 function overlayOpen(): boolean {
   return !!document.querySelector(
-    '.history-overlay, .card-menu, .zone-overlay, .topmenu__panel, .help-modal',
+    '.history-overlay, .card-menu, .sheet, .gameover, .topmenu__panel, .help-modal',
   );
 }
 

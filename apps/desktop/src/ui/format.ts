@@ -1,6 +1,7 @@
 /** Presentation helpers: no rules here, only how things read on screen. */
 import type { GameEvent, ManaSource, Seat, Step, Target } from '@mtg-runner/engine';
 import { describeModifier } from './statusItems';
+import { reasonLabel } from '../game/gameSummary';
 
 /**
  * Gold tag on a player bar. Driven by the *settled* decision (`pending`, or
@@ -137,7 +138,7 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
     case 'drewFromEmptyLibrary':
       return `${nameOf(e.seat)} compra de uma biblioteca vazia`;
     case 'playerLost':
-      return `${nameOf(e.seat)} perdeu (${e.reason})`;
+      return `${nameOf(e.seat)} perdeu (${reasonLabel(e.reason)})`;
     case 'gameEnded':
       return e.winner === null ? '=== empate' : `=== vitória de ${nameOf(e.winner)}`;
     case 'mulliganDecided':

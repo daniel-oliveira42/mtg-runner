@@ -1,84 +1,152 @@
 /**
- * A whole graveyard or exile pile. Clicking a card here has no game meaning,
- * so both buttons open its menu (CardMenu.tsx) — the same one the card gets
- * anywhere else on the table.
+ * A whole graveyard or exile pile, as a card sheet: newest first, a filter and
+ * type chips, the card under the pointer big at the side, and tabs to hop to
+ * the other zone or another seat's pile without closing. Clicking a card here
+ * has no game meaning, so both buttons open its menu (CardMenu.tsx) — the same
+ * one the card gets anywhere else on the table.
  */
-import type { MouseEvent } from 'react';
+import { useState, type MouseEvent } from 'react';
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { CardBox, HiddenBox } from './CardBox';
+import { CardSheet, SheetDetail, SheetFilter } from './CardSheet';
+import { matchesQuery, matchesType, typeBuckets, type TypeKey } from './cardFilter';
+import { usePlateOf } from './frontdoor/seatPlate';
 import { artOf } from '../game/setup';
+
+export type PileZone = 'graveyard' | 'exile';
+
+const LABEL: Record<PileZone, string> = { graveyard: 'Cemitério', exile: 'Exílio' };
 
 export function ZoneOverlay({
   view,
   seat,
   zone,
+  seats,
+  onPick,
   onClose,
   onHover,
   onCardMenu,
 }: {
   view: PlayerView;
   seat: Seat;
-  zone: 'graveyard' | 'exile';
+  zone: PileZone;
+  /** the seats offered as tabs, in table order */
+  seats: Seat[];
+  onPick: (seat: Seat, zone: PileZone) => void;
   onClose: () => void;
   onHover?: (card: ObjectView) => void;
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
 }) {
-  const pile = view.zones[seat]?.[zone] ?? [];
-  const who = view.players[seat]?.name ?? `assento ${seat}`;
-  const label = zone === 'graveyard' ? 'Cemitério' : 'Exílio';
+  const [query, setQuery] = useState('');
+  const [type, setType] = useState<TypeKey | null>(null);
+  const [focus, setFocus] = useState<ObjectView | null>(null);
+  const plateOf = usePlateOf(view);
+
+  const pile = [...(view.zones[seat]?.[zone] ?? [])].reverse();
+  const visible = pile.filter((c): c is ObjectView => !('hidden' in c));
+  const hidden = pile.length - visible.length;
+  const filtering = query.trim() !== '' || type !== null;
+  const shown = pile.filter((c) => ('hidden' in c ? !filtering : matchesQuery(c, query) && matchesType(c, type)));
+  const plate = plateOf(seat);
+
   const openMenu = (card: ObjectView) =>
     onCardMenu
       ? (e: MouseEvent) => {
           e.preventDefault();
-          // the backdrop closes the overlay on click; the menu opens over it instead
+          // the backdrop closes the sheet on click; the menu opens over it instead
           e.stopPropagation();
           onCardMenu(card, e);
         }
       : undefined;
 
+  const tools = (
+    <div className="sheet__tabs" role="tablist" aria-label="Zona">
+      {(['graveyard', 'exile'] as const).map((z) => (
+        <button key={z} type="button" role="tab" aria-selected={z === zone} className={z === zone ? 'is-on' : ''} onClick={() => onPick(seat, z)}>
+          {LABEL[z]} <span>{view.zones[seat]?.[z].length ?? 0}</span>
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="zone-overlay" onClick={onClose}>
-      <div className="zone-overlay__panel" onClick={(e) => e.stopPropagation()}>
-        <div className="zone-overlay__head">
-          <span>
-            {label} de {who} <em>({pile.length})</em>
-          </span>
-          {onCardMenu && pile.length > 0 && <em className="zone-overlay__hint">clique numa carta para mexer nela</em>}
-          <button onClick={onClose}>Fechar</button>
-        </div>
-        {pile.length === 0 ? (
-          <p className="zone-overlay__empty">vazio</p>
-        ) : (
-          <div className="zone-overlay__list">
-            {[...pile].reverse().map((card) =>
-              'hidden' in card ? (
-                <div key={card.objectId} className="zone-overlay__item">
-                  <HiddenBox layoutId={`overlay-hidden-${card.objectId}`} />
-                  <em className="zone-overlay__facedown">exilada virada para baixo</em>
-                </div>
-              ) : (
-                <div
-                  key={card.objectId}
-                  className={`zone-overlay__item ${onCardMenu ? 'is-hit' : ''}`.trim()}
-                  onClick={openMenu(card)}
-                  onContextMenu={openMenu(card)}
-                >
-                  <CardBox
-                    card={card}
-                    def={view.defs[card.oracleId]}
-                    art={artOf(card.oracleId, 0, card.printId)}
-                    layoutId={`overlay-${card.cardId}`}
-                    compact
-                    onHover={onHover ? () => onHover(card) : undefined}
-                  />
-                  {card.faceDown && <em className="zone-overlay__facedown">virada para baixo — só você vê</em>}
-                  {card.mayPlay && <em className="zone-overlay__facedown">pode ser jogada por {view.players[card.mayPlay.seat]?.name}</em>}
-                </div>
-              ),
+    <CardSheet
+      className="zone-sheet"
+      eyebrow={LABEL[zone]}
+      title={plate.name}
+      count={`${pile.length} carta${pile.length === 1 ? '' : 's'}`}
+      hue={seat}
+      art={plate.art}
+      tools={tools}
+      onClose={onClose}
+    >
+      <div className={`sheet__main${visible.length > 0 ? '' : ' sheet__main--solo'}`}>
+        <div className="sheet__pane">
+          <div className="sheet__toolbar">
+            <SheetFilter query={query} onQuery={setQuery} buckets={typeBuckets(visible)} type={type} onType={setType} />
+            {seats.length > 1 && (
+              <div className="sheet__seats" role="tablist" aria-label="Jogador">
+                {seats.map((s) => {
+                  const other = plateOf(s);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      role="tab"
+                      aria-selected={s === seat}
+                      data-hue={s}
+                      className={`sheet__seat${s === seat ? ' is-on' : ''}${view.players[s]?.lost ? ' is-out' : ''}`}
+                      onClick={() => onPick(s, zone)}
+                      title={other.name}
+                    >
+                      <span className="sheet__seat-art" style={other.art ? { backgroundImage: `url("${other.art}")` } : undefined} />
+                      <span className="sheet__seat-name">{other.name}</span>
+                      <span className="sheet__seat-n">{view.zones[s]?.[zone].length ?? 0}</span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
+          {onCardMenu && visible.length > 0 && <p className="sheet__hint sheet__hint--top">clique numa carta para mexer nela · a mais recente vem primeiro</p>}
+          {pile.length === 0 ? (
+            <p className="sheet__empty sheet__empty--big">{zone === 'graveyard' ? 'Nenhuma carta no cemitério' : 'Nada exilado'}</p>
+          ) : (
+            <div className="sheet__grid">
+              {shown.map((card) =>
+                'hidden' in card ? (
+                  <div key={card.objectId} className="sheet__cell is-facedown">
+                    <HiddenBox layoutId={`overlay-hidden-${card.objectId}`} />
+                    <span className="sheet__note">virada para baixo</span>
+                  </div>
+                ) : (
+                  <div
+                    key={card.objectId}
+                    className={`sheet__cell${onCardMenu ? ' is-hit' : ''}`}
+                    onClick={openMenu(card)}
+                    onContextMenu={openMenu(card)}
+                    onMouseEnter={() => setFocus(card)}
+                  >
+                    <CardBox
+                      card={card}
+                      def={view.defs[card.oracleId]}
+                      art={artOf(card.oracleId, 0, card.printId)}
+                      layoutId={`overlay-${card.cardId}`}
+                      onHover={onHover ? () => onHover(card) : undefined}
+                    />
+                    {card.faceDown && <span className="sheet__note">virada para baixo — só você vê</span>}
+                    {card.mayPlay && <span className="sheet__note">pode ser jogada por {view.players[card.mayPlay.seat]?.name}</span>}
+                  </div>
+                ),
+              )}
+              {shown.length === 0 && <p className="sheet__empty">Nada com esse filtro{hidden > 0 ? ` (${hidden} virada${hidden === 1 ? '' : 's'} para baixo)` : ''}</p>}
+            </div>
+          )}
+        </div>
+        {visible.length > 0 && (
+          <SheetDetail card={focus && visible.some((c) => c.objectId === focus.objectId) ? focus : visible[0]!} view={view} />
         )}
       </div>
-    </div>
+    </CardSheet>
   );
 }
