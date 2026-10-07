@@ -26,10 +26,17 @@
  * that isn't the bottom of the screen (promptPlacement.ts): floating next to
  * the card it's about (PromptPanel.tsx/promptAnchor.ts), in the topbar's
  * "Sua vez" dock for combat confirmation and the rare priority leftover
- * (PromptDock.tsx — a highlighted land in hand does not pop it), or as a
- * centered modal for anything else (PromptModal.tsx) — with your own seat
- * bar glowing too, the table should never leave you wondering what it wants
- * from you.
+ * (PromptDock.tsx — a highlighted land in hand does not pop it), as a
+ * full-screen card sheet for looking through a library (LibraryOverlays.tsx),
+ * or as a centered modal for anything else (PromptModal.tsx). All of them but
+ * the sheets render the same DecisionCard.tsx — with your own seat bar
+ * glowing too, the table should never leave you wondering what it wants from
+ * you.
+ *
+ * The topbar is one fixed-height row across the whole width (turn and phase
+ * strip, what the table waits on, your controls); its menus are popovers
+ * (Popover.tsx) and Escape closes the newest open layer (useDismiss.ts).
+ * Under 1200px the sidebar becomes a drawer over the board.
  */
 import {
   useCallback,
@@ -84,6 +91,7 @@ import { LoadingScreen } from './frontdoor/LoadingScreen';
 import { MatchIntro } from './frontdoor/MatchIntro';
 import { SeatPlates, useSeatPlates } from './frontdoor/seatPlate';
 import { PhaseSting } from './PhaseSting';
+import { useDismiss } from './useDismiss';
 
 const noop = () => {};
 
@@ -104,6 +112,9 @@ export interface TableProps {
   controls?: ReactNode;
   aside?: ReactNode;
   asideOpen?: boolean;
+  /** narrow window: the sidebar slides over the board instead of taking a column (Escape closes it) */
+  asideDrawer?: boolean;
+  onCloseAside?: () => void;
   vista?: TableVista;
   onVista?: (v: TableVista) => void;
   /** Opens the feedback modal with the banner error pre-filled. */
@@ -130,6 +141,8 @@ export function Table({
   controls,
   aside,
   asideOpen = true,
+  asideDrawer = false,
+  onCloseAside,
   vista = { kind: 'mesa' },
   onVista,
   onReportError,
@@ -212,6 +225,7 @@ export function Table({
   }, [view]);
 
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
+  useDismiss(asideDrawer && asideOpen && onCloseAside ? onCloseAside : null);
   // commander art per seat, remembered past the command zone emptying (cast, or the seat lost)
   const plateOf = useSeatPlates(view);
 
@@ -319,51 +333,63 @@ export function Table({
 
   const board = (
     <main
-      className={`table ${asideOpen ? '' : 'table--aside-collapsed'}`.trim()}
+      className={['table', asideOpen ? '' : 'table--aside-collapsed', asideDrawer ? 'table--aside-drawer' : ''].filter(Boolean).join(' ')}
       data-effect-intensity={settings.effectIntensity}
       data-playmat={settings.playmat}
     >
       <header className="topbar">
-        {view.turn.number > 0 ? (
-          <TurnCounter
-            turn={view.turn.number}
-            round={view.turn.round}
-            activeName={active}
-            phaseBar={
-              <PhaseBar
-                step={view.turn.step}
-                combatDamageSubstep={view.turn.combatDamageSubstep}
-                stops={table.stops}
-                onToggle={table.toggleStop}
-                yourPriority={deciding?.seat === youSeat && deciding?.kind === 'priority'}
-              />
-            }
-          />
-        ) : (
-          <span className="turn-counter turn-counter--pregame">preparando a mesa…</span>
-        )}
-        {snapshot.queued > 0 && <span className="topbar__queue">{snapshot.queued} na fila</span>}
-        {view.over && (
-          <span className="topbar__over">
-            <button type="button" className="topbar__result" onClick={() => setOverDismissed(false)} title="ver o resultado">
-              fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
-            </button>
-            {onRestart && (
-              <button type="button" className="topbar__restart" onClick={onRestart}>
-                Reiniciar
+        <div className="topbar__left">
+          {view.turn.number > 0 ? (
+            <TurnCounter
+              turn={view.turn.number}
+              round={view.turn.round}
+              activeName={active}
+              activeSeat={view.turn.active}
+              phaseBar={
+                <PhaseBar
+                  step={view.turn.step}
+                  combatDamageSubstep={view.turn.combatDamageSubstep}
+                  stops={table.stops}
+                  onToggle={table.toggleStop}
+                  yourPriority={deciding?.seat === youSeat && deciding?.kind === 'priority'}
+                />
+              }
+            />
+          ) : (
+            <span className="turn-counter turn-counter--pregame">preparando a mesa…</span>
+          )}
+        </div>
+        <div className="topbar__center">
+          {view.over ? (
+            <span className="topbar__over">
+              <button type="button" className="btn-ghost topbar__result" onClick={() => setOverDismissed(false)} title="Ver o resultado">
+                Fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
               </button>
-            )}
-          </span>
-        )}
-        {livePlacement === null && !keepDock && prompt && <span className="topbar__status">{prompt}</span>}
-        <div className="topbar__controls">{controls}</div>
-        {showDock && (
-          <PromptDock
-            prompt={livePlacement === 'dock' ? prompt : null}
-            decisionId={deciding?.id ?? null}
-            startsOpen={livePlacement === 'dock' && dockStartsOpen}
-          />
-        )}
+              {onRestart && (
+                <button type="button" className="btn-hero btn-hero--sm" onClick={onRestart}>
+                  Reiniciar
+                </button>
+              )}
+            </span>
+          ) : (
+            livePlacement === null && !keepDock && prompt && <span className="topbar__status">{prompt}</span>
+          )}
+          {snapshot.queued > 0 && (
+            <button type="button" className="topbar__queue" onClick={() => table.flush()} title="Pular as animações enfileiradas (F)">
+              {snapshot.queued} na fila <kbd>F</kbd>
+            </button>
+          )}
+        </div>
+        <div className="topbar__right">
+          {controls}
+          {showDock && (
+            <PromptDock
+              prompt={livePlacement === 'dock' ? prompt : null}
+              decisionId={deciding?.id ?? null}
+              startsOpen={livePlacement === 'dock' && dockStartsOpen}
+            />
+          )}
+        </div>
       </header>
 
       {error && (
@@ -626,6 +652,7 @@ export function Table({
       {introView && <MatchIntro view={introView} youSeat={youSeat} />}
       {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
       {livePlacement === 'modal' && <PromptModal prompt={prompt} />}
+      {livePlacement === 'sheet' && prompt}
       {view.over && !overDismissed && snapshot.queued === 0 && (
         <GameOver
           view={view}

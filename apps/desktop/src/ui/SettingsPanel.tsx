@@ -1,10 +1,11 @@
 /**
- * Settings overlay opened from the topbar gear button: visual/performance
- * preferences, all client-only (apps/desktop/src/game/settings.ts) — the
- * engine and the network never see any of it. Shell copied from
- * HelpPanel.tsx (same overlay, same Escape-closes behavior).
+ * Settings overlay opened from the topbar gear button (and the landing):
+ * visual/performance preferences, all client-only
+ * (apps/desktop/src/game/settings.ts) — the engine and the network never see
+ * any of it. Same Dialog.tsx shell as the help.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import { Dialog } from './Dialog';
 import {
   getSettings,
   subscribeSettings,
@@ -33,101 +34,80 @@ const PLAYMATS: { value: Playmat; label: string }[] = [
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <div className="history-overlay" onClick={onClose}>
-      <div
-        className="history-overlay__panel help-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Configurações"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="history-overlay__head">
-          <span>Configurações</span>
-          <button type="button" onClick={onClose}>
-            Fechar
-          </button>
-        </div>
+    <Dialog title="Configurações" eyebrow="Só neste aparelho" className="settings-modal" onClose={onClose}>
+      <div className="help-modal__body help-modal__body--stack">
+        <section className="help-section">
+          <h3 className="help-section__title">Velocidade de animação</h3>
+          <p className="settings-section__hint">
+            O mesmo controle do menu ⋯ da mesa. Só muda quanto tempo cada evento fica na tela, nunca a regra.
+          </p>
+          <div className="seg seg--lg" role="radiogroup" aria-label="Velocidade de animação">
+            {ANIMATION_SPEEDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={settings.animationSpeed === s}
+                className={settings.animationSpeed === s ? 'is-on' : ''}
+                onClick={() => updateSettings({ animationSpeed: s })}
+              >
+                {s}x
+              </button>
+            ))}
+          </div>
+        </section>
 
-        <div className="help-modal__body">
-          <section className="help-section">
-            <h2 className="help-section__title">Velocidade de animação</h2>
-            <p className="settings-section__hint">
-              O mesmo controle do menu ⋯ da mesa — mudar aqui também muda lá, e vice-versa. Só afeta quanto tempo cada
-              evento fica na tela, nunca a regra.
-            </p>
-            <div className="settings-row">
-              {ANIMATION_SPEEDS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={settings.animationSpeed === s ? 'btn--picked' : ''}
-                  onClick={() => updateSettings({ animationSpeed: s })}
-                >
-                  {s}x
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="help-section">
-            <h2 className="help-section__title">Intensidade de efeito</h2>
-            <div className="settings-row settings-row--stack">
-              {EFFECT_INTENSITIES.map((opt) => (
-                <label key={opt.value} className="settings-option">
-                  <input
-                    type="radio"
-                    name="effectIntensity"
-                    checked={settings.effectIntensity === opt.value}
-                    onChange={() => updateSettings({ effectIntensity: opt.value })}
-                  />
-                  <span>
-                    <strong>{opt.label}</strong>
-                    <span className="settings-option__body">{opt.body}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </section>
-
-          <section className="help-section">
-            <h2 className="help-section__title">Nome da carta na mesa</h2>
-            <label className="settings-option">
-              <input
-                type="checkbox"
-                checked={settings.showCardNameOverlay}
-                onChange={(e) => updateSettings({ showCardNameOverlay: e.target.checked })}
-              />
-              <span>Mostrar um rótulo com o nome sobre cada carta com arte</span>
-            </label>
-          </section>
-
-          <section className="help-section">
-            <h2 className="help-section__title">Playmat do seu campo</h2>
-            <p className="settings-section__hint">Só no seu cliente — ninguém mais na mesa vê essa escolha.</p>
-            <div className="settings-row settings-row--swatches">
-              {PLAYMATS.map((pm) => (
-                <button
-                  key={pm.value}
-                  type="button"
-                  className={`settings-swatch settings-swatch--${pm.value}${settings.playmat === pm.value ? ' is-picked' : ''}`}
-                  title={pm.label}
-                  aria-label={pm.label}
-                  onClick={() => updateSettings({ playmat: pm.value })}
+        <section className="help-section">
+          <h3 className="help-section__title">Intensidade de efeito</h3>
+          <div className="settings-cards" role="radiogroup" aria-label="Intensidade de efeito">
+            {EFFECT_INTENSITIES.map((opt) => (
+              <label key={opt.value} className={`settings-card${settings.effectIntensity === opt.value ? ' is-on' : ''}`}>
+                <input
+                  type="radio"
+                  name="effectIntensity"
+                  checked={settings.effectIntensity === opt.value}
+                  onChange={() => updateSettings({ effectIntensity: opt.value })}
                 />
-              ))}
-            </div>
-          </section>
-        </div>
+                <strong>{opt.label}</strong>
+                <span>{opt.body}</span>
+              </label>
+            ))}
+          </div>
+        </section>
+
+        <section className="help-section">
+          <h3 className="help-section__title">Nome da carta na mesa</h3>
+          <label className="settings-option">
+            <input
+              type="checkbox"
+              checked={settings.showCardNameOverlay}
+              onChange={(e) => updateSettings({ showCardNameOverlay: e.target.checked })}
+            />
+            <span>Mostrar um rótulo com o nome sobre cada carta com arte</span>
+          </label>
+        </section>
+
+        <section className="help-section">
+          <h3 className="help-section__title">Playmat do seu campo</h3>
+          <p className="settings-section__hint">Só no seu cliente — ninguém mais na mesa vê essa escolha.</p>
+          <div className="settings-row settings-row--swatches" role="radiogroup" aria-label="Playmat">
+            {PLAYMATS.map((pm) => (
+              <button
+                key={pm.value}
+                type="button"
+                role="radio"
+                aria-checked={settings.playmat === pm.value}
+                className={`settings-mat${settings.playmat === pm.value ? ' is-on' : ''}`}
+                onClick={() => updateSettings({ playmat: pm.value })}
+              >
+                <span className={`settings-swatch settings-swatch--${pm.value}`} aria-hidden />
+                <span className="settings-mat__name">{pm.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
-    </div>
+    </Dialog>
   );
 }

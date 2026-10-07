@@ -1,17 +1,67 @@
 /**
- * Topbar controls. Live toggles are icon buttons; rare/session actions live
- * behind the `⋯` menu. Vista/painel icons are passed from App so Table owns
- * the layout state.
+ * Topbar controls, in segments: how you play (hold priority, always pass on
+ * someone else's turn), the table (⚡ kit, vista, sidebar), then help,
+ * settings and the `⋯` menu for rare/session actions. Vista and `⋯` are
+ * popovers (Popover.tsx): one open at a time, Escape or a click outside
+ * closes them. Vista/painel state comes from App so Table owns the layout.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleHelp, Ellipsis, FastForward, LayoutGrid, PanelRight, Pause, Settings, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  CircleHelp,
+  Ellipsis,
+  Eye,
+  FastForward,
+  Flag,
+  LayoutGrid,
+  LogOut,
+  MessageSquareWarning,
+  PanelRight,
+  Pause,
+  Repeat,
+  RotateCcw,
+  Settings,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { Icon } from './Icon';
+import { MenuGroup, MenuItem } from './Menu';
+import { PopoverPanel, usePopover } from './Popover';
 
 const SPEEDS = [0.5, 1, 2, 4];
 
 export type TableVista = { kind: 'mesa' } | { kind: 'you' } | { kind: 'focus'; seat: Seat };
+
+function ToolButton({
+  icon,
+  on,
+  label,
+  title,
+  onClick,
+  expanded,
+}: {
+  icon: LucideIcon;
+  on?: boolean;
+  label: string;
+  title: string;
+  onClick: () => void;
+  expanded?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={`btn-icon${on ? ' is-on' : ''}`}
+      title={title}
+      aria-label={label}
+      aria-pressed={expanded === undefined ? on : undefined}
+      aria-expanded={expanded}
+      onClick={onClick}
+    >
+      <Icon icon={icon} size={16} />
+    </button>
+  );
+}
 
 export function Controls({
   table,
@@ -50,190 +100,145 @@ export function Controls({
   const god = viewer === 'god';
   const over = !!snapshot.view?.over;
   const isNetwork = mode === 'network';
-  const [vistaOpen, setVistaOpen] = useState(false);
-  const vistaRef = useRef<HTMLDivElement>(null);
-
+  const vistaPop = usePopover();
+  const morePop = usePopover();
+  // conceding is the one thing in here you can't take back: the first click arms it
+  const [concedeArmed, setConcedeArmed] = useState(false);
   useEffect(() => {
-    if (!vistaOpen) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (vistaRef.current && !vistaRef.current.contains(e.target as Node)) setVistaOpen(false);
-    };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, [vistaOpen]);
+    if (!morePop.open) setConcedeArmed(false);
+  }, [morePop.open]);
 
   const vistaTitle =
-    vista.kind === 'mesa' ? 'vista: mesa' : vista.kind === 'you' ? 'vista: só eu' : `vista: ${opponents.find((o) => o.seat === vista.seat)?.name ?? 'foco'}`;
+    vista.kind === 'mesa' ? 'Vista: mesa' : vista.kind === 'you' ? 'Vista: só eu' : `Vista: ${opponents.find((o) => o.seat === vista.seat)?.name ?? 'foco'}`;
+  const pickVista = (v: TableVista) => {
+    onVista(v);
+    vistaPop.setOpen(false);
+  };
+  const run = (fn: () => void) => () => {
+    morePop.setOpen(false);
+    fn();
+  };
 
   return (
-    <>
-      <button
-        type="button"
-        className={`btn--icon ${holdPriority ? 'btn--picked' : ''}`}
-        title="segurar prioridade — responder às próprias mágicas e parar em toda janela"
-        aria-label="segurar prioridade"
-        onClick={() => table.setHold(!holdPriority)}
-      >
-        <Icon icon={Pause} size={15} />
-      </button>
-      <button
-        type="button"
-        className={`btn--icon ${yieldOthers ? 'btn--picked' : ''}`}
-        title="sempre passar no turno alheio — se der ruim, Ctrl+Z volta a fita (ADR-045)"
-        aria-label="sempre passar no turno alheio"
-        onClick={() => table.setYieldOthers(!yieldOthers)}
-      >
-        <Icon icon={FastForward} size={15} />
-      </button>
-      <button
-        type="button"
-        className={`btn--icon ${manual ? 'btn--picked' : ''}`}
-        title="kit manual da mesa (o que mexe numa carta está no botão direito dela)"
-        aria-label="kit manual"
-        onClick={onToggleManual}
-      >
-        <Icon icon={Zap} size={15} />
-      </button>
-      <button
-        type="button"
-        className={`btn--icon ${help ? 'btn--picked' : ''}`}
-        title="ajuda — gestos e atalhos de teclado"
-        aria-label="ajuda"
-        onClick={onToggleHelp}
-      >
-        <Icon icon={CircleHelp} size={15} />
-      </button>
-      <button
-        type="button"
-        className={`btn--icon ${settingsOpen ? 'btn--picked' : ''}`}
-        title="configurações — velocidade, efeitos, playmat"
-        aria-label="configurações"
-        onClick={onToggleSettings}
-      >
-        <Icon icon={Settings} size={15} />
-      </button>
-      <div className="topmenu" ref={vistaRef}>
-        <button
-          type="button"
-          className={`btn--icon ${vista.kind !== 'mesa' ? 'btn--picked' : ''}`}
-          title={vistaTitle}
-          aria-label={vistaTitle}
-          onClick={() => setVistaOpen((o) => !o)}
-        >
-          <Icon icon={LayoutGrid} size={15} />
-        </button>
-        {vistaOpen && (
-          <div className="topmenu__panel">
-            <button
-              type="button"
-              className={vista.kind === 'mesa' ? 'btn--picked' : ''}
-              onClick={() => {
-                onVista({ kind: 'mesa' });
-                setVistaOpen(false);
-              }}
-            >
-              Mesa
-            </button>
-            <button
-              type="button"
-              className={vista.kind === 'you' ? 'btn--picked' : ''}
-              onClick={() => {
-                onVista({ kind: 'you' });
-                setVistaOpen(false);
-              }}
-            >
-              Só eu
-            </button>
-            {opponents.map((o) => (
-              <button
-                key={o.seat}
-                type="button"
-                className={vista.kind === 'focus' && vista.seat === o.seat ? 'btn--picked' : ''}
-                onClick={() => {
-                  onVista({ kind: 'focus', seat: o.seat });
-                  setVistaOpen(false);
-                }}
-              >
-                {o.name}
-              </button>
-            ))}
-          </div>
-        )}
+    <div className="toolbar">
+      <div className="toolbar__group">
+        <ToolButton
+          icon={Pause}
+          on={holdPriority}
+          label="segurar prioridade"
+          title="Segurar prioridade (H) — responder às próprias mágicas e parar em toda janela"
+          onClick={() => table.setHold(!holdPriority)}
+        />
+        <ToolButton
+          icon={FastForward}
+          on={yieldOthers}
+          label="sempre passar no turno alheio"
+          title="Sempre passar no turno alheio — se der ruim, Ctrl+Z volta a fita"
+          onClick={() => table.setYieldOthers(!yieldOthers)}
+        />
       </div>
-      <button
-        type="button"
-        className={`btn--icon ${asideOpen ? 'btn--picked' : ''}`}
-        title={asideOpen ? 'painel — ocultar lateral' : 'painel — mostrar lateral'}
-        aria-label="painel"
-        onClick={onToggleAside}
-      >
-        <Icon icon={PanelRight} size={15} />
-      </button>
-      <TopMenu>
-        {!isNetwork && (
-          <button
-            className={god ? 'btn--picked' : ''}
-            title="ver todas as mãos e bibliotecas (project(state, 'god'))"
-            onClick={() => table.setViewer(god ? youSeat : 'god')}
-          >
-            god view
-          </button>
-        )}
-        <label className="speed" title="velocidade da fila de animação">
-          <select value={speed} onChange={(e) => table.setSpeed(Number(e.target.value))}>
-            {SPEEDS.map((s) => (
-              <option key={s} value={s}>
-                {s}x
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="btn--danger" disabled={over} onClick={() => table.act({ type: 'concede', seat: youSeat })}>
-          Conceder
-        </button>
-        <button
-          title={isNetwork ? 'nova partida para todo mundo — mesmos decks, novas mãos' : 'nova partida neste assento'}
-          onClick={onRestart}
-        >
-          Reiniciar
-        </button>
-        <button title="bug, regra, UI ou sugestão — vira um relato com acompanhamento" onClick={onReport}>
-          Enviar feedback
-        </button>
-        <button title="voltar ao lobby" onClick={onLeave}>
-          Voltar ao lobby
-        </button>
-        <button
-          disabled={over || !snapshot.view?.canDeclareLoop || !snapshot.view.players[youSeat]?.manualAllowed}
-          title="encerra a partida: empate ou vitória de alguém. Só disponível quando a pilha/gatilhos já cresceram demais"
-          onClick={() => table.act({ type: 'declareLoop', seat: youSeat })}
-        >
-          Atalhar loop
-        </button>
-      </TopMenu>
-    </>
-  );
-}
-
-function TopMenu({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, [open]);
-
-  return (
-    <div className="topmenu" ref={ref}>
-      <button type="button" className="btn--icon topmenu__btn" title="mais opções" aria-label="mais opções" onClick={() => setOpen((o) => !o)}>
-        <Icon icon={Ellipsis} size={16} />
-      </button>
-      {open && <div className="topmenu__panel">{children}</div>}
+      <span className="toolbar__sep" aria-hidden />
+      <div className="toolbar__group">
+        <ToolButton icon={Zap} on={manual} label="kit manual" title="Kit manual da mesa (Z) — o que mexe numa carta está no botão direito dela" onClick={onToggleManual} />
+        <div className="popover-anchor" ref={vistaPop.ref}>
+          <ToolButton icon={LayoutGrid} on={vista.kind !== 'mesa'} expanded={vistaPop.open} label={vistaTitle} title={vistaTitle} onClick={vistaPop.toggle} />
+          <PopoverPanel pop={vistaPop} className="menu" label="Vista">
+            <MenuGroup label="Vista">
+              <MenuItem icon={LayoutGrid} checked={vista.kind === 'mesa'} onClick={() => pickVista({ kind: 'mesa' })}>
+                Mesa inteira
+              </MenuItem>
+              <MenuItem hue={youSeat} checked={vista.kind === 'you'} onClick={() => pickVista({ kind: 'you' })}>
+                Só o meu campo
+              </MenuItem>
+              {opponents.map((o) => (
+                <MenuItem
+                  key={o.seat}
+                  hue={o.seat}
+                  checked={vista.kind === 'focus' && vista.seat === o.seat}
+                  onClick={() => pickVista({ kind: 'focus', seat: o.seat })}
+                >
+                  {o.name}
+                </MenuItem>
+              ))}
+            </MenuGroup>
+          </PopoverPanel>
+        </div>
+        <ToolButton
+          icon={PanelRight}
+          on={asideOpen}
+          label="painel lateral"
+          title={asideOpen ? 'Ocultar o painel lateral' : 'Mostrar o painel lateral'}
+          onClick={onToggleAside}
+        />
+      </div>
+      <span className="toolbar__sep" aria-hidden />
+      <div className="toolbar__group">
+        <ToolButton icon={CircleHelp} on={help} label="ajuda" title="Ajuda (?) — gestos e atalhos de teclado" onClick={onToggleHelp} />
+        <ToolButton icon={Settings} on={settingsOpen} label="configurações" title="Configurações — velocidade, efeitos, playmat" onClick={onToggleSettings} />
+        <div className="popover-anchor" ref={morePop.ref}>
+          <ToolButton icon={Ellipsis} expanded={morePop.open} on={morePop.open} label="mais opções" title="Mais opções" onClick={morePop.toggle} />
+          <PopoverPanel pop={morePop} className="menu" label="Mais opções">
+            <MenuGroup label="Partida">
+              <MenuItem
+                icon={RotateCcw}
+                title={isNetwork ? 'Nova partida para todo mundo — mesmos decks, novas mãos' : 'Nova partida neste assento'}
+                onClick={run(onRestart)}
+              >
+                Reiniciar
+              </MenuItem>
+              <MenuItem
+                icon={Repeat}
+                disabled={over || !snapshot.view?.canDeclareLoop || !snapshot.view.players[youSeat]?.manualAllowed}
+                title="Encerra a partida: empate ou vitória de alguém. Só disponível quando a pilha/gatilhos já cresceram demais"
+                onClick={run(() => table.act({ type: 'declareLoop', seat: youSeat }))}
+              >
+                Atalhar loop
+              </MenuItem>
+              <MenuItem
+                icon={Flag}
+                danger
+                disabled={over}
+                title={concedeArmed ? 'Clique de novo para sair da partida' : 'Sair da partida — pede confirmação'}
+                onClick={
+                  concedeArmed ? run(() => table.act({ type: 'concede', seat: youSeat })) : () => setConcedeArmed(true)
+                }
+              >
+                {concedeArmed ? 'Confirmar: conceder' : 'Conceder'}
+              </MenuItem>
+            </MenuGroup>
+            <MenuGroup label="Mesa">
+              <div className="menu__row" title="Velocidade da fila de animação">
+                <span className="menu__row-label">Velocidade</span>
+                <div className="seg" role="radiogroup" aria-label="Velocidade">
+                  {SPEEDS.map((s) => (
+                    <button key={s} type="button" role="radio" aria-checked={speed === s} className={speed === s ? 'is-on' : ''} onClick={() => table.setSpeed(s)}>
+                      {s}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {!isNetwork && (
+                <MenuItem
+                  icon={Eye}
+                  checked={god}
+                  title="Ver todas as mãos e bibliotecas (project(state, 'god'))"
+                  onClick={() => table.setViewer(god ? youSeat : 'god')}
+                >
+                  God view
+                </MenuItem>
+              )}
+            </MenuGroup>
+            <MenuGroup>
+              <MenuItem icon={MessageSquareWarning} title="Bug, regra, UI ou sugestão — vira um relato com acompanhamento" onClick={run(onReport)}>
+                Enviar feedback
+              </MenuItem>
+              <MenuItem icon={LogOut} onClick={run(onLeave)}>
+                Voltar ao lobby
+              </MenuItem>
+            </MenuGroup>
+          </PopoverPanel>
+        </div>
+      </div>
     </div>
   );
 }

@@ -22,6 +22,13 @@ const GAP = 10; // space between the card's bottom edge and the panel
 const SETTLE_FRAMES = 24; // ~400ms of rAF polling while a layout animation settles
 const RETRY_MS = 400; // slow poll while the anchor card isn't in the DOM yet
 
+interface Pos {
+  left: number;
+  top: number;
+  /** x of the notch inside the panel, or null when it does not sit below its card */
+  notch: number | null;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max));
 }
@@ -30,8 +37,8 @@ function useAnchoredPosition(
   panelRef: RefObject<HTMLDivElement | null>,
   anchorId: ObjectId | null,
   decisionId: number | null,
-): { pos: { left: number; top: number } | null; settled: boolean } {
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+): { pos: Pos | null; settled: boolean } {
+  const [pos, setPos] = useState<Pos | null>(null);
   const [settled, setSettled] = useState(false);
 
   useLayoutEffect(() => {
@@ -46,9 +53,13 @@ function useAnchoredPosition(
       const found = !!panel && !!card && (card.width > 0 || card.height > 0);
       if (found && panel && card) {
         const panelRect = panel.getBoundingClientRect();
+        const left = clamp(card.left + card.width / 2 - panelRect.width / 2, MARGIN, window.innerWidth - panelRect.width - MARGIN);
+        const top = clamp(card.bottom + GAP, MARGIN, window.innerHeight - panelRect.height - MARGIN);
         setPos({
-          left: clamp(card.left + card.width / 2 - panelRect.width / 2, MARGIN, window.innerWidth - panelRect.width - MARGIN),
-          top: clamp(card.bottom + GAP, MARGIN, window.innerHeight - panelRect.height - MARGIN),
+          left,
+          top,
+          // the notch points at the card only when the panel really hangs below it
+          notch: top >= card.bottom ? clamp(card.left + card.width / 2 - left, 18, panelRect.width - 18) : null,
         });
         ro.observe(el as Element);
       } else {
@@ -122,6 +133,7 @@ export function PromptPanel({
         .join(' ')}
       style={Object.keys(style).length ? style : undefined}
     >
+      {anchored && pos.notch !== null && <span className="prompt-panel__notch" style={{ left: pos.notch }} aria-hidden />}
       {prompt}
     </div>
   );

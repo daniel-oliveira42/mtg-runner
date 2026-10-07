@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactM
 import { expandAssist, MANA_TYPES, type Action, type ManualZone, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
+import { useDismiss } from './useDismiss';
 import { COUNTER_LABEL, fixedProducePips, pipClass, pipGlyph } from './format';
 
 export interface CardMenuAt {
@@ -109,20 +110,17 @@ export function CardMenu({
     // measured once, where it opened: a row appearing later must not make it jump
   }, [at.x, at.y]);
 
+  useDismiss(onClose);
+
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
     document.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
     window.addEventListener('resize', onClose);
     window.addEventListener('blur', onClose);
     return () => {
       document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onClose);
       window.removeEventListener('blur', onClose);
     };

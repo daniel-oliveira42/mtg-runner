@@ -140,6 +140,11 @@ export function CardBox({
         >
         {art ? (
           <>
+            {/* what shows until the Scryfall image arrives (it paints over this) */}
+            <span className="card__placeholder" aria-hidden>
+              <b>{card.name}</b>
+              <i>{card.types.join(' ')}</i>
+            </span>
             <img className="card__art" src={art} alt={card.name} draggable={false} loading="lazy" />
             {settings.showCardNameOverlay && <span className="card__name-overlay">{card.name}</span>}
           </>

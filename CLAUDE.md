@@ -309,7 +309,19 @@ guarda só as últimas linhas, e a arte de quem caiu vem de `useSeatPlates`, que
 depois que a zona de comando esvazia). Busca no grimório, organizar o topo (arrastando), cemitério/
 exílio (abas por zona e por assento) e o histórico (agrupado por turno, cor de quem agiu) dividem a
 casca `ui/CardSheet.tsx`: herói com a arte do dono, filtro por nome/tipo (`ui/cardFilter.ts`) e a
-carta sob o mouse grande ao lado (`frontdoor/CardDetail.tsx`, o mesmo do "Ver deck").
+carta sob o mouse grande ao lado (`frontdoor/CardDetail.tsx`, o mesmo do "Ver deck"). A busca é
+quieta até o ponteiro chegar (brilho só na carta apontada, as escolhas numa bandeja ao lado do
+confirmar) e organizar o topo virou filas por destino (`ui/arrangeLanes.ts`); carta cuja imagem do
+Scryfall ainda não chegou mostra nome e tipo em vez de moldura vazia (`CardBox`).
+E o resto da mesa: a barra de cima tem altura fixa e ocupa a largura toda (o combate abre os
+sub-passos dentro da faixa de fases, sem cobrir o tabuleiro); abaixo de 1200px a lateral vira gaveta.
+Menus da barra são `ui/Popover.tsx` + `ui/Menu.tsx` (um aberto por vez; Conceder pede confirmação),
+ajuda/configurações/kit manual são `ui/Dialog.tsx`, e Escape fecha só a camada aberta por último
+(`ui/dismissStack.ts`/`useDismiss.ts` — cartas, menus, folhas, gaveta). Toda decisão que não é folha
+renderiza no mesmo `ui/DecisionCard.tsx` (tipo, carta de origem com arte, progresso, ação principal
+com Enter), seja ancorada na carta, no "Sua vez" ou no modal; `librarySearch`/`arrangeTop` têm
+posicionamento próprio `'sheet'` (`promptPlacement.ts`). A stack lista do topo para baixo com quem
+controla (cor do assento), tipo, alvos e "resolve primeiro" (`ui/stackView.ts`).
 
 **Dados (M2, metade)** — 32.484 cartas reais em `data/cards.sqlite` com FTS5; 388 scripts instalados,
 54 deles escritos à mão, **43 usando `kind: 'mana'`/`kind: 'activated'`** (Llanowar Elves e cia.,

@@ -1,8 +1,9 @@
 /**
- * Help overlay opened from the topbar CircleHelp button: teaches table gestures
- * and lists keyboard shortcuts. Distinct from ManualPanel (⚡ kit manual).
+ * Help overlay opened from the topbar CircleHelp button (or ? / F1): teaches
+ * table gestures and lists keyboard shortcuts, side by side when there is
+ * room. Distinct from ManualPanel (⚡ kit manual).
  */
-import { useEffect } from 'react';
+import { Dialog } from './Dialog';
 
 const GESTURES: { title: string; body: string }[] = [
   {
@@ -15,7 +16,7 @@ const GESTURES: { title: string; body: string }[] = [
   },
   {
     title: 'Combate',
-    body: 'Arraste da criatura até o defensor (ataque) ou do bloqueador até o atacante (bloqueio). Confirme no dock “Sua vez”.',
+    body: 'Arraste da criatura até o defensor (ataque) ou do bloqueador até o atacante (bloqueio). Confirme no botão “Sua vez”, no canto de cima.',
   },
   {
     title: 'Alt + mouse',
@@ -23,7 +24,7 @@ const GESTURES: { title: string; body: string }[] = [
   },
   {
     title: 'Carta na lateral',
-    body: 'A seta no topo da sidebar recolhe a prévia grande para caber cemitério, exílio e zona de comando. Alt continua ampliando.',
+    body: 'A seta no topo da lateral recolhe a prévia grande para caber cemitério, exílio e zona de comando. Alt continua ampliando. Em telas estreitas a lateral vira uma gaveta: abra e feche no botão de painel.',
   },
   {
     title: 'Kit manual (⚡)',
@@ -32,6 +33,10 @@ const GESTURES: { title: string; body: string }[] = [
   {
     title: 'Sempre passar no turno alheio (⏩)',
     body: 'Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. Se der ruim, Ctrl/Cmd+Z volta a fita.',
+  },
+  {
+    title: 'Menu ⋯',
+    body: 'Reiniciar, velocidade, enviar feedback e voltar ao lobby. Conceder pede um segundo clique para confirmar.',
   },
 ];
 
@@ -45,63 +50,45 @@ const KEYS: { key: string; body: string }[] = [
   { key: 'Ctrl/Cmd+Z', body: 'Voltar a fita — desfaz sua última decisão (ADR-045)' },
   { key: 'Z', body: 'Abrir / fechar o kit manual' },
   { key: '? / F1', body: 'Abrir / fechar esta ajuda' },
-  { key: 'Escape', body: 'Fechar menus; se nada estiver aberto, limpa a seleção múltipla' },
+  { key: 'Escape', body: 'Fecha o que abriu por último (menu, painel, janela); se nada estiver aberto, limpa a seleção múltipla' },
   { key: 'Alt', body: 'Ampliar a carta sob o ponteiro' },
 ];
 
 export function HelpPanel({ onClose }: { onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <div className="history-overlay" onClick={onClose}>
-      <div
-        className="history-overlay__panel help-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Ajuda"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="history-overlay__head">
-          <span>Ajuda</span>
-          <button type="button" onClick={onClose}>
-            Fechar
-          </button>
-        </div>
+    <Dialog title="Ajuda" eyebrow="Gestos e atalhos" width="wide" className="help-modal" onClose={onClose}>
+      <div className="help-modal__body">
+        <section className="help-section">
+          <h3 className="help-section__title">Gestos</h3>
+          <ul className="help-list">
+            {GESTURES.map((g) => (
+              <li key={g.title}>
+                <strong>{g.title}</strong>
+                <span>{g.body}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <div className="help-modal__body">
-          <section className="help-section">
-            <h2 className="help-section__title">Gestos</h2>
-            <ul className="help-list">
-              {GESTURES.map((g) => (
-                <li key={g.title}>
-                  <strong>{g.title}</strong>
-                  <span>{g.body}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="help-section">
-            <h2 className="help-section__title">Teclado</h2>
-            <dl className="help-keys">
-              {KEYS.map((k) => (
-                <div className="help-keys__row" key={k.key}>
-                  <dt>
-                    <kbd>{k.key}</kbd>
-                  </dt>
-                  <dd>{k.body}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        </div>
+        <section className="help-section">
+          <h3 className="help-section__title">Teclado</h3>
+          <dl className="help-keys">
+            {KEYS.map((k) => (
+              <div className="help-keys__row" key={k.key}>
+                <dt>
+                  {k.key.split(' / ').map((part, i) => (
+                    <span key={part}>
+                      {i > 0 && <i> ou </i>}
+                      <kbd>{part}</kbd>
+                    </span>
+                  ))}
+                </dt>
+                <dd>{k.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
-    </div>
+    </Dialog>
   );
 }

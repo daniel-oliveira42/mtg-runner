@@ -7,17 +7,12 @@ import { useEffect } from 'react';
 import { canArmPassTurn } from '../game/autoPass';
 import type { Table } from '../game/useTable';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
+import { hasDismissLayer } from './useDismiss';
 
 function typingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
   const tag = el.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
-}
-
-function overlayOpen(): boolean {
-  return !!document.querySelector(
-    '.history-overlay, .card-menu, .sheet, .gameover, .topmenu__panel, .help-modal',
-  );
 }
 
 export function useShortcuts({
@@ -104,9 +99,10 @@ export function useShortcuts({
       }
 
       if (e.key === 'Escape') {
-        // Menus/panels close themselves; only clear batch when nothing is open
-        // so dismissing CardMenu does not wipe a selection mid-build.
-        if (!overlayOpen() && batchCount > 0) {
+        // An open menu/panel takes Escape first (useDismiss.ts); only clear the
+        // batch when nothing is open, so dismissing CardMenu does not wipe a
+        // selection mid-build.
+        if (!hasDismissLayer() && batchCount > 0) {
           e.preventDefault();
           clearBatchSelect();
         }

@@ -1,20 +1,23 @@
 /**
  * The stack as a floating call-to-action over the board instead of a sidebar
- * block: a "Stack · N" button in the corner of the field and a non-modal panel
- * above it, so the cards underneath stay clickable while you respond.
+ * block: a "Stack" button in the corner of the field — naming what's on top,
+ * in its controller's hue — and a non-modal panel above it, so the cards
+ * underneath stay clickable while you respond.
  *
  * The panel opens by itself whenever the stack grows and closes when it
- * empties — until you close it yourself. From then on it stays shut, through
- * any number of spells, until you open it again from the button, which turns
- * the automatic behaviour back on.
+ * empties — until you close it yourself (the X, the button or Escape). From
+ * then on it stays shut, through any number of spells, until you open it
+ * again from the button, which turns the automatic behaviour back on.
  */
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Layers, X } from 'lucide-react';
 import { Stack, type ZoneProps } from './Board';
 import { Icon } from './Icon';
+import { useDismiss } from './useDismiss';
 
 export function StackDock(zones: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
   const n = zones.view.stack.length;
+  const top = zones.view.stack.at(-1);
   const [open, setOpen] = useState(n > 0);
   // the player closed it: no more opening by itself
   const dismissed = useRef(false);
@@ -34,31 +37,37 @@ export function StackDock(zones: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
     dismissed.current = false;
     setOpen(true);
   };
+  useDismiss(open && n > 0 ? close : null);
 
   return (
     <div className="stack-dock">
       {open && (
-        <div className="stack-dock__panel">
-          <div className="stack-dock__head">
-            <span>
-              Stack <em>({n}){n > 1 ? ' — topo primeiro' : ''}</em>
+        <section className="stack-dock__panel" aria-label="Stack">
+          <header className="stack-dock__head">
+            <span className="stack-dock__title">
+              Stack <b>{n}</b>
             </span>
-            <button type="button" className="btn--quiet" title="fechar" aria-label="fechar stack" onClick={close}>
+            {n > 1 && <span className="stack-dock__hint">resolve de cima para baixo</span>}
+            <button type="button" className="btn-icon stack-dock__close" title="Fechar (Esc)" aria-label="fechar stack" onClick={close}>
               <Icon icon={X} size={14} />
             </button>
-          </div>
+          </header>
           <div className="stack-dock__list">
             <Stack {...zones} />
           </div>
-        </div>
+        </section>
       )}
       <button
         type="button"
-        className={['stack-dock__cta', n > 0 ? 'has-items' : '', open ? 'btn--picked' : ''].filter(Boolean).join(' ')}
-        title={open ? 'ocultar a stack' : 'mostrar a stack'}
+        className={['stack-dock__cta', n > 0 ? 'has-items' : '', open ? 'is-open' : ''].filter(Boolean).join(' ')}
+        data-hue={top?.controller}
+        title={open ? 'Ocultar a stack' : 'Mostrar a stack'}
+        aria-expanded={open}
         onClick={open ? close : reopen}
       >
-        Stack <b>{n}</b>
+        <Icon icon={Layers} size={14} />
+        <span className="stack-dock__label">{top ? top.name : 'Stack'}</span>
+        <b>{n}</b>
       </button>
     </div>
   );
