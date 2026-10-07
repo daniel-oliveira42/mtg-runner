@@ -15,8 +15,7 @@ import {
   type ReportKind,
   type SendResult,
 } from '../game/bugReport';
-import { X } from 'lucide-react';
-import { Icon } from './Icon';
+import { Dialog } from './Dialog';
 
 const REPORTER_KEY = 'mesao.reporter';
 
@@ -47,6 +46,8 @@ export interface ReportBugProps {
   seat: Seat | null;
   error: string | null;
   log: GameEvent[];
+  seed?: number | null;
+  diagnosticLines?: readonly string[];
   nameOf?: (seat: Seat) => string;
 }
 
@@ -59,6 +60,8 @@ export function ReportBug({
   seat,
   error,
   log,
+  seed,
+  diagnosticLines,
   nameOf,
 }: ReportBugProps) {
   const [kind, setKind] = useState<ReportKind>(initialKind);
@@ -71,6 +74,9 @@ export function ReportBug({
   // Snapshot at open — in-game log ticks must not rebuild the report while typing.
   const [frozenLog, setFrozenLog] = useState(log);
   const [frozenError, setFrozenError] = useState(error);
+  const [frozenDiagnostic, setFrozenDiagnostic] = useState({ seed, diagnosticLines });
+  const diagnosticRef = useRef({ seed, diagnosticLines });
+  diagnosticRef.current = { seed, diagnosticLines };
   const logRef = useRef(log);
   const errorRef = useRef(error);
   const nameOfRef = useRef(nameOf);
@@ -88,6 +94,7 @@ export function ReportBug({
     setDiagOpen(false);
     setFrozenLog(logRef.current);
     setFrozenError(errorRef.current);
+    setFrozenDiagnostic(diagnosticRef.current);
     // First report of this browser: the seat's table name is the best guess.
     setReporter((r) => r || (seat !== null ? (nameOfRef.current?.(seat) ?? '') : ''));
   }, [open, initialWhat, initialKind, seat]);
@@ -103,10 +110,11 @@ export function ReportBug({
           seat,
           error: frozenError,
           log: frozenLog,
+          ...frozenDiagnostic,
           nameOf: nameOfRef.current,
         },
       }),
-    [kind, what, reporter, mode, seat, frozenError, frozenLog],
+    [kind, what, reporter, mode, seat, frozenError, frozenLog, frozenDiagnostic],
   );
 
   if (!open) return null;
@@ -126,27 +134,19 @@ export function ReportBug({
     } else {
       setStatus(
         result.copied
-          ? `não deu pra registrar (${result.error}) — relatório copiado, cole no Discord`
-          : `não deu pra registrar (${result.error}) — use Copiar`,
+          ? `Não deu para registrar (${result.error}) — relatório copiado, cole no Discord`
+          : `Não deu para registrar (${result.error}) — use Copiar`,
       );
     }
   };
 
   const onCopy = async () => {
     const ok = await copyMarkdown(built.markdown);
-    setStatus(ok ? 'copiado' : 'não deu pra copiar — selecione o texto do diagnóstico');
+    setStatus(ok ? 'Copiado' : 'Não deu para copiar — selecione o texto do diagnóstico');
   };
 
   return (
-    <div className="history-overlay" onClick={onClose}>
-      <div className="history-overlay__panel report-bug" onClick={(e) => e.stopPropagation()}>
-        <div className="history-overlay__head">
-          <span>Enviar feedback</span>
-          <button type="button" onClick={onClose} title="fechar">
-            <Icon icon={X} size={14} />
-          </button>
-        </div>
-
+    <Dialog eyebrow="Feedback" title="Enviar feedback" className="report-bug" onClose={onClose}>
         <div className="report-bug__body">
           {filed ? (
             <div className="report-bug__filed">
@@ -159,56 +159,56 @@ export function ReportBug({
               <div className="report-bug__actions">
                 {filed.threadUrl && (
                   <a
-                    className="btn--primary"
+                    className="btn-gold"
                     href={filed.threadUrl}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    abrir no Discord
+                    Abrir no Discord
                   </a>
                 )}
-                <button type="button" onClick={onClose}>
-                  fechar
+                <button type="button" className="btn-ghost" onClick={onClose}>
+                  Fechar
                 </button>
               </div>
             </div>
           ) : (
             <>
               <label className="report-bug__field">
-                <span>tipo</span>
+                <span>Tipo</span>
                 <select value={kind} onChange={(e) => setKind(e.target.value as ReportKind)}>
                   {REPORT_KINDS.map((k) => (
                     <option key={k} value={k}>
-                      {REPORT_KIND_LABEL[k]}
+                      {REPORT_KIND_LABEL[k].replace(/^./u, (c) => c.toUpperCase())}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="report-bug__field">
-                <span>o que aconteceu / sua ideia</span>
+                <span>O que aconteceu ou sua ideia</span>
                 <textarea
                   value={what}
                   onChange={(e) => setWhat(e.target.value)}
                   rows={5}
                   placeholder={
                     kind === 'sugestão'
-                      ? 'o que você gostaria que existisse ou mudasse…'
-                      : 'descreva o que aconteceu (ex.: bloqueei com 2 e o dano não passou)…'
+                      ? 'O que você gostaria que existisse ou mudasse…'
+                      : 'Descreva o que aconteceu (ex.: bloqueei com 2 e o dano não passou)…'
                   }
                   autoFocus
                 />
               </label>
 
               <label className="report-bug__field">
-                <span>quem é você</span>
+                <span>Seu nome</span>
                 <input
                   value={reporter}
                   onChange={(e) => setReporter(e.target.value)}
-                  placeholder="seu nome"
+                  placeholder="Seu nome"
                 />
                 <small className="report-bug__hint">
-                  fica salvo neste navegador; é como você é avisado quando for corrigido
+                  Fica salvo neste navegador; é como você é avisado quando for corrigido
                 </small>
               </label>
 
@@ -217,7 +217,7 @@ export function ReportBug({
                 open={diagOpen}
                 onToggle={(e) => setDiagOpen((e.target as HTMLDetailsElement).open)}
               >
-                <summary>diagnóstico (vai junto)</summary>
+                <summary>Diagnóstico anexado</summary>
                 <pre className="report-bug__pre">
                   {[
                     `versão ${APP_VERSION}`,
@@ -232,23 +232,22 @@ export function ReportBug({
                 </pre>
               </details>
 
-              {status && <p className="report-bug__status">{status}</p>}
+              {status && <p className="report-bug__status" role="status">{status}</p>}
 
               <div className="report-bug__actions">
-                <button type="button" className="btn--primary" disabled={!canSend} onClick={onSend}>
-                  {busy ? 'enviando…' : 'enviar'}
+                <button type="button" className="btn-gold" disabled={!canSend} onClick={onSend}>
+                  {busy ? 'Enviando…' : 'Enviar'}
                 </button>
-                <button type="button" disabled={!what.trim() || busy} onClick={onCopy}>
-                  copiar
+                <button type="button" className="btn-ghost" disabled={!what.trim() || busy} onClick={onCopy}>
+                  Copiar
                 </button>
-                <button type="button" onClick={onClose}>
-                  cancelar
+                <button type="button" className="btn-ghost" onClick={onClose}>
+                  Cancelar
                 </button>
               </div>
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

@@ -10,6 +10,18 @@ const started = (seed: number): GameEvent => ({
 });
 
 describe('bugReport', () => {
+  it('uses the retained seed and resolved seat-safe lines after the raw log rolls over', () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `Turno ${i}: Ana joga Plains`);
+    const report = buildFeedback({ kind: 'bug', what: 'O campo ficou ilegível',
+      context: { mode: 'solo', seat: 0, error: null, log: [], seed: 42, diagnosticLines: lines } });
+    expect(report.seed).toBe(42);
+    expect(report.logText.split('\n')).toHaveLength(40);
+    expect(report.logText).toContain('Turno 20: Ana joga Plains');
+    expect(report.payload.summary).toBe('O campo ficou ilegível');
+    expect(report.payload.summary).not.toContain('Plains');
+    expect(report.payload.body).toContain('<details>');
+    expect(report.markdown).toContain('Ana joga Plains');
+  });
   it('extracts seed from gameStarted', () => {
     expect(seedFromLog([])).toBeNull();
     expect(seedFromLog([started(99), { type: 'turnBegan', turn: 1, active: 0 }])).toBe(99);

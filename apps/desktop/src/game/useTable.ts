@@ -11,14 +11,10 @@ import { MAX_ATTEMPTS } from './reconnect';
 import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, parsePolicy, wirePolicy, type Phase, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
-import { trackFalls, type Fall } from './gameSummary';
+import type { Fall } from './gameSummary';
 import { preloadOpeningArt } from './preloadOpeningArt';
+import { NarrativeStore, narrativeDiagnostics, type NarrativeSnapshot } from './narrative';
 
-const LOG_LIMIT = 200;
-
-function capLog(log: GameEvent[]): GameEvent[] {
-  return log.length > LOG_LIMIT ? log.slice(log.length - LOG_LIMIT) : log;
-}
 /** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
 const AWAY_GRACE_MS = 2_500;
 /** Persist across Worker restarts (ADR-045) — a fresh Worker used to always reset to DEFAULT_YIELD. */
@@ -95,6 +91,9 @@ export interface Table {
    */
   awaySeats: ReadonlySet<Seat>;
   log: GameEvent[];
+  narrative: NarrativeSnapshot;
+  diagnosticLines: string[];
+  seed: number | null;
   /** every seat's elimination this game, with its turn — kept apart from the capped log (GameOver.tsx) */
   falls: readonly Fall[];
   /** yield every window on another seat's turn, stack included (ADR-045) */
@@ -128,6 +127,13 @@ export function useTable(source: TableSource | null): Table {
   const queueRef = useRef<AnimationQueue | null>(null);
   if (!queueRef.current) queueRef.current = new AnimationQueue();
   const queue = queueRef.current;
+  const narrativeRef = useRef<NarrativeStore | null>(null);
+  if (!narrativeRef.current) narrativeRef.current = new NarrativeStore();
+  const narrativeStore = narrativeRef.current;
+  const narrative = useSyncExternalStore(narrativeStore.subscribe, narrativeStore.getSnapshot);
+  const gameIdentity = useRef<{ source: TableSource; deal: number } | null>(null);
+  const needsGap = useRef(false);
+  const requestedViewer = useRef<Seat | 'god'>(YOU);
 
   const workerRef = useRef<Worker | null>(null);
   const cardIds = useRef(new Map<ObjectId, CardId>());
@@ -152,10 +158,6 @@ export function useTable(source: TableSource | null): Table {
   const awayShownRef = useRef<Set<Seat>>(new Set());
   const awayTimersRef = useRef<Map<Seat, ReturnType<typeof setTimeout>>>(new Map());
   const [reconnectNonce, setReconnectNonce] = useState(0);
-  const [log, setLog] = useState<GameEvent[]>([]);
-  const [falls, setFalls] = useState<readonly Fall[]>([]);
-  /** the turn the board showed at the last event that reached the log */
-  const turnRef = useRef(0);
   const [anchors, setAnchors] = useState<RewindAnchor[]>([]);
   const [rewound, setRewound] = useState<{ by: Seat; undone: string[] } | null>(null);
   const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
@@ -167,11 +169,19 @@ export function useTable(source: TableSource | null): Table {
   const getSnapshot = useCallback(() => queue.getSnapshot(), [queue]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
 
+  useEffect(() => queue.onConsume((steps) => { narrativeStore.consume(steps); }), [queue, narrativeStore]);
+
   // One Worker per game. `soloDeal` in the deps is what makes solo restart() a
   // new deal (fresh random seed); network restart() asks the host instead.
   // No source chosen yet (the lobby is still up) means no game to create.
   useEffect(() => {
-    if (source === null) return;
+    if (source === null) {
+      if (gameIdentity.current) {
+        gameIdentity.current = null;
+        narrativeStore.reset(YOU);
+      }
+      return;
+    }
     // Vite statically detects `new Worker(new URL('literal', import.meta.url))` to split
     // a worker into its own chunk — the `new URL(...)` must be inlined right here, not
     // hoisted into a variable first, or the build silently stops code-splitting it.
@@ -182,8 +192,12 @@ export function useTable(source: TableSource | null): Table {
     workerRef.current = worker;
     cardIds.current = new Map();
     queue.replace(null, null);
-    setLog([]);
-    setFalls([]);
+    const sameGame = gameIdentity.current?.source === source && gameIdentity.current.deal === soloDeal;
+    if (!sameGame) {
+      narrativeStore.reset(source.mode === 'solo' ? YOU : source.seat);
+      needsGap.current = false;
+    } else needsGap.current = narrativeStore.getSnapshot().turns.length > 0;
+    gameIdentity.current = { source, deal: soloDeal };
     setAnchors([]);
     setRewound(null);
     setRestarted(null);
@@ -198,9 +212,11 @@ export function useTable(source: TableSource | null): Table {
     setAwaySeats(new Set());
     setYouSeat(source.mode === 'solo' ? YOU : source.seat);
     setViewerState(source.mode === 'solo' ? YOU : source.seat);
+    requestedViewer.current = source.mode === 'solo' ? YOU : source.seat;
 
     worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       const m = ev.data;
+      if ((m.type === 'steps' || m.type === 'view') && m.view.viewer !== requestedViewer.current) return;
       switch (m.type) {
         case 'steps':
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
@@ -219,7 +235,12 @@ export function useTable(source: TableSource | null): Table {
               if (s.event.oldObjectId !== null) cardIds.current.set(s.event.oldObjectId, s.event.cardId);
             }
           }
-          queue.push(m.steps, m.pending, m.view);
+          if (needsGap.current) {
+            narrativeStore.replace(m.steps.find((s) => s.view)?.view ?? m.view, true);
+            needsGap.current = false;
+          }
+          const playback = narrativeStore.prepare(m.steps, m.view, source.mode === 'solo' ? YOU : undefined);
+          queue.push(playback, m.pending, m.view);
           setAnchors(m.anchors);
           return;
         case 'view':
@@ -228,17 +249,20 @@ export function useTable(source: TableSource | null): Table {
           setDisconnectReason(null);
           setRetrying(false);
           setReconnectAttempt(0);
+          narrativeStore.replace(m.view, needsGap.current);
+          needsGap.current = false;
           queue.replace(m.view, m.pending);
           setAnchors(m.anchors);
           return;
         case 'rewound':
+          queue.replace(queue.getSnapshot().view, null);
+          narrativeStore.rewind(m.to, m.by);
           setRewound({ by: m.by, undone: m.undone });
           return;
         case 'restarted':
           cardIds.current = new Map();
           queue.replace(null, null);
-          setLog([]);
-          setFalls([]);
+          narrativeStore.reset(source.mode === 'solo' ? YOU : source.seat);
           setAnchors([]);
           setRewound(null);
           setError(null);
@@ -256,6 +280,7 @@ export function useTable(source: TableSource | null): Table {
           setError(m.message);
           return;
         case 'disconnected':
+          needsGap.current = true;
           setConnected(false);
           setDisconnectReason(m.reason);
           setRetrying(m.retrying === true);
@@ -314,29 +339,7 @@ export function useTable(source: TableSource | null): Table {
     };
     // yield policy is pushed by its own helpers; re-creating the game on it would be wrong
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [soloDeal, source, queue, reconnectNonce]);
-
-  // The log follows the ANIMATION, not the arrival of the steps: a line must not
-  // appear before the board shows it (same reason the queue exists at all).
-  useEffect(() => {
-    const e = snapshot.event;
-    if (!e) return;
-    setLog((l) => capLog([...l, e]));
-    const turn = snapshot.view?.turn.number ?? turnRef.current;
-    turnRef.current = turn;
-    setFalls((f) => trackFalls(f, [e], turn));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot.event]);
-  // A flush skips the animation, not the history: what it jumped over still
-  // reaches the log (and a seat that fell in it, the end-of-game screen).
-  useEffect(() => {
-    const skipped = snapshot.skipped;
-    if (skipped.length === 0) return;
-    setLog((l) => capLog([...l, ...skipped]));
-    setFalls((f) => trackFalls(f, skipped, turnRef.current));
-    turnRef.current = snapshot.view?.turn.number ?? turnRef.current;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot.skipped]);
+  }, [soloDeal, source, queue, reconnectNonce, narrativeStore]);
 
   useEffect(() => {
     queue.setSpeed(speed);
@@ -367,9 +370,15 @@ export function useTable(source: TableSource | null): Table {
   }, []);
 
   const setViewer = useCallback((v: Seat | 'god') => {
+    if (v === viewer) return;
+    requestedViewer.current = v;
+    queue.flush();
+    queue.replace(null, null);
+    narrativeStore.select(v);
+    needsGap.current = true;
     setViewerState(v);
     workerRef.current?.postMessage({ type: 'setViewer', viewer: v } satisfies ToWorker);
-  }, []);
+  }, [queue, narrativeStore, viewer]);
 
   // Common tail of every yield-policy setter: update state, persist it (a
   // fresh Worker used to always reset to DEFAULT_YIELD), push it to whichever
@@ -481,8 +490,11 @@ export function useTable(source: TableSource | null): Table {
     reconnectAttempt,
     maxReconnectAttempts: MAX_ATTEMPTS,
     awaySeats,
-    log,
-    falls,
+    log: narrativeStore.snapshotFor(youSeat).raw,
+    narrative,
+    diagnosticLines: narrativeDiagnostics(narrativeStore.snapshotFor(youSeat)),
+    seed: narrativeStore.snapshotFor(youSeat).seed,
+    falls: narrativeStore.getFalls(),
     yieldOthers: yieldPolicy.yieldOthers,
     anchors,
     rewound,

@@ -10,6 +10,9 @@ import type { Pending, ViewStep } from './protocol';
 
 export type { Pending };
 
+/** Client-only dwell override; never sent over the Worker protocol. */
+export type PlaybackStep = ViewStep & { holdMs?: number };
+
 export interface QueueSnapshot {
   view: PlayerView | null;
   /** the event currently being animated (null when idle) */
@@ -88,7 +91,8 @@ export function defaultDuration(e: GameEvent, view?: PlayerView | null): number 
 }
 
 export class AnimationQueue {
-  private queue: ViewStep[] = [];
+  private queue: PlaybackStep[] = [];
+  private consumptionListeners = new Set<(steps: readonly ViewStep[]) => void>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private snapshot: QueueSnapshot = { view: null, event: null, pending: null, nextPending: null, queued: 0, epoch: 0, skipped: NONE };
   private heldPending: Pending = null;
@@ -115,12 +119,22 @@ export class AnimationQueue {
     return () => this.listeners.delete(fn);
   }
 
+  /** Every consumed step, including zero-duration steps and fast-forward. */
+  onConsume(fn: (steps: readonly ViewStep[]) => void): () => void {
+    this.consumptionListeners.add(fn);
+    return () => this.consumptionListeners.delete(fn);
+  }
+
+  private consumed(steps: readonly ViewStep[]): void {
+    if (steps.length) for (const fn of this.consumptionListeners) fn(steps);
+  }
+
   getSnapshot(): QueueSnapshot {
     return this.snapshot;
   }
 
   /** Called with each `steps` message from the Worker. */
-  push(steps: ViewStep[], pending: Pending, view?: PlayerView | null): void {
+  push(steps: PlaybackStep[], pending: Pending, view?: PlayerView | null): void {
     const wasIdle = !this.timer;
     this.heldPending = pending; // the latest pending always wins
     if (view !== undefined) {
@@ -164,9 +178,10 @@ export class AnimationQueue {
     this.timer = null;
     const last = this.queue[this.queue.length - 1];
     const skipped = this.queue.map((s) => s.event);
+    const consumed = this.queue;
     this.queue = [];
     const view = this.hasHeldView ? this.heldView : (last?.view ?? this.snapshot.view);
-    this.set({ view, event: null, pending: this.heldPending, queued: 0, epoch: this.snapshot.epoch + 1, skipped });
+    this.set({ view, event: null, pending: this.heldPending, queued: 0, epoch: this.snapshot.epoch + 1, skipped }, consumed);
   }
 
   getSpeed(): number {
@@ -178,6 +193,7 @@ export class AnimationQueue {
   }
 
   private next(): void {
+    const consumed: ViewStep[] = [];
     while (true) {
       const step = this.queue.shift();
       if (!step) {
@@ -187,14 +203,15 @@ export class AnimationQueue {
           event: null,
           pending: this.heldPending,
           queued: 0,
-        });
+        }, consumed);
         return;
       }
       // ADR-045: the host skips project() for events that never paint
       // (priorityPassed/stepBegan) — most of a yield burst. Keep the view we
       // already have instead of blanking the board.
       const view = step.view ?? this.snapshot.view;
-      const ms = this.duration(step.event, view) / this.speed;
+      consumed.push(step);
+      const ms = (step.holdMs ?? this.duration(step.event, view)) / this.speed;
       // ADR-051: this batch is settling back on the exact decision that was
       // already showing — keep it visible instead of blanking it mid-animation.
       const keepPending =
@@ -202,7 +219,7 @@ export class AnimationQueue {
           ? this.pendingBeforeBatch
           : null;
       if (ms > 0) {
-        this.set({ view, event: step.event, pending: keepPending, queued: this.queue.length });
+        this.set({ view, event: step.event, pending: keepPending, queued: this.queue.length }, consumed);
         this.timer = setTimeout(() => this.next(), ms);
         return;
       }
@@ -220,8 +237,9 @@ export class AnimationQueue {
     }
   }
 
-  private set(patch: Partial<QueueSnapshot>): void {
+  private set(patch: Partial<QueueSnapshot>, consumed: readonly ViewStep[] = []): void {
     this.snapshot = { ...this.snapshot, skipped: NONE, ...patch, nextPending: this.heldPending };
+    this.consumed(consumed);
     for (const l of this.listeners) l();
   }
 }
