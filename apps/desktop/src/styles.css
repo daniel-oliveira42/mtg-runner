@@ -6297,6 +6297,7 @@ kbd {
   flex: 1 1 980px;
   min-width: 0;
   margin: 0;
+  container-type: inline-size;
 }
 
 /* The slot is in the row for its width only: its frame is pinned to the slot's
@@ -6719,6 +6720,15 @@ kbd {
 
 /* opening hands */
 
+.opening__frame .frame__subtitle {
+  line-height: 1.5;
+  min-height: 3em;
+}
+
+.opening__frame .frame__title {
+  padding-inline: 0;
+}
+
 .opening__pips {
   display: flex;
   justify-content: center;
@@ -6738,12 +6748,37 @@ kbd {
 }
 
 .opening__fan {
-  --card-w: clamp(92px, calc((min(980px, 100vw) - 120px) / max(var(--n), 5)), 150px);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  min-height: calc(var(--card-w) * 1.4 + 56px);
-  padding: 18px 0 34px;
+  /* Leave room for the outer cards' rotation around their low pivot. */
+  --card-w: clamp(58px, calc((100cqw - 24px) / 6.5), 150px);
+  --card-step: 0.76;
+  position: relative;
+  height: calc(var(--card-w) * 1.4 + 96px);
+}
+
+.opening__batch {
+  position: absolute;
+  inset: 18px 0 34px;
+}
+
+.opening__slot {
+  position: absolute;
+  top: 0;
+  width: var(--card-w);
+  margin-left: calc(var(--card-w) / -2);
+  aspect-ratio: 5 / 7;
+}
+
+.opening__slot:hover {
+  z-index: 50 !important;
+}
+
+.opening__fan:not([data-phase='ready']) .opening__batch {
+  pointer-events: none;
+}
+
+.opening__fan[data-phase='entering'] .opening__slot,
+.opening__fan[data-phase='exiting'] .opening__slot {
+  will-change: transform, opacity;
 }
 
 .opening__card {
@@ -6751,7 +6786,7 @@ kbd {
   flex: 0 0 auto;
   width: var(--card-w);
   aspect-ratio: 5 / 7;
-  margin: 0 calc(var(--card-w) * -0.12);
+  margin: 0;
   padding: 0;
   overflow: hidden;
   background: linear-gradient(180deg, #2a3040, #171b24);
@@ -6983,11 +7018,29 @@ kbd {
   }
 
   .opening__fan {
-    --card-w: clamp(64px, calc((100vw - 64px) / max(var(--n), 5) * 1.15), 120px);
+    --card-w: clamp(45px, calc((100cqw - 24px) / 5.8), 120px);
+    --card-step: 0.6;
+  }
+}
+
+@media (max-width: 700px) {
+  .opening__stage {
+    flex-direction: column;
+    gap: 12px;
   }
 
-  .opening__card {
-    margin: 0 calc(var(--card-w) * -0.2);
+  .opening__stage .opening__frame {
+    flex: none;
+    width: 100%;
+  }
+
+  .opening__side-slot {
+    flex: none;
+    height: 340px;
+  }
+
+  .opening__actions {
+    flex-wrap: wrap;
   }
 }
 
