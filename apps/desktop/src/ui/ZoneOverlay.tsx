@@ -1,9 +1,12 @@
 /**
  * A whole graveyard or exile pile, as a card sheet: newest first, a filter and
  * type chips, the card under the pointer big at the side, and tabs to hop to
- * the other zone or another seat's pile without closing. Clicking a card here
- * has no game meaning, so both buttons open its menu (CardMenu.tsx) — the same
- * one the card gets anywhere else on the table.
+ * the other zone or another seat's pile without closing. A card that is a
+ * choice right now (cast it from the graveyard, play it from exile) is
+ * outlined and a click makes that choice and closes the sheet — the sidebar
+ * no longer keeps the top of the graveyard on screen to click. Any other
+ * click, and every right-click, opens the card's menu (CardMenu.tsx) — the
+ * same one the card gets anywhere else on the table.
  */
 import { useState, type MouseEvent } from 'react';
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
@@ -12,6 +15,7 @@ import { CardSheet, SheetDetail, SheetFilter } from './CardSheet';
 import { matchesQuery, matchesType, typeBuckets, type TypeKey } from './cardFilter';
 import { usePlateOf } from './frontdoor/seatPlate';
 import { artOf } from '../game/setup';
+import type { Interaction } from './interaction';
 
 export type PileZone = 'graveyard' | 'exile';
 
@@ -26,6 +30,7 @@ export function ZoneOverlay({
   onClose,
   onHover,
   onCardMenu,
+  interaction,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -36,6 +41,8 @@ export function ZoneOverlay({
   onClose: () => void;
   onHover?: (card: ObjectView) => void;
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
+  /** the table's current decision, so a pile card that is a choice can be chosen from here */
+  interaction?: Interaction;
 }) {
   const [query, setQuery] = useState('');
   const [type, setType] = useState<TypeKey | null>(null);
@@ -56,6 +63,15 @@ export function ZoneOverlay({
           // the backdrop closes the sheet on click; the menu opens over it instead
           e.stopPropagation();
           onCardMenu(card, e);
+        }
+      : undefined;
+
+  const choose = (card: ObjectView) =>
+    interaction?.onCard && interaction.choosable.has(card.objectId)
+      ? (e: MouseEvent) => {
+          e.stopPropagation();
+          interaction.onCard!(card.objectId);
+          onClose();
         }
       : undefined;
 
@@ -122,8 +138,8 @@ export function ZoneOverlay({
                 ) : (
                   <div
                     key={card.objectId}
-                    className={`sheet__cell${onCardMenu ? ' is-hit' : ''}`}
-                    onClick={openMenu(card)}
+                    className={`sheet__cell${onCardMenu || choose(card) ? ' is-hit' : ''}`}
+                    onClick={choose(card) ?? openMenu(card)}
                     onContextMenu={openMenu(card)}
                     onMouseEnter={() => setFocus(card)}
                   >
@@ -132,6 +148,7 @@ export function ZoneOverlay({
                       def={view.defs[card.oracleId]}
                       art={artOf(card.oracleId, 0, card.printId)}
                       layoutId={`overlay-${card.cardId}`}
+                      choosable={!!choose(card)}
                       onHover={onHover ? () => onHover(card) : undefined}
                     />
                     {card.faceDown && <span className="sheet__note">virada para baixo — só você vê</span>}

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { BookOpen, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronRight, ScrollText, X } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { NarrativeSnapshot } from '../game/narrative';
 import { FactLines, turnLabel } from './EventLog';
@@ -26,6 +26,7 @@ export function LiveNarrative({ narrative, youSeat, onHistory }: {
       aria-haspopup="dialog" aria-expanded={pop.open} title="Relato da partida e resumos dos turnos"
       onClick={pop.toggle}>
       <BookOpen size={16} aria-hidden="true" /><span>Relato</span>
+      <ChevronDown size={12} aria-hidden="true" className="live-narrative__caret" />
     </button>
     <PopoverPanel pop={pop} className="live-narrative__panel" label="Relato da partida">
       <div className="live-narrative__head">
@@ -51,9 +52,16 @@ export function LiveNarrative({ narrative, youSeat, onHistory }: {
           {turnLabel(t)}
         </button>)}
       </div>}
-      <button className="btn-ghost live-narrative__history" type="button" onClick={() => {
+      <button className="live-narrative__history" type="button" onClick={() => {
         pop.setOpen(false); onHistory();
-      }}>Histórico da partida</button>
+      }}>
+        <ScrollText size={18} aria-hidden="true" className="live-narrative__history-icon" />
+        <span className="live-narrative__history-text">
+          <strong>Histórico da partida</strong>
+          <small>todos os turnos, desde o começo</small>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
     </PopoverPanel>
   </div>;
 }

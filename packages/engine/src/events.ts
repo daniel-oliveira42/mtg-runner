@@ -144,6 +144,8 @@ export type GameEvent =
   /** the top of `player`'s library was looked at and put back: counts only, the order is hidden */
   | { type: 'libraryArranged'; seat: Seat; player: Seat; top: number; bottom: number }
   | { type: 'playerCounterChanged'; seat: Seat; counter: string; delta: number; total: number }
+  /** the commander-tax count was corrected by hand (casting from the command zone counts on its own) */
+  | { type: 'commanderCastsChanged'; seat: Seat; cardId: CardId; count: number }
   | { type: 'designationChanged'; designation: 'monarch' | 'initiative'; seat: Seat | null }
   | { type: 'dieRolled'; seat: Seat; sides: number; result: number }
   | { type: 'playPermissionChanged'; objectId: ObjectId; seat: Seat | null; until: PlayPermission['until'] }

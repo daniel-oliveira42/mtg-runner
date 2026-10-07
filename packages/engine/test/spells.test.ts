@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apply, findInHand, findOnBattlefield, fixtures, objectView, type DecisionRequest } from '@mtg-runner/engine';
+import { apply, castCost, findInHand, findOnBattlefield, fixtures, objectView, project, type DecisionRequest } from '@mtg-runner/engine';
 import { act, atStep, decide, passUntil, place, start, twoPlayerConfig } from './helpers';
 
 const { deck, MOUNTAIN, PLAINS, FOREST, TEST_BOLT, TEST_BEAR, TEST_CLERIC, TEST_ANTHEM, TEST_GROWTH, UNSCRIPTED_WRATH, UNSCRIPTED_GOLEM, TEST_COMMANDER, TEST_ASSASSIN } =
@@ -188,6 +188,37 @@ describe('commander overlay', () => {
     const s2 = ramp(killed.state, 0, 5);
     const again = (s2.pending!.kind === 'priority' ? s2.pending!.options : []).find((o) => o.kind === 'cast' && o.fromZone === 'command');
     expect(again && again.kind === 'cast' && again.manaValue).toBe(5);
+  });
+
+  it('the tax count is public and can be corrected by hand — a commander put into play by hand never counted', () => {
+    const cfg = twoPlayerConfig(deck([[MOUNTAIN, 15], [FOREST, 15]], [TEST_COMMANDER]), deck([[PLAINS, 40]]), { format: 'commander', seed: 13 });
+    let s = start(cfg).state;
+    s = passUntil(s, atStep(0, 'main1'));
+    const cmdObj = s.zones[0]!.command[0]!;
+    const cardId = s.objects[cmdObj]!.cardId;
+    const generic = (st: typeof s) => castCost(st, 0, cardId, 'command', TEST_COMMANDER.faces[0]!.manaCost).generic;
+    expect(project(s, 1).players[0]!.commanderCasts).toEqual({});
+
+    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: cmdObj, to: 'battlefield' }).state;
+    expect(s.players[0]!.commanderCasts).toEqual({});
+
+    const set = act(s, { type: 'manual.setCommanderCasts', seat: 0, cardId, count: 2 });
+    expect(set.steps.map((st) => st.event)).toContainEqual({ type: 'commanderCastsChanged', seat: 0, cardId, count: 2 });
+    s = set.state;
+    expect(project(s, 1).players[0]!.commanderCasts).toEqual({ [cardId]: 2 });
+    expect(generic(s)).toBe(1 + 4);
+
+    s = act(s, { type: 'manual.setCommanderCasts', seat: 0, cardId, count: 0 }).state;
+    expect(s.players[0]!.commanderCasts).toEqual({});
+    expect(generic(s)).toBe(1);
+  });
+
+  it('refuses a tax count for someone else\'s commander or below zero', () => {
+    const cfg = twoPlayerConfig(deck([[MOUNTAIN, 15], [FOREST, 15]], [TEST_COMMANDER]), deck([[PLAINS, 40]]), { format: 'commander', seed: 13 });
+    const s = passUntil(start(cfg).state, atStep(0, 'main1'));
+    const cardId = s.objects[s.zones[0]!.command[0]!]!.cardId;
+    expect(apply(s, { type: 'manual.setCommanderCasts', seat: 1, cardId, count: 1 }).error).toMatch(/commanders/);
+    expect(apply(s, { type: 'manual.setCommanderCasts', seat: 0, cardId, count: -1 }).error).toMatch(/non-negative/);
   });
 
   it('21 combat damage from one commander loses the game', () => {

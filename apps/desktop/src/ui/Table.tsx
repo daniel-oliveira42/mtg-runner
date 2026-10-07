@@ -7,17 +7,19 @@
  * and (at 4 seats, the only case with two rows) still the bottom one, same as
  * before this became a grid.
  *
- * Graveyards, exile and command zones live inside the sidebar, below the card
- * inspector — no separate column for them. The inspector's enlarged card is
- * collapsible (CardInspector.tsx) so those zones fit without scrolling; Alt
- * zoom still reads the card. The sidebar only shows: every gesture on a card
- * is its right-click menu (CardMenu.tsx), wherever the card is drawn, and the
- * table-wide kit is the ⚡ modal. With four seats those zones can no longer be
- * told apart by position, so each group is labelled with the player's name.
+ * The sidebar, below the card inspector (which keeps most of the height):
+ * your commander as a whole card with its tax, then one compact row per
+ * opponent — commander, tax, damage dealt, chips for graveyard, exile and
+ * revealed cards (SidebarSeats.tsx) — and "Em vigor" folded into a bar at the
+ * foot (ActiveEffects.tsx). Alt zoom still reads any card. The sidebar
+ * only shows: every gesture on a card is its right-click menu (CardMenu.tsx),
+ * wherever the card is drawn, and the table-wide kit is the ⚡ modal. With
+ * four seats position no longer says whose zone is whose, so each group is
+ * labelled with the player's name.
  * The stack is a floating button over the field whose panel opens by itself
  * when something is cast (StackDock.tsx). The Relato button in the top bar
- * opens the live facts and recent turn recaps; the full session history is
- * one click away.
+ * opens the live facts and recent turn recaps, with the full session history
+ * as the panel's last entry — nothing of the history lives in the sidebar.
  *
  * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
  * one seat (vista) hands that board the whole body, and styles.css scales its
@@ -54,8 +56,6 @@ import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine'
 import type { Table as TableModel } from '../game/useTable';
 import {
   Battlefield,
-  Command,
-  Graveyard,
   Hand,
   PlayerBar,
   type InspectedCard,
@@ -67,6 +67,8 @@ import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } fro
 import { CardInspector } from './CardInspector';
 import { CardZoom, useAltZoom } from './CardZoom';
 import { StackDock } from './StackDock';
+import { ActiveEffects } from './ActiveEffects';
+import { OpponentRow, SeatsAccordion, YourCommand } from './SidebarSeats';
 import { HistorySheet } from './EventLog';
 import { PhaseBar } from './PhaseBar';
 import { TurnCounter } from './TurnCounter';
@@ -605,29 +607,20 @@ export function Table({
         <CardInspector inspected={safeInspected} manual={manual} onCardMenu={onCardMenu} />
         {aside}
 
-        <div className="reference-zones">
-          {[youSeat, ...opponents].map((seat) => (
-            <div className="asidezone-group" key={seat} data-hue={seat}>
-              <span className="asidezone-group__who">{view.players[seat]?.name}</span>
-              <div className="asidezone">
-                <span className="asidezone__label">Cemitério</span>
-                <Graveyard {...zones} seat={seat} />
-              </div>
-              <div className="asidezone asidezone--hit" onClick={() => setPile({ seat, zone: 'exile' })}>
-                <span className="asidezone__label">Exílio</span>
-                <span className="asidezone__empty">{view.zones[seat]?.exile.length ?? 0}</span>
-              </div>
-              <div className="asidezone">
-                <span className="asidezone__label">Comando</span>
-                <Command {...zones} seat={seat} />
-              </div>
-            </div>
+        <SeatsAccordion view={view} youSeat={youSeat} seats={[youSeat, ...opponents]} interaction={interaction}>
+          <YourCommand
+            {...zones}
+            seat={youSeat}
+            fallbackArt={plateOf(youSeat).art}
+            onSetCasts={manual ? (cardId, count) => table.act({ type: 'manual.setCommanderCasts', seat: youSeat, cardId, count }) : undefined}
+          />
+          {opponents.map((seat) => (
+            <OpponentRow key={seat} {...zones} seat={seat} />
           ))}
-        </div>
+        </SeatsAccordion>
 
-        <button type="button" className="btn-ghost history-cta" onClick={() => setHistoryOpen(true)}>
-          Histórico da partida
-        </button>
+        <ActiveEffects view={view} onHoverCard={setInspected} onCardMenu={onCardMenu} />
+
       </aside>
 
       {historyOpen && <HistorySheet narrative={narrative} onClose={() => setHistoryOpen(false)} />}
@@ -642,6 +635,7 @@ export function Table({
           onClose={() => setPile(null)}
           onHover={(card) => setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, 0, card.printId) })}
           onCardMenu={manual ? onCardMenu : undefined}
+          interaction={interaction}
         />
       )}
       {menu && (

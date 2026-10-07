@@ -64,6 +64,8 @@ export interface PlayerPublic {
   landsPlayedThisTurn: number;
   commanders: CardId[];
   commanderDamage: Record<CardId, number>;
+  /** casts from the command zone per commander — each one adds {2} to the next (CR 903.8) */
+  commanderCasts: Record<CardId, number>;
   handSize: number;
   librarySize: number;
   /** untapped mana this seat could tap right now — lands and dorks alike, one source worth one or more mana (ADR-015, ADR-022) */
@@ -216,6 +218,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     landsPlayedThisTurn: p.landsPlayedThisTurn,
     commanders: p.commanders,
     commanderDamage: p.commanderDamage,
+    commanderCasts: { ...p.commanderCasts },
     handSize: state.zones[p.seat]!.hand.length,
     librarySize: state.zones[p.seat]!.library.length,
     manaSources: manaSources(state, p.seat),

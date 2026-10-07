@@ -40,6 +40,8 @@ Pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `sc
 
 O planejador (`manaSources` / `planPayment`) é o caminho normal de pagamento. Geração que a engine não enxerga usa o pool flutuante: `manual.addMana` / `manual.produceMana`; o pagamento gasta o pool como cobertura extra; o resto esvazia no fim do step. Com o pool vazio, o planejador não muda. Bots não enxergam o pool.
 
+A taxa de comandante (CR 903.8) é `players[].commanderCasts` por `CardId`, público na projeção: conjurar da zona de comando soma sozinho; `manual.setCommanderCasts` corrige à mão (só os próprios comandantes) — o caminho papelão para o campo não conta como conjuração.
+
 `manaSources` enxerga tipo básico de terreno e habilidade de mana de custo `{T}`, com quantidade e tipo separados. Fonte cujo custo não é exatamente `{T}`, filtro híbrido, phyrexiano/snow e quantidade computada continuam sem script automático.
 
 ## Efeitos

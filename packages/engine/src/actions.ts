@@ -4,7 +4,7 @@
  * THROUGH the engine, produce events like everything else, and are refused for
  * seats without `manualAllowed` (bots).
  */
-import type { ObjectId, Seat } from './ids';
+import type { CardId, ObjectId, Seat } from './ids';
 import type { Choice } from './decisions';
 import type { Modifier, PlayPermission, Zone } from './state';
 import type { ManaType, TokenSpec } from './cards';
@@ -50,6 +50,8 @@ export type Action =
   /** reveals your whole hand — only the owner of a hand can reveal it */
   | { type: 'manual.revealHand'; seat: Seat; to: Seat[] | 'all' }
   | { type: 'manual.setPlayerCounter'; seat: Seat; player: Seat; counter: string; count: number }
+  /** times `cardId` (one of your commanders) was cast from the command zone — the tax is 2× this (CR 903.8) */
+  | { type: 'manual.setCommanderCasts'; seat: Seat; cardId: CardId; count: number }
   | { type: 'manual.setDesignation'; seat: Seat; designation: 'monarch' | 'initiative'; player: Seat | null }
   /** a die with `sides` faces (2 = a coin), rolled with the game's RNG */
   | { type: 'manual.roll'; seat: Seat; sides: number }

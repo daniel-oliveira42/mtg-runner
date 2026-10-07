@@ -171,6 +171,8 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${nameOf(e.seat)} olha o topo: ${e.top} no topo, ${e.bottom} no fundo`;
     case 'playerCounterChanged':
       return `${nameOf(e.seat)}: ${COUNTER_LABEL[e.counter] ?? e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (${e.total})`;
+    case 'commanderCastsChanged':
+      return `${nameOf(e.seat)} ajusta a taxa de comandante: +${2 * e.count}`;
     case 'designationChanged':
       return e.seat === null
         ? `ninguém mais tem ${e.designation === 'monarch' ? 'a coroa' : 'a iniciativa'}`
