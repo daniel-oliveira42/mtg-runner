@@ -2520,62 +2520,528 @@ button:disabled {
   overflow: hidden;
 }
 
-/* Graveyards, exile and command zones: kept out of the board flow on
-   purpose, so they never compete with campo/mão/terrenos for space. Live in
-   the sidebar, below the inspector, one labelled group per seat. */
-.reference-zones {
+/* The sidebar below the inspector: your commander as a whole card with its
+   tax, one compact row per opponent, "Em vigor" folded at the foot. Kept
+   short on purpose — the inspector above gets the height. */
+/* "Zonas": the seats folded behind one header so the inspector can take the
+   sidebar; open, the list never gets squeezed — the inspector gives way */
+.zones-acc {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 58%;
+  border-top: 1px solid var(--line);
+}
+
+.zones-acc__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zones-acc__head:hover {
+  color: var(--text);
+}
+
+.zones-acc__head:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: -2px;
+}
+
+.zones-acc__title {
   flex: 1;
+  text-align: left;
+}
+
+.zones-acc__head > svg {
+  flex: none;
+  transition: transform 0.16s ease;
+  transform: rotate(-90deg);
+}
+
+.zones-acc.is-open .zones-acc__head > svg {
+  transform: none;
+}
+
+.zones-acc__pill {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.zones-acc__pill b {
+  color: var(--gold-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.zones-acc__live {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold-1);
+  box-shadow: 0 0 0 2px #d8a44a40, 0 0 8px var(--gold-2);
+}
+
+.zones-acc__head.is-live {
+  color: var(--gold-1);
+}
+
+.cmdzones {
+  flex: 0 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 9px 10px;
-  /* four seats' graveyards and command zones do not fit; scroll instead of
-     clipping them silently */
+  /* four seats with partners can still outgrow a short window */
   overflow-y: auto;
-  border-top: 1px solid var(--line);
 }
 
-.asidezone-group {
-  display: flex;
-  gap: 8px;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-}
-
-/* With four seats position no longer says whose zones these are, so say it. */
-.asidezone-group__who {
-  flex: 0 0 100%;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.asidezone {
-  flex: 1;
-  min-width: 0;
+.cmdzone {
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.cmdzone.is-out {
+  opacity: 0.5;
+}
+
+.cmdzone__head {
+  display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.asidezone__label {
-  color: var(--muted);
-  font-size: 11px;
-  text-align: center;
+.cmdzone__who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.asidezone__empty {
+.seatchips {
+  flex: none;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.seatchip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.seatchip b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.seatchip:hover {
+  border-color: var(--gold-2);
+  color: var(--text);
+}
+
+.seatchip.is-empty {
+  opacity: 0.5;
+}
+
+.seatchip.is-reveal {
+  border-style: dashed;
+}
+
+/* a card in this pile is a choice right now — the pile is closed, so the chip says so */
+.seatchip.is-live {
+  opacity: 1;
+  border-color: var(--gold-2);
+  color: var(--gold-1);
+  box-shadow: 0 0 0 1px var(--gold-2), 0 0 8px #d8a44a66;
+}
+
+.cmdzone__slot {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.cmdzone__card .card {
+  --w: 92px;
+}
+
+/* the commander is somewhere else: its art, faded, holding the card's place */
+.cmdzone__away {
+  flex: none;
+  width: 92px;
+  aspect-ratio: 5 / 7;
+  border-radius: 8px;
+  border: 1px dashed var(--line);
+  background: var(--panel-2) center / cover no-repeat;
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+.cmdzone__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.cmdzone__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cmdzone__where {
   color: var(--muted);
   font-size: 10px;
+}
+
+.cmdzone__tax {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.cmdzone__tax-label {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cmdzone__tax b {
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-1);
+}
+
+.cmdzone__tax.is-zero b {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.cmdzone__tax-step {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.cmdzone__tax-step button {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cmdzone__tax-step button:hover:not(:disabled) {
+  border-color: var(--gold-2);
+}
+
+.cmdzone__tax-step button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cmd-dealt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.cmd-dealt b {
+  font-size: 10px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--hue) 65%, #fff);
+  border: 1px solid color-mix(in srgb, var(--hue) 45%, transparent);
+  border-radius: 4px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.cmd-dealt b.is-lethal {
+  color: var(--danger);
+  border-color: var(--danger);
+  animation: card-danger-glow 1.4s ease-in-out infinite;
+}
+
+/* an opponent: one line for who and their piles, one per commander */
+.seatrow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 8px 5px 6px;
+  border-left: 2px solid color-mix(in srgb, var(--hue) 65%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--hue) 6%, transparent);
+}
+
+.seatrow.is-out {
+  opacity: 0.45;
+}
+
+.seatrow__line,
+.seatrow__cmd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.seatrow__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hue);
+}
+
+.seatrow__who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--hue) 70%, #fff);
+}
+
+.seatrow__cmd {
+  padding-left: 12px;
+  font-size: 11px;
+}
+
+.seatrow__cmd-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  cursor: default;
+}
+
+.seatrow__tax {
+  flex: none;
+  color: var(--gold-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.seatrow__tax.is-zero {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.seatrow .cmd-dealt {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.seat-revealed {
+  list-style: none;
+  margin: 2px 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+}
+
+.seat-revealed li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 4px;
+  border-radius: 3px;
+  cursor: context-menu;
+}
+
+.seat-revealed li:hover {
+  background: color-mix(in srgb, var(--hue) 14%, transparent);
+}
+
+.seat-revealed li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat-revealed em {
+  flex: none;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+/* "Em vigor": a thin bar at the foot of the sidebar; opened, its list lays
+   over the seats above instead of taking height from the inspector */
+.effects {
+  flex: none;
+  /* pinned to the foot with the history button, whatever the inspector leaves */
+  margin-top: auto;
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+
+.effects__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.effects__head span {
+  flex: 1;
+  text-align: left;
+}
+
+.effects__head b {
+  font-size: 10px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-2);
+  color: var(--gold-1);
+}
+
+.effects__head b.is-zero {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.effects__empty,
+.effects__list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  z-index: 2;
+  margin: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -10px 24px #00000066;
+}
+
+.effects__empty {
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 11px;
   font-style: italic;
 }
 
-.history-cta {
-  flex-shrink: 0;
-  width: 100%;
+.effects__list {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.effects__group-label {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+.effects__group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.effects__item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
   font-size: 11px;
+}
+
+.effects__item.is-card {
+  cursor: context-menu;
+}
+
+.effects__item.is-card:hover {
+  background: color-mix(in srgb, var(--hue) 12%, transparent);
+}
+
+.effects__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hue);
+  align-self: center;
+}
+
+.effects__label {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+}
+
+.effects__detail {
   color: var(--muted);
 }
 
@@ -3440,6 +3906,8 @@ button:disabled {
 .table[data-effect-intensity='off'] .card--droppable .card__inner,
 .table[data-effect-intensity='reduced'] .playerbar__cmd b.is-lethal,
 .table[data-effect-intensity='off'] .playerbar__cmd b.is-lethal,
+.table[data-effect-intensity='reduced'] .cmd-dealt b.is-lethal,
+.table[data-effect-intensity='off'] .cmd-dealt b.is-lethal,
 .table[data-effect-intensity='reduced'] .phasebar__step.is-your-priority,
 .table[data-effect-intensity='off'] .phasebar__step.is-your-priority,
 .table[data-effect-intensity='reduced'] .phasebar__substep.is-your-priority,
@@ -5079,9 +5547,10 @@ button:disabled {
   gap: 6px;
   padding: 10px;
   border-bottom: 1px solid var(--line);
-  flex: 0 1 auto;
+  /* the inspector owns whatever the seats below leave, and scrolls its text */
+  flex: 1 1 auto;
   min-height: 0;
-  max-height: 78%;
+  overflow-y: auto;
 }
 
 .inspector .card {
@@ -6191,12 +6660,6 @@ kbd {
   height: 22px;
   padding: 0;
   line-height: 1;
-}
-
-.asidezone--hit,
-.asidezone__empty--hit,
-.asidezone__hit {
-  cursor: pointer;
 }
 
 .playerbar__zone-btn {
@@ -9522,7 +9985,32 @@ kbd {
 .live-narrative__scroll { min-height: 0; max-height: min(280px, 40vh); overflow-y: auto; overscroll-behavior: contain; }
 .live-narrative__mode { color: var(--muted); font-size: 10px; }
 .live-narrative__return { align-self: start; padding: 2px 0; font-size: 11px; }
-.live-narrative__history { flex: none; border-top: 1px solid #d8a44a30; padding: 9px 0 0; border-radius: 0; color: var(--gold-1); font-size: 11px; }
+.live-narrative__caret { opacity: .6; transition: transform .16s ease; }
+.live-narrative__trigger[aria-expanded='true'] .live-narrative__caret { transform: rotate(180deg); opacity: 1; }
+.live-narrative__history {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 2px;
+  padding: 9px 10px;
+  border: 1px solid #d8a44a30;
+  border-radius: var(--r-sm);
+  background: linear-gradient(110deg, #d8a44a14, transparent 70%);
+  color: var(--gold-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+.live-narrative__history:hover,
+.live-narrative__history:focus-visible { border-color: #d8a44a80; background: linear-gradient(110deg, #d8a44a26, transparent 80%); color: var(--gold-1); }
+.live-narrative__history:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+.live-narrative__history-icon { flex: none; color: var(--gold-1); }
+.live-narrative__history-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.live-narrative__history-text strong { font: 600 14px/1.2 var(--font-display); color: var(--gold-1); }
+.live-narrative__history-text small { font-size: 10px; color: var(--muted); }
 .live-narrative .history__lines { margin: 0; padding: 2px 0; }
 .live-narrative .history__line { padding: 2px 0; font-size: 12px; line-height: 1.45; }
 .live-narrative__empty { margin: 3px 0; font-size: 11px; color: var(--muted); }
@@ -9553,17 +10041,24 @@ kbd {
 .sidebar .inspector__name { font-family: var(--font-display); font-size: 16px; color: var(--gold-1); }
 .sidebar .inspector__restore { color: var(--gold-1); background: transparent; border-color: #d8a44a30; }
 .sidebar .inspector__collapse { background: transparent; color: var(--gold-2); border-color: transparent; }
-.sidebar .reference-zones { border-top: none; padding: 10px 12px; gap: 10px; }
-.sidebar .asidezone-group {
+.sidebar .cmdzones { padding: 2px 12px 10px; gap: 6px; }
+.sidebar .zones-acc { border-top-color: #d8a44a30; }
+.sidebar .zones-acc__head { color: var(--gold-2); letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
+.sidebar .zones-acc__head.is-live,
+.sidebar .zones-acc__head:hover { color: var(--gold-1); }
+.sidebar .zones-acc__pill { letter-spacing: 0; text-transform: none; color: var(--text); border-color: #d8a44a30; }
+.sidebar .cmdzone {
   padding: 9px;
   border: 1px solid color-mix(in srgb, var(--hue) 22%, #d8a44a25);
   border-left: 2px solid color-mix(in srgb, var(--hue) 65%, transparent);
   border-radius: var(--r-sm);
   background: linear-gradient(120deg, color-mix(in srgb, var(--hue) 7%, #171c25), #141821);
 }
-.sidebar .asidezone-group__who { font-family: var(--font-display); font-size: 14px; color: color-mix(in srgb, var(--hue) 70%, #fff); }
-.sidebar .asidezone__label { color: var(--text); font-size: 11px; }
-.sidebar .history-cta { border-top: 1px solid #d8a44a30; border-radius: 0; padding: 12px; color: var(--gold-1); }
+.sidebar .cmdzone__who { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--hue) 70%, #fff); }
+.sidebar .cmdzone__name { font-family: var(--font-display); font-size: 14px; color: var(--gold-1); }
+.sidebar .effects { border-top-color: #d8a44a30; }
+.sidebar :is(.effects__list, .effects__empty) { background: linear-gradient(180deg, #242a38, #171c25); border-top-color: #d8a44a30; }
+.sidebar .effects__head { color: var(--gold-2); letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
 .sidebar[data-fx='off'] { animation: none; }
 .dialog__panel.report-bug { width: min(560px, 100%); max-height: min(820px, 100%); }
 .dialog .report-bug__body { padding: 0; overflow: visible; gap: 16px; }

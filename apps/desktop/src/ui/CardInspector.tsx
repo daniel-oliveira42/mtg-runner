@@ -16,9 +16,9 @@
  * without losing the host; right-clicking it opens its card menu, the way to
  * detach or move one tucked out of reach on the board.
  *
- * The enlarged card (and its oracle text) can be collapsed so graveyard,
- * exile and command fit on screen — Alt zoom still works either way. The
- * preference sticks in localStorage.
+ * The enlarged card (and its oracle text) can be collapsed to give the
+ * command zones and "Em vigor" below it more room — Alt zoom still works
+ * either way. The preference sticks in localStorage.
  */
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw, RotateCw } from 'lucide-react';

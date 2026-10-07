@@ -600,6 +600,18 @@ function handleManual(ctx: Ctx, action: Action): void {
       );
       return;
     }
+    case 'manual.setCommanderCasts': {
+      const p = ctx.state.players[action.seat]!;
+      if (!p.commanders.includes(action.cardId)) throw new Error('not one of your commanders');
+      if (!Number.isInteger(action.count) || action.count < 0) throw new Error('a cast count is a non-negative integer');
+      if ((p.commanderCasts[action.cardId] ?? 0) === action.count) return;
+      ctx.emit({ type: 'commanderCastsChanged', seat: action.seat, cardId: action.cardId, count: action.count }, (d) => {
+        const casts = d.players[action.seat]!.commanderCasts;
+        if (action.count === 0) delete casts[action.cardId];
+        else casts[action.cardId] = action.count;
+      });
+      return;
+    }
     case 'manual.setDesignation': {
       if (action.player !== null && (!ctx.state.players[action.player] || ctx.state.players[action.player]!.lost)) throw new Error('no such player');
       if (ctx.state.designations[action.designation] === action.player) return;

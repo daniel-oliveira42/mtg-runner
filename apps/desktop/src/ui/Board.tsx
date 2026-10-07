@@ -23,6 +23,7 @@ import { STACK_KIND_LABEL, stackEntries } from './stackView';
 import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, splitAttachments, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
+import { findByCardId } from './commandZone';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -53,7 +54,7 @@ export interface ZoneProps {
   onToggleBatch?: (objectId: ObjectId) => void;
 }
 
-function cardProps(
+export function cardProps(
   card: ObjectView,
   view: PlayerView,
   i: Interaction,
@@ -266,36 +267,6 @@ export function Battlefield({
         </section>
       ))}
     </div>
-  );
-}
-
-/** Top of the pile (most recently buried) + how many are under it — not the full stack of cards. */
-export function Graveyard({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onOpenZone, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
-  const pile = view.zones[seat]?.graveyard ?? [];
-  const top = pile[pile.length - 1];
-  if (!top) {
-    return (
-      <span className="asidezone__empty asidezone__empty--hit" onClick={() => onOpenZone?.(seat, 'graveyard')}>
-        vazio
-      </span>
-    );
-  }
-  return (
-    <div className="asidezone__hit" onClick={() => onOpenZone?.(seat, 'graveyard')}>
-      <CardBox {...cardProps(top, view, interaction, layoutIdFor(top), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact badge={pile.length} />
-    </div>
-  );
-}
-
-export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
-  const cmd = view.zones[seat]?.command ?? [];
-  if (cmd.length === 0) return <span className="asidezone__empty">em jogo</span>;
-  return (
-    <>
-      {cmd.map((c) => (
-        <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
-      ))}
-    </>
   );
 }
 
@@ -544,13 +515,7 @@ function floatingPips(view: PlayerView, seat: Seat): [string, number][] {
 function commanderDamage(view: PlayerView, seat: Seat): { cardId: CardId; name: string; damage: number }[] {
   const p = view.players[seat];
   if (!p) return [];
-  const named = (cardId: CardId) => {
-    const everywhere = [
-      ...view.battlefield,
-      ...view.zones.flatMap((z) => [...z.command, ...z.graveyard, ...z.exile.filter((c): c is ObjectView => !('hidden' in c))]),
-    ];
-    return everywhere.find((o) => o.cardId === cardId)?.name ?? `#${cardId}`;
-  };
+  const named = (cardId: CardId) => findByCardId(view, cardId)?.name ?? `#${cardId}`;
   return Object.entries(p.commanderDamage)
     .map(([cardId, damage]) => ({ cardId: Number(cardId), name: named(Number(cardId)), damage }))
     .filter((e) => e.damage > 0)
