@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.13+a8af7b8",
+    "date": "2026-10-07T17:03:46.045Z",
+    "highlights": [
+      "Add player timers and duration display to game components"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/9e9a54a0ab1662c513a09a22a8e4041702114543...a8af7b8d5fc63e671505c43c0fdb57f9b7300139"
+  },
+  {
     "version": "0.0.12+b7106b2",
     "date": "2026-10-07T04:44:04.067Z",
     "highlights": [
@@ -266,15 +275,5 @@
     ],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/bdc0eaa8faee65f5515bf550317442b404bfefad...c4871269fbf33eeb091d3f3fa166a812123bdc4f"
-  },
-  {
-    "version": "0.0.1+de43643",
-    "date": "2026-09-15T23:07:39.637Z",
-    "highlights": [
-      "agora dá pra reiniciar a mesa direto pelo jogo",
-      "segurar a prioridade pra responder sua própria mágica ficou mais previsível"
-    ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/42cca71b2429ff8aca072567f9981c69b782de1e...de43643d0532be95d828b4d4c2dd195cc2258cba"
   }
 ]
