@@ -61,7 +61,7 @@ import {
   type InspectedCard,
   type ZoneProps,
 } from './Board';
-import { GROUP_GAP, layoutRow } from './boardLayout';
+import { GROUP_GAP, attachmentsOf, layoutRow } from './boardLayout';
 import { AttackArrows, CombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
@@ -279,9 +279,11 @@ export function Table({
   };
   const manual = !!view.players[youSeat]?.manualAllowed;
   const inspectedObject = inspected ? visibleObjects(view).get(inspected.card.objectId) : undefined;
+  const inspectedOf = (o: ObjectView): InspectedCard => ({ card: o, def: view.defs[o.oracleId], art: artOf(o.oracleId, o.faceIndex, o.printId) });
+  // derived from the current view like the card itself, so the list never goes stale
   const safeInspected = inspectedObject ? {
-    card: inspectedObject, def: view.defs[inspectedObject.oracleId],
-    art: artOf(inspectedObject.oracleId, inspectedObject.faceIndex, inspectedObject.printId),
+    ...inspectedOf(inspectedObject),
+    attachments: inspectedObject.zone === 'battlefield' ? attachmentsOf(view.battlefield, inspectedObject.objectId).map(inspectedOf) : [],
   } : null;
   // a card that's part of a 2+ selection opens the batch menu instead of its own; anything else,
   // including a lone selected card, keeps the familiar single-card menu
@@ -600,7 +602,7 @@ export function Table({
 
       <aside className="sidebar" data-fx={fx.level}>
         <header className="sidebar__head"><span>Referência</span><h2>Cartas e zonas</h2></header>
-        <CardInspector inspected={safeInspected} manual={manual} />
+        <CardInspector inspected={safeInspected} manual={manual} onCardMenu={onCardMenu} />
         {aside}
 
         <div className="reference-zones">

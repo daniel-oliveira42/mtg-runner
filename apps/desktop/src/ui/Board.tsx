@@ -10,7 +10,7 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { ArrowRight, Ban, Crown, RotateCw, Sparkles, X, Zap } from 'lucide-react';
+import { ArrowRight, Ban, Crown, Link, RotateCw, Sparkles, X, Zap } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
@@ -20,7 +20,7 @@ import { Icon } from './Icon';
 import { LifeCount } from './LifeCount';
 import { PlayerTimers } from './TableTimers';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
-import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
+import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, splitAttachments, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 
@@ -29,6 +29,8 @@ export interface InspectedCard {
   card: ObjectView;
   def?: CardDefinition;
   art?: string;
+  /** a permanent's attachments, for the inspector's list (Table.tsx fills it from the live view) */
+  attachments?: InspectedCard[];
 }
 
 export interface ZoneProps {
@@ -190,19 +192,44 @@ export function Battlefield({
   // every untapped mana source is one at your priority, and your lands would
   // never pile — reserving is a side click the visible strip already takes.
   const live = (o: ObjectView) => !!attachmentDrag || interaction.choosable.has(o.objectId) || !!batchSelect?.has(o.objectId);
-  const stack = (slot: BoardSlot) => (
-    <div key={slot.host.objectId} className="card-stack" style={{ '--peek': slot.peek } as CSSProperties}>
-      {slot.attached.map((a) => (
-        <CardBox
-          key={a.objectId}
-          {...props(a)}
-          compact={compact}
-          hue={a.controller !== slot.host.controller ? a.controller : undefined}
-        />
-      ))}
-      <CardBox {...props(slot.host)} compact={compact} />
-    </div>
-  );
+  // A live attachment always takes one of the shown strips; the stack opens
+  // only when more are live than fit (several equips at your priority, a drag),
+  // so a tucked one is never the thing to aim at. Tucked cards stay mounted
+  // behind the strips: their layoutId flights, arrows and anchored prompts
+  // still find them.
+  const stack = (slot: BoardSlot) => {
+    const { shown, tucked } = splitAttachments(slot.host, slot.attached, live);
+    const open = tucked.length === 0 || tucked.some(live);
+    const box = (a: ObjectView) => (
+      <CardBox
+        key={a.objectId}
+        {...props(a)}
+        compact={compact}
+        hue={a.controller !== slot.host.controller ? a.controller : undefined}
+      />
+    );
+    const hostProps = props(slot.host);
+    return (
+      <div key={slot.host.objectId} className="card-stack" style={{ '--peek': open ? slot.openPeek : slot.peek } as CSSProperties}>
+        {open ? (
+          slot.attached.map(box)
+        ) : (
+          <>
+            <div className="card-stack__tucked">{tucked.map(box)}</div>
+            {shown.map(box)}
+            <span
+              className="card-stack__more"
+              title={`mais ${tucked.length} anexo${tucked.length === 1 ? '' : 's'}: ${tucked.map((a) => a.name).join(', ')}`}
+              onMouseEnter={hostProps.onHover}
+            >
+              <Icon icon={Link} size={9} />+{tucked.length}
+            </span>
+          </>
+        )}
+        <CardBox {...hostProps} compact={compact} />
+      </div>
+    );
+  };
   return (
     <div
       className={`row row--board row--${row}`}

@@ -20,7 +20,7 @@ const GESTURES: { title: string; body: string }[] = [
   },
   {
     title: 'Encaixar equipamentos',
-    body: 'Com ações manuais habilitadas, arraste um equipamento até uma criatura para anexar. Arraste a faixa do equipamento anexado até outra criatura para trocar, ou até um espaço vazio do campo para soltar. Esc cancela. É um ajuste manual; pague o custo de equipar separadamente.',
+    body: 'Com ações manuais habilitadas, arraste um equipamento até uma criatura para anexar. Arraste a faixa do equipamento anexado até outra criatura para trocar, ou até um espaço vazio do campo para soltar. Esc cancela. É um ajuste manual; pague o custo de equipar separadamente. Com mais de três anexos, o campo mostra três e um +N; a lista completa fica no inspetor, e o botão direito num item dela solta ou troca o anexo.',
   },
   {
     title: 'Alt + mouse',
