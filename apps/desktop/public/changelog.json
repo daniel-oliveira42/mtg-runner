@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.19+aeb1832",
+    "date": "2026-10-07T19:32:22.256Z",
+    "highlights": [
+      "Visão Triptych para mesas de 3, botão de passe geral, atalhos C e X para cemitério e exílio e botões dessas zonas mais visíveis"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/8200bd6dc4196559b0e671868188d97661657977...aeb183211df37e64c44ca7fa3bb1e8f4a2a49867"
+  },
+  {
     "version": "0.0.18+fddf0d7",
     "date": "2026-10-07T19:13:06.722Z",
     "highlights": [
@@ -268,14 +277,5 @@
       "acerta a ponta torta da seta de combate e deixa o ataque mais preciso na barra do oponente"
     ],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/90992e14669017b1c07255b256caa3ecdbd67df1...369669a188feaafc572b2d89b4d93cb6b88377d9"
-  },
-  {
-    "version": "0.0.1+48dbfe1",
-    "date": "2026-09-16T20:16:11.246Z",
-    "highlights": [
-      "enhance AnimationQueue to adopt held view during drain"
-    ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/734dad9871e4921ca060dbfdee0d6284ee742099...48dbfe1e85eeb635d42875725e8a74cd6798cd3e"
   }
 ]
