@@ -2650,15 +2650,16 @@ button:disabled {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
+  gap: 4px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--text) 28%, transparent);
   border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
   font: inherit;
-  font-size: 10px;
-  line-height: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
 }
 
@@ -2669,11 +2670,12 @@ button:disabled {
 
 .seatchip:hover {
   border-color: var(--gold-2);
-  color: var(--text);
+  background: color-mix(in srgb, var(--gold-2) 16%, transparent);
 }
 
 .seatchip.is-empty {
-  opacity: 0.5;
+  opacity: 0.75;
+  font-weight: 500;
 }
 
 .seatchip.is-reveal {
@@ -3073,6 +3075,17 @@ button:disabled {
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
+/* Triptych (three seats, a setting): the two opponents share the top row and
+   your board — always the last child — spans the whole bottom one. */
+.seats--3.seats--triptych {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.seats--triptych .seat:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
 /* Three or four boards sharing the body: smaller cards and a tighter label
    column, or nothing fits. Two boards still get the full size. */
 .seats--3 .card,
@@ -3152,6 +3165,18 @@ button:disabled {
 
 .seats--4 .seat:nth-child(4) {
   --corner: 100% 100%;
+}
+
+.seats--triptych .seat:nth-child(1) {
+  --corner: 0% 0%;
+}
+
+.seats--triptych .seat:nth-child(2) {
+  --corner: 100% 0%;
+}
+
+.seats--triptych .seat:nth-child(3) {
+  --corner: 50% 100%;
 }
 
 /* priority / "sua vez" — pinned to the top-right of the whole seat */
@@ -6662,13 +6687,28 @@ kbd {
   line-height: 1;
 }
 
+/* graveyard / exile open their pile: a chip, so they read as buttons next to
+   the plain hand and library counts */
 .playerbar__zone-btn {
-  background: none;
-  border: 0;
-  color: inherit;
+  align-self: center;
+  margin-left: 4px;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--text) 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
   font: inherit;
+  line-height: 18px;
   cursor: pointer;
-  padding: 0;
+}
+
+.playerbar__zone-btn:hover {
+  border-color: var(--gold-2);
+  background: color-mix(in srgb, var(--gold-2) 16%, transparent);
+}
+
+.playerbar__zones .playerbar__zone-btn b {
+  margin-left: 0;
 }
 
 /* ---------------------------------------------------------------- atalhos: kit manual (ADR-029) */
@@ -9434,6 +9474,11 @@ kbd {
   color: var(--text);
   background: rgba(36, 42, 56, 0.8);
   border-color: rgba(216, 164, 74, 0.22);
+}
+
+.btn-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .btn-icon.is-on {

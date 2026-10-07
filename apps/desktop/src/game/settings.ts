@@ -8,12 +8,15 @@
 export type AnimationSpeed = 0.5 | 1 | 2 | 4;
 export type EffectIntensity = 'full' | 'reduced' | 'off';
 export type Playmat = 'padrao' | 'verde-floresta' | 'azul-gelo' | 'roxo-arcano' | 'carvao';
+/** how a three-seat table is drawn: three columns, or two opponents over your full-width board */
+export type ThreeSeatLayout = 'colunas' | 'triptych';
 
 export interface Settings {
   animationSpeed: AnimationSpeed;
   effectIntensity: EffectIntensity;
   showCardNameOverlay: boolean;
   playmat: Playmat;
+  threeSeatLayout: ThreeSeatLayout;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   effectIntensity: 'full',
   showCardNameOverlay: false,
   playmat: 'padrao',
+  threeSeatLayout: 'colunas',
 };
 
 const SETTINGS_KEY = 'mtg-runner:settings';
@@ -28,6 +32,7 @@ const SETTINGS_KEY = 'mtg-runner:settings';
 const ANIMATION_SPEEDS: AnimationSpeed[] = [0.5, 1, 2, 4];
 const EFFECT_INTENSITIES: EffectIntensity[] = ['full', 'reduced', 'off'];
 const PLAYMATS: Playmat[] = ['padrao', 'verde-floresta', 'azul-gelo', 'roxo-arcano', 'carvao'];
+const THREE_SEAT_LAYOUTS: ThreeSeatLayout[] = ['colunas', 'triptych'];
 
 export function loadSettings(): Settings {
   try {
@@ -43,6 +48,9 @@ export function loadSettings(): Settings {
         : DEFAULT_SETTINGS.effectIntensity,
       showCardNameOverlay: typeof parsed.showCardNameOverlay === 'boolean' ? parsed.showCardNameOverlay : DEFAULT_SETTINGS.showCardNameOverlay,
       playmat: PLAYMATS.includes(parsed.playmat as Playmat) ? (parsed.playmat as Playmat) : DEFAULT_SETTINGS.playmat,
+      threeSeatLayout: THREE_SEAT_LAYOUTS.includes(parsed.threeSeatLayout as ThreeSeatLayout)
+        ? (parsed.threeSeatLayout as ThreeSeatLayout)
+        : DEFAULT_SETTINGS.threeSeatLayout,
     };
   } catch {
     return DEFAULT_SETTINGS;

@@ -1,11 +1,11 @@
 /**
  * Topbar controls, in segments: how you play (hold priority, always pass on
- * someone else's turn), the table (⚡ kit, vista, sidebar), then help,
+ * someone else's turn, the F6 pass-the-turn as a button), the table (⚡ kit, vista, sidebar), then help,
  * settings and the `⋯` menu for rare/session actions. Vista and `⋯` are
  * popovers (Popover.tsx): one open at a time, Escape or a click outside
  * closes them. Vista/painel state comes from App so Table owns the layout.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   CircleHelp,
   ChevronDown,
@@ -14,6 +14,7 @@ import {
   FastForward,
   Flag,
   LayoutGrid,
+  LayoutPanelTop,
   LogOut,
   MessageSquareWarning,
   PanelRight,
@@ -21,6 +22,7 @@ import {
   Repeat,
   RotateCcw,
   Settings,
+  SkipForward,
   Zap,
   X,
   type LucideIcon,
@@ -31,6 +33,7 @@ import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
 import { Icon } from './Icon';
 import { MenuGroup, MenuItem } from './Menu';
 import { PopoverPanel, usePopover } from './Popover';
+import { getSettings, subscribeSettings, updateSettings, type ThreeSeatLayout } from '../game/settings';
 
 const SPEEDS = [0.5, 1, 2, 4];
 
@@ -43,6 +46,7 @@ function ToolButton({
   title,
   onClick,
   expanded,
+  disabled,
 }: {
   icon: LucideIcon;
   on?: boolean;
@@ -50,6 +54,7 @@ function ToolButton({
   title: string;
   onClick: () => void;
   expanded?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -59,6 +64,7 @@ function ToolButton({
       aria-label={label}
       aria-pressed={expanded === undefined ? on : undefined}
       aria-expanded={expanded}
+      disabled={disabled}
       onClick={onClick}
     >
       <Icon icon={icon} size={16} />
@@ -115,8 +121,17 @@ export function Controls({
     if (!morePop.open) setConcedeArmed(false);
   }, [morePop.open]);
 
+  // three seats get two table layouts; the choice is a remembered setting, so
+  // focusing a seat and coming back (or combat snapping to the table) keeps it
+  const threeSeats = opponents.length === 2;
+  const { threeSeatLayout } = useSyncExternalStore(subscribeSettings, getSettings);
+  const triptych = threeSeats && threeSeatLayout === 'triptych';
+  const pickTable = (layout: ThreeSeatLayout) => {
+    updateSettings({ threeSeatLayout: layout });
+    pickVista({ kind: 'mesa' });
+  };
   const vistaTitle =
-    vista.kind === 'mesa' ? 'Vista: mesa' : vista.kind === 'you' ? 'Vista: só eu' : `Vista: ${opponents.find((o) => o.seat === vista.seat)?.name ?? 'foco'}`;
+    vista.kind === 'mesa' ? (triptych ? 'Vista: triptych' : 'Vista: mesa') : vista.kind === 'you' ? 'Vista: só eu' : `Vista: ${opponents.find((o) => o.seat === vista.seat)?.name ?? 'foco'}`;
   const pickVista = (v: TableVista) => {
     onVista(v);
     vistaPop.setOpen(false);
@@ -181,6 +196,19 @@ export function Controls({
             </MenuGroup>
           </PopoverPanel>
         </div>
+        {/* F6 by mouse: disarming is never gated, arming only where F6 would arm */}
+        <ToolButton
+          icon={SkipForward}
+          on={table.passTurn}
+          disabled={!table.passTurn && (over || !canArmPassTurn(snapshot.pending, youSeat))}
+          label="passe geral"
+          title={
+            table.passTurn
+              ? 'Passe geral ativo — clique (ou F6) para cancelar'
+              : 'Passe geral (F6) — passar o turno até a próxima fase principal, pilha inclusive'
+          }
+          onClick={() => table.setPassTurn(!table.passTurn)}
+        />
       </div>
       <span className="toolbar__sep" aria-hidden />
       <div className="toolbar__group">
@@ -189,9 +217,23 @@ export function Controls({
           <ToolButton icon={LayoutGrid} on={vista.kind !== 'mesa'} expanded={vistaPop.open} label={vistaTitle} title={vistaTitle} onClick={vistaPop.toggle} />
           <PopoverPanel pop={vistaPop} className="menu" label="Vista">
             <MenuGroup label="Vista">
-              <MenuItem icon={LayoutGrid} checked={vista.kind === 'mesa'} onClick={() => pickVista({ kind: 'mesa' })}>
+              <MenuItem
+                icon={LayoutGrid}
+                checked={vista.kind === 'mesa' && !triptych}
+                onClick={() => (threeSeats ? pickTable('colunas') : pickVista({ kind: 'mesa' }))}
+              >
                 Mesa inteira
               </MenuItem>
+              {threeSeats && (
+                <MenuItem
+                  icon={LayoutPanelTop}
+                  checked={vista.kind === 'mesa' && triptych}
+                  title="Os dois oponentes em cima, o seu campo na largura inteira embaixo"
+                  onClick={() => pickTable('triptych')}
+                >
+                  Triptych
+                </MenuItem>
+              )}
               <MenuItem hue={youSeat} checked={vista.kind === 'you'} onClick={() => pickVista({ kind: 'you' })}>
                 Só o meu campo
               </MenuItem>

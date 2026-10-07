@@ -25,14 +25,14 @@ describe('loadSettings / saveSettings', () => {
 
   it('round-trips a full settings object through localStorage', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    const custom = { animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano' } as const;
+    const custom = { animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', threeSeatLayout: 'triptych' } as const;
     saveSettings(custom);
     expect(loadSettings()).toEqual(custom);
   });
 
   it('falls back to defaults for an unrecognized enum value (corrupt/old storage)', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 99, effectIntensity: 'garbled', playmat: 'nope' }));
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 99, effectIntensity: 'garbled', playmat: 'nope', threeSeatLayout: 'circle' }));
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   });
 

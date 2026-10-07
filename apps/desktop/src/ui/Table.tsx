@@ -1,7 +1,8 @@
 /**
  * Layout: every seat, you included, is one equal-size quadrant of the same
  * grid (ADR-023) — `.seats--N` sizes N tracks (2 seats: two rows; 3 seats: one
- * row; 4 seats: 2x2). N coming from the VIEW's player count, not however many `SEATS` has,
+ * row, or the triptych setting: two opponents over your full-width board;
+ * 4 seats: 2x2). N coming from the VIEW's player count, not however many `SEATS` has,
  * so a two-seat config still draws a table instead of three empty fields. You
  * always sit at the start of the last row of `allSeats` — the leftmost seat,
  * and (at 4 seats, the only case with two rows) still the bottom one, same as
@@ -219,10 +220,18 @@ export function Table({
     setBatchSelect,
     clearBatchSelect,
   );
+  // C / X: your graveyard / exile; with a pile open, the other key switches zone
+  // on the same seat and the same key closes it
+  const togglePile = useCallback(
+    (zone: PileZone) =>
+      setPile((open) => (open?.zone === zone ? null : { seat: open?.seat ?? table.youSeat, zone })),
+    [table.youSeat],
+  );
   useShortcuts({
     table,
     onToggleManual: onToggleManual ?? noop,
     onToggleHelp: onToggleHelp ?? noop,
+    onTogglePile: togglePile,
     clearBatchSelect,
     batchCount: batchSelect.size,
   });
@@ -331,8 +340,11 @@ export function Table({
   const opponents = clockwiseOpponents(nSeats, youSeat);
   // you always land at the start of the grid's last row. Two seats are stacked
   // (opponent on top) — side-by-side columns fight the campo-to-campo axis.
-  const seatCols = nSeats === 4 ? 2 : nSeats === 2 ? 1 : nSeats;
-  const seatRows = nSeats === 4 || nSeats === 2 ? 2 : 1;
+  // Triptych (three seats, a setting): the two opponents share the top row and
+  // your board spans the whole bottom one.
+  const triptych = nSeats === 3 && settings.threeSeatLayout === 'triptych';
+  const seatCols = nSeats === 4 || triptych ? 2 : nSeats === 2 ? 1 : nSeats;
+  const seatRows = nSeats === 4 || nSeats === 2 || triptych ? 2 : 1;
   const youIndex = (seatRows - 1) * seatCols;
   const allSeats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
@@ -557,7 +569,7 @@ export function Table({
             <span role="status">{host ? `Encaixar em ${host.name}` : attachmentDrag.detach ? 'Soltar equipamento' : 'Arraste até uma criatura'}</span>
           </div>;
         })(), document.body)}
-        <div className={`seats seats--${allSeats.length}`}>
+        <div className={`seats seats--${allSeats.length}${triptych ? ' seats--triptych' : ''}`}>
           {allSeats.map((seat) => (
             <SeatPanel
               key={seat}
