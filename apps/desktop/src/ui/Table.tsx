@@ -250,11 +250,14 @@ export function Table({
   // not on a restart (same mount) nor on a reconnect into a game under way.
   const [introView, setIntroView] = useState<PlayerView | null>(null);
   const introSeen = useRef(false);
+  // Gate the very first render too, before the effect captures the intro view.
+  const introActive = !!introView || (!introSeen.current && !!view && view.turn.number <= 1 && fx.level !== 'off');
+  const completeIntro = useCallback(() => setIntroView(null), []);
   useEffect(() => {
     if (!view || introSeen.current) return;
     introSeen.current = true;
-    if (view.turn.number <= 1) setIntroView(view);
-  }, [view]);
+    if (view.turn.number <= 1 && fx.level !== 'off') setIntroView(view);
+  }, [view, fx.level]);
 
   if (!view) {
     return <LoadingScreen art={bootArt} error={error} onLeave={onLeave} />;
@@ -648,7 +651,7 @@ export function Table({
         </div>
       )}
       {/* ADR-051: shown from the first roll/pick through the reveal, gone the moment hands start being dealt. */}
-      {!openingHand && view.turn.number === 0 && view.firstPlayer && view.zones.every((z) => z.hand.length === 0) && (
+      {!introActive && !openingHand && view.turn.number === 0 && view.firstPlayer && view.zones.every((z) => z.hand.length === 0) && (
         <FirstPlayerPanel
           view={view}
           firstPlayer={view.firstPlayer}
@@ -661,7 +664,7 @@ export function Table({
         />
       )}
       {/* the topbar stays above it: settings, help and leaving never wait on a keep/mulligan */}
-      {openingHand && (
+      {!introActive && openingHand && (
         <OpeningHand
           key={`${youSeat}:${snapshot.epoch}`}
           view={view}
@@ -675,7 +678,7 @@ export function Table({
         />
       )}
       <ImpactLayer event={snapshot.event} epoch={snapshot.epoch} view={view} />
-      {introView && <MatchIntro view={introView} youSeat={youSeat} />}
+      {introView && <MatchIntro view={introView} youSeat={youSeat} onComplete={completeIntro} />}
       {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
       {livePlacement === 'modal' && <PromptModal prompt={prompt} />}
       {livePlacement === 'sheet' && prompt}

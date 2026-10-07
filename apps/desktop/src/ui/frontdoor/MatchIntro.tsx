@@ -1,9 +1,9 @@
 /**
  * The "versus" beat when a table first comes up: every player's commander
  * slides in from their side of the table, in their seat's hue, then the
- * whole thing fades away. Overlay only — it never holds the AnimationQueue,
- * and a click (or the timer) dismisses it, so the d20 roll or the mulligan
- * underneath is never blocked for long. Skipped when effect intensity is off.
+ * whole thing fades away. The next pregame screen waits for onComplete after
+ * the fade; the AnimationQueue keeps running. A click can skip the hold.
+ * Skipped when effect intensity is off.
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -12,30 +12,34 @@ import { clockwiseOpponents } from '../../game/seatOrder';
 import { seatPlate, type SeatPlate as Plate } from './seatPlate';
 import { useFx } from './useFx';
 
-const HOLD_S = 1.7;
+const HOLD_MS = 1500;
 
 function plates(view: PlayerView, youSeat: Seat): Plate[] {
   const order = [...clockwiseOpponents(view.players.length, youSeat), youSeat];
   return order.map((seat) => seatPlate(view, seat));
 }
 
-export function MatchIntro({ view, youSeat }: { view: PlayerView; youSeat: Seat }) {
+export function MatchIntro({ view, youSeat, onComplete }: { view: PlayerView; youSeat: Seat; onComplete: () => void }) {
   const fx = useFx();
   const [open, setOpen] = useState(fx.level !== 'off');
   const [list] = useState(() => plates(view, youSeat));
 
   useEffect(() => {
+    if (fx.level === 'off') {
+      setOpen(false);
+      onComplete();
+      return;
+    }
     if (!open) return;
-    const t = setTimeout(() => setOpen(false), fx.dur(HOLD_S) * 1000);
+    const t = setTimeout(() => setOpen(false), HOLD_MS);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, fx.level, onComplete]);
 
   const d = fx.dur(0.5);
   const opponents = list.slice(0, -1);
   const you = list[list.length - 1]!;
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={onComplete}>
       {open && (
         <motion.div
           className="match-intro"
