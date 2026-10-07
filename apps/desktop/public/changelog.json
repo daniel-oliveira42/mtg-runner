@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.15+4ab51d0",
+    "date": "2026-10-07T17:47:53.915Z",
+    "highlights": [
+      "Criatura com muitos equipamentos e auras fica legível no campo e mostra todos os anexos no inspetor"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/10ba03e0076b72544c87ea349c93cad17f3ea396...4ab51d005a4af6e592c79a8ad64ba054c0a6c7e6"
+  },
+  {
     "version": "0.0.14+60bb083",
     "date": "2026-10-07T17:13:21.903Z",
     "highlights": [
@@ -268,12 +277,5 @@
     ],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/e1044a61b3af66748b0640bc1e5f3ae7b046c462...c02ebb7d6e2c3c047d19dd04c4307b02f5f9e1c1"
-  },
-  {
-    "version": "0.0.1+194e4cc",
-    "date": "2026-09-16T17:29:13.213Z",
-    "highlights": [],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/9b5aa3d83a5c02ad2bda4d6dee21b23d38d92cb8...194e4ccd176fa791243c44dfdbd277dc84da5bb4"
   }
 ]
