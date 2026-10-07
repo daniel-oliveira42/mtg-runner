@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.14+60bb083",
+    "date": "2026-10-07T17:13:21.903Z",
+    "highlights": [
+      "Implement attachment drag-and-drop functionality"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/bf9d9353bd58d23a347cec04a993d51bd7709121...60bb0838ab96483ed540a1d067e5e3daa7a6d8ea"
+  },
+  {
     "version": "0.0.13+a8af7b8",
     "date": "2026-10-07T17:03:46.045Z",
     "highlights": [
@@ -266,14 +275,5 @@
     "highlights": [],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/9b5aa3d83a5c02ad2bda4d6dee21b23d38d92cb8...194e4ccd176fa791243c44dfdbd277dc84da5bb4"
-  },
-  {
-    "version": "0.0.1+c487126",
-    "date": "2026-09-16T16:52:14.724Z",
-    "highlights": [
-      "inspecionar uma carta ficou mais fácil, com ajustes na interface"
-    ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/bdc0eaa8faee65f5515bf550317442b404bfefad...c4871269fbf33eeb091d3f3fa166a812123bdc4f"
   }
 ]
