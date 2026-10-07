@@ -8,7 +8,7 @@
  * matters here, and layoutId already gives it.
  */
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { ArrowRight, Ban, Crown, RotateCw, Sparkles, X, Zap } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
@@ -20,6 +20,7 @@ import { Icon } from './Icon';
 import { LifeCount } from './LifeCount';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
 import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
+import { applyHandOrder, reorderByPointer } from './handOrder';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -125,12 +126,6 @@ function cardProps(
   };
 }
 
-const EMPTY_ROW: Record<BoardRow, string> = {
-  front: 'sem criaturas',
-  middle: 'sem artefatos nem encantamentos',
-  back: 'sem terrenos',
-};
-
 /** "criaturas viradas", "terrenos virados" */
 const FEMININE: ReadonlySet<PermanentGroup> = new Set(['creature', 'battle']);
 
@@ -167,6 +162,9 @@ export function Battlefield({
   onToggleBatch,
 }: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow }) {
   const { groups, metrics } = layoutRow(view, seat, row);
+  // No card of this row on the board: the section does not exist, so it cannot
+  // reserve a band. The seat only keeps hand, lands and non-land permanents.
+  if (groups.length === 0) return null;
   // creatures and support share a band at one size; only the land row is smaller
   const compact = row === 'back';
   const props = (o: ObjectView) =>
@@ -224,7 +222,6 @@ export function Battlefield({
           </div>
         </section>
       ))}
-      {groups.length === 0 && <span className="row__empty">{EMPTY_ROW[row]}</span>}
     </div>
   );
 }
@@ -260,14 +257,93 @@ export function Command({ view, seat, interaction, layoutIdFor, onHoverCard, blo
 }
 
 export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: ZoneProps) {
-  const hand = view.zones[seat]?.hand ?? [];
+  const raw = view.zones[seat]?.hand ?? [];
+  const sortable = view.viewer === seat && raw.length > 1 && raw.every((c) => !('hidden' in c));
+  const rowRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: ObjectId; x: number; y: number; active: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [saved, setSaved] = useState<ObjectId[] | null>(null);
+  const [preview, setPreview] = useState<ObjectId[] | null>(null);
+  const [sortingId, setSortingId] = useState<ObjectId | null>(null);
+  const ids = raw.map((c) => c.objectId);
+  const visualIds = preview ?? applyHandOrder(ids, saved);
+  const visualRef = useRef(visualIds);
+  visualRef.current = visualIds;
+  const byId = new Map(raw.map((c) => [c.objectId, c]));
+  const hand = visualIds.map((id) => byId.get(id)).filter((c): c is (typeof raw)[number] => !!c);
+
+  const centerOf = (id: ObjectId) => {
+    const el = rowRef.current?.querySelector<HTMLElement>(`[data-object-id="${id}"]`);
+    if (!el) return undefined;
+    const r = el.getBoundingClientRect();
+    return r.left + r.width / 2;
+  };
+
+  const onPointerDown = (e: ReactPointerEvent, id: ObjectId) => {
+    if (!sortable || e.button !== 0 || e.ctrlKey || e.metaKey) return;
+    drag.current = { id, x: e.clientX, y: e.clientY, active: false };
+  };
+
+  const onPointerMove = (e: ReactPointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.active) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      d.active = true;
+      setSortingId(d.id);
+      // Capturing on pointerdown retargets the click onto the row, so a tap
+      // never reaches the card. Capture only once it is actually a reorder.
+      rowRef.current?.setPointerCapture(e.pointerId);
+    }
+    const current = visualRef.current;
+    const next = reorderByPointer(current, d.id, e.clientX, centerOf);
+    if (next.join() !== current.join()) {
+      visualRef.current = next;
+      setPreview(next);
+    }
+  };
+
+  const finishDrag = (commit: boolean) => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.active && commit) {
+      suppressClick.current = true;
+      setSaved(visualRef.current);
+    }
+    setPreview(null);
+    setSortingId(null);
+  };
+
   return (
-    <div className="row row--hand" style={{ '--n': Math.max(1, hand.length) } as CSSProperties}>
+    <div
+      ref={rowRef}
+      className="row row--hand"
+      style={{ '--n': Math.max(1, hand.length) } as CSSProperties}
+      onPointerMove={sortable ? onPointerMove : undefined}
+      onPointerUp={sortable ? () => finishDrag(true) : undefined}
+      onPointerCancel={sortable ? () => finishDrag(false) : undefined}
+      onClickCapture={
+        sortable
+          ? (e) => {
+              if (!suppressClick.current) return;
+              suppressClick.current = false;
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          : undefined
+      }
+    >
       {hand.map((c) =>
         'hidden' in c ? (
           <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
         ) : (
-          <CardBox key={c.objectId} {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
+          <div
+            key={c.objectId}
+            className={sortingId === c.objectId ? 'hand-slot is-sorting' : 'hand-slot'}
+            onPointerDown={sortable ? (e) => onPointerDown(e, c.objectId) : undefined}
+          >
+            <CardBox {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
+          </div>
         ),
       )}
       {hand.length === 0 && <span className="row__empty">mão vazia</span>}

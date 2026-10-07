@@ -212,8 +212,10 @@ export function CardBox({
 export function HiddenBox({ layoutId }: { layoutId: string }) {
   return (
     <motion.div layout layoutId={layoutId} className="card card--hidden" transition={{ duration: 0.22 }}>
-      <div className="card__inner">
-        <img className="card__art" src="/card-back.jpg" alt="" draggable={false} />
+      <div className="card__tilt">
+        <div className="card__inner">
+          <img className="card__art" src="/card-back.jpg" alt="" draggable={false} />
+        </div>
       </div>
     </motion.div>
   );

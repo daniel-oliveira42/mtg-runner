@@ -2501,8 +2501,8 @@ button:disabled {
    (4 seats) case without separate border-left/border-top rules. */
 .seats {
   display: grid;
-  gap: 6px;
-  padding: 6px;
+  gap: 2px;
+  padding: 2px;
   min-width: 0;
   min-height: 0;
 }
@@ -2536,16 +2536,12 @@ button:disabled {
   --w: 60px;
 }
 
-.seats--3 .zone__label,
-.seats--4 .zone__label {
-  flex: 0 0 42px;
-  font-size: 8px;
-}
-
 .seats--3 .seat,
 .seats--4 .seat {
-  padding: 7px 9px;
-  gap: 4px;
+  --seat-pad-x: 8px;
+  --seat-pad-y: 6px;
+  padding: var(--seat-pad-y) var(--seat-pad-x);
+  gap: 6px;
 }
 
 .seats--3 .playerbar,
@@ -2568,15 +2564,17 @@ button:disabled {
 
 .seat {
   --corner: 50% 0%;
+  --seat-pad-x: 10px;
+  --seat-pad-y: 8px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 9px 14px;
+  gap: 8px;
+  padding: var(--seat-pad-y) var(--seat-pad-x);
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   position: relative;
-  border-radius: 12px;
+  border-radius: 4px;
   /* Each quadrant is its owner's mat: a wash of the seat hue from the outer
      corner, over a translucent dark so the table's lamp still reads through.
      Cards sit on the dark half of the wash — art contrast is untouched. */
@@ -2677,20 +2675,27 @@ button:disabled {
 
 .table__body--focus-you .seat.is-focused,
 .table__body--focus-other .seat.is-focused {
-  padding: 12px 18px;
-  gap: 10px;
+  --seat-pad-x: 22px;
+  --seat-pad-y: 16px;
+  --band-pad-y: 16px;
+  --band-pad-x: 20px;
+  padding: var(--seat-pad-y) var(--seat-pad-x);
+  gap: 18px;
   overflow: hidden;
 }
 
-.table__body--focus-you .seat--you > :first-child {
+/* In the focused vista the bands share the height, so the auto margin that
+   pins the block to the bottom of a quadrant must not swallow that room.
+   Exception: a hand with nothing on the board yet — it stays the bottom
+   band, the way it does once the first permanent arrives. */
+.table__body--focus-you .seat--you > .playerbar + .zone--field,
+.table__body--focus-you .seat--you > .playerbar + .zone--back {
   margin-top: 0;
 }
 
-/* undo the three/four-boards-in-one-body squeeze of .seats--3/4 */
-.table__body--focus-you .zone__label,
-.table__body--focus-other .zone__label {
-  flex: 0 0 62px;
-  font-size: 11px;
+.table__body--focus-you .seat--you > .playerbar + .zone--hand {
+  flex: 0 0 auto;
+  height: 36%;
 }
 
 .table__body--focus-other .playerbar {
@@ -2709,42 +2714,70 @@ button:disabled {
   min-width: 36px;
 }
 
-/* Each zone takes a share of the height instead of its content's height.
-   Your own hand is what you read most; an opponent's is card backs, so the
-   field takes that room. */
+/* Each present band — hand, lands, non-land permanents — takes an equal share
+   of the height. A band with no card is not rendered (Table.tsx), so the
+   cards that are there grow into the room. An empty hand keeps only its
+   label. An opponent's hand is card backs, so it stays the short one. */
 .table__body--focus-you .zone,
 .table__body--focus-other .zone {
   min-height: 0;
   align-items: stretch;
 }
 
-.table__body--focus-you .zone--field {
-  flex: 1.95 1 0;
+.table__body--focus-you .zone--field,
+.table__body--focus-you .zone--back,
+.table__body--focus-you .zone--hand,
+.table__body--focus-other .zone--field,
+.table__body--focus-other .zone--back {
+  flex: 1 1 0;
 }
 
-/* plenty of height here: creatures and support always get a line each */
-.table__body--focus-you .zone--field,
-.table__body--focus-other .zone--field {
-  flex-direction: column;
+.table__body--focus-other .zone--hand {
+  flex: 0.42 1 0;
+}
+
+.table__body--focus-you .zone--hand:not(:has(.card)),
+.table__body--focus-other .zone--hand:not(:has(.card)) {
+  flex: 0 0 auto;
+}
+
+/* Non-land permanents share one line. Creature, artifact and enchantment are
+   sections on that line, and only the sections with a card exist. Past the
+   floor the line scrolls sideways. */
+.table__body--focus-you .seat .zone--field,
+.table__body--focus-other .seat .zone--field {
+  flex-direction: row;
   flex-wrap: nowrap;
-  gap: 8px;
+  align-items: center;
+  gap: 24px;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
-.table__body--focus-other .zone--field {
-  flex-direction: column-reverse;
+.table__body--focus-you .zone--back,
+.table__body--focus-other .zone--back {
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
-/* The band is the box both rows measure, so creatures and support get the
-   SAME card size: Table.tsx puts the widest row's `--field-n`/`--field-gutter`
-   and the stacked heights (`--field-stackh`, `--field-lines`) on the zone. */
+/* The band is the box the cards measure, so every section of it gets the
+   same size: Table.tsx puts the combined `--field-n`/`--field-gutter` and
+   the tallest stack (`--field-stackh`) on the non-land zone. Lands measure
+   their own zone the same way, one line. */
 .table__body--focus-you .zone--field,
-.table__body--focus-other .zone--field {
+.table__body--focus-other .zone--field,
+.table__body--focus-you .zone--back,
+.table__body--focus-other .zone--back {
   container-type: size;
-  justify-content: center;
+  justify-content: safe center;
+  align-items: center;
+  padding: var(--band-pad-y) var(--band-pad-x);
 }
 
 .table__body--focus-you .zone--field > .row,
-.table__body--focus-other .zone--field > .row {
+.table__body--focus-other .zone--field > .row,
+.table__body--focus-you .zone--back > .row,
+.table__body--focus-other .zone--back > .row {
   container-type: normal;
   flex: 0 0 auto;
 }
@@ -2752,29 +2785,9 @@ button:disabled {
 .table__body--focus-you .zone--field .row--board .card,
 .table__body--focus-other .zone--field .row--board .card {
   --fit: min(
-    calc((100cqh - var(--field-lines, 1) * (14px + var(--head-h)) - 8px) / (1.4 * var(--field-stackh, 1))),
-    calc((100cqw - var(--field-gutter, 0px)) / var(--field-n, 1))
+    calc((100cqh - var(--head-h) - 12px) / (1.4 * var(--field-stackh, 1))),
+    calc((100cqw - var(--field-gutter, 0px) - (var(--field-n, 1) - 1) * 10px) / var(--field-n, 1))
   );
-}
-
-.table__body--focus-you .zone--back {
-  flex: 0.7 1 0;
-}
-
-.table__body--focus-you .zone--hand {
-  flex: 1.2 1 0;
-}
-
-.table__body--focus-other .zone--field {
-  flex: 1.9 1 0;
-}
-
-.table__body--focus-other .zone--back {
-  flex: 0.75 1 0;
-}
-
-.table__body--focus-other .zone--hand {
-  flex: 0.45 1 0;
 }
 
 /* Each row is the box its cards measure: as tall as the row allows (minus a
@@ -2790,21 +2803,49 @@ button:disabled {
 
 .table__body--focus-you .row .card,
 .table__body--focus-other .row .card {
-  --fit: min(calc((100cqh - 14px) / 1.4), calc((100cqw - (var(--n, 1) - 1) * 7px) / var(--n, 1)));
-  --w: clamp(64px, var(--fit), 300px);
+  --fit: min(calc((100cqh - 8px) / 1.4), calc((100cqw - (var(--n, 1) - 1) * 12px) / var(--n, 1)));
+  --w: clamp(64px, var(--fit), 280px);
 }
 
 .table__body--focus-you .row--board .card,
 .table__body--focus-other .row--board .card {
   --fit: min(
-    calc((100cqh - 14px - var(--head-h)) / (1.4 * var(--stackh, 1))),
-    calc((100cqw - var(--gutter, 0px)) / var(--n, 1))
+    calc((100cqh - var(--head-h) - 12px) / (1.4 * var(--stackh, 1))),
+    calc((100cqw - var(--gutter, 0px) - (var(--n, 1) - 1) * 10px) / var(--n, 1))
   );
 }
 
-.table__body--focus-you .row--back .card,
-.table__body--focus-other .row--back .card {
-  --w: clamp(48px, var(--fit), 300px);
+/* Roomier than the classic table: the metrics still assume 7px / 14px, and
+   the extra 10px per step is subtracted in the --fit formulas above. */
+.table__body--focus-you .row--board,
+.table__body--focus-other .row--board {
+  gap: 24px;
+}
+
+.table__body--focus-you .board-group__cards,
+.table__body--focus-other .board-group__cards {
+  gap: 17px;
+}
+
+.table__body--focus-you .board-group + .board-group::before,
+.table__body--focus-other .board-group + .board-group::before {
+  left: -12px;
+}
+
+.table__body--focus-you .zone--hand,
+.table__body--focus-other .zone--hand {
+  margin-inline: 0;
+  padding: var(--band-pad-y) var(--band-pad-x);
+  /* the hand row measures itself, so it has to fill the band */
+  align-items: stretch;
+}
+
+.table__body--focus-you .row--hand,
+.table__body--focus-other .row--hand {
+  align-items: flex-end;
+  gap: 12px;
+  padding-top: 18px;
+  padding-bottom: 8px;
 }
 
 .seat--opponent .row__empty {
@@ -2828,10 +2869,12 @@ button:disabled {
     linear-gradient(#0000, #ffffff07);
 }
 
-/* Your zones hug the player bar when there is room to spare. An auto margin
-   does it without `justify-content: flex-end`, which would push the campo
-   out of reach above the scroll when there is NOT room. */
-.seat--you > :first-child {
+/* The life bar stays at the top. Spare room sits above whatever is actually
+   on the mat — the battlefield when a permanent is there, otherwise the hand
+   itself — so the hand always stays the edge closest to you. An empty board
+   used to keep that pin on the field zone; that zone is gone until a card
+   is played, so the pin has to follow the first zone after the bar. */
+.seat--you > .playerbar + .zone {
   margin-top: auto;
 }
 
@@ -2887,20 +2930,9 @@ button:disabled {
 .zone {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 6px;
   min-width: 0;
   min-height: 0;
-}
-
-.zone__label {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  flex: 0 0 62px;
-  padding-top: 4px;
-  user-select: none;
 }
 
 /* campo/mão/terrenos are always exactly one row tall — a row that doesn't
@@ -2910,6 +2942,22 @@ button:disabled {
 .zone--hand {
   flex: 0 0 auto;
   min-width: 0;
+}
+
+/* A hairline in the seat hue, edge to edge of the mat. No fill: the playmat
+   shows through, and the line is enough to tell the hand from the lands. */
+.zone--hand {
+  align-items: stretch;
+  margin-inline: calc(var(--seat-pad-x) * -1);
+  padding-inline: var(--seat-pad-x);
+  border-radius: 0;
+  border-top: 1px solid color-mix(in srgb, var(--hue) 28%, transparent);
+  background: none;
+  box-shadow: none;
+}
+
+.seat--you .zone--hand {
+  border-top-color: color-mix(in srgb, var(--hue) 45%, transparent);
 }
 
 .row {
@@ -2922,6 +2970,54 @@ button:disabled {
   min-height: 42px;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+/* overflow-x: auto forces the vertical axis to clip, so the lift lives in
+   padding instead of painting outside the row. */
+.row--hand {
+  align-items: flex-end;
+  gap: 5px;
+  padding-top: 14px;
+}
+
+.hand-slot {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.hand-slot:hover,
+.hand-slot.is-sorting,
+.row--hand .card:hover {
+  z-index: 5;
+}
+
+.row--hand .card:hover .card__tilt,
+.row--hand .card.card--clickable:hover .card__tilt,
+.row--hand .hand-slot.is-sorting .card__tilt {
+  transform: translateY(-12px);
+}
+
+.row--hand .card:hover .card__inner,
+.row--hand .card.card--clickable:hover .card__inner,
+.row--hand .hand-slot.is-sorting .card__inner {
+  box-shadow: 0 10px 16px rgba(0, 0, 0, 0.55);
+}
+
+.row--hand .card.card--choosable:hover .card__inner,
+.row--hand .hand-slot.is-sorting .card.card--choosable .card__inner {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 80%, transparent),
+    0 0 6px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 10px 16px rgba(0, 0, 0, 0.55);
+}
+
+.hand-slot.is-sorting {
+  z-index: 6;
+  cursor: grabbing;
+}
+
+.seat--you .hand-slot {
+  cursor: grab;
 }
 
 /* ---- battlefield rows (boardLayout.ts): named sections side by side, each
@@ -3110,13 +3206,15 @@ button:disabled {
 }
 
 .card--choosable .card__inner {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 80%, transparent),
+    0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .card--selected .card__inner {
   border-color: var(--ok);
-  box-shadow: 0 0 0 3px var(--ok);
+  box-shadow: 0 0 0 2px var(--ok);
 }
 
 .card--batchpicked .card__inner {
@@ -3130,7 +3228,7 @@ button:disabled {
 
 .card--attacking .card__inner {
   border-color: var(--danger);
-  box-shadow: 0 0 0 2px var(--danger), 0 0 14px #c9556a88;
+  box-shadow: 0 0 0 2px var(--danger), 0 0 6px #c9556a88;
 }
 
 /* Reused by the commander-damage lethal chip too (same red, same meaning:
@@ -3139,7 +3237,7 @@ button:disabled {
    (card--attacking-live); a spotlight-only highlight keeps the static ring. */
 @keyframes card-danger-glow {
   50% {
-    box-shadow: 0 0 0 2px var(--danger), 0 0 22px #c9556aaa;
+    box-shadow: 0 0 0 2px var(--danger), 0 0 8px #c9556aaa;
   }
 }
 
@@ -3204,7 +3302,7 @@ button:disabled {
 
 .card--droppable .card__inner {
   border-color: var(--ok);
-  box-shadow: 0 0 0 3px var(--ok), 0 0 16px #5aa46988;
+  box-shadow: 0 0 0 2px var(--ok), 0 0 6px #5aa46988;
   /* Only ever applied while a block/attack drag is actually armed
      (cardProps()'s `droppable`) — never loops on an idle board. */
   animation: card-drop-glow 1.6s ease-in-out infinite;
@@ -3212,7 +3310,7 @@ button:disabled {
 
 @keyframes card-drop-glow {
   50% {
-    box-shadow: 0 0 0 3px var(--ok), 0 0 22px #5aa469cc;
+    box-shadow: 0 0 0 2px var(--ok), 0 0 8px #5aa469cc;
   }
 }
 
@@ -3244,7 +3342,7 @@ button:disabled {
 }
 
 .table[data-effect-intensity='off'] .card--droppable .card__inner {
-  box-shadow: 0 0 0 3px var(--ok);
+  box-shadow: 0 0 0 2px var(--ok);
 }
 
 .table[data-effect-intensity='off'] .playerbar__cmd b.is-lethal {
@@ -5242,9 +5340,9 @@ kbd {
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  padding: 3px 10px;
-  margin: 0 -6px;
-  border-radius: 9px;
+  padding: 3px 8px;
+  margin: 0 calc(var(--seat-pad-x, 6px) * -1);
+  border-radius: 4px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 20%, #0a0b10e0), #0a0b1099 60%, #0a0b1000);
   border-left: 3px solid color-mix(in srgb, var(--hue) 70%, transparent);
 }
@@ -9076,7 +9174,7 @@ kbd {
 .sheet__cell.is-hit:hover .card__inner {
   box-shadow:
     0 0 0 2px var(--gold-1),
-    0 0 22px rgba(243, 212, 138, 0.45),
+    0 0 8px rgba(243, 212, 138, 0.45),
     0 14px 28px rgba(0, 0, 0, 0.6);
 }
 

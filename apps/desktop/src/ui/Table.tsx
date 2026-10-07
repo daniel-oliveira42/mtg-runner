@@ -61,7 +61,7 @@ import {
   type InspectedCard,
   type ZoneProps,
 } from './Board';
-import { layoutRow } from './boardLayout';
+import { GROUP_GAP, layoutRow } from './boardLayout';
 import { AttackArrows, CombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
@@ -698,9 +698,9 @@ export function Table({
 }
 
 /**
- * One seat's board. Zone order mirrors the seat's side of the table: an
- * opponent's campo sits closest to the middle (where combat happens) and their
- * hand furthest away; yours is the same, upside down.
+ * One seat's board. The life bar is at the top of every seat. Your creatures
+ * stay above your lands and hand, toward the middle of the table; an
+ * opponent's creatures stay below theirs, also toward the middle.
  */
 function SeatPanel({
   zones,
@@ -731,7 +731,7 @@ function SeatPanel({
     <PlayerBar
       view={view}
       seat={seat}
-      side={you ? 'bottom' : 'top'}
+      side="top"
       you={you}
       interaction={interaction}
       attackDrag={attackDrag}
@@ -753,34 +753,37 @@ function SeatPanel({
   );
   const hand = (
     <div className="zone zone--hand">
-      <span className="zone__label">Mão</span>
       <Hand {...zones} seat={seat} />
     </div>
   );
-  // Creatures and the non-land support share one band (boardLayout.ts): side by
-  // side while both fit, the support wrapping to its own line (away from the
-  // middle of the table) once they don't. Lands always get the row by the player.
-  const front = layoutRow(view, seat, 'front').metrics;
+  // Three bands, in table order: non-land permanents toward the middle of the
+  // table, lands by the player, hand at the edge. A band is rendered only once
+  // a card of it is actually there — creature, artifact and enchantment are
+  // sections inside the non-land band, not rows reserved in advance. The
+  // focused vista (styles.css) sizes every present band from the room it has,
+  // one line of cards, so an empty group never shrinks the cards that exist.
+  const front = layoutRow(view, seat, 'front');
   const middle = layoutRow(view, seat, 'middle');
-  const support = middle.groups.length > 0;
-  // the focused vista sizes both rows of the band from these, so they share one card size
+  const lands = layoutRow(view, seat, 'back');
+  const fieldRows = [front, middle].filter((r) => r.groups.length > 0);
   const fieldFit = {
-    '--field-n': Math.max(front.n, support ? middle.metrics.n : 0),
-    '--field-gutter': `${Math.max(front.gutter, support ? middle.metrics.gutter : 0)}px`,
-    '--field-stackh': front.stackh + (support ? middle.metrics.stackh : 0),
-    '--field-lines': support ? 2 : 1,
+    '--field-n': Math.max(1, fieldRows.reduce((sum, r) => sum + r.metrics.n, 0)),
+    '--field-gutter': `${fieldRows.reduce((sum, r) => sum + r.metrics.gutter, 0) + Math.max(0, fieldRows.length - 1) * GROUP_GAP}px`,
+    '--field-stackh': Math.max(1, ...fieldRows.map((r) => r.metrics.stackh)),
   } as CSSProperties;
-  const field = (
-    <div className="zone zone--board zone--field" style={fieldFit}>
-      <Battlefield {...zones} seat={seat} row="front" />
-      {support && <Battlefield {...zones} seat={seat} row="middle" />}
-    </div>
-  );
-  const back = (
-    <div className="zone zone--board zone--back">
-      <Battlefield {...zones} seat={seat} row="back" />
-    </div>
-  );
+  const field =
+    fieldRows.length > 0 ? (
+      <div className="zone zone--board zone--field" style={fieldFit}>
+        {front.groups.length > 0 && <Battlefield {...zones} seat={seat} row="front" />}
+        {middle.groups.length > 0 && <Battlefield {...zones} seat={seat} row="middle" />}
+      </div>
+    ) : null;
+  const back =
+    lands.groups.length > 0 ? (
+      <div className="zone zone--board zone--back">
+        <Battlefield {...zones} seat={seat} row="back" />
+      </div>
+    ) : null;
 
   return (
     <section
@@ -797,10 +800,10 @@ function SeatPanel({
     >
       {you ? (
         <>
+          {bar}
           {field}
           {back}
           {hand}
-          {bar}
         </>
       ) : (
         <>
