@@ -332,9 +332,14 @@ export function Table({
     else onVista({ kind: 'focus', seat });
   };
 
+  // ADR-051: the opening hands, from the first card dealt until turn 1 begins
+  const openingHand = view.turn.number === 0 && !view.over && view.zones.some((z) => z.hand.length > 0);
+
   const board = (
     <main
-      className={['table', asideOpen ? '' : 'table--aside-collapsed', asideDrawer ? 'table--aside-drawer' : ''].filter(Boolean).join(' ')}
+      className={['table', asideOpen ? '' : 'table--aside-collapsed', asideDrawer ? 'table--aside-drawer' : '', openingHand ? 'table--opening' : '']
+        .filter(Boolean)
+        .join(' ')}
       data-effect-intensity={settings.effectIntensity}
       data-playmat={settings.playmat}
     >
@@ -638,15 +643,14 @@ export function Table({
           }}
         />
       )}
-      {/* ADR-051: the opening hands, from the first card dealt until turn 1 begins */}
-      {view.turn.number === 0 && !view.over && view.zones.some((z) => z.hand.length > 0) && (
+      {/* the topbar stays above it: settings, help and leaving never wait on a keep/mulligan */}
+      {openingHand && (
         <OpeningHand
           view={view}
           youSeat={youSeat}
           pending={snapshot.pending}
           log={log}
           decide={(decisionId, choice) => table.act({ type: 'decide', seat: youSeat, decisionId, choice })}
-          onHoverCard={setInspected}
         />
       )}
       <ImpactLayer event={snapshot.event} epoch={snapshot.epoch} view={view} />
