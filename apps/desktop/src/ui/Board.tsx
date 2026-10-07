@@ -10,7 +10,7 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { ArrowRight, Ban, Crown, Sparkles, X, Zap } from 'lucide-react';
+import { ArrowRight, Ban, Crown, RotateCw, Sparkles, X, Zap } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
@@ -19,6 +19,7 @@ import { isLegalAttack } from './attackAssign';
 import { Icon } from './Icon';
 import { LifeCount } from './LifeCount';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
+import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -124,48 +125,106 @@ function cardProps(
   };
 }
 
-/**
- * How many card widths a row holds, as `--n` on the row: the focused vista
- * (styles.css) sizes cards to share the row's width instead of scrolling. An
- * attachment is drawn at 0.6 of its host there. No effect on the classic table.
- */
-function rowWidth(hosts: ObjectView[], view: PlayerView): CSSProperties {
-  const attached = view.battlefield.filter((o) => hosts.some((h) => h.objectId === o.attachedTo)).length;
-  return { '--n': Math.max(1, hosts.length + attached * 0.6) } as CSSProperties;
+const EMPTY_ROW: Record<BoardRow, string> = {
+  front: 'sem criaturas',
+  middle: 'sem artefatos nem encantamentos',
+  back: 'sem terrenos',
+};
+
+/** "criaturas viradas", "terrenos virados" */
+const FEMININE: ReadonlySet<PermanentGroup> = new Set(['creature', 'battle']);
+
+function groupTitle(id: PermanentGroup, count: number, tapped: number): string {
+  const label = count === 1 ? GROUP_SINGULAR[id] : GROUP_LABEL[id].toLowerCase();
+  if (tapped === 0) return `${count} ${label}`;
+  const word = (stem: string, n: number) => `${n} ${stem}${FEMININE.has(id) ? 'a' : 'o'}${n === 1 ? '' : 's'}`;
+  return `${count} ${label} — ${word('virad', tapped)}, ${word('desvirad', count - tapped)}`;
 }
 
-export function Battlefield({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
-  const rest = view.battlefield.filter((o) => o.controller === seat && !o.types.includes('Land') && o.attachedTo === null);
-  const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
-  return (
-    <div className="row row--permanents" style={rowWidth(rest, view)}>
-      {rest.map((o) => (
-        <div key={o.objectId} className="card-stack">
-          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
-          {attachedOf(o.objectId).map((a) => (
-            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
-          ))}
-        </div>
+/**
+ * One battlefield row of one seat, organized by boardLayout.ts: named sections,
+ * identical copies piled, attachments peeking out behind their host. Each card
+ * is still its own CardBox with its own `layoutId` and `data-object-id`, so
+ * the hand→campo flight, combat arrows, anchored prompts and the marquee find
+ * it exactly as before.
+ *
+ * The row's metrics go to CSS as `--n` (card widths), `--gutter` (px of gaps)
+ * and `--stackh` (tallest host + attachments, in card heights): the focused
+ * vista (styles.css) sizes cards to fit the row with them. No effect on the
+ * classic table, which scrolls sideways instead.
+ */
+export function Battlefield({
+  row,
+  view,
+  seat,
+  interaction,
+  layoutIdFor,
+  onHoverCard,
+  blockDrag,
+  attackDrag,
+  onCardMenu,
+  batchSelect,
+  onToggleBatch,
+}: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow }) {
+  const { groups, metrics } = layoutRow(view, seat, row);
+  // creatures and support share a band at one size; only the land row is smaller
+  const compact = row === 'back';
+  const props = (o: ObjectView) =>
+    cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch);
+  // A pile opens up while a decision offers any copy in it (a target, a cost,
+  // a payment), so it is never aimed at through a sliver. Not for `reservable`:
+  // every untapped mana source is one at your priority, and your lands would
+  // never pile — reserving is a side click the visible strip already takes.
+  const live = (o: ObjectView) => interaction.choosable.has(o.objectId) || !!batchSelect?.has(o.objectId);
+  const stack = (slot: BoardSlot) => (
+    <div key={slot.host.objectId} className="card-stack" style={{ '--peek': slot.peek } as CSSProperties}>
+      {slot.attached.map((a) => (
+        <CardBox
+          key={a.objectId}
+          {...props(a)}
+          compact={compact}
+          hue={a.controller !== slot.host.controller ? a.controller : undefined}
+        />
       ))}
-      {rest.length === 0 && <span className="row__empty">sem permanentes</span>}
+      <CardBox {...props(slot.host)} compact={compact} />
     </div>
   );
-}
-
-export function Lands({ view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: Omit<ZoneProps, 'hiddenLayoutId'>) {
-  const lands = view.battlefield.filter((o) => o.controller === seat && o.types.includes('Land') && o.attachedTo === null);
-  const attachedOf = (host: ObjectId) => view.battlefield.filter((o) => o.attachedTo === host);
   return (
-    <div className="row row--lands" style={rowWidth(lands, view)}>
-      {lands.map((o) => (
-        <div key={o.objectId} className="card-stack">
-          <CardBox {...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
-          {attachedOf(o.objectId).map((a) => (
-            <CardBox key={a.objectId} {...cardProps(a, view, interaction, layoutIdFor(a), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} compact />
-          ))}
-        </div>
+    <div
+      className={`row row--board row--${row}`}
+      style={{ '--n': metrics.n, '--gutter': `${metrics.gutter}px`, '--stackh': metrics.stackh } as CSSProperties}
+    >
+      {groups.map((g) => (
+        <section key={g.id} className={`board-group board-group--${g.id}`} aria-label={g.label}>
+          <header className="board-group__head" title={groupTitle(g.id, g.count, g.tapped)}>
+            <span className="board-group__label">{g.label}</span>
+            <b className="board-group__count">{g.count}</b>
+            {g.tapped > 0 && (
+              <span className="board-group__tapped">
+                <Icon icon={RotateCw} size={9} />
+                {g.tapped}
+              </span>
+            )}
+          </header>
+          <div className="board-group__cards">
+            {g.piles.map((p) =>
+              p.slots.length === 1 ? (
+                stack(p.slots[0]!)
+              ) : (
+                <div
+                  key={p.key}
+                  className={`card-pile${p.slots.some((s) => live(s.host)) ? ' is-spread' : ''}`}
+                  title={`${p.slots.length}× ${p.slots[0]!.host.name}`}
+                >
+                  {p.slots.map(stack)}
+                  <span className="card-pile__count">×{p.slots.length}</span>
+                </div>
+              ),
+            )}
+          </div>
+        </section>
       ))}
-      {lands.length === 0 && <span className="row__empty">sem terrenos</span>}
+      {groups.length === 0 && <span className="row__empty">{EMPTY_ROW[row]}</span>}
     </div>
   );
 }

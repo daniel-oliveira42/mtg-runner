@@ -10,7 +10,9 @@
 import { motion } from 'motion/react';
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
+import { RotateCw } from 'lucide-react';
 import { manaSymbols } from './format';
+import { Icon } from './Icon';
 import { CardFlyovers, CardStatus, useCardFx } from './CardStatus';
 import { statusTitle } from './statusItems';
 import { getSettings, subscribeSettings } from '../game/settings';
@@ -45,6 +47,8 @@ export interface CardBoxProps {
   onToggleBatch?: () => void;
   /** part of the current batch selection — its own ring, distinct from `selected` (a decision pick) */
   batchSelected?: boolean;
+  /** an attachment controlled by another seat than its host's: outlined in that seat's hue */
+  hue?: number;
 }
 
 export function CardBox({
@@ -68,6 +72,7 @@ export function CardBox({
   onContextMenu,
   onToggleBatch,
   batchSelected,
+  hue,
 }: CardBoxProps) {
   const cost = manaSymbols((def?.faces[card.faceIndex] ?? def?.faces[0])?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
@@ -83,6 +88,7 @@ export function CardBox({
     compact ? 'card--compact' : '',
     card.tapped ? 'card--tapped' : '',
     card.attachedTo !== null ? 'card--attached' : '',
+    hue !== undefined ? 'card--foreign' : '',
     doesntUntap ? 'card--stuck' : '',
     selected ? 'card--selected' : '',
     batchSelected ? 'card--batchpicked' : '',
@@ -121,6 +127,7 @@ export function CardBox({
       layoutId={layoutId}
       className={cls}
       data-object-id={card.objectId}
+      data-hue={hue}
       onClick={onClick || onToggleBatch ? handleClick : undefined}
       onMouseEnter={onHover}
       onContextMenu={onContextMenu}
@@ -182,6 +189,11 @@ export function CardBox({
         <CardStatus card={card} compact={compact} />
         {card.isToken && <span className="card__tag">ficha</span>}
         {!card.scripted && <span className="card__tag card__tag--paper">papelão</span>}
+        {card.tapped && card.zone === 'battlefield' && (
+          <span className="card__tapmark" aria-label="virado">
+            <Icon icon={RotateCw} size={compact ? 9 : 11} />
+          </span>
+        )}
         {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
         {badge && <div className="card__badge">{badge}</div>}
         </motion.div>
