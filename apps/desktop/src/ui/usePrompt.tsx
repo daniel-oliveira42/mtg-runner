@@ -8,6 +8,7 @@
  * progress, options, then actions with the one primary on the right (Enter).
  */
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import {
   floatingPoolSources,
@@ -19,6 +20,7 @@ import {
   type Choice,
   type DecisionRequest,
   type ObjectId,
+  type CardDefinition,
   type ObjectView,
   type PlayerView,
   type Seat,
@@ -35,6 +37,7 @@ import { AssistButtons } from './CardActions';
 import { DecisionCard, findObject, objectArt, PrimaryButton, Progress } from './DecisionCard';
 import { Frame } from './frontdoor/Frame';
 import { Icon } from './Icon';
+import { CardZoom, type ZoomSide } from './CardZoom';
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
@@ -174,7 +177,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
     };
   }
 
-  const ctx: Ctx = { view, decide, youSeat };
+  const ctx: Ctx = { view, decide, youSeat, inspect: onHoverCard };
 
   switch (pending.kind) {
     // ADR-051: the "quem começa?" panel (Table.tsx) IS the prompt for this one — nothing to render here.
@@ -277,6 +280,8 @@ interface Ctx {
   view: PlayerView;
   decide: (c: Choice) => void;
   youSeat: Seat;
+  /** reports a card to the sidebar inspector, like hovering it on the board */
+  inspect: (info: InspectedCard) => void;
 }
 
 function loopBreakPrompt(p: Extract<DecisionRequest, { kind: 'loopBreak' }>, { view, decide }: Ctx): ReactNode {
@@ -331,10 +336,17 @@ function CancelButton({ decide, label = 'Cancelar' }: { decide: (c: Choice) => v
   );
 }
 
-/** A card as an option: its art, its name, picked = gold ring. Board clicks pick the same thing. */
+/**
+ * A card as an option: its art, its name, picked = gold ring. Board clicks pick the same thing.
+ * Hovering it shows the whole card with its rules text (CardZoom) without holding Alt —
+ * the art alone is not enough to weigh one card against another. The chip carries no
+ * `data-object-id`/`data-zoom`, so the table's Alt zoom never opens on top of this one.
+ */
 function CardChip({
   card,
   name,
+  def,
+  inspect,
   on,
   disabled,
   onClick,
@@ -342,18 +354,36 @@ function CardChip({
 }: {
   card: ObjectView | null;
   name: string;
+  def?: CardDefinition;
+  inspect?: (info: InspectedCard) => void;
   on?: boolean;
   disabled?: boolean;
   onClick: () => void;
   children?: ReactNode;
 }) {
+  const [zoom, setZoom] = useState<ZoomSide | null>(null);
   const art = card ? artOf(card.oracleId, card.faceIndex, card.printId) : undefined;
   return (
-    <button type="button" className={`cardchip${on ? ' is-on' : ''}`} aria-pressed={on} disabled={disabled} onClick={onClick} title={name}>
+    <button
+      type="button"
+      className={`cardchip${on ? ' is-on' : ''}`}
+      aria-pressed={on}
+      disabled={disabled}
+      onClick={onClick}
+      onPointerEnter={(e) => {
+        if (!card) return;
+        // opposite the pointer, like the Alt zoom
+        setZoom(e.clientX > window.innerWidth / 2 ? 'left' : 'right');
+        inspect?.({ card, def, art });
+      }}
+      onPointerLeave={() => setZoom(null)}
+    >
       <span className="cardchip__art" style={art ? { backgroundImage: `url("${art}")` } : undefined} aria-hidden>
         {!art && name}
       </span>
       <span className="cardchip__name">{children ?? name}</span>
+      {/* portaled: the chip's hover transform would otherwise trap the fixed-position zoom */}
+      {zoom && card && createPortal(<CardZoom inspected={{ card, def, art }} side={zoom} />, document.body)}
     </button>
   );
 }
@@ -1046,7 +1076,7 @@ function orderPrompt(
 /** Cleanup hand-size limit (CR 514.1): pick exactly `p.count` cards to discard. Mandatory: no cancel. */
 function discardPrompt(
   p: Extract<DecisionRequest, { kind: 'discard' }>,
-  { view, decide, youSeat }: Ctx,
+  { view, decide, youSeat, inspect }: Ctx,
   picked: Set<ObjectId>,
   setPicked: (s: Set<ObjectId>) => void,
 ): { node: ReactNode; interaction: Interaction } {
@@ -1087,6 +1117,8 @@ function discardPrompt(
                 key={id}
                 card={card}
                 name={card?.name ?? `#${id}`}
+                def={card ? view.defs[card.oracleId] : undefined}
+                inspect={inspect}
                 on={picked.has(id)}
                 disabled={!picked.has(id) && picked.size >= p.count}
                 onClick={() => toggle(id)}
@@ -1111,7 +1143,7 @@ const PURPOSE_LABEL: Record<Extract<DecisionRequest, { kind: 'chooseObjects' }>[
 /** A resolving effect asks for cards to discard or permanents to sacrifice (ADR-030): click them on the table. */
 function chooseObjectsPrompt(
   p: Extract<DecisionRequest, { kind: 'chooseObjects' }>,
-  { view, decide, youSeat }: Ctx,
+  { view, decide, youSeat, inspect }: Ctx,
   picked: Set<ObjectId>,
   setPicked: (s: Set<ObjectId>) => void,
 ): { node: ReactNode; interaction: Interaction } {
@@ -1150,6 +1182,8 @@ function chooseObjectsPrompt(
                 key={id}
                 card={card}
                 name={card?.name ?? `#${id}`}
+                def={card ? view.defs[card.oracleId] : undefined}
+                inspect={inspect}
                 on={picked.has(id)}
                 disabled={!picked.has(id) && picked.size >= p.max}
                 onClick={() => toggle(id)}
@@ -1165,7 +1199,7 @@ function chooseObjectsPrompt(
 // ---------------------------------------------------------------- enter untapped
 
 /** Shock land / snarl (ADR-028): it entered tapped; pay life or reveal a card (click it in hand) to untap it. */
-function enterUntappedPrompt(p: Extract<DecisionRequest, { kind: 'enterUntapped' }>, { view, decide, youSeat }: Ctx): { node: ReactNode; interaction: Interaction } {
+function enterUntappedPrompt(p: Extract<DecisionRequest, { kind: 'enterUntapped' }>, { view, decide, youSeat, inspect }: Ctx): { node: ReactNode; interaction: Interaction } {
   const reveal = p.reveal ?? [];
   return {
     interaction: {
@@ -1199,7 +1233,13 @@ function enterUntappedPrompt(p: Extract<DecisionRequest, { kind: 'enterUntapped'
             {reveal.map((id) => {
               const card = findObject(view, id);
               return (
-                <CardChip key={id} card={card} name={card?.name ?? `#${id}`} onClick={() => decide({ kind: 'enterUntapped', with: { reveal: id } })}>
+                <CardChip
+                  key={id}
+                  card={card}
+                  name={card?.name ?? `#${id}`}
+                  def={card ? view.defs[card.oracleId] : undefined}
+                  inspect={inspect}
+                  onClick={() => decide({ kind: 'enterUntapped', with: { reveal: id } })}>
                   Revelar
                 </CardChip>
               );
