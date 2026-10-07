@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.9+58e89c8",
+    "date": "2026-10-07T03:11:56.830Z",
+    "highlights": [
+      "Campo organizado por tipo, com virados e anexos fáceis de ler"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/793afcf624a61f03976cf9bcc399f79a1ef83c61...58e89c8d93b93c2fce88c837c23efae0f2b02a98"
+  },
+  {
     "version": "0.0.8+14d5488",
     "date": "2026-10-07T02:10:59.971Z",
     "highlights": [
