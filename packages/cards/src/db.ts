@@ -1,7 +1,7 @@
 /**
  * The local card database (M2). Node-only: it uses `node:sqlite`, so it is
- * import tooling and tests, never the browser bundle. The Tauri app reads the
- * same file through tauri-plugin-sql.
+ * import tooling and tests, never the browser bundle. The client plays
+ * exported deck bundles; it does not open this file.
  *
  * Deliberately NOT re-exported from index.ts: pulling `node:sqlite` into the app
  * bundle would break the browser dev loop. Import it by path from Node scripts.
@@ -139,7 +139,7 @@ function toCardRow(r: Record<string, unknown>): CardRow {
   };
 }
 
-/** Full-text search over name, type line and oracle text (the deck builder's search). */
+/** Full-text search over name, type line and oracle text. Node tooling only. */
 export function searchCards(db: Db, query: string, limit = 50): CardRow[] {
   const q = query.trim();
   if (!q) return [];

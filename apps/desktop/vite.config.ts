@@ -60,9 +60,6 @@ export default defineConfig({
     strictPort: true,
     // the aliases above point outside apps/desktop
     fs: { allow: ['../..'] },
-    // Cargo writes locked .exe under src-tauri/target; watching them on
-    // Windows kills the Vite beforeDevCommand with EBUSY (Tauri docs).
-    watch: { ignored: ['**/src-tauri/**'] },
     proxy: {
       // Same-origin edge proxy (mirrors repo-root Pages Function `functions/api/edge`).
       // Carries POST /feedback too, so `pnpm dev` needs `wrangler dev` to file reports.

@@ -1,3 +1,7 @@
+# Arquivo — decisões históricas
+
+Este arquivo não é instrução de trabalho. Agentes não leem daqui por padrão. Abra só se um comentário no código citar um número de ADR e o motivo histórico importar. Contratos vigentes: `docs/CONTRACTS.md`. O que falta: `docs/ROADMAP.md`.
+
 # Decisões (ADRs)
 
 Formato curto: contexto → decisão → consequências. Numeração é histórica; nada aqui se apaga, só se supersede.

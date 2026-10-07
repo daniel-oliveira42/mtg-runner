@@ -8,13 +8,11 @@
  *      parser such as `stream-json`).
  *   3. For each card: isWantedPrinting → toCardDefinition → INSERT cards/faces/printings
  *      inside one transaction per ~5k rows.
- *   4. Images are NOT downloaded here: the app fetches `image_url` lazily on first display,
- *      caches to data/images/<print_id>.jpg, and respects Scryfall's rate guidance (≤10 req/s,
- *      identify with a User-Agent). This is what removes the EDHPlay rate-limit problem:
- *      the bulk file is one download; images are cached once.
+ *   4. Images are NOT downloaded here. The client lazy-loads `image_url` from the
+ *      Scryfall CDN. The bulk file is one download; JPEGs stay off the repo.
  *
  * Runtime: Node (dev tooling) with `node:sqlite` (Node 22.5+, experimental) or better-sqlite3.
- * The Tauri app reads the same file through tauri-plugin-sql.
+ * The browser client never reads this database; it plays exported deck bundles.
  */
 import { toCardDefinition, isWantedPrinting, isCommanderLegal, imageUrl, type ScryfallCard } from './scryfall';
 

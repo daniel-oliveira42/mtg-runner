@@ -2,12 +2,10 @@
  * A deck bundle: everything one deck needs to be played, exported from
  * data/cards.sqlite by `pnpm cards:deck` (see scripts/build-deck.ts).
  *
- * Why a bundle and not a live query (ADR-011): the app runs both in the browser
- * (`pnpm dev`) and in Tauri, and SQLite exists only on the Tauri side. A bundle
- * is plain JSON — list, defs, and Scryfall art URLs — so both loops render the
- * same table and Cloudflare can ship example decks without hosting WotC JPEGs.
- * The database stays the source of truth for the deck builder, which is the
- * feature that actually needs live search.
+ * Why a bundle and not a live query: the client is a browser app, and SQLite
+ * exists only in the Node card pipeline. A bundle is plain JSON — list, defs,
+ * and Scryfall art URLs — so Pages can ship example decks without hosting WotC
+ * JPEGs. The database stays the source of truth for `pnpm cards:deck`.
  */
 import type { CardDefinition, DeckList, OracleId, PrintId } from '@mtg-runner/engine';
 

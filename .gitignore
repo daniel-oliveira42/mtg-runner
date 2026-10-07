@@ -6,8 +6,6 @@ dist/
 .env
 .env.local
 .env.*.local
-apps/desktop/src-tauri/target/
-apps/desktop/src-tauri/target-*/
 data/*.sqlite
 data/*.sqlite-wal
 data/*.sqlite-shm
