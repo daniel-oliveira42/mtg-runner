@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.10+a9fba47",
+    "date": "2026-10-07T03:31:42.772Z",
+    "highlights": [
+      "Mão de abertura com o texto da carta ao lado, fixável com um clique"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/a7504cbe646944eb98399c7aa7930234340d31a2...a9fba47391a9cef5c8b34393a59a34de0609fbc7"
+  },
+  {
     "version": "0.0.9+58e89c8",
     "date": "2026-10-07T03:11:56.830Z",
     "highlights": [
