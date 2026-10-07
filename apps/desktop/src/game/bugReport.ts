@@ -33,6 +33,9 @@ export interface ReportContext {
   seat: Seat | null;
   error: string | null;
   log: GameEvent[];
+  seed?: number | null;
+  /** Already resolved using the reporting seat's projected views. */
+  diagnosticLines?: readonly string[];
   /** optional seat name for log lines */
   nameOf?: (seat: Seat) => string;
 }
@@ -106,9 +109,10 @@ function fence(body: string): string {
 /** Pure: assemble the issue payload plus flat markdown for the clipboard. */
 export function buildFeedback(input: ReportInput): BuiltReport {
   const { kind, what, reporter, context } = input;
-  const seed = seedFromLog(context.log);
+  const seed = context.seed === undefined ? seedFromLog(context.log) : context.seed;
   const nameOf = context.nameOf ?? ((s: Seat) => `assento ${s}`);
-  const logText = truncate(formatLogLines(context.log, nameOf), LOG_MAX);
+  const logText = truncate(context.diagnosticLines === undefined ? formatLogLines(context.log, nameOf) :
+    context.diagnosticLines.slice(-LOG_LINES).join('\n'), LOG_MAX);
   const text = truncate(what.trim() || '(sem descrição)', WHAT_MAX);
   const error = context.error ? truncate(context.error, ERROR_MAX) : null;
   const who = reporter?.trim() || null;

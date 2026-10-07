@@ -27,6 +27,28 @@ transporte, não a arquitetura.
 - A engine roda no Worker para a UI nunca travar, e para que a fronteira "mensagens serializáveis" fique estabelecida desde o dia 1 (se um dia houver MCTS em Rust/WASM, a porta está aberta).
 - Bots rodam no Worker também: recebem `project(state, seat)` — a mesma informação que um humano naquele assento teria. Eles são ferramenta de teste e preenchimento de assento, não o caso de uso (ADR-021).
 
+## Relato no cliente
+
+`NarrativeStore` resolve os fatos na chegada dos `ViewStep`s usando somente a projeção daquele
+observador e nomes de objetos que ele já viu, por `ObjectId` — nunca por associação de `CardId`
+com uma carta oculta. Cada linha guarda texto, turno, assento, categoria e `seq`; não arquiva
+views. Uma compra alheia continua genérica mesmo que a carta seja revelada depois. Arquivos de
+assentos e god view são separados; o diagnóstico do feedback usa sempre o assento jogador.
+
+`AnimationQueue.onConsume` publica fatos na ordem em que o campo avança, incluindo passos de
+duração zero e `flush`. No solo, conjuração, ataque e primeiro dano ganham batidas de 800 ms em
+1× nos turnos alheios; velocidade e proteção contra rajadas grandes continuam válidas. O botão
+Relato na barra existente abre um popover com os fatos ao vivo e os três resumos alheios recentes,
+sem reservar altura do campo nem abrir automaticamente. Escape ou clique fora o recolhe.
+Esses registros não dependem do tempo dos efeitos. O histórico guarda
+a sessão inteira em memória e renderiza blocos de 20 turnos; busca percorre todos os fatos.
+
+O anexo de feedback conserva 40 linhas resolvidas e a seed separada do anel bruto de 200 eventos.
+Rewind preserva o prefixo válido e marca fatos publicados desfeitos; eliminações seguem o mesmo
+retorno. Reconexão preserva o recebido e sinaliza lacunas. Reinício limpa o registro, e recarregar
+a página perde o arquivo local. Isso não acrescenta persistência no host, replay nem recuperação
+de eventos que o cliente não recebeu (ADR-026 / ADR-045).
+
 ## Contrato 1 — Action → Engine → Steps
 
 ```ts

@@ -47,6 +47,18 @@ describe('AnimationQueue', () => {
 
   const queue = () => new AnimationQueue(() => FIXED);
 
+  it('updates the board before publishing consumed facts, including flush', () => {
+    const q = queue();
+    const seen: number[] = [];
+    q.onConsume((consumed) => {
+      expect(q.getSnapshot().view).toBe(consumed.at(-1)?.view);
+      seen.push(...consumed.map((s) => s.seq));
+    });
+    q.push(steps, null);
+    q.flush();
+    expect(seen).toEqual(steps.map((s) => s.seq));
+  });
+
   it('surfaces the opening mulligan as nextPending on the first deal step', () => {
     const r = createGame({
       seed: 42,

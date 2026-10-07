@@ -69,7 +69,7 @@ export function CardZoom({ inspected, side }: { inspected: InspectedCard; side: 
   const { card, def, art } = inspected;
   return (
     <div className={`card-zoom card-zoom--${side}`} aria-hidden>
-      <CardBox card={card} def={def} art={art} layoutId="zoom-card" />
+      <CardBox card={card} def={def} art={art} layoutId="zoom-card" reference />
       <div className="card-zoom__text inspector__text">
         <CardDetails card={card} def={def} />
       </div>

@@ -106,7 +106,7 @@ export function App() {
     setSource(s);
     setStayOnLanding(false);
     setVista({ kind: 'mesa' });
-    setAsideOpen(true);
+    setAsideOpen(!asideDrawer);
     setManual(false);
     setHelp(false);
   };
@@ -167,6 +167,8 @@ export function App() {
       seat={source === null ? null : table.youSeat}
       error={table.error}
       log={table.log}
+      seed={table.seed}
+      diagnosticLines={table.diagnosticLines}
       nameOf={view ? (seat) => view.players[seat]?.name ?? `assento ${seat}` : undefined}
     />
   );

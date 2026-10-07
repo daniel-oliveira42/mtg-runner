@@ -1,0 +1,59 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { BookOpen, X } from 'lucide-react';
+import type { Seat } from '@mtg-runner/engine';
+import type { NarrativeSnapshot } from '../game/narrative';
+import { FactLines, turnLabel } from './EventLog';
+import { PopoverPanel, usePopover } from './Popover';
+
+export function LiveNarrative({ narrative, youSeat, onHistory }: {
+  narrative: NarrativeSnapshot; youSeat: Seat; onHistory: () => void;
+}) {
+  const pop = usePopover();
+  const current = narrative.turns.at(-1);
+  const summaries = narrative.turns.filter((t) => t.complete && t.number > 0 && t.active !== youSeat).slice(-3);
+  const [selected, setSelected] = useState<number | null>(null);
+  // A selected recap stays visible when it leaves the three recent tabs.
+  const recap = selected === null ? undefined : narrative.turns.find((t) => t.id === selected);
+  const showing = recap ?? current;
+  const scroll = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  useLayoutEffect(() => {
+    if (scroll.current && follow.current && !recap) scroll.current.scrollTop = scroll.current.scrollHeight;
+  }, [current, recap, pop.open]);
+
+  return <div className="live-narrative popover-anchor" ref={pop.ref} data-hue={showing?.active ?? undefined}>
+    <button type="button" className="btn-ghost live-narrative__trigger" aria-label="Relato da partida"
+      aria-haspopup="dialog" aria-expanded={pop.open} title="Relato da partida e resumos dos turnos"
+      onClick={pop.toggle}>
+      <BookOpen size={16} aria-hidden="true" /><span>Relato</span>
+    </button>
+    <PopoverPanel pop={pop} className="live-narrative__panel" label="Relato da partida">
+      <div className="live-narrative__head">
+        <strong>Relato da partida</strong>
+        <button type="button" className="btn-ghost" aria-label="Fechar relato" title="Fechar (Esc)"
+          onClick={() => pop.setOpen(false)}><X size={16} aria-hidden="true" /></button>
+      </div>
+      <div className="live-narrative__turn">{showing ? turnLabel(showing) : 'Aguardando a partida'}</div>
+      {recap ? <button type="button" className="btn-ghost live-narrative__return" onClick={() => {
+        setSelected(null); follow.current = true;
+      }}>Voltar ao relato ao vivo</button> : <span className="live-narrative__mode">Ao vivo</span>}
+      <div className="live-narrative__scroll" ref={scroll} onScroll={() => {
+        const el = scroll.current;
+        if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+      }}>
+        {showing?.facts.length ? <FactLines facts={showing.facts} /> :
+          <p className="live-narrative__empty">Sem fatos neste turno</p>}
+      </div>
+      {!!summaries.length && <div className="live-narrative__summaries" aria-label="Resumos dos turnos alheios">
+        <span>Resumo do turno</span>
+        {summaries.map((t) => <button type="button" key={t.id} className="btn-ghost" data-hue={t.active ?? undefined}
+          aria-pressed={recap?.id === t.id} onClick={() => { setSelected(t.id); follow.current = false; }}>
+          {turnLabel(t)}
+        </button>)}
+      </div>}
+      <button className="btn-ghost live-narrative__history" type="button" onClick={() => {
+        pop.setOpen(false); onHistory();
+      }}>Histórico da partida</button>
+    </PopoverPanel>
+  </div>;
+}

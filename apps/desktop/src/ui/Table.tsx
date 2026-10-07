@@ -15,8 +15,9 @@
  * table-wide kit is the ⚡ modal. With four seats those zones can no longer be
  * told apart by position, so each group is labelled with the player's name.
  * The stack is a floating button over the field whose panel opens by itself
- * when something is cast (StackDock.tsx), and the event log is rare enough in
- * normal play that it hides behind a "histórico" button.
+ * when something is cast (StackDock.tsx). The Relato button in the top bar
+ * opens the live facts and recent turn recaps; the full session history is
+ * one click away.
  *
  * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
  * one seat (vista) hands that board the whole body, and styles.css scales its
@@ -93,6 +94,9 @@ import { MatchIntro } from './frontdoor/MatchIntro';
 import { SeatPlates, useSeatPlates } from './frontdoor/seatPlate';
 import { PhaseSting } from './PhaseSting';
 import { useDismiss } from './useDismiss';
+import { useFx } from './frontdoor/useFx';
+import { LiveNarrative } from './LiveNarrative';
+import { visibleObjects } from '../game/narrative';
 
 const noop = () => {};
 
@@ -158,6 +162,7 @@ export function Table({
   const {
     snapshot,
     cardIdOf,
+    narrative,
     log,
     error,
     youSeat,
@@ -229,6 +234,7 @@ export function Table({
   }, [view]);
 
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
+  const fx = useFx();
   useDismiss(asideDrawer && asideOpen && onCloseAside ? onCloseAside : null);
   // commander art per seat, remembered past the command zone emptying (cast, or the seat lost)
   const plateOf = useSeatPlates(view);
@@ -261,6 +267,11 @@ export function Table({
     return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
   };
   const manual = !!view.players[youSeat]?.manualAllowed;
+  const inspectedObject = inspected ? visibleObjects(view).get(inspected.card.objectId) : undefined;
+  const safeInspected = inspectedObject ? {
+    card: inspectedObject, def: view.defs[inspectedObject.oracleId],
+    art: artOf(inspectedObject.oracleId, inspectedObject.faceIndex, inspectedObject.printId),
+  } : null;
   // a card that's part of a 2+ selection opens the batch menu instead of its own; anything else,
   // including a lone selected card, keeps the familiar single-card menu
   const onCardMenu = (card: ObjectView, e: MouseEvent) => {
@@ -390,6 +401,7 @@ export function Table({
           )}
         </div>
         <div className="topbar__right">
+          <LiveNarrative narrative={narrative} youSeat={youSeat} onHistory={() => setHistoryOpen(true)} />
           {controls}
           {showDock && (
             <PromptDock
@@ -512,6 +524,7 @@ export function Table({
         </div>
       )}
 
+
       <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onBodyPointerDown}>
         <div className={`seats seats--${allSeats.length}`}>
           {allSeats.map((seat) => (
@@ -558,13 +571,14 @@ export function Table({
         />
       )}
 
-      <aside className="sidebar">
-        <CardInspector inspected={inspected} manual={manual} />
+      <aside className="sidebar" data-fx={fx.level}>
+        <header className="sidebar__head"><span>Referência</span><h2>Cartas e zonas</h2></header>
+        <CardInspector inspected={safeInspected} manual={manual} />
         {aside}
 
         <div className="reference-zones">
           {[youSeat, ...opponents].map((seat) => (
-            <div className="asidezone-group" key={seat}>
+            <div className="asidezone-group" key={seat} data-hue={seat}>
               <span className="asidezone-group__who">{view.players[seat]?.name}</span>
               <div className="asidezone">
                 <span className="asidezone__label">Cemitério</span>
@@ -582,12 +596,12 @@ export function Table({
           ))}
         </div>
 
-        <button className="history-cta" onClick={() => setHistoryOpen(true)}>
-          Histórico
+        <button type="button" className="btn-ghost history-cta" onClick={() => setHistoryOpen(true)}>
+          Histórico da partida
         </button>
       </aside>
 
-      {historyOpen && <HistorySheet log={log} view={view} onClose={() => setHistoryOpen(false)} />}
+      {historyOpen && <HistorySheet narrative={narrative} onClose={() => setHistoryOpen(false)} />}
 
       {pile && (
         <ZoneOverlay
@@ -623,9 +637,9 @@ export function Table({
           onClear={clearBatchSelect}
         />
       )}
-      {zoom.open && inspected && <CardZoom inspected={inspected} side={zoom.side} />}
+      {zoom.open && safeInspected && <CardZoom inspected={safeInspected} side={zoom.side} />}
       {snapshot.event?.type === 'dieRolled' && (
-        <div className="dice-toast" key={`${snapshot.event.seat}-${log.length}`}>
+        <div className="dice-toast" key={`${snapshot.epoch}-${narrative.turns.at(-1)?.facts.at(-1)?.id}`}>
           <span className="dice-toast__who">{view.players[snapshot.event.seat]?.name}</span>
           <span className="dice-toast__die">{snapshot.event.sides === 2 ? 'moeda' : `d${snapshot.event.sides}`}</span>
           <b className="dice-toast__result">
