@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.11+f783ece",
+    "date": "2026-10-07T03:53:37.874Z",
+    "highlights": [
+      "Enhance opening hand display and interactions"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/d8878cef1a3eae7005a134ec80bf94bbc40dedf8...f783ece89bc39067187eff3af9a8d3f4464bfbbc"
+  },
+  {
     "version": "0.0.10+a9fba47",
     "date": "2026-10-07T03:31:42.772Z",
     "highlights": [
@@ -265,14 +274,5 @@
     ],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/b455b2e3c17b7ea05c93070126d0b279074b4a67...267efd6a2542c85b95ef5ec307d96d3819abf315"
-  },
-  {
-    "version": "0.0.1+046f865",
-    "date": "2026-09-15T21:08:47.109Z",
-    "highlights": [
-      "quando um bug relatado é corrigido, o Discord agora avisa quem relatou"
-    ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/4cec00bcd2b9a7d136854bf327a466d53f7827c8...046f865e3314e5a232508f852cd60ee391360eab"
   }
 ]
