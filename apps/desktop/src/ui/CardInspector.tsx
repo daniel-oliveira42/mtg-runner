@@ -2,7 +2,9 @@
  * Sidebar preview of the card currently under the mouse — the only place on
  * the table where rules text is legible without holding Alt (CardZoom.tsx
  * blows the same card up over the table). Read-only: no onClick, no
- * game-decision wiring, just `card`/`def`/`art` handed to `CardBox`. What you
+ * game-decision wiring, just `card`/`def`/`art` handed to `CardBox` as an
+ * upright reference (`reference` — a tapped permanent stays tilted only on
+ * the board). What you
  * can do to a card is on its right-click menu (CardMenu.tsx), not here.
  *
  * Sticky on purpose: it keeps showing the last-hovered card instead of
@@ -60,7 +62,7 @@ export function CardInspector({ inspected, manual }: { inspected: InspectedCard 
 
   if (!cardOpen) {
     return (
-      <div className="inspector inspector--collapsed">
+      <div className="inspector inspector--collapsed" data-hue={inspected?.card.controller}>
         <button
           type="button"
           className="inspector__restore"
@@ -118,9 +120,9 @@ export function CardInspector({ inspected, manual }: { inspected: InspectedCard 
   const shown = faceShown(card, def, faceIndex);
 
   return (
-    <div className="inspector">
+    <div className="inspector" data-hue={card.controller}>
       {chrome}
-      <CardBox card={shown} def={def} art={art} layoutId="inspector-card" />
+      <CardBox card={shown} def={def} art={art} layoutId="inspector-card" reference />
       <div className="inspector__text">
         <CardDetails
           card={shown}

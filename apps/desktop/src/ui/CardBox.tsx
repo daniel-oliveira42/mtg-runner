@@ -49,6 +49,8 @@ export interface CardBoxProps {
   batchSelected?: boolean;
   /** an attachment controlled by another seat than its host's: outlined in that seat's hue */
   hue?: number;
+  /** Upright scan for the sidebar and Alt zoom. Tap tilt, dim and the ↻ mark stay on the board. */
+  reference?: boolean;
 }
 
 export function CardBox({
@@ -73,6 +75,7 @@ export function CardBox({
   onToggleBatch,
   batchSelected,
   hue,
+  reference,
 }: CardBoxProps) {
   const cost = manaSymbols((def?.faces[card.faceIndex] ?? def?.faces[0])?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
@@ -86,7 +89,7 @@ export function CardBox({
     'card',
     art ? 'card--art' : 'card--text',
     compact ? 'card--compact' : '',
-    card.tapped ? 'card--tapped' : '',
+    !reference && card.tapped ? 'card--tapped' : '',
     card.attachedTo !== null ? 'card--attached' : '',
     hue !== undefined ? 'card--foreign' : '',
     doesntUntap ? 'card--stuck' : '',
@@ -189,7 +192,7 @@ export function CardBox({
         <CardStatus card={card} compact={compact} />
         {card.isToken && <span className="card__tag">ficha</span>}
         {!card.scripted && <span className="card__tag card__tag--paper">papelão</span>}
-        {card.tapped && card.zone === 'battlefield' && (
+        {!reference && card.tapped && card.zone === 'battlefield' && (
           <span className="card__tapmark" aria-label="virado">
             <Icon icon={RotateCw} size={compact ? 9 : 11} />
           </span>
