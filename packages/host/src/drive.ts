@@ -34,6 +34,10 @@ export interface DriveDeps {
   maxDecisions?: number;
   /** Observe states as they happen, before awaiting the next bot decision. */
   onStep?: (state: GameState) => void;
+  /** Observe events before the next decision, including the incoming action's events. */
+  onEvent?: (event: GameEvent, state: GameState) => void;
+  /** Reevaluate temporary destinations before consulting a human's policy. */
+  beforePriority?: (state: GameState, seat: Seat) => void;
 }
 
 export interface DriveOutcome {
@@ -50,7 +54,10 @@ export const MAX_DECISIONS_PER_DRIVE = 2000;
 export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOutcome> {
   const max = deps.maxDecisions ?? MAX_DECISIONS_PER_DRIVE;
   const steps = [...start.steps];
-  for (const step of start.steps) deps.onStep?.(step.state);
+  for (const step of start.steps) {
+    deps.onStep?.(step.state);
+    deps.onEvent?.(step.event, step.state);
+  }
   let cur = start;
   let taken = 0;
 
@@ -68,6 +75,7 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
     if (bot) {
       choice = await bot.decide(project(cur.state, req.seat), req);
     } else {
+      if (req.kind === 'priority') deps.beforePriority?.(cur.state, req.seat);
       if (
         req.kind === 'priority' &&
         cur.state.stack.length === 0 &&
@@ -104,7 +112,10 @@ export async function drive(start: StepResult, deps: DriveDeps): Promise<DriveOu
     }
     cur = next;
     steps.push(...next.steps);
-    for (const step of next.steps) deps.onStep?.(step.state);
+    for (const step of next.steps) {
+      deps.onStep?.(step.state);
+      deps.onEvent?.(step.event, step.state);
+    }
   }
 
   return { state: cur.state, pending: cur.pending, steps, taken };

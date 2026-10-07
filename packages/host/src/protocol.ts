@@ -4,7 +4,7 @@
  * pending decision.
  */
 import type { Action, DecisionRequest, GameConfig, GameEvent, PendingSummary, PlayerView, Seat } from '@mtg-runner/engine';
-import type { YieldPolicyWire } from './autoPass';
+import type { SkipAheadMode, YieldPolicyWire } from './autoPass';
 
 export type ToWorker =
   | { type: 'create'; config: GameConfig; viewer: Seat | 'god' }
@@ -91,6 +91,7 @@ export interface RewindAnchor {
 export type Pending = DecisionRequest | PendingSummary | null;
 
 export type FromWorker =
+  | { type: 'skipAheadStatus'; seat: Seat; id: string; mode: SkipAheadMode | null; holdOnce: boolean }
   | {
       type: 'steps';
       steps: ViewStep[];

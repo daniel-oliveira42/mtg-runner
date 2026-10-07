@@ -2422,6 +2422,16 @@ button:disabled {
   gap: var(--sp-1);
 }
 
+.auto-pass-control {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.auto-pass-control .auto-pass-control__arrow {
+  width: 20px;
+  min-width: 20px;
+}
+
 .toolbar__sep {
   width: 1px;
   height: 20px;

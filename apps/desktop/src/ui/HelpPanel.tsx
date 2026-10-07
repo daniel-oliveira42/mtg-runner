@@ -36,7 +36,7 @@ const GESTURES: { title: string; body: string }[] = [
   },
   {
     title: 'Sempre passar no turno alheio (⏩)',
-    body: 'Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. Se der ruim, Ctrl/Cmd+Z volta a fita.',
+    body: 'Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. A seta abre os avanços até a etapa final, antes do seu turno ou até uma ação adversária. Esc cancela o avanço; F6 mantém o passe geral. Se der ruim, Ctrl/Cmd+Z volta a fita.',
   },
   {
     title: 'Menu ⋯',
@@ -47,6 +47,9 @@ const GESTURES: { title: string; body: string }[] = [
 const KEYS: { key: string; body: string }[] = [
   { key: 'Espaço', body: 'Passar prioridade' },
   { key: 'Shift+Espaço / F6', body: 'Passar o turno (até a próxima fase principal, pilha inclusive)' },
+  { key: 'E', body: 'Avançar até sua prioridade na etapa final do turno atual' },
+  { key: 'B', body: 'Avançar até a etapa final do último jogador antes do seu próximo turno' },
+  { key: 'R', body: 'Avançar até uma mágica, habilidade na pilha ou ataque adversário, ou a etapa final mais próxima. Gerar mana sozinho não interrompe' },
   { key: 'Enter', body: 'Confirmar o botão principal do prompt (Confirmar / Feito / manter mão)' },
   { key: 'M', body: 'Mulligan (quando a decisão estiver aberta)' },
   { key: 'H', body: 'Segurar prioridade — responder às próprias mágicas e parar em toda janela' },
@@ -54,7 +57,7 @@ const KEYS: { key: string; body: string }[] = [
   { key: 'Ctrl/Cmd+Z', body: 'Voltar a fita — desfaz sua última decisão (ADR-045)' },
   { key: 'Z', body: 'Abrir / fechar o kit manual' },
   { key: '? / F1', body: 'Abrir / fechar esta ajuda' },
-  { key: 'Escape', body: 'Fecha o que abriu por último (menu, painel, janela); se nada estiver aberto, limpa a seleção múltipla' },
+  { key: 'Escape', body: 'Cancela o avanço ativo e fecha o que abriu por último (menu, painel, janela). Sem avanço nem janela aberta, limpa a seleção múltipla' },
   { key: 'Alt', body: 'Ampliar a carta sob o ponteiro' },
 ];
 

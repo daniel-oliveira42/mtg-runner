@@ -4,10 +4,10 @@
  * overlay is open.
  */
 import { useEffect } from 'react';
-import { canArmPassTurn } from '../game/autoPass';
+import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
 import type { Table } from '../game/useTable';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
-import { hasDismissLayer } from './useDismiss';
+import { hasDismissLayer, useEscapeAdvance } from './useDismiss';
 
 function typingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -28,9 +28,10 @@ export function useShortcuts({
   clearBatchSelect: () => void;
   batchCount: number;
 }): void {
+  useEscapeAdvance(table.skipAhead || table.passTurn ? table.cancelAdvance : null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.repeat || e.defaultPrevented) return;
       if (typingTarget(e.target)) return;
 
       if (e.key === '?' || e.key === 'F1') {
@@ -52,6 +53,17 @@ export function useShortcuts({
         // that resume and lands as `stale decision`.
         if (canArmPassTurn(table.snapshot.pending, table.youSeat)) table.setPassTurn(true);
         return;
+      }
+
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const option = SKIP_AHEAD_OPTIONS.find((o) => o.key.toLowerCase() === e.key.toLowerCase());
+        if (option) {
+          if (table.connected && canArmPassTurn(table.snapshot.pending, table.youSeat)) {
+            e.preventDefault();
+            table.startSkipAhead(option.mode);
+          }
+          return;
+        }
       }
 
       if (e.key === 'Enter') {

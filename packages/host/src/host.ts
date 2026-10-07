@@ -21,7 +21,7 @@ import {
   type Seat,
   type StepResult,
 } from '@mtg-runner/engine';
-import { DEFAULT_YIELD, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
+import { DEFAULT_YIELD, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
 import type { AwayOp, FromWorker, RewindAnchor, ViewStep } from './protocol';
 
@@ -56,6 +56,8 @@ export interface HostSnapshot {
   defaultFullControl: boolean;
   /** Human seats that have connected at least once — drives `presence.away`. */
   seen?: Seat[];
+  /** Completed identities are retained too, so delayed options cannot rearm them. */
+  skipAheadSeen?: { seat: Seat; ids: string[] }[];
 }
 
 export class Host {
@@ -66,6 +68,7 @@ export class Host {
   private readonly policies = new Map<Seat, YieldPolicy>();
   /** turn number when passTurn was armed — F6 lasts until a later turn's main 1 */
   private readonly passTurnFromTurn = new Map<Seat, number>();
+  private readonly skipAheadSeen = new Map<Seat, Set<string>>();
   private defaultFullControl: boolean;
   private readonly sinks = new Map<Seat | 'god', Sink>();
   /** Human seats that have held a sink at least once this game. */
@@ -114,6 +117,10 @@ export class Host {
     if (this.state) {
       const view = this.timedView(this.state, viewer);
       sink({ type: 'view', view, pending: view.pending, anchors: this.anchors() });
+      for (const [seat, ids] of this.skipAheadSeen) {
+        const id = this.policyFor(seat).skipAhead?.id ?? [...ids].at(-1);
+        if (id) sink(this.skipAheadStatus(seat, id));
+      }
     }
     if (!opts?.silent) this.broadcastPresence();
   }
@@ -200,7 +207,29 @@ export class Host {
   }
 
   setPolicy(seat: Seat, policy: YieldPolicy): void {
+    const previous = this.policyFor(seat);
+    const skip = policy.skipAhead;
+    if (skip && !policy.passTurn) {
+      const ids = this.skipAheadSeen.get(seat) ?? new Set<string>();
+      this.skipAheadSeen.set(seat, ids);
+      if (ids.has(skip.id)) {
+        this.broadcast(this.skipAheadStatus(seat, skip.id));
+        return;
+      }
+      ids.add(skip.id);
+      const pending = this.state?.pending;
+      if (!pending || pending.kind !== 'priority' || pending.seat !== seat
+        || pending.id !== skip.decisionId || this.state?.turn.number !== skip.fromTurn) {
+        this.broadcast(this.skipAheadStatus(seat, skip.id));
+        return;
+      }
+    }
+    policy = { ...policy, skipAhead: policy.passTurn ? undefined : skip };
     this.policies.set(seat, policy);
+    if (previous.skipAhead && previous.skipAhead.id !== policy.skipAhead?.id) {
+      this.broadcast(this.skipAheadStatus(seat, previous.skipAhead.id));
+    }
+    if (policy.skipAhead) this.broadcast(this.skipAheadStatus(seat, policy.skipAhead.id));
     // Only the false→true edge arms F6. Every client setter posts the WHOLE
     // policy, so a stop toggle mid-turn used to re-stamp the arming turn and
     // push expiry past the main 1 that was supposed to end it.
@@ -210,6 +239,32 @@ export class Host {
       // next own main 1 when a duplicate options arrives after the first F6
       // drive returned (Strict Mode posts twice; LinearBot is sync).
       this.passTurnFromTurn.set(seat, policy.passTurnFrom ?? this.state?.turn.number ?? 0);
+    }
+  }
+
+  private skipAheadStatus(seat: Seat, id: string): Extract<FromWorker, { type: 'skipAheadStatus' }> {
+    const policy = this.policyFor(seat);
+    return { type: 'skipAheadStatus', seat, id, mode: policy.skipAhead?.id === id ? policy.skipAhead.mode : null, holdOnce: policy.holdOnce };
+  }
+
+  private finishSkipAhead(seat: Seat, holdOnce = true): void {
+    const policy = this.policyFor(seat);
+    if (!policy.skipAhead) return;
+    const id = policy.skipAhead.id;
+    this.policies.set(seat, { ...policy, skipAhead: undefined, holdOnce });
+    this.broadcast(this.skipAheadStatus(seat, id));
+  }
+
+  private observeSkipAhead(event: GameEvent, state: GameState): void {
+    for (const [seat, policy] of this.policies) {
+      if (!policy.skipAhead) continue;
+      if (state.over || state.players[seat]?.lost) this.finishSkipAhead(seat, false);
+      // turnBegan changes active/number before enterStep updates step: its state
+      // still says cleanup from the previous turn. Only stepBegan is a boundary.
+      else if ((event.type === 'stepBegan' && reachedSkipAhead(state, seat, policy.skipAhead))
+        || (policy.skipAhead.mode === 'actionOrEnd' && interruptsSkipAhead(event, seat))) {
+        this.finishSkipAhead(seat);
+      }
     }
   }
 
@@ -243,6 +298,7 @@ export class Host {
     // otherwise auto-pass this seat's own window right back to where it was.
     // F6 beats holdOnce in shouldAutoPass, so rewinding has to disarm it too —
     // "take me back" and "skip ahead" cannot both be live.
+    for (const other of this.policies.keys()) this.finishSkipAhead(other);
     this.policies.set(seat, { ...this.policyFor(seat), holdOnce: true, passTurn: false });
     this.passTurnFromTurn.delete(seat);
     this.broadcast({ type: 'rewound', by: seat, to, undone });
@@ -274,6 +330,7 @@ export class Host {
       passTurnFromTurn: [...this.passTurnFromTurn.entries()].map(([seat, turn]) => ({ seat, turn })),
       defaultFullControl: this.defaultFullControl,
       seen: [...this.seen],
+      skipAheadSeen: [...this.skipAheadSeen].map(([seat, ids]) => ({ seat, ids: [...ids] })),
     };
   }
 
@@ -290,6 +347,14 @@ export class Host {
     this.defaultFullControl = snap.defaultFullControl;
     this.policies.clear();
     for (const { seat, policy } of snap.policies) this.policies.set(seat, parsePolicy(policy));
+    this.skipAheadSeen.clear();
+    for (const { seat, ids } of snap.skipAheadSeen ?? []) this.skipAheadSeen.set(seat, new Set(ids));
+    for (const [seat, policy] of this.policies) {
+      if (!policy.skipAhead) continue;
+      const ids = this.skipAheadSeen.get(seat) ?? new Set<string>();
+      ids.add(policy.skipAhead.id);
+      this.skipAheadSeen.set(seat, ids);
+    }
     this.passTurnFromTurn.clear();
     for (const { seat, turn } of snap.passTurnFromTurn) this.passTurnFromTurn.set(seat, turn);
     this.sinks.clear();
@@ -359,8 +424,9 @@ export class Host {
     this.nextSeq = 0;
     this.passTurnFromTurn.clear();
     for (const [seat, policy] of this.policies) {
+      this.finishSkipAhead(seat, false);
       if (!policy.passTurn && !policy.holdOnce) continue;
-      this.policies.set(seat, { ...policy, passTurn: false, holdOnce: false, stops: new Set(policy.stops) });
+      this.policies.set(seat, { ...policy, passTurn: false, holdOnce: false, skipAhead: undefined, stops: new Set(policy.stops) });
     }
   }
 
@@ -416,8 +482,9 @@ export class Host {
       if (r.error === 'stale decision') return;
       return this.broadcast({ type: 'error', message: r.error });
     }
-    // a real decision from this seat means any armed holdOnce has done its job
-    if (action.type === 'decide') this.clearHoldOnce(action.seat);
+    // Target/order/payment decisions can precede the priority we promised to
+    // hold (e.g. end-step triggers). Only answering priority consumes that hold.
+    if (action.type === 'decide' && this.state.pending?.kind === 'priority') this.clearHoldOnce(action.seat);
     await this.run(r, action.seat);
   }
 
@@ -449,6 +516,11 @@ export class Host {
       bots: this.bots,
       policyFor: (seat) => this.policyFor(seat),
       clearPassTurn: (seat, turnNumber) => this.clearPassTurn(seat, turnNumber),
+      beforePriority: (state, seat) => {
+        const skip = this.policyFor(seat).skipAhead;
+        if (skip && reachedSkipAhead(state, seat, skip)) this.finishSkipAhead(seat);
+      },
+      onEvent: (event, state) => this.observeSkipAhead(event, state),
       onStep: (state) => { stepTimings.push(this.updateTiming(state)); },
     });
 

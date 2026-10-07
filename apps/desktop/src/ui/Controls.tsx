@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import {
   CircleHelp,
+  ChevronDown,
   Ellipsis,
   Eye,
   FastForward,
@@ -21,10 +22,12 @@ import {
   RotateCcw,
   Settings,
   Zap,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
+import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
 import { Icon } from './Icon';
 import { MenuGroup, MenuItem } from './Menu';
 import { PopoverPanel, usePopover } from './Popover';
@@ -102,6 +105,10 @@ export function Controls({
   const isNetwork = mode === 'network';
   const vistaPop = usePopover();
   const morePop = usePopover();
+  const autoPassPop = usePopover();
+  const canAdvance = !over && table.connected && canArmPassTurn(snapshot.pending, youSeat);
+  const advancing = table.passTurn || table.skipAhead !== null;
+  const advanceLabel = table.passTurn ? 'Passe geral (F6)' : SKIP_AHEAD_OPTIONS.find((o) => o.mode === table.skipAhead)?.label;
   // conceding is the one thing in here you can't take back: the first click arms it
   const [concedeArmed, setConcedeArmed] = useState(false);
   useEffect(() => {
@@ -129,13 +136,51 @@ export function Controls({
           title="Segurar prioridade (H) — responder às próprias mágicas e parar em toda janela"
           onClick={() => table.setHold(!holdPriority)}
         />
-        <ToolButton
-          icon={FastForward}
-          on={yieldOthers}
-          label="sempre passar no turno alheio"
-          title="Sempre passar no turno alheio — se der ruim, Ctrl+Z volta a fita"
-          onClick={() => table.setYieldOthers(!yieldOthers)}
-        />
+        <div className="popover-anchor" ref={autoPassPop.ref}>
+          <div className={`auto-pass-control${advancing ? ' is-advancing' : ''}`}>
+            <ToolButton
+              icon={FastForward}
+              on={yieldOthers}
+              label="sempre passar no turno alheio"
+              title="Sempre passar no turno alheio — se der ruim, Ctrl+Z volta a fita"
+              onClick={() => table.setYieldOthers(!yieldOthers)}
+            />
+            <button
+              type="button"
+              className={`btn-icon auto-pass-control__arrow${advancing ? ' is-on' : ''}`}
+              aria-label={advanceLabel ? `Auto-pass: ${advanceLabel}. Opções de avanço` : 'Auto-pass: opções de avanço'}
+              aria-expanded={autoPassPop.open}
+              aria-haspopup="dialog"
+              title={advanceLabel ? `${advanceLabel} — Esc para cancelar` : 'Auto-pass — avançar até… (E / B / R)'}
+              onClick={autoPassPop.toggle}
+            >
+              <Icon icon={ChevronDown} size={12} />
+            </button>
+          </div>
+          <PopoverPanel pop={autoPassPop} className="menu" label="Auto-pass">
+            <MenuGroup label="Auto-pass — avançar até">
+              {SKIP_AHEAD_OPTIONS.map((option) => (
+                <MenuItem
+                  key={option.mode}
+                  icon={FastForward}
+                  hint={option.key}
+                  checked={table.skipAhead === option.mode}
+                  disabled={!canAdvance}
+                  title={option.title}
+                  onClick={() => { table.startSkipAhead(option.mode); autoPassPop.setOpen(false); }}
+                >
+                  {option.label}
+                </MenuItem>
+              ))}
+            </MenuGroup>
+            {advancing && <div className="menu__row" role="status">Ativo: {advanceLabel}</div>}
+            <MenuGroup>
+              <MenuItem icon={X} hint="Esc" disabled={!advancing} onClick={() => { table.cancelAdvance(); autoPassPop.setOpen(false); }}>
+                Cancelar avanço
+              </MenuItem>
+            </MenuGroup>
+          </PopoverPanel>
+        </div>
       </div>
       <span className="toolbar__sep" aria-hidden />
       <div className="toolbar__group">

@@ -9,7 +9,8 @@ import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import type { AwayOp, FromWorker, RewindAnchor, ToWorker } from './protocol';
 import { MAX_ATTEMPTS } from './reconnect';
 import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
-import { DEFAULT_YIELD, parsePolicy, wirePolicy, type Phase, type YieldPolicy, type YieldPolicyWire } from './autoPass';
+import { DEFAULT_YIELD, canArmPassTurn, parsePolicy, wirePolicy, type Phase, type SkipAheadMode, type YieldPolicy, type YieldPolicyWire } from './autoPass';
+import { applySkipAheadStatus, yieldPreferences } from './skipAhead';
 import { BOT_SEATS, tableConfig, YOU } from './setup';
 import type { Fall } from './gameSummary';
 import { preloadOpeningArt } from './preloadOpeningArt';
@@ -29,10 +30,10 @@ function loadPolicy(): YieldPolicy {
   try {
     const raw = localStorage.getItem(POLICY_STORAGE_KEY);
     if (!raw) return DEFAULT_YIELD;
-    // passTurn/holdOnce are one-shot arms, not preferences. `passTurnArmedOn`
+    // passTurn/skipAhead/holdOnce are one-shot arms, not preferences. `passTurnArmedOn`
     // is a ref that resets to null on reload, so a stored F6 could never expire
     // client-side — this is the migration for anyone already carrying one.
-    return { ...parsePolicy(JSON.parse(raw) as YieldPolicyWire), passTurn: false, holdOnce: false };
+    return yieldPreferences(parsePolicy(JSON.parse(raw) as YieldPolicyWire));
   } catch {
     return DEFAULT_YIELD;
   }
@@ -40,7 +41,7 @@ function loadPolicy(): YieldPolicy {
 
 function savePolicy(policy: YieldPolicy): void {
   try {
-    localStorage.setItem(POLICY_STORAGE_KEY, JSON.stringify(wirePolicy(policy)));
+    localStorage.setItem(POLICY_STORAGE_KEY, JSON.stringify(wirePolicy(yieldPreferences(policy))));
   } catch {
     // private window / storage disabled — the policy just won't survive a reload
   }
@@ -67,6 +68,7 @@ export interface Table {
   /** hold priority (`fullControl`): respond to your own spells and stop at every window */
   holdPriority: boolean;
   passTurn: boolean;
+  skipAhead: SkipAheadMode | null;
   stops: ReadonlySet<Phase>;
   speed: number;
   error: string | null;
@@ -112,6 +114,8 @@ export interface Table {
   setViewer(v: Seat | 'god'): void;
   setHold(v: boolean): void;
   setPassTurn(v: boolean): void;
+  startSkipAhead(mode: SkipAheadMode): void;
+  cancelAdvance(): void;
   setYieldOthers(v: boolean): void;
   toggleStop(phase: Phase): void;
   setSpeed(v: number): void;
@@ -194,6 +198,10 @@ export function useTable(source: TableSource | null): Table {
     queue.replace(null, null);
     const sameGame = gameIdentity.current?.source === source && gameIdentity.current.deal === soloDeal;
     if (!sameGame) {
+      const preferences = yieldPreferences(yieldPolicyRef.current);
+      yieldPolicyRef.current = preferences;
+      setYieldState(preferences);
+      passTurnArmedOn.current = null;
       narrativeStore.reset(source.mode === 'solo' ? YOU : source.seat);
       needsGap.current = false;
     } else needsGap.current = narrativeStore.getSnapshot().turns.length > 0;
@@ -218,6 +226,15 @@ export function useTable(source: TableSource | null): Table {
       const m = ev.data;
       if ((m.type === 'steps' || m.type === 'view') && m.view.viewer !== requestedViewer.current) return;
       switch (m.type) {
+        case 'skipAheadStatus': {
+          const cur = yieldPolicyRef.current;
+          const next = applySkipAheadStatus(cur, source.mode === 'solo' ? YOU : source.seat, m);
+          if (next !== cur) {
+            yieldPolicyRef.current = next;
+            setYieldState(next);
+          }
+          return;
+        }
         case 'steps':
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
           // Any real data from the host means the link is up — covers the first
@@ -269,8 +286,7 @@ export function useTable(source: TableSource | null): Table {
           setRestarted({ by: m.by });
           passTurnArmedOn.current = null;
           setYieldState((cur) => {
-            if (!cur.passTurn) return cur;
-            const next = { ...cur, passTurn: false, passTurnFrom: undefined, stops: new Set(cur.stops) };
+            const next = yieldPreferences(cur);
             yieldPolicyRef.current = next;
             savePolicy(next);
             return next;
@@ -312,6 +328,9 @@ export function useTable(source: TableSource | null): Table {
           }
           return;
         case 'over':
+          passTurnArmedOn.current = null;
+          yieldPolicyRef.current = yieldPreferences(yieldPolicyRef.current);
+          setYieldState(yieldPolicyRef.current);
           return;
       }
     };
@@ -323,7 +342,7 @@ export function useTable(source: TableSource | null): Table {
       const seed = soloRestartSeed.current ?? source.seed ?? randomSeed();
       soloRestartSeed.current = null;
       send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
-      send({ type: 'options', policy: wirePolicy(yieldPolicy), seat: YOU });
+      send({ type: 'options', policy: wirePolicy(yieldPolicyRef.current), seat: YOU });
       send({ type: 'create', config: tableConfig(seed, source.yourDeckIndex, source.firstPlayer), viewer: YOU });
     } else {
       // The host decides bots, options and the config — this Worker only relays.
@@ -357,8 +376,13 @@ export function useTable(source: TableSource | null): Table {
 
   const act = useCallback((action: Action) => {
     setError(null);
+    if (action.type === 'decide' && queue.getSnapshot().pending?.kind === 'priority' && yieldPolicyRef.current.holdOnce) {
+      const next = { ...yieldPolicyRef.current, holdOnce: false };
+      yieldPolicyRef.current = next;
+      setYieldState(next);
+    }
     workerRef.current?.postMessage({ type: 'apply', action } satisfies ToWorker);
-  }, []);
+  }, [queue]);
 
   const awayAct = useCallback((seat: Seat, op: AwayOp) => {
     setError(null);
@@ -410,20 +434,35 @@ export function useTable(source: TableSource | null): Table {
   // host: everything below posts the WHOLE policy, and the host has no way to
   // tell that repost apart from a fresh F6.
   const setHold = useCallback(
-    (v: boolean) => applyPolicy((cur) => ({ ...cur, fullControl: v, passTurn: false, stops: new Set(cur.stops) })),
+    (v: boolean) => applyPolicy((cur) => ({ ...cur, fullControl: v, passTurn: false, skipAhead: undefined, stops: new Set(cur.stops) })),
     [applyPolicy],
   );
 
   const setPassTurn = useCallback(
     (v: boolean) => {
       passTurnArmedOn.current = v ? (queue.getSnapshot().view?.turn.number ?? 0) : null;
-      applyPolicy((cur) => ({ ...cur, passTurn: v, stops: new Set(cur.stops) }));
+      applyPolicy((cur) => ({ ...cur, passTurn: v, skipAhead: undefined, holdOnce: !v, stops: new Set(cur.stops) }));
     },
     [applyPolicy, queue],
   );
 
+  const startSkipAhead = useCallback((mode: SkipAheadMode) => {
+    const { pending, view } = queue.getSnapshot();
+    if (!view || !canArmPassTurn(pending, youSeat) || !pending || view.over || !connected) return;
+    passTurnArmedOn.current = null;
+    applyPolicy((cur) => ({
+      ...cur, passTurn: false, holdOnce: false,
+      skipAhead: { mode, id: crypto.randomUUID(), fromTurn: view.turn.number, decisionId: pending.id },
+    }));
+  }, [applyPolicy, queue, youSeat, connected]);
+
+  const cancelAdvance = useCallback(() => {
+    passTurnArmedOn.current = null;
+    applyPolicy((cur) => ({ ...cur, passTurn: false, skipAhead: undefined, holdOnce: true }));
+  }, [applyPolicy]);
+
   const setYieldOthers = useCallback(
-    (v: boolean) => applyPolicy((cur) => ({ ...cur, yieldOthers: v, passTurn: false, stops: new Set(cur.stops) })),
+    (v: boolean) => applyPolicy((cur) => ({ ...cur, yieldOthers: v, passTurn: false, skipAhead: undefined, stops: new Set(cur.stops) })),
     [applyPolicy],
   );
 
@@ -438,7 +477,7 @@ export function useTable(source: TableSource | null): Table {
         const stops = new Set(cur.stops);
         if (stops.has(phase)) stops.delete(phase);
         else stops.add(phase);
-        return { ...cur, passTurn: false, stops };
+        return { ...cur, passTurn: false, skipAhead: undefined, stops };
       }),
     [applyPolicy],
   );
@@ -481,6 +520,7 @@ export function useTable(source: TableSource | null): Table {
     viewer,
     holdPriority: yieldPolicy.fullControl,
     passTurn: yieldPolicy.passTurn,
+    skipAhead: yieldPolicy.skipAhead?.mode ?? null,
     stops: yieldPolicy.stops,
     speed,
     error,
@@ -506,6 +546,8 @@ export function useTable(source: TableSource | null): Table {
     setViewer,
     setHold,
     setPassTurn,
+    startSkipAhead,
+    cancelAdvance,
     setYieldOthers,
     toggleStop,
     setSpeed,

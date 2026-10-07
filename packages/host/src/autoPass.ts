@@ -12,7 +12,60 @@
  * yields through a non-empty stack as well — with nothing ever waiting there is
  * no timing channel at all — and makes `Host.rewind` the safety net instead.
  */
-import type { DecisionRequest, Seat, Step } from '@mtg-runner/engine';
+import type { DecisionRequest, GameEvent, GameState, Seat, Step } from '@mtg-runner/engine';
+
+export type SkipAheadMode = 'endOfTurn' | 'beforeMyTurn' | 'actionOrEnd';
+
+export interface SkipAhead {
+  mode: SkipAheadMode;
+  /** Unique command identity: reposting a completed command must not rearm it. */
+  id: string;
+  fromTurn: number;
+  decisionId: number;
+}
+
+export const SKIP_AHEAD_OPTIONS: readonly { mode: SkipAheadMode; label: string; key: string; title: string }[] = [
+  { mode: 'endOfTurn', label: 'Fim do turno atual', key: 'E', title: 'Parar na sua prioridade na etapa final do turno atual' },
+  { mode: 'beforeMyTurn', label: 'Antes do meu turno', key: 'B', title: 'Parar na etapa final do último jogador antes do seu próximo turno' },
+  { mode: 'actionOrEnd', label: 'Ação / etapa final', key: 'R', title: 'Parar em uma mágica, habilidade na pilha ou ataque adversário, ou na próxima etapa final' },
+];
+
+/** Public events only; mana abilities and declaring zero attackers do not qualify. */
+export function interruptsSkipAhead(event: GameEvent, seat: Seat): boolean {
+  switch (event.type) {
+    case 'spellCast':
+    case 'abilityActivated': return event.seat !== seat;
+    case 'triggerPushed': return event.controller !== seat;
+    case 'attackersDeclared': return event.seat !== seat && event.attackers.length > 0;
+    default: return false;
+  }
+}
+
+/** Called with the state the drive has reached, never the host's previous batch. */
+export function reachedSkipAhead(state: GameState, seat: Seat, skip: SkipAhead): boolean {
+  if (state.over || state.players[seat]?.lost) return true;
+  const { number, active, step } = state.turn;
+  if (skip.mode !== 'beforeMyTurn') {
+    return number > skip.fromTurn || (number === skip.fromTurn && (step === 'end' || step === 'cleanup'));
+  }
+  // Recompute turn order: the player preceding us may have been eliminated.
+  let next = active;
+  for (let i = 1; i <= state.players.length; i++) {
+    const candidate = ((active + i) % state.players.length) as Seat;
+    if (!state.players[candidate]!.lost) { next = candidate; break; }
+  }
+  return (next === seat && (step === 'end' || step === 'cleanup'))
+    || (number > skip.fromTurn && active === seat);
+}
+
+export function parseSkipAhead(value: unknown): SkipAhead | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const s = value as Partial<SkipAhead>;
+  if (!SKIP_AHEAD_OPTIONS.some((o) => o.mode === s.mode) || typeof s.id !== 'string' || !s.id
+    || !Number.isSafeInteger(s.fromTurn) || s.fromTurn! < 1
+    || !Number.isSafeInteger(s.decisionId) || s.decisionId! < 0) return undefined;
+  return { mode: s.mode!, id: s.id, fromTurn: s.fromTurn!, decisionId: s.decisionId! };
+}
 
 /**
  * May this seat arm F6 right now? The other half of `shouldAutoPass`: that one
@@ -84,6 +137,8 @@ export interface YieldPolicy {
    * setState updater that used to post the policy).
    */
   passTurnFrom?: number;
+  /** One-shot E/B/R command, mutually exclusive with passTurn. */
+  skipAhead?: SkipAhead;
   /**
    * Yield every window on another seat's turn, non-empty stack included
    * (ADR-045). Persistent and on by default: with four humans the table only
@@ -108,6 +163,7 @@ export interface YieldPolicyWire {
   holdOnce?: boolean;
   /** present only while F6 is armed — the client's turn, not the host's */
   passTurnFrom?: number;
+  skipAhead?: SkipAhead;
   stops: Phase[];
 }
 
@@ -126,6 +182,7 @@ export function wirePolicy(policy: YieldPolicy): YieldPolicyWire {
     yieldOthers: policy.yieldOthers,
     holdOnce: policy.holdOnce,
     ...(policy.passTurn && policy.passTurnFrom !== undefined ? { passTurnFrom: policy.passTurnFrom } : {}),
+    ...(!policy.passTurn && policy.skipAhead ? { skipAhead: { ...policy.skipAhead } } : {}),
     stops: [...policy.stops],
   };
 }
@@ -138,6 +195,7 @@ export function parsePolicy(wire: YieldPolicyWire): YieldPolicy {
     yieldOthers: wire.yieldOthers !== false,
     holdOnce: !!wire.holdOnce,
     ...(wire.passTurn && typeof wire.passTurnFrom === 'number' ? { passTurnFrom: wire.passTurnFrom } : {}),
+    ...(!wire.passTurn ? { skipAhead: parseSkipAhead(wire.skipAhead) } : {}),
     stops: new Set(wire.stops ?? []),
   };
 }
@@ -158,6 +216,7 @@ export function shouldAutoPass(
   // F6: done this cycle — even through fullControl, holdOnce, own main, and the stack.
   // The client only arms the policy; Host.resume() is what actually passes.
   if (policy.passTurn) return true;
+  if (policy.skipAhead) return true;
   if (policy.fullControl) return false;
   // a rewind armed this seat: it asked for this window on purpose
   if (policy.holdOnce) return false;

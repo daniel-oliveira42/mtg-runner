@@ -16,6 +16,7 @@ import { NetworkRelay } from '../src/game/networkRelay';
 import { MemoryServer, memoryWebSocketCtor } from './support/memoryTransport';
 import type { FromWorker } from '../src/game/protocol';
 import { BOT_SEATS, SEATS, tableConfig, YOU } from '../src/game/setup';
+import { DEFAULT_YIELD, wirePolicy } from '../src/game/autoPass';
 
 function keepAllHands(r: StepResult): StepResult {
   const steps = [...r.steps];
@@ -66,6 +67,29 @@ describe('NetworkRelay (browser-side client against an in-memory Room-like liste
     if (first.type !== 'view') throw new Error(`expected 'view', got ${first.type}`);
     expect(first.pending!.seat).toBe(YOU);
     expect(isFullDecision(first.pending)).toBe(true);
+  });
+
+  it('round-trips skip-ahead options and completion, and ignores a completed duplicate', async () => {
+    const { url, server } = await startServer();
+    const received: FromWorker[] = [];
+    relay = new NetworkRelay({ post: (m) => received.push(m), WebSocketCtor: memoryWebSocketCtor(server) });
+    relay.handle({ type: 'connect', url: `${url}/?seat=${YOU}` });
+    await waitFor(() => received.some((m) => m.type === 'view'));
+    const view = received.find((m) => m.type === 'view')!;
+    if (view.type !== 'view' || !view.pending) throw new Error('expected player priority');
+    const options = { type: 'options' as const, policy: wirePolicy({ ...DEFAULT_YIELD,
+      skipAhead: { mode: 'endOfTurn', id: 'network-e', fromTurn: view.view.turn.number, decisionId: view.pending.id },
+    }) };
+    relay.handle(options);
+    await waitFor(() => received.some((m) => m.type === 'steps' && m.view.turn.step === 'end'));
+    expect(received).toContainEqual({ type: 'skipAheadStatus', seat: YOU, id: 'network-e', mode: null, holdOnce: true });
+    const end = received.filter((m) => m.type === 'steps').at(-1)!;
+    expect(end.pending).toMatchObject({ kind: 'priority', seat: YOU });
+    const count = received.filter((m) => m.type === 'steps').length;
+    relay.handle(options);
+    await waitFor(() => received.filter((m) => m.type === 'steps').length > count);
+    const duplicate = received.filter((m) => m.type === 'steps').at(-1)!;
+    expect(duplicate.pending!.id).toBe(end.pending!.id);
   });
 
   it('forwards an applied action over the socket and relays the reply back', async () => {
