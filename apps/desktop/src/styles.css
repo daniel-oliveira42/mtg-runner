@@ -2528,6 +2528,14 @@ button:disabled {
   --w: 74px;
 }
 
+/* the land row a size down, so the battlefield rows + the hand still fit a
+   quadrant (the seat scrolls vertically past that). Creatures and support
+   share a band and keep the same size: one height across the band. */
+.seats--3 .row--back .card,
+.seats--4 .row--back .card {
+  --w: 60px;
+}
+
 .seats--3 .zone__label,
 .seats--4 .zone__label {
   flex: 0 0 42px;
@@ -2711,10 +2719,45 @@ button:disabled {
 }
 
 .table__body--focus-you .zone--field {
-  flex: 1.3 1 0;
+  flex: 1.95 1 0;
 }
 
-.table__body--focus-you .zone--lands {
+/* plenty of height here: creatures and support always get a line each */
+.table__body--focus-you .zone--field,
+.table__body--focus-other .zone--field {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.table__body--focus-other .zone--field {
+  flex-direction: column-reverse;
+}
+
+/* The band is the box both rows measure, so creatures and support get the
+   SAME card size: Table.tsx puts the widest row's `--field-n`/`--field-gutter`
+   and the stacked heights (`--field-stackh`, `--field-lines`) on the zone. */
+.table__body--focus-you .zone--field,
+.table__body--focus-other .zone--field {
+  container-type: size;
+  justify-content: center;
+}
+
+.table__body--focus-you .zone--field > .row,
+.table__body--focus-other .zone--field > .row {
+  container-type: normal;
+  flex: 0 0 auto;
+}
+
+.table__body--focus-you .zone--field .row--board .card,
+.table__body--focus-other .zone--field .row--board .card {
+  --fit: min(
+    calc((100cqh - var(--field-lines, 1) * (14px + var(--head-h)) - 8px) / (1.4 * var(--field-stackh, 1))),
+    calc((100cqw - var(--field-gutter, 0px)) / var(--field-n, 1))
+  );
+}
+
+.table__body--focus-you .zone--back {
   flex: 0.7 1 0;
 }
 
@@ -2723,10 +2766,10 @@ button:disabled {
 }
 
 .table__body--focus-other .zone--field {
-  flex: 1.5 1 0;
+  flex: 1.9 1 0;
 }
 
-.table__body--focus-other .zone--lands {
+.table__body--focus-other .zone--back {
   flex: 0.75 1 0;
 }
 
@@ -2734,9 +2777,11 @@ button:disabled {
   flex: 0.45 1 0;
 }
 
-/* Each row is the box its cards measure: as tall as the row allows, and no
-   wider than `--n` cards sharing the row's width allow (Board.tsx sets it).
-   Still one row — past the floor it scrolls sideways. */
+/* Each row is the box its cards measure: as tall as the row allows (minus a
+   battlefield row's section heads and its tallest host + peeking
+   attachments, `--stackh`), and no wider than `--n` cards plus `--gutter` px
+   of gaps allow (Board.tsx sets them from boardLayout.ts). Still one row —
+   past the floor it scrolls sideways. */
 .table__body--focus-you .row,
 .table__body--focus-other .row {
   container-type: size;
@@ -2749,21 +2794,17 @@ button:disabled {
   --w: clamp(64px, var(--fit), 300px);
 }
 
-.table__body--focus-you .row--lands .card,
-.table__body--focus-other .row--lands .card {
+.table__body--focus-you .row--board .card,
+.table__body--focus-other .row--board .card {
+  --fit: min(
+    calc((100cqh - 14px - var(--head-h)) / (1.4 * var(--stackh, 1))),
+    calc((100cqw - var(--gutter, 0px)) / var(--n, 1))
+  );
+}
+
+.table__body--focus-you .row--back .card,
+.table__body--focus-other .row--back .card {
   --w: clamp(48px, var(--fit), 300px);
-}
-
-/* the row has a fixed height here, so an aura sits beside its host, smaller */
-.table__body--focus-you .card-stack,
-.table__body--focus-other .card-stack {
-  flex-direction: row;
-  align-items: center;
-}
-
-.table__body--focus-you .row .card--attached,
-.table__body--focus-other .row .card--attached {
-  --w: clamp(40px, calc(var(--fit) * 0.6), 180px);
 }
 
 .seat--opponent .row__empty {
@@ -2865,9 +2906,8 @@ button:disabled {
 /* campo/mão/terrenos are always exactly one row tall — a row that doesn't
    fit scrolls sideways (.row below) instead of wrapping, so nothing ever
    grows tall enough to spill behind a sibling zone. */
-.zone--field,
-.zone--hand,
-.zone--lands {
+.zone--board,
+.zone--hand {
   flex: 0 0 auto;
   min-width: 0;
 }
@@ -2884,8 +2924,134 @@ button:disabled {
   overflow-y: hidden;
 }
 
-.row--lands {
-  gap: 5px;
+/* ---- battlefield rows (boardLayout.ts): named sections side by side, each
+   a head over its cards. The head sticks to the row's left edge while the
+   section scrolls past, so a half-visible section still says what it is. */
+
+/* Creatures + support: one band. Each row is as wide as its cards
+   (max-content basis), so both share a line while they fit and the support
+   wraps to its own line once they don't — below yours, above an opponent's,
+   so the creatures stay nearest the middle of the table. A row alone on a
+   line too narrow for it scrolls sideways like any other. */
+.zone--field {
+  flex-wrap: wrap;
+  column-gap: 14px;
+  row-gap: 4px;
+  align-items: flex-end;
+}
+
+.seat--opponent .zone--field {
+  flex-wrap: wrap-reverse;
+}
+
+.zone--field > .row {
+  flex: 0 1 auto;
+}
+
+.row--board {
+  --head-h: 15px;
+  gap: 14px;
+  align-items: flex-end;
+}
+
+.board-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.board-group + .board-group {
+  position: relative;
+}
+
+/* the hairline between two sections, in the gap */
+.board-group + .board-group::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 2px;
+  bottom: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.board-group__head {
+  position: sticky;
+  left: 0;
+  align-self: flex-start;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  height: var(--head-h);
+  padding-right: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: var(--head-h);
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.board-group__count {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.board-group__tapped {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--muted);
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.board-group__cards {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+/* identical copies overlap: each card under the next shows 42% of itself
+   (PILE_STEP), and stays its own card — its tilt, its click, its id */
+.card-pile {
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+}
+
+.card-pile > .card-stack + .card-stack > .card {
+  margin-left: calc(var(--w) * -0.58);
+}
+
+/* a decision is open on one of them: no slivers to aim at */
+.card-pile.is-spread {
+  gap: 7px;
+}
+
+.card-pile.is-spread > .card-stack + .card-stack > .card {
+  margin-left: 0;
+}
+
+.card-pile .card:hover {
+  z-index: 4;
+}
+
+.card-pile__count {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 5;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #12151ce6;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .row__empty {
@@ -2991,7 +3157,22 @@ button:disabled {
 }
 
 .card--tapped .card__inner {
-  filter: brightness(0.68);
+  filter: brightness(0.62) saturate(0.5);
+}
+
+/* ↻ in the corner: tapped, readable even when the tilt is small on screen */
+.card__tapmark {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 50%;
+  background: #12151ce6;
+  color: var(--text);
+  pointer-events: none;
 }
 
 /* Tapped attackers are still in combat — don't bury the red ring under the tap fade. */
@@ -5427,6 +5608,12 @@ kbd {
   outline: 1px dashed var(--accent);
 }
 
+/* attached by another seat: outlined in that seat's hue (CardBox's data-hue) */
+.card--foreign {
+  outline: 2px solid var(--hue);
+  outline-offset: 1px;
+}
+
 .card--stuck .card__inner {
   box-shadow: inset 0 0 0 2px #c9a227;
 }
@@ -5435,11 +5622,24 @@ kbd {
   display: block;
 }
 
+/* Host + attachments: the attachments come first in the DOM and sit BEHIND
+   the host, each showing its top `--peek` of itself (name and cost, like a
+   tucked card on a real table). Hovering the strip shows the attachment in
+   the inspector/zoom without lifting it over the host, so the pointer goes
+   back and forth between the two without anything covering the other. */
 .card-stack {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+}
+
+.card-stack > .card:not(:last-child) {
+  margin-bottom: calc(var(--w) * 1.4 * (var(--peek, 0.22) - 1));
+}
+
+/* the strip says where the pointer is: lit while you are reading that card */
+.card-stack > .card:not(:last-child):hover .card__inner {
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .life-btns button {

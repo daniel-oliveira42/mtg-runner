@@ -162,7 +162,12 @@ de enviar `Choice.blockers` (ADR-020). **Quatro assentos** (ADR-023): `SEATS`/`Y
 `setup.ts`, bot em todo assento sem gente, oponentes em linha no topo (`.seats--{n}`, contagem vinda
 da view) e você embaixo em tamanho cheio; declarar atacante é escolher o PAR (criatura, defensor) —
 clique na barra do oponente ou na linha de defensores, chip `Criatura → Jogador` para remover
-(`attackAssign.ts`); dano de comandante por comandante na barra.
+(`attackAssign.ts`); dano de comandante por comandante na barra. **Campo organizado**
+(`ui/boardLayout.ts`): cada permanente vai para a primeira seção cujo tipo tem — Terreno → Criatura →
+Planeswalker → Batalha → Artefato → Encantamento → Outros —; terrenos sempre sozinhos na linha junto do
+jogador, criaturas/planeswalkers/batalhas e o suporte dividem a faixa do meio da mesa enquanto cabem.
+Ordem de entrada, virar nunca move carta; cópias idênticas fora de criatura empilham (abrem quando uma
+decisão oferece alguma); anexos espiam atrás do hospedeiro, com a cor de quem controla se for outro.
 
 **Kit manual estilo EDHPlay (ADR-029)** — buscar no grimório e olhar o topo (`librarySearch`/
 `arrangeTop`, decisões enumeradas cujas cartas só o decisor recebe em `libraryRevealed`; a decisão

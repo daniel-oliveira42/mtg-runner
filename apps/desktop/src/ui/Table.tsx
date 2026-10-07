@@ -44,6 +44,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -55,11 +56,11 @@ import {
   Command,
   Graveyard,
   Hand,
-  Lands,
   PlayerBar,
   type InspectedCard,
   type ZoneProps,
 } from './Board';
+import { layoutRow } from './boardLayout';
 import { AttackArrows, CombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
@@ -731,16 +732,28 @@ function SeatPanel({
       <Hand {...zones} seat={seat} />
     </div>
   );
-  const lands = (
-    <div className="zone zone--lands">
-      <span className="zone__label">Terrenos</span>
-      <Lands {...zones} seat={seat} />
+  // Creatures and the non-land support share one band (boardLayout.ts): side by
+  // side while both fit, the support wrapping to its own line (away from the
+  // middle of the table) once they don't. Lands always get the row by the player.
+  const front = layoutRow(view, seat, 'front').metrics;
+  const middle = layoutRow(view, seat, 'middle');
+  const support = middle.groups.length > 0;
+  // the focused vista sizes both rows of the band from these, so they share one card size
+  const fieldFit = {
+    '--field-n': Math.max(front.n, support ? middle.metrics.n : 0),
+    '--field-gutter': `${Math.max(front.gutter, support ? middle.metrics.gutter : 0)}px`,
+    '--field-stackh': front.stackh + (support ? middle.metrics.stackh : 0),
+    '--field-lines': support ? 2 : 1,
+  } as CSSProperties;
+  const field = (
+    <div className="zone zone--board zone--field" style={fieldFit}>
+      <Battlefield {...zones} seat={seat} row="front" />
+      {support && <Battlefield {...zones} seat={seat} row="middle" />}
     </div>
   );
-  const field = (
-    <div className="zone zone--field">
-      <span className="zone__label">Campo</span>
-      <Battlefield {...zones} seat={seat} />
+  const back = (
+    <div className="zone zone--board zone--back">
+      <Battlefield {...zones} seat={seat} row="back" />
     </div>
   );
 
@@ -760,7 +773,7 @@ function SeatPanel({
       {you ? (
         <>
           {field}
-          {lands}
+          {back}
           {hand}
           {bar}
         </>
@@ -768,7 +781,7 @@ function SeatPanel({
         <>
           {bar}
           {hand}
-          {lands}
+          {back}
           {field}
         </>
       )}
