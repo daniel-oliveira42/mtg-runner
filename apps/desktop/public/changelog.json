@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.16+5483b92",
+    "date": "2026-10-07T18:29:05.101Z",
+    "highlights": [
+      "Implement skip-ahead functionality for auto-pass feature"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/06c896492befe2deb375017d99bbf4de5939ac90...5483b927e2944ffd0d992f2a3615bb7f19137818"
+  },
+  {
     "version": "0.0.15+4ab51d0",
     "date": "2026-10-07T17:47:53.915Z",
     "highlights": [
@@ -268,14 +277,5 @@
     ],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/765bf7f3bdde6aac81a8083f26509d9981cc521d...8f60170ca498319a7776fd0850d10448be8853c8"
-  },
-  {
-    "version": "0.0.1+c02ebb7",
-    "date": "2026-09-16T18:18:58.395Z",
-    "highlights": [
-      "changelog e #novidades em tópicos e linguagem leiga (ADR-048)"
-    ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/e1044a61b3af66748b0640bc1e5f3ae7b046c462...c02ebb7d6e2c3c047d19dd04c4307b02f5f9e1c1"
   }
 ]
