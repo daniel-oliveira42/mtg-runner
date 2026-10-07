@@ -17,6 +17,7 @@ import type { Action, ObjectId, ObjectView, PlayerView } from '@mtg-runner/engin
 import type { Table } from '../game/useTable';
 import { menuCard, MOVES, Flyout, MARGIN } from './CardMenu';
 import { choosingTargets } from './CardActions';
+import { useDismiss } from './useDismiss';
 import { COUNTER_LABEL } from './format';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
@@ -90,20 +91,17 @@ export function BatchMenu({
     });
   }, [at.x, at.y]);
 
+  useDismiss(onClose);
+
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
     document.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
     window.addEventListener('resize', onClose);
     window.addEventListener('blur', onClose);
     return () => {
       document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onClose);
       window.removeEventListener('blur', onClose);
     };

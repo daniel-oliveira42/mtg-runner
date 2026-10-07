@@ -2,10 +2,12 @@
  * MTGA-style phase strip: click a phase to stop when you have priority there.
  * Does not look at Instant/Flash — a stop is an explicit player choice.
  *
- * Combat blooms into its own read-only sub-step row only while it is actually
- * happening (progressive disclosure) — the top row stays the calm 6-phase
- * strip the rest of the turn. The current locus (phase pill outside combat,
- * sub-step pill during it) glows when the local seat holds priority there.
+ * Combat opens up into its read-only sub-steps only while it is actually
+ * happening (progressive disclosure), inline in the strip: the phases already
+ * behind it this turn step aside to make the room, so the topbar never grows
+ * and nothing floats over the board. The current locus (phase pill outside
+ * combat, sub-step pill during it) glows when the local seat holds priority
+ * there.
  */
 import type { Step } from '@mtg-runner/engine';
 import { PHASE_LABEL, PHASES, phaseOf, type Phase } from '../game/autoPass';
@@ -19,19 +21,35 @@ const COMBAT_STEPS: readonly Step[] = [
   'endCombat',
 ];
 
-type CombatCell = { key: string; label: string; active: boolean };
+/** shorter names: in combat the sub-steps share the strip with the phases still ahead */
+const SUBSTEP_LABEL: Partial<Record<Step, string>> = {
+  beginCombat: 'Início',
+  declareAttackers: 'Atacantes',
+  declareBlockers: 'Bloqueadores',
+  combatDamage: 'Dano',
+  endCombat: 'Fim',
+};
+
+type CombatCell = { key: string; label: string; title: string; active: boolean };
 
 function combatCells(step: Step, substep: 'first' | 'regular' | null): CombatCell[] {
   const splitDamage = step === 'combatDamage' && substep !== null;
   return COMBAT_STEPS.flatMap((s): CombatCell[] => {
-    if (s !== 'combatDamage') return [{ key: s, label: STEP_LABEL[s], active: step === s }];
-    if (!splitDamage) return [{ key: 'combatDamage', label: STEP_LABEL.combatDamage, active: step === 'combatDamage' }];
+    const label = SUBSTEP_LABEL[s] ?? STEP_LABEL[s];
+    if (s !== 'combatDamage' || !splitDamage) return [{ key: s, label, title: STEP_LABEL[s], active: step === s }];
     return [
-      { key: 'combatDamage-first', label: 'Dano (iniciativa)', active: substep === 'first' },
-      { key: 'combatDamage-regular', label: 'Dano de combate', active: substep === 'regular' },
+      { key: 'combatDamage-first', label: 'Dano 1º', title: 'Dano (iniciativa)', active: substep === 'first' },
+      { key: 'combatDamage-regular', label: 'Dano', title: 'Dano de combate', active: substep === 'regular' },
     ];
   });
 }
+
+const stopTitle = (phase: Phase) =>
+  phase === 'main1'
+    ? '1ª principal — parar quando você tiver prioridade aqui'
+    : phase === 'main2'
+      ? '2ª principal — parar quando você tiver prioridade aqui'
+      : 'parar quando você tiver prioridade aqui';
 
 export function PhaseBar({
   step,
@@ -48,53 +66,55 @@ export function PhaseBar({
 }) {
   const current = phaseOf(step);
   const inCombat = current === 'combat';
+  const combatAt = PHASES.indexOf('combat');
   return (
-    <nav className="phasebar" aria-label="paradas de fase">
+    <nav className={`phasebar${inCombat ? ' is-combat' : ''}`} aria-label="paradas de fase">
       <div className="phasebar__row">
-        {PHASES.map((phase) => (
-          <button
-            key={phase}
-            type="button"
-            className={[
-              'phasebar__step',
-              current === phase ? 'is-current' : '',
-              stops.has(phase) ? 'has-stop' : '',
-              phase === 'combat' && inCombat ? 'is-combat-expanded' : '',
-              yourPriority && !inCombat && current === phase ? 'is-your-priority' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            title={
-              phase === 'main1'
-                ? '1ª principal — parar quando você tiver prioridade aqui'
-                : phase === 'main2'
-                  ? '2ª principal — parar quando você tiver prioridade aqui'
-                  : 'parar quando você tiver prioridade aqui'
-            }
-            onClick={() => onToggle(phase)}
-          >
-            {PHASE_LABEL[phase]}
-          </button>
-        ))}
-      </div>
-      {inCombat && (
-        <div className="phasebar__substeps">
-          {combatCells(step, combatDamageSubstep).map((cell) => (
-            <span
-              key={cell.key}
+        {PHASES.map((phase, i) => {
+          if (inCombat && i < combatAt) return null;
+          const pill = (
+            <button
+              key={phase}
+              type="button"
               className={[
-                'phasebar__substep',
-                cell.active ? 'is-current' : '',
-                yourPriority && cell.active ? 'is-your-priority' : '',
+                'phasebar__step',
+                current === phase ? 'is-current' : '',
+                stops.has(phase) ? 'has-stop' : '',
+                yourPriority && !inCombat && current === phase ? 'is-your-priority' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
+              title={stopTitle(phase)}
+              onClick={() => onToggle(phase)}
             >
-              {cell.label}
-            </span>
-          ))}
-        </div>
-      )}
+              {PHASE_LABEL[phase]}
+            </button>
+          );
+          if (phase !== 'combat' || !inCombat) return pill;
+          return (
+            <div key={phase} className="phasebar__combat">
+              {pill}
+              <div className="phasebar__substeps">
+                {combatCells(step, combatDamageSubstep).map((cell) => (
+                  <span
+                    key={cell.key}
+                    title={cell.title}
+                    className={[
+                      'phasebar__substep',
+                      cell.active ? 'is-current' : '',
+                      yourPriority && cell.active ? 'is-your-priority' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    {cell.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </nav>
   );
 }

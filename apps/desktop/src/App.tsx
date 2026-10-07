@@ -20,6 +20,10 @@ import { Changelog } from './ui/Changelog';
 import { clockwiseOpponents } from './game/seatOrder';
 import { BUNDLES } from './game/setup';
 import { deckCard } from './game/deckGallery';
+import { useMediaQuery } from './ui/useMediaQuery';
+
+/** matches the sidebar-drawer breakpoint in styles.css */
+const NARROW = '(max-width: 1200px)';
 
 function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
   return !!pending && (pending.kind === 'mulligan' || pending.kind === 'bottom') && pending.seat === youSeat;
@@ -46,7 +50,11 @@ export function App() {
   const closeHelp = useCallback(() => setHelp(false), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
-  const [asideOpen, setAsideOpen] = useState(true);
+  const closeAside = useCallback(() => setAsideOpen(false), []);
+  // under 1200px the sidebar is a drawer over the board (Table.tsx): it starts shut there
+  const asideDrawer = useMediaQuery(NARROW);
+  const [asideOpen, setAsideOpen] = useState(() => !asideDrawer);
+  useEffect(() => setAsideOpen(!asideDrawer), [asideDrawer]);
   const [vista, setVista] = useState<TableVista>({ kind: 'mesa' });
   const [reportOpen, setReportOpen] = useState(false);
   const [reportWhat, setReportWhat] = useState('');
@@ -201,6 +209,8 @@ export function App() {
         onHoverCard={setInspected}
         bootArt={bootArt}
         asideOpen={asideOpen}
+        asideDrawer={asideDrawer}
+        onCloseAside={closeAside}
         vista={boardVista}
         onVista={setVista}
         onReportError={(msg) => openReport({ what: msg, kind: 'bug' })}

@@ -1,17 +1,21 @@
 /**
- * Topbar turn tally: prominent turn number with round revealed on hover.
+ * Topbar turn tally: prominent turn number with round revealed on hover, then
+ * whose turn it is in their seat hue, then the phase strip.
  */
 import type { ReactNode } from 'react';
+import type { Seat } from '@mtg-runner/engine';
 
 export function TurnCounter({
   turn,
   round,
   activeName,
+  activeSeat,
   phaseBar,
 }: {
   turn: number;
   round: number;
   activeName: string;
+  activeSeat: Seat;
   phaseBar: ReactNode;
 }) {
   return (
@@ -23,7 +27,9 @@ export function TurnCounter({
           Rodada {round}
         </span>
       </span>
-      <b className="turn-counter__active">{activeName}</b>
+      <b className="turn-counter__active" data-hue={activeSeat} title={`Turno de ${activeName}`}>
+        {activeName}
+      </b>
       {phaseBar}
     </span>
   );

@@ -7,19 +7,18 @@
  */
 import type { DecisionRequest, PendingSummary } from '@mtg-runner/engine';
 
-export type Placement = 'modal' | 'dock' | 'anchored';
+export type Placement = 'modal' | 'dock' | 'anchored' | 'sheet';
 
 // Decisions that don't need the board visible underneath: a modal is free to
 // cover it. Mulligan and bottom aren't here — the opening-hand stage
 // (OpeningHand.tsx) shows them whenever they're open, so they never reach a
 // placement at all (usePrompt.tsx renders no node for them).
-const MODAL_KINDS = new Set<DecisionRequest['kind']>([
-  'order',
-  'discard',
-  'optional',
-  'librarySearch',
-  'arrangeTop',
-]);
+const MODAL_KINDS = new Set<DecisionRequest['kind']>(['order', 'discard', 'optional']);
+
+// Looking through a library is a full-screen card sheet of its own
+// (LibraryOverlays.tsx → CardSheet.tsx): Table.tsx mounts it bare, with no
+// prompt wrapper around it.
+const SHEET_KINDS = new Set<DecisionRequest['kind']>(['librarySearch', 'arrangeTop']);
 
 // Decisions made *at* the board (casting, activating, attacking, blocking):
 // the board has to stay visible, so these live in the topbar dock instead of
@@ -37,6 +36,7 @@ const DOCK_KINDS = new Set<DecisionRequest['kind']>(['priority', 'attackers', 'b
  */
 export function placementFor(pending: DecisionRequest | PendingSummary | null): Placement {
   const kind = pending?.kind;
+  if (kind && SHEET_KINDS.has(kind)) return 'sheet';
   if (kind && MODAL_KINDS.has(kind)) return 'modal';
   if (kind && DOCK_KINDS.has(kind)) return 'dock';
   return 'anchored';

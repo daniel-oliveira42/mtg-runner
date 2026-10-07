@@ -10,13 +10,14 @@
  * Escape first.
  */
 import { motion } from 'motion/react';
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Minus, Search, X } from 'lucide-react';
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
 import { Icon } from './Icon';
 import { CardDetail } from './frontdoor/CardDetail';
 import { useFx } from './frontdoor/useFx';
+import { useDismiss } from './useDismiss';
 import type { TypeBucket, TypeKey } from './cardFilter';
 
 export function CardSheet({
@@ -26,6 +27,7 @@ export function CardSheet({
   hue,
   art,
   size = 'wide',
+  hero = 'full',
   className,
   tools,
   footer,
@@ -40,6 +42,8 @@ export function CardSheet({
   /** the owner's commander illustration (`art_crop`) */
   art?: string;
   size?: 'wide' | 'narrow' | 'log';
+  /** a decision keeps the strip short so the cards get the height */
+  hero?: 'full' | 'compact';
   className?: string;
   /** controls in the hero strip, left of minimize/close */
   tools?: ReactNode;
@@ -51,17 +55,7 @@ export function CardSheet({
   const fx = useFx();
   const still = fx.level === 'off';
 
-  useEffect(() => {
-    const dismiss = onClose ?? onMinimize;
-    if (!dismiss) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('.card-menu')) return;
-      e.stopPropagation();
-      dismiss();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose, onMinimize]);
+  useDismiss(onClose ?? onMinimize ?? null);
 
   return (
     <div className={`sheet${className ? ` ${className}` : ''}`} data-fx={fx.level} onClick={onClose}>
@@ -79,7 +73,7 @@ export function CardSheet({
         <span className="frame__corner frame__corner--tr" aria-hidden />
         <span className="frame__corner frame__corner--bl" aria-hidden />
         <span className="frame__corner frame__corner--br" aria-hidden />
-        <header className={`sheet__hero${art ? ' has-art' : ''}`}>
+        <header className={`sheet__hero${art ? ' has-art' : ''}${hero === 'compact' ? ' is-compact' : ''}`}>
           {art && <span className="sheet__hero-art" style={{ backgroundImage: `url("${art}")` }} aria-hidden />}
           <span className="sheet__hero-shade" aria-hidden />
           <div className="sheet__hero-body">

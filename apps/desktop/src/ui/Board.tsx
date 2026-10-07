@@ -10,7 +10,7 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { Crown, X } from 'lucide-react';
+import { ArrowRight, Ban, Crown, Sparkles, X, Zap } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
@@ -18,6 +18,7 @@ import type { AttackDrag, BlockDrag, Interaction } from './interaction';
 import { isLegalAttack } from './attackAssign';
 import { Icon } from './Icon';
 import { LifeCount } from './LifeCount';
+import { STACK_KIND_LABEL, stackEntries } from './stackView';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -215,33 +216,83 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
   );
 }
 
+/**
+ * The stack, top first (stackView.ts): the item that resolves next is the big
+ * row, the rest are numbered below it. Each row carries its controller's hue,
+ * what kind of thing it is and what it points at. A spell is its own card
+ * (same `layoutId` as in hand, so casting flies it here, and the
+ * `data-object-id` an anchored prompt looks for); an ability shows its
+ * source's art.
+ */
 export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onCounterStack }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
-  if (view.stack.length === 0) return <div className="stack stack--empty">Stack vazia</div>;
+  const entries = stackEntries(view);
+  if (entries.length === 0) return <p className="stack stack--empty">Nada na stack</p>;
   return (
-    <div className="stack">
-      {[...view.stack].reverse().map((item) => (
-        <motion.div key={item.stackId} layout className="stack__item" transition={{ duration: 0.22 }}>
-          <div className="stack__title">
-            {item.name}
-            {!item.scripted && <em> · papelão</em>}
+    <ol className="stack">
+      {entries.map((e) => {
+        const art = e.source ? artOf(e.source.oracleId, e.source.faceIndex, e.source.printId) : undefined;
+        const hoverSource =
+          e.source && onHoverCard ? () => onHoverCard({ card: e.source!, def: view.defs[e.source!.oracleId], art }) : undefined;
+        return (
+          <motion.li
+            key={e.stackId}
+            layout
+            transition={{ duration: 0.22 }}
+            data-hue={e.controller}
+            className={['stack__item', `stack__item--${e.kind}`, e.resolvesNext ? 'is-next' : ''].filter(Boolean).join(' ')}
+            onMouseEnter={hoverSource}
+          >
+            <span className="stack__pos" aria-label={`posição ${e.position}`}>
+              {e.position}
+            </span>
+            <div className="stack__media">
+              {e.spell ? (
+                // never dimmed: the stack is what you are reading, not one of the options
+                <CardBox {...cardProps(e.spell, view, interaction, layoutIdFor(e.spell), onHoverCard, blockDrag, attackDrag, onCardMenu)} dimmed={false} compact />
+              ) : (
+                <span className="stack__art" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
+                  <Icon icon={e.kind === 'triggered' ? Zap : Sparkles} size={14} />
+                </span>
+              )}
+            </div>
+            <div className="stack__body">
+              <div className="stack__meta">
+                <span className="stack__kind">{STACK_KIND_LABEL[e.kind]}</span>
+                <span className="stack__who">{e.controllerName}</span>
+                {e.resolvesNext && <span className="stack__next">Resolve primeiro</span>}
+              </div>
+              <div className="stack__title">
+                {e.name}
+                {!e.scripted && <em className="stack__paper">papelão</em>}
+              </div>
+              {e.description && <div className="stack__desc">{e.description}</div>}
+              {(e.targets.length > 0 || e.x > 0) && (
+                <div className="stack__targets">
+                  <Icon icon={ArrowRight} size={12} />
+                  {e.targets.map((t, i) => (
+                    <span key={i} className="stack__target" data-hue={t.hue ?? undefined}>
+                      {t.label}
+                    </span>
+                  ))}
+                  {e.x > 0 && <span className="stack__x">X = {e.x}</span>}
+                </div>
+              )}
+            </div>
             {onCounterStack && (
-              <button className="stack__counter" type="button" onClick={() => onCounterStack(item.stackId)}>
-                anular
+              <button
+                type="button"
+                className="btn-icon stack__counter"
+                title={`Anular ${e.name} — sai da stack sem resolver`}
+                aria-label={`anular ${e.name}`}
+                onClick={() => onCounterStack(e.stackId)}
+              >
+                <Icon icon={Ban} size={14} />
               </button>
             )}
-          </div>
-          <div className="stack__desc">
-            {item.kind === 'triggered' ? 'gatilho' : 'mágica'} de {view.players[item.controller]?.name ?? item.controller}
-            {item.description ? ` — ${item.description}` : ''}
-          </div>
-          {item.spell && (
-            <div className="stack__card">
-              <CardBox {...cardProps(item.spell, view, interaction, layoutIdFor(item.spell), onHoverCard, blockDrag, attackDrag, onCardMenu)} compact />
-            </div>
-          )}
-        </motion.div>
-      ))}
-    </div>
+          </motion.li>
+        );
+      })}
+    </ol>
   );
 }
 
