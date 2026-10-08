@@ -72,6 +72,13 @@ function isMinor(e: GameEvent): boolean {
   }
 }
 
+/** A trigger is announced once per card per turn; later firings are repeats. */
+export function triggerKey(e: Extract<GameEvent, { type: 'triggerPushed' }>, turn: number): string {
+  return `${turn}:${e.controller}:${e.sourceCardId}`;
+}
+/** A repeated trigger: only its ring and streaks, so it barely holds the board. */
+export const REPEAT_TRIGGER_MS = 200;
+
 export function isDeath(e: GameEvent): boolean {
   return e.type === 'cardMoved' && e.from === 'battlefield' && DEATHS.has(e.reason);
 }
@@ -106,6 +113,7 @@ export function pace(steps: readonly ViewStep[], you: Seat | null): PlaybackStep
   // the turn each step belongs to, to drop whole turns when over budget
   const turnOf: number[] = [];
   let turn = 0;
+  const announced = new Set<string>();
   const out: PlaybackStep[] = steps.map((s, i) => {
     const e = s.event;
     if (s.view) view = s.view;
@@ -124,6 +132,12 @@ export function pace(steps: readonly ViewStep[], you: Seat | null): PlaybackStep
       return { ...s, holdMs: last ? VOLLEY_HOLD[own ? 'own' : 'others'] : VOLLEY_STAGGER_MS };
     }
     if (isDeath(e)) return { ...s, holdMs: DEATH_MS };
+    if (e.type === 'triggerPushed' && view) {
+      const key = triggerKey(e, view.turn.number);
+      const repeat = announced.has(key);
+      announced.add(key);
+      if (repeat) return { ...s, holdMs: Math.min(REPEAT_TRIGGER_MS, defaultDuration(e, view)) };
+    }
     if (own) return s;
     const beat = othersBeat(e);
     if (beat !== null) return { ...s, holdMs: beat };

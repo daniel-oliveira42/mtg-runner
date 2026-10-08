@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, fixtures, project, type GameEvent, type PlayerView } from '@mtg-runner/engine';
 import { defaultDuration } from '../src/game/animationQueue';
-import { DEATH_MS, HARD_CAP_MS, VOLLEY_STAGGER_MS, pace } from '../src/game/pacing';
+import { DEATH_MS, HARD_CAP_MS, REPEAT_TRIGGER_MS, VOLLEY_STAGGER_MS, pace } from '../src/game/pacing';
 import type { ViewStep } from '../src/game/protocol';
 
 const game = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES,
@@ -42,6 +42,15 @@ describe('pacing', () => {
     const dies: GameEvent = { type: 'cardMoved', cardId: 1, from: 'battlefield', to: 'graveyard', oldObjectId: 5,
       newObjectId: 6, owner: 0, controller: 0, reason: 'sba' };
     expect(pace([step(dies, 0, viewFor(0))], 0)[0]!.holdMs).toBe(DEATH_MS);
+  });
+
+  it('a card triggering again the same turn barely holds the board', () => {
+    const trig = (sourceCardId: number): GameEvent => ({ type: 'triggerPushed', stackId: 1, sourceObjectId: 5, sourceCardId,
+      name: 'Enxame', controller: 1, description: '', targets: [] });
+    const out = pace([step(trig(7)), step(trig(7)), step(trig(8))], 0);
+    expect(hold(out[0]!)).toBeGreaterThanOrEqual(500);
+    expect(out[1]!.holdMs).toBe(REPEAT_TRIGGER_MS);
+    expect(hold(out[2]!)).toBeGreaterThanOrEqual(500);
   });
 
   it('a spectator sees every seat as someone else', () => {

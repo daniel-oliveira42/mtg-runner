@@ -13,7 +13,9 @@
  * `epoch` (flush, replace: F6, a burst, rewind, viewer change) clears the
  * layer at once — skipped events are never replayed.
  *
- * Beyond the three impacts: an ability or trigger gets a smaller plate, a
+ * Beyond the three impacts: an ability or trigger gets a smaller plate (a
+ * trigger only the first time that card fires in a turn; after that, its ring
+ * and streaks alone), a
  * resolving spell pulses the stack button, a combat hit lunges its attacker at
  * the target, and a creature that dies dissolves where it stood (the board
  * keeps no exit animation, so the layer remembers where each card last was).
@@ -27,7 +29,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { GameEvent, ObjectId, PlayerView, Seat, Target } from '@mtg-runner/engine';
 import { arrowShot, type Point } from './blockAssign';
 import { getSettings, subscribeSettings, type EffectIntensity } from '../game/settings';
-import { isDeath } from '../game/pacing';
+import { isDeath, triggerKey } from '../game/pacing';
 
 type Shot = { from: Point; to: Point };
 type Box = { left: number; top: number; width: number; height: number };
@@ -35,7 +37,7 @@ type Box = { left: number; top: number; width: number; height: number };
 type Seen = { box: Box; art: string | null; hue: number; tilted: boolean };
 
 type Fx =
-  | { id: number; kind: 'cast'; hue: number; origin: Point; plate: Point; verb: string; name: string; shots: Shot[]; small: boolean }
+  | { id: number; kind: 'cast'; hue: number; origin: Point; plate: Point; verb: string; name: string; shots: Shot[]; small: boolean; plated: boolean }
   | { id: number; kind: 'hit'; hue: number; from: Point | null; to: Point; label: Point; text: string; tone: 'hurt' | 'heal'; big: boolean }
   | { id: number; kind: 'charge'; hue: number; shots: Shot[] }
   | { id: number; kind: 'death'; hue: number; seen: Seen }
@@ -158,10 +160,12 @@ interface Memory {
   /** spell/ability object → who put it on the stack */
   owners: Map<ObjectId, Seat>;
   seen: Map<ObjectId, Seen>;
+  /** `triggerKey`s already announced with a plate */
+  triggers: Set<string>;
 }
 
 /** A smaller plate for an ability or trigger, from its source card. */
-function abilityFx(id: number, seat: Seat, source: ObjectId | null, verb: string, name: string, targets: Target[]): Fx | null {
+function abilityFx(id: number, seat: Seat, source: ObjectId | null, verb: string, name: string, targets: Target[], plated = true): Fx | null {
   const area = visible(seatEl(seat));
   const from = sourceOrigin(source, seat);
   if (!area || !from) return null;
@@ -178,6 +182,7 @@ function abilityFx(id: number, seat: Seat, source: ObjectId | null, verb: string
       return to ? [{ from: from.p, to }] : [];
     }),
     small: true,
+    plated,
   };
 }
 
@@ -203,12 +208,19 @@ function impactFor(e: GameEvent, id: number, active: Seat, view: PlayerView, mem
         name: e.name,
         shots,
         small: false,
+        plated: true,
       };
     }
     case 'abilityActivated':
       return abilityFx(id, e.seat, e.objectId, 'ativa', e.name, e.targets);
-    case 'triggerPushed':
-      return abilityFx(id, e.controller, e.sourceObjectId, 'gatilho', e.name, e.targets);
+    case 'triggerPushed': {
+      // the plate tells the table what this trigger is; a card firing again
+      // the same turn already told it — ring and streaks are enough
+      const key = triggerKey(e, view.turn.number);
+      const first = !memory.triggers.has(key);
+      memory.triggers.add(key);
+      return abilityFx(id, e.controller, e.sourceObjectId, 'gatilho', e.name, e.targets, first);
+    }
     case 'spellResolved':
     case 'abilityResolved': {
       const r = visible(stackButtonEl());
@@ -294,7 +306,7 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
   const nextId = useRef(1);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const shakes = useRef(new Set<Animation>());
-  const memory = useRef<Memory>({ owners: new Map(), seen: new Map() });
+  const memory = useRef<Memory>({ owners: new Map(), seen: new Map(), triggers: new Set() });
   const viewRef = useRef(view);
   viewRef.current = view;
   const active = view.turn.active;
@@ -323,6 +335,7 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
     const fx = impactFor(event, nextId.current++, active, viewRef.current, mem);
     // where every card stands now, for a death the next event may bring
     mem.seen = survey();
+    if (mem.triggers.size > 200) mem.triggers = new Set([...mem.triggers].slice(-100));
     if (mem.owners.size > 200) mem.owners = new Map([...mem.owners].slice(-100));
     if (!fx) return;
     const speed = settings.animationSpeed;
@@ -506,7 +519,7 @@ function CastFx({ fx, speed, intensity }: FxProps<'cast'>) {
       {intensity !== 'off' && <Ring p={fx.origin} wind={wind} life={wind + 420 / speed} size={fx.small ? 44 : 58} thin={fx.small} />}
       {intensity !== 'off' && fx.shots.map((s, i) => <Ring key={i} p={s.to} wind={wind + draw} life={wind + draw + 360 / speed} size={40} thin />)}
       {intensity === 'full' && !fx.small && <Sparks p={fx.origin} delay={wind} speed={speed} count={10} />}
-      <motion.div
+      {fx.plated && <motion.div
         className={`impact-plate${fx.small ? ' impact-plate--small' : ''}`}
         style={{ left: fx.plate.x, top: fx.plate.y }}
         initial={{ opacity: 0, scale: 0.86, y: travel }}
@@ -515,7 +528,7 @@ function CastFx({ fx, speed, intensity }: FxProps<'cast'>) {
       >
         <span className="impact-plate__verb">{fx.verb}</span>
         <span className="impact-plate__name">{fx.name}</span>
-      </motion.div>
+      </motion.div>}
     </div>
   );
 }
