@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.21+6130d0d",
+    "date": "2026-10-08T22:16:42.780Z",
+    "highlights": [
+      "Carta que morre fica cinza no lugar e só depois voa para o cemitério na barra lateral; cemitério e exílio saem da barra do jogador",
+      "Cartas que vão para o cemitério, exílio, mão ou grimório voam até a pilha do dono em vez de sumir"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/d026f6235e2b6bef95f121121a341ebecc3a42a2...6130d0d3fcbdab4f9607b5b5c65cf3ac63446dd4"
+  },
+  {
     "version": "0.0.20+15dc804",
     "date": "2026-10-08T21:14:23.201Z",
     "highlights": [
@@ -272,14 +282,5 @@
     ],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/ddea059b7cae5be40fac7c9bd831fdfaa2772325...40aa50eeeafd03558b3262a6f8c22b3e84ee1fb1"
-  },
-  {
-    "version": "0.0.1+b28df32",
-    "date": "2026-09-16T20:56:06.035Z",
-    "highlights": [
-      "partida sobrevive a deploy do Worker (I4, ADR-048)"
-    ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/db26d7b6cff593e096d5d40dc0421e4cdca6e8a7...b28df321343c95f92bfe854659c5f4f0c2638528"
   }
 ]
