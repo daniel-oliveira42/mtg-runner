@@ -10,10 +10,11 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { ArrowRight, Ban, Crown, Link, RotateCw, Sparkles, X, Zap } from 'lucide-react';
+import { ArrowRight, Award, Ban, Castle, Crown, Droplet, Link, RotateCw, Sparkles, Star, X, Zap, type LucideIcon } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
-import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass } from './format';
+import { artCrop } from '../game/deckGallery';
+import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass, pipGlyph } from './format';
 import type { AttackDrag, BlockDrag, Interaction } from './interaction';
 import { isLegalAttack } from './attackAssign';
 import { Icon } from './Icon';
@@ -23,7 +24,8 @@ import { STACK_KIND_LABEL, stackEntries } from './stackView';
 import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, splitAttachments, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
-import { findByCardId } from './commandZone';
+import { commanderDamageTaken } from './commandZone';
+import { usePlateOf } from './frontdoor/seatPlate';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -470,33 +472,26 @@ function availableMana(view: PlayerView, seat: Seat): { pips: [string, number][]
   return { pips: [...bySymbol], lands, creatures, total };
 }
 
-function ManaPips({
-  pips,
-  float,
-  total,
-}: {
-  pips: [string, number][];
-  float: [string, number][];
-  total: number;
-}) {
+/** One color of mana: its symbol, and how many when more than one. */
+function ManaOrb({ symbol, n, title }: { symbol: string; n: number; title: string }) {
+  return (
+    <span className="mana-orb" title={title}>
+      <b className={pipClass(symbol)}>{pipGlyph(symbol)}</b>
+      {n > 1 && <span className="mana-orb__n">{n}</span>}
+    </span>
+  );
+}
+
+function ManaPips({ pips, float }: { pips: [string, number][]; float: [string, number][] }) {
   return (
     <>
-      <em className="playerbar__mana-label">mana</em>
-      {total === 0 && float.length === 0 ? (
-        <em className="playerbar__nomana">—</em>
-      ) : (
-        pips.map(([symbol, n]) => (
-          <b key={`s${symbol}`} className={pipClass(symbol)} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol} no campo`}>
-            {n}
-          </b>
-        ))
-      )}
+      {pips.map(([symbol, n]) => (
+        <ManaOrb key={`s${symbol}`} symbol={symbol} n={n} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol} no campo`} />
+      ))}
       {float.length > 0 && (
         <span className="playerbar__mana-float" title="mana flutuante">
           {float.map(([symbol, n]) => (
-            <b key={`f${symbol}`} className={pipClass(symbol)} title={`${n} ${symbol} flutuante`}>
-              {n}
-            </b>
+            <ManaOrb key={`f${symbol}`} symbol={symbol} n={n} title={`${n} ${symbol} flutuante`} />
           ))}
         </span>
       )}
@@ -510,19 +505,54 @@ function floatingPips(view: PlayerView, seat: Seat): [string, number][] {
 }
 
 /**
- * Commander damage is per COMMANDER, not per player (CR 903.10a), so the bar
- * names the commander that dealt it. A `CardId` outlives every zone change, so
- * the name is looked up wherever that card is right now.
+ * Commander damage taken, one portrait per commander that dealt it (CR
+ * 903.10a): the commander's art ringed in its owner's hue, the damage on top.
+ * A commander out of sight borrows its owner's remembered art — only when
+ * that owner has one commander, so a partner never wears the other's face.
  */
-function commanderDamage(view: PlayerView, seat: Seat): { cardId: CardId; name: string; damage: number }[] {
-  const p = view.players[seat];
-  if (!p) return [];
-  const named = (cardId: CardId) => findByCardId(view, cardId)?.name ?? `#${cardId}`;
-  return Object.entries(p.commanderDamage)
-    .map(([cardId, damage]) => ({ cardId: Number(cardId), name: named(Number(cardId)), damage }))
-    .filter((e) => e.damage > 0)
-    .sort((a, b) => b.damage - a.damage);
+function CommanderHits({ view, seat }: { view: PlayerView; seat: Seat }) {
+  const plateOf = usePlateOf(view);
+  const hits = commanderDamageTaken(view, seat);
+  if (hits.length === 0) return null;
+  return (
+    <span className="playerbar__hits">
+      {hits.map((h) => {
+        const o = h.object;
+        const single = h.owner !== null && view.players[h.owner]?.commanders.length === 1;
+        const art = o ? artCrop(artOf(o.oracleId, o.faceIndex, o.printId)) : single ? plateOf(h.owner!).art : undefined;
+        return (
+          <span
+            key={h.cardId}
+            className={`cmd-hit${h.lethal ? ' is-lethal' : ''}`}
+            data-hue={h.owner ?? undefined}
+            title={`${h.damage} de dano de comandante de ${h.name} — 21 do mesmo comandante é letal`}
+          >
+            <i className="cmd-hit__art" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
+              {art ? null : h.name.replace(/^#/, '').charAt(0)}
+            </i>
+            <b className="cmd-hit__n">{h.damage}</b>
+          </span>
+        );
+      })}
+    </span>
+  );
 }
+
+/** Two cards fanned: the hand, without writing "mão". */
+function HandGlyph() {
+  return (
+    <svg className="playerbar__hand-glyph" viewBox="0 0 20 16" aria-hidden>
+      <rect x="2.5" y="2.5" width="8" height="11" rx="1.5" transform="rotate(-14 6.5 8)" />
+      <rect x="9" y="2" width="8" height="11" rx="1.5" transform="rotate(10 13 7.5)" />
+    </svg>
+  );
+}
+
+const COUNTER_ICON: Record<string, LucideIcon> = {
+  poison: Droplet,
+  energy: Zap,
+  experience: Star,
+};
 
 export function PlayerBar({
   view,
@@ -534,10 +564,8 @@ export function PlayerBar({
   lifeControls,
   manaControls,
   onRemoveEmblem,
-  shuffling,
   onFocusSeat,
   focused,
-  cue,
   away,
 }: {
   view: PlayerView;
@@ -549,14 +577,10 @@ export function PlayerBar({
   lifeControls?: ReactNode;
   manaControls?: ReactNode;
   onRemoveEmblem?: (emblemId: number) => void;
-  /** the library is being shuffled right now: the event being animated */
-  shuffling?: boolean;
   /** click the bar to focus this seat's board (vista) when not picking an attack target */
   onFocusSeat?: (seat: Seat) => void;
   /** this seat's board is the one in focus: clicking the bar goes back to the table */
   focused?: boolean;
-  /** settled (or upcoming) decision cue — not `view.turn.priority`, which flickers */
-  cue?: 'priority' | 'yours' | null;
   away?: boolean;
 }) {
   const [open, setOpen] = useState<'life' | 'mana' | null>(null);
@@ -576,7 +600,6 @@ export function PlayerBar({
   if (!p || !z) return null;
   const active = view.turn.active === seat;
   const { pips, lands, creatures, total } = availableMana(view, seat);
-  const cmdDamage = commanderDamage(view, seat);
   const monarch = view.designations.monarch === seat;
   const initiative = view.designations.initiative === seat;
   const counters = Object.entries(p.counters).filter(([, v]) => v > 0);
@@ -597,7 +620,10 @@ export function PlayerBar({
   const focusable = !!onFocusSeat && !clickable;
   const float = floatingPips(view, seat);
   const floatTotal = float.reduce((n, [, c]) => n + c, 0);
-  const manaTitle = `${total} mana no campo${floatTotal ? `, ${floatTotal} flutuante` : ''} — ${lands} terreno(s) + ${creatures} criatura(s)`;
+  const noMana = total === 0 && floatTotal === 0;
+  const manaTitle = noMana
+    ? 'sem mana disponível'
+    : `${total} mana no campo${floatTotal ? `, ${floatTotal} flutuante` : ''} — ${lands} terreno(s) + ${creatures} criatura(s)`;
   const toggle = (which: 'life' | 'mana') => (e: MouseEvent) => {
     e.stopPropagation();
     setOpen((cur) => (cur === which ? null : which));
@@ -642,17 +668,13 @@ export function PlayerBar({
               : undefined
       }
     >
-      <span className="playerbar__name">
-        {p.name}
-        {you && p.name !== 'Você' && <em className="playerbar__you">Você</em>}
-      </span>
-
       <div className="playerbar__vitals" ref={vitalsRef}>
-        <span className={`playerbar__life${open === 'life' ? ' is-open' : ''}`} title="vida">
+        <span className={`playerbar__life${open === 'life' ? ' is-open' : ''}`}>
           {lifeControls ? (
             <button
               type="button"
-              className="playerbar__life-toggle"
+              className="playerbar__crest"
+              title="vida — clique para ajustar"
               aria-expanded={open === 'life'}
               aria-label={`vida ${p.life}, ajustar`}
               onClick={toggle('life')}
@@ -660,7 +682,7 @@ export function PlayerBar({
               <LifeCount value={p.life} />
             </button>
           ) : (
-            <span className="playerbar__life-value">
+            <span className="playerbar__crest" title="vida">
               <LifeCount value={p.life} />
             </span>
           )}
@@ -671,92 +693,85 @@ export function PlayerBar({
           )}
         </span>
 
-        <span className={`playerbar__mana${open === 'mana' ? ' is-open' : ''}`}>
-          {manaControls ? (
-            <button
-              type="button"
-              className="playerbar__mana-toggle"
-              title={manaTitle}
-              aria-expanded={open === 'mana'}
-              aria-label={manaTitle}
-              onClick={toggle('mana')}
-            >
-              <ManaPips pips={pips} float={float} total={total} />
-            </button>
-          ) : (
-            <span className="playerbar__mana-read" title={manaTitle}>
-              <ManaPips pips={pips} float={float} total={total} />
+        <span className="playerbar__who">
+          <span className="playerbar__name">
+            {p.name}
+            {you && p.name !== 'Você' && <em className="playerbar__you">você</em>}
+          </span>
+          <span className="playerbar__line">
+            <CommanderHits view={view} seat={seat} />
+
+            {(!noMana || manaControls) && (
+              <span className={`playerbar__mana${open === 'mana' ? ' is-open' : ''}`}>
+                {manaControls ? (
+                  <button
+                    type="button"
+                    className="playerbar__mana-toggle"
+                    title={`${manaTitle} — clique para ajustar`}
+                    aria-expanded={open === 'mana'}
+                    aria-label={manaTitle}
+                    onClick={toggle('mana')}
+                  >
+                    {noMana ? <b className="pip pip--ghost">+</b> : <ManaPips pips={pips} float={float} />}
+                  </button>
+                ) : (
+                  <span className="playerbar__mana-read" title={manaTitle}>
+                    <ManaPips pips={pips} float={float} />
+                  </span>
+                )}
+                {open === 'mana' && manaControls && (
+                  <span className="playerbar__expand playerbar__expand--mana" onClick={(e) => e.stopPropagation()}>
+                    {manaControls}
+                  </span>
+                )}
+              </span>
+            )}
+
+            {(monarch || initiative || counters.length > 0 || emblems.length > 0) && (
+              <span className="playerbar__marks">
+                {monarch && (
+                  <b className="playerbar__crown" title="monarca: compra um card no começo da própria etapa final">
+                    <Icon icon={Crown} size={13} />
+                  </b>
+                )}
+                {initiative && (
+                  <b className="playerbar__initiative" title="tem a iniciativa">
+                    <Icon icon={Castle} size={13} />
+                  </b>
+                )}
+                {counters.map(([c, v]) => (
+                  <b key={c} className={`playerbar__counter playerbar__counter--${c}`} title={`${v} de ${COUNTER_LABEL[c] ?? c}`}>
+                    <Icon icon={COUNTER_ICON[c] ?? Sparkles} size={12} />
+                    {v}
+                  </b>
+                ))}
+                {emblems.map((e) => (
+                  <b key={e.id} className="playerbar__emblem" title={`emblema ${e.name}${e.text ? ` — ${e.text}` : ''}`}>
+                    <Icon icon={Award} size={13} />
+                    {onRemoveEmblem && (
+                      <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title="remover emblema">
+                        <Icon icon={X} size={10} />
+                      </button>
+                    )}
+                  </b>
+                ))}
+              </span>
+            )}
+
+            <span className="playerbar__hand" title={`${p.handSize} carta(s) na mão`} data-zone="hand" data-zone-seat={seat}>
+              <HandGlyph />
+              <b>{p.handSize}</b>
             </span>
-          )}
-          {open === 'mana' && manaControls && (
-            <span className="playerbar__expand playerbar__expand--mana" onClick={(e) => e.stopPropagation()}>
-              {manaControls}
-            </span>
-          )}
+          </span>
         </span>
       </div>
 
-      {(monarch || initiative || counters.length > 0 || emblems.length > 0) && (
-        <span className="playerbar__marks">
-          {monarch && (
-            <b className="playerbar__crown" title="monarca: compra um card no começo da própria etapa final">
-              <Icon icon={Crown} size={13} />
-            </b>
-          )}
-          {initiative && (
-            <b className="playerbar__initiative" title="tem a iniciativa">
-              iniciativa
-            </b>
-          )}
-          {counters.map(([c, v]) => (
-            <b key={c} className={`playerbar__counter playerbar__counter--${c}`} title={COUNTER_LABEL[c] ?? c}>
-              {COUNTER_LABEL[c] ?? c} {v}
-            </b>
-          ))}
-          {emblems.map((e) => (
-            <b key={e.id} className="playerbar__emblem" title={e.text || e.name}>
-              emblema {e.name}
-              {onRemoveEmblem && (
-                <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title="remover emblema">
-                  <Icon icon={X} size={11} />
-                </button>
-              )}
-            </b>
-          ))}
+      {(away || p.lost) && (
+        <span className="playerbar__cues">
+          {away && <span className="playerbar__seal playerbar__seal--away">ausente</span>}
+          {p.lost && <span className="playerbar__seal playerbar__seal--lost">Perdeu</span>}
         </span>
       )}
-
-      {cmdDamage.length > 0 && (
-        <span className="playerbar__cmd" title="dano de comandante recebido (21 é letal — CR 903.10a)">
-          {cmdDamage.map((c) => (
-            <b key={c.cardId} className={c.damage >= 21 ? 'is-lethal' : ''} title={`${c.damage} de ${c.name}`}>
-              {c.name.split(/[ ,]/)[0]} {c.damage}
-            </b>
-          ))}
-        </span>
-      )}
-
-      <span className="playerbar__zones">
-        <b title="cartas na mão" data-zone="hand" data-zone-seat={seat}>
-          {p.handSize}
-        </b>{' '}
-        mão
-        <b title="cartas na biblioteca" className={shuffling ? 'is-shuffling' : undefined} data-zone="library" data-zone-seat={seat}>
-          {p.librarySize}
-        </b>{' '}
-        bib
-        {z.command.length > 0 && (
-          <span title={z.command.map((c) => c.name).join(', ')} data-zone="command" data-zone-seat={seat}>
-            <b>{z.command.length}</b> cmd
-          </span>
-        )}
-      </span>
-
-      <span className="playerbar__cues">
-        {away && <span className="playerbar__away">ausente</span>}
-        {active && !cue && <span className="playerbar__turn">{you ? 'Seu turno' : 'Turno dele'}</span>}
-      </span>
-      {p.lost && <span className="playerbar__lost">Perdeu</span>}
       <PlayerTimers timing={view.timing} seat={seat} name={p.name} />
     </div>
   );
