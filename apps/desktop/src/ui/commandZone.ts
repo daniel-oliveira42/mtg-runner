@@ -85,6 +85,35 @@ export function commanderSlots(view: PlayerView, seat: Seat): CommanderSlot[] {
   });
 }
 
+export interface CommanderHit {
+  cardId: CardId;
+  name: string;
+  damage: number;
+  lethal: boolean;
+  /** the seat that owns the commander — its hue rings the portrait */
+  owner: Seat | null;
+  /** the commander as you can see it now — null when it is out of sight */
+  object: ObjectView | null;
+}
+
+/**
+ * Commander damage `seat` has taken, highest first. It is per COMMANDER, not
+ * per player (CR 903.10a): 21 from one commander kills, 20 from two does not.
+ */
+export function commanderDamageTaken(view: PlayerView, seat: Seat): CommanderHit[] {
+  const p = view.players[seat];
+  if (!p) return [];
+  return Object.entries(p.commanderDamage)
+    .map(([key, damage]) => {
+      const cardId = Number(key);
+      const object = findByCardId(view, cardId);
+      const owner = view.players.find((v) => v.commanders.includes(cardId))?.seat ?? null;
+      return { cardId, name: object?.name ?? `#${cardId}`, damage, lethal: damage >= 21, owner, object };
+    })
+    .filter((h) => h.damage > 0)
+    .sort((a, b) => b.damage - a.damage);
+}
+
 export interface RevealedCard {
   card: ObjectView;
   /** "mão", "topo da biblioteca", "biblioteca, 3ª do topo" */

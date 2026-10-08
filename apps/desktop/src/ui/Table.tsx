@@ -334,6 +334,7 @@ export function Table({
     batchSelect,
     onToggleBatch: manual ? toggleBatch : undefined,
   };
+  const shufflingSeat = snapshot.event?.type === 'libraryShuffled' ? snapshot.event.seat : null;
   const active = view.players[view.turn.active]?.name ?? '';
   const nSeats = view.players.length;
   // clockwise from you (ADR-051's reveal names this same order) — matters once
@@ -627,9 +628,10 @@ export function Table({
             seat={youSeat}
             fallbackArt={plateOf(youSeat).art}
             onSetCasts={manual ? (cardId, count) => table.act({ type: 'manual.setCommanderCasts', seat: youSeat, cardId, count }) : undefined}
+            shuffling={shufflingSeat === youSeat}
           />
           {opponents.map((seat) => (
-            <OpponentRow key={seat} {...zones} seat={seat} />
+            <OpponentRow key={seat} {...zones} seat={seat} shuffling={shufflingSeat === seat} />
           ))}
         </SeatsAccordion>
 
@@ -779,11 +781,9 @@ function SeatPanel({
           ? (emblemId) => table.act({ type: 'manual.removeEmblem', seat: table.youSeat, emblemId })
           : undefined
       }
-      shuffling={table.snapshot.event?.type === 'libraryShuffled' && table.snapshot.event.seat === seat}
       onFocusSeat={onFocusSeat}
       focused={focused}
       away={away}
-      cue={cue}
     />
   );
   const hand = (

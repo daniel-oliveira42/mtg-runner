@@ -5,9 +5,13 @@
  * here, like any card on the table), its tax with −/+ (CR 903.8) and the
  * commander damage it has dealt. Every opponent is one compact row: who, their
  * commander's name (hover it for the card in the inspector), its current tax
- * and damage dealt, and chips for graveyard, exile and what they revealed.
+ * and damage dealt, and chips for library, graveyard, exile and what they
+ * revealed.
  *
- * Graveyard and exile open the whole pile (ZoneOverlay.tsx). A chip lights up
+ * The library chip is a count — and where a card put into a library flies
+ * (ImpactLayer.tsx); it wiggles while that library is shuffled. Opening a
+ * library stays in the manual kit. Graveyard and exile open the whole pile
+ * (ZoneOverlay.tsx). A chip lights up
  * when a card inside is a choice right now — casting from the graveyard, a
  * card someone may play from exile — since nothing of those piles stays on
  * screen to light up itself. "Rev" unfolds the revealed cards right under the
@@ -28,14 +32,18 @@ import { commanderSlots, revealedCards, WHERE_LABEL, type CommanderSlot } from '
 import { Icon } from './Icon';
 import type { Interaction } from './interaction';
 
-type SeatProps = Omit<ZoneProps, 'hiddenLayoutId'>;
+type SeatProps = Omit<ZoneProps, 'hiddenLayoutId'> & {
+  /** this seat's library is being shuffled right now: the event being animated */
+  shuffling?: boolean;
+};
 
 function inspect(view: PlayerView, card: ObjectView, onHoverCard?: (info: InspectedCard) => void) {
   return onHoverCard ? () => onHoverCard({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex, card.printId) }) : undefined;
 }
 
-function PileChips({ view, seat, interaction, onOpenZone, revealed, onToggleRevealed }: SeatProps & { revealed?: number; onToggleRevealed?: () => void }) {
+function PileChips({ view, seat, interaction, onOpenZone, shuffling, revealed, onToggleRevealed }: SeatProps & { revealed?: number; onToggleRevealed?: () => void }) {
   const z = view.zones[seat]!;
+  const library = view.players[seat]?.librarySize ?? 0;
   const chip = (zone: 'graveyard' | 'exile', label: string, title: string) => {
     const pile = z[zone];
     const live = pile.some((c) => interaction.choosable.has(c.objectId));
@@ -54,6 +62,14 @@ function PileChips({ view, seat, interaction, onOpenZone, revealed, onToggleReve
   };
   return (
     <span className="seatchips">
+      <span
+        className={`seatchip is-static${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}`}
+        title={`grimório: ${library} carta(s)`}
+        data-zone="library"
+        data-zone-seat={seat}
+      >
+        Grim <b>{library}</b>
+      </span>
       {chip('graveyard', 'Cem', 'cemitério')}
       {chip('exile', 'Exí', 'exílio')}
       {!!revealed && (

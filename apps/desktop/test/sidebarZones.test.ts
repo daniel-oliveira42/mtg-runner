@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, PlayerView } from '@mtg-runner/engine';
-import { commanderSlots, revealedCards } from '../src/ui/commandZone';
+import { commanderDamageTaken, commanderSlots, revealedCards } from '../src/ui/commandZone';
 import { activeEffects } from '../src/ui/inForce';
 
 function obj(objectId: number, cardId: number, name: string, zone: string, extra: Partial<ObjectView> = {}): ObjectView {
@@ -55,6 +55,30 @@ describe('commanderSlots', () => {
     v.players[1]!.commanders = [8];
     v.zones[1]!.hand.push({ hidden: true, objectId: 50 });
     expect(commanderSlots(v, 1)[0]).toMatchObject({ object: null, where: null, name: '#8' });
+  });
+});
+
+describe('commanderDamageTaken', () => {
+  it('one entry per commander, highest first, with its owner and lethal at 21', () => {
+    const v = view();
+    v.players[1]!.commanders = [8, 9];
+    v.players[2]!.commanders = [7];
+    v.players[0]!.commanderDamage = { 8: 5, 9: 21, 7: 12, 99: 0 };
+    v.zones[1]!.command.push(obj(41, 8, 'Parceiro A', 'command', { owner: 1 }));
+    v.battlefield.push(obj(42, 9, 'Parceiro B', 'battlefield', { owner: 1 }));
+    v.battlefield.push(obj(43, 7, 'Fulano', 'battlefield', { owner: 2 }));
+    expect(commanderDamageTaken(v, 0).map((h) => [h.name, h.damage, h.lethal, h.owner])).toEqual([
+      ['Parceiro B', 21, true, 1],
+      ['Fulano', 12, false, 2],
+      ['Parceiro A', 5, false, 1],
+    ]);
+  });
+
+  it('a commander out of sight still counts, with no object', () => {
+    const v = view();
+    v.players[2]!.commanders = [7];
+    v.players[0]!.commanderDamage = { 7: 4 };
+    expect(commanderDamageTaken(v, 0)).toEqual([{ cardId: 7, name: '#7', damage: 4, lethal: false, owner: 2, object: null }]);
   });
 });
 

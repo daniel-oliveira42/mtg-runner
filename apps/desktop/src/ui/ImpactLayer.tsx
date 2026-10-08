@@ -20,10 +20,10 @@
  * the target, and a card that changes zones flies to where it went. Going to
  * the graveyard or exile is two beats, one after the other: first it dies
  * where it stood (blanches to grey among ashes, or burns white), and only then
- * flies to its owner's pile in the sidebar. A pile out of sight hands the card
- * to the next thing on screen that leads to it: the folded "Zonas" header,
- * then the sidebar's own button in the topbar. A hand or the library takes
- * the card where the seat shows it. The board keeps no exit animation, so the
+ * flies to its owner's pile in the sidebar. The library is a sidebar pile
+ * too. A pile out of sight hands the card to the next thing on screen that
+ * leads to it: the folded "Zonas" header, then the sidebar's own button in
+ * the topbar. A hand takes the card where the seat shows it. The board keeps no exit animation, so the
  * layer remembers where each card last was. A token that ceases to exist has
  * nowhere to go and crumbles in place.
  *
@@ -99,14 +99,14 @@ function onScreen(el: Element | null): DOMRect | null {
 }
 
 /** Piles that live in the sidebar (SidebarSeats.tsx), not on the seat. */
-const SIDEBAR_PILES: ReadonlySet<string> = new Set(['graveyard', 'exile', 'command']);
+const SIDEBAR_PILES: ReadonlySet<string> = new Set(['library', 'graveyard', 'exile', 'command']);
 
 /**
  * Where a seat's pile is on screen (data-zone in Board.tsx and
- * SidebarSeats.tsx). Graveyard, exile and command are the sidebar's chips;
- * with those out of sight, the folded "Zonas" header, then the topbar button
- * that opens the sidebar. A hand is its row of cards when the seat shows one
- * (the largest match), else the seat bar's count; the library is that count.
+ * SidebarSeats.tsx). Library, graveyard, exile and command are the sidebar's
+ * chips; with those out of sight, the folded "Zonas" header, then the topbar
+ * button that opens the sidebar. A hand is its row of cards when the seat
+ * shows one (the largest match), else the seat bar's count.
  */
 function pileAnchor(seat: Seat, zone: string): Element | null {
   const side = SIDEBAR_PILES.has(zone);

@@ -2180,6 +2180,7 @@ button:disabled {
 }
 
 @media (max-width: 700px) {
+  .playerbar__crest { width: 44px; height: 36px; font-size: 22px; }
   .player-timers { gap: 5px; padding: 4px 5px; font-size: 11px; }
   .player-timers__clock { gap: 3px; }
   .player-timers__clock--turn { padding-right: 5px; }
@@ -2484,16 +2485,6 @@ button:disabled {
   opacity: 0.78;
 }
 
-.playerbar__away {
-  font-size: 11px;
-  font-weight: 700;
-  color: #f0dcaa;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  padding: 1px 6px;
-  background: #d8a44a22;
-}
-
 .table__body {
   grid-area: body;
   position: relative;
@@ -2680,6 +2671,16 @@ button:disabled {
 
 .seatchip.is-reveal {
   border-style: dashed;
+}
+
+/* the library chip is a count, not a door — opening it stays in the manual kit */
+.seatchip.is-static {
+  cursor: default;
+}
+
+.seatchip.is-static:hover {
+  border-color: color-mix(in srgb, var(--text) 28%, transparent);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 /* a card in this pile is a choice right now — the pile is closed, so the chip says so */
@@ -3116,10 +3117,11 @@ button:disabled {
   flex-wrap: wrap;
 }
 
-.seats--3 .playerbar__life,
-.seats--4 .playerbar__life {
-  font-size: 28px;
-  min-width: 34px;
+.seats--3 .playerbar__crest,
+.seats--4 .playerbar__crest {
+  width: 50px;
+  height: 40px;
+  font-size: 26px;
 }
 
 .seats--3 .playerbar__name,
@@ -3285,10 +3287,11 @@ button:disabled {
   font-size: 15px;
 }
 
-.table__body--focus-you .playerbar__life,
-.table__body--focus-other .playerbar__life {
+.table__body--focus-you .playerbar__crest,
+.table__body--focus-other .playerbar__crest {
+  width: 50px;
+  height: 40px;
   font-size: 26px;
-  min-width: 36px;
 }
 
 /* Each present band — hand, lands, non-land permanents — takes an equal share
@@ -3929,8 +3932,10 @@ button:disabled {
 .table[data-effect-intensity='off'] .card--attacking-live .card__inner,
 .table[data-effect-intensity='reduced'] .card--droppable .card__inner,
 .table[data-effect-intensity='off'] .card--droppable .card__inner,
-.table[data-effect-intensity='reduced'] .playerbar__cmd b.is-lethal,
-.table[data-effect-intensity='off'] .playerbar__cmd b.is-lethal,
+.table[data-effect-intensity='reduced'] .cmd-hit.is-lethal .cmd-hit__art,
+.table[data-effect-intensity='off'] .cmd-hit.is-lethal .cmd-hit__art,
+.table[data-effect-intensity='reduced'] .playerbar__mana-float,
+.table[data-effect-intensity='off'] .playerbar__mana-float,
 .table[data-effect-intensity='reduced'] .cmd-dealt b.is-lethal,
 .table[data-effect-intensity='off'] .cmd-dealt b.is-lethal,
 .table[data-effect-intensity='reduced'] .phasebar__step.is-your-priority,
@@ -3950,8 +3955,8 @@ button:disabled {
   box-shadow: 0 0 0 2px var(--ok);
 }
 
-.table[data-effect-intensity='off'] .playerbar__cmd b.is-lethal {
-  box-shadow: none;
+.table[data-effect-intensity='off'] .cmd-hit.is-lethal .cmd-hit__art {
+  box-shadow: 0 0 0 2px var(--danger);
 }
 
 .table[data-effect-intensity='off'] .seat.is-active.is-your-cue {
@@ -5999,65 +6004,110 @@ kbd {
   flex: none;
 }
 
+/* The seat's nameplate: a life crest in the seat's hue, and beside it the
+   name over one line of icons — commander damage taken, mana, marks, hand.
+   Nothing on it is a written label; each piece says what it is on hover. */
 .playerbar {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  padding: 3px 8px;
+  padding: 4px 8px 5px 4px;
   margin: 0 calc(var(--seat-pad-x, 6px) * -1);
-  border-radius: 4px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 20%, #0a0b10e0), #0a0b1099 60%, #0a0b1000);
-  border-left: 3px solid color-mix(in srgb, var(--hue) 70%, transparent);
+  border-radius: 6px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 24%, #0a0b10e6), #0a0b10b3 55%, #0a0b1000);
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+
+/* a gold filament along the bottom, fading out with the wash */
+.playerbar::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 35%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold-2) 55%, transparent), transparent);
+  pointer-events: none;
+}
+
+.playerbar.is-active::after {
+  background: linear-gradient(90deg, var(--gold-1), color-mix(in srgb, var(--hue) 70%, transparent) 45%, transparent);
 }
 
 .playerbar--lost {
   opacity: 0.45;
 }
 
-.playerbar__name {
-  font-weight: 700;
-  font-size: 14px;
+.playerbar__vitals {
   display: flex;
-  align-items: baseline;
-  gap: 5px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.playerbar__name {
-  color: color-mix(in srgb, var(--hue) 45%, var(--text));
-}
-
-.playerbar.is-active .playerbar__name {
-  color: var(--hue);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--hue) 60%, transparent);
-}
-
-.playerbar__you {
-  font-style: normal;
-  font-size: 10px;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 0 4px;
-}
-
+/* ---- the crest. `.playerbar__life` is what damage lands on (ImpactLayer.tsx). */
 .playerbar__life {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  flex: none;
+}
+
+.playerbar__crest {
+  appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 44px;
+  margin: 0;
+  padding: 0 0 2px;
+  border: 1px solid var(--gold-3);
+  border-radius: 9px 9px 20px 20px;
+  background: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--hue) 60%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hue) 28%, #161922), #07080c);
+  box-shadow: inset 0 0 0 1px #0009, inset 0 1px 0 color-mix(in srgb, var(--gold-1) 45%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--gold-2) 18%, transparent), 0 4px 10px -3px #000c,
+    0 0 18px -6px color-mix(in srgb, var(--hue) 75%, transparent);
   /* the loudest type on the table */
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 700;
   line-height: 1;
-  min-width: 40px;
   font-variant-numeric: tabular-nums lining-nums;
   color: #fff8ec;
   text-shadow: 0 0 14px color-mix(in srgb, var(--hue) 55%, transparent), 0 2px 0 #000a;
+  cursor: default;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* a total moving down glows hurt, moving up glows healed, while it counts */
+/* a small gem at the top of the rim */
+.playerbar__crest::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--gold-1);
+  box-shadow: 0 0 6px var(--gold-2);
+}
+
+button.playerbar__crest {
+  cursor: pointer;
+}
+
+button.playerbar__crest:hover,
+.playerbar__life.is-open .playerbar__crest {
+  border-color: var(--gold-2);
+  box-shadow: inset 0 0 0 1px #0009, inset 0 1px 0 var(--gold-1), 0 0 0 1px color-mix(in srgb, var(--gold-2) 45%, transparent),
+    0 4px 10px -3px #000c, 0 0 18px -4px color-mix(in srgb, var(--gold-2) 70%, transparent);
+}
+
+/* a total moving down glows hurt, moving up glows healed, while it counts —
+   the number and the rim alike */
 .playerbar__life .is-falling {
   color: #ff9a8a;
   text-shadow: 0 0 18px #ff3b3bcc, 0 2px 0 #000a;
@@ -6068,135 +6118,299 @@ kbd {
   text-shadow: 0 0 18px #3bff8acc, 0 2px 0 #000a;
 }
 
-.playerbar__vitals {
+.playerbar__crest:has(.is-falling) {
+  border-color: #ff6b5b;
+  box-shadow: inset 0 0 0 1px #0009, inset 0 0 14px -4px #ff3b3b, 0 0 0 1px #ff6b5b66, 0 4px 10px -3px #000c, 0 0 20px -4px #ff3b3bcc;
+}
+
+.playerbar__crest:has(.is-rising) {
+  border-color: #5bd98a;
+  box-shadow: inset 0 0 0 1px #0009, inset 0 0 14px -4px #3bff8a, 0 0 0 1px #5bd98a66, 0 4px 10px -3px #000c, 0 0 20px -4px #3bff8acc;
+}
+
+/* ---- name over the icon line */
+.playerbar__who {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.playerbar__name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--hue) 45%, var(--text));
+}
+
+.playerbar.is-active .playerbar__name {
+  color: var(--hue);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--hue) 60%, transparent);
+}
+
+.playerbar__you {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-1);
+  border: 1px solid var(--gold-3);
+  border-radius: 3px;
+  padding: 0 4px;
+}
+
+.playerbar__line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 20px;
+}
+
+/* ---- commander damage taken: the commander's face, the damage on it */
+.playerbar__hits {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 8px;
-  border-left: 1px solid var(--line);
-  border-right: 1px solid var(--line);
+  gap: 8px;
 }
 
-.playerbar__life-toggle,
-.playerbar__mana-toggle {
-  appearance: none;
-  background: transparent;
-  border: none;
-  color: inherit;
-  font: inherit;
-  padding: 0;
-  margin: 0;
-  cursor: pointer;
-  line-height: 1;
+.cmd-hit {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
 }
 
-.playerbar__life-toggle:hover,
-.playerbar__mana-toggle:hover,
-.playerbar__life.is-open .playerbar__life-toggle,
-.playerbar__mana.is-open .playerbar__mana-toggle {
-  color: var(--accent);
+.cmd-hit__art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #1b1f2a center / cover no-repeat;
+  box-shadow: 0 0 0 1.5px var(--hue), 0 0 0 3px #000a;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text);
 }
 
-.playerbar__life-value {
-  display: inline-block;
+.cmd-hit__n {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  min-width: 15px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: #0b0d13;
+  border: 1px solid #6b5426;
+  color: #e0c48a;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.playerbar__life-value.is-flash,
-.playerbar__life-toggle.is-flash {
-  display: inline-block;
-  animation: pt-flash 0.4s ease-out;
+/* 21 from one commander kills (CR 903.10a) — same red, same pulse as a
+   declared attacker: someone is about to die */
+.cmd-hit.is-lethal .cmd-hit__art {
+  box-shadow: 0 0 0 2px var(--danger), 0 0 0 3.5px #000a;
+  animation: card-danger-glow 1.4s ease-in-out infinite;
 }
 
+.cmd-hit.is-lethal .cmd-hit__n {
+  background: var(--danger);
+  border-color: #ffb3a8;
+  color: #fff;
+}
+
+/* ---- mana: one orb per color, a count badge when more than one */
 .playerbar__mana {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
 }
 
-.playerbar__mana-label {
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-right: 2px;
-}
-
-.playerbar__mana-read,
-.playerbar__mana-toggle {
+.playerbar__mana-toggle,
+.playerbar__mana-read {
+  appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 8px;
+  margin: 0;
+  padding: 1px 7px 1px 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
 }
 
+.playerbar__mana-toggle {
+  cursor: pointer;
+}
+
+.playerbar__mana-toggle:hover,
+.playerbar__mana.is-open .playerbar__mana-toggle {
+  background: #ffffff0d;
+  box-shadow: inset 0 0 0 1px var(--gold-3);
+}
+
+.mana-orb {
+  position: relative;
+  display: inline-grid;
+}
+
+.playerbar .mana-orb .pip {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  font-weight: 800;
+  box-shadow: inset 0 -2px 3px #0007, 0 0 0 1px #0009, 0 1px 3px #000a;
+}
+
+/* the gloss, over whatever the color's own background is */
+.playerbar .mana-orb .pip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #ffffff66, transparent 48%);
+  pointer-events: none;
+}
+
+.mana-orb__n {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  min-width: 12px;
+  height: 12px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background: #0b0d13;
+  border: 1px solid var(--gold-3);
+  color: var(--gold-1);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 10px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* floating mana — in the pool, gone at the end of the step — wears a halo */
 .playerbar__mana-float {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  margin-left: 4px;
-  padding-left: 5px;
-  border-left: 1px dashed var(--line);
+  gap: 8px;
+  padding: 2px 7px 2px 3px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, #f3d48a26, transparent 75%);
+  box-shadow: 0 0 0 1px #f3d48a66, 0 0 10px #f3d48a55;
+  animation: mana-float-glow 1.8s ease-in-out infinite;
 }
 
-.playerbar__mana-total {
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  min-width: 1.2em;
-  text-align: center;
+@keyframes mana-float-glow {
+  50% {
+    box-shadow: 0 0 0 1px #f3d48aaa, 0 0 16px #f3d48a99;
+  }
+}
+
+/* no mana: with the manual kit, a ghost orb still opens the adjuster */
+.playerbar .pip--ghost {
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  opacity: 0.3;
+  transition: opacity 0.15s ease;
+}
+
+.playerbar:hover .pip--ghost,
+.playerbar__mana.is-open .pip--ghost,
+.playerbar__mana-toggle:focus-visible .pip--ghost {
+  opacity: 1;
+}
+
+/* ---- the adjusters open as a gold-framed popover under what they adjust */
+.playerbar__expand {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 0;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  background: linear-gradient(180deg, #1d2130, #0d0f16);
+  border: 1px solid var(--gold-3);
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 #ffffff12, 0 0 0 1px #0009, 0 14px 30px -8px #000e;
+  white-space: nowrap;
+  cursor: default;
+  animation: playerbar-pop 0.14s ease-out;
+}
+
+.playerbar__expand::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 20px;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: #1d2130;
+  border-left: 1px solid var(--gold-3);
+  border-top: 1px solid var(--gold-3);
 }
 
 .playerbar__expand--mana {
   flex-direction: column;
   align-items: flex-start;
-  padding: 6px;
   gap: 6px;
 }
 
-.playerbar__mana .pip,
-.playerbar__mana-float .pip {
-  width: 17px;
-  height: 17px;
-  font-size: 10px;
-  font-weight: 700;
+@keyframes playerbar-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
-.playerbar__expand {
+/* ---- hand: two fanned cards and the count */
+.playerbar__hand {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 4px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 4px;
 }
 
-.playerbar__nomana {
-  color: var(--muted);
-  font-style: italic;
-  font-size: 11px;
+.playerbar__hand-glyph {
+  width: 18px;
+  height: 15px;
+  fill: color-mix(in srgb, var(--hue) 22%, #1b1f2a);
+  stroke: color-mix(in srgb, var(--text) 65%, transparent);
+  stroke-width: 1.1;
 }
 
-.playerbar__zones {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-  color: var(--muted);
-  font-size: 11px;
+.playerbar__hand b {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.playerbar__zones b {
-  color: var(--text);
-  font-weight: 600;
-  margin-left: 5px;
-}
-
-.playerbar__zones b:first-child {
-  margin-left: 0;
-}
-
+/* ---- seals: away, out of the game */
 .playerbar__cues {
   margin-left: auto;
   display: flex;
@@ -6204,42 +6418,30 @@ kbd {
   align-items: center;
 }
 
-.playerbar__turn {
-  font-size: 11px;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  padding: 1px 6px;
+.playerbar__cues + .player-timers {
+  margin-left: 0;
 }
 
-.playerbar__lost {
-  color: var(--danger);
-  font-weight: 700;
-}
-
-/* Commander damage is per commander (CR 903.10a), so each source gets its own
-   chip — 21 from one commander kills, 20 from two does not. */
-.playerbar__cmd {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-
-.playerbar__cmd b {
+.playerbar__seal {
   font-size: 10px;
-  font-weight: 600;
-  color: #e0c48a;
-  border: 1px solid #6b5426;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
   border-radius: 4px;
-  padding: 0 4px;
   white-space: nowrap;
 }
 
-.playerbar__cmd b.is-lethal {
-  color: var(--danger);
-  border-color: var(--danger);
-  /* Same red, same meaning as a declared attacker: someone is about to die. */
-  animation: card-danger-glow 1.4s ease-in-out infinite;
+.playerbar__seal--away {
+  color: #f0dcaa;
+  border: 1px solid var(--gold-3);
+  background: #d8a44a22;
+}
+
+.playerbar__seal--lost {
+  color: #fff;
+  border: 1px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 65%, #000);
 }
 
 /* a bar you may click is a defender you may attack (ADR-023); droppable during declare-attackers DnD */
@@ -6247,8 +6449,6 @@ kbd {
   cursor: pointer;
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px var(--danger);
-  padding-left: 6px;
-  padding-right: 6px;
 }
 
 .playerbar.is-choosable.is-focused {
@@ -6259,8 +6459,6 @@ kbd {
 .playerbar.is-droppable {
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px var(--ok);
-  padding-left: 6px;
-  padding-right: 6px;
 }
 
 .playerbar.is-droppable.is-drop-hover {
@@ -6917,18 +7115,28 @@ kbd {
 
 .playerbar__marks {
   display: inline-flex;
-  gap: 5px;
+  gap: 4px;
   align-items: center;
-  flex-wrap: wrap;
 }
 
+/* icon pills: what each one is lives in its tooltip */
 .playerbar__marks b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px 0 5px;
   font-size: 11px;
-  font-weight: 600;
-  padding: 1px 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   border-radius: 999px;
-  background: var(--panel-2);
+  background: linear-gradient(180deg, #1d2130, #0f1118);
   border: 1px solid var(--line);
+}
+
+.playerbar__marks .playerbar__crown,
+.playerbar__marks .playerbar__initiative {
+  padding: 0 4px;
 }
 
 .playerbar__crown {
@@ -6963,16 +7171,20 @@ kbd {
 }
 
 .playerbar__emblem button {
-  margin-left: 4px;
-  padding: 0 4px;
+  display: inline-flex;
+  margin-left: 1px;
+  padding: 0 1px;
   border: 0;
   background: none;
   color: var(--muted);
 }
 
-.playerbar__zones b.is-shuffling {
-  display: inline-block;
+.seatchip.is-shuffling {
   animation: shuffle-wiggle 0.45s ease-in-out;
+  border-color: var(--accent);
+}
+
+.seatchip.is-shuffling b {
   color: var(--accent);
 }
 
