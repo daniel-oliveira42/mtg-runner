@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { createGame, fixtures, project, type GameEvent, type PlayerView } from '@mtg-runner/engine';
+import { defaultDuration } from '../src/game/animationQueue';
+import { DEATH_MS, HARD_CAP_MS, VOLLEY_STAGGER_MS, pace } from '../src/game/pacing';
+import type { ViewStep } from '../src/game/protocol';
+
+const game = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES,
+  players: [{ name: 'Ana', deck: fixtures.RED_AGGRO }, { name: 'Beto', deck: fixtures.GREEN_STOMPY }] });
+const viewFor = (active = 1, turn = 3): PlayerView => {
+  const v = project(game.state, 0);
+  return { ...v, turn: { ...v.turn, number: turn, active } };
+};
+const step = (event: GameEvent, seq = 0, view: PlayerView | undefined = viewFor()): ViewStep => ({ event, seq, view });
+const cast = (seat: number): GameEvent => ({ type: 'spellCast', seat, stackId: 1, objectId: 1, cardId: 1,
+  name: 'Faísca', scripted: true, fromZone: 'hand', targets: [], x: 0 });
+const hit = (combat: boolean): GameEvent => ({ type: 'damageDealt', source: 5, target: { kind: 'player', seat: 0 },
+  amount: 2, combat, deathtouch: false, lifelink: false });
+const tap: GameEvent = { type: 'tapped', objectId: 5, tapped: true };
+const pass = { event: { type: 'priorityPassed', seat: 1 } as GameEvent, seq: 0 };
+const hold = (s: ViewStep & { holdMs?: number }) => s.holdMs ?? defaultDuration(s.event, s.view);
+
+describe('pacing', () => {
+  it("gives someone else's spell a full beat and keeps your own on the default", () => {
+    const [theirs, mine] = pace([step(cast(1)), step(cast(0), 1, viewFor(0))], 0);
+    expect(hold(theirs!)).toBeGreaterThanOrEqual(800);
+    expect(mine!.holdMs).toBeUndefined();
+  });
+
+  it("runs someone else's bookkeeping quick", () => {
+    const [t] = pace([step(tap)], 0);
+    expect(hold(t!)).toBeLessThan(defaultDuration(tap));
+  });
+
+  it('plays combat damage as one volley: quick hits, the last one holds', () => {
+    const out = pace([step(hit(true)), step(hit(true)), step(hit(true)), step(hit(false))], 0);
+    expect(out.slice(0, 2).map((s) => s.holdMs)).toEqual([VOLLEY_STAGGER_MS, VOLLEY_STAGGER_MS]);
+    expect(hold(out[2]!)).toBeGreaterThan(500);
+    expect(hold(out[3]!)).toBeGreaterThan(500);
+  });
+
+  it('gives a creature dying time to be seen, for anyone', () => {
+    const dies: GameEvent = { type: 'cardMoved', cardId: 1, from: 'battlefield', to: 'graveyard', oldObjectId: 5,
+      newObjectId: 6, owner: 0, controller: 0, reason: 'sba' };
+    expect(pace([step(dies, 0, viewFor(0))], 0)[0]!.holdMs).toBe(DEATH_MS);
+  });
+
+  it('a spectator sees every seat as someone else', () => {
+    expect(hold(pace([step(cast(0), 0, viewFor(0))], null)[0]!)).toBeGreaterThanOrEqual(800);
+  });
+
+  it('leaves the pregame deal alone', () => {
+    expect(pace([step(cast(1), 0, viewFor(1, 0))], 0)[0]!.holdMs).toBeUndefined();
+  });
+
+  it('silent steps stay silent', () => {
+    expect(hold(pace([pass], 0)[0]!)).toBe(0);
+  });
+
+  it('over budget, drops the oldest whole turns and plays the newest one', () => {
+    const turn = (n: number, active: number): ViewStep[] => [
+      step({ type: 'turnBegan', turn: n, active }, 0, viewFor(active, n)),
+      ...Array.from({ length: 30 }, () => step(cast(active), 0, viewFor(active, n))),
+    ];
+    const out = pace([...turn(4, 1), ...turn(5, 2), ...turn(6, 3)], 0);
+    const total = out.reduce((sum, s) => sum + hold(s), 0);
+    expect(total).toBeLessThanOrEqual(HARD_CAP_MS);
+    expect(out.slice(0, 31).every((s) => s.holdMs === 0)).toBe(true);
+    expect(out.slice(-30).every((s) => hold(s) >= 800)).toBe(true);
+  });
+});

@@ -1,7 +1,6 @@
 /** Seat-scoped, client-only facts. Views are used at arrival, never archived. */
 import type { GameEvent, ObjectView, PlayerView, Seat, Target, Viewer } from '@mtg-runner/engine';
 import type { ViewStep } from './protocol';
-import type { PlaybackStep } from './animationQueue';
 import { describeEvent } from '../ui/format';
 import { eventSeat } from '../ui/logTurns';
 import type { Fall } from './gameSummary';
@@ -43,7 +42,6 @@ interface RecordForViewer {
   turn: number;
   active: Seat | null;
   prepared: Map<number, Prepared>;
-  damageBeat: boolean;
   known: Map<number, { name: string; controller: Seat }>;
 }
 const empty = (): NarrativeSnapshot => ({ turns: [], raw: [], seed: null });
@@ -155,7 +153,7 @@ export class NarrativeStore {
   private record(viewer = this.viewer): RecordForViewer {
     let r = this.records.get(viewer);
     if (!r) {
-      r = { snapshot: empty(), previous: null, turn: 0, active: null, prepared: new Map(), damageBeat: false, known: new Map() };
+      r = { snapshot: empty(), previous: null, turn: 0, active: null, prepared: new Map(), known: new Map() };
       this.records.set(viewer, r);
     }
     return r;
@@ -194,10 +192,10 @@ export class NarrativeStore {
     for (const [id, o] of visibleObjects(view)) r.known.set(id, { name: o.name, controller: o.controller });
     r.turn = view.turn.number;
     r.active = view.turn.active;
-    r.damageBeat = false;
     if (gap) this.notice('gap', 'Histórico parcial: este intervalo não foi recebido', view);
   }
-  prepare(steps: readonly ViewStep[], final: PlayerView, soloSeat?: Seat): PlaybackStep[] {
+  /** Resolves each step's fact at arrival; how long each one plays is pacing.ts's call. */
+  prepare(steps: readonly ViewStep[], final: PlayerView): void {
     if (final.viewer !== this.viewer) this.select(final.viewer);
     if (steps.length && steps[0]!.seq <= this.lastSeq) {
       this.epoch++;
@@ -205,13 +203,12 @@ export class NarrativeStore {
       for (const r of this.records.values()) r.prepared.clear();
     }
     const r = this.record();
-    return steps.map((s) => {
+    for (const s of steps) {
       this.lastSeq = Math.max(this.lastSeq, s.seq);
       const e = s.event;
       const view = s.view ?? r.previous;
       if (e.type === 'turnBegan') { r.turn = e.turn; r.active = e.active; }
       else if (view) { r.turn = view.turn.number; r.active = view.turn.active; }
-      if (e.type === 'stepBegan' || e.type === 'spellResolved' || e.type === 'abilityResolved' || e.type === 'spellCast') r.damageBeat = false;
       const line = resolveFact(e, view, r.previous, r.known);
       for (const [id, o] of visibleObjects(view)) r.known.set(id, { name: o.name, controller: o.controller });
       r.prepared.set(s.seq, {
@@ -219,14 +216,8 @@ export class NarrativeStore {
         name: r.active === null ? '' : view?.players[r.active]?.name ?? final.players[r.active]?.name ?? `Assento ${r.active}`,
         fact: line ? { id: this.nextId++, seq: s.seq, epoch: this.epoch, turn: r.turn, kind: e.type, ...line } : null,
       });
-      let holdMs: number | undefined;
-      if (soloSeat !== undefined && r.turn > 0 && r.active !== soloSeat) {
-        if (e.type === 'spellCast' || (e.type === 'attackersDeclared' && e.attackers.length)) holdMs = 800;
-        if (e.type === 'damageDealt' && !r.damageBeat) { holdMs = 800; r.damageBeat = true; }
-      }
       if (s.view) r.previous = s.view;
-      return holdMs === undefined ? s : { ...s, holdMs };
-    });
+    }
   }
   consume(steps: readonly ViewStep[]): { event: GameEvent; turn: number }[] {
     const r = this.record();

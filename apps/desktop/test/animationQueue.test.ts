@@ -303,6 +303,24 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().epoch).toBe(start + 2);
   });
 
+  it('plays a long batch (a round of bot turns) instead of skipping it', () => {
+    const q = queue();
+    const silent = { event: { type: 'priorityPassed', seat: 1 }, seq: 0 } as unknown as ViewStep;
+    const burst = Array.from({ length: 300 }, (_, i) => (i % 10 === 0 ? { ...steps[1]!, seq: i } : { ...silent, seq: i }));
+    q.push(burst, PENDING);
+    expect(q.getSnapshot().pending).toBeNull();
+    expect(q.getSnapshot().event).not.toBeNull();
+    expect(q.getSnapshot().queued).toBeGreaterThan(0);
+  });
+
+  it('still skips everything on a loop break (ADR-052)', () => {
+    const q = queue();
+    const start = q.getSnapshot().epoch;
+    q.push(steps, { id: 3, seat: 0, kind: 'loopBreak' } as unknown as NonNullable<Pending>);
+    expect(q.getSnapshot().queued).toBe(0);
+    expect(q.getSnapshot().epoch).toBe(start + 1);
+  });
+
   it('keeps the impact holds inside their budget', () => {
     const at = { stackId: 1, objectId: 1, cardId: 1, name: 'x', scripted: true, fromZone: 'hand' as const, targets: [], x: 0 };
     expect(defaultDuration({ type: 'spellCast', seat: 0, ...at })).toBeLessThanOrEqual(500);

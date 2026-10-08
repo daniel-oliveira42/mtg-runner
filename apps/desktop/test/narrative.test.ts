@@ -109,11 +109,11 @@ describe('narrative archive and playback', () => {
       { event: { type: 'stepBegan', active: 1, step: 'draw' } as GameEvent, seq: 2 },
       step(draw(other), 3), step({ type: 'turnBegan', turn: 2, active: 0 }, 4, viewFor(0, 2, 0)),
       step(life(0), 5, viewFor(0, 2, 0))];
-    const prepared = store.prepare(steps, viewFor(0, 2, 0));
+    store.prepare(steps, viewFor(0, 2, 0));
     expect(facts(store)).toHaveLength(0);
-    q.push(prepared, null);
+    q.push(steps, null);
     expect(facts(store)).toHaveLength(0);
-    vi.advanceTimersByTime(120);
+    vi.advanceTimersByTime(300);
     expect(facts(store)).toHaveLength(1);
     expect(store.getSnapshot().turns).toHaveLength(1);
     q.flush(); q.flush();
@@ -138,7 +138,9 @@ describe('narrative archive and playback', () => {
     const store = new NarrativeStore();
     const q = new AnimationQueue(); q.onConsume((s) => store.consume(s));
     const steps = [step(draw(own), 1), ...Array.from({ length: 85 }, (_, i) => step(life(), i + 2, viewFor(0, 2, 1)))];
-    q.push(store.prepare(steps, viewFor(0, 2, 1)), null);
+    store.prepare(steps, viewFor(0, 2, 1));
+    q.push(steps, null);
+    q.flush();
     expect(facts(store)).toHaveLength(86);
     expect(facts(store)[0]!.text).toContain(own.name);
     expect(q.getSnapshot().queued).toBe(0);
@@ -214,19 +216,5 @@ describe('narrative archive and playback', () => {
     const changes = facts(store).filter((f) => f.kind === 'lifeChanged');
     expect(changes.map((f) => !!f.undone)).toEqual([false, false, false, true]);
     expect(changes.map((f) => f.epoch)).toEqual([0, 0, 1, 1]);
-  });
-  it('adds solo bot beats only to substantive facts, scales speed and keeps humans unchanged', () => {
-    vi.useFakeTimers();
-    const store = new NarrativeStore();
-    const steps = [step(cast, 1), step({ type: 'attackersDeclared', seat: 1, attackers: [] }, 2),
-      step(damage, 3), step(damage, 4)];
-    const playback = store.prepare(steps, viewFor(), 0);
-    expect(playback.map((s) => s.holdMs)).toEqual([800, undefined, 800, undefined]);
-    const q = new AnimationQueue(undefined, 4); q.onConsume((s) => store.consume(s));
-    q.push(playback, null);
-    vi.advanceTimersByTime(199); expect(q.getSnapshot().event).toBe(cast);
-    vi.advanceTimersByTime(1); expect(q.getSnapshot().event?.type).toBe('attackersDeclared');
-    expect(new NarrativeStore().prepare([step(cast, 10, viewFor(0, 1, 0))], viewFor(0, 1, 0), 0)[0]?.holdMs).toBeUndefined();
-    expect(new NarrativeStore().prepare([step(cast, 11)], viewFor())[0]?.holdMs).toBeUndefined();
   });
 });
