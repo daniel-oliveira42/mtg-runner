@@ -217,8 +217,8 @@ export function useCardFx(card: ObjectView): { flies: Fly[]; dismiss: (id: numbe
       }
     }
 
-    const dmg = snap.damage - last.damage;
-    if (dmg > 0) next.push({ id: ++flySeq, text: `−${dmg}`, tone: 'bad' });
+    // damage has no flyover: only damageDealt marks it, and ImpactLayer's
+    // number already lands on the card — two "−3"s read as six damage
 
     const loy = snap.loyalty - last.loyalty;
     if (loy !== 0) next.push({ id: ++flySeq, text: `lealdade ${loy > 0 ? '+' : ''}${loy}`, tone: loy > 0 ? 'good' : 'bad' });
@@ -242,11 +242,14 @@ export function CardFlyovers({
   flies,
   dismiss,
   reduced,
+  speed = 1,
 }: {
   flies: Fly[];
   dismiss: (id: number) => void;
   /** settings' "intensidade de efeito: reduzida" — a quick fade, no travel */
   reduced?: boolean;
+  /** settings' animation speed — the flyover keeps pace with the queue */
+  speed?: number;
 }) {
   if (flies.length === 0) return null;
   return (
@@ -257,7 +260,7 @@ export function CardFlyovers({
           className={`card-fly__item card-fly__item--${fly.tone}`}
           initial={{ y: reduced ? 0 : 6, opacity: 1, scale: 0.85 }}
           animate={{ y: reduced ? 0 : -22 - i * 14, opacity: 0, scale: 1 }}
-          transition={{ duration: reduced ? 0.35 : 0.85, ease: 'easeOut' }}
+          transition={{ duration: (reduced ? 0.35 : 0.85) / speed, ease: 'easeOut' }}
           onAnimationComplete={() => dismiss(fly.id)}
         >
           {fly.key && <Icon icon={statusIcon(fly.key)} size={11} />}
