@@ -4,8 +4,8 @@
  * (wired on `.table__body`) so React keeps the listener across Fast Refresh —
  * a mount-only window listener would go silent after HMR.
  */
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import type { ObjectId, Seat } from '@mtg-runner/engine';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import type { ObjectId, PlayerView, Seat } from '@mtg-runner/engine';
 import {
   isLegalAttack,
   resolveAttackGesture,
@@ -27,6 +27,7 @@ import {
   type Point,
 } from './blockAssign';
 import type { AttackDrag, AttackInteraction, BlockDrag, BlockInteraction } from './interaction';
+import { declaredCombat } from './declaredCombat';
 
 const DRAG_THRESHOLD = 8; // px before a pointer move counts as a drag
 
@@ -323,10 +324,10 @@ export function useAttackPointer(
  * the dash animation is length-independent) and its head lands last; the live
  * drag preview stays a plain dashed line that follows the pointer.
  */
-function ArrowLayer({ arrows, hue }: { arrows: Shot[]; hue: Seat }) {
+function ArrowLayer({ arrows, hue, declared }: { arrows: Shot[]; hue: Seat; declared?: boolean }) {
   if (arrows.length === 0) return null;
   return (
-    <svg className="combat-arrows" data-hue={hue} aria-hidden>
+    <svg className={`combat-arrows${declared ? ' combat-arrows--declared' : ''}`} data-hue={hue} aria-hidden>
       {arrows.map((a) => (
         <g key={a.key} className={`combat-arrows__shot${a.drag ? ' is-drag' : ''}${a.ok ? ' is-ok' : ''}`}>
           {!a.drag && <path className="combat-arrows__glow" d={a.d} pathLength={1} />}
@@ -344,9 +345,11 @@ interface BlockArrowsProps {
   drag: BlockDrag | null;
   /** the seat declaring — its hue colours the arrows */
   hue: Seat;
+  /** already on the board (DeclaredCombatArrows), not being declared */
+  declared?: boolean;
 }
 
-export function CombatArrows({ containerRef, block, drag, hue }: BlockArrowsProps) {
+export function CombatArrows({ containerRef, block, drag, hue, declared }: BlockArrowsProps) {
   const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
 
   const idKey = [...new Set([...block.canBlock.keys(), ...block.attackers, ...block.assignments.keys(), ...block.assignments.values()])]
@@ -414,7 +417,7 @@ export function CombatArrows({ containerRef, block, drag, hue }: BlockArrowsProp
     });
   }
 
-  return <ArrowLayer arrows={arrows} hue={hue} />;
+  return <ArrowLayer arrows={arrows} hue={hue} declared={declared} />;
 }
 
 interface AttackArrowsProps {
@@ -422,9 +425,10 @@ interface AttackArrowsProps {
   attack: AttackInteraction;
   drag: AttackDrag | null;
   hue: Seat;
+  declared?: boolean;
 }
 
-export function AttackArrows({ containerRef, attack, drag, hue }: AttackArrowsProps) {
+export function AttackArrows({ containerRef, attack, drag, hue, declared }: AttackArrowsProps) {
   const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
   const [seats, setSeats] = useState<Map<Seat, SeatEdge>>(new Map());
 
@@ -548,5 +552,56 @@ export function AttackArrows({ containerRef, attack, drag, hue }: AttackArrowsPr
     });
   }
 
-  return <ArrowLayer arrows={arrows} hue={hue} />;
+  return <ArrowLayer arrows={arrows} hue={hue} declared={declared} />;
+}
+
+const noop = () => {};
+
+/**
+ * The combat already on the board, drawn for every seat (spectators too): the
+ * active player's attacks in their hue, each defender's blocks in theirs. It
+ * reuses the declaration arrows' geometry with a calmer stroke, and stays up
+ * from the declaration the queue is showing until combat ends.
+ */
+export function DeclaredCombatArrows({ containerRef, view }: { containerRef: RefObject<HTMLElement | null>; view: PlayerView }) {
+  // the table re-renders on every queue step; the arrows re-measure only when
+  // the combat itself changed
+  const signature = view.battlefield
+    .filter((o) => o.attacking !== null || o.blocking.length > 0)
+    .map((o) => `${o.objectId}:${o.controller}:${o.attacking}:${o.attackingPlaneswalker ?? ''}:${o.blocking.join('.')}`)
+    .join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const combat = useMemo(() => declaredCombat(view), [signature]);
+  if (combat.attacker === null) return null;
+  const attack: AttackInteraction = {
+    assignments: combat.attacks,
+    walkers: combat.walkers,
+    canAttack: new Map([...combat.attacks].map(([a, seat]) => [a, [seat]])),
+    planeswalkers: combat.planeswalkers,
+    armed: null,
+    onArm: noop,
+    onAssign: noop,
+  };
+  return (
+    <>
+      <AttackArrows containerRef={containerRef} attack={attack} drag={null} hue={combat.attacker} declared />
+      {[...combat.blocks].map(([seat, assignments]) => (
+        <CombatArrows
+          key={seat}
+          containerRef={containerRef}
+          block={{
+            assignments,
+            canBlock: new Map([...assignments].map(([b, a]) => [b, [a]])),
+            attackers: new Set(assignments.values()),
+            armed: null,
+            onArm: noop,
+            onAssign: noop,
+          }}
+          drag={null}
+          hue={seat}
+          declared
+        />
+      ))}
+    </>
+  );
 }

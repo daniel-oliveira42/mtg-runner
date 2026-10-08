@@ -6366,6 +6366,26 @@ kbd {
   fill: var(--ok);
 }
 
+/* The combat already declared, shown to the whole table (DeclaredCombatArrows):
+   same geometry, a calmer stroke under the live declaration and the impacts. */
+.combat-arrows--declared {
+  z-index: 5;
+}
+
+.combat-arrows--declared .combat-arrows__line {
+  stroke-width: 2.6;
+  opacity: 0.85;
+}
+
+.combat-arrows--declared .combat-arrows__glow {
+  stroke-width: 8;
+  opacity: 0.22;
+}
+
+.combat-arrows--declared .combat-arrows__head {
+  opacity: 0.9;
+}
+
 .card--attached {
   outline: 1px dashed var(--accent);
 }

@@ -63,7 +63,7 @@ import {
   type ZoneProps,
 } from './Board';
 import { GROUP_GAP, attachmentsOf, layoutRow } from './boardLayout';
-import { AttackArrows, CombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
+import { AttackArrows, CombatArrows, DeclaredCombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
 import { CardZoom, useAltZoom } from './CardZoom';
@@ -587,6 +587,7 @@ export function Table({
           ))}
         </div>
 
+        <DeclaredCombatArrows containerRef={bodyRef} view={view} />
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} hue={youSeat} />}
         {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} hue={youSeat} />}
         {view.turn.number > 0 && (
