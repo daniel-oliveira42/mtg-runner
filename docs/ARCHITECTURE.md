@@ -17,7 +17,7 @@ Como as peças se encaixam hoje. O que não pode quebrar está em `docs/CONTRACT
 └─────────────────────────┘  ViewStep[]    └──────────────────────────┘
 ```
 
-A UI nunca segura um `GameState`. Consome `{event, view}` pela `AnimationQueue` e só mostra `pending` com a fila vazia.
+A UI nunca segura um `GameState`. Consome `{event, view}` pela `AnimationQueue` e só mostra `pending` com a fila vazia. Antes da fila, `pacing.ts` decide quanto cada passo do lote segura a mesa: o que os outros fizeram ganha tempo cheio, a contabilidade passa rápida. Nenhum lote é pulado, salvo `loopBreak` ou um lote acima de 40 s, que perde os turnos mais antigos inteiros.
 
 Bots recebem `project(state, seat)` — a mesma informação de um humano naquele assento.
 

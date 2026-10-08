@@ -6366,6 +6366,26 @@ kbd {
   fill: var(--ok);
 }
 
+/* The combat already declared, shown to the whole table (DeclaredCombatArrows):
+   same geometry, a calmer stroke under the live declaration and the impacts. */
+.combat-arrows--declared {
+  z-index: 5;
+}
+
+.combat-arrows--declared .combat-arrows__line {
+  stroke-width: 2.6;
+  opacity: 0.85;
+}
+
+.combat-arrows--declared .combat-arrows__glow {
+  stroke-width: 8;
+  opacity: 0.22;
+}
+
+.combat-arrows--declared .combat-arrows__head {
+  opacity: 0.9;
+}
+
 .card--attached {
   outline: 1px dashed var(--accent);
 }
@@ -9315,6 +9335,39 @@ kbd {
   line-height: 1.05;
   color: #fff8ec;
   text-shadow: 0 0 16px color-mix(in srgb, var(--hue) 80%, transparent), 0 2px 0 #000;
+}
+
+/* An ability or a trigger: same plate, a step quieter than a spell. */
+.impact-plate--small {
+  padding: 7px 18px 8px;
+}
+
+.impact-plate--small .impact-plate__name {
+  font-size: 21px;
+}
+
+/* A creature's last picture as it dies (DeathFx). */
+.impact-ghost {
+  position: absolute;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #1a1c24;
+  box-shadow: 0 0 22px -2px color-mix(in srgb, var(--hue) 60%, transparent);
+}
+
+.impact-ghost img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.impact-spark--ash {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  background: #c9c3b8;
+  box-shadow: 0 0 6px 1px #ffb27a80;
 }
 
 /* ---------------------------------------------------------------- phase sting (PhaseSting.tsx) */

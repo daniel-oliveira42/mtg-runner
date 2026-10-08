@@ -15,6 +15,7 @@ import { BOT_SEATS, tableConfig, YOU } from './setup';
 import type { Fall } from './gameSummary';
 import { preloadOpeningArt } from './preloadOpeningArt';
 import { NarrativeStore, narrativeDiagnostics, type NarrativeSnapshot } from './narrative';
+import { pace } from './pacing';
 
 /** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
 const AWAY_GRACE_MS = 2_500;
@@ -256,8 +257,8 @@ export function useTable(source: TableSource | null): Table {
             narrativeStore.replace(m.steps.find((s) => s.view)?.view ?? m.view, true);
             needsGap.current = false;
           }
-          const playback = narrativeStore.prepare(m.steps, m.view, source.mode === 'solo' ? YOU : undefined);
-          queue.push(playback, m.pending, m.view);
+          narrativeStore.prepare(m.steps, m.view);
+          queue.push(pace(m.steps, source.mode === 'solo' ? YOU : source.seat), m.pending, m.view);
           setAnchors(m.anchors);
           return;
         case 'view':

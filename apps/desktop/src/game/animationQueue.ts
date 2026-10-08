@@ -56,6 +56,13 @@ export function defaultDuration(e: GameEvent, view?: PlayerView | null): number 
       return 480;
     case 'triggerPushed':
       return 350;
+    case 'abilityActivated':
+      return 420;
+    case 'spellResolved':
+    case 'abilityResolved':
+      return 200;
+    case 'turnBegan':
+      return 300;
     case 'damageDealt':
       return 400;
     case 'lifeChanged':
@@ -145,8 +152,10 @@ export class AnimationQueue {
     // a second push arriving while one is still animating (two seats deciding
     // within the same second) must not move this goalpost mid-flight.
     if (wasIdle) this.pendingBeforeBatch = this.snapshot.pending;
-    // A loop break (or a huge batch) must not wait on hundreds of token animations (ADR-052).
-    if ((pending && pending.kind === 'loopBreak') || steps.length > 80) {
+    // A loop break must not wait on hundreds of token animations (ADR-052).
+    // A merely long batch (a whole round of bot turns) still plays: pacing.ts
+    // already trimmed it to a watchable length.
+    if (pending && pending.kind === 'loopBreak') {
       this.queue.push(...steps);
       this.flush();
       return;

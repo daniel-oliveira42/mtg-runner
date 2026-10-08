@@ -13,6 +13,13 @@
  * `epoch` (flush, replace: F6, a burst, rewind, viewer change) clears the
  * layer at once — skipped events are never replayed.
  *
+ * Beyond the three impacts: an ability or trigger gets a smaller plate (a
+ * trigger only the first time that card fires in a turn; after that, its ring
+ * and streaks alone), a
+ * resolving spell pulses the stack button, a combat hit lunges its attacker at
+ * the target, and a creature that dies dissolves where it stood (the board
+ * keeps no exit animation, so the layer remembers where each card last was).
+ *
  * Settings: every timing divides by `animationSpeed`. `reduced` keeps the
  * same moments with shorter travel, no shake and no sparks; `off` keeps only
  * what carries information (the number, the spell name, who hits whom).
@@ -22,16 +29,24 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { GameEvent, ObjectId, PlayerView, Seat, Target } from '@mtg-runner/engine';
 import { arrowShot, type Point } from './blockAssign';
 import { getSettings, subscribeSettings, type EffectIntensity } from '../game/settings';
+import { isDeath, triggerKey } from '../game/pacing';
 
 type Shot = { from: Point; to: Point };
+type Box = { left: number; top: number; width: number; height: number };
+/** Where a battlefield card last stood — the board unmounts a dying card at once. */
+type Seen = { box: Box; art: string | null; hue: number; tilted: boolean };
 
 type Fx =
-  | { id: number; kind: 'cast'; hue: number; origin: Point; plate: Point; name: string; shots: Shot[] }
+  | { id: number; kind: 'cast'; hue: number; origin: Point; plate: Point; verb: string; name: string; shots: Shot[]; small: boolean; plated: boolean }
   | { id: number; kind: 'hit'; hue: number; from: Point | null; to: Point; label: Point; text: string; tone: 'hurt' | 'heal'; big: boolean }
-  | { id: number; kind: 'charge'; hue: number; shots: Shot[] };
+  | { id: number; kind: 'charge'; hue: number; shots: Shot[] }
+  | { id: number; kind: 'death'; hue: number; seen: Seen }
+  | { id: number; kind: 'pulse'; hue: number; p: Point };
 
 /** Base timings at speed 1, in ms. Contact always lands inside the queue's hold. */
 const T = {
+  deathLife: 760,
+  pulseLife: 520,
   castWind: 110,
   castDraw: 180,
   castLife: 1150,
@@ -69,6 +84,53 @@ function seatEl(seat: Seat): HTMLElement | null {
   return document.querySelector<HTMLElement>(`.table .playerbar[data-seat="${seat}"]`)?.closest<HTMLElement>('.seat') ?? null;
 }
 
+function stackButtonEl(): Element | null {
+  return document.querySelector('.table .stack-dock__cta');
+}
+
+/** The seat behind an object, wherever the view still shows it. */
+function seatOfObject(view: PlayerView, id: ObjectId): Seat | null {
+  const onBoard = view.battlefield.find((o) => o.objectId === id);
+  if (onBoard) return onBoard.controller;
+  const onStack = view.stack.find((s) => s.objectId === id || s.spell?.objectId === id);
+  if (onStack) return onStack.controller;
+  for (const z of view.zones) {
+    for (const c of [...z.graveyard, ...z.exile, ...z.command]) {
+      if (!('hidden' in c) && c.objectId === id) return c.controller;
+    }
+  }
+  return null;
+}
+
+/**
+ * Where a source's streak starts: the card itself when it is on screen, else
+ * its controller's life total — a burn spell has already left the stack when
+ * its damage lands, and a dies-trigger's source has left the board.
+ */
+function sourceOrigin(id: ObjectId | null, seat: Seat | null): { p: Point; el: Element | null } | null {
+  const el = objectEl(id);
+  const r = visible(el);
+  if (r) return { p: center(r), el };
+  const bar = seat !== null ? visible(lifeEl(seat)) : null;
+  return bar ? { p: center(bar), el: null } : null;
+}
+
+/** Every battlefield card's place right now, for the death that may come next. */
+function survey(): Map<ObjectId, Seen> {
+  const out = new Map<ObjectId, Seen>();
+  for (const el of document.querySelectorAll<HTMLElement>('.table .row--board [data-object-id]')) {
+    const r = visible(el);
+    if (!r) continue;
+    out.set(Number(el.dataset.objectId), {
+      box: { left: r.left, top: r.top, width: r.width, height: r.height },
+      art: el.querySelector<HTMLImageElement>('.card__art')?.src ?? null,
+      hue: Number(el.dataset.hue ?? 0),
+      tilted: el.classList.contains('card--tapped'),
+    });
+  }
+  return out;
+}
+
 function hueOf(el: Element | null, fallback: number): number {
   const h = el?.closest('[data-hue]')?.getAttribute('data-hue');
   return h != null ? Number(h) : fallback;
@@ -94,8 +156,38 @@ function signed(n: number): string {
   return n > 0 ? `+${n}` : `−${Math.abs(n)}`;
 }
 
+interface Memory {
+  /** spell/ability object → who put it on the stack */
+  owners: Map<ObjectId, Seat>;
+  seen: Map<ObjectId, Seen>;
+  /** `triggerKey`s already announced with a plate */
+  triggers: Set<string>;
+}
+
+/** A smaller plate for an ability or trigger, from its source card. */
+function abilityFx(id: number, seat: Seat, source: ObjectId | null, verb: string, name: string, targets: Target[], plated = true): Fx | null {
+  const area = visible(seatEl(seat));
+  const from = sourceOrigin(source, seat);
+  if (!area || !from) return null;
+  return {
+    id,
+    kind: 'cast',
+    hue: seat,
+    origin: from.p,
+    plate: { x: area.left + area.width / 2, y: area.top + area.height * 0.42 },
+    verb,
+    name,
+    shots: targets.flatMap((t) => {
+      const to = targetPoint(t);
+      return to ? [{ from: from.p, to }] : [];
+    }),
+    small: true,
+    plated,
+  };
+}
+
 /** Read the DOM for one event; null when nothing on screen to hit. */
-function impactFor(e: GameEvent, id: number, active: Seat): Fx | null {
+function impactFor(e: GameEvent, id: number, active: Seat, view: PlayerView, memory: Memory): Fx | null {
   switch (e.type) {
     case 'spellCast': {
       const bar = visible(lifeEl(e.seat));
@@ -112,21 +204,44 @@ function impactFor(e: GameEvent, id: number, active: Seat): Fx | null {
         hue: e.seat,
         origin,
         plate: { x: seat.left + seat.width / 2, y: seat.top + seat.height * 0.42 },
+        verb: 'conjura',
         name: e.name,
         shots,
+        small: false,
+        plated: true,
       };
+    }
+    case 'abilityActivated':
+      return abilityFx(id, e.seat, e.objectId, 'ativa', e.name, e.targets);
+    case 'triggerPushed': {
+      // the plate tells the table what this trigger is; a card firing again
+      // the same turn already told it — ring and streaks are enough
+      const key = triggerKey(e, view.turn.number);
+      const first = !memory.triggers.has(key);
+      memory.triggers.add(key);
+      return abilityFx(id, e.controller, e.sourceObjectId, 'gatilho', e.name, e.targets, first);
+    }
+    case 'spellResolved':
+    case 'abilityResolved': {
+      const r = visible(stackButtonEl());
+      return r ? { id, kind: 'pulse', hue: e.controller, p: center(r) } : null;
+    }
+    case 'cardMoved': {
+      if (!isDeath(e) || e.oldObjectId === null) return null;
+      const seen = memory.seen.get(e.oldObjectId);
+      return seen ? { id, kind: 'death', hue: seen.hue, seen } : null;
     }
     case 'damageDealt': {
       const to = targetPoint(e.target);
       if (!to) return null;
-      const src = objectEl(e.source);
-      const fromRect = visible(src);
+      const seat = e.source !== null ? (seatOfObject(view, e.source) ?? memory.owners.get(e.source) ?? null) : null;
+      const from = e.source !== null ? sourceOrigin(e.source, seat) : null;
       const life = e.target.kind === 'player' ? visible(lifeEl(e.target.seat)) : null;
       return {
         id,
         kind: 'hit',
-        hue: hueOf(src, active),
-        from: fromRect ? center(fromRect) : null,
+        hue: from?.el ? hueOf(from.el, seat ?? active) : (seat ?? active),
+        from: from?.p ?? null,
         to,
         label: e.target.kind === 'player' && life ? lifeLabel(e.target.seat, life) : to,
         text: signed(-e.amount),
@@ -171,7 +286,18 @@ function impactFor(e: GameEvent, id: number, active: Seat): Fx | null {
 }
 
 function lifetime(fx: Fx): number {
-  return fx.kind === 'cast' ? T.castLife : fx.kind === 'hit' ? T.hitLife : T.chargeLife;
+  switch (fx.kind) {
+    case 'cast':
+      return T.castLife;
+    case 'hit':
+      return T.hitLife;
+    case 'charge':
+      return T.chargeLife;
+    case 'death':
+      return T.deathLife;
+    case 'pulse':
+      return T.pulseLife;
+  }
 }
 
 export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; epoch: number; view: PlayerView }) {
@@ -180,6 +306,9 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
   const nextId = useRef(1);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const shakes = useRef(new Set<Animation>());
+  const memory = useRef<Memory>({ owners: new Map(), seen: new Map(), triggers: new Set() });
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const active = view.turn.active;
 
   // A skip (flush/replace) wipes the layer: nothing lingers, nothing replays.
@@ -201,7 +330,13 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
 
   useEffect(() => {
     if (!event) return;
-    const fx = impactFor(event, nextId.current++, active);
+    const mem = memory.current;
+    if (event.type === 'spellCast' || event.type === 'abilityActivated') mem.owners.set(event.objectId, event.seat);
+    const fx = impactFor(event, nextId.current++, active, viewRef.current, mem);
+    // where every card stands now, for a death the next event may bring
+    mem.seen = survey();
+    if (mem.triggers.size > 200) mem.triggers = new Set([...mem.triggers].slice(-100));
+    if (mem.owners.size > 200) mem.owners = new Map([...mem.owners].slice(-100));
     if (!fx) return;
     const speed = settings.animationSpeed;
     setFxs((list) => [...list.slice(-11), fx]);
@@ -226,7 +361,9 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
             : null;
       const amount = event.type === 'damageDealt' ? event.amount : event.type === 'lifeChanged' ? -event.delta : 0;
       const contact = (fx.from ? T.hitTravel : 40) + T.hitStop;
-      if (seat) {
+      // a combat volley lands several hits on one seat: it shakes once
+      const shaking = [...shakes.current].some((a) => (a.effect as KeyframeEffect | null)?.target === seat);
+      if (seat && !shaking) {
         const px = Math.min(9, (fx.big ? 3 : 1.5) + amount * 0.6);
         later(contact, () => {
           const anim = seat.animate(
@@ -245,6 +382,26 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
         });
       }
     }
+    // A combat hit: the attacker lunges at what it hits, peaking on contact.
+    if (fx.kind === 'hit' && fx.from && event.type === 'damageDealt' && event.combat && settings.effectIntensity !== 'off') {
+      const el = objectEl(event.source);
+      const dx = fx.to.x - fx.from.x;
+      const dy = fx.to.y - fx.from.y;
+      const len = Math.hypot(dx, dy);
+      if (el instanceof HTMLElement && len > 1) {
+        const k = (settings.effectIntensity === 'full' ? 14 : 6) / len;
+        const anim = el.animate(
+          [
+            { transform: 'translate(0, 0)' },
+            { transform: `translate(${dx * k}px, ${dy * k}px)`, offset: 0.45 },
+            { transform: 'translate(0, 0)' },
+          ],
+          { duration: 340 / speed, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)', composite: 'add' },
+        );
+        shakes.current.add(anim);
+        anim.onfinish = () => shakes.current.delete(anim);
+      }
+    }
     // only the event identity matters: settings/active are read at fire time
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event]);
@@ -259,8 +416,12 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
           <CastFx key={fx.id} fx={fx} speed={speed} intensity={intensity} />
         ) : fx.kind === 'hit' ? (
           <HitFx key={fx.id} fx={fx} speed={speed} intensity={intensity} />
-        ) : (
+        ) : fx.kind === 'charge' ? (
           <ChargeFx key={fx.id} fx={fx} speed={speed} intensity={intensity} />
+        ) : fx.kind === 'death' ? (
+          <DeathFx key={fx.id} fx={fx} speed={speed} intensity={intensity} />
+        ) : (
+          <PulseFx key={fx.id} fx={fx} speed={speed} intensity={intensity} />
         ),
       )}
     </div>
@@ -319,7 +480,7 @@ function Ring({ p, wind, life, size = 46, thin }: { p: Point; wind: number; life
 }
 
 /** `delay` is already scaled by speed, like every ms value the Fx components pass around. */
-function Sparks({ p, delay, speed, count = 9, reach = 46 }: { p: Point; delay: number; speed: number; count?: number; reach?: number }) {
+function Sparks({ p, delay, speed, count = 9, reach = 46, ash }: { p: Point; delay: number; speed: number; count?: number; reach?: number; ash?: boolean }) {
   return (
     <>
       {Array.from({ length: count }, (_, i) => {
@@ -328,11 +489,12 @@ function Sparks({ p, delay, speed, count = 9, reach = 46 }: { p: Point; delay: n
         return (
           <motion.span
             key={i}
-            className="impact-spark"
+            className={`impact-spark${ash ? ' impact-spark--ash' : ''}`}
             style={{ left: p.x, top: p.y }}
             initial={{ x: 0, y: 0, opacity: 0, scale: 1 }}
-            animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, opacity: [0, 1, 0], scale: [1, 1, 0.3] }}
-            transition={{ delay: delay / 1000, duration: 0.42 / speed, ease: 'easeOut' }}
+            // ash drifts up and lingers; sparks burst and die
+            animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r - (ash ? reach * 0.6 : 0), opacity: [0, 1, 0], scale: [1, 1, 0.3] }}
+            transition={{ delay: delay / 1000, duration: (ash ? 0.7 : 0.42) / speed, ease: 'easeOut' }}
           />
         );
       })}
@@ -350,23 +512,23 @@ function CastFx({ fx, speed, intensity }: FxProps<'cast'>) {
       {fx.shots.length > 0 && (
         <svg className="impact-svg">
           {fx.shots.map((s, i) => (
-            <Streak key={i} shot={s} delay={wind} draw={draw} life={life} fade={life - wind - draw} width={4} />
+            <Streak key={i} shot={s} delay={wind} draw={draw} life={life} fade={life - wind - draw} width={fx.small ? 3 : 4} />
           ))}
         </svg>
       )}
-      {intensity !== 'off' && <Ring p={fx.origin} wind={wind} life={wind + 420 / speed} size={58} />}
+      {intensity !== 'off' && <Ring p={fx.origin} wind={wind} life={wind + 420 / speed} size={fx.small ? 44 : 58} thin={fx.small} />}
       {intensity !== 'off' && fx.shots.map((s, i) => <Ring key={i} p={s.to} wind={wind + draw} life={wind + draw + 360 / speed} size={40} thin />)}
-      {intensity === 'full' && <Sparks p={fx.origin} delay={wind} speed={speed} count={10} />}
-      <motion.div
-        className="impact-plate"
+      {intensity === 'full' && !fx.small && <Sparks p={fx.origin} delay={wind} speed={speed} count={10} />}
+      {fx.plated && <motion.div
+        className={`impact-plate${fx.small ? ' impact-plate--small' : ''}`}
         style={{ left: fx.plate.x, top: fx.plate.y }}
         initial={{ opacity: 0, scale: 0.86, y: travel }}
         animate={{ opacity: [0, 0, 1, 1, 0], scale: [0.86, 0.86, 1.1, 1, 0.98], y: [travel, travel, -4, 0, -travel / 2] }}
         transition={{ duration: life / 1000, times: at(life, 0, wind * 0.5, wind + 90 / speed, wind + 220 / speed, life), ease: 'easeOut' }}
       >
-        <span className="impact-plate__verb">conjura</span>
+        <span className="impact-plate__verb">{fx.verb}</span>
         <span className="impact-plate__name">{fx.name}</span>
-      </motion.div>
+      </motion.div>}
     </div>
   );
 }
@@ -430,6 +592,47 @@ function ChargeFx({ fx, speed, intensity }: FxProps<'charge'>) {
         [...new Map(fx.shots.map((s) => [`${Math.round(s.to.x)},${Math.round(s.to.y)}`, s.to])).values()].map((p, i) => (
           <Ring key={`d${i}`} p={p} wind={wind + draw} life={wind + draw + 380 / speed} size={64} />
         ))}
+    </div>
+  );
+}
+
+/** A creature dies: its last picture blanches, darkens and crumbles where it stood. */
+function DeathFx({ fx, speed, intensity }: FxProps<'death'>) {
+  const { box, art, tilted } = fx.seen;
+  const c = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  const life = T.deathLife / speed;
+  return (
+    <div className="impact-fx" data-hue={fx.hue}>
+      <motion.div
+        className="impact-ghost"
+        style={{ left: box.left, top: box.top, width: box.width, height: box.height, rotate: tilted ? 9 : 0 }}
+        initial={{ opacity: 1, scale: 1, y: 0, filter: 'grayscale(0) brightness(1) blur(0px)' }}
+        animate={
+          intensity === 'off'
+            ? { opacity: 0 }
+            : {
+                opacity: [1, 1, 0],
+                scale: [1, 1.04, 0.9],
+                y: [0, 0, intensity === 'full' ? 10 : 4],
+                filter: ['grayscale(0) brightness(1) blur(0px)', 'grayscale(1) brightness(1.7) blur(0px)', 'grayscale(1) brightness(0.3) blur(5px)'],
+              }
+        }
+        transition={intensity === 'off' ? { duration: 0.25 / speed } : { duration: life / 1000, times: [0, 0.16, 1], ease: 'easeOut' }}
+      >
+        {art && <img src={art} alt="" draggable={false} />}
+      </motion.div>
+      {intensity !== 'off' && <Ring p={c} wind={50 / speed} life={460 / speed} size={Math.max(box.width, box.height) * 0.9} thin />}
+      {intensity === 'full' && <Sparks p={c} delay={110 / speed} speed={speed} count={14} reach={box.width * 0.7} ash />}
+    </div>
+  );
+}
+
+/** Something resolved: the stack button answers with a ring. */
+function PulseFx({ fx, speed, intensity }: FxProps<'pulse'>) {
+  if (intensity === 'off') return null;
+  return (
+    <div className="impact-fx" data-hue={fx.hue}>
+      <Ring p={fx.p} wind={60 / speed} life={T.pulseLife / speed} size={46} thin />
     </div>
   );
 }

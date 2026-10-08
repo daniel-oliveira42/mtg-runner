@@ -204,7 +204,7 @@ export function CardBox({
         {badge && <div className="card__badge">{badge}</div>}
         </motion.div>
         {settings.effectIntensity !== 'off' && (
-          <CardFlyovers flies={flies} dismiss={dismiss} reduced={settings.effectIntensity === 'reduced'} />
+          <CardFlyovers flies={flies} dismiss={dismiss} reduced={settings.effectIntensity === 'reduced'} speed={settings.animationSpeed} />
         )}
       </div>
     </motion.div>
