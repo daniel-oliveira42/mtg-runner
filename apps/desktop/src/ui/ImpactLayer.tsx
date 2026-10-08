@@ -17,19 +17,22 @@
  * trigger only the first time that card fires in a turn; after that, its ring
  * and streaks alone), a
  * resolving spell pulses the stack button, a combat hit lunges its attacker at
- * the target, and a card that changes zones flies to where it went — the
- * graveyard, exile, a hand, the library, the command zone — from where it last
- * stood: a creature that dies blanches and then falls into its owner's
- * graveyard, an exiled card burns white on its way out. The board keeps no
- * exit animation, so the layer remembers where each card last was. A token
- * that ceases to exist has nowhere to go and crumbles in place.
+ * the target, and a card that changes zones flies to where it went. Going to
+ * the graveyard or exile is two beats, one after the other: first it dies
+ * where it stood (blanches to grey among ashes, or burns white), and only then
+ * flies to its owner's pile in the sidebar. A pile out of sight hands the card
+ * to the next thing on screen that leads to it: the folded "Zonas" header,
+ * then the sidebar's own button in the topbar. A hand or the library takes
+ * the card where the seat shows it. The board keeps no exit animation, so the
+ * layer remembers where each card last was. A token that ceases to exist has
+ * nowhere to go and crumbles in place.
  *
  * Settings: every timing divides by `animationSpeed`. `reduced` keeps the
  * same moments with shorter travel, no shake and no sparks; `off` keeps only
  * what carries information (the number, the spell name, who hits whom).
  */
-import { motion } from 'motion/react';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { GameEvent, ObjectId, PlayerView, Seat, Target } from '@mtg-runner/engine';
 import { arrowShot, type Point } from './blockAssign';
 import { getSettings, subscribeSettings, type EffectIntensity } from '../game/settings';
@@ -47,15 +50,18 @@ type Fx =
   | { id: number; kind: 'cast'; hue: number; origin: Point; plate: Point; verb: string; name: string; shots: Shot[]; small: boolean; plated: boolean }
   | { id: number; kind: 'hit'; hue: number; from: Point | null; to: Point; label: Point; text: string; tone: 'hurt' | 'heal'; big: boolean }
   | { id: number; kind: 'charge'; hue: number; shots: Shot[] }
-  | { id: number; kind: 'move'; hue: number; seen: Seen; to: Box | null; leave: Leave; burst: boolean }
+  | { id: number; kind: 'move'; hue: number; seen: Seen; to: Box | null; leave: Leave; burst: boolean; stay: boolean }
   | { id: number; kind: 'pulse'; hue: number; p: Point };
 
 /** Base timings at speed 1, in ms. Contact always lands inside the queue's hold. */
 const T = {
   deathLife: 760,
-  moveLift: 130,
-  moveTravel: 380,
-  moveLife: 820,
+  /** the card dies where it stood before it flies… */
+  moveStay: 440,
+  /** …or, just carried, only lifts */
+  moveLift: 120,
+  moveTravel: 760,
+  moveFade: 160,
   pulseLife: 520,
   castWind: 110,
   castDraw: 180,
@@ -86,24 +92,39 @@ function objectEl(id: ObjectId | null): Element | null {
   return null;
 }
 
+/** Visible and inside the window: a drawer slid away still has a size. */
+function onScreen(el: Element | null): DOMRect | null {
+  const r = visible(el);
+  return r && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight ? r : null;
+}
+
+/** Piles that live in the sidebar (SidebarSeats.tsx), not on the seat. */
+const SIDEBAR_PILES: ReadonlySet<string> = new Set(['graveyard', 'exile', 'command']);
+
 /**
- * A seat's pile on screen (data-zone in Board.tsx and SidebarSeats.tsx). A
- * pile can show in more than one place — the seat bar and the sidebar chip —
- * and the smaller one is the counter itself. A hand is the exception: its
- * row of cards, when the seat shows one, is where a card really goes.
+ * Where a seat's pile is on screen (data-zone in Board.tsx and
+ * SidebarSeats.tsx). Graveyard, exile and command are the sidebar's chips;
+ * with those out of sight, the folded "Zonas" header, then the topbar button
+ * that opens the sidebar. A hand is its row of cards when the seat shows one
+ * (the largest match), else the seat bar's count; the library is that count.
  */
-function zoneEl(seat: Seat, zone: string): Element | null {
+function pileAnchor(seat: Seat, zone: string): Element | null {
+  const side = SIDEBAR_PILES.has(zone);
   const sign = zone === 'hand' ? -1 : 1;
   let best: Element | null = null;
   let score = Infinity;
-  for (const el of document.querySelectorAll(`[data-zone="${zone}"][data-zone-seat="${seat}"]`)) {
-    const r = visible(el);
+  for (const el of document.querySelectorAll(`${side ? '.sidebar ' : ''}[data-zone="${zone}"][data-zone-seat="${seat}"]`)) {
+    const r = onScreen(el);
     if (r && sign * r.width * r.height < score) {
       best = el;
       score = sign * r.width * r.height;
     }
   }
-  return best;
+  if (best || !side) return best;
+  const head = document.querySelector('.sidebar .zones-acc:not(.is-open) .zones-acc__head');
+  if (onScreen(head)) return head;
+  const toggle = document.querySelector('[aria-label="painel lateral"]');
+  return onScreen(toggle) ? toggle : null;
 }
 
 function lifeEl(seat: Seat): Element | null {
@@ -183,8 +204,10 @@ function artAfter(view: PlayerView, id: ObjectId): string | null {
   return o && !('hidden' in o) ? (artOf(o.oracleId, o.faceIndex, o.printId) ?? null) : null;
 }
 
-/** Zones whose own counter stands for them, on the owner's side of the table. */
+/** Zones with a counter (or a row) of their own on screen. */
 const PILES: ReadonlySet<string> = new Set(['graveyard', 'exile', 'library', 'hand', 'command']);
+/** A pile's chip is no card: the card lands this wide and fades into it. */
+const LANDING_WIDTH = 36;
 
 /**
  * A card leaving one zone for another. Draws stay quiet (the hand already
@@ -199,8 +222,9 @@ function moveFx(e: Extract<GameEvent, { type: 'cardMoved' }>, id: number, view: 
 
   // where it was: the card itself, else its pile, else the stack button
   let seen = e.oldObjectId !== null ? memory.seen.get(e.oldObjectId) : undefined;
+  const real = !!seen;
   if (!seen) {
-    const r = e.from === 'stack' ? visible(stackButtonEl()) : PILES.has(e.from) ? visible(zoneEl(e.owner, e.from)) : null;
+    const r = e.from === 'stack' ? onScreen(stackButtonEl()) : PILES.has(e.from) ? onScreen(pileAnchor(e.owner, e.from)) : null;
     if (!r) return null;
     seen = { box: cardBox(center(r), 34), art: null, hue: e.owner, tilted: false };
   }
@@ -209,12 +233,22 @@ function moveFx(e: Extract<GameEvent, { type: 'cardMoved' }>, id: number, view: 
   // where it went: the card itself when it shows (your hand), else its pile
   let to: Box | null = null;
   if (!e.ceased) {
-    const own = visible(objectEl(e.newObjectId));
-    const pile = visible(zoneEl(e.owner, e.to)) ?? visible(lifeEl(e.owner));
-    to = own ? boxOf(own) : pile ? cardBox(center(pile), Math.min(30, seen.box.width * 0.4)) : null;
+    const own = onScreen(objectEl(e.newObjectId));
+    const pile = onScreen(pileAnchor(e.owner, e.to));
+    to = own ? boxOf(own) : pile ? cardBox(center(pile), Math.min(LANDING_WIDTH, seen.box.width)) : null;
   }
   if (!to && !death) return null;
-  return { id, kind: 'move', hue: e.owner, seen: { ...seen, art }, to, leave, burst: death || e.from === 'battlefield' };
+  return {
+    id,
+    kind: 'move',
+    hue: e.owner,
+    seen: { ...seen, art },
+    to,
+    leave,
+    burst: death || e.from === 'battlefield',
+    // a card the table saw dies (or burns) where it stood before it flies
+    stay: real && leave !== 'plain',
+  };
 }
 
 function targetPoint(t: Target): Point | null {
@@ -373,7 +407,7 @@ function lifetime(fx: Fx): number {
     case 'charge':
       return T.chargeLife;
     case 'move':
-      return fx.to ? T.moveLife : T.deathLife;
+      return fx.to ? moveMarks(fx, 'full').life : T.deathLife;
     case 'pulse':
       return T.pulseLife;
   }
@@ -478,10 +512,10 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
     // A card lands in its pile: the counter takes it with a small bump (a
     // hand is a whole row of cards, not a counter — it stays put).
     if (fx.kind === 'move' && fx.to && event.type === 'cardMoved' && event.to !== 'hand' && settings.effectIntensity !== 'off') {
-      const pile = zoneEl(event.owner, event.to);
+      const pile = pileAnchor(event.owner, event.to);
       const busy = [...shakes.current].some((a) => (a.effect as KeyframeEffect | null)?.target === pile);
       if (pile instanceof HTMLElement && !busy) {
-        later(T.moveLift + T.moveTravel, () => {
+        later(moveMarks(fx, settings.effectIntensity).landed, () => {
           const anim = pile.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.35 }, { transform: 'scale(1)' }], {
             duration: 260 / speed,
             easing: 'ease-out',
@@ -581,14 +615,14 @@ function Streak({ shot, delay, draw, life, fade, width = 5 }: { shot: Shot; dela
 }
 
 /** A ring at `p`: contracts during the wind-up, then bursts outward on contact. */
-function Ring({ p, wind, life, size = 46, thin }: { p: Point; wind: number; life: number; size?: number; thin?: boolean }) {
+function Ring({ p, wind, life, size = 46, thin, delay = 0 }: { p: Point; wind: number; life: number; size?: number; thin?: boolean; delay?: number }) {
   return (
     <motion.div
       className={`impact-ring${thin ? ' impact-ring--thin' : ''}`}
       style={{ left: p.x, top: p.y, width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2 }}
       initial={{ scale: 1.7, opacity: 0 }}
       animate={{ scale: [1.7, 0.55, 2.6], opacity: [0, 1, 0] }}
-      transition={{ duration: life / 1000, times: [0, Math.min(0.9, wind / life), 1], ease: ['easeIn', 'easeOut'] }}
+      transition={{ delay: delay / 1000, duration: life / 1000, times: [0, Math.min(0.9, wind / life), 1], ease: ['easeIn', 'easeOut'] }}
     />
   );
 }
@@ -710,17 +744,82 @@ function ChargeFx({ fx, speed, intensity }: FxProps<'charge'>) {
   );
 }
 
-/** How each leave is lit: standing, lifting, and on its way. */
+/** How each leave is lit: standing, at its brightest, and once it has died. */
 const LEAVE_FILTER: Record<Leave, [string, string, string]> = {
-  death: ['grayscale(0) brightness(1)', 'grayscale(1) brightness(1.7)', 'grayscale(1) brightness(0.45)'],
-  exile: ['grayscale(0) brightness(1)', 'grayscale(0.6) brightness(2.2)', 'grayscale(1) brightness(2.6)'],
-  plain: ['grayscale(0) brightness(1)', 'grayscale(0) brightness(1.15)', 'grayscale(0) brightness(1)'],
+  death: ['grayscale(0) brightness(1)', 'grayscale(1) brightness(1.7)', 'grayscale(1) brightness(0.6)'],
+  exile: ['grayscale(0) brightness(1)', 'grayscale(0.5) brightness(2.4)', 'grayscale(0.9) brightness(1.9)'],
+  plain: ['grayscale(0) brightness(1)', 'grayscale(0) brightness(1.1)', 'grayscale(0) brightness(1)'],
 };
 
+/** A move's beats at speed 1, in ms: dying in place, then flying, then fading into the pile (the trail lands 80ms late). */
+function moveMarks(fx: Extract<Fx, { kind: 'move' }>, intensity: EffectIntensity): { stay: number; landed: number; life: number } {
+  const stay = intensity === 'off' ? 0 : fx.stay ? T.moveStay : T.moveLift;
+  const landed = stay + (intensity === 'off' ? T.moveTravel * 0.7 : T.moveTravel);
+  return { stay, landed, life: landed + T.moveFade + 80 };
+}
+
+/** Smooth start and finish, even through the middle — one curve for the whole flight. */
+const FLIGHT_EASE: [number, number, number, number] = [0.35, 0, 0.25, 1];
+/** The trail's two copies follow the card this far behind, in ms. */
+const TRAIL_LAG = [40, 80];
+
+type Flight = { dx: number; dy: number; lift: number; from: number; to: number; tilt: number };
+
 /**
- * A card goes where it went: it lifts where it stood (a dying creature
- * blanches, an exiled card burns white), then arcs over to its pile,
- * shrinking into the counter, which bumps as it lands.
+ * The card's place along its flight at progress `p` (0 where it stood, 1 in
+ * the pile): a quadratic arc that rises `lift` over the straight line, full
+ * size for most of the way and only shrinking into the chip at the end.
+ */
+function useFlight(p: MotionValue<number>, f: Flight) {
+  const cx = f.dx / 2;
+  const cy = f.dy / 2 - f.lift * 2;
+  const bez = (a: number, c: number, b: number, t: number) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+  const mid = Math.max(f.to, 0.55);
+  return {
+    x: useTransform(p, (t) => bez(0, cx, f.dx, t)),
+    y: useTransform(p, (t) => bez(0, cy, f.dy, t)),
+    scale: useTransform(p, (t) => (t < 0.7 ? f.from + (mid - f.from) * (t / 0.7) : mid + (f.to - mid) * ((t - 0.7) / 0.3))),
+    rotate: useTransform(p, (t) => f.tilt * (1 - t) + Math.sin(t * Math.PI) * (f.dx > 0 ? 7 : -7)),
+    opacity: useTransform(p, (t) => (t < 0.9 ? 1 : Math.max(0, (1 - t) / 0.1))),
+  };
+}
+
+/** The card itself: the outer layer flies, the inner one dies in place first. */
+function Ghost({ fx, box, flight, face, stay, filter, trail }: {
+  fx: Extract<Fx, { kind: 'move' }>;
+  box: Box;
+  flight: ReturnType<typeof useFlight>;
+  face: ReactNode;
+  stay: number;
+  filter: [string, string, string];
+  /** a trail copy: this much of the card's opacity */
+  trail?: number;
+}) {
+  const opacity = useTransform(flight.opacity, (o) => o * (trail ?? 1));
+  return (
+    <motion.div className="impact-flight" style={{ left: box.left, top: box.top, width: box.width, height: box.height, ...flight, opacity }}>
+      <motion.div
+        className={`impact-ghost impact-ghost--${fx.leave}${trail ? ' impact-ghost--trail' : ''}`}
+        initial={{ filter: filter[0], scale: 1 }}
+        animate={
+          stay > 0 && fx.stay
+            ? { filter: [filter[0], filter[1], filter[2], filter[2]], scale: [1, 1.05, 0.96, 0.96] }
+            : { filter: [filter[0], filter[2]], scale: 1 }
+        }
+        transition={{ duration: Math.max(stay, 1) / 1000, times: stay > 0 && fx.stay ? [0, 0.18, 0.75, 1] : undefined, ease: 'easeOut' }}
+      >
+        {face}
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/**
+ * A card goes where it went, in two beats. First it dies where it stood: a
+ * dying creature flashes and greys among ashes, an exiled card burns white.
+ * Only then does it fly — one arc over the table to its owner's pile, big
+ * enough to follow, shrinking into the chip only at the end, which bumps as
+ * it lands. A card just carried (to a hand, the library) only lifts and flies.
  */
 function MoveFx({ fx, speed, intensity }: FxProps<'move'>) {
   const { box, art, tilted } = fx.seen;
@@ -729,56 +828,46 @@ function MoveFx({ fx, speed, intensity }: FxProps<'move'>) {
   const end = { x: to.left + to.width / 2, y: to.top + to.height / 2 };
   const dx = end.x - c.x;
   const dy = end.y - c.y;
-  const k = Math.max(0.15, to.width / box.width);
-  const tilt = tilted ? 9 : 0;
+  const marks = moveMarks(fx, intensity);
+  const stay = marks.stay / speed;
+  const landed = marks.landed / speed;
+  const reach = Math.hypot(dx, dy);
+  const flight: Flight = {
+    dx,
+    dy,
+    lift: intensity === 'full' ? Math.min(120, reach * 0.2) : intensity === 'reduced' ? Math.min(50, reach * 0.1) : 0,
+    from: fx.stay && intensity !== 'off' ? 0.96 : 1,
+    to: Math.max(0.15, to.width / box.width),
+    tilt: tilted ? 9 : 0,
+  };
+  // the card and its trail: the same path, the trail a step behind
+  const p = useMotionValue(0);
+  const t1 = useMotionValue(0);
+  const t2 = useMotionValue(0);
+  const main = useFlight(p, flight);
+  const trail1 = useFlight(t1, flight);
+  const trail2 = useFlight(t2, flight);
+  useEffect(() => {
+    const go = (v: MotionValue<number>, lag: number) =>
+      animate(v, 1, { delay: (stay + lag / speed) / 1000, duration: (landed - stay) / 1000, ease: FLIGHT_EASE });
+    const runs = [go(p, 0), go(t1, TRAIL_LAG[0]!), go(t2, TRAIL_LAG[1]!)];
+    return () => runs.forEach((a) => a.stop());
+    // one flight per mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const face = art ? <img src={art} alt="" draggable={false} /> : <span className="impact-ghost__back" />;
-  if (intensity === 'off') {
-    return (
-      <div className="impact-fx" data-hue={fx.hue}>
-        <motion.div
-          className="impact-ghost"
-          style={{ left: box.left, top: box.top, width: box.width, height: box.height, rotate: tilt }}
-          initial={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-          animate={{ opacity: [1, 1, 0], x: dx, y: dy, scale: k }}
-          transition={{ duration: (T.moveTravel + 60) / speed / 1000, ease: 'easeInOut' }}
-        >
-          {face}
-        </motion.div>
-      </div>
-    );
-  }
-  const life = T.moveLife / speed;
-  const lift = T.moveLift / speed;
-  const travel = T.moveTravel / speed;
-  const landed = lift + travel;
-  // the flight arcs up and over, never a flat slide across the table
-  const arc = Math.min(90, Math.hypot(dx, dy) * 0.18);
-  const f = LEAVE_FILTER[fx.leave];
+  const filter = LEAVE_FILTER[fx.leave];
+  const trail = intensity === 'full' && fx.leave !== 'plain';
   return (
     <div className="impact-fx" data-hue={fx.hue}>
-      <motion.div
-        className={`impact-ghost impact-ghost--${fx.leave}`}
-        style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
-        initial={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: tilt, filter: f[0] }}
-        // the last mark is the whole life: keyframes that stop short let the
-        // browser ease back to the ghost's base style (a landed card reappearing)
-        animate={{
-          opacity: [1, 1, 1, 0.9, 0, 0],
-          x: [0, 0, dx * 0.5, dx, dx, dx],
-          y: [0, intensity === 'full' ? -8 : -3, dy * 0.5 - arc, dy, dy, dy],
-          scale: [1, 1.06, (1 + k) / 2, k, k * 0.8, k * 0.8],
-          rotate: [tilt, tilt, dx > 0 ? 8 : -8, 0, 0, 0],
-          filter: [f[0], f[1], f[2], f[2], f[2], f[2]],
-        }}
-        transition={{ duration: life / 1000, times: at(life, 0, lift, lift + travel * 0.5, landed, landed + 160 / speed, life), ease: 'easeInOut' }}
-      >
-        {face}
-      </motion.div>
-      {fx.burst && <Ring p={c} wind={50 / speed} life={lift + 300 / speed} size={Math.max(box.width, box.height) * 0.9} thin />}
-      {intensity === 'full' && fx.burst && fx.leave !== 'plain' && (
-        <Sparks p={c} delay={lift} speed={speed} count={fx.leave === 'exile' ? 10 : 8} reach={box.width * 0.6} ash={fx.leave === 'death'} />
+      {trail && <Ghost fx={fx} box={box} flight={trail2} face={face} stay={stay} filter={filter} trail={0.15} />}
+      {trail && <Ghost fx={fx} box={box} flight={trail1} face={face} stay={stay} filter={filter} trail={0.35} />}
+      <Ghost fx={fx} box={box} flight={main} face={face} stay={stay} filter={filter} />
+      {intensity !== 'off' && fx.burst && <Ring p={c} wind={60 / speed} life={stay + 200 / speed} size={Math.max(box.width, box.height) * 0.9} thin />}
+      {intensity === 'full' && fx.stay && (
+        <Sparks p={c} delay={70 / speed} speed={speed} count={fx.leave === 'exile' ? 12 : 14} reach={box.width * 0.7} ash={fx.leave === 'death'} />
       )}
-      <Ring p={end} wind={landed} life={landed + 280 / speed} size={36} thin />
+      {intensity !== 'off' && <Ring p={end} delay={landed - 90 / speed} wind={90 / speed} life={380 / speed} size={44} thin />}
     </div>
   );
 }

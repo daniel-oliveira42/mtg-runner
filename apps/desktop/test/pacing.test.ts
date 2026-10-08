@@ -44,6 +44,13 @@ describe('pacing', () => {
     expect(pace([step(dies, 0, viewFor(0))], 0)[0]!.holdMs).toBe(DEATH_MS);
   });
 
+  it('holds an exiled permanent as long as a death, so it burns before it flies', () => {
+    const exiled: GameEvent = { type: 'cardMoved', cardId: 1, from: 'battlefield', to: 'exile', oldObjectId: 5,
+      newObjectId: 6, owner: 1, controller: 1, reason: 'exile' };
+    expect(pace([step(exiled)], 0)[0]!.holdMs).toBe(DEATH_MS);
+    expect(pace([step(exiled, 0, viewFor(0))], 0)[0]!.holdMs).toBe(DEATH_MS);
+  });
+
   it('a card triggering again the same turn barely holds the board', () => {
     const trig = (sourceCardId: number): GameEvent => ({ type: 'triggerPushed', stackId: 1, sourceObjectId: 5, sourceCardId,
       name: 'Enxame', controller: 1, description: '', targets: [] });

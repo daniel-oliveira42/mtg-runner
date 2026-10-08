@@ -6707,30 +6707,6 @@ kbd {
   line-height: 1;
 }
 
-/* graveyard / exile open their pile: a chip, so they read as buttons next to
-   the plain hand and library counts */
-.playerbar__zone-btn {
-  align-self: center;
-  margin-left: 4px;
-  padding: 0 7px;
-  border: 1px solid color-mix(in srgb, var(--text) 28%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--text);
-  font: inherit;
-  line-height: 18px;
-  cursor: pointer;
-}
-
-.playerbar__zone-btn:hover {
-  border-color: var(--gold-2);
-  background: color-mix(in srgb, var(--gold-2) 16%, transparent);
-}
-
-.playerbar__zones .playerbar__zone-btn b {
-  margin-left: 0;
-}
-
 /* ---------------------------------------------------------------- atalhos: kit manual (ADR-029) */
 
 /* A modal of its own behind ⚡: sections as tiles, the per-player ones
@@ -9362,9 +9338,23 @@ kbd {
   object-fit: cover;
 }
 
-/* A card on its way to another zone (MoveFx): exile burns white. */
+/* A card on its way to another zone (MoveFx): the outer box flies, the card
+   inside dies in place first. Exile burns white. */
+.impact-flight {
+  position: absolute;
+}
+
+.impact-flight > .impact-ghost {
+  inset: 0;
+}
+
 .impact-ghost--exile {
   box-shadow: 0 0 26px 2px #fff6, 0 0 22px -2px color-mix(in srgb, var(--hue) 60%, transparent);
+}
+
+/* the copies trailing a flying card: no glow of their own */
+.impact-ghost--trail {
+  box-shadow: none;
 }
 
 /* A card this viewer may not see, flying face down. */

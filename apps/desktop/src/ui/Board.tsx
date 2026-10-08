@@ -533,8 +533,6 @@ export function PlayerBar({
   attackDrag,
   lifeControls,
   manaControls,
-  onOpenExile,
-  onOpenGraveyard,
   onRemoveEmblem,
   shuffling,
   onFocusSeat,
@@ -550,8 +548,6 @@ export function PlayerBar({
   attackDrag?: AttackDrag | null;
   lifeControls?: ReactNode;
   manaControls?: ReactNode;
-  onOpenExile?: () => void;
-  onOpenGraveyard?: () => void;
   onRemoveEmblem?: (emblemId: number) => void;
   /** the library is being shuffled right now: the event being animated */
   shuffling?: boolean;
@@ -749,36 +745,6 @@ export function PlayerBar({
           {p.librarySize}
         </b>{' '}
         bib
-        {z.graveyard.length > 0 && (
-          <button
-            type="button"
-            className="playerbar__zone-btn"
-            title="cemitério"
-            data-zone="graveyard"
-            data-zone-seat={seat}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenGraveyard?.();
-            }}
-          >
-            <b>{z.graveyard.length}</b> cem
-          </button>
-        )}
-        {z.exile.length > 0 && (
-          <button
-            type="button"
-            className="playerbar__zone-btn"
-            title="exílio"
-            data-zone="exile"
-            data-zone-seat={seat}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenExile?.();
-            }}
-          >
-            <b>{z.exile.length}</b> exí
-          </button>
-        )}
         {z.command.length > 0 && (
           <span title={z.command.map((c) => c.name).join(', ')} data-zone="command" data-zone-seat={seat}>
             <b>{z.command.length}</b> cmd
