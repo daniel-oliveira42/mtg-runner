@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.0.20+15dc804",
+    "date": "2026-10-08T21:14:23.201Z",
+    "highlights": [
+      "Gatilho que se repete no mesmo turno mostra só o brilho no card, sem repetir o nome",
+      "Combate e mortes com mais peso: criatura avança no alvo, morte se desfaz no lugar, habilidades e gatilhos aparecem e o dano mostra um número só",
+      "Toda a mesa vê para quem cada criatura está atacando e quem bloqueou quem, até o fim do combate"
+    ],
+    "fixes": [
+      "Os turnos dos outros jogadores voltam a ser animados em vez de pular direto para o fim"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/9e418b88706caa7667a151cb2898ea07fdf13a32...15dc804b616f8097d4ecc1e27174a24c8c956d8d"
+  },
+  {
     "version": "0.0.19+aeb1832",
     "date": "2026-10-07T19:32:22.256Z",
     "highlights": [
@@ -268,14 +281,5 @@
     ],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/db26d7b6cff593e096d5d40dc0421e4cdca6e8a7...b28df321343c95f92bfe854659c5f4f0c2638528"
-  },
-  {
-    "version": "0.0.1+369669a",
-    "date": "2026-09-16T20:54:09.693Z",
-    "highlights": [],
-    "fixes": [
-      "acerta a ponta torta da seta de combate e deixa o ataque mais preciso na barra do oponente"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/90992e14669017b1c07255b256caa3ecdbd67df1...369669a188feaafc572b2d89b4d93cb6b88377d9"
   }
 ]
