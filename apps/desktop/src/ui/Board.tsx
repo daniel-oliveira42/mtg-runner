@@ -332,6 +332,8 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
     <div
       ref={rowRef}
       className="row row--hand"
+      data-zone="hand"
+      data-zone-seat={seat}
       style={{ '--n': Math.max(1, hand.length) } as CSSProperties}
       onPointerMove={sortable ? onPointerMove : undefined}
       onPointerUp={sortable ? () => finishDrag(true) : undefined}
@@ -739,8 +741,11 @@ export function PlayerBar({
       )}
 
       <span className="playerbar__zones">
-        <b title="cartas na mão">{p.handSize}</b> mão
-        <b title="cartas na biblioteca" className={shuffling ? 'is-shuffling' : undefined}>
+        <b title="cartas na mão" data-zone="hand" data-zone-seat={seat}>
+          {p.handSize}
+        </b>{' '}
+        mão
+        <b title="cartas na biblioteca" className={shuffling ? 'is-shuffling' : undefined} data-zone="library" data-zone-seat={seat}>
           {p.librarySize}
         </b>{' '}
         bib
@@ -749,6 +754,8 @@ export function PlayerBar({
             type="button"
             className="playerbar__zone-btn"
             title="cemitério"
+            data-zone="graveyard"
+            data-zone-seat={seat}
             onClick={(e) => {
               e.stopPropagation();
               onOpenGraveyard?.();
@@ -762,6 +769,8 @@ export function PlayerBar({
             type="button"
             className="playerbar__zone-btn"
             title="exílio"
+            data-zone="exile"
+            data-zone-seat={seat}
             onClick={(e) => {
               e.stopPropagation();
               onOpenExile?.();
@@ -771,7 +780,7 @@ export function PlayerBar({
           </button>
         )}
         {z.command.length > 0 && (
-          <span title={z.command.map((c) => c.name).join(', ')}>
+          <span title={z.command.map((c) => c.name).join(', ')} data-zone="command" data-zone-seat={seat}>
             <b>{z.command.length}</b> cmd
           </span>
         )}
