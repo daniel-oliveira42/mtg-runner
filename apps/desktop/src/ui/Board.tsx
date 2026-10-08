@@ -332,6 +332,8 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
     <div
       ref={rowRef}
       className="row row--hand"
+      data-zone="hand"
+      data-zone-seat={seat}
       style={{ '--n': Math.max(1, hand.length) } as CSSProperties}
       onPointerMove={sortable ? onPointerMove : undefined}
       onPointerUp={sortable ? () => finishDrag(true) : undefined}
@@ -531,8 +533,6 @@ export function PlayerBar({
   attackDrag,
   lifeControls,
   manaControls,
-  onOpenExile,
-  onOpenGraveyard,
   onRemoveEmblem,
   shuffling,
   onFocusSeat,
@@ -548,8 +548,6 @@ export function PlayerBar({
   attackDrag?: AttackDrag | null;
   lifeControls?: ReactNode;
   manaControls?: ReactNode;
-  onOpenExile?: () => void;
-  onOpenGraveyard?: () => void;
   onRemoveEmblem?: (emblemId: number) => void;
   /** the library is being shuffled right now: the event being animated */
   shuffling?: boolean;
@@ -739,39 +737,16 @@ export function PlayerBar({
       )}
 
       <span className="playerbar__zones">
-        <b title="cartas na mão">{p.handSize}</b> mão
-        <b title="cartas na biblioteca" className={shuffling ? 'is-shuffling' : undefined}>
+        <b title="cartas na mão" data-zone="hand" data-zone-seat={seat}>
+          {p.handSize}
+        </b>{' '}
+        mão
+        <b title="cartas na biblioteca" className={shuffling ? 'is-shuffling' : undefined} data-zone="library" data-zone-seat={seat}>
           {p.librarySize}
         </b>{' '}
         bib
-        {z.graveyard.length > 0 && (
-          <button
-            type="button"
-            className="playerbar__zone-btn"
-            title="cemitério"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenGraveyard?.();
-            }}
-          >
-            <b>{z.graveyard.length}</b> cem
-          </button>
-        )}
-        {z.exile.length > 0 && (
-          <button
-            type="button"
-            className="playerbar__zone-btn"
-            title="exílio"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenExile?.();
-            }}
-          >
-            <b>{z.exile.length}</b> exí
-          </button>
-        )}
         {z.command.length > 0 && (
-          <span title={z.command.map((c) => c.name).join(', ')}>
+          <span title={z.command.map((c) => c.name).join(', ')} data-zone="command" data-zone-seat={seat}>
             <b>{z.command.length}</b> cmd
           </span>
         )}

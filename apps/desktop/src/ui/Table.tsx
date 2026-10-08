@@ -11,7 +11,8 @@
  * The sidebar, below the card inspector (which keeps most of the height):
  * your commander as a whole card with its tax, then one compact row per
  * opponent — commander, tax, damage dealt, chips for graveyard, exile and
- * revealed cards (SidebarSeats.tsx) — and "Em vigor" folded into a bar at the
+ * revealed cards (SidebarSeats.tsx); graveyard and exile live only here, the
+ * seat bar counts hand and library — and "Em vigor" folded into a bar at the
  * foot (ActiveEffects.tsx). Alt zoom still reads any card. The sidebar
  * only shows: every gesture on a card is its right-click menu (CardMenu.tsx),
  * wherever the card is drawn, and the table-wide kit is the ⚡ modal. With
@@ -773,8 +774,6 @@ function SeatPanel({
       attackDrag={attackDrag}
       lifeControls={view.players[table.youSeat]?.manualAllowed ? lifeButtons(table, view, seat) : undefined}
       manaControls={view.players[table.youSeat]?.manualAllowed ? manaButtons(table, view, seat) : undefined}
-      onOpenExile={() => zones.onOpenZone?.(seat, 'exile')}
-      onOpenGraveyard={() => zones.onOpenZone?.(seat, 'graveyard')}
       onRemoveEmblem={
         view.players[table.youSeat]?.manualAllowed
           ? (emblemId) => table.act({ type: 'manual.removeEmblem', seat: table.youSeat, emblemId })

@@ -83,6 +83,11 @@ export function isDeath(e: GameEvent): boolean {
   return e.type === 'cardMoved' && e.from === 'battlefield' && DEATHS.has(e.reason);
 }
 
+/** A permanent exiled: it burns where it stood before flying off, like a death. */
+export function isExiledPermanent(e: GameEvent): boolean {
+  return e.type === 'cardMoved' && e.from === 'battlefield' && e.to === 'exile';
+}
+
 /** Who did it — the active player unless the event names its actor. */
 function actorOf(e: GameEvent, active: Seat | null): Seat | null {
   switch (e.type) {
@@ -131,7 +136,7 @@ export function pace(steps: readonly ViewStep[], you: Seat | null): PlaybackStep
       const last = !next || !isCombatHit(next);
       return { ...s, holdMs: last ? VOLLEY_HOLD[own ? 'own' : 'others'] : VOLLEY_STAGGER_MS };
     }
-    if (isDeath(e)) return { ...s, holdMs: DEATH_MS };
+    if (isDeath(e) || isExiledPermanent(e)) return { ...s, holdMs: DEATH_MS };
     if (e.type === 'triggerPushed' && view) {
       const key = triggerKey(e, view.turn.number);
       const repeat = announced.has(key);

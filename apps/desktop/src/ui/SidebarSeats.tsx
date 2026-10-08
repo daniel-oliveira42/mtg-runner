@@ -44,6 +44,8 @@ function PileChips({ view, seat, interaction, onOpenZone, revealed, onToggleReve
         type="button"
         className={`seatchip${pile.length === 0 ? ' is-empty' : ''}${live ? ' is-live' : ''}`}
         title={live ? `${title} — tem carta que você pode usar agora` : title}
+        data-zone={zone}
+        data-zone-seat={seat}
         onClick={() => onOpenZone?.(seat, zone)}
       >
         {label} <b>{pile.length}</b>
@@ -119,7 +121,7 @@ export function YourCommand({
   const revealed = revealedCards(view, seat).length;
 
   return (
-    <section className="cmdzone" data-hue={seat} aria-label="sua zona de comando">
+    <section className="cmdzone" data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label="sua zona de comando">
       <header className="cmdzone__head">
         <span className="cmdzone__who">{p.name}</span>
         <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} />
@@ -188,7 +190,7 @@ export function OpponentRow(props: SeatProps) {
   const revealed = revealedCards(view, seat).length;
 
   return (
-    <section className={`seatrow${p.lost ? ' is-out' : ''}`} data-hue={seat} aria-label={`zonas de ${p.name}`}>
+    <section className={`seatrow${p.lost ? ' is-out' : ''}`} data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label={`zonas de ${p.name}`}>
       <div className="seatrow__line">
         <i className="seatrow__dot" />
         <span className="seatrow__who">{p.name}</span>
