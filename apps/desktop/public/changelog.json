@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.22+fde07c8",
+    "date": "2026-10-08T22:55:53.680Z",
+    "highlights": [
+      "Barra do jogador redesenhada: vida num brasão, mana em símbolos e dano de comandante com a arte de quem bateu; o grimório vai para a barra lateral"
+    ],
+    "fixes": [],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/1254309d132e8c70de1a6a8bf47bb1c3617c4c8b...fde07c80a9639ce96266c68619edff7b9e46fcb5"
+  },
+  {
     "version": "0.0.21+6130d0d",
     "date": "2026-10-08T22:16:42.780Z",
     "highlights": [
@@ -273,14 +282,5 @@
       "passar o turno não pula mais o seu turno seguinte direto para o descarte"
     ],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/70cdfbbe229b00cb8100eb597a6c6cf8d5809d6c...475bf1c36508663ba9d6ea239372de685a04daf6"
-  },
-  {
-    "version": "0.0.1+40aa50e",
-    "date": "2026-09-16T20:58:02.724Z",
-    "highlights": [
-      "enhance passTurn functionality and auto-pass logic"
-    ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/ddea059b7cae5be40fac7c9bd831fdfaa2772325...40aa50eeeafd03558b3262a6f8c22b3e84ee1fb1"
   }
 ]
