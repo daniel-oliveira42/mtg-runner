@@ -8,7 +8,7 @@
 export type AnimationSpeed = 0.5 | 1 | 2 | 4;
 export type EffectIntensity = 'full' | 'reduced' | 'off';
 export type Playmat = 'padrao' | 'verde-floresta' | 'azul-gelo' | 'roxo-arcano' | 'carvao';
-/** how a three-seat table is drawn: three columns, or two opponents over your full-width board */
+/** Multiplayer table layout. The legacy name preserves saved preferences. */
 export type ThreeSeatLayout = 'colunas' | 'triptych';
 
 export interface Settings {

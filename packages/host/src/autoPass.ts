@@ -14,7 +14,7 @@
  */
 import type { DecisionRequest, GameEvent, GameState, Seat, Step } from '@mtg-runner/engine';
 
-export type SkipAheadMode = 'endOfTurn' | 'beforeMyTurn' | 'actionOrEnd';
+export type SkipAheadMode = 'endOfTurn' | 'beforeMyTurn' | 'actionOrEnd' | 'nextTurn';
 
 export interface SkipAhead {
   mode: SkipAheadMode;
@@ -25,6 +25,7 @@ export interface SkipAhead {
 }
 
 export const SKIP_AHEAD_OPTIONS: readonly { mode: SkipAheadMode; label: string; key: string; title: string }[] = [
+  { mode: 'nextTurn', label: 'Passar turno', key: 'F6', title: 'Passar o restante do turno atual e parar no início do próximo turno' },
   { mode: 'endOfTurn', label: 'Fim do turno atual', key: 'E', title: 'Parar na sua prioridade na etapa final do turno atual' },
   { mode: 'beforeMyTurn', label: 'Antes do meu turno', key: 'B', title: 'Parar na etapa final do último jogador antes do seu próximo turno' },
   { mode: 'actionOrEnd', label: 'Ação / etapa final', key: 'R', title: 'Parar em uma mágica, habilidade na pilha ou ataque adversário, ou na próxima etapa final' },
@@ -45,6 +46,7 @@ export function interruptsSkipAhead(event: GameEvent, seat: Seat): boolean {
 export function reachedSkipAhead(state: GameState, seat: Seat, skip: SkipAhead): boolean {
   if (state.over || state.players[seat]?.lost) return true;
   const { number, active, step } = state.turn;
+  if (skip.mode === 'nextTurn') return number > skip.fromTurn;
   if (skip.mode !== 'beforeMyTurn') {
     return number > skip.fromTurn || (number === skip.fromTurn && (step === 'end' || step === 'cleanup'));
   }

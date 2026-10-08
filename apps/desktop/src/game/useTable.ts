@@ -115,6 +115,7 @@ export interface Table {
   setViewer(v: Seat | 'god'): void;
   setHold(v: boolean): void;
   setPassTurn(v: boolean): void;
+  startPassTurn(): void;
   startSkipAhead(mode: SkipAheadMode): void;
   cancelAdvance(): void;
   setYieldOthers(v: boolean): void;
@@ -457,6 +458,12 @@ export function useTable(source: TableSource | null): Table {
     }));
   }, [applyPolicy, queue, youSeat, connected]);
 
+  const startPassTurn = useCallback(() => {
+    // Repeated clicks/keypresses keep the same one-shot command.
+    if (yieldPolicyRef.current.skipAhead?.mode === 'nextTurn') return;
+    startSkipAhead('nextTurn');
+  }, [startSkipAhead]);
+
   const cancelAdvance = useCallback(() => {
     passTurnArmedOn.current = null;
     applyPolicy((cur) => ({ ...cur, passTurn: false, skipAhead: undefined, holdOnce: true }));
@@ -547,6 +554,7 @@ export function useTable(source: TableSource | null): Table {
     setViewer,
     setHold,
     setPassTurn,
+    startPassTurn,
     startSkipAhead,
     cancelAdvance,
     setYieldOthers,

@@ -34,6 +34,7 @@ import { Icon } from './Icon';
 import { MenuGroup, MenuItem } from './Menu';
 import { PopoverPanel, usePopover } from './Popover';
 import { getSettings, subscribeSettings, updateSettings, type ThreeSeatLayout } from '../game/settings';
+import { canUseTriptych } from '../game/seatOrder';
 
 const SPEEDS = [0.5, 1, 2, 4];
 
@@ -121,11 +122,11 @@ export function Controls({
     if (!morePop.open) setConcedeArmed(false);
   }, [morePop.open]);
 
-  // three seats get two table layouts; the choice is a remembered setting, so
+  // Multiplayer tables get two layouts; the choice is a remembered setting, so
   // focusing a seat and coming back (or combat snapping to the table) keeps it
-  const threeSeats = opponents.length === 2;
+  const supportsTriptych = canUseTriptych(opponents.length + 1);
   const { threeSeatLayout } = useSyncExternalStore(subscribeSettings, getSettings);
-  const triptych = threeSeats && threeSeatLayout === 'triptych';
+  const triptych = supportsTriptych && threeSeatLayout === 'triptych';
   const pickTable = (layout: ThreeSeatLayout) => {
     updateSettings({ threeSeatLayout: layout });
     pickVista({ kind: 'mesa' });
@@ -196,18 +197,13 @@ export function Controls({
             </MenuGroup>
           </PopoverPanel>
         </div>
-        {/* F6 by mouse: disarming is never gated, arming only where F6 would arm */}
+        {/* Same one-shot command as F6 / Shift+Space; Escape cancels it. */}
         <ToolButton
           icon={SkipForward}
-          on={table.passTurn}
-          disabled={!table.passTurn && (over || !canArmPassTurn(snapshot.pending, youSeat))}
-          label="passe geral"
-          title={
-            table.passTurn
-              ? 'Passe geral ativo — clique (ou F6) para cancelar'
-              : 'Passe geral (F6) — passar o turno até a próxima fase principal, pilha inclusive'
-          }
-          onClick={() => table.setPassTurn(!table.passTurn)}
+          disabled={!canAdvance || table.skipAhead === 'nextTurn'}
+          label="passar turno"
+          title="Passar turno (F6 / Shift+Espaço) — passar o restante do turno atual até o início do próximo. Esc cancela."
+          onClick={table.startPassTurn}
         />
       </div>
       <span className="toolbar__sep" aria-hidden />
@@ -220,15 +216,15 @@ export function Controls({
               <MenuItem
                 icon={LayoutGrid}
                 checked={vista.kind === 'mesa' && !triptych}
-                onClick={() => (threeSeats ? pickTable('colunas') : pickVista({ kind: 'mesa' }))}
+                onClick={() => (supportsTriptych ? pickTable('colunas') : pickVista({ kind: 'mesa' }))}
               >
                 Mesa inteira
               </MenuItem>
-              {threeSeats && (
+              {supportsTriptych && (
                 <MenuItem
                   icon={LayoutPanelTop}
                   checked={vista.kind === 'mesa' && triptych}
-                  title="Os dois oponentes em cima, o seu campo na largura inteira embaixo"
+                  title="Os oponentes em cima, o seu campo na largura inteira embaixo"
                   onClick={() => pickTable('triptych')}
                 >
                   Triptych
