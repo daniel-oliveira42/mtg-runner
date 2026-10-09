@@ -31,7 +31,9 @@ import {
   putInGraveyardOrCommandZone,
   spendFloating,
   tapObject,
+  withReflexiveTrigger,
   type Ctx,
+  type Holder,
 } from './ctx';
 import { nextInt } from './rng';
 import type { CostPicks } from './costs';
@@ -543,11 +545,13 @@ function askChooseEach(ctx: Ctx, effect: Extract<Effect, { op: 'discard' | 'sacr
     return { kind: 'done' };
   }
   if (candidates.length <= count && !upTo) {
-    applyChosen(ctx, effect.op, seat, candidates);
+    applyChosen(ctx, effect.op, seat, candidates, effect);
     return { kind: 'done' };
   }
   return {
     kind: 'ask',
+    // the answer needs the reflexive trigger the decision does not carry
+    ...(effect.op === 'sacrifice' && effect.whenYouDo ? { park: effect } : {}),
     decision: {
       id: 0,
       seat,
@@ -561,14 +565,34 @@ function askChooseEach(ctx: Ctx, effect: Extract<Effect, { op: 'discard' | 'sacr
   };
 }
 
-function applyChosen(ctx: Ctx, purpose: 'discard' | 'sacrifice', seat: Seat, ids: ObjectId[]): void {
+function applyChosen(ctx: Ctx, purpose: 'discard' | 'sacrifice', seat: Seat, ids: ObjectId[], effect?: Effect): void {
   if (purpose === 'discard') {
     for (const id of ids) moveCard(ctx, id, 'graveyard', 'discard');
     ctx.emit({ type: 'discarded', seat, objectIds: ids });
   } else {
-    for (const id of ids) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
+    const sacrifice = () => {
+      for (const id of ids) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
+      return ids.length > 0;
+    };
+    const whenYouDo = effect?.op === 'sacrifice' ? effect.whenYouDo : undefined;
+    const holder = whenYouDo ? reflexiveHolder(ctx.state) : null;
+    if (whenYouDo && holder) {
+      const ability = { kind: 'triggered' as const, trigger: { on: 'sacrificed' as const, which: { isSelf: true } }, effect: whenYouDo.effect, ...(whenYouDo.targets ? { targets: whenYouDo.targets } : {}) };
+      withReflexiveTrigger(ctx, { holder, ability }, sacrifice);
+    } else sacrifice();
   }
   setChosen(ctx, ids);
+}
+
+/** The resolving ability's source, which may already be gone (Grist's last loyalty paid the cost). */
+function reflexiveHolder(state: GameState): Holder | null {
+  const r = state.resolution;
+  if (!r) return null;
+  const id = r.env.self;
+  const obj = id === null ? undefined : state.objects[id];
+  const cardId = obj?.cardId ?? (r.finish.kind === 'ability' ? r.finish.cardId : undefined);
+  if (cardId === undefined) return null;
+  return { objectId: obj ? id : null, cardId, controller: r.env.controller, name: r.finish.name };
 }
 
 function askOptional(ctx: Ctx, effect: Extract<Effect, { op: 'optional' }>, env: Env): StepResult {
@@ -602,7 +626,13 @@ export function answerChooseObjects(ctx: Ctx, p: Extract<DecisionRequest, { kind
     d.pending = null;
   });
   if (p.purpose === 'discard' || p.purpose === 'sacrifice') {
-    applyChosen(ctx, p.purpose, p.seat, ids);
+    const parked = ctx.state.resolution?.pendingEffect;
+    if (parked?.op === 'sacrifice') {
+      ctx.set((d) => {
+        delete d.resolution!.pendingEffect;
+      });
+    }
+    applyChosen(ctx, p.purpose, p.seat, ids, parked?.op === 'sacrifice' ? parked : undefined);
     return;
   }
   // `choose`: move the picked objects where the effect said (ADR-035)

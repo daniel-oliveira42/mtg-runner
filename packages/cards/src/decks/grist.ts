@@ -663,7 +663,6 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
   'Grist, the Hunger Tide': {
     oracleText:
       "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.\n+1: Create a 1/1 black and green Insect creature token, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.\n−2: You may sacrifice a creature. When you do, destroy target creature or planeswalker.\n−5: Each opponent loses life equal to the number of creature cards in your graveyard.",
-    note: 'the −2 target is chosen on activation rather than after the sacrifice',
     script: s(
       [
         { kind: 'whileOffBattlefield', types: ['Creature'], subtypes: ['Insect'], power: 1, toughness: 1 },
@@ -682,17 +681,15 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
         {
           kind: 'activated',
           cost: { loyalty: -2 },
-          targets: [{ kind: 'object', selector: { types: ['Creature', 'Planeswalker'] } }],
           effect: {
-            op: 'optional',
-            prompt: 'Sacrificar uma criatura para destruir o alvo?',
-            requires: { kind: 'compare', left: { count: { types: ['Creature'], controller: 'you' } }, op: '>=', right: 1 },
-            then: {
-              op: 'sequence',
-              effects: [
-                { op: 'sacrifice', player: 'controller', what: { types: ['Creature'] }, count: 1 },
-                { op: 'conditional', if: { kind: 'compare', left: 'chosenCount', op: '>=', right: 1 }, then: { op: 'destroy', what: { target: 0 } } },
-              ],
+            op: 'sacrifice',
+            player: 'controller',
+            what: { types: ['Creature'] },
+            count: 1,
+            upTo: true,
+            whenYouDo: {
+              targets: [{ kind: 'object', selector: { types: ['Creature', 'Planeswalker'] }, prompt: 'destruir qual criatura ou planeswalker?' }],
+              effect: { op: 'destroy', what: { target: 0 } },
             },
           },
         },
@@ -770,15 +767,21 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
   'Squirming Emergence': {
     oracleText:
       'Fathomless descent — Return to the battlefield target nonland permanent card in your graveyard with mana value less than or equal to the number of permanent cards in your graveyard.',
-    note: 'any nonland permanent card can be targeted; the mana value is checked on resolution',
     script: s([
       spell(
+        { op: 'move', what: { target: 0 }, to: 'battlefield' },
         {
-          op: 'conditional',
-          if: { kind: 'compare', left: { manaValueOf: { target: 0 } }, op: '<=', right: { count: { zone: 'graveyard', controller: 'you', types: [...permanentTypes] } } },
-          then: { op: 'move', what: { target: 0 }, to: 'battlefield' },
+          targets: [{
+            kind: 'object',
+            selector: {
+              zone: 'graveyard',
+              controller: 'you',
+              types: ['Artifact', 'Creature', 'Enchantment', 'Planeswalker', 'Battle'],
+              notTypes: ['Land'],
+              maxManaValueGraveyardCount: { types: [...permanentTypes] },
+            },
+          }],
         },
-        { targets: [{ kind: 'object', selector: { zone: 'graveyard', controller: 'you', types: ['Artifact', 'Creature', 'Enchantment', 'Planeswalker', 'Battle'] } }] },
       ),
     ]),
   },

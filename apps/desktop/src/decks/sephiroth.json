@@ -3419,6 +3419,27 @@
                     }
                   ]
                 }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "life": 1,
+                  "sacrifice": {
+                    "what": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you",
+                      "excludeSelf": true
+                    },
+                    "count": 1
+                  }
+                },
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 1
+                }
               }
             ],
             "manualText": [

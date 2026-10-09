@@ -95,3 +95,18 @@ A partir daqui, um commit por lote na branch `feat/auditoria-cartas` (criada de 
 Emeria Shepherd verificada. Três regressões reproduziram a perda do subtipo quando a Planície sai na escolha de alvos, na pilha e com a resolução pausada. Nova condição `subjectHasSubtype`: subtipo atual enquanto o sujeito está no campo, último subtipo após a saída (CR 608.2h). A memória `departedSubjectSubtypes` guarda só sujeitos ainda referenciados por gatilho (fila, pilha, resolução, decisão de alvos) e é podada após cada ação; não reutiliza a memória de alvos do Reanimate. Testes de primitiva com fixtures: permanece, sai, muda de face antes de sair, retorna como objeto novo, dois gatilhos ordenados, resolução pausada e estado salvo em JSON. Aviso manual removido e bundle Giada sincronizado. Suíte completa: 135 arquivos, 2.799 testes; typecheck e diff --check aprovados. Inventário: 62 verificadas, 4 parciais, 418 não auditadas.
 
 Próximo lote (13), triagem pelas notas de aproximação nos scripts: alvos fora do lugar. Grist, the Hunger Tide −2 escolhe o alvo na ativação em vez de depois do sacrifício (reaproveitar `sacrificeSelf`/`whenYouDo` do lote 10, se servir para sacrifício de outra criatura); Life from the Loam escolhe na resolução em vez de mirar; Squirming Emergence mira qualquer permanente e confere o valor na resolução; Yawgmoth e Cloud, Ex-SOLDIER tratam "até um alvo" como um alvo. Reproduzir cada divergência antes de editar; se "até N alvos" não couber na decisão pública, manter e registrar.
+
+### Lote 13 validado (2026-10-09)
+
+Alvos fora do lugar. Regressões reproduziram três divergências antes da correção:
+- Grist, the Hunger Tide: o −2 escolhia o alvo na ativação. Agora o sacrifício é opcional na resolução ("você pode", `upTo`) e só então um gatilho reflexivo escolhe o alvo, com janela de resposta (CR 603.12). Primitiva: `sacrifice.whenYouDo` com alvos, que entra no mesmo lote dos gatilhos causados pelo sacrifício para ordenação APNAP. A fonte pode já ter saído; a resolução de habilidade passou a guardar o `cardId` da fonte. Cinco testes da primitiva com fixtures. Grist segue parcial (+1 com repetição manual; +1, −5 e característica fora do campo não auditados).
+- Squirming Emergence: verificada. Seletor `maxManaValueGraveyardCount` restringe o alvo ao escolher e ao resolver.
+- Yawgmoth, Thran Physician: "até um alvo" virou duas habilidades, com e sem alvo, no padrão da Crown of Gondor. Segue parcial: proteção contra Humanos e proliferar manuais.
+
+Sem mudança:
+- Cloud, Ex-SOLDIER: alvo mais "você pode" tem o mesmo resultado que "até um alvo". Sem Equipamento, o gatilho sai sem efeito nos dois casos. Continua não auditada; o gatilho de ataque não foi testado.
+- Life from the Loam: bloqueio de contrato. A decisão pública de alvos exige exatamente um alvo por espaço, então "até três alvos" não cabe. Registrada como parcial.
+
+Suíte completa: 138 arquivos, 2.811 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Dois bundles sincronizados (Grist, Sephiroth). Inventário: 63 verificadas, 7 parciais, 414 não auditadas.
+
+Próximo lote (14), gatilhos de "um ou mais" tratados por objeto: The Gitrog Monster compra uma vez por terreno, e não uma vez por lote, ao moer ou descartar vários; Amzu, Swarm's Hunger lê o primeiro card que saiu em vez do maior do lote; Endrek Sahr confere sete Thrulls só depois das próprias fichas. Reproduzir antes de editar; avaliar se os eventos já agrupam o lote antes de criar primitiva.

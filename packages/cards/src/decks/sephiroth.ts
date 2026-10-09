@@ -378,7 +378,7 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   'Yawgmoth, Thran Physician': {
     oracleText:
       'Protection from Humans\nPay 1 life, Sacrifice another creature: Put a -1/-1 counter on up to one target creature and draw a card.\n{B}{B}, Discard a card: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)',
-    note: '"up to one target" is always one target: Yawgmoth itself is there to pick',
+    note: '"up to one target" is two abilities: with a target (counter and card), or with none (just the card)',
     script: s(
       [
         {
@@ -387,6 +387,7 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
           targets: [{ kind: 'object', selector: creature, prompt: 'marcador −1/−1 em qual criatura?' }],
           effect: { op: 'sequence', effects: [{ op: 'addCounters', what: { target: 0 }, counter: '-1/-1', count: 1 }, draw(1)] },
         },
+        { kind: 'activated', cost: { life: 1, sacrifice: { what: { ...creatureYouControl, excludeSelf: true }, count: 1 } }, effect: draw(1) },
       ],
       { manualText: ['Proteção contra Humanos (manual).', '{B}{B}, descarte um card: proliferar (manual).'] },
     ),

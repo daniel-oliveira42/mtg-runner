@@ -218,6 +218,14 @@ export function matchesSelector(
     if (modified !== sel.modified) return false;
   }
   const ch = useBase ? baseCharacteristics(state, obj) : computeCharacteristics(state, obj);
+  if (sel.maxManaValueGraveyardCount) {
+    const counted = sel.maxManaValueGraveyardCount;
+    const count = (state.zones[you]?.graveyard ?? []).filter((id) => {
+      const card = state.objects[id];
+      return !!card && matchesCharacteristics(computeCharacteristics(state, card), counted, false, false);
+    }).length;
+    if (ch.manaValue > count) return false;
+  }
   return matchesCharacteristics(ch, sel, obj.tapped, state.cards[obj.cardId]?.isToken ?? false);
 }
 

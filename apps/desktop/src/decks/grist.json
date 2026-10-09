@@ -5424,62 +5424,35 @@
                 "cost": {
                   "loyalty": -2
                 },
-                "targets": [
-                  {
-                    "kind": "object",
-                    "selector": {
-                      "types": [
-                        "Creature",
-                        "Planeswalker"
-                      ]
-                    }
-                  }
-                ],
                 "effect": {
-                  "op": "optional",
-                  "prompt": "Sacrificar uma criatura para destruir o alvo?",
-                  "requires": {
-                    "kind": "compare",
-                    "left": {
-                      "count": {
-                        "types": [
-                          "Creature"
-                        ],
-                        "controller": "you"
-                      }
-                    },
-                    "op": ">=",
-                    "right": 1
+                  "op": "sacrifice",
+                  "player": "controller",
+                  "what": {
+                    "types": [
+                      "Creature"
+                    ]
                   },
-                  "then": {
-                    "op": "sequence",
-                    "effects": [
+                  "count": 1,
+                  "upTo": true,
+                  "whenYouDo": {
+                    "targets": [
                       {
-                        "op": "sacrifice",
-                        "player": "controller",
-                        "what": {
+                        "kind": "object",
+                        "selector": {
                           "types": [
-                            "Creature"
+                            "Creature",
+                            "Planeswalker"
                           ]
                         },
-                        "count": 1
-                      },
-                      {
-                        "op": "conditional",
-                        "if": {
-                          "kind": "compare",
-                          "left": "chosenCount",
-                          "op": ">=",
-                          "right": 1
-                        },
-                        "then": {
-                          "op": "destroy",
-                          "what": {
-                            "target": 0
-                          }
-                        }
+                        "prompt": "destruir qual criatura ou planeswalker?"
                       }
-                    ]
+                    ],
+                    "effect": {
+                      "op": "destroy",
+                      "what": {
+                        "target": 0
+                      }
+                    }
                   }
                 }
               },
@@ -5901,37 +5874,11 @@
               {
                 "kind": "spell",
                 "effect": {
-                  "op": "conditional",
-                  "if": {
-                    "kind": "compare",
-                    "left": {
-                      "manaValueOf": {
-                        "target": 0
-                      }
-                    },
-                    "op": "<=",
-                    "right": {
-                      "count": {
-                        "zone": "graveyard",
-                        "controller": "you",
-                        "types": [
-                          "Artifact",
-                          "Creature",
-                          "Enchantment",
-                          "Land",
-                          "Planeswalker",
-                          "Battle"
-                        ]
-                      }
-                    }
+                  "op": "move",
+                  "what": {
+                    "target": 0
                   },
-                  "then": {
-                    "op": "move",
-                    "what": {
-                      "target": 0
-                    },
-                    "to": "battlefield"
-                  }
+                  "to": "battlefield"
                 },
                 "targets": [
                   {
@@ -5945,7 +5892,20 @@
                         "Enchantment",
                         "Planeswalker",
                         "Battle"
-                      ]
+                      ],
+                      "notTypes": [
+                        "Land"
+                      ],
+                      "maxManaValueGraveyardCount": {
+                        "types": [
+                          "Artifact",
+                          "Creature",
+                          "Enchantment",
+                          "Land",
+                          "Planeswalker",
+                          "Battle"
+                        ]
+                      }
                     }
                   }
                 ]

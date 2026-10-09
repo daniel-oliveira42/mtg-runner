@@ -1,6 +1,6 @@
 # Retomada pelo Codex
 
-Atualizado a cada lote. Último lote concluído: **12** (Emeria Shepherd). Próximo: **13** (alvos fora do lugar), descrito no fim de `PROGRESS.md`.
+Atualizado a cada lote. Último lote concluído: **13** (alvos fora do lugar). Próximo: **14** (gatilhos de "um ou mais"), descrito no fim de `PROGRESS.md`.
 
 ## Como abrir
 

@@ -35,6 +35,8 @@ export interface Selector {
   equipped?: boolean;
   /** mana value at most this (ADR-035) */
   maxManaValue?: number;
+  /** mana value at most the number of cards in your graveyard matching this — fathomless descent; checked when choosing and when resolving targets */
+  maxManaValueGraveyardCount?: Selector;
   /** only the ability's own source ("This creature can't block.") (ADR-035) */
   isSelf?: boolean;
   /** matches only if the object has NONE of these types — "noncreature artifact" (ADR-035) */
@@ -233,7 +235,8 @@ export type Effect =
   | { op: 'discard'; player: PlayerRef; count: Amount; random?: boolean }
   /** each referenced player sacrifices `count` permanents matching `what`, chosen by that player (an edict) */
   /** `upTo`: the player may sacrifice fewer, none included — "you may sacrifice any number of" (ADR-037) */
-  | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount; upTo?: boolean }
+  /** `whenYouDo`: if at least one permanent was sacrificed, the source gets a reflexive trigger whose targets are chosen only then (CR 603.12) */
+  | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount; upTo?: boolean; whenYouDo?: { effect: Effect; targets?: TargetSpec[] } }
   /** Sacrifice this source if still controlled; only that action creates an untargeted reflexive trigger (CR 603.12). */
   | { op: 'sacrificeSelf'; whenYouDo: Effect }
   /** "you may [pay {G}]. If you do, …" — asked of the controller; offered only when `requires` holds and the mana can be paid */
@@ -739,7 +742,7 @@ export function describeEffect(e: Effect): string {
     case 'discard':
       return `discard ${amountStr(e.count)}`;
     case 'sacrifice':
-      return `sacrifice ${amountStr(e.count)}`;
+      return `sacrifice ${e.upTo ? 'up to ' : ''}${amountStr(e.count)}${e.whenYouDo ? `; when you do, ${describeEffect(e.whenYouDo.effect)}` : ''}`;
     case 'sacrificeSelf':
       return `sacrifice this; when you do, ${describeEffect(e.whenYouDo)}`;
     case 'optional':

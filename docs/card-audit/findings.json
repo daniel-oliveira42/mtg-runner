@@ -913,5 +913,62 @@
       "Automatizar uma única seleção de 0/1/2 básicos, revelação antes da entrada, distribuição 1 campo virado + restante mão, um embaralhamento e gatilhos após a resolução, quando houver contrato autorizado.",
       "Custo alternativo de sacrifício continua manual."
     ]
+  },
+  "Grist, the Hunger Tide": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido no −2: o alvo era escolhido na ativação; agora o sacrifício é opcional na resolução e só então um gatilho reflexivo escolhe o alvo, com janela de resposta.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Regras oficiais (PDF de 2026-09-25): CR 115.1, 601.2c, 603.12, 608.2b. Gatherer indisponível; nenhum ruling específico alegado.",
+      "packages/cards/test/audit-reflexive-targets.test.ts: −2 sem alvo na ativação, alvo depois do sacrifício, janela de resposta, recusa sem alvo nem destruição."
+    ],
+    "engine": [
+      "Efeito sacrifice ganhou whenYouDo com alvos; packages/engine/test/reflexive-targets.test.ts cobre recusa, ordenação com gatilhos do sacrifício, fonte que saiu, estado salvo e gatilho sem alvo legal."
+    ],
+    "remaining": [
+      "+1: repetir o processo enquanto moer Inseto continua manual.",
+      "+1, −5 e a característica fora do campo não foram auditados neste lote."
+    ]
+  },
+  "Squirming Emergence": {
+    "status": "verificada",
+    "classification": "Bug corrigido: qualquer permanente não terreno podia ser alvo, com o valor de mana conferido só na resolução. Agora a restrição vale ao escolher e ao resolver.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Regras oficiais (PDF de 2026-09-25): CR 115.1, 601.2c, 603.12, 608.2b. Gatherer indisponível; nenhum ruling específico alegado.",
+      "packages/cards/test/audit-reflexive-targets.test.ts: alvo com valor de mana acima da contagem fica fora da lista; a mágica fica sem efeito quando a contagem cai antes de resolver."
+    ],
+    "engine": [
+      "Seletor maxManaValueGraveyardCount; packages/engine/test/selector-graveyard-count.test.ts conta só os cards correspondentes do seu cemitério, incluindo o próprio candidato."
+    ],
+    "remaining": []
+  },
+  "Yawgmoth, Thran Physician": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: \"até um alvo\" obrigava um alvo, então sem outra criatura o marcador ia na própria Yawgmoth. Agora são duas habilidades: com alvo (marcador e card) ou sem alvo (só o card).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Regras oficiais (PDF de 2026-09-25): CR 115.1, 601.2c, 603.12, 608.2b. Gatherer indisponível; nenhum ruling específico alegado.",
+      "packages/cards/test/audit-reflexive-targets.test.ts: ativação sem alvo paga o custo e compra; com alvo, marcador e card; alvo ilegal na resolução não compra."
+    ],
+    "engine": [],
+    "remaining": [
+      "Proteção contra Humanos e proliferar continuam manuais."
+    ]
+  },
+  "Life from the Loam": {
+    "status": "parcialmente_auditada",
+    "classification": "Divergência confirmada e não corrigida: \"até três alvos\" é escolhido na resolução. A decisão pública de alvos exige exatamente um alvo por espaço, então \"até N\" não cabe sem mudar o contrato.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/engine/src/decisions.ts: targets exige um alvo por TargetSpec (M0)."
+    ],
+    "engine": [
+      "Bloqueio de contrato: alvos opcionais (\"até N\") na decisão targets."
+    ],
+    "remaining": [
+      "Mirar até três terrenos no lançamento e só devolver os que continuarem legais.",
+      "Dragar 3 continua manual."
+    ]
   }
 }

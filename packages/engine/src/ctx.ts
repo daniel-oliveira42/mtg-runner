@@ -876,8 +876,28 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent, additional: { holder: H
       consider({ objectId: null, cardId: -emblem.id, controller: emblem.controller, name: emblem.name }, emblem.script.abilities);
     }
   }
-  if (found.length === 0) return;
+  queueTriggers(ctx, found);
+}
 
+/**
+ * Runs `act`, a sacrifice that may not happen ("you may sacrifice … When you
+ * do"). If it does, the reflexive trigger joins the triggers that action
+ * caused so their controllers order them together (CR 603.12, 603.3b).
+ */
+export function withReflexiveTrigger(ctx: Ctx, reflexive: { holder: Holder; ability: Triggered }, act: () => boolean): void {
+  const batchStart = ctx.state.triggerBatches.length;
+  if (!act() || runawayStopped(ctx)) return;
+  const found = ctx.state.triggerBatches.slice(batchStart).flatMap(batch =>
+    batch.items.map(({ ability, ...holder }) => ({ holder, ability })),
+  );
+  ctx.set(d => { d.triggerBatches.splice(batchStart); });
+  queueTriggers(ctx, [...found, reflexive]);
+}
+
+/** APNAP: one batch per controller, starting with the active player (CR 603.3b). */
+function queueTriggers(ctx: Ctx, found: { holder: Holder; ability: Triggered }[]): void {
+  if (found.length === 0) return;
+  const state = ctx.state;
   const n = state.players.length;
   const order = (seat: Seat) => (seat - state.turn.active + n) % n;
   found.sort((a, b) => order(a.holder.controller) - order(b.holder.controller));

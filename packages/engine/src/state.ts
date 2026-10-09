@@ -196,7 +196,7 @@ export interface Resolution {
   pendingEffect?: Effect;
   finish:
     | { kind: 'spell'; stackId: number; name: string; controller: Seat; objectId: ObjectId }
-    | { kind: 'ability'; stackId: number; name: string; controller: Seat };
+    | { kind: 'ability'; stackId: number; name: string; controller: Seat; /** the source card, for a reflexive trigger once the source is gone */ cardId?: CardId };
 }
 
 export interface PlayerState {
