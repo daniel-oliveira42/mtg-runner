@@ -183,7 +183,6 @@ export const GIADA_SCRIPTS: Record<string, ScriptEntry> = {
   'Emeria Shepherd': {
     oracleText:
       'Flying\nLandfall — Whenever a land you control enters, you may return target nonland permanent card from your graveyard to your hand. If that land is a Plains, you may return that nonland permanent card to the battlefield instead.',
-    note: 'The last known type of a triggering land that leaves before resolution is not retained by subjectIs; that case remains manual.',
     script: s([
       {
         kind: 'triggered',
@@ -194,13 +193,13 @@ export const GIADA_SCRIPTS: Record<string, ScriptEntry> = {
           prompt: 'Devolver o card?',
           then: {
             op: 'conditional',
-            if: { kind: 'subjectIs', selector: { subtypes: ['Plains'] } },
+            if: { kind: 'subjectHasSubtype', subtype: 'Plains' },
             then: { op: 'optional', prompt: 'Devolver ao campo em vez da mão?', then: { op: 'move', what: { target: 0 }, to: 'battlefield' }, else: { op: 'move', what: { target: 0 }, to: 'hand' } },
             else: { op: 'move', what: { target: 0 }, to: 'hand' },
           },
         },
       },
-    ], { manualText: ['Se o terreno do gatilho saiu do campo antes de resolver, recuse a devolução automática e resolva pela mesa, usando o último tipo daquele terreno para permitir o campo se era Planície.'] }),
+    ]),
   },
 
   'Exemplar of Light': {

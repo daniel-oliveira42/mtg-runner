@@ -41,8 +41,8 @@
     ],
     "statuses": {
       "nao_auditada": 418,
-      "verificada": 61,
-      "parcialmente_auditada": 5
+      "verificada": 62,
+      "parcialmente_auditada": 4
     }
   },
   "cards": [
@@ -286,7 +286,7 @@
           "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Creatures you control gain flying, vigilance, and double strike until end of turn.\n• Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.",
           "oracleSha256": "036aef4e4be499142ef63c7fa0f31e803f3145245d087046935629b637226318",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:389"
+            "packages/cards/src/decks/giada.ts:388"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -508,7 +508,7 @@
           "oracleText": "At the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying.",
           "oracleSha256": "d8e5af4d3aea0245c4dc62c8b08c348db900036194faff9e17d7984fccbc6ec9",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:329"
+            "packages/cards/src/decks/giada.ts:328"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -995,7 +995,7 @@
           "oracleText": "Creatures your opponents control enter tapped.\nWhenever a creature an opponent controls enters, you gain 1 life.",
           "oracleSha256": "ec9a68d77e8ec3e9757e94fcefb321a4cf27399fb728eb68f70014dce54a4b00",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:334"
+            "packages/cards/src/decks/giada.ts:333"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2124,7 +2124,7 @@
           "oracleText": "Choose a color. White creatures you control gain protection from the chosen color until end of turn.",
           "oracleSha256": "ac7eed0ffcd9233d9c6d2b7dde0aa255e68ae8de7ee7b45750ca5338b999b15f",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:408"
+            "packages/cards/src/decks/giada.ts:407"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -2905,7 +2905,7 @@
           "oracleText": "Choose one —\n• Destroy all creatures.\n• Destroy all artifacts and enchantments.",
           "oracleSha256": "c9b08492abcf168b99aaf6f16310b8e03a7a370bc88a4d92179f17392253bc02",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:453"
+            "packages/cards/src/decks/giada.ts:452"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4581,21 +4581,21 @@
       "bundles": [
         "apps/desktop/src/decks/giada.json"
       ],
-      "status": "parcialmente_auditada",
-      "classification": "Corrigidas as opções mão/campo/recusar e a exclusão de terrenos. Continua parcial: informação do terreno que deixou o campo.",
+      "status": "verificada",
+      "classification": "Corrigidas as opções mão/campo/recusar e a exclusão de terrenos; o tipo do terreno que deixou o campo agora usa a última informação daquele objeto. Aviso manual removido.",
       "evidence": [
         "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
         "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
         "packages/cards/test/audit-graveyard.test.ts: cinco casos de Planície/não Planície, recusa, permanente não criatura e alvo ilegal.",
-        "packages/engine/src/conditions.ts: subjectIs só consulta state.objects[subject]; moveCard apaga o objeto antigo. Gatherer indisponível (403); não alegado ruling específico obtido."
+        "packages/cards/test/audit-emeria-memory.test.ts: Planície que sai na escolha de alvos, na pilha e com a resolução pausada, inclusive com estado salvo em JSON e a própria Shepherd saindo.",
+        "CR 608.2h (PDF oficial de 2026-09-25): objeto ainda na zona esperada usa a informação atual; fora dela, a última conhecida. Gatherer indisponível (403); nenhum ruling específico alegado."
       ],
       "engine": [
-        "Falta informação de último tipo conhecido do sujeito de um gatilho após mudança de zona; não é a mesma memória local de alvos já suportada pelo interpretador."
+        "Condição subjectHasSubtype: subtipo atual enquanto o sujeito está no campo, último subtipo após a saída.",
+        "packages/engine/src/trigger-subjects.ts: memória departedSubjectSubtypes guardada só para sujeitos referenciados por gatilho (fila, pilha, resolução, decisão de alvos) e podada após cada ação. Separada da memória de alvos de Reanimate.",
+        "packages/engine/test/trigger-subject-memory.test.ts: permanece, sai, muda de face antes de sair, retorna como objeto novo, dois gatilhos ordenados e resolução pausada."
       ],
-      "remaining": [
-        "Planície que sai antes da resolução deve ainda permitir campo por último tipo conhecido. Aviso manual específico no script; recusar automação nesse caso.",
-        "Interações com alterações de tipo do terreno e sua saída não validadas."
-      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Emeria Shepherd",
@@ -4604,11 +4604,8 @@
           "scriptLocations": [
             "packages/cards/src/decks/giada.ts:183"
           ],
-          "coverage": "parcial_declarado",
-          "manualText": [
-            "Se o terreno do gatilho saiu do campo antes de resolver, recuse a devolução automática e resolva pela mesa, usando o último tipo daquele terreno para permitir o campo se era Planície."
-          ],
-          "note": "The last known type of a triggering land that leaves before resolution is not retained by subjectIs; that case remains manual.",
+          "coverage": "script_nao_comprovado",
+          "manualText": [],
           "sourceMatchesBundle": true
         }
       ]
@@ -4737,7 +4734,7 @@
           "oracleText": "Create X 4/4 white Angel creature tokens with flying.\nMiracle {X}{W}{W} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)",
           "oracleSha256": "075f01a2a4bcf9a4f234e9beae90e74089981609d1b3332f6a87aa3ad48d0217",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:463"
+            "packages/cards/src/decks/giada.ts:462"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5094,7 +5091,7 @@
           "oracleText": "Flying\nWhenever you gain life, put a +1/+1 counter on this creature.\nWhenever you put one or more +1/+1 counters on this creature, draw a card. This ability triggers only once each turn.",
           "oracleSha256": "e23a8bcbdd3210575dcdba1548c50d4ed6f5ddd3cda5dc179aa0fb6a39dfc404",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:206"
+            "packages/cards/src/decks/giada.ts:205"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5347,7 +5344,7 @@
           "oracleText": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.",
           "oracleSha256": "1c66fb500faf44d897ede62641908768629d33dba439922093d765d7d4ab5388",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:469"
+            "packages/cards/src/decks/giada.ts:468"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5710,7 +5707,7 @@
           "oracleText": "Flying\nWhenever you attack with two or more creatures, draw a card.\nWhenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you.",
           "oracleSha256": "bfd6e6b1a505564f1ed68685cede5478c1fb2a939f9e81b3ab550e24da8e33a0",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:217"
+            "packages/cards/src/decks/giada.ts:216"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5818,7 +5815,7 @@
           "oracleText": "You may sacrifice a nontoken white creature rather than pay this spell's mana cost.\nUntil end of turn, your life total can't change, and permanents you control gain hexproof and indestructible.",
           "oracleSha256": "d5f8d5f6404af98311282c98eb272e3e27d622ae9c2807f2edef6a5f7727f3b8",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:413"
+            "packages/cards/src/decks/giada.ts:412"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5979,7 +5976,7 @@
           "oracleText": "Commander creatures you own have \"Whenever you cast a spell that shares a creature type with this creature, draw a card. This ability triggers only once each turn.\"",
           "oracleSha256": "a158679c6e64554ff000bfb1e57af9505fe8b57b5a6635d45f7843a00af640dd",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:342"
+            "packages/cards/src/decks/giada.ts:341"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6490,7 +6487,7 @@
           "oracleText": "Flying, first strike, lifelink\nAt the beginning of your end step, if you both own and control Gisela and a creature named Bruna, the Fading Light, exile them, then meld them into Brisela, Voice of Nightmares.",
           "oracleSha256": "555dbfc1b843e2f10bb994f93c33bcdfb09de67d78686ddae6875e5660146532",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:232"
+            "packages/cards/src/decks/giada.ts:231"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7247,7 +7244,7 @@
           "oracleText": "Flying\nWhenever this creature attacks, put a +1/+1 counter on it.\nAngel spells and Human spells you cast cost {1} less to cast for each +1/+1 counter on this creature.",
           "oracleSha256": "cc136861207cedc1f178f7a42c661541a0165eb36ca9cbaafc245fdc17cc71ee",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:238"
+            "packages/cards/src/decks/giada.ts:237"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7780,7 +7777,7 @@
           "oracleText": "Flying\nWhen this creature enters, you gain 1 life and draw a card.",
           "oracleSha256": "797d8ce54bc4af2c11c223744a287e4772324cd0ffb2509a39ce493067161b7f",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:245"
+            "packages/cards/src/decks/giada.ts:244"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8165,7 +8162,7 @@
           "oracleText": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
           "oracleSha256": "78b718b82988059e7ff162e0a4fcc05f2839a4aeb0e4f6e2e696c400f5535e09",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:351"
+            "packages/cards/src/decks/giada.ts:350"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8367,7 +8364,7 @@
           "oracleText": "Flying\nActivated abilities of creatures your opponents control can't be activated.",
           "oracleSha256": "9b55401a40d301ba960b652e33e5c07b5cf1909e61f532ead73d82839ba3bce9",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:250"
+            "packages/cards/src/decks/giada.ts:249"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8530,7 +8527,7 @@
           "oracleText": "At the beginning of each opponent's end step, if you didn't lose life this turn, you may put a quest counter on this enchantment. (Damage causes loss of life.)\n{1}{W}: Create a 4/4 white Angel creature token with flying. Activate only if this enchantment has four or more quest counters on it.",
           "oracleSha256": "e0893d9b54b39f9d882cb9fc58fcd5b58e9c50c1f4863a5a532f89198d0eadea",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:364"
+            "packages/cards/src/decks/giada.ts:363"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8590,7 +8587,7 @@
           "oracleText": "Flying\nFirst strike (This creature deals combat damage before creatures without first strike.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nOther Angels you control get +1/+1 and have lifelink.",
           "oracleSha256": "4955f21f3d3e751736c7eb760347242074946b945d664b274ff3ef21af6c1462",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:255"
+            "packages/cards/src/decks/giada.ts:254"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8913,7 +8910,7 @@
           "oracleText": "Flying, vigilance\nYou have hexproof.\nWhenever this creature is dealt damage, you gain that much life.",
           "oracleSha256": "b53ddde1756b61ca3643f77748e910d93443c24d70282705d105ea117656c56c",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:261"
+            "packages/cards/src/decks/giada.ts:260"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10949,7 +10946,7 @@
           "oracleText": "Flying\nAt the beginning of each end step, if you gained 5 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.\n{3}{W}{W}{W}: Until end of turn, this creature gets +2/+2 and gains lifelink.",
           "oracleSha256": "8a277d924784b181161192f28823415a095b815e7c30e8bc23f1f45888979290",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:266"
+            "packages/cards/src/decks/giada.ts:265"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11043,7 +11040,7 @@
           "oracleText": "Flying\nWhenever another Angel or Cleric you control enters, you gain life equal to that creature's toughness.\nAs long as you have at least 7 life more than your starting life total, creatures you control get +2/+2.",
           "oracleSha256": "4c495aa9771e8a0523796010f8c8935a43557c815dec40365bbedf51ddd28f27",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:275"
+            "packages/cards/src/decks/giada.ts:274"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11558,7 +11555,7 @@
           "oracleText": "Flying, vigilance",
           "oracleSha256": "771dc95bfdda131d16a82140c13461c4c334ac5742ce78e278c4943d23b5db37",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:288"
+            "packages/cards/src/decks/giada.ts:287"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11650,7 +11647,7 @@
           "oracleText": "You may pay {W} and tap four untapped creatures you control with flying rather than pay this spell's mana cost.\nFlying, lifelink\nOther creatures you control with flying have indestructible. (Damage and effects that say \"destroy\" don't destroy them.)",
           "oracleSha256": "963634bf96fda29cce635952143b61a26f07c00349bc38f8f553fc75031d3f70",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:293"
+            "packages/cards/src/decks/giada.ts:292"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11786,7 +11783,7 @@
           "oracleText": "+2: Creatures you control with flying get +1/+1 until end of turn.\n−3: Create a 4/4 white Angel creature token with flying and vigilance.\n−6: You get an emblem with \"If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.\"",
           "oracleSha256": "ae16d8242568f2771a67bb09a353a9aeedc55fdfcb7cd0dcd1acb705e3f0ccb4",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:431"
+            "packages/cards/src/decks/giada.ts:430"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11816,7 +11813,7 @@
           "oracleText": "Flying\nAs this creature enters, choose a card type.\nYou and creatures you control have protection from the chosen card type.",
           "oracleSha256": "c6f1770e7016c316168c4b9fb749e0c481cc28a20e643334257834788e597d0a",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:301"
+            "packages/cards/src/decks/giada.ts:300"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12290,7 +12287,7 @@
           "oracleText": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
           "oracleSha256": "fa19de3be198e250d87d3733987fc065fe362aa089f901cdad9af9d16767177d",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:378"
+            "packages/cards/src/decks/giada.ts:377"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12613,7 +12610,7 @@
           "oracleText": "Angel spells you cast cost {2} less to cast.",
           "oracleSha256": "05829585a170eae416699ada8ade0022f8336e13d0cac26d8e5bd687d94b334c",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:306"
+            "packages/cards/src/decks/giada.ts:305"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12837,7 +12834,7 @@
           "oracleText": "Destroy target nonland permanent. Its controller creates a 1/1 white Human creature token.",
           "oracleSha256": "8830dc9a25a54a0c0ed4da41d890a3582526b1d668fdab8374dbca368df5b2e0",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:421"
+            "packages/cards/src/decks/giada.ts:420"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14038,7 +14035,7 @@
           "oracleText": "Flying, vigilance\nOther nontoken creatures you control get +1/+1 and have vigilance.",
           "oracleSha256": "367cd64a96779a8ee768115801b44bc815c9653e0784597c05cddcd372ec138c",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:311"
+            "packages/cards/src/decks/giada.ts:310"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14581,7 +14578,7 @@
           "oracleText": "Flying\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nAt the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.",
           "oracleSha256": "7046217364d6c3165d088de2c8957a7f90473e05319b44ffa3a855615aa0b80b",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:316"
+            "packages/cards/src/decks/giada.ts:315"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15317,7 +15314,7 @@
           "oracleText": "Destroy all creatures. They can't be regenerated.",
           "oracleSha256": "35902648b91a3be15e81176ad891c95767946d2b7268082001fc5c8d9eb50372",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:481"
+            "packages/cards/src/decks/giada.ts:480"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15507,7 +15504,7 @@
           "oracleText": "Flying\nWhenever another Angel you control enters, put a +1/+1 counter on this creature.",
           "oracleSha256": "8f81f2592fbcaef0c894f826a59fefd9e782d94e9c8dbc4b9ae04e7aa0bfb1a7",
           "scriptLocations": [
-            "packages/cards/src/decks/giada.ts:322"
+            "packages/cards/src/decks/giada.ts:321"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],

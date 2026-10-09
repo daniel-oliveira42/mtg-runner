@@ -379,6 +379,8 @@ export interface GameState {
   handSize: number;
   /** trigger batches waiting to be ordered (if >1 item) and stacked/queued for a target — see TriggerBatch */
   triggerBatches: TriggerBatch[];
+  /** Last battlefield subtypes of departed trigger subjects, keyed by their OLD ObjectId (CR 608.2h). */
+  departedSubjectSubtypes?: Record<ObjectId, string[]>;
   /**
    * Permanents that entered tapped with a way to have entered untapped (shock
    * lands pay life, snarls reveal a card): asked as `kind: 'enterUntapped'`

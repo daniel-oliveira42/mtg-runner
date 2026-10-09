@@ -21,6 +21,7 @@ import {
   type Characteristics,
 } from './characteristics';
 import { describeEffect } from './effects';
+import { referencedSubjects } from './trigger-subjects';
 import { envFor, evalCondition, resolveAmount } from './conditions';
 import {
   isLoopBreakPending,
@@ -232,6 +233,7 @@ export function moveCard(
   const newId = ctx.state.counters.object;
   const controller = to === 'battlefield' ? (opts.controller ?? obj.controller) : card.owner;
   const lastKnown = from === 'battlefield' ? computeCharacteristics(ctx.state, obj) : null;
+  const rememberSubject = lastKnown && referencedSubjects(ctx.state).has(objectId);
   const attached = from === 'battlefield' ? ctx.state.battlefield.filter((id) => ctx.state.objects[id]?.attachedTo === objectId) : [];
   const ceased = card.isToken && to !== 'battlefield';
   const enteringIsCreature = to === 'battlefield' && computeCharacteristics(ctx.state, obj).isCreature;
@@ -259,6 +261,9 @@ export function moveCard(
       d.counters.object++;
       removeFromZone(d, obj);
       delete d.objects[objectId];
+      if (rememberSubject) {
+        d.departedSubjectSubtypes = { ...d.departedSubjectSubtypes, [objectId]: lastKnown!.subtypes };
+      }
       for (const other of Object.values(d.objects)) {
         if (other.blocking.length) other.blocking = other.blocking.filter((x) => x !== objectId);
         if (other.attachedTo === objectId) other.attachedTo = null;

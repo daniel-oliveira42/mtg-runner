@@ -146,21 +146,21 @@
     "remaining": []
   },
   "Emeria Shepherd": {
-    "status": "parcialmente_auditada",
-    "classification": "Corrigidas as opções mão/campo/recusar e a exclusão de terrenos. Continua parcial: informação do terreno que deixou o campo.",
+    "status": "verificada",
+    "classification": "Corrigidas as opções mão/campo/recusar e a exclusão de terrenos; o tipo do terreno que deixou o campo agora usa a última informação daquele objeto. Aviso manual removido.",
     "evidence": [
       "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
       "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
       "packages/cards/test/audit-graveyard.test.ts: cinco casos de Planície/não Planície, recusa, permanente não criatura e alvo ilegal.",
-      "packages/engine/src/conditions.ts: subjectIs só consulta state.objects[subject]; moveCard apaga o objeto antigo. Gatherer indisponível (403); não alegado ruling específico obtido."
+      "packages/cards/test/audit-emeria-memory.test.ts: Planície que sai na escolha de alvos, na pilha e com a resolução pausada, inclusive com estado salvo em JSON e a própria Shepherd saindo.",
+      "CR 608.2h (PDF oficial de 2026-09-25): objeto ainda na zona esperada usa a informação atual; fora dela, a última conhecida. Gatherer indisponível (403); nenhum ruling específico alegado."
     ],
     "engine": [
-      "Falta informação de último tipo conhecido do sujeito de um gatilho após mudança de zona; não é a mesma memória local de alvos já suportada pelo interpretador."
+      "Condição subjectHasSubtype: subtipo atual enquanto o sujeito está no campo, último subtipo após a saída.",
+      "packages/engine/src/trigger-subjects.ts: memória departedSubjectSubtypes guardada só para sujeitos referenciados por gatilho (fila, pilha, resolução, decisão de alvos) e podada após cada ação. Separada da memória de alvos de Reanimate.",
+      "packages/engine/test/trigger-subject-memory.test.ts: permanece, sai, muda de face antes de sair, retorna como objeto novo, dois gatilhos ordenados e resolução pausada."
     ],
-    "remaining": [
-      "Planície que sai antes da resolução deve ainda permitir campo por último tipo conhecido. Aviso manual específico no script; recusar automação nesse caso.",
-      "Interações com alterações de tipo do terreno e sua saída não validadas."
-    ]
+    "remaining": []
   },
   "Dark Ritual": {
     "status": "verificada",

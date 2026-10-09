@@ -69,6 +69,7 @@ import { computeCharacteristics } from './characteristics';
 import { canDeclareLoop, type LoopBreakReason } from './runaway';
 import { manaSideEffects, manaSources } from './options';
 import type { StartingPlayerRule } from './state';
+import { pruneSubjectMemory } from './trigger-subjects';
 export interface DeckEntry {
   oracleId: OracleId;
   count: number;
@@ -231,6 +232,7 @@ export function apply(state: GameState, action: Action): StepResult {
   const ctx = new Ctx(state);
   try {
     dispatch(ctx, action);
+    pruneSubjectMemory(ctx);
   } catch (e) {
     return { steps: [], state, pending: state.pending, error: e instanceof Error ? e.message : String(e) };
   }

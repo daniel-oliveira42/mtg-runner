@@ -158,6 +158,8 @@ export type Condition =
   | { kind: 'compare'; left: Amount; op: '>=' | '<=' | '==' | '>' | '<'; right: Amount }
   | { kind: 'targetIs'; target: number; selector: Selector }
   | { kind: 'subjectIs'; selector: Selector }
+  /** Battlefield subject: current subtype while present, last known subtype after leaving (CR 608.2h). */
+  | { kind: 'subjectHasSubtype'; subtype: string }
   /** where the object came from before it entered the battlefield — the zone a spell was cast from, not the stack (ADR-030) */
   | { kind: 'enteredFrom'; what: 'self' | 'subject'; zone: Zone }
   /** `who: 'subjectPlayer'` asks about the trigger's player — "the monarch's end step" (ADR-039) */

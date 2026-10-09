@@ -71,7 +71,7 @@ Authority of the Consuls corrigida: criaturas oponentes entram viradas (cartas e
 
 ## Próximos passos e limites desta revisão
 
-- Emeria Shepherd: conservar o último tipo do terreno do gatilho após mudança de zona; o caso continua explicitamente manual. Não confundir com a memória de alvos usada em Reanimate.
+- Emeria Shepherd: resolvida no lote 12 (memória do subtipo do sujeito do gatilho).
 - Giada: mana restrito a Anjos continua manual; retorno simultâneo de várias cartas ainda não auditado. Entreat the Angels: milagre continua manual.
 - Triagem para novos lotes (hipóteses ainda sem reprodução/validação completa): terrenos Cabaretti Courtyard/Maestros Theater/Riveteers Overlook usam sequência para um gatilho reflexivo; Cultivate/Flare of Cultivation usam duas buscas; conferir seleção, revelação, embaralhamento e janelas corretas antes de editar.
 - 423 cartas seguem sem auditoria de comportamento, mesmo quando já têm script. Nenhuma alegação de conclusão dos sete decks ou do SQLite.
@@ -85,3 +85,13 @@ Cabaretti Courtyard, Maestros Theater e Riveteers Overlook corrigidos e centrali
 ### Lote 11 validado com bloqueio explícito
 
 Cultivate e Flare of Cultivation deixaram de executar duas buscas incorretas. A decisão pública atual não expressa limites dependentes por destino; adicionar apenas validação interna invalidaria respostas legais oferecidas aos bots. Mantido o contrato: ambas agora têm resolução manual explícita, incluindo regra de um único básico e um único embaralhamento; custo alternativo de Flare permanece manual. Oito testes de fluxo manual aprovados; não certificam busca automatizada. Suíte completa: 131 arquivos, 2.776 testes; typecheck aprovado. Três bundles sincronizados pelo catálogo. Inventário: 61 verificadas, 5 parciais, 418 não auditadas. Próximo lote: memória do subtipo do objeto associado ao gatilho de Emeria Shepherd.
+
+## Commits
+
+A partir daqui, um commit por lote na branch `feat/auditoria-cartas` (criada de `develop` em 2026-10-09). Lotes 1–11 entraram juntos em `fc86c16`. Retomada por outro agente: `docs/card-audit/RETOMADA-CODEX.md`.
+
+### Lote 12 validado (2026-10-09)
+
+Emeria Shepherd verificada. Três regressões reproduziram a perda do subtipo quando a Planície sai na escolha de alvos, na pilha e com a resolução pausada. Nova condição `subjectHasSubtype`: subtipo atual enquanto o sujeito está no campo, último subtipo após a saída (CR 608.2h). A memória `departedSubjectSubtypes` guarda só sujeitos ainda referenciados por gatilho (fila, pilha, resolução, decisão de alvos) e é podada após cada ação; não reutiliza a memória de alvos do Reanimate. Testes de primitiva com fixtures: permanece, sai, muda de face antes de sair, retorna como objeto novo, dois gatilhos ordenados, resolução pausada e estado salvo em JSON. Aviso manual removido e bundle Giada sincronizado. Suíte completa: 135 arquivos, 2.799 testes; typecheck e diff --check aprovados. Inventário: 62 verificadas, 4 parciais, 418 não auditadas.
+
+Próximo lote (13), triagem pelas notas de aproximação nos scripts: alvos fora do lugar. Grist, the Hunger Tide −2 escolhe o alvo na ativação em vez de depois do sacrifício (reaproveitar `sacrificeSelf`/`whenYouDo` do lote 10, se servir para sacrifício de outra criatura); Life from the Loam escolhe na resolução em vez de mirar; Squirming Emergence mira qualquer permanente e confere o valor na resolução; Yawgmoth e Cloud, Ex-SOLDIER tratam "até um alvo" como um alvo. Reproduzir cada divergência antes de editar; se "até N alvos" não couber na decisão pública, manter e registrar.

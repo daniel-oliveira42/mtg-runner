@@ -2340,12 +2340,8 @@
                   "then": {
                     "op": "conditional",
                     "if": {
-                      "kind": "subjectIs",
-                      "selector": {
-                        "subtypes": [
-                          "Plains"
-                        ]
-                      }
+                      "kind": "subjectHasSubtype",
+                      "subtype": "Plains"
                     },
                     "then": {
                       "op": "optional",
@@ -2375,9 +2371,6 @@
                   }
                 }
               }
-            ],
-            "manualText": [
-              "Se o terreno do gatilho saiu do campo antes de resolver, recuse a devolução automática e resolva pela mesa, usando o último tipo daquele terreno para permitir o campo se era Planície."
             ]
           }
         }

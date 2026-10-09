@@ -171,6 +171,15 @@ export function evalCondition(state: GameState, c: Condition, env: Env): boolean
       if (!t || t.kind !== 'object') return false;
       return matchesSelector(state, t.objectId, c.selector, env.controller, env.self);
     }
+    case 'subjectHasSubtype': {
+      const id = env.subject;
+      if (id == null) return false;
+      const obj = state.objects[id];
+      const subtypes = obj?.zone === 'battlefield'
+        ? computeCharacteristics(state, obj).subtypes
+        : state.departedSubjectSubtypes?.[id];
+      return subtypes?.includes(c.subtype) ?? false;
+    }
     case 'subjectIs': {
       const id = env.subject;
       const o = id != null ? state.objects[id] : undefined;
