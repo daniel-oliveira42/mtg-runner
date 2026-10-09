@@ -40,9 +40,9 @@
       }
     ],
     "statuses": {
-      "nao_auditada": 385,
-      "verificada": 77,
-      "parcialmente_auditada": 22
+      "nao_auditada": 377,
+      "verificada": 80,
+      "parcialmente_auditada": 27
     }
   },
   "cards": [
@@ -653,7 +653,7 @@
           "oracleText": "Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep.\nYou draw a card at the beginning of the next turn's upkeep.",
           "oracleSha256": "ea93b2df18767cae5d6029529bf77b54f90bb8eee3adcd683bd19dede5bb14bb",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:435"
+            "packages/cards/src/decks/aragorn.ts:433"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1252,13 +1252,16 @@
         "apps/desktop/src/decks/aragorn.json",
         "apps/desktop/src/decks/cloud.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Verificada sem alteração no script.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-creatures.test.ts: comandante sob seu controle ganha +2/+2 e indestrutível; outra criatura não."
       ],
+      "engine": [
+        "Primitivas existentes."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Bastion Protector",
@@ -2099,7 +2102,7 @@
           "oracleText": "Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn.",
           "oracleSha256": "b6175be5d1c01998d57979b0aca1fd9836d5428512e2f63e5a812b7f9d552aa0",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:442"
+            "packages/cards/src/decks/aragorn.ts:440"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2455,7 +2458,7 @@
           "oracleText": "Gain control of all creatures target opponent controls until end of turn. Untap those creatures. They gain haste until end of turn. You can't attack that player this turn. You can't sacrifice those creatures this turn.",
           "oracleSha256": "4c793f71027f38f2ff03defed374f2acb433ea843aa92b74cd7de4b05dcd997c",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:512"
+            "packages/cards/src/decks/aragorn.ts:510"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -3225,12 +3228,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Exaurir segue manual com atalho; texto conferido.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+      ],
+      "engine": [
+        "Sem mudança."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Exaurir ao atacar, desvirar as outras e combate adicional ficam com a mesa (atalho).",
+        "O atalho põe um modificador \"não desvira\" sem duração: a mesa precisa removê-lo depois do próximo desvirar. Uma duração \"até o próximo desvirar\" mudaria o formato dos modificadores e a UI."
       ],
       "faces": [
         {
@@ -3424,12 +3432,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "+1/+0 verificado; guarda segue manual e declarada.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-creatures.test.ts: seus outros Humanos ganham +1/+0, ela e o Humano do oponente não."
+      ],
+      "engine": [
+        "Sem mudança."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Guarda {1} segue manual (a engine não tem guarda; também falta em Flowering of the White Tree e Famished Worldsire)."
       ],
       "faces": [
         {
@@ -3469,7 +3482,7 @@
           "oracleText": "Counter target spell.",
           "oracleSha256": "6e7e3fa9bb231a1c1910cd956dc7e5c91bb22e9705b39ed61a2ebd23201950e4",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:453"
+            "packages/cards/src/decks/aragorn.ts:451"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3499,7 +3512,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, return target permanent card with mana value 3 or less from your graveyard to your hand. If you're the monarch, return that permanent card to the battlefield instead.",
           "oracleSha256": "539842c180a69911f07d66c89b686317f15023ebe3b7433b70bb212c7ca8a223",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:369"
+            "packages/cards/src/decks/aragorn.ts:367"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3529,7 +3542,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 3/1 red Knight creature token. Then if you're the monarch, this enchantment deals X damage to each opponent, where X is the number of creatures you control.",
           "oracleSha256": "4996c4401cf2351a4484e02e42882c8200766413c838158672b3c44334ac2d5a",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:380"
+            "packages/cards/src/decks/aragorn.ts:378"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3561,7 +3574,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead.",
           "oracleSha256": "0e63ce3b8b97dc651ae512b82845d6d81c9ce2ace761a4abe0766524ff1e66ab",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:386"
+            "packages/cards/src/decks/aragorn.ts:384"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3591,7 +3604,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, this enchantment deals 2 damage to any target. If you're the monarch, it deals 7 damage instead.",
           "oracleSha256": "c0005886e51b3e8a88fa80d7d51446ef99636e370f711970ba0ced82cf514274",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:392"
+            "packages/cards/src/decks/aragorn.ts:390"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4446,7 +4459,7 @@
           "oracleText": "This spell can't be countered.\nCounter target noncreature spell.",
           "oracleSha256": "389338a83d9600e656f935c569a4f6ba039f2f86a0e1c064475aa0d61b635fcc",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:458"
+            "packages/cards/src/decks/aragorn.ts:456"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4827,7 +4840,7 @@
           "oracleText": "Double strike\nÉomer enters with a +1/+1 counter on it for each other Human you control.\nWhen Éomer enters, target player becomes the monarch. Éomer deals damage equal to its power to any target.",
           "oracleSha256": "8cef943e22cf2e6d7746ffc47dbcbfe60f8759f4c1e5af4b8f1a11b3706e338e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:329"
+            "packages/cards/src/decks/aragorn.ts:327"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4864,7 +4877,7 @@
           "oracleText": "Haste\nWhen Éowyn enters, exile target creature an opponent controls with greater power. Legendary creatures you control gain protection from each of that creature's colors until end of turn.",
           "oracleSha256": "05ce15784a987627cd30d1a71d703d6fb0dc24295aa1001885a9e1bdb5b648cc",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:340"
+            "packages/cards/src/decks/aragorn.ts:338"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4901,7 +4914,7 @@
           "oracleText": "First strike\nAt the beginning of combat on your turn, if another Human entered the battlefield under your control this turn, create two 2/2 red Human Knight creature tokens with trample and haste. Then if you control six or more Humans, draw a card.",
           "oracleSha256": "b4edf14a5ea05c22e64e28181bd7f4dd599e864b081c1e301a27226666c1e396",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:351"
+            "packages/cards/src/decks/aragorn.ts:349"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5490,7 +5503,7 @@
           "oracleText": "Enchant creature\nWhen this Aura enters, you become the monarch.\nThe monarch controls enchanted creature.\nEnchanted creature attacks each combat if able and can't attack you.",
           "oracleSha256": "89f68e02b4490086814aaf8229afa2370f8ed9b0a15738a31bed66ed99462356",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:398"
+            "packages/cards/src/decks/aragorn.ts:396"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5963,7 +5976,7 @@
           "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.",
           "oracleSha256": "74d73617ef7ef229b0440157c446ec262dfd9ec40768092a0aa6595f19e31d9f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:465"
+            "packages/cards/src/decks/aragorn.ts:463"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6025,7 +6038,7 @@
           "oracleText": "Legendary creatures you control get +2/+1 and have ward {1}.\nNonlegendary creatures you control get +1/+1.",
           "oracleSha256": "96abfd642a722e26c027fd30e7f7a2dbb7dd91ec1590d6656fe656ddbbcafdc2",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:404"
+            "packages/cards/src/decks/aragorn.ts:402"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6227,7 +6240,7 @@
           "oracleText": "Create X 2/2 red Human Knight creature tokens with trample and haste.\nWhenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch.",
           "oracleSha256": "14310203116f5fed98d843fa3c42d3fb4007553eda4e696ce77757150b7407da",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:518"
+            "packages/cards/src/decks/aragorn.ts:516"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6318,12 +6331,18 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bug corrigido: batalhão era \"se\" interveniente; se um atacante saísse em resposta, o gatilho não fazia nada. Agora é parte do evento (onlyIf).",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 603.4 (texto oficial de 2026-09-25).",
+        "packages/cards/test/audit-aragorn-creatures.test.ts: com três atacantes e um saindo em resposta, suas criaturas ficam indestrutíveis; com dois atacantes não dispara."
+      ],
+      "engine": [
+        "onlyIf do lote 19."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Sacrificar para anular mágica com {X} a menos que paguem {3} segue manual."
       ],
       "faces": [
         {
@@ -6442,7 +6461,7 @@
           "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.",
           "oracleSha256": "b3b0d82bf123bf7739aabb940f5eac21cd926ce683c02878b1db3552a8323d4d",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:472"
+            "packages/cards/src/decks/aragorn.ts:470"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6529,12 +6548,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Exílio e retorno imediato verificados; o retorno atrasado segue manual.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-creatures.test.ts: só outra criatura sua é alvo; exilada e devolvida na hora como objeto novo."
+      ],
+      "engine": [
+        "Sem mudança."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Recusando o retorno imediato, a volta no próximo passo final com marcadores de vigilância e de vínculo com a vida é da mesa."
       ],
       "faces": [
         {
@@ -6542,7 +6566,7 @@
           "oracleText": "{2}, {T}: Exile another target creature you control. You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it.",
           "oracleSha256": "c8a87daf7de10f5f81a43ee6a78933f1efe63350e91125293d73e03a8dc3e215",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:246"
+            "packages/cards/src/decks/aragorn.ts:247"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7781,7 +7805,7 @@
           "oracleText": "Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.\nFlashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
           "oracleSha256": "5caea835e9dc214dd405ad581ed9c50a0b96729b3b50627ac9b933ec39a08d68",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:527"
+            "packages/cards/src/decks/aragorn.ts:525"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8559,20 +8583,23 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Verificada sem alteração no script.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-creatures.test.ts: vira uma criatura do oponente quando ele ou outro Humano seu entra; Soldado Humano 1/1 na manutenção; tem iniciativa (first strike)."
       ],
+      "engine": [
+        "Primitivas existentes."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Lossarnach Captain",
           "oracleText": "First strike\nWhenever this creature or another Human you control enters, tap target creature an opponent controls.\nAt the beginning of your upkeep, create a 1/1 white Human Soldier creature token.",
           "oracleSha256": "4c6196def09ee1963624a26fd366edff6cf80a75650f68193b6a3d835cd3f959",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:268"
+            "packages/cards/src/decks/aragorn.ts:269"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9679,7 +9706,7 @@
           "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create two 1/1 white Human Soldier creature tokens.\nII — Create two 2/2 red Human Knight creature tokens with trample and haste.\nIII — Put an indestructible counter on up to one target Human. You become the monarch.",
           "oracleSha256": "61978c5c8c4a84b686d2d9a746cbf944be893b83fd663aee1c6b9889f56dbe6f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:415"
+            "packages/cards/src/decks/aragorn.ts:413"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9939,7 +9966,7 @@
           "oracleText": "When this creature enters, you become the monarch.\nWhen this creature enters, exile target creature an opponent controls until an opponent becomes the monarch.",
           "oracleSha256": "ebef798daae41e516d20804a13f774ad65fd9776aaa9e2c47829be7b8cddaf44",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:276"
+            "packages/cards/src/decks/aragorn.ts:277"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10425,25 +10452,26 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Era manual com atalho. Agora dispara sozinho no segundo card que você compra em cada turno, inclusive no turno dos outros, uma vez por turno.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-creatures.test.ts: Soldado no segundo card, nada no terceiro e no quarto, de novo no turno seguinte; o segundo card do oponente não conta."
       ],
+      "engine": [
+        "Gatilho cardDrawn com nth e contador cardsDrawnThisTurn por jogador, zerado a cada turno; packages/engine/test/card-drawn-trigger.test.ts."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Prince Imrahil the Fair",
           "oracleText": "Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.",
           "oracleSha256": "555d9f0da462bd680277b8b7074fb530468668e3d2c968ab559dced6cba636eb",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:283"
+            "packages/cards/src/decks/aragorn.ts:284"
           ],
-          "coverage": "parcial_declarado",
-          "manualText": [
-            "Ao comprar o segundo card de cada turno, crie um Soldado Humano 1/1 (manual)."
-          ],
+          "coverage": "script_nao_comprovado",
+          "manualText": [],
           "sourceMatchesBundle": true
         }
       ]
@@ -11126,12 +11154,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Gatilho de entrada verificado; arremeter segue manual.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-creatures.test.ts: duas fichas Human Knight 2/2 com atropelar e ímpeto ao entrar."
+      ],
+      "engine": [
+        "Sem mudança."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Arremeter {4}{R}{W} (custo alternativo, ímpeto e volta à mão) segue manual."
       ],
       "faces": [
         {
@@ -11139,7 +11172,7 @@
           "oracleText": "When this creature enters, create two 2/2 red Human Knight creature tokens with trample and haste.\nDash {4}{R}{W} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)",
           "oracleSha256": "404f4c1dcf559e1c7e2c55ecae769ecfbeed57d9b7f456025c23628aa4d9a4d5",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:291"
+            "packages/cards/src/decks/aragorn.ts:289"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11716,7 +11749,7 @@
           "oracleText": "Flash\nWhen this creature enters, prevent all damage that would be dealt to you this turn.\nWhenever damage that would be dealt to you is prevented, put that many +1/+1 counters on this creature.",
           "oracleSha256": "12c1cbb225e3d17cfa2a9d1f9b0383071155f1a39ed22ffa5d631a79b3d4c478",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:297"
+            "packages/cards/src/decks/aragorn.ts:295"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12010,7 +12043,7 @@
           "oracleText": "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.",
           "oracleSha256": "ba53980dea338907c729086bf2d780a98fc59866f0539128da0dad34b02c1b7d",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:428"
+            "packages/cards/src/decks/aragorn.ts:426"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13200,7 +13233,7 @@
           "oracleText": "This spell can't be countered.\nDestroy all creatures.",
           "oracleSha256": "d3ee91b20ebd44207ce4fbf187821033717331831cfd27a23fb42a084711b374",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:535"
+            "packages/cards/src/decks/aragorn.ts:533"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13734,7 +13767,7 @@
           "oracleText": "Goad all creatures your opponents control. Until your next turn, those creatures can't block. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
           "oracleSha256": "56f4b13cf7f8cd552872903269daea4ebb9fdf5c2d15e3ec5b0476d21cae3c42",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:540"
+            "packages/cards/src/decks/aragorn.ts:538"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -13800,7 +13833,7 @@
           "oracleText": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
           "oracleSha256": "e1f37af71d72884039dd826f862f2f0525d32c251d3155ad8ae95f52b15f782f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:482"
+            "packages/cards/src/decks/aragorn.ts:480"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -14116,7 +14149,7 @@
           "oracleText": "Whenever Théoden or another Human you control enters, target creature gains double strike until end of turn.",
           "oracleSha256": "5bcfd11d8b98bbb19eb8bbbfdb4150f415960069005725957b26ef0502e389b1",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:303"
+            "packages/cards/src/decks/aragorn.ts:301"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14467,7 +14500,7 @@
           "oracleText": "Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.",
           "oracleSha256": "79bb21d0b28ed3b900306f563341c06054a506f60de4921556ef28f84579b776",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:488"
+            "packages/cards/src/decks/aragorn.ts:486"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14881,7 +14914,7 @@
           "oracleText": "First strike\nYou may look at the top card of your library any time.\nAs long as an opponent controls more lands than you, you may play lands from the top of your library. (You can play a land this way only if you have an available land play remaining.)",
           "oracleSha256": "c08e5730badd762888ccc4d4c96410ff2ed20e1c16f28c656bc5fd457fe0ee94",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:308"
+            "packages/cards/src/decks/aragorn.ts:306"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15175,7 +15208,7 @@
           "oracleText": "{W}, {T}: Search your library for a land card, reveal it, put it into your hand, then shuffle. Activate only if an opponent controls more lands than you.",
           "oracleSha256": "4a6b5f20ab24c699459d2c609dab69caeb0346e69bc7cb6181a5f18d4d498ef3",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:317"
+            "packages/cards/src/decks/aragorn.ts:315"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],

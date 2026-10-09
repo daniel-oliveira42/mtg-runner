@@ -337,6 +337,8 @@ export type Trigger =
   /** One positive batch, including counters on entry (CR 122.6). `by` is who puts them, not the permanent's controller. */
   | { on: 'countersAdded'; which: 'self' | Selector; counter: string; by: 'you' | 'opponent' | 'any' }
   // --- ADR-041 ------------------------------------------------------------
+  /** a player draws their `nth` card this turn — "whenever you draw your second card each turn" (subjectPlayer = that player) */
+  | { on: 'cardDrawn'; whose: 'you' | 'opponents' | 'each'; nth: number }
   /** a card matching `which` is put into a graveyard from anywhere (subject = the card there); `oneOrMore` as for leavesGraveyard */
   | { on: 'putIntoGraveyard'; which: Selector; oneOrMore?: true }
   /**

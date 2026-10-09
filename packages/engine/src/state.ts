@@ -231,6 +231,8 @@ export interface PlayerState {
   lifeGainedThisTurn?: number;
   /** life lost since this turn began, damage included (ADR-040) */
   lifeLostThisTurn?: number;
+  /** cards drawn this turn, any player's turn — "your second card each turn" */
+  cardsDrawnThisTurn?: number;
   /** the life total this player started the game with (ADR-040) */
   startingLife?: number;
   /** additional land plays granted by effects this turn (ADR-041) */

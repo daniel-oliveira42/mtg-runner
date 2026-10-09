@@ -367,6 +367,7 @@ export function beginTurn(ctx: Ctx, active: Seat): void {
       p.lifeGainedThisTurn = 0;
       p.lifeLostThisTurn = 0;
       p.extraLandsThisTurn = 0;
+      delete p.cardsDrawnThisTurn;
     }
   });
   enterStep(ctx, 'untap');

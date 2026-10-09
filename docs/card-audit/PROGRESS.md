@@ -215,3 +215,21 @@ Engine:
 Suíte completa: 150 arquivos, 2.877 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Dois bundles sincronizados. Inventário: 77 verificadas, 22 parciais, 385 não auditadas.
 
 Próximo lote (20), mais criaturas do Aragorn: Bastion Protector, Coppercoat Vanguard, Combat Celebrant, Frontline Medic, Gilraen, Dúnedain Protector, Lossarnach Captain, Prince Imrahil the Fair e Riders of Rohan.
+
+### Lote 20 validado (2026-10-09)
+
+Mais criaturas do Aragorn. Duas regressões falharam antes da correção:
+- Frontline Medic: parcial. Batalhão era "se" interveniente; com um atacante saindo em resposta, o gatilho não fazia nada. Agora usa `onlyIf`. O sacrifício para anular mágica com {X} segue manual.
+- Prince Imrahil the Fair: verificada. Era manual com atalho; agora dispara no segundo card comprado em cada turno.
+- Bastion Protector e Lossarnach Captain: verificadas sem mudança.
+- Coppercoat Vanguard (guarda), Combat Celebrant (exaurir), Gilraen, Dúnedain Protector (retorno atrasado) e Riders of Rohan (arremeter): parciais, com as partes automáticas testadas. O atalho de exaurir põe um "não desvira" sem duração, que a mesa precisa remover depois do próximo desvirar; dar duração mudaria o formato dos modificadores e a UI, então ficou registrado.
+
+Engine:
+- Gatilho `cardDrawn` (`whose`, `nth`) e `players[].cardsDrawnThisTurn`, zerado no `turnBegan`; disparado em `drawCards` a cada card.
+- Dois testes com fixtures em `card-drawn-trigger.test.ts` (compra de três de uma vez dispara uma vez, reinício por turno, estado salvo em JSON, `opponents`).
+
+Suíte completa: 152 arquivos, 2.887 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Um bundle sincronizado. Inventário: 80 verificadas, 27 parciais, 377 não auditadas.
+
+Achado para fora do deck: Firemane Commando (Giada) usa "se" interveniente para "sempre que você atacar com duas ou mais criaturas", o mesmo erro do Frontline Medic.
+
+Próximo lote (21), varredura transversal: os 32 `condition:` de habilidades disparadas nos sete decks. Para cada um, decidir se o texto é "se" interveniente (CR 603.4, fica `condition`) ou parte do evento (vira `onlyIf`), começando por Firemane Commando. Regressão para cada troca. Depois (lote 22), as criaturas restantes do Aragorn: Archon of Coronation, Palace Jailer, Selfless Squire, Théoden, King of Rohan, Verge Rangers e Weathered Wayfarer.

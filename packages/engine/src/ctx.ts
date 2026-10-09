@@ -654,6 +654,11 @@ export function drawCards(ctx: Ctx, seat: Seat, n: number): void {
       return;
     }
     moveCard(ctx, lib[0]!, 'hand', 'draw');
+    const nth = (ctx.state.players[seat]!.cardsDrawnThisTurn ?? 0) + 1;
+    ctx.set((d) => {
+      d.players[seat]!.cardsDrawnThisTurn = nth;
+    });
+    fireTriggers(ctx, { on: 'cardDrawn', seat, nth });
   }
 }
 
@@ -692,7 +697,8 @@ export type TriggerEvent =
   | { on: 'countersAdded'; objectId: ObjectId; counter: string; player: Seat; amount: number }
   | { on: 'putIntoGraveyard'; objectId: ObjectId }
   | { on: 'exiled'; objectId: ObjectId; from: Zone; owner: Seat }
-  | { on: 'landPlayed'; objectId: ObjectId; from: Zone; seat: Seat };
+  | { on: 'landPlayed'; objectId: ObjectId; from: Zone; seat: Seat }
+  | { on: 'cardDrawn'; seat: Seat; nth: number };
 
 export interface Holder {
   objectId: ObjectId | null;
@@ -819,6 +825,12 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
     }
     case 'exiledFromLibrary':
       return ev.owner === holder.controller ? once(null, ev.owner) : [];
+    case 'cardDrawn': {
+      const t = trig as Extract<Trigger, { on: 'cardDrawn' }>;
+      const mine = ev.seat === holder.controller;
+      if (t.nth !== ev.nth || (t.whose === 'you' && !mine) || (t.whose === 'opponents' && mine)) return [];
+      return once(null, ev.seat);
+    }
     case 'lifeGained':
       return ev.player === holder.controller ? [{ subject: null, subjectPlayer: ev.player, amount: ev.amount }] : [];
     case 'countersAdded': {

@@ -235,7 +235,8 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
         {
           kind: 'triggered',
           trigger: { on: 'attacks', which: 'self' },
-          condition: { kind: 'compare', left: { count: { ...creatureYouControl, attacking: true } }, op: '>=', right: 3 },
+          // battalion is part of the trigger event, not an intervening "if"
+          onlyIf: { kind: 'compare', left: { count: { ...creatureYouControl, attacking: true } }, op: '>=', right: 3 },
           effect: { op: 'pump', what: { each: creatureYouControl }, power: 0, toughness: 0, keywords: ['indestructible'] },
         },
       ],
@@ -282,10 +283,7 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Prince Imrahil the Fair': {
     oracleText: 'Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.',
-    script: s([], {
-      manualText: ['Ao comprar o segundo card de cada turno, crie um Soldado Humano 1/1 (manual).'],
-      assists: [{ label: 'Soldado 1/1', steps: [{ do: 'createToken', token: HUMAN_SOLDIER }] }],
-    }),
+    script: s([{ kind: 'triggered', trigger: { on: 'cardDrawn', whose: 'you', nth: 2 }, effect: make(HUMAN_SOLDIER) }]),
   },
 
   'Riders of Rohan': {

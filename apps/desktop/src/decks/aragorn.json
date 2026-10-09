@@ -3214,7 +3214,7 @@
                   "on": "attacks",
                   "which": "self"
                 },
-                "condition": {
+                "onlyIf": {
                   "kind": "compare",
                   "left": {
                     "count": {
@@ -3532,34 +3532,35 @@
           "keywords": [],
           "oracleText": "Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.",
           "script": {
-            "abilities": [],
-            "manualText": [
-              "Ao comprar o segundo card de cada turno, crie um Soldado Humano 1/1 (manual)."
-            ],
-            "assists": [
+            "abilities": [
               {
-                "label": "Soldado 1/1",
-                "steps": [
-                  {
-                    "do": "createToken",
-                    "token": {
-                      "name": "Human Soldier",
-                      "colors": [
-                        "W"
-                      ],
-                      "types": [
-                        "Creature"
-                      ],
-                      "subtypes": [
-                        "Human",
-                        "Soldier"
-                      ],
-                      "keywords": [],
-                      "power": 1,
-                      "toughness": 1
-                    }
+                "kind": "triggered",
+                "trigger": {
+                  "on": "cardDrawn",
+                  "whose": "you",
+                  "nth": 2
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": 1,
+                  "token": {
+                    "name": "Human Soldier",
+                    "colors": [
+                      "W"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Human",
+                      "Soldier"
+                    ],
+                    "keywords": [],
+                    "power": 1,
+                    "toughness": 1
                   }
-                ]
+                }
               }
             ]
           }

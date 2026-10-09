@@ -1373,5 +1373,112 @@
     "remaining": [
       "Escolher oponente, gatilho atrasado no próximo passo final dele e saber se ele atacou você ficam com a mesa (atalhos de comprar e de três Soldados)."
     ]
+  },
+  "Bastion Protector": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: comandante sob seu controle ganha +2/+2 e indestrutível; outra criatura não."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Lossarnach Captain": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: vira uma criatura do oponente quando ele ou outro Humano seu entra; Soldado Humano 1/1 na manutenção; tem iniciativa (first strike)."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Prince Imrahil the Fair": {
+    "status": "verificada",
+    "classification": "Era manual com atalho. Agora dispara sozinho no segundo card que você compra em cada turno, inclusive no turno dos outros, uma vez por turno.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: Soldado no segundo card, nada no terceiro e no quarto, de novo no turno seguinte; o segundo card do oponente não conta."
+    ],
+    "engine": [
+      "Gatilho cardDrawn com nth e contador cardsDrawnThisTurn por jogador, zerado a cada turno; packages/engine/test/card-drawn-trigger.test.ts."
+    ],
+    "remaining": []
+  },
+  "Frontline Medic": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: batalhão era \"se\" interveniente; se um atacante saísse em resposta, o gatilho não fazia nada. Agora é parte do evento (onlyIf).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.4 (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: com três atacantes e um saindo em resposta, suas criaturas ficam indestrutíveis; com dois atacantes não dispara."
+    ],
+    "engine": [
+      "onlyIf do lote 19."
+    ],
+    "remaining": [
+      "Sacrificar para anular mágica com {X} a menos que paguem {3} segue manual."
+    ]
+  },
+  "Coppercoat Vanguard": {
+    "status": "parcialmente_auditada",
+    "classification": "+1/+0 verificado; guarda segue manual e declarada.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: seus outros Humanos ganham +1/+0, ela e o Humano do oponente não."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Guarda {1} segue manual (a engine não tem guarda; também falta em Flowering of the White Tree e Famished Worldsire)."
+    ]
+  },
+  "Combat Celebrant": {
+    "status": "parcialmente_auditada",
+    "classification": "Exaurir segue manual com atalho; texto conferido.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Exaurir ao atacar, desvirar as outras e combate adicional ficam com a mesa (atalho).",
+      "O atalho põe um modificador \"não desvira\" sem duração: a mesa precisa removê-lo depois do próximo desvirar. Uma duração \"até o próximo desvirar\" mudaria o formato dos modificadores e a UI."
+    ]
+  },
+  "Gilraen, Dúnedain Protector": {
+    "status": "parcialmente_auditada",
+    "classification": "Exílio e retorno imediato verificados; o retorno atrasado segue manual.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: só outra criatura sua é alvo; exilada e devolvida na hora como objeto novo."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Recusando o retorno imediato, a volta no próximo passo final com marcadores de vigilância e de vínculo com a vida é da mesa."
+    ]
+  },
+  "Riders of Rohan": {
+    "status": "parcialmente_auditada",
+    "classification": "Gatilho de entrada verificado; arremeter segue manual.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: duas fichas Human Knight 2/2 com atropelar e ímpeto ao entrar."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Arremeter {4}{R}{W} (custo alternativo, ímpeto e volta à mão) segue manual."
+    ]
   }
 }
