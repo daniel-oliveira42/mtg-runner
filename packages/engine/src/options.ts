@@ -487,7 +487,7 @@ export function castOptionFor(state: GameState, seat: Seat, objectId: ObjectId, 
   if (ch.isLand) return null;
   if (!canCastNow(state, seat, ch)) return null;
   const face = faceOf(state, o);
-  const cost = castCost(state, seat, o.cardId, fromZone, face.manaCost);
+  const cost = castCost(state, seat, o.cardId, fromZone, face.manaCost, objectId);
   // A cost with {X} always has SOME payable value (X=0), even when the base
   // cost alone can't be — checked against X folded to 0 (ADR-025); the actual
   // enumeration for the chooseX decision happens in beginCast via affordableX.
@@ -530,9 +530,20 @@ export function modeMax(state: GameState, seat: Seat, objectId: ObjectId, modes:
 }
 
 /** Parses a face's mana cost and adds the commander tax (ADR-025: extracted so callers share it). */
-export function castCost(state: GameState, seat: Seat, cardId: CardId, fromZone: CastFromZone, manaCost: string | undefined): ManaCost {
+export function castCost(state: GameState, seat: Seat, cardId: CardId, fromZone: CastFromZone, manaCost: string | undefined, objectId?: ObjectId): ManaCost {
   const cost = parseManaCost(manaCost);
   if (fromZone === 'command') cost.generic += 2 * (state.players[seat]!.commanderCasts[cardId] ?? 0);
+  const o = objectId !== undefined ? state.objects[objectId] : undefined;
+  // "You may spend mana as though it were mana of any color to cast that spell": a colored
+  // symbol takes any mana, as generic does; {C} still needs colorless mana (CR 609.4b)
+  if (o?.mayPlay?.anyColor && o.mayPlay.seat === seat) {
+    for (const t of ['W', 'U', 'B', 'R', 'G'] as const) {
+      cost.generic += cost.pips[t];
+      cost.pips[t] = 0;
+    }
+    cost.generic += cost.hybrid.length;
+    cost.hybrid = [];
+  }
   return cost;
 }
 

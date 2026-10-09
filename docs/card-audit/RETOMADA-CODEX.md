@@ -1,6 +1,6 @@
 # Retomada pelo Codex
 
-Atualizado a cada lote. Último lote concluído: **15** (notas de aproximação restantes). Próximo: **16** (aproximações anotadas a conferir), descrito no fim de `PROGRESS.md`.
+Atualizado a cada lote. Último lote concluído: **16** (aproximações anotadas: ataque, entradas no turno, poder maior e mana de qualquer cor). Próximo: **17** (notas restantes a conferir), descrito no fim de `PROGRESS.md`.
 
 ## Como abrir
 

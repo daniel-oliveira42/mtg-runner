@@ -447,7 +447,7 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
         const o = s().objects[id];
         if (!o || (o.zone !== 'exile' && o.zone !== 'graveyard')) continue;
         ctx.emit({ type: 'playPermissionChanged', objectId: id, seat: env.controller, until: effect.until }, (d) => {
-          d.objects[id]!.mayPlay = { seat: env.controller, until: effect.until, grantedTurn: turn };
+          d.objects[id]!.mayPlay = { seat: env.controller, until: effect.until, grantedTurn: turn, ...(effect.anyColor ? { anyColor: true as const } : {}) };
         });
       }
       break;

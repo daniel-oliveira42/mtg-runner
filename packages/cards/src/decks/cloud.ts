@@ -257,8 +257,7 @@ export const CLOUD_SCRIPTS: Record<string, ScriptEntry> = {
   'Akiri, Fearless Voyager': {
     oracleText:
       'Whenever you attack a player with one or more equipped creatures, draw a card.\n{W}: You may unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn.',
-    note: 'attacking only planeswalkers with equipped creatures still draws',
-    script: s([{ kind: 'triggered', trigger: { on: 'attacks', which: { oneOrMore: { ...creatureYouControl, equipped: true } } }, effect: draw(1) }], {
+    script: s([{ kind: 'triggered', trigger: { on: 'attacks', which: { oneOrMore: { ...creatureYouControl, equipped: true, attackingPlayer: true }, perDefender: true } }, effect: draw(1) }], {
       manualText: ['{W}: desanexe um equipamento de uma criatura sua; se o fizer, vire-a e ela ganha indestrutível até o fim do turno (manual).'],
     }),
   },

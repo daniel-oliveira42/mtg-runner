@@ -65,7 +65,7 @@ export function chooseCastX(ctx: Ctx, seat: Seat, objectId: ObjectId, fromZone: 
   const o = ctx.obj(objectId);
   if (!o) throw new Error('spell object vanished');
   const face = faceOf(ctx.state, o);
-  const base = castCost(ctx.state, seat, o.cardId, fromZone, face.manaCost);
+  const base = castCost(ctx.state, seat, o.cardId, fromZone, face.manaCost, objectId);
   if (base.x === 0) {
     chooseCastTargets(ctx, seat, objectId, fromZone, 0, pay, modes);
     return;
@@ -159,7 +159,7 @@ export function finishCast(
   if (!o) throw new Error('spell object vanished');
   const face = faceOf(ctx.state, o);
   const ch = computeCharacteristics(ctx.state, o);
-  const cost = withX(castCost(ctx.state, seat, o.cardId, fromZone, face.manaCost), x);
+  const cost = withX(castCost(ctx.state, seat, o.cardId, fromZone, face.manaCost, objectId), x);
   const { spell, specs, effect, labels } = spellAsCast(face, modes);
   const extra = spell?.cost ?? {};
   const chosenModes = modes ? { modes } : {};

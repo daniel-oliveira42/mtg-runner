@@ -3159,7 +3159,7 @@
                     "types": [
                       "Creature"
                     ],
-                    "controller": "you"
+                    "attackingOpponent": true
                   }
                 },
                 "effect": {
@@ -4007,24 +4007,9 @@
                   "which": "self"
                 },
                 "effect": {
-                  "op": "conditional",
-                  "if": {
-                    "kind": "compare",
-                    "left": {
-                      "powerOf": {
-                        "target": 0
-                      }
-                    },
-                    "op": ">",
-                    "right": {
-                      "powerOf": "self"
-                    }
-                  },
-                  "then": {
-                    "op": "exile",
-                    "what": {
-                      "target": 0
-                    }
+                  "op": "exile",
+                  "what": {
+                    "target": 0
                   }
                 },
                 "targets": [
@@ -4034,7 +4019,8 @@
                       "types": [
                         "Creature"
                       ],
-                      "controller": "opponent"
+                      "controller": "opponent",
+                      "greaterPowerThanSelf": true
                     }
                   }
                 ]
@@ -4092,7 +4078,7 @@
                 "condition": {
                   "kind": "compare",
                   "left": {
-                    "count": {
+                    "enteredThisTurn": {
                       "types": [
                         "Creature"
                       ],
@@ -4100,8 +4086,7 @@
                         "Human"
                       ],
                       "controller": "you",
-                      "excludeSelf": true,
-                      "enteredThisTurn": true
+                      "excludeSelf": true
                     }
                   },
                   "op": ">=",

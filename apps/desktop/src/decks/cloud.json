@@ -3829,8 +3829,10 @@
                         "Creature"
                       ],
                       "controller": "you",
-                      "equipped": true
-                    }
+                      "equipped": true,
+                      "attackingPlayer": true
+                    },
+                    "perDefender": true
                   }
                 },
                 "effect": {

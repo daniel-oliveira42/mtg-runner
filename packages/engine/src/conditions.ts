@@ -8,7 +8,7 @@
 import type { EffectEnv, GameState, Target } from './state';
 import type { AnyRef, Amount, Condition, ObjectRef, PlayerRef, Selector } from './effects';
 import type { ObjectId, Seat } from './ids';
-import { computeCharacteristics, faceOf, matchesSelector } from './characteristics';
+import { computeCharacteristics, faceOf, matchesCharacteristics, matchesSelector } from './characteristics';
 
 export type Env = EffectEnv;
 
@@ -42,6 +42,15 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if (a === 'life') return state.players[env.controller]?.life ?? 0;
   if (a === 'startingLife') return state.players[env.controller]?.startingLife ?? 0;
   if ('count' in a) return countMatching(state, a.count, env);
+  if ('enteredThisTurn' in a) {
+    const sel = a.enteredThisTurn;
+    return (state.enteredThisTurn ?? []).filter((e) => {
+      if (sel.controller === 'you' && e.controller !== env.controller) return false;
+      if (sel.controller === 'opponent' && e.controller === env.controller) return false;
+      if (sel.excludeSelf && e.objectId === env.self) return false;
+      return matchesCharacteristics(e.characteristics, sel, false, e.token);
+    }).length;
+  }
   if ('mostAmongOpponents' in a) {
     const sel = { ...a.mostAmongOpponents, controller: 'you' as const };
     return Math.max(0, ...alive(state).filter((seat) => seat !== env.controller).map((seat) => countMatching(state, sel, { ...env, controller: seat })));

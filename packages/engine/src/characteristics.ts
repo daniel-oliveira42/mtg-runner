@@ -195,6 +195,8 @@ export function matchesSelector(
   if (sel.excludeSelf && objectId === self) return false;
   if (sel.isSelf && objectId !== self) return false;
   if (sel.attacking !== undefined && (obj.attacking !== null) !== sel.attacking) return false;
+  if (sel.attackingPlayer !== undefined && (obj.attacking !== null && obj.attackingPlaneswalker == null) !== sel.attackingPlayer) return false;
+  if (sel.attackingOpponent !== undefined && (obj.attacking !== null && obj.attacking !== you) !== sel.attackingOpponent) return false;
   if (sel.hostOfSelf && (self === null || state.objects[self]?.attachedTo !== objectId)) return false;
   if (sel.equipped !== undefined) {
     const equipped = state.battlefield.some((id) => {
@@ -225,6 +227,11 @@ export function matchesSelector(
       return !!card && matchesCharacteristics(computeCharacteristics(state, card), counted, false, false);
     }).length;
     if (ch.manaValue > count) return false;
+  }
+  if (sel.greaterPowerThanSelf !== undefined) {
+    const source = self !== null ? state.objects[self] : undefined;
+    const sourcePower = source?.zone === 'battlefield' ? (computeCharacteristics(state, source).power ?? 0) : self !== null ? (state.departedSourcePower?.[self] ?? 0) : 0;
+    if ((ch.power ?? 0) > sourcePower !== sel.greaterPowerThanSelf) return false;
   }
   return matchesCharacteristics(ch, sel, obj.tapped, state.cards[obj.cardId]?.isToken ?? false);
 }

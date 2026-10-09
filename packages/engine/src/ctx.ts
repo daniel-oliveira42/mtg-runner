@@ -21,7 +21,7 @@ import {
   type Characteristics,
 } from './characteristics';
 import { describeEffect } from './effects';
-import { referencedSubjects } from './trigger-subjects';
+import { referencedSources, referencedSubjects } from './trigger-subjects';
 import { envFor, evalCondition, resolveAmount } from './conditions';
 import {
   isLoopBreakPending,
@@ -247,6 +247,7 @@ export function moveCard(
   const controller = to === 'battlefield' ? (opts.controller ?? obj.controller) : card.owner;
   const lastKnown = from === 'battlefield' ? computeCharacteristics(ctx.state, obj) : null;
   const rememberSubject = lastKnown && referencedSubjects(ctx.state).has(objectId);
+  const rememberSource = lastKnown && referencedSources(ctx.state).has(objectId);
   const attached = from === 'battlefield' ? ctx.state.battlefield.filter((id) => ctx.state.objects[id]?.attachedTo === objectId) : [];
   const ceased = card.isToken && to !== 'battlefield';
   const enteringIsCreature = to === 'battlefield' && computeCharacteristics(ctx.state, obj).isCreature;
@@ -276,6 +277,9 @@ export function moveCard(
       delete d.objects[objectId];
       if (rememberSubject) {
         d.departedSubjectSubtypes = { ...d.departedSubjectSubtypes, [objectId]: lastKnown!.subtypes };
+      }
+      if (rememberSource) {
+        d.departedSourcePower = { ...d.departedSourcePower, [objectId]: lastKnown!.power ?? 0 };
       }
       for (const other of Object.values(d.objects)) {
         if (other.blocking.length) other.blocking = other.blocking.filter((x) => x !== objectId);
@@ -311,7 +315,10 @@ export function moveCard(
     },
   );
 
-  if (to === 'battlefield') fireTriggers(ctx, { on: 'entersBattlefield', objectId: newId });
+  if (to === 'battlefield' && ctx.obj(newId)) {
+    recordEntry(ctx, newId);
+    fireTriggers(ctx, { on: 'entersBattlefield', objectId: newId });
+  }
   if (from === 'graveyard' && !ceased) fireTriggers(ctx, { on: 'leavesGraveyard', objectId: newId });
   if (from === 'battlefield' && lastKnown) {
     fireTriggers(ctx, { on: 'leavesBattlefield', cardId: obj.cardId, controller: obj.controller, lastKnown, token: card.isToken });
@@ -621,8 +628,18 @@ export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec, entrySt
     },
   );
   if (!ctx.obj(objectId)) return null;
+  recordEntry(ctx, objectId);
   fireTriggers(ctx, { on: 'entersBattlefield', objectId });
   return objectId;
+}
+
+/** Remembers a permanent as it entered, for "if another Human entered the battlefield this turn" after it left. */
+function recordEntry(ctx: Ctx, objectId: ObjectId): void {
+  const o = ctx.obj(objectId)!;
+  const record = { objectId, controller: o.controller, characteristics: computeCharacteristics(ctx.state, o), token: ctx.state.cards[o.cardId]?.isToken ?? false };
+  ctx.set((d) => {
+    d.enteredThisTurn = [...(d.enteredThisTurn ?? []), record];
+  });
 }
 
 export function drawCards(ctx: Ctx, seat: Seat, n: number): void {
@@ -761,7 +778,11 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
       if (t.which === 'self') return holder.objectId !== null && ev.attackers.includes(holder.objectId) ? once(holder.objectId) : [];
       if ('oneOrMore' in t.which) {
         const sel = t.which.oneOrMore;
-        return ev.attackers.some((id) => matchesSelector(state, id, sel, holder.controller, holder.objectId)) ? once() : [];
+        const hits = ev.attackers.filter((id) => matchesSelector(state, id, sel, holder.controller, holder.objectId));
+        if (!t.which.perDefender) return hits.length ? once() : [];
+        // "Whenever you attack a player with one or more …": once per player attacked
+        const defenders = [...new Set(hits.map((id) => state.objects[id]!.attacking!))];
+        return defenders.map((seat) => ({ subject: null, subjectPlayer: seat }));
       }
       const sel = t.which;
       return ev.attackers

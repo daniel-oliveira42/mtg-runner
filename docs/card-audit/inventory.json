@@ -40,9 +40,9 @@
       }
     ],
     "statuses": {
-      "nao_auditada": 407,
-      "parcialmente_auditada": 12,
-      "verificada": 65
+      "nao_auditada": 402,
+      "parcialmente_auditada": 16,
+      "verificada": 66
     }
   },
   "cards": [
@@ -240,12 +240,18 @@
       "bundles": [
         "apps/desktop/src/decks/cloud.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bug corrigido: atacar só planeswalkers com criaturas equipadas comprava, e atacar dois jogadores comprava uma vez só. Agora compra uma vez por jogador atacado por criatura equipada, e nunca por planeswalker.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "Rulings Scryfall: planeswalker ou batalha não disparam; um card por jogador atacado.",
+        "packages/cards/test/audit-attack-entry.test.ts: dois jogadores atacados compram dois; só planeswalker não compra."
+      ],
+      "engine": [
+        "Seletor attackingPlayer e oneOrMore com perDefender; packages/engine/test/attack-entry-primitives.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "{W}: desanexar Equipamento, virar e dar indestrutível segue manual."
       ],
       "faces": [
         {
@@ -259,7 +265,6 @@
           "manualText": [
             "{W}: desanexe um equipamento de uma criatura sua; se o fizer, vire-a e ela ganha indestrutível até o fim do turno (manual)."
           ],
-          "note": "attacking only planeswalkers with equipped creatures still draws",
           "sourceMatchesBundle": true
         }
       ]
@@ -636,7 +641,7 @@
           "oracleText": "Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep.\nYou draw a card at the beginning of the next turn's upkeep.",
           "oracleSha256": "ea93b2df18767cae5d6029529bf77b54f90bb8eee3adcd683bd19dede5bb14bb",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:442"
+            "packages/cards/src/decks/aragorn.ts:437"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -965,7 +970,7 @@
           "oracleText": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater.",
           "oracleSha256": "5f6205efe94b6886ff8a437b47d32c37d883caf4e722a270a7d753bcd1a58411",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:642"
+            "packages/cards/src/decks/cloud.ts:641"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1182,7 +1187,7 @@
           "oracleText": "Reach\nAvalanche! — Whenever an Equipment you control enters, create a 2/2 red Rebel creature token.\nAt the beginning of combat on your turn, attach up to one target Equipment you control to target Rebel you control.",
           "oracleSha256": "31e2b2b3557b863985c528dcf8bdb363f1abc41aabcc92e9ad92f6b2bded0955",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:266"
+            "packages/cards/src/decks/cloud.ts:265"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1244,7 +1249,7 @@
           "oracleText": "Commander creatures you control get +2/+2 and have indestructible.",
           "oracleSha256": "2dd1ff167cd24cab8bdc57b6bf89cc1df96fee725a62b8f1418b43fc113a901e",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:283"
+            "packages/cards/src/decks/cloud.ts:282"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2069,7 +2074,7 @@
           "oracleText": "Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn.",
           "oracleSha256": "b6175be5d1c01998d57979b0aca1fd9836d5428512e2f63e5a812b7f9d552aa0",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:449"
+            "packages/cards/src/decks/aragorn.ts:444"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2233,7 +2238,7 @@
           "oracleText": "Reach\nAt the beginning of your upkeep, if you control a creature with power 7 or greater, draw a card.\n{T}: Add one mana of any color.",
           "oracleSha256": "4e5c431b7e1ba39715f95965af72104dd4af083e832d20d5e43e2840c50ac82c",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:288"
+            "packages/cards/src/decks/cloud.ts:287"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2425,7 +2430,7 @@
           "oracleText": "Gain control of all creatures target opponent controls until end of turn. Untap those creatures. They gain haste until end of turn. You can't attack that player this turn. You can't sacrifice those creatures this turn.",
           "oracleSha256": "4c793f71027f38f2ff03defed374f2acb433ea843aa92b74cd7de4b05dcd997c",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:521"
+            "packages/cards/src/decks/aragorn.ts:516"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -2741,7 +2746,7 @@
           "oracleText": "The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.",
           "oracleSha256": "d3cbf33eeb6f65ae0f1ad69eb19a1a987728e589673535a6162b8226b3b1d213",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:549"
+            "packages/cards/src/decks/cloud.ts:548"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2850,7 +2855,7 @@
           "oracleText": "Equipment and Vehicle spells you cast cost {1} less to cast.\nJump — During your turn, Cid has flying.\n{2}, {T}: Return target Equipment or Vehicle card from your graveyard to your hand.",
           "oracleSha256": "93a931e67e666c81d6fe0b36f09b6452c85338da019369241ba940d2430573af",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:301"
+            "packages/cards/src/decks/cloud.ts:300"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2944,7 +2949,7 @@
           "oracleText": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nAny number of target nonland permanents you control phase out. (Treat them and anything attached to them as though they don't exist until your next turn.)",
           "oracleSha256": "888546148f8e41a165bec63fabd6727fbc3f28beec238b2a95df9ce675bc2669",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:569"
+            "packages/cards/src/decks/cloud.ts:568"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -3043,7 +3048,7 @@
           "oracleText": "When Cloud enters, search your library for an Equipment card, reveal it, put it into your hand, then shuffle.\nAs long as Cloud is equipped, if a triggered ability of Cloud or an Equipment attached to it triggers, that ability triggers an additional time.",
           "oracleSha256": "4e52548a5f36b4c237ffe8c2ac057596db09165e4b7219943c2a442083ef7645",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:318"
+            "packages/cards/src/decks/cloud.ts:317"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3075,7 +3080,7 @@
           "oracleText": "During your turn, as long as Cloud is equipped, it has double strike and indestructible. (This creature deals both first-strike and regular combat damage. Damage and effects that say \"destroy\" don't destroy this creature.)\nEquip abilities you activate that target Cloud cost {2} less to activate.",
           "oracleSha256": "a4c5ff6b24a634f8a487a0d05667185884791c9951ad65f5b0777e7a48fa90d1",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:326"
+            "packages/cards/src/decks/cloud.ts:325"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3107,7 +3112,7 @@
           "oracleText": "Tiered (Choose one additional cost.)\n• Cross-Slash — {0} — Destroy target tapped creature.\n• Blade Beam — {1} — Destroy any number of target tapped creatures with different controllers.\n• Omnislash — {3}{W} — Destroy all tapped creatures.",
           "oracleSha256": "3d2afedee9255c30caed14ad617626d5f538ab90c1e3c8a16f806073997290fd",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:575"
+            "packages/cards/src/decks/cloud.ts:574"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -3434,7 +3439,7 @@
           "oracleText": "Counter target spell.",
           "oracleSha256": "6e7e3fa9bb231a1c1910cd956dc7e5c91bb22e9705b39ed61a2ebd23201950e4",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:460"
+            "packages/cards/src/decks/aragorn.ts:455"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3464,7 +3469,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, return target permanent card with mana value 3 or less from your graveyard to your hand. If you're the monarch, return that permanent card to the battlefield instead.",
           "oracleSha256": "539842c180a69911f07d66c89b686317f15023ebe3b7433b70bb212c7ca8a223",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:376"
+            "packages/cards/src/decks/aragorn.ts:371"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3494,7 +3499,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 3/1 red Knight creature token. Then if you're the monarch, this enchantment deals X damage to each opponent, where X is the number of creatures you control.",
           "oracleSha256": "4996c4401cf2351a4484e02e42882c8200766413c838158672b3c44334ac2d5a",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:387"
+            "packages/cards/src/decks/aragorn.ts:382"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3526,7 +3531,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead.",
           "oracleSha256": "0e63ce3b8b97dc651ae512b82845d6d81c9ce2ace761a4abe0766524ff1e66ab",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:393"
+            "packages/cards/src/decks/aragorn.ts:388"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3556,7 +3561,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, this enchantment deals 2 damage to any target. If you're the monarch, it deals 7 damage instead.",
           "oracleSha256": "c0005886e51b3e8a88fa80d7d51446ef99636e370f711970ba0ced82cf514274",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:399"
+            "packages/cards/src/decks/aragorn.ts:394"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3822,7 +3827,7 @@
           "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
           "oracleSha256": "f8952bf1d76fc6e53e288385c7844b5bfbe2ee3919b661ecb284ec286849729c",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:655"
+            "packages/cards/src/decks/cloud.ts:654"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -3889,7 +3894,7 @@
           "oracleText": "First strike, vigilance, lifelink\nAura and Equipment spells you cast cost {1} less to cast.",
           "oracleSha256": "c8f9a347bc489af15c16aeaba689e950d772ae0e0a686ff8fc6c6b49d1874dc4",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:334"
+            "packages/cards/src/decks/cloud.ts:333"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4346,7 +4351,7 @@
           "oracleText": "Tap target creature.\nMetalcraft — If you control three or more artifacts, exile that creature.",
           "oracleSha256": "5c11130c043d8e049a4a8528bf27d365d8c5d81bef9936748a9a0347b3997d56",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:581"
+            "packages/cards/src/decks/cloud.ts:580"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4408,7 +4413,7 @@
           "oracleText": "This spell can't be countered.\nCounter target noncreature spell.",
           "oracleSha256": "389338a83d9600e656f935c569a4f6ba039f2f86a0e1c064475aa0d61b635fcc",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:465"
+            "packages/cards/src/decks/aragorn.ts:460"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4802,12 +4807,19 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bug corrigido: qualquer criatura de oponente podia ser alvo e o poder só era comparado na resolução; com Éowyn fora do campo, a comparação usava poder 0. Agora só criatura com poder maior que o dela é alvo legal, conferido ao escolher e ao resolver, com o último poder conhecido de Éowyn se ela já saiu (CR 608.2h).",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 115, 608.2b e 608.2h (texto oficial de 2026-09-25).",
+        "Ruling Scryfall: as cores consideradas são as da criatura logo antes de sair do campo.",
+        "packages/cards/test/audit-attack-entry.test.ts: só a criatura de poder maior é oferecida; com Éowyn no cemitério e o alvo reduzido abaixo do poder dela, o alvo fica."
+      ],
+      "engine": [
+        "Seletor greaterPowerThanSelf e memória departedSourcePower (fontes ainda referenciadas por gatilho, podada após cada ação); packages/engine/test/attack-entry-primitives.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Proteção das lendárias contra as cores da criatura exilada segue manual."
       ],
       "faces": [
         {
@@ -4821,7 +4833,6 @@
           "manualText": [
             "Suas criaturas lendárias ganham proteção contra as cores da criatura exilada até o fim do turno (manual)."
           ],
-          "note": "\"with greater power\" is checked on resolution: a smaller target is left alone",
           "sourceMatchesBundle": true
         }
       ]
@@ -4835,24 +4846,28 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Bug corrigido: um Humano que entrou e já saiu no turno não contava. Agora o gatilho lê o registro de permanentes que entraram sob seu controle no turno, como entraram, incluindo os que já saíram; a condição é conferida de novo na resolução (CR 603.4).",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 603.4 (texto oficial de 2026-09-25).",
+        "Ruling Scryfall: sem outro Humano antes do início do combate, não dispara nem compra.",
+        "packages/cards/test/audit-attack-entry.test.ts: Humano que entrou e saiu conta; sem Humano novo não dispara; duas fichas 2/2 com atropelar e ímpeto; compra com exatamente seis Humanos."
       ],
+      "engine": [
+        "Amount enteredThisTurn com registro enteredThisTurn do estado, limpo no início de cada turno; packages/engine/test/attack-entry-primitives.test.ts."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Éowyn, Shieldmaiden",
           "oracleText": "First strike\nAt the beginning of combat on your turn, if another Human entered the battlefield under your control this turn, create two 2/2 red Human Knight creature tokens with trample and haste. Then if you control six or more Humans, draw a card.",
           "oracleSha256": "b4edf14a5ea05c22e64e28181bd7f4dd599e864b081c1e301a27226666c1e396",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:357"
+            "packages/cards/src/decks/aragorn.ts:353"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "a Human that entered and already left this turn does not count",
           "sourceMatchesBundle": true
         }
       ]
@@ -5428,7 +5443,7 @@
           "oracleText": "Enchant creature\nWhen this Aura enters, you become the monarch.\nThe monarch controls enchanted creature.\nEnchanted creature attacks each combat if able and can't attack you.",
           "oracleSha256": "89f68e02b4490086814aaf8229afa2370f8ed9b0a15738a31bed66ed99462356",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:405"
+            "packages/cards/src/decks/aragorn.ts:400"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5661,7 +5676,7 @@
           "oracleText": "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, search your library for an Equipment card, reveal it, put it into your hand, then shuffle.\n{1}{R}{W}: Level 2\nEquip abilities you activate cost {2} less to activate.\n{3}{R}{W}: Level 3\nWhenever a creature you control attacks, up to one target creature blocks it this combat if able.",
           "oracleSha256": "b6d35348e1eaee5e38c524fac2cceadb039a39d4125e3d7ed4ff6c40c2f0645f",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:515"
+            "packages/cards/src/decks/cloud.ts:514"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5758,7 +5773,7 @@
           "oracleText": "Equipped creatures you control have haste.\nWhenever a nontoken Equipment you control enters, create a token that's a copy of it, except it has \"This Equipment's equip abilities cost {2} less to activate.\" Sacrifice that token at the beginning of the next upkeep.",
           "oracleSha256": "aab54d2ad2817222c8ec4f14eab609580c90ab916d5ab0f881fed0624d3d17f3",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:339"
+            "packages/cards/src/decks/cloud.ts:338"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5901,7 +5916,7 @@
           "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.",
           "oracleSha256": "74d73617ef7ef229b0440157c446ec262dfd9ec40768092a0aa6595f19e31d9f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:472"
+            "packages/cards/src/decks/aragorn.ts:467"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5963,7 +5978,7 @@
           "oracleText": "Legendary creatures you control get +2/+1 and have ward {1}.\nNonlegendary creatures you control get +1/+1.",
           "oracleSha256": "96abfd642a722e26c027fd30e7f7a2dbb7dd91ec1590d6656fe656ddbbcafdc2",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:411"
+            "packages/cards/src/decks/aragorn.ts:406"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6101,7 +6116,7 @@
           "oracleText": "When this enchantment enters, return target Equipment card from your graveyard to the battlefield.\nDuring your turn, you may activate equip abilities any time you could cast an instant.\nYou may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns.",
           "oracleSha256": "561f1916e95dc37b7555e8af06558d225ebe28b16e6eef953423ecf98df8ca8d",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:524"
+            "packages/cards/src/decks/cloud.ts:523"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6165,7 +6180,7 @@
           "oracleText": "Create X 2/2 red Human Knight creature tokens with trample and haste.\nWhenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch.",
           "oracleSha256": "14310203116f5fed98d843fa3c42d3fb4007553eda4e696ce77757150b7407da",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:527"
+            "packages/cards/src/decks/aragorn.ts:522"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6219,12 +6234,18 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bug corrigido: só os atacantes do controlador recebiam ameaça. Agora qualquer criatura que ataque um oponente seu ou um planeswalker dele recebe, inclusive as de outros oponentes; criaturas atacando você não.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "Ruling Scryfall: criaturas de oponentes atacando outro oponente disparam a habilidade.",
+        "packages/cards/test/audit-attack-entry.test.ts: mesa de três, ameaça para quem ataca o outro oponente e não para quem ataca você."
+      ],
+      "engine": [
+        "Seletor attackingOpponent; packages/engine/test/attack-entry-primitives.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Dispara uma vez por criatura atacante, não uma vez por oponente atacado; cada criatura recebe ameaça do mesmo jeito, mas o número de gatilhos na pilha difere."
       ],
       "faces": [
         {
@@ -6236,7 +6257,7 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "reads your own attackers: another player's creatures attacking your opponents are the table's",
+          "note": "one trigger per attacking creature, not one per opponent attacked; each of those creatures gains menace all the same",
           "sourceMatchesBundle": true
         }
       ]
@@ -6373,7 +6394,7 @@
           "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.",
           "oracleSha256": "b3b0d82bf123bf7739aabb940f5eac21cd926ce683c02878b1db3552a8323d4d",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:479"
+            "packages/cards/src/decks/aragorn.ts:474"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7237,7 +7258,7 @@
           "oracleText": "Flying\nWhenever this creature attacks, another target attacking creature gains flying until end of turn.\nEquip abilities you activate that target this creature cost {2} less to activate.",
           "oracleSha256": "abb0922fb7a420d5a2e471bc2ab67537206d08300368947384a645822763ba79",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:347"
+            "packages/cards/src/decks/cloud.ts:346"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7395,7 +7416,7 @@
           "oracleText": "Permanents you control gain hexproof and indestructible until end of turn.",
           "oracleSha256": "959e375069def6743dc1a6394b5afba77d20cab936d91b6bc87edaac51044dc3",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:597"
+            "packages/cards/src/decks/cloud.ts:596"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7566,12 +7587,18 @@
       "bundles": [
         "apps/desktop/src/decks/prosper.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bug corrigido: a criatura exilada só podia ser conjurada com as cores dela. Agora a permissão deixa gastar mana como se fosse de qualquer cor: os símbolos coloridos e híbridos aceitam qualquer mana, {C} continua exigindo incolor; o valor de mana não muda (CR 609.4b).",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 609.4b (texto oficial de 2026-09-25).",
+        "packages/cards/test/audit-attack-entry.test.ts: exila Rampaging Baloths do oponente e conjura com seis manas vermelhas."
+      ],
+      "engine": [
+        "grantPlay anyColor e PlayPermission.anyColor, lidos por castCost só para o assento com a permissão; packages/engine/test/attack-entry-primitives.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Um terreno animado exilado assim ainda pode ser jogado como terreno (o ruling diz que não). A duração até o fim do seu próximo turno usa a primitiva existente e não foi retestada neste lote."
       ],
       "faces": [
         {
@@ -7583,7 +7610,7 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "mana of any color: the table pays the card's own colors",
+          "note": "an animated land exiled this way may still be played as a land",
           "sourceMatchesBundle": true
         }
       ]
@@ -7707,7 +7734,7 @@
           "oracleText": "Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.\nFlashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
           "oracleSha256": "5caea835e9dc214dd405ad581ed9c50a0b96729b3b50627ac9b933ec39a08d68",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:536"
+            "packages/cards/src/decks/aragorn.ts:531"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9374,7 +9401,7 @@
           "oracleText": "Search your library for a Forest card, put that card onto the battlefield, then shuffle.",
           "oracleSha256": "1969fa96656688d1b432d41afaac52db1994afdf353355b2218c4dada7c2b13f",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:662"
+            "packages/cards/src/decks/cloud.ts:661"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9598,7 +9625,7 @@
           "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create two 1/1 white Human Soldier creature tokens.\nII — Create two 2/2 red Human Knight creature tokens with trample and haste.\nIII — Put an indestructible counter on up to one target Human. You become the monarch.",
           "oracleSha256": "61978c5c8c4a84b686d2d9a746cbf944be893b83fd663aee1c6b9889f56dbe6f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:422"
+            "packages/cards/src/decks/aragorn.ts:417"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9956,7 +9983,7 @@
           "oracleText": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
           "oracleSha256": "6b1199153087c4c11214a1438b96ab470a832fb440b7fcc3394b895e39478e44",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:602"
+            "packages/cards/src/decks/cloud.ts:601"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10378,7 +10405,7 @@
           "oracleText": "Menace\nWhenever one or more creatures you control deal combat damage to a player, create a Treasure token.\nSacrifice a Treasure: Exile the top card of your library. You may play that card this turn.",
           "oracleSha256": "2e5cede32e70df0c62a5af110451f90401144b7133b8c0be8218c0d7b6b28b02",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:363"
+            "packages/cards/src/decks/cloud.ts:362"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10408,7 +10435,7 @@
           "oracleText": "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate.\nWhenever one or more creatures you control become the target of an activated ability, draw a card. This ability triggers only once each turn.",
           "oracleSha256": "605ed491763f661ff639bfd79abfe07baf24121d89799a4b35f7e14ac7c65b3a",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:376"
+            "packages/cards/src/decks/cloud.ts:375"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -10476,7 +10503,7 @@
           "oracleText": "Whenever an Equipment you control enters, you may draw a card.\nMetalcraft — Equipment you control have equip {0} as long as you control three or more artifacts.",
           "oracleSha256": "80c9881a2c130d8e9aaa45e210b5622993dbe0c774f4e7aa6e97406b8a0a0857",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:388"
+            "packages/cards/src/decks/cloud.ts:387"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10701,7 +10728,7 @@
           "oracleText": "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
           "oracleSha256": "59e6972a275d4ffb6e1bcbb0c3196bf8a8dfff2824625294f36275347eb6cda4",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:667"
+            "packages/cards/src/decks/cloud.ts:666"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10923,7 +10950,7 @@
           "oracleText": "Vigilance, trample\nOther modified creatures you control have vigilance and trample. (Equipment, Auras you control, and counters are modifications.)\nCosmo Memory — When Red XIII enters, return target Aura or Equipment card from your graveyard to your hand.",
           "oracleSha256": "6f3d4ddb9d08abca772a6e7811b363619ae996f399803c4d155d423c1e96da05",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:395"
+            "packages/cards/src/decks/cloud.ts:394"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11758,7 +11785,7 @@
           "oracleText": "Jenova Cells — Whenever Sephiroth attacks, you may put a cell counter on target creature. Until end of turn, each modified creature you control has base power and toughness 7/5. (Equipment, Auras you control, and counters are modifications.)\nThe Reunion — {3}, Sacrifice a modified creature: Return this card from your graveyard to the battlefield tapped.",
           "oracleSha256": "4eee5c98580c8fb80ea89833d0409db82709d88183a893d7a93c109355839e35",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:404"
+            "packages/cards/src/decks/cloud.ts:403"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11912,7 +11939,7 @@
           "oracleText": "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.",
           "oracleSha256": "ba53980dea338907c729086bf2d780a98fc59866f0539128da0dad34b02c1b7d",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:435"
+            "packages/cards/src/decks/aragorn.ts:430"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12070,7 +12097,7 @@
           "oracleText": "You may cast Aura and Equipment spells as though they had flash.\nWhenever an Equipment you control enters, you may attach it to target creature you control.",
           "oracleSha256": "d708aebc5f5055ed4290fbe799c2075b9da1336d932d8371e82017afb6ae274e",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:532"
+            "packages/cards/src/decks/cloud.ts:531"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12620,7 +12647,7 @@
           "oracleText": "Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card.",
           "oracleSha256": "14d775bcb1b446a0db998fc1788db20c4dd9e639b681b606efe065ff2361a2a3",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:426"
+            "packages/cards/src/decks/cloud.ts:425"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12717,7 +12744,7 @@
           "oracleText": "Search your library for an Equipment card, reveal that card, put it into your hand, then shuffle.",
           "oracleSha256": "498873c5e70690e7559c8f4ff3f58840519199006981926bcd9ef159970417f3",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:672"
+            "packages/cards/src/decks/cloud.ts:671"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12812,7 +12839,7 @@
           "oracleText": "When this creature enters, you may search your library for an Equipment card, reveal it, put it into your hand, then shuffle.\n{1}{W}, {T}: You may put an Equipment card from your hand onto the battlefield.",
           "oracleSha256": "36f3f949a2d471761c5335fa2f6c0b1f192c1d089a48d6b207553fa57df17bed",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:431"
+            "packages/cards/src/decks/cloud.ts:430"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13102,7 +13129,7 @@
           "oracleText": "This spell can't be countered.\nDestroy all creatures.",
           "oracleSha256": "d3ee91b20ebd44207ce4fbf187821033717331831cfd27a23fb42a084711b374",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:544"
+            "packages/cards/src/decks/aragorn.ts:539"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13281,7 +13308,7 @@
           "oracleText": "Exile target creature. Its controller gains life equal to its power.",
           "oracleSha256": "03c7ae8fb4c3ffc6452288ebefb73e42067962809d691be09e724ae120887155",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:618"
+            "packages/cards/src/decks/cloud.ts:617"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13636,7 +13663,7 @@
           "oracleText": "Goad all creatures your opponents control. Until your next turn, those creatures can't block. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
           "oracleSha256": "56f4b13cf7f8cd552872903269daea4ebb9fdf5c2d15e3ec5b0476d21cae3c42",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:549"
+            "packages/cards/src/decks/aragorn.ts:544"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -13702,7 +13729,7 @@
           "oracleText": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
           "oracleSha256": "e1f37af71d72884039dd826f862f2f0525d32c251d3155ad8ae95f52b15f782f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:490"
+            "packages/cards/src/decks/aragorn.ts:485"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -14142,7 +14169,7 @@
           "oracleText": "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)\nWhenever one or more creatures you control with power 7 or greater deal combat damage to a player, untap all creatures you control. If it's the first combat phase of your turn, there is an additional combat phase after this phase.",
           "oracleSha256": "a8e020e887349de0045eea9656ceb8e8403868cda71712a4621da84064164bc7",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:444"
+            "packages/cards/src/decks/cloud.ts:443"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14334,7 +14361,7 @@
           "oracleText": "Permanents you control gain indestructible until end of turn. If this spell was cast from exile, prevent all damage that would be dealt to you this turn.\nForetell {2}{W} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
           "oracleSha256": "21631588db329e6062dd7f16ed408b6a0923b074fe028b64b23bbf5446feb1fd",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:634"
+            "packages/cards/src/decks/cloud.ts:633"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14366,7 +14393,7 @@
           "oracleText": "Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.",
           "oracleSha256": "79bb21d0b28ed3b900306f563341c06054a506f60de4921556ef28f84579b776",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:496"
+            "packages/cards/src/decks/aragorn.ts:491"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14495,7 +14522,7 @@
           "oracleText": "Return target creature card from your graveyard to the battlefield, then return up to two target Aura and/or Equipment cards from your graveyard to the battlefield attached to that creature. (If the Auras can't enchant that creature, they remain in your graveyard.)",
           "oracleSha256": "237c2053247ce2df0660b59a9b414623f65a6e6be084f42e10246ea5334125d0",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:677"
+            "packages/cards/src/decks/cloud.ts:676"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14653,7 +14680,7 @@
           "oracleText": "Destroy target artifact you don't control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
           "oracleSha256": "4e29c385d46282fbbcd53178d00196eea720136726d907d15ff5c56fd8a88241",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:697"
+            "packages/cards/src/decks/cloud.ts:696"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14685,7 +14712,7 @@
           "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nDestroy all creatures.",
           "oracleSha256": "02b22e9de17ec5052c3ee294be97a782ffa0f53db3cab56d44748542042eed4a",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:704"
+            "packages/cards/src/decks/cloud.ts:703"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14907,7 +14934,7 @@
           "oracleText": "Menace\nWhenever one or more creatures you control deal combat damage to a player, put a +1/+1 counter on Vincent.\nChaos — Whenever Vincent deals combat damage to an opponent, it deals that much damage to each other opponent if Vincent's power is 7 or greater.",
           "oracleSha256": "ce1dd537cc16f24383d903bba760bded6ef50f45ff410d45490ef99c4f2ede3c",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:468"
+            "packages/cards/src/decks/cloud.ts:467"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15581,7 +15608,7 @@
           "oracleText": "Ninjutsu {1}{R} ({1}{R}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhen Yuffie enters, gain control of target noncreature artifact for as long as you control Yuffie. Then you may attach an Equipment you control to Yuffie.",
           "oracleSha256": "d1900cc8945d0108a47c15cb6ffe3d5bb9a26514e7f1927861aa5090bcd54299",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:485"
+            "packages/cards/src/decks/cloud.ts:484"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15614,7 +15641,7 @@
           "oracleText": "Zack Fair enters with a +1/+1 counter on it.\n{1}, Sacrifice Zack Fair: Target creature you control gains indestructible until end of turn. Put Zack Fair's counters on that creature and attach an Equipment that was attached to Zack Fair to that creature.",
           "oracleSha256": "95a35b65d86cb28da8ce2e09176eaddc27412b57e93f041ede589a5d4165050e",
           "scriptLocations": [
-            "packages/cards/src/decks/cloud.ts:496"
+            "packages/cards/src/decks/cloud.ts:495"
           ],
           "coverage": "parcial_declarado",
           "manualText": [

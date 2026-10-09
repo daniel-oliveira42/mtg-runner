@@ -7,6 +7,7 @@ import type { CardDefinition, ManaType } from './cards';
 import type { Ability, Condition, Effect, FaceScript, TargetSpec } from './effects';
 import type { RngState } from './rng';
 import type { DecisionRequest } from './decisions';
+import type { Characteristics } from './characteristics';
 
 export type Zone = 'library' | 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'command' | 'stack';
 
@@ -104,11 +105,20 @@ export interface GameObject {
   xPaid?: number;
 }
 
+export interface EnteredRecord {
+  objectId: ObjectId;
+  controller: Seat;
+  characteristics: Characteristics;
+  token: boolean;
+}
+
 export interface PlayPermission {
   seat: Seat;
   /** 'endOfTurn' ends in this turn's cleanup; 'yourNextTurn' ends in the cleanup of `seat`'s next turn */
   until: 'endOfTurn' | 'yourNextTurn' | null;
   grantedTurn: number;
+  /** mana may be spent as though it were mana of any color to cast it */
+  anyColor?: true;
 }
 
 /** An emblem in a player's command zone: not a card, never leaves (ADR-029). */
@@ -383,6 +393,10 @@ export interface GameState {
   triggerBatches: TriggerBatch[];
   /** Last battlefield subtypes of departed trigger subjects, keyed by their OLD ObjectId (CR 608.2h). */
   departedSubjectSubtypes?: Record<ObjectId, string[]>;
+  /** Last power of departed trigger sources, keyed by their OLD ObjectId — "with greater power" after the source left (CR 608.2h). */
+  departedSourcePower?: Record<ObjectId, number>;
+  /** Permanents that entered the battlefield this turn, as they entered — "if another Human entered this turn" counts those that left. Cleared as each turn begins. */
+  enteredThisTurn?: EnteredRecord[];
   /**
    * Permanents that entered tapped with a way to have entered untapped (shock
    * lands pay life, snarls reveal a card): asked as `kind: 'enterUntapped'`

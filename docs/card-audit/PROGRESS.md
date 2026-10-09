@@ -145,3 +145,24 @@ Engine:
 Suíte completa: 143 arquivos, 2.834 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Três bundles sincronizados. Inventário: 65 verificadas, 12 parciais, 407 não auditadas.
 
 Próximo lote (16), aproximações anotadas que ainda podem ser divergências: Éowyn, Fearless Knight ("com poder maior" conferido só na resolução); Éowyn, Shieldmaiden (Humano que entrou e saiu no turno não conta); Frontier Warmonger (só lê os próprios atacantes); Akiri, Fearless Voyager (atacar só planeswalkers ainda compra); Hurl Through Hell (mana de qualquer cor paga só as cores da carta). Antes de editar, conferir se cada nota descreve uma divergência real das regras.
+
+### Lote 16 validado (2026-10-09)
+
+As cinco notas descreviam divergências reais; rulings do Scryfall confirmaram Akiri (um card por jogador atacado, nada por planeswalker) e Frontier Warmonger (criaturas de oponentes atacando outro oponente contam). Sete regressões com cartas reais falharam nos scripts antigos antes da correção:
+- Éowyn, Fearless Knight: segue parcial (proteção manual). Qualquer criatura de oponente era alvo e o poder só era comparado na resolução, contra 0 se Éowyn já tivesse saído. Agora o alvo exige poder maior que o dela, ao escolher e ao resolver, com o último poder conhecido dela (CR 608.2h).
+- Éowyn, Shieldmaiden: verificada. Humano que entrou e saiu no turno não contava. Fichas, ímpeto/atropelar, ausência de gatilho sem Humano novo e compra com exatamente seis Humanos testados.
+- Frontier Warmonger: segue parcial. Só os próprios atacantes recebiam ameaça. Limitação: um gatilho por criatura atacante, não por oponente atacado.
+- Akiri, Fearless Voyager: segue parcial ({W} manual). Comprava atacando só planeswalker e uma vez só atacando dois jogadores.
+- Hurl Through Hell: segue parcial. Só se conjurava a criatura com as cores dela. Limitação: terreno animado exilado ainda pode ser jogado como terreno.
+
+Engine:
+- Seletores `attackingPlayer`, `attackingOpponent` e `greaterPowerThanSelf`.
+- Gatilho `attacks` com `oneOrMore` + `perDefender`: uma vez por jogador atacado, `subjectPlayer` = esse jogador.
+- `departedSourcePower`: último poder de fontes que saíram enquanto o gatilho ainda as referencia (fila, pilha, resolução, escolha de alvos); podada com a memória de sujeitos do lote 12.
+- `enteredThisTurn` no estado (permanentes que entraram no turno, como entraram, limpo no `turnBegan`) e Amount `{ enteredThisTurn: Selector }`.
+- `grantPlay` com `anyColor` grava `PlayPermission.anyColor`; `castCost` ganhou `objectId` opcional no fim (assinatura pública preservada) e, só para o assento com a permissão, cobra símbolos coloridos e híbridos como genéricos; `{C}` continua incolor (CR 609.4b).
+- Seis testes com fixtures em `attack-entry-primitives.test.ts` (mesa de três, planeswalker, estado salvo em JSON, poda da memória, reinício por turno, custo por assento).
+
+Suíte completa: 145 arquivos, 2.848 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Três bundles sincronizados. Inventário: 66 verificadas, 16 parciais, 402 não auditadas.
+
+Próximo lote (17), notas restantes que podem esconder divergência: Aragorn, King of Gondor (metade do monarca como gatilho próprio, mesmo sem alvo); Adeline, Resplendent Cathar (fichas atacam sempre o jogador, nunca um planeswalker dele); Generous Gift (indestrutível sobrevive e o controlador ainda ganha o Elefante); Unbreakable Formation (adendo lê a fase na resolução); Mirkwood Bats ("criar" tratado como ficha entrando sob seu controle). Antes de editar, conferir se cada nota descreve divergência real das regras; nota que só explica comportamento correto vira evidência e sai do script.

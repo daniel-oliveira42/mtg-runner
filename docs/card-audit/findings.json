@@ -1068,5 +1068,80 @@
     "remaining": [
       "Filtro Humano/artefato e o gatilho de ataque não auditados neste lote."
     ]
+  },
+  "Éowyn, Fearless Knight": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: qualquer criatura de oponente podia ser alvo e o poder só era comparado na resolução; com Éowyn fora do campo, a comparação usava poder 0. Agora só criatura com poder maior que o dela é alvo legal, conferido ao escolher e ao resolver, com o último poder conhecido de Éowyn se ela já saiu (CR 608.2h).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 115, 608.2b e 608.2h (texto oficial de 2026-09-25).",
+      "Ruling Scryfall: as cores consideradas são as da criatura logo antes de sair do campo.",
+      "packages/cards/test/audit-attack-entry.test.ts: só a criatura de poder maior é oferecida; com Éowyn no cemitério e o alvo reduzido abaixo do poder dela, o alvo fica."
+    ],
+    "engine": [
+      "Seletor greaterPowerThanSelf e memória departedSourcePower (fontes ainda referenciadas por gatilho, podada após cada ação); packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": [
+      "Proteção das lendárias contra as cores da criatura exilada segue manual."
+    ]
+  },
+  "Éowyn, Shieldmaiden": {
+    "status": "verificada",
+    "classification": "Bug corrigido: um Humano que entrou e já saiu no turno não contava. Agora o gatilho lê o registro de permanentes que entraram sob seu controle no turno, como entraram, incluindo os que já saíram; a condição é conferida de novo na resolução (CR 603.4).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.4 (texto oficial de 2026-09-25).",
+      "Ruling Scryfall: sem outro Humano antes do início do combate, não dispara nem compra.",
+      "packages/cards/test/audit-attack-entry.test.ts: Humano que entrou e saiu conta; sem Humano novo não dispara; duas fichas 2/2 com atropelar e ímpeto; compra com exatamente seis Humanos."
+    ],
+    "engine": [
+      "Amount enteredThisTurn com registro enteredThisTurn do estado, limpo no início de cada turno; packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": []
+  },
+  "Frontier Warmonger": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: só os atacantes do controlador recebiam ameaça. Agora qualquer criatura que ataque um oponente seu ou um planeswalker dele recebe, inclusive as de outros oponentes; criaturas atacando você não.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Ruling Scryfall: criaturas de oponentes atacando outro oponente disparam a habilidade.",
+      "packages/cards/test/audit-attack-entry.test.ts: mesa de três, ameaça para quem ataca o outro oponente e não para quem ataca você."
+    ],
+    "engine": [
+      "Seletor attackingOpponent; packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": [
+      "Dispara uma vez por criatura atacante, não uma vez por oponente atacado; cada criatura recebe ameaça do mesmo jeito, mas o número de gatilhos na pilha difere."
+    ]
+  },
+  "Akiri, Fearless Voyager": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: atacar só planeswalkers com criaturas equipadas comprava, e atacar dois jogadores comprava uma vez só. Agora compra uma vez por jogador atacado por criatura equipada, e nunca por planeswalker.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Rulings Scryfall: planeswalker ou batalha não disparam; um card por jogador atacado.",
+      "packages/cards/test/audit-attack-entry.test.ts: dois jogadores atacados compram dois; só planeswalker não compra."
+    ],
+    "engine": [
+      "Seletor attackingPlayer e oneOrMore com perDefender; packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": [
+      "{W}: desanexar Equipamento, virar e dar indestrutível segue manual."
+    ]
+  },
+  "Hurl Through Hell": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: a criatura exilada só podia ser conjurada com as cores dela. Agora a permissão deixa gastar mana como se fosse de qualquer cor: os símbolos coloridos e híbridos aceitam qualquer mana, {C} continua exigindo incolor; o valor de mana não muda (CR 609.4b).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 609.4b (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-attack-entry.test.ts: exila Rampaging Baloths do oponente e conjura com seis manas vermelhas."
+    ],
+    "engine": [
+      "grantPlay anyColor e PlayPermission.anyColor, lidos por castCost só para o assento com a permissão; packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": [
+      "Um terreno animado exilado assim ainda pode ser jogado como terreno (o ruling diz que não). A duração até o fim do seu próximo turno usa a primitiva existente e não foi retestada neste lote."
+    ]
   }
 }

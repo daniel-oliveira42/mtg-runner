@@ -391,10 +391,10 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Hurl Through Hell': {
     oracleText: 'Exile target creature. Until the end of your next turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.',
-    note: 'mana of any color: the table pays the card\'s own colors',
+    note: 'an animated land exiled this way may still be played as a land',
     script: s([
       spell(
-        { op: 'sequence', effects: [{ op: 'move', what: { target: 0 }, to: 'exile' }, { op: 'grantPlay', what: 'chosen', until: 'yourNextTurn' }] },
+        { op: 'sequence', effects: [{ op: 'move', what: { target: 0 }, to: 'exile' }, { op: 'grantPlay', what: 'chosen', until: 'yourNextTurn', anyColor: true }] },
         { targets: [{ kind: 'object', selector: creature }] },
       ),
     ]),

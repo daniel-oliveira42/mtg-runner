@@ -62,6 +62,12 @@ export interface Selector {
   // --- ADR-040 ------------------------------------------------------------
   /** matches only if the object has NONE of these colors — "nonblack" */
   notColors?: string[];
+  /** attacking a player, not a planeswalker — "whenever you attack a player" */
+  attackingPlayer?: boolean;
+  /** attacking one of your opponents or a planeswalker they control */
+  attackingOpponent?: boolean;
+  /** power greater than the source's (its last known power once it has left) — "with greater power"; checked when choosing and when resolving targets */
+  greaterPowerThanSelf?: boolean;
 }
 
 /**
@@ -146,7 +152,9 @@ export type Amount =
   /** the current toughness of an object */
   | { toughnessOf: ObjectRef }
   /** one amount plus another */
-  | { sum: [Amount, Amount] };
+  | { sum: [Amount, Amount] }
+  /** permanents matching the selector that entered the battlefield this turn, those that already left included, as they entered */
+  | { enteredThisTurn: Selector };
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -280,13 +288,17 @@ export type Effect =
   /** look at the top `count` cards of your library and put them back in any order (Sensei's Divining Top) */
   | { op: 'arrange'; count: Amount }
   /** the controller may play these cards (in exile or a graveyard) until `until` — "you may cast that card" */
-  | { op: 'grantPlay'; what: ObjectRef; until: 'endOfTurn' | 'yourNextTurn' };
+  /** `anyColor`: mana may be spent as though it were mana of any color to cast it */
+  | { op: 'grantPlay'; what: ObjectRef; until: 'endOfTurn' | 'yourNextTurn'; anyColor?: true };
 
 export type Trigger =
   | { on: 'entersBattlefield'; which: 'self' | Selector }
   | { on: 'dies'; which: 'self' | Selector }
-  /** `self`: this creature attacks. A selector: each matching attacker triggers it once (subject = that attacker). `oneOrMore`: once per declaration */
-  | { on: 'attacks'; which: 'self' | Selector | { oneOrMore: Selector } }
+  /**
+   * `self`: this creature attacks. A selector: each matching attacker triggers it once (subject = that attacker).
+   * `oneOrMore`: once per declaration; with `perDefender`, once per player attacked (subjectPlayer = that player)
+   */
+  | { on: 'attacks'; which: 'self' | Selector | { oneOrMore: Selector; perDefender?: true } }
   | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; whose: 'you' | 'each' | 'opponents' }
   // --- ADR-030 ------------------------------------------------------------
   /**
@@ -805,6 +817,7 @@ function amountStr(a: Amount): string {
   if (a === 'lifeGainedThisTurn') return 'the life you gained this turn';
   if ('mostAmongOpponents' in a) return 'the most an opponent controls';
   if ('toughnessOf' in a) return 'its toughness';
+  if ('enteredThisTurn' in a) return 'the permanents that entered this turn';
   if ('sum' in a) return `${amountStr(a.sum[0])} + ${amountStr(a.sum[1])}`;
   if ('powerOf' in a) return 'its power';
   if ('countersOn' in a) return `its ${a.counter} counters`;

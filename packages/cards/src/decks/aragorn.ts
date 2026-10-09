@@ -225,8 +225,8 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Frontier Warmonger': {
     oracleText: 'Whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn.',
-    note: "reads your own attackers: another player's creatures attacking your opponents are the table's",
-    script: s([{ kind: 'triggered', trigger: { on: 'attacks', which: creatureYouControl }, effect: { op: 'pump', what: 'subject', power: 0, toughness: 0, keywords: ['menace'] } }]),
+    note: 'one trigger per attacking creature, not one per opponent attacked; each of those creatures gains menace all the same',
+    script: s([{ kind: 'triggered', trigger: { on: 'attacks', which: { ...creature, attackingOpponent: true } }, effect: { op: 'pump', what: 'subject', power: 0, toughness: 0, keywords: ['menace'] } }]),
   },
 
   'Frontline Medic': {
@@ -342,13 +342,9 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Éowyn, Fearless Knight': {
     oracleText:
       "Haste\nWhen Éowyn enters, exile target creature an opponent controls with greater power. Legendary creatures you control gain protection from each of that creature's colors until end of turn.",
-    note: '"with greater power" is checked on resolution: a smaller target is left alone',
     script: s(
       [
-        etb(
-          { op: 'conditional', if: { kind: 'compare', left: { powerOf: { target: 0 } }, op: '>', right: { powerOf: 'self' } }, then: { op: 'exile', what: { target: 0 } } },
-          { targets: [{ kind: 'object', selector: { types: ['Creature'], controller: 'opponent' } }] },
-        ),
+        etb({ op: 'exile', what: { target: 0 } }, { targets: [{ kind: 'object', selector: { types: ['Creature'], controller: 'opponent', greaterPowerThanSelf: true } }] }),
       ],
       { manualText: ['Suas criaturas lendárias ganham proteção contra as cores da criatura exilada até o fim do turno (manual).'] },
     ),
@@ -357,12 +353,11 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Éowyn, Shieldmaiden': {
     oracleText:
       'First strike\nAt the beginning of combat on your turn, if another Human entered the battlefield under your control this turn, create two 2/2 red Human Knight creature tokens with trample and haste. Then if you control six or more Humans, draw a card.',
-    note: 'a Human that entered and already left this turn does not count',
     script: s([
       {
         kind: 'triggered',
         trigger: { on: 'beginningOfCombat', whose: 'you' },
-        condition: { kind: 'compare', left: { count: { ...humanYouControl, excludeSelf: true, enteredThisTurn: true } }, op: '>=', right: 1 },
+        condition: { kind: 'compare', left: { enteredThisTurn: { ...humanYouControl, excludeSelf: true } }, op: '>=', right: 1 },
         effect: {
           op: 'sequence',
           effects: [make(HUMAN_KNIGHT, 2), { op: 'conditional', if: { kind: 'compare', left: { count: humanYouControl }, op: '>=', right: 6 }, then: draw(1) }],
