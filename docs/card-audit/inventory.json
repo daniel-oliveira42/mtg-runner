@@ -40,9 +40,9 @@
       }
     ],
     "statuses": {
-      "nao_auditada": 398,
-      "verificada": 69,
-      "parcialmente_auditada": 17
+      "nao_auditada": 393,
+      "verificada": 72,
+      "parcialmente_auditada": 19
     }
   },
   "cards": [
@@ -165,7 +165,7 @@
           "oracleText": "Vigilance\nAdeline's power is equal to the number of creatures you control.\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.",
           "oracleSha256": "e5f138a7b82f63ee5e2caeac0dfe6147c14eb16ce88adae1e9abe7c7ef4d8aa2",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:129"
+            "packages/cards/src/decks/aragorn.ts:128"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -582,7 +582,7 @@
           "oracleText": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.",
           "oracleSha256": "7829eaf903dad1dd9890b2d0f38d50a2b939e98f2ebc1399549c63d01e0efde0",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:557"
+            "packages/cards/src/decks/grist.ts:559"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -653,7 +653,7 @@
           "oracleText": "Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep.\nYou draw a card at the beginning of the next turn's upkeep.",
           "oracleSha256": "ea93b2df18767cae5d6029529bf77b54f90bb8eee3adcd683bd19dede5bb14bb",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:436"
+            "packages/cards/src/decks/aragorn.ts:435"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -821,7 +821,7 @@
           "oracleText": "When your commander deals combat damage to a player, if there is no monarch, you become the monarch.\nAt the beginning of the monarch's end step, that player draws a card.",
           "oracleSha256": "47025484647c30edf63d9a30a973acf7ba46be6ac2f76654988b47f0a7c0f459",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:138"
+            "packages/cards/src/decks/aragorn.ts:137"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -851,7 +851,7 @@
           "oracleText": "Flying\nWhen this creature enters, you become the monarch.\nAs long as you're the monarch, damage doesn't cause you to lose life. (When a creature deals combat damage to you, its controller still becomes the monarch.)",
           "oracleSha256": "6eb273003acff3491bf7df4f77ab7315d794b2220eaaa68ad60e0cdd2e482d4c",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:147"
+            "packages/cards/src/decks/aragorn.ts:146"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -915,7 +915,7 @@
           "oracleText": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
           "oracleSha256": "b1860dd781b00616fdfd3d45cdc3778b0b39000bfab2ef6b173c984a720afb90",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:606"
+            "packages/cards/src/decks/grist.ts:608"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1367,7 +1367,7 @@
           "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.",
           "oracleSha256": "b22d3ad5f620f79a3b97a0eb2a47839722f7f668de1060df507dfc65ddc83817",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:613"
+            "packages/cards/src/decks/grist.ts:615"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1457,7 +1457,7 @@
           "oracleText": "Whenever Beregond or another Human you control enters, creatures you control get +1/+1 and gain vigilance until end of turn.",
           "oracleSha256": "7930bdeae60c1b2a50c8af37d15b266535e6519b6beb3dc2101351867764b79f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:153"
+            "packages/cards/src/decks/aragorn.ts:152"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2023,7 +2023,7 @@
           "oracleText": "Whenever Boromir enters or attacks, look at the top six cards of your library. You may reveal a Human or artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
           "oracleSha256": "a55729f8421ba4f6e66bef03d81a91c3820c0c6cf5919d188a32bd4f6fae18c5",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:158"
+            "packages/cards/src/decks/aragorn.ts:157"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2053,7 +2053,7 @@
           "oracleText": "Vigilance\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.\nSacrifice Boromir: Creatures you control gain indestructible until end of turn. The Ring tempts you.",
           "oracleSha256": "145c4038739036abaa28f92bc9e4036e03b9bbbf69ae2c02e3ccd5f8e145bbe5",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:164"
+            "packages/cards/src/decks/aragorn.ts:163"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2086,7 +2086,7 @@
           "oracleText": "Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn.",
           "oracleSha256": "b6175be5d1c01998d57979b0aca1fd9836d5428512e2f63e5a812b7f9d552aa0",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:443"
+            "packages/cards/src/decks/aragorn.ts:442"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2280,7 +2280,7 @@
           "oracleText": "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
           "oracleSha256": "fc3914d543ae25a2a57b4f6d82ca1706ba6d2570f678d17f9ef39931d7a41b55",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:706"
+            "packages/cards/src/decks/grist.ts:708"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2442,7 +2442,7 @@
           "oracleText": "Gain control of all creatures target opponent controls until end of turn. Untap those creatures. They gain haste until end of turn. You can't attack that player this turn. You can't sacrifice those creatures this turn.",
           "oracleSha256": "4c793f71027f38f2ff03defed374f2acb433ea843aa92b74cd7de4b05dcd997c",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:513"
+            "packages/cards/src/decks/aragorn.ts:512"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -2691,7 +2691,7 @@
           "oracleText": "When this creature enters, you become the monarch.\nAt the beginning of combat on each opponent's turn, if you're the monarch, that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat.",
           "oracleSha256": "97267714182ea5af8e805f49332ef763bb364674c97c7b6ec3b44b80a04d2203",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:172"
+            "packages/cards/src/decks/aragorn.ts:171"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2835,7 +2835,7 @@
           "oracleText": "When this enchantment enters, you get {E}{E}{E} (three energy counters).\nPay X {E}, Sacrifice a creature, Return this enchantment to its owner's hand: Return target creature card with mana value X from your graveyard to the battlefield. Activate only as a sorcery.",
           "oracleSha256": "2ee7b8ac73bd5964bc56da479f3ed2fe376a0449e6c04351f440588bc342c3c2",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:563"
+            "packages/cards/src/decks/grist.ts:565"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3220,7 +3220,7 @@
           "oracleText": "If this creature hasn't been exerted this turn, you may exert it as it attacks. When you do, untap all other creatures you control and after this phase, there is an additional combat phase. (An exerted creature won't untap during your next untap step.)",
           "oracleSha256": "b420253b23d38e0fbcb4b22186480f11169387879b853ba0e49eef3c4438812e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:180"
+            "packages/cards/src/decks/aragorn.ts:179"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3419,7 +3419,7 @@
           "oracleText": "Each other Human you control gets +1/+0 and has ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)",
           "oracleSha256": "ebfee0af4f9d5ffe584b400e263a62b8bffce8c2750eb69ec2c4008b75b50631",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:194"
+            "packages/cards/src/decks/aragorn.ts:193"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3451,7 +3451,7 @@
           "oracleText": "Counter target spell.",
           "oracleSha256": "6e7e3fa9bb231a1c1910cd956dc7e5c91bb22e9705b39ed61a2ebd23201950e4",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:454"
+            "packages/cards/src/decks/aragorn.ts:453"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3481,7 +3481,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, return target permanent card with mana value 3 or less from your graveyard to your hand. If you're the monarch, return that permanent card to the battlefield instead.",
           "oracleSha256": "539842c180a69911f07d66c89b686317f15023ebe3b7433b70bb212c7ca8a223",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:370"
+            "packages/cards/src/decks/aragorn.ts:369"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3511,7 +3511,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 3/1 red Knight creature token. Then if you're the monarch, this enchantment deals X damage to each opponent, where X is the number of creatures you control.",
           "oracleSha256": "4996c4401cf2351a4484e02e42882c8200766413c838158672b3c44334ac2d5a",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:381"
+            "packages/cards/src/decks/aragorn.ts:380"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3543,7 +3543,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead.",
           "oracleSha256": "0e63ce3b8b97dc651ae512b82845d6d81c9ce2ace761a4abe0766524ff1e66ab",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:387"
+            "packages/cards/src/decks/aragorn.ts:386"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3573,7 +3573,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, this enchantment deals 2 damage to any target. If you're the monarch, it deals 7 damage instead.",
           "oracleSha256": "c0005886e51b3e8a88fa80d7d51446ef99636e370f711970ba0ced82cf514274",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:393"
+            "packages/cards/src/decks/aragorn.ts:392"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3603,7 +3603,7 @@
           "oracleText": "At the beginning of your upkeep, you may mill two cards. (You may put the top two cards of your library into your graveyard.)\nWhenever one or more creature cards are put into your graveyard from anywhere during your turn, create a 1/1 green Insect creature token. This ability triggers only once each turn.",
           "oracleSha256": "7dea0140ab0ff05987c8dab579a8dd8d7d94002b42ad11b7765c74d66eb93c34",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:571"
+            "packages/cards/src/decks/grist.ts:573"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3635,7 +3635,7 @@
           "oracleText": "At the beginning of your upkeep, you may mill two cards. (You may put the top two cards of your library into your graveyard.)\nWhenever one or more land cards are put into your graveyard from anywhere for the first time each turn, create a 1/1 green Insect creature token.",
           "oracleSha256": "b3513aef9857ca975e32a29082971e44e89bdb339716d7fbbfefda885f2ee711",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:580"
+            "packages/cards/src/decks/grist.ts:582"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3718,13 +3718,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Sem mudança de comportamento: duas habilidades de equipar ({4} fora do monarca, {1} como monarca) equivalem à redução, porque o custo é fixado ao ativar (CR 601.2f). Nota removida do script.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 601.2f (texto oficial de 2026-09-25).",
+        "packages/cards/test/audit-last-notes.test.ts: só {4} oferecido sem monarca e só {1} como monarca; criatura lendária entrando dá o monarca se não houver; com monarca existente o \"se\" não dispara; +1/+1 por criatura sua."
       ],
+      "engine": [
+        "Primitivas existentes (requires, noMonarch, static plus)."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Crown of Gondor",
@@ -3735,7 +3739,6 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "two equip abilities stand in for the reduction: {1} offered only while you are the monarch",
           "sourceMatchesBundle": true
         }
       ]
@@ -4072,7 +4075,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
           "oracleSha256": "94b1df6f1c218ef1bafac29603d71a5ece66d275106de39d33f355a93b736aa1",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:629"
+            "packages/cards/src/decks/grist.ts:631"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4393,7 +4396,7 @@
           "oracleText": "As this artifact enters, choose a creature type.\nWhenever you cast a spell of the chosen type, put a charge counter on this artifact.\nCreatures you control of the chosen type get +1/+1 for each charge counter on this artifact.",
           "oracleSha256": "91aa2caed3d1a1970eda0daa0d97bab5082750b70609576fc20ef93aa93d89a8",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:75"
+            "packages/cards/src/decks/aragorn.ts:74"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4425,7 +4428,7 @@
           "oracleText": "This spell can't be countered.\nCounter target noncreature spell.",
           "oracleSha256": "389338a83d9600e656f935c569a4f6ba039f2f86a0e1c064475aa0d61b635fcc",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:459"
+            "packages/cards/src/decks/aragorn.ts:458"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4491,7 +4494,7 @@
           "oracleText": "Return target creature card from your graveyard to the battlefield.\nFlashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
           "oracleSha256": "3d906d8bcff3c3065c024db370503698d00c842111b491cf3cf0942ec75a52fc",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:711"
+            "packages/cards/src/decks/grist.ts:713"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4733,7 +4736,7 @@
           "oracleText": "Search your library for a card, put that card into your graveyard, then shuffle.",
           "oracleSha256": "3e082b70b4048ec72ede4524c57f28e9e04bc4edc1554601a5af32b3fe470c73",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:635"
+            "packages/cards/src/decks/grist.ts:637"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4802,7 +4805,7 @@
           "oracleText": "Double strike\nÉomer enters with a +1/+1 counter on it for each other Human you control.\nWhen Éomer enters, target player becomes the monarch. Éomer deals damage equal to its power to any target.",
           "oracleSha256": "8cef943e22cf2e6d7746ffc47dbcbfe60f8759f4c1e5af4b8f1a11b3706e338e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:330"
+            "packages/cards/src/decks/aragorn.ts:329"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4839,7 +4842,7 @@
           "oracleText": "Haste\nWhen Éowyn enters, exile target creature an opponent controls with greater power. Legendary creatures you control gain protection from each of that creature's colors until end of turn.",
           "oracleSha256": "05ce15784a987627cd30d1a71d703d6fb0dc24295aa1001885a9e1bdb5b648cc",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:341"
+            "packages/cards/src/decks/aragorn.ts:340"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4876,7 +4879,7 @@
           "oracleText": "First strike\nAt the beginning of combat on your turn, if another Human entered the battlefield under your control this turn, create two 2/2 red Human Knight creature tokens with trample and haste. Then if you control six or more Humans, draw a card.",
           "oracleSha256": "b4edf14a5ea05c22e64e28181bd7f4dd599e864b081c1e301a27226666c1e396",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:352"
+            "packages/cards/src/decks/aragorn.ts:351"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4906,7 +4909,7 @@
           "oracleText": "Whenever Erkenbrand or another Human you control enters, creatures you control get +1/+0 until end of turn.",
           "oracleSha256": "b47e32eab4071061004aaf4ebf6b7dabb23185a8690244c6143d69156aa9ea82",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:199"
+            "packages/cards/src/decks/aragorn.ts:198"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5328,7 +5331,7 @@
           "oracleText": "At the beginning of your end step, choose an opponent. At the beginning of that player's next end step, you draw a card if they didn't attack you that turn. Otherwise, create three 1/1 white Human Soldier creature tokens.",
           "oracleSha256": "51075787db18daf07e1ea5ff099cc33f49b2e6196e3db2d52a9eaee56798885e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:204"
+            "packages/cards/src/decks/aragorn.ts:203"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5360,7 +5363,7 @@
           "oracleText": "Whenever a legendary creature you control with mana value 4 or greater enters, you become the monarch.\nAt the beginning of your end step, if you're the monarch, create two 1/1 white Human Soldier creature tokens.",
           "oracleSha256": "388c3a9bea85a8fa732643b0191f0c587836e5030157de1ff0c19fdc7393fec2",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:216"
+            "packages/cards/src/decks/aragorn.ts:215"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5455,7 +5458,7 @@
           "oracleText": "Enchant creature\nWhen this Aura enters, you become the monarch.\nThe monarch controls enchanted creature.\nEnchanted creature attacks each combat if able and can't attack you.",
           "oracleSha256": "89f68e02b4490086814aaf8229afa2370f8ed9b0a15738a31bed66ed99462356",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:399"
+            "packages/cards/src/decks/aragorn.ts:398"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5521,7 +5524,7 @@
           "oracleText": "Destroy target creature or planeswalker.",
           "oracleSha256": "2c7b26f4124a864779aae83d4ac3ba28e01ccd382eb3e39fe3d4ed6716c69c97",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:640"
+            "packages/cards/src/decks/grist.ts:642"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5532,7 +5535,7 @@
           "oracleText": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}.",
           "oracleSha256": "d03d30cf3df5768f6aaa16e7f0b41d7846b78fcadbdb871a975d62801d54283f",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:640"
+            "packages/cards/src/decks/grist.ts:642"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5827,7 +5830,7 @@
           "oracleText": "You may sacrifice a nontoken green creature rather than pay this spell's mana cost.\nSearch your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
           "oracleSha256": "fdaa8c87b8e87d109ff0abffdf3accbc2ef820a53e3486e7451a0f0f23227a49",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:719"
+            "packages/cards/src/decks/grist.ts:721"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5928,7 +5931,7 @@
           "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.",
           "oracleSha256": "74d73617ef7ef229b0440157c446ec262dfd9ec40768092a0aa6595f19e31d9f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:466"
+            "packages/cards/src/decks/aragorn.ts:465"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5990,7 +5993,7 @@
           "oracleText": "Legendary creatures you control get +2/+1 and have ward {1}.\nNonlegendary creatures you control get +1/+1.",
           "oracleSha256": "96abfd642a722e26c027fd30e7f7a2dbb7dd91ec1590d6656fe656ddbbcafdc2",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:405"
+            "packages/cards/src/decks/aragorn.ts:404"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6192,7 +6195,7 @@
           "oracleText": "Create X 2/2 red Human Knight creature tokens with trample and haste.\nWhenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch.",
           "oracleSha256": "14310203116f5fed98d843fa3c42d3fb4007553eda4e696ce77757150b7407da",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:519"
+            "packages/cards/src/decks/aragorn.ts:518"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6265,7 +6268,7 @@
           "oracleText": "Whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn.",
           "oracleSha256": "32c1caff246115793e999427c6d460dffc352277eb858977a690764e5026efcf",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:225"
+            "packages/cards/src/decks/aragorn.ts:224"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6296,7 +6299,7 @@
           "oracleText": "Battalion — Whenever this creature and at least two other creatures attack, creatures you control gain indestructible until end of turn.\nSacrifice this creature: Counter target spell with {X} in its mana cost unless its controller pays {3}.",
           "oracleSha256": "8d873ced5bdf27a365b47a0e8fa2a8d11c4e4c1d18f260ee8fd316738cc5e741",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:231"
+            "packages/cards/src/decks/aragorn.ts:230"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6407,7 +6410,7 @@
           "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.",
           "oracleSha256": "b3b0d82bf123bf7739aabb940f5eac21cd926ce683c02878b1db3552a8323d4d",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:473"
+            "packages/cards/src/decks/aragorn.ts:472"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6507,7 +6510,7 @@
           "oracleText": "{2}, {T}: Exile another target creature you control. You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it.",
           "oracleSha256": "c8a87daf7de10f5f81a43ee6a78933f1efe63350e91125293d73e03a8dc3e215",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:247"
+            "packages/cards/src/decks/aragorn.ts:246"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6936,7 +6939,7 @@
           "oracleText": "Reveal the top five cards of your library. You may put a creature or land card from among them into your hand. Put the rest into your graveyard.",
           "oracleSha256": "79a37d382bc103f775a78d3af23c3e22c0b7df8b969417434b70fb51d9df5f58",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:652"
+            "packages/cards/src/decks/grist.ts:654"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -6975,7 +6978,7 @@
           "oracleText": "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.\n+1: Create a 1/1 black and green Insect creature token, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.\n−2: You may sacrifice a creature. When you do, destroy target creature or planeswalker.\n−5: Each opponent loses life equal to the number of creature cards in your graveyard.",
           "oracleSha256": "66c9bfe4247ad66a88c6e4ec25fe0d0ada47d9811175011f714d0f57fac092fa",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:667"
+            "packages/cards/src/decks/grist.ts:669"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7336,7 +7339,7 @@
           "oracleText": "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.\nAt the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand.",
           "oracleSha256": "79b1296489a296dc232de6b53365230371d3aecd54b02b1ecf8b9e0136ada83e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:84"
+            "packages/cards/src/decks/aragorn.ts:83"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7552,7 +7555,7 @@
           "oracleText": "When Horn of Gondor enters, create a 1/1 white Human Soldier creature token.\n{3}, {T}: Create X 1/1 white Human Soldier creature tokens, where X is the number of Humans you control.",
           "oracleSha256": "a9a6aecc92b765a4c9bfd1fa37d3c38d6b2e17266957bf1efc677017a3302ad9",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:93"
+            "packages/cards/src/decks/aragorn.ts:92"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7746,7 +7749,7 @@
           "oracleText": "Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.\nFlashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
           "oracleSha256": "5caea835e9dc214dd405ad581ed9c50a0b96729b3b50627ac9b933ec39a08d68",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:528"
+            "packages/cards/src/decks/aragorn.ts:527"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7808,7 +7811,7 @@
           "oracleText": "Creature tokens you control have \"{T}: Add one mana of any color.\"\nWhenever one or more creature cards leave your graveyard, create a 0/1 green Plant creature token, then put a +1/+1 counter on each Plant you control.",
           "oracleSha256": "66b469bfd33f2bab444f06de7d72683d962aac1a24b8353e0b15e7d99e6d6687",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:589"
+            "packages/cards/src/decks/grist.ts:591"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -8258,7 +8261,7 @@
           "oracleText": "All lands you control become 1/1 creatures until end of turn. They're still lands.",
           "oracleSha256": "08b1f6f3c907ebe2b9c061b956d69067e58081caab08345b9c1c0dc4a8f08f7c",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:729"
+            "packages/cards/src/decks/grist.ts:731"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -8305,7 +8308,7 @@
           "oracleText": "Return up to three target land cards from your graveyard to your hand.\nDredge 3 (If you would draw a card, you may mill three cards instead. If you do, return this card from your graveyard to your hand.)",
           "oracleSha256": "50e1a5a215ca87887148a3797875a2ee054df37b6d42c6d3fc97fc893d01feea",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:734"
+            "packages/cards/src/decks/grist.ts:736"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8468,7 +8471,7 @@
           "oracleText": "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.",
           "oracleSha256": "3ea6cf01ed27ce88b043674e7821ede9bdff05785e009e1d3c7f620c36ff04b6",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:743"
+            "packages/cards/src/decks/grist.ts:745"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -8537,7 +8540,7 @@
           "oracleText": "First strike\nWhenever this creature or another Human you control enters, tap target creature an opponent controls.\nAt the beginning of your upkeep, create a 1/1 white Human Soldier creature token.",
           "oracleSha256": "4c6196def09ee1963624a26fd366edff6cf80a75650f68193b6a3d835cd3f959",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:269"
+            "packages/cards/src/decks/aragorn.ts:268"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9626,12 +9629,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Saga sem suporte na engine; segue manual com atalhos. O capítulo III não colocava o marcador de indestrutível nem dizia que era manual; o texto manual agora diz.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-last-notes.test.ts: duas fichas Human Soldier 1/1 ao entrar; atalhos dos capítulos II e III."
+      ],
+      "engine": [
+        "Sem mudança. Oath é a única Saga dos sete decks; marcadores de saber, gatilhos de capítulo e sacrifício pela SBA ficariam como primitiva própria."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Marcadores de saber, capítulos II e III pela pilha, marcador de indestrutível do III e sacrifício depois do III são da mesa."
       ],
       "faces": [
         {
@@ -9639,13 +9647,14 @@
           "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create two 1/1 white Human Soldier creature tokens.\nII — Create two 2/2 red Human Knight creature tokens with trample and haste.\nIII — Put an indestructible counter on up to one target Human. You become the monarch.",
           "oracleSha256": "61978c5c8c4a84b686d2d9a746cbf944be893b83fd663aee1c6b9889f56dbe6f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:416"
+            "packages/cards/src/decks/aragorn.ts:415"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
-            "Saga: um marcador de saber ao entrar e depois de cada compra; sacrifique depois do III (manual, use os atalhos)."
+            "Saga: um marcador de saber ao entrar e depois de cada compra; sacrifique depois do III (manual, use os atalhos).",
+            "III: ponha um marcador de indestrutível em até um Humano alvo (manual)."
           ],
-          "note": "chapter I happens as it enters; II and III are buttons",
+          "note": "not a Saga to the engine: chapter I happens as it enters, II and III are buttons, and the lore counters, the indestructible counter and the sacrifice are by hand",
           "sourceMatchesBundle": true
         }
       ]
@@ -9691,13 +9700,17 @@
       "bundles": [
         "apps/desktop/src/decks/grist.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Bug corrigido: os três \"se\" eram exclusivos, então um terreno-criatura moído dava só o Tesouro. Agora todas as condições são lidas antes de criar qualquer ficha, e terreno-criatura dá Tesouro e Inseto.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-last-notes.test.ts: terreno-criatura inventado dá Tesouro e Inseto; terreno, criatura e não criatura não terreno dão uma ficha cada; o gatilho de manutenção mói de novo.",
+        "packages/cards/test/grist.test.ts: exatamente uma ficha ao entrar."
       ],
+      "engine": [
+        "Primitivas existentes (mill, chosenIs, conditional)."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Old Rutstein",
@@ -9708,7 +9721,7 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "one card is milled, so the three \"if\"s are exclusive — nested so a created token is never read as the milled card",
+          "note": "every \"if\" is read before any token is made, so a created token is never read as the milled card",
           "sourceMatchesBundle": true
         }
       ]
@@ -9735,7 +9748,7 @@
           "oracleText": "When you cast this spell, reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order.\nOld Stickfingers's power and toughness are each equal to the number of creature cards in your graveyard.",
           "oracleSha256": "ebd2c38043aec6969a0bde3a599513c25773f9348cf816b0235d2cc6d82f1a43",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:399"
+            "packages/cards/src/decks/grist.ts:401"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9894,7 +9907,7 @@
           "oracleText": "When this creature enters, you become the monarch.\nWhen this creature enters, exile target creature an opponent controls until an opponent becomes the monarch.",
           "oracleSha256": "ebef798daae41e516d20804a13f774ad65fd9776aaa9e2c47829be7b8cddaf44",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:277"
+            "packages/cards/src/decks/aragorn.ts:276"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9913,12 +9926,18 @@
       "bundles": [
         "apps/desktop/src/decks/prosper.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Divergência confirmada e mantida: a habilidade concedida aos comandantes está no Background. A engine não concede habilidade disparada a outro permanente.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+      ],
+      "engine": [
+        "Sem mudança."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Perda de vida em vez de dano causado pelo comandante.",
+        "Um gatilho só, qualquer que seja o número de criaturas comandante.",
+        "A presença da criatura comandante é conferida na resolução (se ela sair em resposta, nada acontece) e lê \"que você controla\" em vez de \"que você possui\"."
       ],
       "faces": [
         {
@@ -9930,7 +9949,7 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "the ability rides on the Background while a commander creature of yours is on the battlefield",
+          "note": "the ability rides on the Background: one trigger however many commander creatures, life loss instead of damage from the commander, and the commander creature (one you control, not own) is checked on resolution",
           "sourceMatchesBundle": true
         }
       ]
@@ -10385,7 +10404,7 @@
           "oracleText": "Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.",
           "oracleSha256": "555d9f0da462bd680277b8b7074fb530468668e3d2c968ab559dced6cba636eb",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:284"
+            "packages/cards/src/decks/aragorn.ts:283"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10551,7 +10570,7 @@
           "oracleText": "Destroy target artifact or creature. It can't be regenerated.",
           "oracleSha256": "ef9194337b0108d3b0a0f091dd76dba2018362b49c8428697bb86a7456c18139",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:657"
+            "packages/cards/src/decks/grist.ts:659"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10810,7 +10829,7 @@
           "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
           "oracleSha256": "f1ecf392c79ffa7860a72a61d01db5561af2ab12078485cdcf5a1b337f79e60d",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:749"
+            "packages/cards/src/decks/grist.ts:751"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10842,7 +10861,7 @@
           "oracleText": "{1}{B}: Return this card from your graveyard to the battlefield tapped.",
           "oracleSha256": "28cdca911d37661685b1ddeba7f8f54489b22980452083839b3dd46cdaa1315c",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:407"
+            "packages/cards/src/decks/grist.ts:409"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11086,7 +11105,7 @@
           "oracleText": "When this creature enters, create two 2/2 red Human Knight creature tokens with trample and haste.\nDash {4}{R}{W} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)",
           "oracleSha256": "404f4c1dcf559e1c7e2c55ecae769ecfbeed57d9b7f456025c23628aa4d9a4d5",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:292"
+            "packages/cards/src/decks/aragorn.ts:291"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11148,7 +11167,7 @@
           "oracleText": "At the beginning of your first main phase, mill three cards. Then you may pay {1} and 3 life. If you do, put a card from among those cards into your hand.",
           "oracleSha256": "6f9d8457577d54bfb055d260de3b0af8c3b0921364fa012c78cb9346c0284188",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:598"
+            "packages/cards/src/decks/grist.ts:600"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -11180,7 +11199,7 @@
           "oracleText": "Each player sacrifices a creature of their choice. If you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield.",
           "oracleSha256": "145af2d17f9f51eeca437e2b45d0fd933dc84e62679f9b96a1b981d8259bc12f",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:765"
+            "packages/cards/src/decks/grist.ts:767"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -11443,7 +11462,7 @@
           "oracleText": "Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
           "oracleSha256": "ebc9bf6761ff2927a7a630c76ff51a1f003bac65a43bc521bb2704e19a20fe5b",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:412"
+            "packages/cards/src/decks/grist.ts:414"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11569,7 +11588,7 @@
           "oracleText": "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.",
           "oracleSha256": "193540a5fa6d52e1b6a8918450cebd51a57026e3fc161d7cb80b23570931876a",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:423"
+            "packages/cards/src/decks/grist.ts:425"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11663,7 +11682,7 @@
           "oracleText": "Flash\nWhen this creature enters, prevent all damage that would be dealt to you this turn.\nWhenever damage that would be dealt to you is prevented, put that many +1/+1 counters on this creature.",
           "oracleSha256": "12c1cbb225e3d17cfa2a9d1f9b0383071155f1a39ed22ffa5d631a79b3d4c478",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:298"
+            "packages/cards/src/decks/aragorn.ts:297"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11744,13 +11763,17 @@
       "bundles": [
         "apps/desktop/src/decks/sephiroth.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Sem mudança. Super Nova é criado no mesmo efeito que transforma a carta, que é a única forma de transformá-la nos scripts; virar a carta à mão, um gesto da mesa, não cria o emblema (registrado na nota).",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-last-notes.test.ts: ao entrar recusa sem sacrificar; ao atacar sacrifica uma criatura, compra um card e o sacrifício drena 1.",
+        "packages/cards/test/sephiroth.test.ts: dreno a cada morte, transformação na quarta resolução com o emblema, e a face de trás sacrificando qualquer número para comprar."
       ],
+      "engine": [
+        "Primitivas existentes (optional, sacrifice, resolvedThisTurn, transform, createEmblem)."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Sephiroth, Fabled SOLDIER",
@@ -11761,7 +11784,7 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "Super Nova rides on the transform: the emblem is created in the same effect that turns Sephiroth over",
+          "note": "Super Nova rides on its own transform: the emblem is created in the effect that turns Sephiroth over, so turning it over by hand makes no emblem",
           "sourceMatchesBundle": true
         },
         {
@@ -11953,7 +11976,7 @@
           "oracleText": "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.",
           "oracleSha256": "ba53980dea338907c729086bf2d780a98fc59866f0539128da0dad34b02c1b7d",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:429"
+            "packages/cards/src/decks/aragorn.ts:428"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12017,7 +12040,7 @@
           "oracleText": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)\nAt the beginning of your upkeep, return target creature card from your graveyard to the battlefield.\nAt the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.",
           "oracleSha256": "4fea89ebbb8094cd83e2f7607a7fcc8b995c81722250d4643768e5f4db357564",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:449"
+            "packages/cards/src/decks/grist.ts:451"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12143,7 +12166,7 @@
           "oracleText": "Reach\nWhenever Six attacks, mill three cards. You may put a land card from among them into your hand.\nDuring your turn, nonland permanent cards in your graveyard have retrace. (You may cast permanent cards from your graveyard by discarding a land card in addition to paying their other costs.)",
           "oracleSha256": "2bbd4ed7eea7afe4830f83c130911d241509cc0ec2bcb5b4a2958a0734864f0a",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:465"
+            "packages/cards/src/decks/grist.ts:467"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12175,7 +12198,7 @@
           "oracleText": "{T}: Add {B} or {G}.\n{T}: Mill two cards. (Put the top two cards of your library into your graveyard.)",
           "oracleSha256": "9b9d4749f8ecec87104fd1aa1e80ceec8626c2f183d54ac7da188b6c1aaebf6f",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:483"
+            "packages/cards/src/decks/grist.ts:485"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12631,7 +12654,7 @@
           "oracleText": "Fathomless descent — Return to the battlefield target nonland permanent card in your graveyard with mana value less than or equal to the number of permanent cards in your graveyard.",
           "oracleSha256": "32085c720091861c8fba74833a667c2b95e0d72ccddec4eb36ddb6607b22accf",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:771"
+            "packages/cards/src/decks/grist.ts:773"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12788,7 +12811,7 @@
           "oracleText": "When this creature enters or dies, mill three cards. (Put the top three cards of your library into your graveyard.)",
           "oracleSha256": "58442841bac98a5dde2148ab8957b09c15f841e47a02f59081533a04a2edf6c9",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:491"
+            "packages/cards/src/decks/grist.ts:493"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13143,7 +13166,7 @@
           "oracleText": "This spell can't be countered.\nDestroy all creatures.",
           "oracleSha256": "d3ee91b20ebd44207ce4fbf187821033717331831cfd27a23fb42a084711b374",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:536"
+            "packages/cards/src/decks/aragorn.ts:535"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13384,7 +13407,7 @@
           "oracleText": "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.\n{1}{B}: Each player mills a card. (They each put the top card of their library into their graveyard.)",
           "oracleSha256": "8a3f78050bb1da4b1e6ef2ffdcf4faecc6419f2400e2e3eced19c26a5113a7df",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:496"
+            "packages/cards/src/decks/grist.ts:498"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13512,7 +13535,7 @@
           "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {W}. This artifact deals 1 damage to you.",
           "oracleSha256": "5ade3842ebdc4d27b0f7b6f519b00febcfcd9c67cd576f79df46710e86658a51",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:98"
+            "packages/cards/src/decks/aragorn.ts:97"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13547,7 +13570,7 @@
           "oracleText": "{T}: Add {C}.\n{T}: Add {U} or {R}. This artifact deals 1 damage to you.",
           "oracleSha256": "d0a5f8ffdc48a3c3a7d160dc7aa1df9dcc82694c35212a1bba88afa5bd0b873b",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:103"
+            "packages/cards/src/decks/aragorn.ts:102"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13617,7 +13640,7 @@
           "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {U}. This artifact deals 1 damage to you.",
           "oracleSha256": "61d8b1d0205b37862eb7d9a18431f40ddcd1a4f39ed95e1bc0a2d74dfe43ee1e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:108"
+            "packages/cards/src/decks/aragorn.ts:107"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13677,7 +13700,7 @@
           "oracleText": "Goad all creatures your opponents control. Until your next turn, those creatures can't block. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
           "oracleSha256": "56f4b13cf7f8cd552872903269daea4ebb9fdf5c2d15e3ec5b0476d21cae3c42",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:541"
+            "packages/cards/src/decks/aragorn.ts:540"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -13743,7 +13766,7 @@
           "oracleText": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
           "oracleSha256": "e1f37af71d72884039dd826f862f2f0525d32c251d3155ad8ae95f52b15f782f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:483"
+            "packages/cards/src/decks/aragorn.ts:482"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -13996,7 +14019,7 @@
           "oracleText": "When The Swarmweaver enters, create two 1/1 black and green Insect creature tokens with flying.\nDelirium — As long as there are four or more card types among cards in your graveyard, Insects and Spiders you control get +1/+1 and have deathtouch.",
           "oracleSha256": "d57495668807d16d7721c4894041d7c14c3b312edeb847c881eb8068c77fe8b7",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:509"
+            "packages/cards/src/decks/grist.ts:511"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14059,7 +14082,7 @@
           "oracleText": "Whenever Théoden or another Human you control enters, target creature gains double strike until end of turn.",
           "oracleSha256": "5bcfd11d8b98bbb19eb8bbbfdb4150f415960069005725957b26ef0502e389b1",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:304"
+            "packages/cards/src/decks/aragorn.ts:303"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14089,7 +14112,7 @@
           "oracleText": "You have no maximum hand size.\n{T}: Add {C}.",
           "oracleSha256": "55cfe3fe96d4b3e139dec6d43129d019181df5fa00bbb339900c0e45681691ed",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:113"
+            "packages/cards/src/decks/aragorn.ts:112"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14277,7 +14300,7 @@
           "oracleText": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
           "oracleSha256": "cd099260b7e7c5755a6bc1e829901385c0f97d081cae7ae862567352ec5c336a",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:793"
+            "packages/cards/src/decks/grist.ts:795"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -14410,7 +14433,7 @@
           "oracleText": "Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.",
           "oracleSha256": "79bb21d0b28ed3b900306f563341c06054a506f60de4921556ef28f84579b776",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:489"
+            "packages/cards/src/decks/aragorn.ts:488"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14506,7 +14529,7 @@
           "oracleText": "Return target creature card with mana value 3 or less from your graveyard to the battlefield.\nCycling {2} ({2}, Discard this card: Draw a card.)",
           "oracleSha256": "b86dd9d97777715afc9e9fe61e784d64b99123a8b9f4b41fba50694589adb2f0",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:798"
+            "packages/cards/src/decks/grist.ts:800"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14762,7 +14785,7 @@
           "oracleText": "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\nWhenever you cast a creature spell of the chosen type, draw a card.",
           "oracleSha256": "ff6960d9c4c75b10ef8a5da9b04890c358db991774ca3bb22a24002ec21d1b4a",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:118"
+            "packages/cards/src/decks/aragorn.ts:117"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14824,7 +14847,7 @@
           "oracleText": "First strike\nYou may look at the top card of your library any time.\nAs long as an opponent controls more lands than you, you may play lands from the top of your library. (You can play a land this way only if you have an available land play remaining.)",
           "oracleSha256": "c08e5730badd762888ccc4d4c96410ff2ed20e1c16f28c656bc5fd457fe0ee94",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:309"
+            "packages/cards/src/decks/aragorn.ts:308"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14888,7 +14911,7 @@
           "oracleText": "Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.",
           "oracleSha256": "6f6437f9c466b4b250fa3140d0bcdc2e0c8daba27f055945cf8be4572e8ba354",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:805"
+            "packages/cards/src/decks/grist.ts:807"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14920,7 +14943,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nDraw two cards.",
           "oracleSha256": "c35fcea4edc49b0a5e42bbaec5073eb29a951b12fda9f6f99cf0bc35e4b68872",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:662"
+            "packages/cards/src/decks/grist.ts:664"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15118,7 +15141,7 @@
           "oracleText": "{W}, {T}: Search your library for a land card, reveal it, put it into your hand, then shuffle. Activate only if an opponent controls more lands than you.",
           "oracleSha256": "4a6b5f20ab24c699459d2c609dab69caeb0346e69bc7cb6181a5f18d4d498ef3",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:318"
+            "packages/cards/src/decks/aragorn.ts:317"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15180,7 +15203,7 @@
           "oracleText": "Vigilance\nThis creature gets +1/+1 for each creature card in your graveyard.\n{T}, Sacrifice another creature: Search your library for a land card, put it onto the battlefield tapped, then shuffle.",
           "oracleSha256": "594856fbe86a36c0e0924dd599bbabf8c70743a95ed4ecbf945ed8335a81887d",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:525"
+            "packages/cards/src/decks/grist.ts:527"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15689,7 +15712,7 @@
           "oracleText": "You may play lands and cast Insect spells from your graveyard.\nWhenever another Insect you control dies, put it on the bottom of its owner's library, then mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B/G}: Target Insect gets +1/+0 and gains deathtouch until end of turn. ({B/G} can be paid with either {B} or {G}.)",
           "oracleSha256": "b84e8d367d908bac71cf3600f37c21c19bfdb47b049e69d63cfe75bdd31efb1a",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:538"
+            "packages/cards/src/decks/grist.ts:540"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],

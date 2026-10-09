@@ -3371,41 +3371,116 @@
                         }
                       },
                       "then": {
-                        "op": "createToken",
-                        "player": "controller",
-                        "count": 1,
-                        "token": {
-                          "name": "Treasure",
-                          "colors": [],
-                          "types": [
-                            "Artifact"
-                          ],
-                          "subtypes": [
-                            "Treasure"
-                          ],
-                          "keywords": [],
-                          "script": {
-                            "abilities": [
-                              {
-                                "kind": "mana",
-                                "cost": {
-                                  "tap": true,
-                                  "sacrificeSelf": true
-                                },
-                                "produces": [
-                                  {
-                                    "amount": 1,
-                                    "types": [
-                                      "W",
-                                      "U",
-                                      "B",
-                                      "R",
-                                      "G"
-                                    ]
-                                  }
-                                ]
-                              }
+                        "op": "conditional",
+                        "if": {
+                          "kind": "chosenIs",
+                          "selector": {
+                            "types": [
+                              "Creature"
                             ]
+                          }
+                        },
+                        "then": {
+                          "op": "sequence",
+                          "effects": [
+                            {
+                              "op": "createToken",
+                              "player": "controller",
+                              "count": 1,
+                              "token": {
+                                "name": "Treasure",
+                                "colors": [],
+                                "types": [
+                                  "Artifact"
+                                ],
+                                "subtypes": [
+                                  "Treasure"
+                                ],
+                                "keywords": [],
+                                "script": {
+                                  "abilities": [
+                                    {
+                                      "kind": "mana",
+                                      "cost": {
+                                        "tap": true,
+                                        "sacrificeSelf": true
+                                      },
+                                      "produces": [
+                                        {
+                                          "amount": 1,
+                                          "types": [
+                                            "W",
+                                            "U",
+                                            "B",
+                                            "R",
+                                            "G"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "op": "createToken",
+                              "player": "controller",
+                              "count": 1,
+                              "token": {
+                                "name": "Insect",
+                                "colors": [
+                                  "G"
+                                ],
+                                "types": [
+                                  "Creature"
+                                ],
+                                "subtypes": [
+                                  "Insect"
+                                ],
+                                "keywords": [],
+                                "power": 1,
+                                "toughness": 1
+                              }
+                            }
+                          ]
+                        },
+                        "else": {
+                          "op": "createToken",
+                          "player": "controller",
+                          "count": 1,
+                          "token": {
+                            "name": "Treasure",
+                            "colors": [],
+                            "types": [
+                              "Artifact"
+                            ],
+                            "subtypes": [
+                              "Treasure"
+                            ],
+                            "keywords": [],
+                            "script": {
+                              "abilities": [
+                                {
+                                  "kind": "mana",
+                                  "cost": {
+                                    "tap": true,
+                                    "sacrificeSelf": true
+                                  },
+                                  "produces": [
+                                    {
+                                      "amount": 1,
+                                      "types": [
+                                        "W",
+                                        "U",
+                                        "B",
+                                        "R",
+                                        "G"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
                           }
                         }
                       },
@@ -3510,41 +3585,116 @@
                         }
                       },
                       "then": {
-                        "op": "createToken",
-                        "player": "controller",
-                        "count": 1,
-                        "token": {
-                          "name": "Treasure",
-                          "colors": [],
-                          "types": [
-                            "Artifact"
-                          ],
-                          "subtypes": [
-                            "Treasure"
-                          ],
-                          "keywords": [],
-                          "script": {
-                            "abilities": [
-                              {
-                                "kind": "mana",
-                                "cost": {
-                                  "tap": true,
-                                  "sacrificeSelf": true
-                                },
-                                "produces": [
-                                  {
-                                    "amount": 1,
-                                    "types": [
-                                      "W",
-                                      "U",
-                                      "B",
-                                      "R",
-                                      "G"
-                                    ]
-                                  }
-                                ]
-                              }
+                        "op": "conditional",
+                        "if": {
+                          "kind": "chosenIs",
+                          "selector": {
+                            "types": [
+                              "Creature"
                             ]
+                          }
+                        },
+                        "then": {
+                          "op": "sequence",
+                          "effects": [
+                            {
+                              "op": "createToken",
+                              "player": "controller",
+                              "count": 1,
+                              "token": {
+                                "name": "Treasure",
+                                "colors": [],
+                                "types": [
+                                  "Artifact"
+                                ],
+                                "subtypes": [
+                                  "Treasure"
+                                ],
+                                "keywords": [],
+                                "script": {
+                                  "abilities": [
+                                    {
+                                      "kind": "mana",
+                                      "cost": {
+                                        "tap": true,
+                                        "sacrificeSelf": true
+                                      },
+                                      "produces": [
+                                        {
+                                          "amount": 1,
+                                          "types": [
+                                            "W",
+                                            "U",
+                                            "B",
+                                            "R",
+                                            "G"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "op": "createToken",
+                              "player": "controller",
+                              "count": 1,
+                              "token": {
+                                "name": "Insect",
+                                "colors": [
+                                  "G"
+                                ],
+                                "types": [
+                                  "Creature"
+                                ],
+                                "subtypes": [
+                                  "Insect"
+                                ],
+                                "keywords": [],
+                                "power": 1,
+                                "toughness": 1
+                              }
+                            }
+                          ]
+                        },
+                        "else": {
+                          "op": "createToken",
+                          "player": "controller",
+                          "count": 1,
+                          "token": {
+                            "name": "Treasure",
+                            "colors": [],
+                            "types": [
+                              "Artifact"
+                            ],
+                            "subtypes": [
+                              "Treasure"
+                            ],
+                            "keywords": [],
+                            "script": {
+                              "abilities": [
+                                {
+                                  "kind": "mana",
+                                  "cost": {
+                                    "tap": true,
+                                    "sacrificeSelf": true
+                                  },
+                                  "produces": [
+                                    {
+                                      "amount": 1,
+                                      "types": [
+                                        "W",
+                                        "U",
+                                        "B",
+                                        "R",
+                                        "G"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
                           }
                         }
                       },

@@ -181,3 +181,18 @@ Engine:
 Suíte completa: 147 arquivos, 2.855 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Nenhum bundle mudou (notas não vão ao bundle; a correção é da engine). Inventário: 69 verificadas, 17 parciais, 398 não auditadas.
 
 Próximo lote (18), as últimas notas de aproximação: Crown of Gondor (redução do equipar como duas habilidades), Oath of Eorl (capítulos II e III como botões), Old Rutstein (três "se" aninhados), Passionate Archaeologist (habilidade no Background enquanto há comandante seu no campo) e Sephiroth, Fabled SOLDIER (Super Nova junto com a transformação). Conferir se cada nota é divergência real; depois disso as notas acabam e a auditoria segue pelas cartas não auditadas, deck a deck.
+
+### Lote 18 validado (2026-10-09)
+
+Últimas notas de aproximação. Uma divergência corrigida, duas mantidas com limitação exata, duas notas sobre comportamento correto:
+- Old Rutstein: verificada. Os três "se" eram exclusivos, então um terreno-criatura moído dava só o Tesouro. A regressão (terreno-criatura inventado no teste) falhou no script antigo; agora todas as condições são lidas antes de criar fichas. Manutenção também testada.
+- Crown of Gondor: verificada, sem mudança. As duas habilidades de equipar equivalem à redução (custo fixado ao ativar, CR 601.2f). Nota removida.
+- Sephiroth, Fabled SOLDIER: verificada, sem mudança. Sacrifício opcional ao entrar e atacar testado; o resto já tinha teste. Nota reescrita: virar à mão não cria o emblema.
+- Oath of Eorl: parcial. Única Saga dos decks; segue manual. O texto manual agora inclui o marcador de indestrutível do capítulo III, que faltava.
+- Passionate Archaeologist: parcial. Divergências registradas (perda de vida em vez de dano do comandante, um gatilho só, presença do comandante conferida na resolução, "controla" em vez de "possui"); conceder habilidade disparada a outro permanente não existe na engine.
+
+Engine: sem mudança. Testes: `packages/cards/test/audit-last-notes.test.ts` (sete). Suíte completa: 148 arquivos, 2.862 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Dois bundles sincronizados (Aragorn, Grist). Inventário: 72 verificadas, 19 parciais, 393 não auditadas.
+
+As notas de aproximação acabaram. Daqui em diante, cartas não auditadas deck a deck, começando pelo Aragorn (57 pendentes, o menor).
+
+Próximo lote (19), Humanos do Aragorn com gatilhos: Archivist of Gondor, Beregond of the Guard, Boromir, Warden of the Tower, Champions of Minas Tirith, Éomer, King of Rohan, Erkenbrand, Lord of Westfold, Faramir, Prince of Ithilien e Faramir, Steward of Gondor. Para cada uma: texto completo contra o script, rulings, regressão antes de corrigir o que divergir, e teste do comportamento inteiro para marcar verificada.

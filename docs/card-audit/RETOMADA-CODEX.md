@@ -1,6 +1,6 @@
 # Retomada pelo Codex
 
-Atualizado a cada lote. Último lote concluído: **17** (notas restantes: Adeline ataca planeswalker; Aragorn bloqueado). Próximo: **18** (últimas notas de aproximação), descrito no fim de `PROGRESS.md`.
+Atualizado a cada lote. Último lote concluído: **18** (últimas notas de aproximação). Próximo: **19** (Humanos do Aragorn, primeiro lote deck a deck), descrito no fim de `PROGRESS.md`.
 
 ## Como abrir
 

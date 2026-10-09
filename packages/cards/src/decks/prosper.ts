@@ -312,7 +312,7 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Passionate Archaeologist': {
     oracleText: 'Commander creatures you own have "Whenever you cast a spell from exile, this creature deals damage equal to that spell\'s mana value to target opponent."',
-    note: 'the ability rides on the Background while a commander creature of yours is on the battlefield',
+    note: 'the ability rides on the Background: one trigger however many commander creatures, life loss instead of damage from the commander, and the commander creature (one you control, not own) is checked on resolution',
     script: s([
       {
         kind: 'triggered',

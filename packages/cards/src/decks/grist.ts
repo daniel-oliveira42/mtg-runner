@@ -4,7 +4,7 @@
  * saying what stays with the table, or `manualOnly` with shortcuts. A `note`
  * says where a script bends the card.
  */
-import type { Effect } from '@mtg-runner/engine';
+import type { Condition, Effect } from '@mtg-runner/engine';
 import type { ScriptEntry } from '../scripts';
 import {
   BLOOD_TOKEN,
@@ -373,8 +373,9 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
   'Old Rutstein': {
     oracleText:
       'When Old Rutstein enters and at the beginning of your upkeep, mill a card. If a land card is milled this way, create a Treasure token. If a creature card is milled this way, create a 1/1 green Insect creature token. If a noncreature, nonland card is milled this way, create a Blood token.',
-    note: 'one card is milled, so the three "if"s are exclusive — nested so a created token is never read as the milled card',
+    note: 'every "if" is read before any token is made, so a created token is never read as the milled card',
     script: (() => {
+      const creatureCard: Condition = { kind: 'chosenIs', selector: { types: ['Creature'] } };
       const effect: Effect = {
         op: 'sequence',
         effects: [
@@ -382,7 +383,8 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
           {
             op: 'conditional',
             if: { kind: 'chosenIs', selector: { types: ['Land'] } },
-            then: make(TREASURE_TOKEN),
+            // a land creature card is both
+            then: { op: 'conditional', if: creatureCard, then: { op: 'sequence', effects: [make(TREASURE_TOKEN), make(INSECT_G)] }, else: make(TREASURE_TOKEN) },
             else: {
               op: 'conditional',
               if: { kind: 'chosenIs', selector: { types: ['Creature'] } },

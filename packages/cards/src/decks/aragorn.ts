@@ -63,7 +63,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Crown of Gondor': {
     oracleText:
       "Equipped creature gets +1/+1 for each creature you control.\nWhen a legendary creature you control enters, if there is no monarch, you become the monarch.\nEquip {4}. This ability costs {3} less to activate if you're the monarch.",
-    note: 'two equip abilities stand in for the reduction: {1} offered only while you are the monarch',
     script: s([
       { kind: 'static', applies: { hostOfSelf: true }, plus: { count: creatureYouControl } },
       { kind: 'triggered', trigger: { on: 'entersBattlefield', which: { ...creatureYouControl, supertypes: ['Legendary'] } }, condition: { kind: 'noMonarch' }, effect: becomeMonarch },
@@ -417,13 +416,13 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
     oracleText:
       '(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create two 1/1 white Human Soldier creature tokens.\nII — Create two 2/2 red Human Knight creature tokens with trample and haste.\nIII — Put an indestructible counter on up to one target Human. You become the monarch.',
     script: s([etb(make(HUMAN_SOLDIER, 2))], {
-      manualText: ['Saga: um marcador de saber ao entrar e depois de cada compra; sacrifique depois do III (manual, use os atalhos).'],
+      manualText: ['Saga: um marcador de saber ao entrar e depois de cada compra; sacrifique depois do III (manual, use os atalhos).', 'III: ponha um marcador de indestrutível em até um Humano alvo (manual).'],
       assists: [
         { label: 'II — 2 Cavaleiros', steps: [{ do: 'counters', counter: 'lore', delta: 1 }, { do: 'createToken', token: HUMAN_KNIGHT, count: 2 }] },
         { label: 'III — monarca', steps: [{ do: 'counters', counter: 'lore', delta: 1 }, { do: 'monarch' }] },
       ],
     }),
-    note: 'chapter I happens as it enters; II and III are buttons',
+    note: 'not a Saga to the engine: chapter I happens as it enters, II and III are buttons, and the lore counters, the indestructible counter and the sacrifice are by hand',
   },
 
   'Shared Animosity': {

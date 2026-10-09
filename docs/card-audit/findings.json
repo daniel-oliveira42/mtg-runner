@@ -1199,5 +1199,73 @@
       "Se o alvo ficar ilegal, a metade do monarca ainda acontece; pela regra, nada resolveria.",
       "Os dois gatilhos são ordenados e respondidos separadamente."
     ]
+  },
+  "Old Rutstein": {
+    "status": "verificada",
+    "classification": "Bug corrigido: os três \"se\" eram exclusivos, então um terreno-criatura moído dava só o Tesouro. Agora todas as condições são lidas antes de criar qualquer ficha, e terreno-criatura dá Tesouro e Inseto.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-last-notes.test.ts: terreno-criatura inventado dá Tesouro e Inseto; terreno, criatura e não criatura não terreno dão uma ficha cada; o gatilho de manutenção mói de novo.",
+      "packages/cards/test/grist.test.ts: exatamente uma ficha ao entrar."
+    ],
+    "engine": [
+      "Primitivas existentes (mill, chosenIs, conditional)."
+    ],
+    "remaining": []
+  },
+  "Crown of Gondor": {
+    "status": "verificada",
+    "classification": "Sem mudança de comportamento: duas habilidades de equipar ({4} fora do monarca, {1} como monarca) equivalem à redução, porque o custo é fixado ao ativar (CR 601.2f). Nota removida do script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 601.2f (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-last-notes.test.ts: só {4} oferecido sem monarca e só {1} como monarca; criatura lendária entrando dá o monarca se não houver; com monarca existente o \"se\" não dispara; +1/+1 por criatura sua."
+    ],
+    "engine": [
+      "Primitivas existentes (requires, noMonarch, static plus)."
+    ],
+    "remaining": []
+  },
+  "Oath of Eorl": {
+    "status": "parcialmente_auditada",
+    "classification": "Saga sem suporte na engine; segue manual com atalhos. O capítulo III não colocava o marcador de indestrutível nem dizia que era manual; o texto manual agora diz.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-last-notes.test.ts: duas fichas Human Soldier 1/1 ao entrar; atalhos dos capítulos II e III."
+    ],
+    "engine": [
+      "Sem mudança. Oath é a única Saga dos sete decks; marcadores de saber, gatilhos de capítulo e sacrifício pela SBA ficariam como primitiva própria."
+    ],
+    "remaining": [
+      "Marcadores de saber, capítulos II e III pela pilha, marcador de indestrutível do III e sacrifício depois do III são da mesa."
+    ]
+  },
+  "Passionate Archaeologist": {
+    "status": "parcialmente_auditada",
+    "classification": "Divergência confirmada e mantida: a habilidade concedida aos comandantes está no Background. A engine não concede habilidade disparada a outro permanente.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Perda de vida em vez de dano causado pelo comandante.",
+      "Um gatilho só, qualquer que seja o número de criaturas comandante.",
+      "A presença da criatura comandante é conferida na resolução (se ela sair em resposta, nada acontece) e lê \"que você controla\" em vez de \"que você possui\"."
+    ]
+  },
+  "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel": {
+    "status": "verificada",
+    "classification": "Sem mudança. Super Nova é criado no mesmo efeito que transforma a carta, que é a única forma de transformá-la nos scripts; virar a carta à mão, um gesto da mesa, não cria o emblema (registrado na nota).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-last-notes.test.ts: ao entrar recusa sem sacrificar; ao atacar sacrifica uma criatura, compra um card e o sacrifício drena 1.",
+      "packages/cards/test/sephiroth.test.ts: dreno a cada morte, transformação na quarta resolução com o emblema, e a face de trás sacrificando qualquer número para comprar."
+    ],
+    "engine": [
+      "Primitivas existentes (optional, sacrifice, resolvedThisTurn, transform, createEmblem)."
+    ],
+    "remaining": []
   }
 }

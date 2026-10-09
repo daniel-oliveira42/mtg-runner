@@ -58,7 +58,7 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   'Sephiroth, Fabled SOLDIER': {
     oracleText:
       'Whenever Sephiroth enters or attacks, you may sacrifice another creature. If you do, draw a card.\nWhenever another creature dies, target opponent loses 1 life and you gain 1 life. If this is the fourth time this ability has resolved this turn, transform Sephiroth.',
-    note: 'Super Nova rides on the transform: the emblem is created in the same effect that turns Sephiroth over',
+    note: 'Super Nova rides on its own transform: the emblem is created in the effect that turns Sephiroth over, so turning it over by hand makes no emblem',
     script: s(
       (() => {
         const maySacrifice: Effect = {
