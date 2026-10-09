@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { fixtures, objectView, type CardDefinition, type GameState } from '@mtg-runner/engine';
-import { act, decide, passUntil } from '../../engine/test/helpers';
+import { act, decide, passUntil, start, twoPlayerConfig } from '../../engine/test/helpers';
 import { game, mana, real } from './auditGame';
 import { deckGame, nameOf, nextTurn, onField, put } from './deckGame';
 
@@ -109,4 +109,38 @@ it('Old Rutstein mills again at the beginning of your upkeep', () => {
   s = settle(s);
   expect(s.zones[0]!.graveyard.length).toBe(graveyard + 1);
   expect(tokens(s)).toHaveLength(2);
+});
+
+/** Seat 0 with Prosper as commander on the battlefield and Passionate Archaeologist; a Dark Ritual in exile it may play. */
+function archaeologist(): GameState {
+  const names = ['Passionate Archaeologist', 'Dark Ritual', 'Swamp'];
+  const defs = [...names, 'Prosper, Tome-Bound', 'Plains'].map((n) => real(n));
+  const deck = fixtures.deck(names.map((n) => [real(n), 13] as [CardDefinition, number]), [real('Prosper, Tome-Bound')]);
+  let s = start(twoPlayerConfig(deck, fixtures.deck([[real('Plains'), 40]]), { defs, format: 'commander' })).state;
+  s = passUntil(s, (x) => x.turn.active === 0 && x.turn.step === 'main1' && x.pending?.kind === 'priority');
+  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: s.zones[0]!.command[0]!, to: 'battlefield' }).state;
+  s = put(s, 0, 'Passionate Archaeologist', 'battlefield');
+  const ritual = s.zones[0]!.library.find((id) => nameOf(s, id) === 'Dark Ritual')!;
+  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: ritual, to: 'exile' }).state;
+  const exiled = s.zones[0]!.exile.at(-1)!;
+  return mana(act(s, { type: 'manual.grantPlay', seat: 0, objectId: exiled, to: 0, until: 'endOfTurn' }).state, 'B', 1);
+}
+
+it('Passionate Archaeologist: casting from exile with your commander out costs the opponent life equal to the mana value, even if the commander leaves in response', () => {
+  let s = archaeologist();
+  const life = s.players[1]!.life;
+  s = decide(s, { kind: 'cast', objectId: s.zones[0]!.exile.at(-1)! }).state;
+  s = passUntil(s, (x) => x.stack.some((i) => i.kind === 'triggered') && x.pending?.kind === 'priority', 10);
+  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: onField(s, 'Prosper, Tome-Bound')[0]!, to: 'graveyard' }).state;
+  s = settle(s);
+  expect(s.players[1]!.life).toBe(life - 1);
+});
+
+it('Passionate Archaeologist does nothing without a commander creature of yours on the battlefield', () => {
+  let s = archaeologist();
+  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: onField(s, 'Prosper, Tome-Bound')[0]!, to: 'graveyard' }).state;
+  s = settle(s);
+  const life = s.players[1]!.life;
+  s = settle(decide(s, { kind: 'cast', objectId: s.zones[0]!.exile.at(-1)! }).state);
+  expect([s.players[1]!.life, s.stack]).toEqual([life, []]);
 });

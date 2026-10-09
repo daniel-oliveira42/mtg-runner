@@ -40,9 +40,9 @@
       }
     ],
     "statuses": {
-      "nao_auditada": 393,
-      "verificada": 72,
-      "parcialmente_auditada": 19
+      "nao_auditada": 385,
+      "verificada": 77,
+      "parcialmente_auditada": 22
     }
   },
   "cards": [
@@ -808,13 +808,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Dois bugs corrigidos. (1) \"No passo final do monarca\" era tratado como \"se\" interveniente, então se o monarca mudasse com o gatilho na pilha, ninguém comprava. Agora é parte do evento (onlyIf), e \"esse jogador\" compra. (2) \"Seu comandante\" lia comandante que você controla; agora é o comandante que você possui, inclusive sob controle de outro jogador (CR 903.3).",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 603.4 e 903.3 (texto oficial de 2026-09-25).",
+        "packages/cards/test/audit-aragorn-humans.test.ts: monarca muda em resposta e o jogador do passo final ainda compra; o monarca oponente compra no passo final dele; sem monarca nada dispara; só o comandante (não outra criatura) dá o monarca; o seu comandante controlado pelo oponente também dá."
       ],
+      "engine": [
+        "Campo onlyIf em habilidade disparada e seletor ownedBy; packages/engine/test/only-if-source-power.test.ts."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Archivist of Gondor",
@@ -1397,7 +1401,7 @@
           "oracleText": "Destroy target artifact, creature, or planeswalker.",
           "oracleSha256": "c61436e2b960021e9901d6541efdabebdae6d7cb0503e9549e4f48986625a9bc",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:359"
+            "packages/cards/src/decks/prosper.ts:357"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1444,13 +1448,16 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Verificada sem alteração no script.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-humans.test.ts: +1/+1 e vigilância para suas criaturas quando ele ou outro Humano seu entra; nada por não Humano nem por Humano do oponente."
       ],
+      "engine": [
+        "Primitivas existentes."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Beregond of the Guard",
@@ -1656,7 +1663,7 @@
           "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
           "oracleSha256": "6d7ffcca54c318cdf80588b46f4235657d68a5778de32ec7d57cdcb2591a6ab5",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:448"
+            "packages/cards/src/decks/prosper.ts:446"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2040,12 +2047,18 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Sacrifício verificado; o resto segue manual e declarado.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-humans.test.ts: sacrificar Boromir dá indestrutível às suas criaturas."
+      ],
+      "engine": [
+        "Sem mudança."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Anular a mágica do oponente conjurada sem gastar mana segue manual (a engine não registra a mana gasta na conjuração).",
+        "O Anel tenta você segue manual."
       ],
       "faces": [
         {
@@ -2678,12 +2691,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Monarca ao entrar verificado; o imposto de ataque segue manual e declarado.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-humans.test.ts: vira monarca ao entrar."
+      ],
+      "engine": [
+        "Sem mudança."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Pagar {X} ou não atacar você neste combate segue manual (a engine não tem restrição de ataque com custo)."
       ],
       "faces": [
         {
@@ -2723,7 +2741,7 @@
           "oracleText": "+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.\n+1: Add {R}{R}.\n−3: Chandra deals 4 damage to target creature.\n−7: You get an emblem with \"Whenever you cast a spell, this emblem deals 5 damage to any target.\"",
           "oracleSha256": "5650b4974341d8ad20359f78402a86df125d9b7707b782b08afcd00317f8f1a1",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:418"
+            "packages/cards/src/decks/prosper.ts:416"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3290,7 +3308,7 @@
           "oracleText": "Exile the top X cards of your library. Until the end of your next turn, you may play those cards.",
           "oracleSha256": "90d576c6a31f6b29759e5c8b4d3ce47b79dd17e486a78ab2fb2a154175e45091",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:364"
+            "packages/cards/src/decks/prosper.ts:362"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4214,7 +4232,7 @@
           "oracleText": "Delayed Blast Fireball deals 2 damage to each opponent and each creature they control. If this spell was cast from exile, it deals 5 damage to each opponent and each creature they control instead.\nForetell {4}{R}{R} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
           "oracleSha256": "f7720c136ce52966e8020abd33f522fbfa1912c359dff760dcc5285b86e41a49",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:369"
+            "packages/cards/src/decks/prosper.ts:367"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4792,13 +4810,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Bug corrigido: com Éomer fora do campo antes da resolução, o dano era 0. Agora usa o último poder conhecido dele (CR 608.2h).",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 608.2h (texto oficial de 2026-09-25).",
+        "packages/cards/test/audit-aragorn-humans.test.ts: entra com um marcador por outro Humano (sem contar a si mesmo), o jogador alvo vira monarca e Éomer causa dano igual ao poder; saindo em resposta, causa o último poder."
       ],
+      "engine": [
+        "powerOf 'self' lê departedSourcePower (memória do lote 16); packages/engine/test/only-if-source-power.test.ts."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Éomer, King of Rohan",
@@ -4896,13 +4918,16 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Verificada sem alteração no script.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-humans.test.ts: +1/+0 para suas criaturas quando ele ou outro Humano seu entra, somado ao Beregond; nada por não Humano nem por Humano do oponente."
       ],
+      "engine": [
+        "Primitivas existentes."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Erkenbrand, Lord of Westfold",
@@ -5318,12 +5343,16 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Manual declarado com atalhos; texto conferido.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+      ],
+      "engine": [
+        "Sem mudança."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Escolher oponente, gatilho atrasado no próximo passo final dele e saber se ele atacou você ficam com a mesa (atalhos de comprar e de três Soldados)."
       ],
       "faces": [
         {
@@ -5350,13 +5379,16 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Verificada sem alteração no script.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-aragorn-humans.test.ts: lendária de valor de mana 3 não dá o monarca, de valor 4 dá; sem monarca o passo final passa sem gatilho; como monarca, dois Soldados Humanos 1/1."
       ],
+      "engine": [
+        "Primitivas existentes."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Faramir, Steward of Gondor",
@@ -5627,7 +5659,7 @@
           "oracleText": "Each opponent exiles cards from the top of their library until they exile a nonland card. You may cast any number of spells from among those nonland cards without paying their mana costs.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
           "oracleSha256": "1bdce0dc0ab0c56caa34bb053c71342f275d404e7f83c41422a05d0dade18752",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:453"
+            "packages/cards/src/decks/prosper.ts:451"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -7461,7 +7493,7 @@
           "oracleText": "Exile all the cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.",
           "oracleSha256": "35e04aaf3ca3503f1f4bcbabdfec4e154ede4989cdadf5e644f7f0ade9abbec4",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:459"
+            "packages/cards/src/decks/prosper.ts:457"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7621,7 +7653,7 @@
           "oracleText": "Exile target creature. Until the end of your next turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.",
           "oracleSha256": "383131877498c905c3d718ac56131dea78d85747bb4f8ae8771a4a782123ba2f",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:391"
+            "packages/cards/src/decks/prosper.ts:389"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7685,7 +7717,7 @@
           "oracleText": "Exile the top three cards of your library. Until the end of your next turn, you may play those cards. If this spell was cast from a graveyard, you may play cards this way without paying their mana costs.\nFlashback {7}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
           "oracleSha256": "1555fd5b10469b8146b439158780705edc5c2f2acfd5d975db203bdd346c8503",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:473"
+            "packages/cards/src/decks/prosper.ts:471"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7717,7 +7749,7 @@
           "oracleText": "Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs.\nParadigm (Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases.)",
           "oracleSha256": "5ca5e13c91d0ffea997e4688b99ee9afb5836cca94b9fe68c5a1e910e854ffce",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:479"
+            "packages/cards/src/decks/prosper.ts:477"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -8003,7 +8035,7 @@
           "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Add {R} for each card in target opponent's hand.\n• Exile the top three cards of your library. You may play them this turn.",
           "oracleSha256": "8ed9d6e3b52bbe5d7ee22436266d7d59d877e1a32eaa8e72076bded21b4c4078",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:485"
+            "packages/cards/src/decks/prosper.ts:483"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -8341,7 +8373,7 @@
           "oracleText": "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nExile the top two cards of your library. Until the end of your next turn, you may play those cards.",
           "oracleSha256": "17229187214be1ceb81cfe7d91f013a1e6534410c9f5ccfafc26c7f645211906",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:491"
+            "packages/cards/src/decks/prosper.ts:489"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9927,17 +9959,19 @@
         "apps/desktop/src/decks/prosper.json"
       ],
       "status": "parcialmente_auditada",
-      "classification": "Divergência confirmada e mantida: a habilidade concedida aos comandantes está no Background. A engine não concede habilidade disparada a outro permanente.",
+      "classification": "Corrigido em parte: a presença da sua criatura comandante agora é conferida quando a mágica é conjurada, não na resolução (sair em resposta não cancela mais), e conta o comandante que você possui. O resto continua no Background, porque a engine não concede habilidade disparada a outro permanente.",
       "evidence": [
-        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-last-notes.test.ts: com Prosper no campo, conjurar Dark Ritual do exílio custa 1 de vida ao oponente mesmo se Prosper sair em resposta; sem comandante no campo, nada dispara."
       ],
       "engine": [
-        "Sem mudança."
+        "onlyIf e ownedBy; packages/engine/test/only-if-source-power.test.ts."
       ],
       "remaining": [
         "Perda de vida em vez de dano causado pelo comandante.",
         "Um gatilho só, qualquer que seja o número de criaturas comandante.",
-        "A presença da criatura comandante é conferida na resolução (se ela sair em resposta, nada acontece) e lê \"que você controla\" em vez de \"que você possui\"."
+        "Com o comandante sob controle de outro jogador, quem dispara é o dono do Background, não o controlador da criatura.",
+        "Se a mágica sair da pilha antes da resolução, nada acontece."
       ],
       "faces": [
         {
@@ -9949,7 +9983,7 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "the ability rides on the Background: one trigger however many commander creatures, life loss instead of damage from the commander, and the commander creature (one you control, not own) is checked on resolution",
+          "note": "the ability rides on the Background: one trigger however many commander creatures, and life loss instead of damage from the commander",
           "sourceMatchesBundle": true
         }
       ]
@@ -10600,7 +10634,7 @@
           "oracleText": "When this enchantment enters, create two Treasure tokens.\nThe first spell you cast each turn that mana from a Treasure was spent to cast has cascade. (When you cast the spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
           "oracleSha256": "332bb9ed76bbcf39e2b59c083b1f46c4b3f74c39ed1c7d00019705de225f8ea3",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:331"
+            "packages/cards/src/decks/prosper.ts:329"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10669,7 +10703,7 @@
           "oracleText": "Choose one —\n• Exile target player's graveyard.\n• Destroy target artifact.\n• Each creature deals 1 damage to its controller.",
           "oracleSha256": "3f6e79449e961140b9ecc997a540e9af72253b33bc21d7984bb98c299a4065f2",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:402"
+            "packages/cards/src/decks/prosper.ts:400"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -10891,7 +10925,7 @@
           "oracleText": "Roll two d12 and choose one result. Reckless Endeavor deals damage equal to that result to each creature. Then create a number of Treasure tokens equal to the other result.",
           "oracleSha256": "9a3934c5ea7fe51290cf78589f16f59b636d0d5dbcba10f0cfa830f017b55796",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:497"
+            "packages/cards/src/decks/prosper.ts:495"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -10953,7 +10987,7 @@
           "oracleText": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
           "oracleSha256": "d0401eb08b4bb5ec4f4acb840207bf89107c642a7719c390702e961a11d5d784",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:502"
+            "packages/cards/src/decks/prosper.ts:500"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11073,7 +11107,7 @@
           "oracleText": "Whenever a creature an opponent controls dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nAt the beginning of your upkeep, if you control ten or more Treasures, you win the game.",
           "oracleSha256": "16d5858b8d938521524331a3262202d5fa8cd7723092e757d9e589dfd097a5b1",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:337"
+            "packages/cards/src/decks/prosper.ts:335"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13798,7 +13832,7 @@
           "oracleText": "Destroy target creature. It can't be regenerated.",
           "oracleSha256": "21cd73015b875a9852cf967b2a0b94fe507124f7887056ca38d05a48d35e3368",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:407"
+            "packages/cards/src/decks/prosper.ts:405"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14049,7 +14083,7 @@
           "oracleText": "At the beginning of your upkeep, exile the top card of your library.\nDuring your turn, if an opponent lost life this turn, you may play lands and cast spells from among cards exiled with this enchantment.\n{3}{R}: This enchantment deals 1 damage to target opponent or planeswalker.",
           "oracleSha256": "7b2237e4f7feb840a5280b482adeac8ae780c5abd08fb82bb7bea6a14a4efc7a",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:345"
+            "packages/cards/src/decks/prosper.ts:343"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15485,7 +15519,7 @@
           "oracleText": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
           "oracleSha256": "d0401eb08b4bb5ec4f4acb840207bf89107c642a7719c390702e961a11d5d784",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:507"
+            "packages/cards/src/decks/prosper.ts:505"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15585,7 +15619,7 @@
           "oracleText": "Choose one —\n• Break Their Chains — Destroy target artifact.\n• Interrogate Them — Exile the top three cards of target opponent's library. Choose one of them. Until the end of your next turn, you may play that card, and you may spend mana as though it were mana of any color to cast it.",
           "oracleSha256": "21984ded143ab53dca2aa4bcb80a5e87711def22829248a3875cf4500892ff1d",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:412"
+            "packages/cards/src/decks/prosper.ts:410"
           ],
           "coverage": "manual_declarado",
           "manualText": [

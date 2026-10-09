@@ -66,6 +66,8 @@ export interface Selector {
   attackingPlayer?: boolean;
   /** attacking one of your opponents or a planeswalker they control */
   attackingOpponent?: boolean;
+  /** owned by you, whoever controls it — "your commander" is the one from your deck (CR 903.3) */
+  ownedBy?: 'you';
   /** power greater than the source's (its last known power once it has left) — "with greater power"; checked when choosing and when resolving targets */
   greaterPowerThanSelf?: boolean;
 }
@@ -455,7 +457,11 @@ export type Ability =
    * `condition` is an intervening "if" (CR 603.4): checked when it triggers and again on resolution.
    * `zone: 'graveyard'` triggers from its owner's graveyard (Bloodghast). `oncePerTurn` (ADR-035).
    */
-  | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[]; condition?: Condition; zone?: 'graveyard'; oncePerTurn?: boolean }
+  /**
+   * `condition` is an intervening "if" (CR 603.4): checked when it triggers and again on resolution.
+   * `onlyIf` is part of the trigger event ("at the beginning of the monarch's end step"): checked only when it triggers.
+   */
+  | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[]; condition?: Condition; onlyIf?: Condition; zone?: 'graveyard'; oncePerTurn?: boolean }
   /**
    * goes on the stack like a spell; the source may already be gone by resolution (e.g. sacrificeSelf).
    * `timing: 'sorcery'` = "activate only as a sorcery"; `zone: 'graveyard'` = activated from the graveyard (Reassembling Skeleton)

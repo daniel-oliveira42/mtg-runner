@@ -138,8 +138,8 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
     oracleText:
       "When your commander deals combat damage to a player, if there is no monarch, you become the monarch.\nAt the beginning of the monarch's end step, that player draws a card.",
     script: s([
-      { kind: 'triggered', trigger: { on: 'dealsCombatDamage', which: { ...creatureYouControl, commander: true } }, condition: { kind: 'noMonarch' }, effect: becomeMonarch },
-      { kind: 'triggered', trigger: { on: 'endStep', whose: 'each' }, condition: { kind: 'isMonarch', who: 'subjectPlayer' }, effect: { op: 'draw', player: 'subjectPlayer', count: 1 } },
+      { kind: 'triggered', trigger: { on: 'dealsCombatDamage', which: { types: ['Creature'], commander: true, ownedBy: 'you' } }, condition: { kind: 'noMonarch' }, effect: becomeMonarch },
+      { kind: 'triggered', trigger: { on: 'endStep', whose: 'each' }, onlyIf: { kind: 'isMonarch', who: 'subjectPlayer' }, effect: { op: 'draw', player: 'subjectPlayer', count: 1 } },
     ]),
   },
 

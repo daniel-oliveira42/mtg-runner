@@ -83,6 +83,8 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
     const id = objectRefs(state, a.powerOf, env)[0];
     const o = id !== undefined ? state.objects[id] : undefined;
     if (o) return Math.max(0, computeCharacteristics(state, o).power ?? 0);
+    // a source that left while its trigger was pending: its last known power (CR 608.2h)
+    if (a.powerOf === 'self' && env.self != null && state.departedSourcePower?.[env.self] !== undefined) return Math.max(0, state.departedSourcePower[env.self]!);
     return lastKnownOf(a.powerOf, env)?.power ?? 0;
   }
   const id = objectRefs(state, a.countersOn, env)[0];

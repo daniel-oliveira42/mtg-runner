@@ -1242,17 +1242,19 @@
   },
   "Passionate Archaeologist": {
     "status": "parcialmente_auditada",
-    "classification": "Divergência confirmada e mantida: a habilidade concedida aos comandantes está no Background. A engine não concede habilidade disparada a outro permanente.",
+    "classification": "Corrigido em parte: a presença da sua criatura comandante agora é conferida quando a mágica é conjurada, não na resolução (sair em resposta não cancela mais), e conta o comandante que você possui. O resto continua no Background, porque a engine não concede habilidade disparada a outro permanente.",
     "evidence": [
-      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-last-notes.test.ts: com Prosper no campo, conjurar Dark Ritual do exílio custa 1 de vida ao oponente mesmo se Prosper sair em resposta; sem comandante no campo, nada dispara."
     ],
     "engine": [
-      "Sem mudança."
+      "onlyIf e ownedBy; packages/engine/test/only-if-source-power.test.ts."
     ],
     "remaining": [
       "Perda de vida em vez de dano causado pelo comandante.",
       "Um gatilho só, qualquer que seja o número de criaturas comandante.",
-      "A presença da criatura comandante é conferida na resolução (se ela sair em resposta, nada acontece) e lê \"que você controla\" em vez de \"que você possui\"."
+      "Com o comandante sob controle de outro jogador, quem dispara é o dono do Background, não o controlador da criatura.",
+      "Se a mágica sair da pilha antes da resolução, nada acontece."
     ]
   },
   "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel": {
@@ -1267,5 +1269,109 @@
       "Primitivas existentes (optional, sacrifice, resolvedThisTurn, transform, createEmblem)."
     ],
     "remaining": []
+  },
+  "Archivist of Gondor": {
+    "status": "verificada",
+    "classification": "Dois bugs corrigidos. (1) \"No passo final do monarca\" era tratado como \"se\" interveniente, então se o monarca mudasse com o gatilho na pilha, ninguém comprava. Agora é parte do evento (onlyIf), e \"esse jogador\" compra. (2) \"Seu comandante\" lia comandante que você controla; agora é o comandante que você possui, inclusive sob controle de outro jogador (CR 903.3).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.4 e 903.3 (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-aragorn-humans.test.ts: monarca muda em resposta e o jogador do passo final ainda compra; o monarca oponente compra no passo final dele; sem monarca nada dispara; só o comandante (não outra criatura) dá o monarca; o seu comandante controlado pelo oponente também dá."
+    ],
+    "engine": [
+      "Campo onlyIf em habilidade disparada e seletor ownedBy; packages/engine/test/only-if-source-power.test.ts."
+    ],
+    "remaining": []
+  },
+  "Beregond of the Guard": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: +1/+1 e vigilância para suas criaturas quando ele ou outro Humano seu entra; nada por não Humano nem por Humano do oponente."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Erkenbrand, Lord of Westfold": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: +1/+0 para suas criaturas quando ele ou outro Humano seu entra, somado ao Beregond; nada por não Humano nem por Humano do oponente."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Éomer, King of Rohan": {
+    "status": "verificada",
+    "classification": "Bug corrigido: com Éomer fora do campo antes da resolução, o dano era 0. Agora usa o último poder conhecido dele (CR 608.2h).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 608.2h (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-aragorn-humans.test.ts: entra com um marcador por outro Humano (sem contar a si mesmo), o jogador alvo vira monarca e Éomer causa dano igual ao poder; saindo em resposta, causa o último poder."
+    ],
+    "engine": [
+      "powerOf 'self' lê departedSourcePower (memória do lote 16); packages/engine/test/only-if-source-power.test.ts."
+    ],
+    "remaining": []
+  },
+  "Faramir, Steward of Gondor": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: lendária de valor de mana 3 não dá o monarca, de valor 4 dá; sem monarca o passo final passa sem gatilho; como monarca, dois Soldados Humanos 1/1."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Boromir, Warden of the Tower": {
+    "status": "parcialmente_auditada",
+    "classification": "Sacrifício verificado; o resto segue manual e declarado.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: sacrificar Boromir dá indestrutível às suas criaturas."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Anular a mágica do oponente conjurada sem gastar mana segue manual (a engine não registra a mana gasta na conjuração).",
+      "O Anel tenta você segue manual."
+    ]
+  },
+  "Champions of Minas Tirith": {
+    "status": "parcialmente_auditada",
+    "classification": "Monarca ao entrar verificado; o imposto de ataque segue manual e declarado.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: vira monarca ao entrar."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Pagar {X} ou não atacar você neste combate segue manual (a engine não tem restrição de ataque com custo)."
+    ]
+  },
+  "Faramir, Prince of Ithilien": {
+    "status": "parcialmente_auditada",
+    "classification": "Manual declarado com atalhos; texto conferido.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Escolher oponente, gatilho atrasado no próximo passo final dele e saber se ele atacou você ficam com a mesa (atalhos de comprar e de três Soldados)."
+    ]
   }
 }

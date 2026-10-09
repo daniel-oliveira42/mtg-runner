@@ -2372,8 +2372,8 @@
                     "types": [
                       "Creature"
                     ],
-                    "controller": "you",
-                    "commander": true
+                    "commander": true,
+                    "ownedBy": "you"
                   }
                 },
                 "condition": {
@@ -2391,7 +2391,7 @@
                   "on": "endStep",
                   "whose": "each"
                 },
-                "condition": {
+                "onlyIf": {
                   "kind": "isMonarch",
                   "who": "subjectPlayer"
                 },

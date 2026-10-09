@@ -193,6 +193,7 @@ export function matchesSelector(
   if (sel.controller === 'you' && obj.controller !== you) return false;
   if (sel.controller === 'opponent' && obj.controller === you) return false;
   if (sel.excludeSelf && objectId === self) return false;
+  if (sel.ownedBy === 'you' && state.cards[obj.cardId]?.owner !== you) return false;
   if (sel.isSelf && objectId !== self) return false;
   if (sel.attacking !== undefined && (obj.attacking !== null) !== sel.attacking) return false;
   if (sel.attackingPlayer !== undefined && (obj.attacking !== null && obj.attackingPlaneswalker == null) !== sel.attackingPlayer) return false;

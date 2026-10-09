@@ -883,6 +883,7 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent, additional: { holder: H
         const amount = f.amount !== undefined ? { amount: f.amount } : {};
         const env = { controller: holder.controller, self: holder.objectId, targets: [], x: 0, subject: f.subject, subjectPlayer: f.subjectPlayer, ...amount };
         if (ab.condition && !evalCondition(state, ab.condition, env)) continue;
+        if (ab.onlyIf && !evalCondition(state, ab.onlyIf, env)) continue;
         const batch = batched ? { batchKey: ctx.moveBatch } : {};
         found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer, abilityIndex, ...amount, ...batch }, ability: ab });
         if (ab.oncePerTurn) {

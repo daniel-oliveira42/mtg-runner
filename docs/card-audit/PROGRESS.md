@@ -196,3 +196,22 @@ Engine: sem mudança. Testes: `packages/cards/test/audit-last-notes.test.ts` (se
 As notas de aproximação acabaram. Daqui em diante, cartas não auditadas deck a deck, começando pelo Aragorn (57 pendentes, o menor).
 
 Próximo lote (19), Humanos do Aragorn com gatilhos: Archivist of Gondor, Beregond of the Guard, Boromir, Warden of the Tower, Champions of Minas Tirith, Éomer, King of Rohan, Erkenbrand, Lord of Westfold, Faramir, Prince of Ithilien e Faramir, Steward of Gondor. Para cada uma: texto completo contra o script, rulings, regressão antes de corrigir o que divergir, e teste do comportamento inteiro para marcar verificada.
+
+### Lote 19 validado (2026-10-09)
+
+Humanos do Aragorn com gatilhos (primeiro lote deck a deck). Quatro regressões falharam antes da correção:
+- Archivist of Gondor: verificada. "No passo final do monarca" era "se" interveniente: com o monarca mudando em resposta, ninguém comprava. E "seu comandante" lia o que você controla, não o que você possui (CR 903.3).
+- Éomer, King of Rohan: verificada. Saindo antes da resolução, o dano era 0; agora é o último poder conhecido.
+- Passionate Archaeologist (do lote 18): segue parcial. A presença do comandante passou a ser conferida ao conjurar, não na resolução, e conta o comandante que você possui. Limitações restantes registradas.
+- Beregond of the Guard, Erkenbrand, Lord of Westfold e Faramir, Steward of Gondor: verificadas sem mudança.
+- Boromir, Warden of the Tower, Champions of Minas Tirith e Faramir, Prince of Ithilien: parciais. Partes testáveis testadas; anulação por mágica sem mana, imposto de ataque e gatilho atrasado seguem manuais e declarados.
+
+Engine:
+- `onlyIf` em habilidade disparada: faz parte do evento, conferido só ao disparar; `condition` continua sendo o "se" interveniente (CR 603.4).
+- Seletor `ownedBy: 'you'`.
+- `powerOf: 'self'` lê `departedSourcePower` quando a fonte saiu com o gatilho pendente.
+- Quatro testes com fixtures em `only-if-source-power.test.ts` (estado salvo em JSON, gatilho que não dispara, poda da memória, dono vs controlador).
+
+Suíte completa: 150 arquivos, 2.877 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Dois bundles sincronizados. Inventário: 77 verificadas, 22 parciais, 385 não auditadas.
+
+Próximo lote (20), mais criaturas do Aragorn: Bastion Protector, Coppercoat Vanguard, Combat Celebrant, Frontline Medic, Gilraen, Dúnedain Protector, Lossarnach Captain, Prince Imrahil the Fair e Riders of Rohan.

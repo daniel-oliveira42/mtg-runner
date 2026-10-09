@@ -1,6 +1,6 @@
 # Retomada pelo Codex
 
-Atualizado a cada lote. Último lote concluído: **18** (últimas notas de aproximação). Próximo: **19** (Humanos do Aragorn, primeiro lote deck a deck), descrito no fim de `PROGRESS.md`.
+Atualizado a cada lote. Último lote concluído: **19** (Humanos do Aragorn com gatilhos). Próximo: **20** (mais criaturas do Aragorn), descrito no fim de `PROGRESS.md`.
 
 ## Como abrir
 

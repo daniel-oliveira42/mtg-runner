@@ -4229,6 +4229,20 @@
                   "what": "subject",
                   "zone": "exile"
                 },
+                "onlyIf": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "commander": true,
+                      "ownedBy": "you"
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                },
                 "targets": [
                   {
                     "kind": "player",
@@ -4236,29 +4250,12 @@
                   }
                 ],
                 "effect": {
-                  "op": "conditional",
-                  "if": {
-                    "kind": "compare",
-                    "left": {
-                      "count": {
-                        "types": [
-                          "Creature"
-                        ],
-                        "controller": "you",
-                        "commander": true
-                      }
-                    },
-                    "op": ">=",
-                    "right": 1
+                  "op": "loseLife",
+                  "player": {
+                    "target": 0
                   },
-                  "then": {
-                    "op": "loseLife",
-                    "player": {
-                      "target": 0
-                    },
-                    "amount": {
-                      "manaValueOf": "subject"
-                    }
+                  "amount": {
+                    "manaValueOf": "subject"
                   }
                 }
               }
