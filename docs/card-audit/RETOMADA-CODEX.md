@@ -1,6 +1,6 @@
 # Retomada pelo Codex
 
-Atualizado a cada lote. Último lote concluído: **16** (aproximações anotadas: ataque, entradas no turno, poder maior e mana de qualquer cor). Próximo: **17** (notas restantes a conferir), descrito no fim de `PROGRESS.md`.
+Atualizado a cada lote. Último lote concluído: **17** (notas restantes: Adeline ataca planeswalker; Aragorn bloqueado). Próximo: **18** (últimas notas de aproximação), descrito no fim de `PROGRESS.md`.
 
 ## Como abrir
 

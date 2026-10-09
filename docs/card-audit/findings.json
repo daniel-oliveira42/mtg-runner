@@ -216,11 +216,12 @@
   },
   "Generous Gift": {
     "status": "verificada",
-    "classification": "Verificada sem alteração no script.",
+    "classification": "Verificada sem alteração no script. A nota (indestrutível sobrevive e o controlador ainda ganha o Elefante) descrevia a regra correta e saiu do script.",
     "evidence": [
       "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
       "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
-      "packages/cards/test/audit-removal.test.ts: Destrói antes da ficha verde 3/3; controlador alterado, indestrutível e alvo ilegal."
+      "packages/cards/test/audit-removal.test.ts: Destrói antes da ficha verde 3/3; controlador alterado, indestrutível e alvo ilegal.",
+      "packages/cards/test/audit-notes.test.ts: Elefante para o controlador do alvo destruído e do alvo indestrutível."
     ],
     "engine": [
       "Primitivas existentes."
@@ -1142,6 +1143,61 @@
     ],
     "remaining": [
       "Um terreno animado exilado assim ainda pode ser jogado como terreno (o ruling diz que não). A duração até o fim do seu próximo turno usa a primitiva existente e não foi retestada neste lote."
+    ]
+  },
+  "Adeline, Resplendent Cathar": {
+    "status": "verificada",
+    "classification": "Bug corrigido: as fichas atacavam sempre o jogador. Agora, para cada ficha de um oponente que controla planeswalker, o controlador escolhe um deles ou nenhum (o jogador) ao entrar (CR 508.4).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 508.4 (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-notes.test.ts: mesa de três, ficha do oponente com Grist pergunta e ataca o planeswalker escolhido (lealdade cai no combate) ou o jogador; a do outro oponente não pergunta.",
+      "packages/cards/test/aragorn.test.ts: poder igual às suas criaturas e uma ficha por oponente."
+    ],
+    "engine": [
+      "createToken attacking eachOpponent pergunta por chooseObjects (mín. 0, máx. 1) e aplica com a operação interna attackChosen; as fichas voltam a ser `chosen` depois; packages/engine/test/token-attack-planeswalker.test.ts."
+    ],
+    "remaining": []
+  },
+  "Unbreakable Formation": {
+    "status": "verificada",
+    "classification": "Sem mudança de comportamento: ler a fase na resolução equivale a ler na conjuração, porque a fase não termina com a mágica na pilha e a engine não copia mágicas. Nota removida do script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-notes.test.ts: na sua fase principal ganha marcador, vigilância e indestrutível; no seu combate e na fase principal do oponente, só indestrutível."
+    ],
+    "engine": [
+      "Condição yourMainPhase existente."
+    ],
+    "remaining": []
+  },
+  "Mirkwood Bats": {
+    "status": "verificada",
+    "classification": "Sem mudança de comportamento: uma ficha só entra no campo sendo criada, então \"você cria\" equivale a ficha entrando sob seu controle. Nota removida do script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-notes.test.ts: cada ficha criada por você e cada ficha sacrificada drenam 1; ficha criada pelo oponente não."
+    ],
+    "engine": [
+      "Gatilhos entersBattlefield e sacrificed existentes."
+    ],
+    "remaining": []
+  },
+  "Aragorn, King of Gondor": {
+    "status": "parcialmente_auditada",
+    "classification": "Divergência confirmada e mantida: \"até um alvo\" mais a metade do monarca são uma habilidade só, mas o script usa dois gatilhos. Com a decisão pública exigindo exatamente um alvo por espaço (bloqueio do lote 13), não há como escolher zero alvos.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 608.2b (texto oficial de 2026-09-25): com todos os alvos ilegais, a habilidade inteira não resolve.",
+      "packages/cards/test/aragorn.test.ts: vira monarca ao entrar; como monarca, nenhuma criatura bloqueia."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "É preciso mirar uma criatura enquanto houver alguma (o próprio Aragorn serve como escolha inócua).",
+      "Se o alvo ficar ilegal, a metade do monarca ainda acontece; pela regra, nada resolveria.",
+      "Os dois gatilhos são ordenados e respondidos separadamente."
     ]
   }
 }

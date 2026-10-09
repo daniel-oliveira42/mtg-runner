@@ -202,7 +202,10 @@ export type Effect =
   | { op: 'addMana'; player: PlayerRef; pip: ManaType; amount: Amount }
   | { op: 'loseLife'; player: PlayerRef; amount: Amount }
   | { op: 'draw'; player: PlayerRef; count: Amount }
-  /** `attacking: 'eachOpponent'`: `count` tokens per opponent, each tapped and attacking that player (ADR-039) */
+  /**
+   * `attacking: 'eachOpponent'`: `count` tokens per opponent, each tapped and attacking that player (ADR-039),
+   * or a planeswalker that player controls, chosen by the controller as it enters (CR 508.4)
+   */
   | { op: 'createToken'; player: PlayerRef; token: TokenSpec; count: Amount; attacking?: 'eachOpponent' }
   /** until end of turn; `flags` like `cantBlock`/`unblockable` ride along (ADR-030) */
   /** `scale` multiplies power and toughness by an amount: "-X/-X" is `power: -1, toughness: -1, scale: 'x'` (ADR-037) */
@@ -280,6 +283,8 @@ export type Effect =
   // --- ADR-039 ------------------------------------------------------------
   /** counter each referenced spell on the stack */
   | { op: 'counterSpell'; what: ObjectRef }
+  /** each referenced attacking creature attacks the planeswalker in `chosen` instead of its player — written by the interpreter, never by a card */
+  | { op: 'attackChosen'; what: ObjectRef }
   /**
    * Look at the top `count` cards of your library, put up to `max` matching `filter` into `to`, and
    * the rest on the bottom — "look at the top six … put the rest on the bottom" (ADR-039)
@@ -796,6 +801,8 @@ export function describeEffect(e: Effect): string {
       return `look at the top ${amountStr(e.count)} and put them back in any order`;
     case 'counterSpell':
       return 'counter';
+    case 'attackChosen':
+      return 'attack that planeswalker';
     case 'dig':
       return `look at the top ${e.count} cards`;
     case 'grantPlay':

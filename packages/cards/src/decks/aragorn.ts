@@ -45,7 +45,7 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Aragorn, King of Gondor': {
     oracleText:
       "Vigilance, lifelink\nWhen Aragorn enters, you become the monarch.\nWhenever Aragorn attacks, up to one target creature can't block this turn. If you're the monarch, creatures can't block this turn.",
-    note: 'the monarch half is its own trigger, so it still happens when there is no creature to target',
+    note: '"up to one target" plus the monarch half are two triggers: a target must be chosen while any creature is on the battlefield, and the monarch half still happens if that target becomes illegal',
     script: s([
       etb(becomeMonarch),
       {
@@ -129,7 +129,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Adeline, Resplendent Cathar': {
     oracleText:
       "Vigilance\nAdeline's power is equal to the number of creatures you control.\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.",
-    note: 'the tokens attack the player, never a planeswalker',
     script: s([
       { kind: 'static', applies: { isSelf: true }, plus: { count: creatureYouControl }, plusTo: 'power' },
       { kind: 'triggered', trigger: { on: 'attacks', which: { oneOrMore: creatureYouControl } }, effect: { op: 'createToken', player: 'controller', token: HUMAN, count: 1, attacking: 'eachOpponent' } },
@@ -479,7 +478,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
         { targets: [{ kind: 'object', selector: {} }] },
       ),
     ]),
-    note: 'an indestructible permanent survives and its controller still gets the Elephant',
   },
 
   "Teferi's Protection": {
@@ -491,7 +489,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Unbreakable Formation': {
     oracleText:
       'Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.',
-    note: 'the addendum reads the phase at resolution',
     script: s([
       spell({
         op: 'sequence',

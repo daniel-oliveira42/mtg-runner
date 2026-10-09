@@ -166,3 +166,18 @@ Engine:
 Suíte completa: 145 arquivos, 2.848 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Três bundles sincronizados. Inventário: 66 verificadas, 16 parciais, 402 não auditadas.
 
 Próximo lote (17), notas restantes que podem esconder divergência: Aragorn, King of Gondor (metade do monarca como gatilho próprio, mesmo sem alvo); Adeline, Resplendent Cathar (fichas atacam sempre o jogador, nunca um planeswalker dele); Generous Gift (indestrutível sobrevive e o controlador ainda ganha o Elefante); Unbreakable Formation (adendo lê a fase na resolução); Mirkwood Bats ("criar" tratado como ficha entrando sob seu controle). Antes de editar, conferir se cada nota descreve divergência real das regras; nota que só explica comportamento correto vira evidência e sai do script.
+
+### Lote 17 validado (2026-10-09)
+
+Notas restantes conferidas contra as regras. Uma divergência corrigida, uma mantida com bloqueio, três notas que só explicavam o comportamento correto (viraram evidência e saíram do script):
+- Adeline, Resplendent Cathar: verificada. As fichas atacavam sempre o jogador; agora, para cada ficha de um oponente com planeswalker, o controlador escolhe um deles ou nenhum ao entrar (CR 508.4). Duas regressões falharam na engine antiga; o dano chega ao planeswalker escolhido.
+- Aragorn, King of Gondor: parcial, sem mudança. Divergência real (dois gatilhos no lugar de uma habilidade; com o alvo ilegal a metade do monarca ainda acontece, CR 608.2b), mas "até um alvo" esbarra no mesmo bloqueio de contrato do lote 13. Nota reescrita com a limitação exata.
+- Generous Gift (já verificada no lote de remoções; evidência acrescentada), Unbreakable Formation e Mirkwood Bats: verificadas, sem mudança de comportamento.
+
+Engine:
+- `createToken` com `attacking: 'eachOpponent'`: se o oponente controla planeswalker, encadeia por ficha um `choose` (mín. 0, máx. 1, decisão pública `chooseObjects` já existente, que a UI aceita vazia) e a operação interna `attackChosen`; no fim as fichas voltam a ser `chosen`. Sem planeswalker, não pergunta.
+- Dois testes com fixtures em `token-attack-planeswalker.test.ts` (mesa de três, dois planeswalkers, duas fichas por oponente, estado salvo em JSON, `chosen` restaurado).
+
+Suíte completa: 147 arquivos, 2.855 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Nenhum bundle mudou (notas não vão ao bundle; a correção é da engine). Inventário: 69 verificadas, 17 parciais, 398 não auditadas.
+
+Próximo lote (18), as últimas notas de aproximação: Crown of Gondor (redução do equipar como duas habilidades), Oath of Eorl (capítulos II e III como botões), Old Rutstein (três "se" aninhados), Passionate Archaeologist (habilidade no Background enquanto há comandante seu no campo) e Sephiroth, Fabled SOLDIER (Super Nova junto com a transformação). Conferir se cada nota é divergência real; depois disso as notas acabam e a auditoria segue pelas cartas não auditadas, deck a deck.

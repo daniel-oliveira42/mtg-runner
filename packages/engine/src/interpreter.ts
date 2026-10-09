@@ -213,9 +213,11 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       const n = resolveAmount(s(), effect.count, env);
       const entryState = s();
       const made: ObjectId[] = [];
+      const follow: Effect[] = [];
       if (effect.attacking === 'eachOpponent') {
         // tapped and attacking (CR 508.4): they were never declared, so "whenever attacks" doesn't see them
         for (const defender of playerRefs(s(), 'opponents', env)) {
+          const walkers = s().battlefield.filter((w) => s().objects[w]!.controller === defender && computeCharacteristics(s(), s().objects[w]!).types.includes('Planeswalker'));
           for (let i = 0; i < n; i++) {
             const id = createToken(ctx, env.controller, effect.token, entryState);
             if (id === null) break;
@@ -224,6 +226,11 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
               d.objects[id]!.tapped = true;
               d.objects[id]!.attacking = defender;
             });
+            // "attacking that player or a planeswalker they control": none chosen = the player
+            if (walkers.length) {
+              const prompt = `Ficha atacando ${s().players[defender]!.name}: escolha um planeswalker dele, ou nenhum para atacar o jogador`;
+              follow.push({ op: 'choose', from: { ids: walkers }, min: 0, max: 1, to: 'stay', prompt }, { op: 'attackChosen', what: { ids: [id] } });
+            }
           }
         }
       } else {
@@ -236,6 +243,21 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
         }
       }
       setChosen(ctx, made);
+      // the tokens are `chosen` again once their planeswalkers are picked
+      if (follow.length) return { kind: 'expand', effects: [...follow, { op: 'choose', from: { ids: made }, min: made.length, max: made.length, to: 'stay', prompt: '' }] };
+      break;
+    }
+    case 'attackChosen': {
+      const walker = env.chosen?.[0];
+      const w = walker !== undefined ? s().objects[walker] : undefined;
+      for (const id of objectRefs(s(), effect.what, env)) {
+        const o = s().objects[id];
+        if (!o || o.attacking === null || !w || w.zone !== 'battlefield' || w.controller !== o.attacking) continue;
+        if (!computeCharacteristics(s(), w).types.includes('Planeswalker')) continue;
+        ctx.set((d) => {
+          d.objects[id]!.attackingPlaneswalker = walker!;
+        });
+      }
       break;
     }
     case 'counterSpell':
@@ -848,6 +870,8 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
       return 'neutral';
     case 'counterSpell':
       return 'hostile';
+    case 'attackChosen':
+      return 'neutral';
     case 'sacrificeSelf':
       return effectPolarity(e.whenYouDo);
     case 'optional':

@@ -219,7 +219,6 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Mirkwood Bats': {
     oracleText: 'Flying\nWhenever you create or sacrifice a token, each opponent loses 1 life.',
-    note: 'a token only ever enters by being created, so "create" is a token entering under your control',
     script: s([
       { kind: 'triggered', trigger: { on: 'entersBattlefield', which: { token: true, controller: 'you' } }, effect: { op: 'loseLife', player: 'opponents', amount: 1 } },
       { kind: 'triggered', trigger: { on: 'sacrificed', which: { token: true, controller: 'you' } }, effect: { op: 'loseLife', player: 'opponents', amount: 1 } },
