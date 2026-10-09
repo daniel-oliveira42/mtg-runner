@@ -45,16 +45,10 @@ export function useShortcuts({
 
       if (e.key === 'F6') {
         e.preventDefault();
-        // Disarming is never gated: with F6 live the host auto-passes every
-        // window, so waiting for one to cancel in would be a trap.
-        if (table.passTurn) {
-          table.setPassTurn(false);
-          return;
-        }
-        // Arming passTurn posts `options`; the worker/host resume() auto-passes
+        // Starting the advance posts `options`; the worker/host auto-passes
         // the open priority window. A second pass with the UI's decisionId races
         // that resume and lands as `stale decision`.
-        if (canArmPassTurn(table.snapshot.pending, table.youSeat)) table.setPassTurn(true);
+        table.startPassTurn();
         return;
       }
 

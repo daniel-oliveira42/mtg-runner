@@ -3076,56 +3076,50 @@ button:disabled {
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
-/* Triptych (three seats, a setting): the two opponents share the top row and
+/* Triptych (3+ seats): all opponents share the top row and
    your board — always the last child — spans the whole bottom one. */
-.seats--3.seats--triptych {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.seats.seats--triptych {
+  grid-template-columns: repeat(var(--seat-columns), minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
-.seats--triptych .seat:nth-child(3) {
+.seats--triptych .seat--you {
   grid-column: 1 / -1;
 }
 
-/* Three or four boards sharing the body: smaller cards and a tighter label
+/* Three or more boards sharing the body: smaller cards and a tighter label
    column, or nothing fits. Two boards still get the full size. */
-.seats--3 .card,
-.seats--4 .card {
+.seats--compact .card {
   --w: 74px;
 }
 
 /* the land row a size down, so the battlefield rows + the hand still fit a
    quadrant (the seat scrolls vertically past that). Creatures and support
    share a band and keep the same size: one height across the band. */
-.seats--3 .row--back .card,
-.seats--4 .row--back .card {
+.seats--compact .row--back .card {
   --w: 60px;
 }
 
-.seats--3 .seat,
-.seats--4 .seat {
+.seats--compact .seat {
   --seat-pad-x: 8px;
   --seat-pad-y: 6px;
   padding: var(--seat-pad-y) var(--seat-pad-x);
   gap: 6px;
 }
 
-.seats--3 .playerbar,
-.seats--4 .playerbar {
+.seats--compact .playerbar {
   gap: 7px;
   font-size: 11px;
   flex-wrap: wrap;
 }
 
-.seats--3 .playerbar__crest,
-.seats--4 .playerbar__crest {
+.seats--compact .playerbar__crest {
   width: 50px;
   height: 40px;
   font-size: 26px;
 }
 
-.seats--3 .playerbar__name,
-.seats--4 .playerbar__name {
+.seats--compact .playerbar__name {
   font-size: 12px;
 }
 
@@ -3169,15 +3163,19 @@ button:disabled {
   --corner: 100% 100%;
 }
 
-.seats--triptych .seat:nth-child(1) {
+.seats--triptych .seat.seat--opponent {
+  --corner: 50% 0%;
+}
+
+.seats--triptych .seat--opponent:first-child {
   --corner: 0% 0%;
 }
 
-.seats--triptych .seat:nth-child(2) {
+.seats--triptych .seat--opponent:nth-last-child(2) {
   --corner: 100% 0%;
 }
 
-.seats--triptych .seat:nth-child(3) {
+.seats--triptych .seat.seat--you {
   --corner: 50% 100%;
 }
 

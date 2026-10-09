@@ -124,17 +124,17 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
       const el = e.target;
       if (el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
       e.preventDefault();
-      // Shift+Space is F6: arm passTurn and let the host resume() auto-pass.
+      // Shift+Space is F6: advance to the next turn and let the host auto-pass.
       // Sending a pass here races that resume (`stale decision`).
       if (e.shiftKey) {
-        if (!table.passTurn) table.setPassTurn(true);
+        table.startPassTurn();
         return;
       }
       decide({ kind: 'pass' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pending, youSeat, decide, table.passTurn, table.setPassTurn]);
+  }, [pending, youSeat, decide, table.startPassTurn]);
 
   if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false, dockStartsOpen: false };
 
@@ -479,7 +479,7 @@ function priorityPrompt(
         note={
           <>
             <kbd className="prompt-kbd">Espaço</kbd> passar
-            <span title="Ceder até a sua próxima fase principal (F6 do Arena), pilha inclusive">
+            <span title="Passar o restante do turno atual até o início do próximo turno">
               <kbd className="prompt-kbd">Shift+Espaço</kbd> passar o turno
             </span>
           </>

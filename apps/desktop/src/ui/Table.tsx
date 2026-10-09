@@ -1,7 +1,7 @@
 /**
  * Layout: every seat, you included, is one equal-size quadrant of the same
  * grid (ADR-023) — `.seats--N` sizes N tracks (2 seats: two rows; 3 seats: one
- * row, or the triptych setting: two opponents over your full-width board;
+ * row; triptych: all opponents over your full-width board for any 3+ seats;
  * 4 seats: 2x2). N coming from the VIEW's player count, not however many `SEATS` has,
  * so a two-seat config still draws a table instead of three empty fields. You
  * always sit at the start of the last row of `allSeats` — the leftmost seat,
@@ -85,7 +85,7 @@ import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay, type PileZone } from './ZoneOverlay';
 import { GameOver } from './GameOver';
 import { artOf } from '../game/setup';
-import { clockwiseOpponents } from '../game/seatOrder';
+import { tableSeatLayout } from '../game/seatOrder';
 import { FirstPlayerPanel } from './FirstPlayerPanel';
 import { OpeningHand } from './OpeningHand';
 import { priorityCue } from './format';
@@ -337,18 +337,8 @@ export function Table({
   const shufflingSeat = snapshot.event?.type === 'libraryShuffled' ? snapshot.event.seat : null;
   const active = view.players[view.turn.active]?.name ?? '';
   const nSeats = view.players.length;
-  // clockwise from you (ADR-051's reveal names this same order) — matters once
-  // you aren't seat 0, which never happens solo but does online.
-  const opponents = clockwiseOpponents(nSeats, youSeat);
-  // you always land at the start of the grid's last row. Two seats are stacked
-  // (opponent on top) — side-by-side columns fight the campo-to-campo axis.
-  // Triptych (three seats, a setting): the two opponents share the top row and
-  // your board spans the whole bottom one.
-  const triptych = nSeats === 3 && settings.threeSeatLayout === 'triptych';
-  const seatCols = nSeats === 4 || triptych ? 2 : nSeats === 2 ? 1 : nSeats;
-  const seatRows = nSeats === 4 || nSeats === 2 || triptych ? 2 : 1;
-  const youIndex = (seatRows - 1) * seatCols;
-  const allSeats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
+  const { opponents, triptych, columns: seatCols, seats: allSeats } =
+    tableSeatLayout(nSeats, youSeat, settings.threeSeatLayout);
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
   const onBodyPointerDown = (e: ReactPointerEvent) => {
     onCombatPointerDown?.(e);
@@ -571,7 +561,10 @@ export function Table({
             <span role="status">{host ? `Encaixar em ${host.name}` : attachmentDrag.detach ? 'Soltar equipamento' : 'Arraste até uma criatura'}</span>
           </div>;
         })(), document.body)}
-        <div className={`seats seats--${allSeats.length}${triptych ? ' seats--triptych' : ''}`}>
+        <div
+          className={`seats seats--${allSeats.length}${nSeats >= 3 ? ' seats--compact' : ''}${triptych ? ' seats--triptych' : ''}`}
+          style={{ '--seat-columns': seatCols } as CSSProperties}
+        >
           {allSeats.map((seat) => (
             <SeatPanel
               key={seat}

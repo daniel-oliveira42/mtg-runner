@@ -36,7 +36,7 @@ const GESTURES: { title: string; body: string }[] = [
   },
   {
     title: 'Sempre passar no turno alheio (⏩)',
-    body: 'Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. A seta abre os avanços até a etapa final, antes do seu turno ou até uma ação adversária. Esc cancela o avanço; F6, ou o botão ⏭ ao lado, liga e desliga o passe geral. Se der ruim, Ctrl/Cmd+Z volta a fita.',
+    body: 'Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. A seta abre os avanços até a etapa final, antes do seu turno ou até uma ação adversária. F6, Shift+Espaço ou o botão ⏭ ao lado passam o restante do turno atual até o início do próximo turno. Esc cancela o avanço. Se der ruim, Ctrl/Cmd+Z volta a fita.',
   },
   {
     title: 'Menu ⋯',
@@ -46,7 +46,7 @@ const GESTURES: { title: string; body: string }[] = [
 
 const KEYS: { key: string; body: string }[] = [
   { key: 'Espaço', body: 'Passar prioridade' },
-  { key: 'Shift+Espaço / F6', body: 'Passar o turno (até a próxima fase principal, pilha inclusive)' },
+  { key: 'Shift+Espaço / F6', body: 'Passar o restante do turno atual até o início do próximo turno' },
   { key: 'E', body: 'Avançar até sua prioridade na etapa final do turno atual' },
   { key: 'B', body: 'Avançar até a etapa final do último jogador antes do seu próximo turno' },
   { key: 'R', body: 'Avançar até uma mágica, habilidade na pilha ou ataque adversário, ou a etapa final mais próxima. Gerar mana sozinho não interrompe' },

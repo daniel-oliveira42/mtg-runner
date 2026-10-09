@@ -66,6 +66,30 @@ async function answer(host: Host) {
 }
 
 describe('skip-ahead destinations', () => {
+  it.each([2, 4])('pass-turn stops at the next player’s upkeep with %i players', async (count) => {
+    for (const step of ['main1', 'main2', 'end'] as const) {
+      const { host, received } = await table(windowState(0, step, count));
+      const fromTurn = host.getState()!.turn.number;
+      const command = armed(host, 'nextTurn');
+      host.setPolicy(0, command);
+      await host.resume();
+      // Mandatory choices remain real decisions; completing one resumes the command.
+      for (let i = 0; i < 10 && host.getState()!.pending?.kind !== 'priority'; i++) {
+        expect(['attackers', 'discard']).toContain(host.getState()!.pending?.kind);
+        await answer(host);
+      }
+      expect(host.getState()!.turn).toMatchObject({ number: fromTurn + 1, active: 1, step: 'upkeep' });
+      expect(host.getState()!.pending).toMatchObject({ kind: 'priority', seat: 0 });
+      expect(policy(host).skipAhead).toBeUndefined();
+      expect(policy(host).holdOnce).toBe(true);
+      expect(received).toContainEqual({ type: 'skipAheadStatus', seat: 0, id: 'command', mode: null, holdOnce: true });
+      // A duplicate command cannot skip the opponent’s turn after completion.
+      host.setPolicy(0, command);
+      await host.resume();
+      expect(host.getState()!.turn).toMatchObject({ number: fromTurn + 1, active: 1, step: 'upkeep' });
+    }
+  });
+
   it.each(['endOfTurn', 'actionOrEnd'] as const)('%s stops at own end, overriding every yielding preference', async (mode) => {
     const { host, received } = await table();
     host.setPolicy(0, { ...armed(host, mode), fullControl: true, holdOnce: true, stops: new Set(['combat']) });
