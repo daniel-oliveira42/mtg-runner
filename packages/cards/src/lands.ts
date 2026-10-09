@@ -12,10 +12,7 @@
  * - The hybrid-cost filter modes of Fire-Lit Thicket, Rugged Prairie and
  *   Twilight Mire: a mana ability's own cost may only be generic; these tap
  *   for `{C}` only.
- * - The courtyards ("When this land enters, sacrifice it. When you do, search…")
- *   and Myriad Landscape ("two basic land cards that share a land type"): a
- *   reflexive trigger and a shared-type search the algebra can't say. The
- *   other fetches search through ADR-030 and are below.
+ * - Myriad Landscape: its search requires two basics sharing a land type.
  * - Cavern of Souls, Secluded Courtyard: mana that can only be spent on some
  *   spells has nowhere to live without a pool; they tap for `{C}` only.
  */
@@ -111,14 +108,12 @@ const triland = (colors: [Color, Color, Color]): ScriptEntry => ({
 
 const bounceland = (colors: [Color, Color]): ScriptEntry => ({
   oracleText: `${THIS_ENTERS_TAPPED}\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {${colors[0]}}{${colors[1]}}.`,
-  note: 'the land to return is chosen as a target; no card at this table cares about the difference',
   script: script([
     ENTERS_TAPPED,
     {
       kind: 'triggered',
       trigger: { on: 'entersBattlefield', which: 'self' },
-      targets: [{ kind: 'object', selector: { types: ['Land'], controller: 'you' }, prompt: 'terreno para voltar à mão' }],
-      effect: { op: 'bounce', what: { target: 0 } },
+      effect: { op: 'choose', from: { each: { types: ['Land'], controller: 'you' } }, min: 1, max: 1, to: 'hand', prompt: 'terreno para voltar à mão' },
     },
     { kind: 'mana', cost: { tap: true }, produces: [{ amount: 1, types: [colors[0]] }, { amount: 1, types: [colors[1]] }] },
   ]),
@@ -133,12 +128,6 @@ const taintedland = (colors: [Color, Color]): ScriptEntry => ({
 const filterland = (colors: [Color, Color]): ScriptEntry => ({
   oracleText: `{1}, {T}: Add {${colors[0]}}{${colors[1]}}.`,
   script: script([{ kind: 'mana', cost: { tap: true, mana: '{1}' }, produces: [{ amount: 1, types: [colors[0]] }, { amount: 1, types: [colors[1]] }] }]),
-});
-
-/** Enters tapped, taps for one color, and the rest of the text is the table's. */
-const tappedMono = (color: Color, rest: string[], manualText: string[]): ScriptEntry => ({
-  oracleText: [THIS_ENTERS_TAPPED, ...rest.slice(0, 1), `{T}: Add {${color}}.`, ...rest.slice(1)].join('\n'),
-  script: script([ENTERS_TAPPED, tapFor([color])], manualText),
 });
 
 /** `{T}: Add {C}.` plus text that stays manual. */
@@ -172,7 +161,35 @@ const wilds = (): ScriptEntry => ({
   ]),
 });
 
+/** The sacrifice creates its own untargeted reflexive trigger, with a response window. */
+const familyLand = (basics: string[]): Ability[] => [{
+  kind: 'triggered', trigger: { on: 'entersBattlefield', which: 'self' },
+  effect: { op: 'sacrificeSelf', whenYouDo: { op: 'sequence', effects: [
+    { op: 'searchLibrary', filter: { types: ['Land'], supertypes: ['Basic'], subtypes: basics }, count: 1, to: 'battlefield', tapped: true },
+    { op: 'gainLife', player: 'controller', amount: 1 },
+  ] } },
+}];
+
 export const LAND_SCRIPTS: Record<string, ScriptEntry> = {
+  'Cabaretti Courtyard': {
+    oracleText:
+      'When this land enters, sacrifice it. When you do, search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle and you gain 1 life.',
+    script: script(familyLand(['Mountain', 'Forest', 'Plains'])),
+  },
+
+  'Maestros Theater': {
+    oracleText:
+      'When this land enters, sacrifice it. When you do, search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle and you gain 1 life.',
+    script: script(familyLand(['Island', 'Swamp', 'Mountain'])),
+  },
+
+  'Riveteers Overlook': {
+    oracleText:
+      'When this land enters, sacrifice it. When you do, search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 life.',
+    script: script(familyLand(['Swamp', 'Mountain', 'Forest'])),
+  },
+
+
   // --- checklands -----------------------------------------------------------
   'Clifftop Retreat': checkland(['Mountain', 'Plains'], ['R', 'W']),
   'Dragonskull Summit': checkland(['Swamp', 'Mountain'], ['B', 'R']),
@@ -321,9 +338,16 @@ export const LAND_SCRIPTS: Record<string, ScriptEntry> = {
   'Underground Mortuary': {
     oracleText:
       '({T}: Add {B} or {G}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)',
-    script: script([ENTERS_TAPPED], ['Ao entrar: vigiar 1 (manual).']),
+    script: script([ENTERS_TAPPED, { kind: 'triggered', trigger: { on: 'entersBattlefield', which: 'self' }, effect: { op: 'surveil', count: 1 } }]),
   },
-  'Bojuka Bog': tappedMono('B', ["When this land enters, exile target player's graveyard."], ['Ao entrar: exilar o cemitério de um jogador alvo (manual).']),
+  'Bojuka Bog': {
+    oracleText: "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
+    script: script([
+      ENTERS_TAPPED,
+      { kind: 'triggered', trigger: { on: 'entersBattlefield', which: 'self' }, targets: [{ kind: 'player', who: 'any' }], effect: { op: 'exile', what: { inZone: 'graveyard', of: { target: 0 } } } },
+      tapFor(['B']),
+    ]),
+  },
   'Dakmor Salvage': {
     oracleText:
       'This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)',
@@ -332,10 +356,15 @@ export const LAND_SCRIPTS: Record<string, ScriptEntry> = {
   'Emeria, the Sky Ruin': {
     oracleText:
       'This land enters tapped.\nAt the beginning of your upkeep, if you control seven or more Plains, you may return target creature card from your graveyard to the battlefield.\n{T}: Add {W}.',
-    script: script(
-      [ENTERS_TAPPED, tapFor(['W'])],
-      ['Na manutenção, com sete ou mais Planícies: pode voltar uma criatura do seu cemitério para o campo (manual).'],
-    ),
+    script: script([
+      ENTERS_TAPPED, tapFor(['W']),
+      {
+        kind: 'triggered', trigger: { on: 'beginningOfUpkeep', whose: 'you' },
+        condition: { kind: 'compare', left: { count: { controller: 'you', subtypes: ['Plains'] } }, op: '>=', right: 7 },
+        targets: [{ kind: 'object', selector: { zone: 'graveyard', controller: 'you', types: ['Creature'] } }],
+        effect: { op: 'optional', prompt: 'Devolver a criatura ao campo?', then: { op: 'move', what: { target: 0 }, to: 'battlefield' } },
+      },
+    ]),
   },
   'Midgar, City of Mako': {
     oracleText: 'This land enters tapped.\n{T}: Add {B}.',
@@ -404,8 +433,13 @@ export const LAND_SCRIPTS: Record<string, ScriptEntry> = {
           cost: { tap: true, sacrificeSelf: true },
           effect: { op: 'searchLibrary', filter: { types: ['Land'], supertypes: ['Basic'] }, count: 1, to: 'battlefield', tapped: true },
         },
+        {
+          kind: 'activated',
+          cost: { tap: true, sacrificeSelf: true },
+          targets: [{ kind: 'object', selector: { types: ['Creature'], maxPower: 2 } }],
+          effect: { op: 'pump', what: { target: 0 }, power: 0, toughness: 0, flags: ['unblockable'] },
+        },
       ],
-      ['{T}, sacrificar: uma criatura alvo com poder 2 ou menos não pode ser bloqueada neste turno (manual).'],
     ),
   },
 
@@ -437,21 +471,42 @@ export const LAND_SCRIPTS: Record<string, ScriptEntry> = {
   'Twilight Mire': colorlessPlus('{T}: Add {C}.\n{B/G}, {T}: Add {B}{B}, {B}{G}, or {G}{G}.', [
     'O filtro de custo híbrido não existe na engine: este terreno só gera {C}.',
   ]),
-  "Bonders' Enclave": colorlessPlus('{T}: Add {C}.\n{3}, {T}: Draw a card. Activate only if you control a creature with power 4 or greater.', [
-    '{3}, {T}: comprar um card se você controla uma criatura com poder 4 ou mais (manual).',
-  ]),
-  'Scavenger Grounds': colorlessPlus('{T}: Add {C}.\n{2}, {T}, Sacrifice a Desert: Exile all graveyards.', [
-    '{2}, {T}, sacrificar um Deserto: exilar todos os cemitérios (manual).',
-  ]),
-  "Rogue's Passage": colorlessPlus('{T}: Add {C}.\n{4}, {T}: Target creature can\'t be blocked this turn.', [
-    '{4}, {T}: uma criatura alvo não pode ser bloqueada neste turno (manual).',
-  ]),
-  "Slayers' Stronghold": colorlessPlus('{T}: Add {C}.\n{R}{W}, {T}: Target creature gets +2/+0 and gains vigilance and haste until end of turn.', [
-    '{R}{W}, {T}: criatura alvo recebe +2/+0, vigilância e ímpeto até o fim do turno (manual).',
-  ]),
-  'Throne of the High City': colorlessPlus('{T}: Add {C}.\n{4}, {T}, Sacrifice this land: You become the monarch.', [
-    '{4}, {T}, sacrificar: você se torna o monarca (manual).',
-  ]),
+  "Bonders' Enclave": {
+    oracleText: '{T}: Add {C}.\n{3}, {T}: Draw a card. Activate only if you control a creature with power 4 or greater.',
+    script: script([COLORLESS, {
+      kind: 'activated', cost: { mana: '{3}', tap: true },
+      requires: { kind: 'compare', left: { count: { types: ['Creature'], controller: 'you', minPower: 4 } }, op: '>=', right: 1 },
+      effect: { op: 'draw', player: 'controller', count: 1 },
+    }]),
+  },
+  'Scavenger Grounds': {
+    oracleText: '{T}: Add {C}.\n{2}, {T}, Sacrifice a Desert: Exile all graveyards.',
+    script: script([COLORLESS, {
+      kind: 'activated', cost: { mana: '{2}', tap: true, sacrifice: { what: { subtypes: ['Desert'] }, count: 1 } },
+      effect: { op: 'exile', what: { inZone: 'graveyard', of: 'each' } },
+    }]),
+  },
+  "Rogue's Passage": {
+    oracleText: '{T}: Add {C}.\n{4}, {T}: Target creature can\'t be blocked this turn.',
+    script: script([COLORLESS, {
+      kind: 'activated', cost: { mana: '{4}', tap: true }, targets: [{ kind: 'object', selector: { types: ['Creature'] } }],
+      effect: { op: 'pump', what: { target: 0 }, power: 0, toughness: 0, flags: ['unblockable'] },
+    }]),
+  },
+  "Slayers' Stronghold": {
+    oracleText: '{T}: Add {C}.\n{R}{W}, {T}: Target creature gets +2/+0 and gains vigilance and haste until end of turn.',
+    script: script([COLORLESS, {
+      kind: 'activated', cost: { mana: '{R}{W}', tap: true }, targets: [{ kind: 'object', selector: { types: ['Creature'] } }],
+      effect: { op: 'pump', what: { target: 0 }, power: 2, toughness: 0, keywords: ['vigilance', 'haste'] },
+    }]),
+  },
+  'Throne of the High City': {
+    oracleText: '{T}: Add {C}.\n{4}, {T}, Sacrifice this land: You become the monarch.',
+    script: script([COLORLESS, {
+      kind: 'activated', cost: { mana: '{4}', tap: true, sacrificeSelf: true },
+      effect: { op: 'designate', designation: 'monarch', player: 'controller' },
+    }]),
+  },
   'War Room': colorlessPlus(
     "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card.",
     ['{3}, {T}, pagar vida igual ao número de cores da identidade do comandante: comprar um card (manual).'],

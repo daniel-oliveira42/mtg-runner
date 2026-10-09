@@ -608,14 +608,13 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Beast Within': {
     oracleText: 'Destroy target permanent. Its controller creates a 3/3 green Beast creature token.',
-    note: 'the Beast is created just before the destruction instead of just after, so its controller can still be read',
     script: s([
       spell(
         {
           op: 'sequence',
           effects: [
-            { op: 'createToken', player: { controllerOf: 0 }, count: 1, token: token('Beast', ['G'], [3, 3], ['Beast']) },
             { op: 'destroy', what: { target: 0 } },
+            { op: 'createToken', player: { controllerOf: 0 }, count: 1, token: token('Beast', ['G'], [3, 3], ['Beast']) },
           ],
         },
         { targets: [{ kind: 'object', selector: {} }] },
@@ -719,18 +718,11 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
   'Flare of Cultivation': {
     oracleText:
       "You may sacrifice a nontoken green creature rather than pay this spell's mana cost.\nSearch your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
-    script: s(
-      [
-        spell({
-          op: 'sequence',
-          effects: [
-            { op: 'searchLibrary', filter: { types: ['Land'], supertypes: ['Basic'] }, count: 1, to: 'battlefield', tapped: true },
-            { op: 'searchLibrary', filter: { types: ['Land'], supertypes: ['Basic'] }, count: 1, to: 'hand' },
-          ],
-        }),
-      ],
-      { manualText: ['Custo alternativo: sacrificar uma criatura verde que não é ficha (a engine só aceita o custo de mana).'] },
-    ),
+    note: 'Split-destination search is manual until the public decision can express its constraints; alternative sacrifice cost also remains manual.',
+    script: manual([
+      'Custo alternativo: sacrificar uma criatura verde que não é ficha (manual).',
+      'Busque até dois terrenos básicos e revele-os. Coloque um no campo virado e o outro na mão; se encontrar só um, coloque-o no campo virado. Embaralhe uma única vez ao final (resolução manual).',
+    ]),
   },
 
   Life: {
@@ -755,14 +747,13 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
 
   Reanimate: {
     oracleText: "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
-    note: 'the life is lost just before the creature arrives, reading its mana value while it is still in the graveyard',
     script: s([
       spell(
         {
           op: 'sequence',
           effects: [
-            { op: 'loseLife', player: 'controller', amount: { manaValueOf: { target: 0 } } },
             { op: 'move', what: { target: 0 }, to: 'battlefield' },
+            { op: 'loseLife', player: 'controller', amount: { manaValueOf: { target: 0 } } },
           ],
         },
         { targets: [{ kind: 'object', selector: { zone: 'graveyard', types: ['Creature'] } }] },

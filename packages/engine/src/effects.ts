@@ -27,6 +27,8 @@ export interface Selector {
   token?: boolean;
   excludeSelf?: boolean;
   minPower?: number;
+  /** power at most this; checked both when choosing and when resolving targets */
+  maxPower?: number;
   /** currently attacking (combat) */
   attacking?: boolean;
   /** has at least one Equipment attached (ADR-031) */
@@ -184,6 +186,8 @@ export type Effect =
   /** return to owner's hand */
   | { op: 'bounce'; what: ObjectRef }
   | { op: 'gainLife'; player: PlayerRef; amount: Amount }
+  /** Mana produced by a resolving spell or nonmana triggered ability. */
+  | { op: 'addMana'; player: PlayerRef; pip: ManaType; amount: Amount }
   | { op: 'loseLife'; player: PlayerRef; amount: Amount }
   | { op: 'draw'; player: PlayerRef; count: Amount }
   /** `attacking: 'eachOpponent'`: `count` tokens per opponent, each tapped and attacking that player (ADR-039) */
@@ -228,6 +232,8 @@ export type Effect =
   /** each referenced player sacrifices `count` permanents matching `what`, chosen by that player (an edict) */
   /** `upTo`: the player may sacrifice fewer, none included — "you may sacrifice any number of" (ADR-037) */
   | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount; upTo?: boolean }
+  /** Sacrifice this source if still controlled; only that action creates an untargeted reflexive trigger (CR 603.12). */
+  | { op: 'sacrificeSelf'; whenYouDo: Effect }
   /** "you may [pay {G}]. If you do, …" — asked of the controller; offered only when `requires` holds and the mana can be paid */
   | { op: 'optional'; prompt: string; cost?: string; requires?: Condition; then: Effect; else?: Effect }
   | { op: 'designate'; designation: 'monarch' | 'initiative'; player: PlayerRef }
@@ -296,6 +302,8 @@ export type Trigger =
   // --- ADR-040 ------------------------------------------------------------
   /** you gain life (eventAmount = how much) — once per life-gain event */
   | { on: 'lifeGained'; whose: 'you' }
+  /** One positive batch, including counters on entry (CR 122.6). `by` is who puts them, not the permanent's controller. */
+  | { on: 'countersAdded'; which: 'self' | Selector; counter: string; by: 'you' | 'opponent' | 'any' }
   // --- ADR-041 ------------------------------------------------------------
   /** a card matching `which` is put into a graveyard from anywhere (subject = the card there) */
   | { on: 'putIntoGraveyard'; which: Selector };
@@ -468,6 +476,8 @@ export type Ability =
    * before anyone gets priority.
    */
   | { kind: 'entersTapped'; unless?: Condition; orPayLife?: number; orReveal?: Selector }
+  /** A narrow entry rule: opponents' permanents of these types enter tapped. */
+  | { kind: 'opponentsEnterTapped'; types: CardType[] }
   /** "You have no maximum hand size." (Reliquary Tower) */
   | { kind: 'noMaxHandSize' }
   /**
@@ -696,6 +706,8 @@ export function describeEffect(e: Effect): string {
       return 'return to hand';
     case 'gainLife':
       return `gain ${amountStr(e.amount)} life`;
+    case 'addMana':
+      return `add ${amountStr(e.amount)} {${e.pip}}`;
     case 'loseLife':
       return `lose ${amountStr(e.amount)} life`;
     case 'draw':
@@ -726,6 +738,8 @@ export function describeEffect(e: Effect): string {
       return `discard ${amountStr(e.count)}`;
     case 'sacrifice':
       return `sacrifice ${amountStr(e.count)}`;
+    case 'sacrificeSelf':
+      return `sacrifice this; when you do, ${describeEffect(e.whenYouDo)}`;
     case 'optional':
       return `you may: ${describeEffect(e.then)}`;
     case 'designate':

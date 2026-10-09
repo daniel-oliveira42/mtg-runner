@@ -1014,6 +1014,28 @@
                 "kind": "entersTapped"
               },
               {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "targets": [
+                  {
+                    "kind": "player",
+                    "who": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "exile",
+                  "what": {
+                    "inZone": "graveyard",
+                    "of": {
+                      "target": 0
+                    }
+                  }
+                }
+              },
+              {
                 "kind": "mana",
                 "cost": {
                   "tap": true
@@ -1027,9 +1049,6 @@
                   }
                 ]
               }
-            ],
-            "manualText": [
-              "Ao entrar: exilar o cemitério de um jogador alvo (manual)."
             ]
           }
         }
@@ -1239,23 +1258,20 @@
                   "on": "entersBattlefield",
                   "which": "self"
                 },
-                "targets": [
-                  {
-                    "kind": "object",
-                    "selector": {
+                "effect": {
+                  "op": "choose",
+                  "from": {
+                    "each": {
                       "types": [
                         "Land"
                       ],
                       "controller": "you"
-                    },
-                    "prompt": "terreno para voltar à mão"
-                  }
-                ],
-                "effect": {
-                  "op": "bounce",
-                  "what": {
-                    "target": 0
-                  }
+                    }
+                  },
+                  "min": 1,
+                  "max": 1,
+                  "to": "hand",
+                  "prompt": "terreno para voltar à mão"
                 }
               },
               {
@@ -1706,10 +1722,18 @@
             "abilities": [
               {
                 "kind": "entersTapped"
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "effect": {
+                  "op": "surveil",
+                  "count": 1
+                }
               }
-            ],
-            "manualText": [
-              "Ao entrar: vigiar 1 (manual)."
             ]
           }
         }
@@ -4899,6 +4923,12 @@
                   "op": "sequence",
                   "effects": [
                     {
+                      "op": "destroy",
+                      "what": {
+                        "target": 0
+                      }
+                    },
+                    {
                       "op": "createToken",
                       "player": {
                         "controllerOf": 0
@@ -4918,12 +4948,6 @@
                         "keywords": [],
                         "power": 3,
                         "toughness": 3
-                      }
-                    },
-                    {
-                      "op": "destroy",
-                      "what": {
-                        "target": 0
                       }
                     }
                   ]
@@ -5609,45 +5633,11 @@
           "keywords": [],
           "oracleText": "You may sacrifice a nontoken green creature rather than pay this spell's mana cost.\nSearch your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
           "script": {
-            "abilities": [
-              {
-                "kind": "spell",
-                "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "battlefield",
-                      "tapped": true
-                    },
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "hand"
-                    }
-                  ]
-                }
-              }
-            ],
+            "abilities": [],
+            "manualOnly": true,
             "manualText": [
-              "Custo alternativo: sacrificar uma criatura verde que não é ficha (a engine só aceita o custo de mana)."
+              "Custo alternativo: sacrificar uma criatura verde que não é ficha (manual).",
+              "Busque até dois terrenos básicos e revele-os. Coloque um no campo virado e o outro na mão; se encontrar só um, coloque-o no campo virado. Embaralhe uma única vez ao final (resolução manual)."
             ]
           }
         }
@@ -5813,6 +5803,13 @@
                   "op": "sequence",
                   "effects": [
                     {
+                      "op": "move",
+                      "what": {
+                        "target": 0
+                      },
+                      "to": "battlefield"
+                    },
+                    {
                       "op": "loseLife",
                       "player": "controller",
                       "amount": {
@@ -5820,13 +5817,6 @@
                           "target": 0
                         }
                       }
-                    },
-                    {
-                      "op": "move",
-                      "what": {
-                        "target": 0
-                      },
-                      "to": "battlefield"
                     }
                   ]
                 },
@@ -6258,7 +6248,7 @@
   "stats": {
     "total": 100,
     "distinct": 84,
-    "scripted": 56,
-    "unscripted": 10
+    "scripted": 55,
+    "unscripted": 11
   }
 }

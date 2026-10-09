@@ -116,9 +116,12 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Crime Novelist': {
     oracleText: 'Whenever you sacrifice an artifact, put a +1/+1 counter on this creature and add {R}.',
-    script: s([{ kind: 'triggered', trigger: { on: 'sacrificed', which: { types: ['Artifact'], controller: 'you' } }, effect: { op: 'addCounters', what: 'self', counter: '+1/+1', count: 1 } }], {
-      manualText: ['E adicione {R} — a mesa não tem reserva de mana (manual).'],
-    }),
+    script: s([{ kind: 'triggered', trigger: { on: 'sacrificed', which: { types: ['Artifact'], controller: 'you' } }, effect: {
+      op: 'sequence', effects: [
+        { op: 'addCounters', what: 'self', counter: '+1/+1', count: 1 },
+        { op: 'addMana', player: 'controller', pip: 'R', amount: 1 },
+      ],
+    } }]),
   },
 
   'Dauthi Voidwalker': {

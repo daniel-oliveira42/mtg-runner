@@ -237,5 +237,6 @@ export function matchesCharacteristics(ch: Characteristics, sel: Selector, tappe
   if (sel.tapped !== undefined && tapped !== sel.tapped) return false;
   if (sel.token !== undefined && isToken !== sel.token) return false;
   if (sel.minPower !== undefined && (ch.power ?? 0) < sel.minPower) return false;
+  if (sel.maxPower !== undefined && (ch.power ?? 0) > sel.maxPower) return false;
   return true;
 }

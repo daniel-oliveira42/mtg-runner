@@ -479,12 +479,12 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Culling the Weak': {
     oracleText: 'As an additional cost to cast this spell, sacrifice a creature.\nAdd {B}{B}{B}{B}.',
-    script: manual(['Sacrifique uma criatura: adicione {B}{B}{B}{B}. A mesa não tem reserva de mana: combine com a mesa como usar esse mana.']),
+    script: s([spell({ op: 'addMana', player: 'controller', pip: 'B', amount: 4 }, { cost: { sacrifice: { what: creatureYouControl, count: 1 } } })]),
   },
 
   'Dark Ritual': {
     oracleText: 'Add {B}{B}{B}.',
-    script: manual(['Adicione {B}{B}{B}. A mesa não tem reserva de mana: combine com a mesa como usar esse mana.']),
+    script: s([spell({ op: 'addMana', player: 'controller', pip: 'B', amount: 3 })]),
   },
 
   'Deadly Rollick': {

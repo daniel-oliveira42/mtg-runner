@@ -1949,10 +1949,35 @@
                     ]
                   }
                 ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{4}",
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 0,
+                  "toughness": 0,
+                  "flags": [
+                    "unblockable"
+                  ]
+                }
               }
-            ],
-            "manualText": [
-              "{4}, {T}: uma criatura alvo não pode ser bloqueada neste turno (manual)."
             ]
           }
         }
@@ -2158,10 +2183,20 @@
                     ]
                   }
                 ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{4}",
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "designate",
+                  "designation": "monarch",
+                  "player": "controller"
+                }
               }
-            ],
-            "manualText": [
-              "{4}, {T}, sacrificar: você se torna o monarca (manual)."
             ]
           }
         }

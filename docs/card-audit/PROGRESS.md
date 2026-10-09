@@ -1,0 +1,87 @@
+# Auditoria das cartas dos decks padrão
+
+## Escopo e estado
+
+- Pedido ajustado em 2026-10-08: somente os sete decks padrão, união por Oracle ID, incluindo básicos e todas as faces. São 484 cartas distintas nos bundles. Conferir também `decks/*.txt` ao gerar inventário.
+- As 32.599 cartas do SQLite são catálogo de referência, fora do escopo de implementação. Nenhuma conclusão sobre sua correção.
+- Árvore de trabalho inicialmente limpa; branch existente `codex/triptych-passar-turno`. Nenhum commit, publicação ou alteração remota.
+- Instruções lidas: `CLAUDE.md`, `docs/CONTRACTS.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`. Não há AGENTS.md no projeto.
+- Baseline: `pnpm test`: 114 arquivos, 2.652 testes aprovados. O primeiro comando falhou por EPERM do sandbox; repetição com permissão executou normalmente.
+
+## Método
+
+Fonte confirmada pelo usuário durante a auditoria: cada script nasce uma vez em TypeScript, chave pelo nome inglês da face frontal, Oracle travado, segunda face em `back`. Terrenos ficam em `lands.ts`; editar a entrada já existente de qualquer carta, sem duplicá-la em outro deck. Bundles são somente derivados por `pnpm exec tsx scripts/sync-deck-scripts.ts --write`. Não alterar DeckBundle, contratos, claim ou formato JSON. Decks futuros customizados guardarão lista de Oracle ID e impressão, consumindo definição/script central; nenhum bundle novo por importação.
+
+`inventory.json` e `INVENTORY.md` são derivados dos bundles e decklists; `findings.json` guarda pareceres e evidências. `nao_auditada` nunca equivale a correta. `parcialmente_auditada` registra problemas confirmados sem validar a carta inteira. `verificada` requer revisão do texto completo e testes dos comportamentos pertinentes; não certifica interações arbitrárias com regras que o motor ainda não representa.
+
+Cobertura estrutural (`script_nao_comprovado`, `parcial_declarado`, `manual_declarado`, `motor_tipo_basico`) é separada da classificação após auditoria. Básicos não são papelão por não terem implementação própria. `manualOnly` e `manualText` são evidências de lacunas declaradas, não substituem a leitura do motor.
+
+## Lotes
+
+1. Terrenos: corrigir escolha de devolução dos bouncelands; completar ETBs e ativações já expressáveis; testar escolhas na resolução, alvos, custos e duração.
+2. Retorno de cemitério: Emeria Shepherd permite mão, campo (Planície) ou recusa; conferir restrição de permanente não terreno.
+3. Mana por efeito: examinar Dark Ritual/Culling the Weak e bloqueio mínimo no interpretador, com testes de pilha, custos e pool.
+4. Outros bugs confirmados nos scripts; evitar extensões amplas para camadas, cópias, substituições e restrições de custo sem auditoria suficiente.
+
+## Referências
+
+- Oracle local: texto dos bundles conferido com os scripts e, quando necessário, SQLite/Scryfall. A trava de texto não é prova de comportamento.
+- Regras oficiais consultadas em 2026-10-08: https://magic.wizards.com/en/rules e https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.txt (CR 115, 603, 608, 605 conforme lote).
+- Gatherer legado por nome retornou erro de acesso; registrar as verificações externas efetivamente obtidas por carta, sem alegar rulings consultados quando indisponíveis.
+
+## Estratégia futura para o catálogo
+
+Expandir por listas realmente usadas e famílias mecânicas, com inventário por Oracle ID/face e hash do Oracle. Reutilizar primitivas testadas sem inferir semântica por palavra-chave isolada. Exigir testes de comportamento e sincronização fonte/bundle para cada lote. Só depois ampliar para o catálogo importado; contagem de scripts instalados não é cobertura comprovada.
+
+### Lote 1 concluído
+
+Oito terrenos corrigidos/completados, 14 regressões novas aprovadas. O teste antigo de Golgari Rot Farm exigia alvo e foi corrigido. Fontes/bundles sincronizados offline; typecheck aprovado e suíte completa: 115 arquivos, 2.666 testes aprovados. Sem mudança no motor.
+
+### Lote 2 validado (com limitação declarada)
+
+Scavenger Grounds e Emeria, the Sky Ruin completados. Escape Tunnel completo com seletor `maxPower`, revalidado ao resolver; 15 testes aprovados incluindo o teste da primitiva. Emeria Shepherd agora permite escolher mão/campo/recusar e exclui terrenos, mas permanece parcialmente auditada: `subjectIs` não preserva o tipo do terreno que sai antes da resolução. Registrar a limitação e não alegar conclusão. Bundles sincronizados do TypeScript, inclusive as três entradas atrasadas indicadas pelo usuário.
+
+### Evidência inicial do lote 3
+
+Rituais/Crime Novelist: quatro regressões reproduziram ausência de mana e custo de sacrifício não automatizado. `addMana` reutiliza pool/evento/pagamento existentes; não transforma mágicas ou gatilho de sacrifício em habilidades de mana. CR 605.1b/605.5 confirmado no PDF oficial (TXT falhou nesta retomada): https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf. Acrescentar casos de anulação, Tesouro, saída da fonte e bot.
+
+### Lotes 3–5 validados localmente (2026-10-09)
+
+Mana: 19 testes aprovados. Remoções: Beast Within corrigida; Generous Gift e Swords to Plowshares verificadas, 49 testes pertinentes aprovados com cemitério e sincronização. Reanimate: ordem corrigida após regressões, com memória de valor de mana testada. Revisão de 25 terrenos/fontes identificou dano indevido ao produzir C manualmente em cinco painlands e quatro talismãs; corrigido o caminho no motor. Último lote: 52 testes aprovados. Checagem de tipos já aprovada antes destes últimos dois ajustes; repetir no fechamento.
+
+### Evidência inicial do lote 6
+
+Exemplar of Light: três regressões reproduziram compra ausente com Giada, compra ligada ao evento errado e gatilho indevido quando a fonte sai. Primitiva de marcadores positivos por jogador, incluindo entrada no mesmo lote de ordenação dos ETBs (CR 122.6), implementada e validada abaixo. Referências: PDF oficial e https://magic.wizards.com/en/news/feature/foundations-release-notes.
+
+### Lote 6 validado e integração (2026-10-09)
+
+Exemplar of Light completada; 3 testes reais e 2 testes de primitiva aprovados (16 com gatilhos existentes). Bundles sincronizados. `pnpm typecheck` e `pnpm test` aprovados: 123 arquivos, 2.726 testes. Inventário alcança 44 verificadas e 1 parcialmente auditada. Próximo lote: escolhas de entrada de terrenos e interação com efeitos que obrigam entrada virada.
+
+### Lote 7 validado localmente
+
+Seis shocklands, seis terrenos que revelam tipos básicos e Farseek auditados. Regressão real confirmou Farseek desvirando Overgrown Tomb indevidamente ao pagar 2 de vida. Corrigida a memória interna da entrada virada; sem mudança de decisão pública. 41 testes pertinentes aprovados. Fonte oficial: https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes. Próximo lote: marcadores na entrada de fichas de Anjo com Giada.
+
+### Lote 8 validado localmente
+
+Giada não aplicava marcadores a fichas. Duas regressões reproduziram o erro com Entreat the Angels. Motor corrigido para aplicar marcadores antes das SBAs e contar o campo anterior ao grupo de fichas, inclusive cópias. 22 testes pertinentes aprovados. Giada e Entreat permanecem parcialmente auditadas (mana restrito/milagre manuais; retorno simultâneo de cartas ainda não validado). Próximo lote: Authority of the Consuls, que atualmente vira criaturas no gatilho em vez da entrada.
+
+### Lote 9 validado localmente
+
+Authority of the Consuls corrigida: criaturas oponentes entram viradas (cartas e fichas); só o ganho de vida usa a pilha. Primitiva estreita por tipo/controlador, sem sistema geral de substituições. Duas regressões reproduziram a entrada desvirada antiga. 26 testes dos lotes 7–9 aprovados, typecheck aprovado e bundle Giada sincronizado do TypeScript. Inventário: 484 cartas, 58 verificadas, 3 parciais, 423 não auditadas. Suíte completa final aprovada: 128 arquivos, 2.752 testes; 100 testes a mais que o baseline. `pnpm typecheck` aprovado e verificação de sincronização com zero divergências.
+
+## Próximos passos e limites desta revisão
+
+- Emeria Shepherd: conservar o último tipo do terreno do gatilho após mudança de zona; o caso continua explicitamente manual. Não confundir com a memória de alvos usada em Reanimate.
+- Giada: mana restrito a Anjos continua manual; retorno simultâneo de várias cartas ainda não auditado. Entreat the Angels: milagre continua manual.
+- Triagem para novos lotes (hipóteses ainda sem reprodução/validação completa): terrenos Cabaretti Courtyard/Maestros Theater/Riveteers Overlook usam sequência para um gatilho reflexivo; Cultivate/Flare of Cultivation usam duas buscas; conferir seleção, revelação, embaralhamento e janelas corretas antes de editar.
+- 423 cartas seguem sem auditoria de comportamento, mesmo quando já têm script. Nenhuma alegação de conclusão dos sete decks ou do SQLite.
+
+Verificação final de dados: os sete bundles preservam Oracle, identidades, listas, arte e demais campos; diferenças restritas a scripts e estatísticas derivadas. Inventário regenerado, sem divergência fonte/bundle nem entradas duplicadas. `git diff --check` sem erros. Nenhum commit ou publicação.
+
+### Lote 10 validado (2026-10-09)
+
+Cabaretti Courtyard, Maestros Theater e Riveteers Overlook corrigidos e centralizados em lands.ts, removidas as entradas antigas de Hearthhull. Nove regressões reproduziram busca indevida sem sacrifício e falta de janela de resposta. Primitiva pequena sacrificeSelf/whenYouDo usa os gatilhos existentes e agrupa os eventos da mesma ação para ordenação APNAP. 16 testes novos aprovados; suíte completa: 130 arquivos, 2.768 testes. Typecheck e diff --check aprovados. Bundle sincronizado pelo gerador. Inventário: 61 verificadas, 3 parciais, 420 não auditadas. Próximo: Cultivate/Flare; decisões públicas não expressam limites por destino, avaliar fallback manual sem alterar o contrato.
+
+### Lote 11 validado com bloqueio explícito
+
+Cultivate e Flare of Cultivation deixaram de executar duas buscas incorretas. A decisão pública atual não expressa limites dependentes por destino; adicionar apenas validação interna invalidaria respostas legais oferecidas aos bots. Mantido o contrato: ambas agora têm resolução manual explícita, incluindo regra de um único básico e um único embaralhamento; custo alternativo de Flare permanece manual. Oito testes de fluxo manual aprovados; não certificam busca automatizada. Suíte completa: 131 arquivos, 2.776 testes; typecheck aprovado. Três bundles sincronizados pelo catálogo. Inventário: 61 verificadas, 5 parciais, 418 não auditadas. Próximo lote: memória do subtipo do objeto associado ao gatilho de Emeria Shepherd.

@@ -2438,10 +2438,33 @@
                     ]
                   }
                 ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{3}",
+                  "tap": true
+                },
+                "requires": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "controller": "you",
+                      "minPower": 4
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                },
+                "effect": {
+                  "op": "draw",
+                  "player": "controller",
+                  "count": 1
+                }
               }
-            ],
-            "manualText": [
-              "{3}, {T}: comprar um card se você controla uma criatura com poder 4 ou mais (manual)."
             ]
           }
         }
@@ -3349,10 +3372,29 @@
                     ]
                   }
                 ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{2}",
+                  "tap": true,
+                  "sacrifice": {
+                    "what": {
+                      "subtypes": [
+                        "Desert"
+                      ]
+                    },
+                    "count": 1
+                  }
+                },
+                "effect": {
+                  "op": "exile",
+                  "what": {
+                    "inZone": "graveyard",
+                    "of": "each"
+                  }
+                }
               }
-            ],
-            "manualText": [
-              "{2}, {T}, sacrificar um Deserto: exilar todos os cemitérios (manual)."
             ]
           }
         }
@@ -3390,10 +3432,36 @@
                     ]
                   }
                 ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{R}{W}",
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 2,
+                  "toughness": 0,
+                  "keywords": [
+                    "vigilance",
+                    "haste"
+                  ]
+                }
               }
-            ],
-            "manualText": [
-              "{R}{W}, {T}: criatura alvo recebe +2/+0, vigilância e ímpeto até o fim do turno (manual)."
             ]
           }
         }
@@ -5962,42 +6030,10 @@
           "keywords": [],
           "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
           "script": {
-            "abilities": [
-              {
-                "kind": "spell",
-                "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "battlefield",
-                      "tapped": true
-                    },
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "hand"
-                    }
-                  ]
-                }
-              }
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Busque até dois terrenos básicos e revele-os. Coloque um no campo virado e o outro na mão; se encontrar só um, coloque-o no campo virado. Embaralhe uma única vez ao final (resolução manual)."
             ]
           }
         }
@@ -6411,7 +6447,7 @@
   "stats": {
     "total": 100,
     "distinct": 92,
-    "scripted": 62,
-    "unscripted": 3
+    "scripted": 61,
+    "unscripted": 4
   }
 }

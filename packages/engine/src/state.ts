@@ -181,7 +181,7 @@ export interface EffectEnv {
    * Last known information of targets this resolution already moved (CR 608.2h):
    * "its controller may search", "gains life equal to its power" after it left (ADR-036)
    */
-  lastKnown?: Record<number, { controller: Seat; power: number }>;
+  lastKnown?: Record<number, { controller: Seat; power: number; manaValue?: number }>;
 }
 
 /**
@@ -400,6 +400,8 @@ export interface GameState {
 export interface EntryChoice {
   objectId: ObjectId;
   controller: Seat;
+  /** Another effect puts this permanent onto the battlefield tapped. */
+  keepTapped?: true;
 }
 
 /**

@@ -118,6 +118,16 @@ describe('manual.addMana', () => {
 });
 
 describe('manual.produceMana', () => {
+  it.each(['C', 'R', 'W'] as const)('a source with a painful alternative only deals damage for its colored pips: %s', pip => {
+    const r = start(twoPlayerConfig(mono(fixtures.TEST_PAINLAND), mono(FOREST)));
+    let s = passUntil(place(r.state, 0, fixtures.TEST_PAINLAND.name), atStep(0, 'main1'));
+    const source = s.battlefield[0]!;
+    const life = s.players[0]!.life;
+    s = act(s, { type: 'manual.produceMana', seat: 0, objectId: source, pips: [pip] }).state;
+    expect(s.players[0]!.mana).toEqual({ [pip]: 1 });
+    expect(s.players[0]!.life).toBe(life - (pip === 'C' ? 0 : 1));
+    expect(s.objects[source]!.tapped).toBe(true);
+  });
   it('taps a Mountain into {R} and the next cast spends the pool, not another land', () => {
     const r = start(twoPlayerConfig(deck([[MOUNTAIN, 20], [TEST_BOLT, 20]]), deck([[FOREST, 40]])));
     let s = passUntil(place(place(r.state, 0, 'Mountain'), 0, 'Mountain'), atStep(0, 'main1'));

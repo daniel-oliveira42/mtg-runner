@@ -49,7 +49,8 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if ('manaValueOf' in a) {
     const id = objectRefs(state, a.manaValueOf, env)[0];
     const o = id !== undefined ? state.objects[id] : undefined;
-    return o ? computeCharacteristics(state, o).manaValue : 0;
+    if (o) return computeCharacteristics(state, o).manaValue;
+    return lastKnownOf(a.manaValueOf, env)?.manaValue ?? 0;
   }
   if ('devotion' in a) {
     let n = 0;
@@ -80,7 +81,7 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
 }
 
 /** A target this resolution already moved, as it last existed (ADR-036). */
-function lastKnownOf(ref: ObjectRef | number, env: Env): { controller: Seat; power: number } | undefined {
+function lastKnownOf(ref: ObjectRef | number, env: Env): NonNullable<Env['lastKnown']>[number] | undefined {
   const index = typeof ref === 'number' ? ref : typeof ref === 'object' && 'target' in ref ? ref.target : undefined;
   if (index === undefined) return undefined;
   const t = env.targets[index];

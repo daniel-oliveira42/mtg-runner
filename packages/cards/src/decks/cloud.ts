@@ -655,8 +655,8 @@ export const CLOUD_SCRIPTS: Record<string, ScriptEntry> = {
   Cultivate: {
     oracleText:
       'Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.',
-    note: 'two searches, one for each destination: the same cards end up in the same places',
-    script: s([spell({ op: 'sequence', effects: [tutor(BASIC_LAND, 'battlefield', true), tutor(BASIC_LAND, 'hand')] })]),
+    note: 'A single search with dependent destinations and reveal is not supported by the current public decision; do not approximate with two searches.',
+    script: manual(['Busque até dois terrenos básicos e revele-os. Coloque um no campo virado e o outro na mão; se encontrar só um, coloque-o no campo virado. Embaralhe uma única vez ao final (resolução manual).']),
   },
 
   "Nature's Lore": {

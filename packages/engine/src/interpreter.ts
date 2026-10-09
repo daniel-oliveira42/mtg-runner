@@ -19,6 +19,7 @@ import {
   addModifier,
   aliveSeats,
   changeLife,
+  changeMana,
   createToken,
   dealDamage,
   drawCards,
@@ -131,11 +132,12 @@ const setChosen = (ctx: Ctx, chosen: ObjectId[]) =>
 
 /** Before a target leaves, keep what later effects of the same resolution may still ask about it (CR 608.2h, ADR-036). */
 function rememberTargets(ctx: Ctx, ids: ObjectId[], env: Env): void {
-  const known: Record<number, { controller: Seat; power: number }> = {};
+  const known: NonNullable<Env['lastKnown']> = {};
   for (const id of ids) {
     const o = ctx.state.objects[id];
     if (!o || !env.targets.some((t) => t.kind === 'object' && t.objectId === id)) continue;
-    known[id] = { controller: o.controller, power: Math.max(0, computeCharacteristics(ctx.state, o).power ?? 0) };
+    const ch = computeCharacteristics(ctx.state, o);
+    known[id] = { controller: o.controller, power: Math.max(0, ch.power ?? 0), manaValue: ch.manaValue };
   }
   if (!Object.keys(known).length) return;
   // a resolution's env lives in (frozen) state and is re-read per effect; a bare runEffect env is ours to update
@@ -189,6 +191,11 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       for (const seat of playerRefs(s(), effect.player, env)) changeLife(ctx, seat, n, 'gain');
       break;
     }
+    case 'addMana': {
+      const n = Math.max(0, resolveAmount(s(), effect.amount, env));
+      for (const seat of playerRefs(s(), effect.player, env)) changeMana(ctx, seat, effect.pip, n);
+      break;
+    }
     case 'loseLife': {
       const n = resolveAmount(s(), effect.amount, env);
       for (const seat of playerRefs(s(), effect.player, env)) changeLife(ctx, seat, -n, 'loss');
@@ -201,12 +208,13 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     }
     case 'createToken': {
       const n = resolveAmount(s(), effect.count, env);
+      const entryState = s();
       const made: ObjectId[] = [];
       if (effect.attacking === 'eachOpponent') {
         // tapped and attacking (CR 508.4): they were never declared, so "whenever attacks" doesn't see them
         for (const defender of playerRefs(s(), 'opponents', env)) {
           for (let i = 0; i < n; i++) {
-            const id = createToken(ctx, env.controller, effect.token);
+            const id = createToken(ctx, env.controller, effect.token, entryState);
             if (id === null) break;
             made.push(id);
             ctx.set((d) => {
@@ -218,7 +226,7 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       } else {
         for (const seat of playerRefs(s(), effect.player, env)) {
           for (let i = 0; i < n; i++) {
-            const id = createToken(ctx, seat, effect.token);
+            const id = createToken(ctx, seat, effect.token, entryState);
             if (id === null) break;
             made.push(id);
           }
@@ -266,7 +274,7 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     }
     case 'addCounters': {
       const n = resolveAmount(s(), effect.count, env);
-      for (const id of objectRefs(s(), effect.what, env)) addCounters(ctx, id, effect.counter, n);
+      for (const id of objectRefs(s(), effect.what, env)) addCounters(ctx, id, effect.counter, n, false, env.controller);
       break;
     }
     case 'tap':
@@ -360,10 +368,11 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     }
     case 'copyToken': {
       const made: ObjectId[] = [];
+      const entryState = s();
       for (const id of objectRefs(s(), effect.what, env)) {
         const o = s().objects[id];
         if (o) {
-          const id = createToken(ctx, env.controller, copySpecOf(s(), o, effect.overrides ?? {}));
+          const id = createToken(ctx, env.controller, copySpecOf(s(), o, effect.overrides ?? {}), entryState);
           if (id !== null) made.push(id);
         }
       }
@@ -431,6 +440,13 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
         ctx.emit({ type: 'playPermissionChanged', objectId: id, seat: env.controller, until: effect.until }, (d) => {
           d.objects[id]!.mayPlay = { seat: env.controller, until: effect.until, grantedTurn: turn };
         });
+      }
+      break;
+    }
+    case 'sacrificeSelf': {
+      const source = env.self === null ? undefined : s().objects[env.self];
+      if (source?.zone === 'battlefield' && source.controller === env.controller) {
+        putInGraveyardOrCommandZone(ctx, source.objectId, 'sacrifice', effect.whenYouDo);
       }
       break;
     }
@@ -756,6 +772,7 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'addCounters':
       return e.counter === '-1/-1' ? 'hostile' : 'friendly';
     case 'gainLife':
+    case 'addMana':
     case 'draw':
     case 'untap':
     case 'createToken':
@@ -784,6 +801,8 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
       return 'neutral';
     case 'counterSpell':
       return 'hostile';
+    case 'sacrificeSelf':
+      return effectPolarity(e.whenYouDo);
     case 'optional':
       return effectPolarity(e.then);
     case 'sequence': {

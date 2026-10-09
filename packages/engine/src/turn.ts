@@ -242,6 +242,7 @@ function drainEntryChoices(ctx: Ctx): boolean {
 
 export function finishEnterUntapped(ctx: Ctx, pending: Extract<DecisionRequest, { kind: 'enterUntapped' }>, choice: Extract<Choice, { kind: 'enterUntapped' }>): void {
   const how = choice.with;
+  const keepTapped = ctx.state.entryChoices[0]?.keepTapped;
   if (how === 'payLife') {
     if (pending.payLife === undefined) throw new Error('paying life is not an option here');
   } else if (how !== 'decline') {
@@ -253,13 +254,13 @@ export function finishEnterUntapped(ctx: Ctx, pending: Extract<DecisionRequest, 
   });
   if (how === 'payLife') {
     changeLife(ctx, pending.seat, -pending.payLife!, 'loss');
-    tapObject(ctx, pending.objectId, false);
+    if (!keepTapped) tapObject(ctx, pending.objectId, false);
   } else if (how !== 'decline') {
     ctx.emit({ type: 'revealed', objectIds: [how.reveal], to: 'all', until: 'endOfTurn' }, (d) => {
       d.reveals = d.reveals.filter((r) => r.objectId !== how.reveal);
       d.reveals.push({ objectId: how.reveal, to: 'all', until: 'endOfTurn' });
     });
-    tapObject(ctx, pending.objectId, false);
+    if (!keepTapped) tapObject(ctx, pending.objectId, false);
   }
   requestPriority(ctx);
 }
