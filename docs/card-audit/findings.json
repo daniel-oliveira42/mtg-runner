@@ -1010,5 +1010,63 @@
       "Gatilho state verificado com as SBAs; packages/engine/test/state-triggers.test.ts cobre origem qualquer, instância única e ausência de \"se\" interveniente."
     ],
     "remaining": []
+  },
+  "Dreadhorde Invasion": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: com dois Exércitos, os dois recebiam o marcador. Agora o amass escolhe um (sem perguntar quando só há um) e cria o Exército 0/0 quando não há nenhum.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 701.47a (amass), PDF oficial de 2026-09-25.",
+      "packages/cards/test/audit-approximations.test.ts: escolha entre dois Exércitos; sem Exército cria um com o marcador."
+    ],
+    "engine": [
+      "choose com to: 'stay' (só escolhe, sem mover; não pergunta sem escolha real); packages/engine/test/choose-exile-play.test.ts."
+    ],
+    "remaining": [
+      "\"Também é um Zumbi\" não é aplicado (a única fonte de Exército nos decks é a ficha Zombie Army).",
+      "Gatilho de vínculo com a vida no ataque não auditado."
+    ]
+  },
+  "Prosper, Tome-Bound": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: terreno posto no campo vindo do exílio por um efeito criava Tesouro. Agora só jogar um terreno do exílio cria.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-approximations.test.ts: terreno movido do exílio não cria Tesouro; terreno jogado do exílio cria."
+    ],
+    "engine": [
+      "Gatilho landPlayed com zona de origem; packages/engine/test/choose-exile-play.test.ts."
+    ],
+    "remaining": [
+      "Arcano Místico (exilar no fim do turno e jogar até o fim do próximo) e Tesouro ao conjurar do exílio não auditados neste lote."
+    ]
+  },
+  "Laelia, the Blade Reforged": {
+    "status": "parcialmente_auditada",
+    "classification": "Bugs corrigidos: cards exilados do cemitério (ou pela mesa) não davam marcador, e o gatilho não era de \"um ou mais\". Agora um evento que exila do grimório e/ou do cemitério dá um marcador. Aviso manual removido.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-approximations.test.ts: Scavenger Grounds exilando dois cards do cemitério dá um marcador."
+    ],
+    "engine": [
+      "Gatilho exiled com zonas de origem e oneOrMore, no mesmo agrupamento por evento do lote 14; packages/engine/test/choose-exile-play.test.ts."
+    ],
+    "remaining": [
+      "Gatilho de ataque (exilar o topo e poder jogar neste turno) não auditado neste lote."
+    ]
+  },
+  "Boromir, Gondor's Hope": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: o resto ia ao fundo na ordem em que estava. Agora vai em ordem aleatória (dig rest: bottomRandom).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-approximations.test.ts: os seis cards olhados voltam ao fundo, mesmos cards, ordem diferente com a semente do teste."
+    ],
+    "engine": [
+      "dig rest 'bottomRandom' embaralha com a semente da partida; packages/engine/test/choose-exile-play.test.ts."
+    ],
+    "remaining": [
+      "Filtro Humano/artefato e o gatilho de ataque não auditados neste lote."
+    ]
   }
 }

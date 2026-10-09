@@ -1,6 +1,6 @@
 # Retomada pelo Codex
 
-Atualizado a cada lote. Último lote concluído: **14** (gatilhos de "um ou mais" e de estado). Próximo: **15** (notas de aproximação restantes), descrito no fim de `PROGRESS.md`.
+Atualizado a cada lote. Último lote concluído: **15** (notas de aproximação restantes). Próximo: **16** (aproximações anotadas a conferir), descrito no fim de `PROGRESS.md`.
 
 ## Como abrir
 

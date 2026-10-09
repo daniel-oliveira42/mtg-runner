@@ -429,7 +429,7 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   'Dreadhorde Invasion': {
     oracleText:
       "At the beginning of your upkeep, you lose 1 life and amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)\nWhenever a Zombie token you control with power 6 or greater attacks, it gains lifelink until end of turn.",
-    note: 'with two Armies, each gets the counter',
+    note: '"also a Zombie" is not applied: the only Army here is the Zombie Army token',
     script: s([
       {
         kind: 'triggered',
@@ -439,7 +439,8 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
           effects: [
             { op: 'loseLife', player: 'controller', amount: 1 },
             { op: 'conditional', if: { kind: 'compare', left: { count: { subtypes: ['Army'], controller: 'you' } }, op: '==', right: 0 }, then: make(ZOMBIE_ARMY) },
-            { op: 'addCounters', what: { each: { subtypes: ['Army'], controller: 'you' } }, counter: '+1/+1', count: 1 },
+            { op: 'choose', from: { each: { subtypes: ['Army'], controller: 'you' } }, min: 1, max: 1, to: 'stay', prompt: 'Exército que recebe o marcador' },
+            { op: 'addCounters', what: 'chosen', counter: '+1/+1', count: 1 },
           ],
         },
       },

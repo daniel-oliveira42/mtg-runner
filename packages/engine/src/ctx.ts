@@ -317,6 +317,7 @@ export function moveCard(
     fireTriggers(ctx, { on: 'leavesBattlefield', cardId: obj.cardId, controller: obj.controller, lastKnown, token: card.isToken });
   }
   if (to === 'graveyard' && !ceased) fireTriggers(ctx, { on: 'putIntoGraveyard', objectId: newId });
+  if (to === 'exile' && !ceased) fireTriggers(ctx, { on: 'exiled', objectId: newId, from, owner: card.owner });
   if (from === 'battlefield' && to === 'graveyard' && lastKnown) {
     fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown, attached, ...(ceased ? {} : { newObjectId: newId }) });
   }
@@ -672,7 +673,9 @@ export type TriggerEvent =
   // --- ADR-040 ------------------------------------------------------------
   | { on: 'lifeGained'; player: Seat; amount: number }
   | { on: 'countersAdded'; objectId: ObjectId; counter: string; player: Seat; amount: number }
-  | { on: 'putIntoGraveyard'; objectId: ObjectId };
+  | { on: 'putIntoGraveyard'; objectId: ObjectId }
+  | { on: 'exiled'; objectId: ObjectId; from: Zone; owner: Seat }
+  | { on: 'landPlayed'; objectId: ObjectId; from: Zone; seat: Seat };
 
 export interface Holder {
   objectId: ObjectId | null;
@@ -810,6 +813,15 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
       if (!matchesSelector(state, ev.objectId, { ...t.which, zone: 'graveyard' }, holder.controller, holder.objectId)) return [];
       return [{ subject: ev.objectId, subjectPlayer: state.objects[ev.objectId]?.controller ?? null, ...manaValueOfBatch(state, t, ev.objectId) }];
     }
+    case 'exiled': {
+      const t = trig as Extract<Trigger, { on: 'exiled' }>;
+      if (ev.owner !== holder.controller || !t.from.includes(ev.from)) return [];
+      return [{ subject: ev.objectId, subjectPlayer: ev.owner, ...manaValueOfBatch(state, t, ev.objectId) }];
+    }
+    case 'landPlayed': {
+      const t = trig as Extract<Trigger, { on: 'landPlayed' }>;
+      return ev.seat === holder.controller && (!t.from || t.from === ev.from) ? once(ev.objectId, ev.seat) : [];
+    }
     case 'leavesGraveyard': {
       const t = trig as Extract<Trigger, { on: 'leavesGraveyard' }>;
       const o = state.objects[ev.objectId];
@@ -842,7 +854,7 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent, additional: { holder: H
     abilities.forEach((ab, abilityIndex) => {
       if (ab.kind !== 'triggered') return;
       if ((ab.zone ?? 'battlefield') !== zone && !holder.selfDying) return;
-      const batched = (ab.trigger.on === 'putIntoGraveyard' || ab.trigger.on === 'leavesGraveyard') && ab.trigger.oneOrMore;
+      const batched = (ab.trigger.on === 'putIntoGraveyard' || ab.trigger.on === 'leavesGraveyard' || ab.trigger.on === 'exiled') && ab.trigger.oneOrMore;
       if (batched && mergeIntoQueued(ctx, holder, abilityIndex, firings(state, ab.trigger, ev, holder))) return;
       const holderObj = holder.objectId !== null ? state.objects[holder.objectId] : undefined;
       if (ab.oncePerTurn && holderObj?.triggeredTurn?.[abilityIndex] === state.turn.number) return;

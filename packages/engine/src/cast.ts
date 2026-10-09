@@ -15,10 +15,12 @@ type CastOption = Extract<PriorityOption, { kind: 'cast' }>;
 type SpellAbility = Extract<Ability, { kind: 'spell' }>;
 
 export function playLand(ctx: Ctx, seat: Seat, objectId: ObjectId, faceIndex = 0): void {
+  const from = ctx.obj(objectId)!.zone;
   const newId = moveCard(ctx, objectId, 'battlefield', 'play', { controller: seat, ...(faceIndex ? { faceIndex } : {}) });
   ctx.emit({ type: 'landPlayed', seat, objectId: newId }, (d) => {
     d.players[seat]!.landsPlayedThisTurn++;
   });
+  fireTriggers(ctx, { on: 'landPlayed', objectId: newId, from, seat });
   afterPlayerAction(ctx, seat);
 }
 

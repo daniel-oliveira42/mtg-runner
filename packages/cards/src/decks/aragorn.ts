@@ -39,7 +39,7 @@ const KNIGHT = token('Knight', ['R'], [3, 1], ['Knight']);
 const SPIRIT = token('Spirit', ['W'], [1, 1], ['Spirit'], ['flying']);
 const ANGEL = token('Angel', ['W'], [4, 4], ['Angel'], ['flying']);
 const ELEPHANT: TokenSpec = token('Elephant', ['G'], [3, 3], ['Elephant']);
-const BOROMIR_LOOK: Effect = { op: 'dig', count: 6, filter: { anyOf: [{ subtypes: ['Human'] }, { types: ['Artifact'] }] }, max: 1, to: 'hand', rest: 'bottom' };
+const BOROMIR_LOOK: Effect = { op: 'dig', count: 6, filter: { anyOf: [{ subtypes: ['Human'] }, { types: ['Artifact'] }] }, max: 1, to: 'hand', rest: 'bottomRandom' };
 
 export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Aragorn, King of Gondor': {
@@ -159,7 +159,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   "Boromir, Gondor's Hope": {
     oracleText:
       'Whenever Boromir enters or attacks, look at the top six cards of your library. You may reveal a Human or artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.',
-    note: 'the rest go to the bottom in the order they were',
     script: s([etb(BOROMIR_LOOK), { kind: 'triggered', trigger: { on: 'attacks', which: 'self' }, effect: BOROMIR_LOOK }]),
   },
 

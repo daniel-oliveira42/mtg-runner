@@ -523,18 +523,9 @@
               {
                 "kind": "triggered",
                 "trigger": {
-                  "on": "entersBattlefield",
-                  "which": {
-                    "types": [
-                      "Land"
-                    ],
-                    "controller": "you"
-                  }
-                },
-                "condition": {
-                  "kind": "enteredFrom",
-                  "what": "subject",
-                  "zone": "exile"
+                  "on": "landPlayed",
+                  "whose": "you",
+                  "from": "exile"
                 },
                 "effect": {
                   "op": "createToken",
@@ -3064,8 +3055,13 @@
               {
                 "kind": "triggered",
                 "trigger": {
-                  "on": "exiledFromLibrary",
-                  "whose": "you"
+                  "on": "exiled",
+                  "from": [
+                    "library",
+                    "graveyard"
+                  ],
+                  "whose": "you",
+                  "oneOrMore": true
                 },
                 "effect": {
                   "op": "addCounters",
@@ -3074,9 +3070,6 @@
                   "count": 1
                 }
               }
-            ],
-            "manualText": [
-              "Cards exilados do seu cemitério também dão o marcador (manual)."
             ]
           }
         }

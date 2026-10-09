@@ -258,7 +258,8 @@ export type Effect =
    * matching `filter` and moves them to `to` — "you may put a land card from
    * among them into your hand"
    */
-  | { op: 'choose'; from: ObjectRef; filter?: Selector; min: number; max: number; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library'; prompt: string }
+  /** `to: 'stay'`: only picks — what follows reads them as `chosen` ("put a counter on an Army you control"); with no real choice it doesn't ask */
+  | { op: 'choose'; from: ObjectRef; filter?: Selector; min: number; max: number; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library' | 'stay'; prompt: string }
   // --- ADR-036 ------------------------------------------------------------
   /** "there is an additional combat phase after this phase" */
   | { op: 'extraCombat' }
@@ -275,7 +276,7 @@ export type Effect =
    * Look at the top `count` cards of your library, put up to `max` matching `filter` into `to`, and
    * the rest on the bottom — "look at the top six … put the rest on the bottom" (ADR-039)
    */
-  | { op: 'dig'; count: number; filter: Selector; max: number; to: 'hand' | 'battlefield' | 'graveyard'; rest: 'bottom' | 'graveyard' }
+  | { op: 'dig'; count: number; filter: Selector; max: number; to: 'hand' | 'battlefield' | 'graveyard'; rest: 'bottom' | 'bottomRandom' | 'graveyard' }
   /** look at the top `count` cards of your library and put them back in any order (Sensei's Divining Top) */
   | { op: 'arrange'; count: Amount }
   /** the controller may play these cards (in exile or a graveyard) until `until` — "you may cast that card" */
@@ -305,8 +306,12 @@ export type Trigger =
   // --- ADR-038 ------------------------------------------------------------
   /** a permanent leaves the battlefield for any zone — matched against its last known characteristics */
   | { on: 'leavesBattlefield'; which: Selector }
-  /** one or more cards are exiled from your library by one effect (Laelia) */
+  /** one or more cards are exiled from your library by one effect */
   | { on: 'exiledFromLibrary'; whose: 'you' }
+  /** a card you own is put into exile from one of `from` (subject = the card in exile); `oneOrMore` as for leavesGraveyard */
+  | { on: 'exiled'; from: Zone[]; whose: 'you'; oneOrMore?: true }
+  /** you play a land (not put onto the battlefield by an effect), from `from` when given — "play a card from exile" */
+  | { on: 'landPlayed'; whose: 'you'; from?: Zone }
   // --- ADR-040 ------------------------------------------------------------
   /** you gain life (eventAmount = how much) — once per life-gain event */
   | { on: 'lifeGained'; whose: 'you' }

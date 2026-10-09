@@ -35,7 +35,7 @@ import {
   type Ctx,
   type Holder,
 } from './ctx';
-import { nextInt } from './rng';
+import { nextInt, shuffleInPlace } from './rng';
 import type { CostPicks } from './costs';
 import { shuffleLibrary } from './library';
 import { floatingSpend, manaSideEffectOf, manaSideEffects, manaSources, planPayment } from './options';
@@ -252,12 +252,14 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     case 'dig': {
       const top = s().zones[env.controller]!.library.slice(0, effect.count);
       if (top.length === 0) break;
+      // "in a random order" (the order is hidden, so drawing it now is the same)
+      if (effect.rest === 'bottomRandom') ctx.set((d) => shuffleInPlace(d.rng, top));
       return {
         kind: 'expand',
         effects: [
           { op: 'searchLibrary', filter: effect.filter, count: effect.max, to: effect.to, fromTop: effect.count },
           // what was taken has a new object id by now, so only the rest moves
-          effect.rest === 'bottom' ? { op: 'move', what: { ids: top }, to: 'library', position: 'bottom' } : { op: 'move', what: { ids: top }, to: 'graveyard' },
+          effect.rest !== 'graveyard' ? { op: 'move', what: { ids: top }, to: 'library', position: 'bottom' } : { op: 'move', what: { ids: top }, to: 'graveyard' },
         ],
       };
     }
@@ -390,6 +392,10 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       const max = Math.min(effect.max, candidates.length);
       if (max === 0) {
         setChosen(ctx, []);
+        break;
+      }
+      if (effect.to === 'stay' && candidates.length <= effect.min) {
+        setChosen(ctx, candidates);
         break;
       }
       return {
@@ -639,7 +645,17 @@ export function answerChooseObjects(ctx: Ctx, p: Extract<DecisionRequest, { kind
   // `choose`: move the picked objects where the effect said (ADR-035)
   const effect = ctx.state.resolution?.pendingEffect;
   if (!effect || effect.op !== 'choose') throw new Error('no choice is waiting');
-  const moved = ids.map((id) => moveCard(ctx, id, effect.to, effect.to === 'battlefield' ? 'resolve' : 'manual', { controller: p.seat }));
+  if (effect.to === 'stay') {
+    ctx.set((d) => {
+      if (d.resolution) {
+        delete d.resolution.pendingEffect;
+        d.resolution.env.chosen = ids;
+      }
+    });
+    return;
+  }
+  const to = effect.to;
+  const moved = ids.map((id) => moveCard(ctx, id, to, to === 'battlefield' ? 'resolve' : 'manual', { controller: p.seat }));
   ctx.set((d) => {
     if (d.resolution) {
       delete d.resolution.pendingEffect;

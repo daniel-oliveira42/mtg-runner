@@ -2629,7 +2629,7 @@
                   },
                   "max": 1,
                   "to": "hand",
-                  "rest": "bottom"
+                  "rest": "bottomRandom"
                 }
               },
               {
@@ -2657,7 +2657,7 @@
                   },
                   "max": 1,
                   "to": "hand",
-                  "rest": "bottom"
+                  "rest": "bottomRandom"
                 }
               }
             ]

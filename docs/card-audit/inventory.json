@@ -40,8 +40,8 @@
       }
     ],
     "statuses": {
-      "nao_auditada": 411,
-      "parcialmente_auditada": 8,
+      "nao_auditada": 407,
+      "parcialmente_auditada": 12,
       "verificada": 65
     }
   },
@@ -98,7 +98,7 @@
           "oracleText": "If you would create a Clue, Food, or Treasure token, instead create one of each.",
           "oracleSha256": "9afced428224ad509f4a46543129f7904785acc1c72e1198efd0278deccea76e",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:73"
+            "packages/cards/src/decks/prosper.ts:67"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -318,7 +318,7 @@
           "oracleText": "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create two tapped Treasure tokens.\n{1}{R}: Level 2\nTreasures you control have \"{T}, Sacrifice this artifact: Add two mana of any one color.\"\n{4}{R}: Level 3\nWhenever you cast a spell, if mana from a Treasure was spent to cast it, this Class deals damage equal to that spell's mana value to each opponent.",
           "oracleSha256": "0a2f1d8e39f7822c7a72f643032828c89bbb720f678a3d92e1809764bcb0511d",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:297"
+            "packages/cards/src/decks/prosper.ts:291"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -636,7 +636,7 @@
           "oracleText": "Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep.\nYou draw a card at the beginning of the next turn's upkeep.",
           "oracleSha256": "ea93b2df18767cae5d6029529bf77b54f90bb8eee3adcd683bd19dede5bb14bb",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:443"
+            "packages/cards/src/decks/aragorn.ts:442"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1380,7 +1380,7 @@
           "oracleText": "Destroy target artifact, creature, or planeswalker.",
           "oracleSha256": "c61436e2b960021e9901d6541efdabebdae6d7cb0503e9549e4f48986625a9bc",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:366"
+            "packages/cards/src/decks/prosper.ts:360"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1470,7 +1470,7 @@
           "oracleText": "Whenever you cast a spell, add {R}. Until end of turn, you don't lose this mana as steps and phases end.\nCreatures you control can boast twice during each of your turns rather than once.",
           "oracleSha256": "a5171e6958f205a27ed19798679d8e741b537f60c495d7b5e79b2ab99d41bd78",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:85"
+            "packages/cards/src/decks/prosper.ts:79"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1639,7 +1639,7 @@
           "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
           "oracleSha256": "6d7ffcca54c318cdf80588b46f4235657d68a5778de32ec7d57cdcb2591a6ab5",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:455"
+            "packages/cards/src/decks/prosper.ts:449"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1671,7 +1671,7 @@
           "oracleText": "You may pay {B} rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield.\nEach player sacrifices thirteen creatures of their choice.",
           "oracleSha256": "f060b0b8e8b88cec862f0ab4137c857c8bb26aa734bfffcd5372ae9731570d45",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:541"
+            "packages/cards/src/decks/sephiroth.ts:542"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1939,7 +1939,7 @@
           "oracleText": "Flying, first strike\nAt the beginning of your upkeep, exile the top two cards of your library. You may play them this turn. If you exiled a land card this way, create a 3/1 red Dinosaur creature token. If you exiled a nonland card this way, create a Treasure token.",
           "oracleSha256": "9c21ffc09c79e632fd8f8534d1fbbc33a777a5ff57dc81e847682e7b1b8cd164",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:97"
+            "packages/cards/src/decks/prosper.ts:91"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1988,12 +1988,17 @@
       "bundles": [
         "apps/desktop/src/decks/aragorn.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bug corrigido: o resto ia ao fundo na ordem em que estava. Agora vai em ordem aleatória (dig rest: bottomRandom).",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-approximations.test.ts: os seis cards olhados voltam ao fundo, mesmos cards, ordem diferente com a semente do teste."
+      ],
+      "engine": [
+        "dig rest 'bottomRandom' embaralha com a semente da partida; packages/engine/test/choose-exile-play.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Filtro Humano/artefato e o gatilho de ataque não auditados neste lote."
       ],
       "faces": [
         {
@@ -2005,7 +2010,6 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "the rest go to the bottom in the order they were",
           "sourceMatchesBundle": true
         }
       ]
@@ -2032,7 +2036,7 @@
           "oracleText": "Vigilance\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.\nSacrifice Boromir: Creatures you control gain indestructible until end of turn. The Ring tempts you.",
           "oracleSha256": "145c4038739036abaa28f92bc9e4036e03b9bbbf69ae2c02e3ccd5f8e145bbe5",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:166"
+            "packages/cards/src/decks/aragorn.ts:165"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2065,7 +2069,7 @@
           "oracleText": "Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn.",
           "oracleSha256": "b6175be5d1c01998d57979b0aca1fd9836d5428512e2f63e5a812b7f9d552aa0",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:450"
+            "packages/cards/src/decks/aragorn.ts:449"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2421,7 +2425,7 @@
           "oracleText": "Gain control of all creatures target opponent controls until end of turn. Untap those creatures. They gain haste until end of turn. You can't attack that player this turn. You can't sacrifice those creatures this turn.",
           "oracleSha256": "4c793f71027f38f2ff03defed374f2acb433ea843aa92b74cd7de4b05dcd997c",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:522"
+            "packages/cards/src/decks/aragorn.ts:521"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -2670,7 +2674,7 @@
           "oracleText": "When this creature enters, you become the monarch.\nAt the beginning of combat on each opponent's turn, if you're the monarch, that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat.",
           "oracleSha256": "97267714182ea5af8e805f49332ef763bb364674c97c7b6ec3b44b80a04d2203",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:174"
+            "packages/cards/src/decks/aragorn.ts:173"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2702,7 +2706,7 @@
           "oracleText": "+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.\n+1: Add {R}{R}.\n−3: Chandra deals 4 damage to target creature.\n−7: You get an emblem with \"Whenever you cast a spell, this emblem deals 5 damage to any target.\"",
           "oracleSha256": "5650b4974341d8ad20359f78402a86df125d9b7707b782b08afcd00317f8f1a1",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:425"
+            "packages/cards/src/decks/prosper.ts:419"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2769,7 +2773,7 @@
           "oracleText": "At the beginning of your upkeep, exile the top card of your library. You may play it this turn.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)",
           "oracleSha256": "80f6dc0f63c813ae78ceff886020e257417b37ee88e3b014ff7fec345a183f49",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:306"
+            "packages/cards/src/decks/prosper.ts:300"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2782,7 +2786,7 @@
           "oracleText": "Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast from exile.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)",
           "oracleSha256": "2b8b375412e06f00295daac493adbefa35ef87d7dd3ad6d6c4f4cb04a6d4f354",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:306"
+            "packages/cards/src/decks/prosper.ts:300"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3199,7 +3203,7 @@
           "oracleText": "If this creature hasn't been exerted this turn, you may exert it as it attacks. When you do, untap all other creatures you control and after this phase, there is an additional combat phase. (An exerted creature won't untap during your next untap step.)",
           "oracleSha256": "b420253b23d38e0fbcb4b22186480f11169387879b853ba0e49eef3c4438812e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:182"
+            "packages/cards/src/decks/aragorn.ts:181"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3269,7 +3273,7 @@
           "oracleText": "Exile the top X cards of your library. Until the end of your next turn, you may play those cards.",
           "oracleSha256": "90d576c6a31f6b29759e5c8b4d3ce47b79dd17e486a78ab2fb2a154175e45091",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:371"
+            "packages/cards/src/decks/prosper.ts:365"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3398,7 +3402,7 @@
           "oracleText": "Each other Human you control gets +1/+0 and has ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)",
           "oracleSha256": "ebfee0af4f9d5ffe584b400e263a62b8bffce8c2750eb69ec2c4008b75b50631",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:196"
+            "packages/cards/src/decks/aragorn.ts:195"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3430,7 +3434,7 @@
           "oracleText": "Counter target spell.",
           "oracleSha256": "6e7e3fa9bb231a1c1910cd956dc7e5c91bb22e9705b39ed61a2ebd23201950e4",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:461"
+            "packages/cards/src/decks/aragorn.ts:460"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3460,7 +3464,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, return target permanent card with mana value 3 or less from your graveyard to your hand. If you're the monarch, return that permanent card to the battlefield instead.",
           "oracleSha256": "539842c180a69911f07d66c89b686317f15023ebe3b7433b70bb212c7ca8a223",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:377"
+            "packages/cards/src/decks/aragorn.ts:376"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3490,7 +3494,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 3/1 red Knight creature token. Then if you're the monarch, this enchantment deals X damage to each opponent, where X is the number of creatures you control.",
           "oracleSha256": "4996c4401cf2351a4484e02e42882c8200766413c838158672b3c44334ac2d5a",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:388"
+            "packages/cards/src/decks/aragorn.ts:387"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3522,7 +3526,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead.",
           "oracleSha256": "0e63ce3b8b97dc651ae512b82845d6d81c9ce2ace761a4abe0766524ff1e66ab",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:394"
+            "packages/cards/src/decks/aragorn.ts:393"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3552,7 +3556,7 @@
           "oracleText": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, this enchantment deals 2 damage to any target. If you're the monarch, it deals 7 damage instead.",
           "oracleSha256": "c0005886e51b3e8a88fa80d7d51446ef99636e370f711970ba0ced82cf514274",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:400"
+            "packages/cards/src/decks/aragorn.ts:399"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3650,7 +3654,7 @@
           "oracleText": "Whenever you sacrifice an artifact, put a +1/+1 counter on this creature and add {R}.",
           "oracleSha256": "9c409ce660a74f0748d5cbfc7a207e10c1cc99e9540ca26c6975888f29d8a4b6",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:117"
+            "packages/cards/src/decks/prosper.ts:111"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3777,7 +3781,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nAdd {B}{B}{B}{B}.",
           "oracleSha256": "2f35d819b651b49bd2a9d9475ba406a9bfe7d23f97743e0d22d0edffee284eb7",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:471"
+            "packages/cards/src/decks/sephiroth.ts:472"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3923,7 +3927,7 @@
           "oracleText": "Add {B}{B}{B}.",
           "oracleSha256": "639f6e6a77582568b611b9f910c76dd765ae92ce0b8b1f28b0ba4a321761409c",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:476"
+            "packages/cards/src/decks/sephiroth.ts:477"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3983,7 +3987,7 @@
           "oracleText": "Shadow (This creature can block or be blocked by only creatures with shadow.)\nIf a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.\n{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.",
           "oracleSha256": "4b06872ea50b96e3ccb086b7d3ea8ef704e79f8c5b2204ebf40039c2082d5e26",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:127"
+            "packages/cards/src/decks/prosper.ts:121"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4083,7 +4087,7 @@
           "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nExile target creature.",
           "oracleSha256": "5e306a2ee456f0c5926329cef90c12d37ac4988aed0065a6721a128247dc835a",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:481"
+            "packages/cards/src/decks/sephiroth.ts:482"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4149,7 +4153,7 @@
           "oracleText": "Flying, trample\nWhenever this creature attacks, create a Treasure token.",
           "oracleSha256": "bef84db705b98f4939997208d09bf64253dcdcac7bca6bdc6c2e44b66dfc603c",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:139"
+            "packages/cards/src/decks/prosper.ts:133"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4190,7 +4194,7 @@
           "oracleText": "Delayed Blast Fireball deals 2 damage to each opponent and each creature they control. If this spell was cast from exile, it deals 5 damage to each opponent and each creature they control instead.\nForetell {4}{R}{R} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
           "oracleSha256": "f7720c136ce52966e8020abd33f522fbfa1912c359dff760dcc5285b86e41a49",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:376"
+            "packages/cards/src/decks/prosper.ts:370"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4222,7 +4226,7 @@
           "oracleText": "Search your library for a card, put that card into your hand, then shuffle.",
           "oracleSha256": "e759f75c52513ff4702fecc196ac14e3c579969a34c8470c7f44ded97a3560bd",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:546"
+            "packages/cards/src/decks/sephiroth.ts:547"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4252,7 +4256,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nSearch your library for a card, put that card into your hand, then shuffle.",
           "oracleSha256": "8b3882e50101d0f0d683f243fc68c4422ca3a2bd030e14975ed53791c2b4d3f9",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:551"
+            "packages/cards/src/decks/sephiroth.ts:552"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4312,7 +4316,7 @@
           "oracleText": "Whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life.",
           "oracleSha256": "a5bfea4e1722bfbb3944c1074f6b6128fabab86ab434e700d01fbb922531a6c3",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:146"
+            "packages/cards/src/decks/prosper.ts:140"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4404,7 +4408,7 @@
           "oracleText": "This spell can't be countered.\nCounter target noncreature spell.",
           "oracleSha256": "389338a83d9600e656f935c569a4f6ba039f2f86a0e1c064475aa0d61b635fcc",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:466"
+            "packages/cards/src/decks/aragorn.ts:465"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4489,12 +4493,19 @@
       "bundles": [
         "apps/desktop/src/decks/sephiroth.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bug corrigido: com dois Exércitos, os dois recebiam o marcador. Agora o amass escolhe um (sem perguntar quando só há um) e cria o Exército 0/0 quando não há nenhum.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 701.47a (amass), PDF oficial de 2026-09-25.",
+        "packages/cards/test/audit-approximations.test.ts: escolha entre dois Exércitos; sem Exército cria um com o marcador."
+      ],
+      "engine": [
+        "choose com to: 'stay' (só escolhe, sem mover; não pergunta sem escolha real); packages/engine/test/choose-exile-play.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "\"Também é um Zumbi\" não é aplicado (a única fonte de Exército nos decks é a ficha Zombie Army).",
+        "Gatilho de vínculo com a vida no ataque não auditado."
       ],
       "faces": [
         {
@@ -4506,7 +4517,7 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "with two Armies, each gets the counter",
+          "note": "\"also a Zombie\" is not applied: the only Army here is the Zombie Army token",
           "sourceMatchesBundle": true
         }
       ]
@@ -4533,7 +4544,7 @@
           "oracleText": "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}. (During your turn, you may pay {2} and exile it from your hand face down. Cast it on a later turn for its foretell cost.)\nWhenever you foretell a card, this creature gets +2/+0 until end of turn.",
           "oracleSha256": "7aa931168ed5670698ce0dadad17eeebd7488d49006777a5027417a05a7b37da",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:158"
+            "packages/cards/src/decks/prosper.ts:152"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4774,7 +4785,7 @@
           "oracleText": "Double strike\nÉomer enters with a +1/+1 counter on it for each other Human you control.\nWhen Éomer enters, target player becomes the monarch. Éomer deals damage equal to its power to any target.",
           "oracleSha256": "8cef943e22cf2e6d7746ffc47dbcbfe60f8759f4c1e5af4b8f1a11b3706e338e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:332"
+            "packages/cards/src/decks/aragorn.ts:331"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4804,7 +4815,7 @@
           "oracleText": "Haste\nWhen Éowyn enters, exile target creature an opponent controls with greater power. Legendary creatures you control gain protection from each of that creature's colors until end of turn.",
           "oracleSha256": "05ce15784a987627cd30d1a71d703d6fb0dc24295aa1001885a9e1bdb5b648cc",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:343"
+            "packages/cards/src/decks/aragorn.ts:342"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4837,7 +4848,7 @@
           "oracleText": "First strike\nAt the beginning of combat on your turn, if another Human entered the battlefield under your control this turn, create two 2/2 red Human Knight creature tokens with trample and haste. Then if you control six or more Humans, draw a card.",
           "oracleSha256": "b4edf14a5ea05c22e64e28181bd7f4dd599e864b081c1e301a27226666c1e396",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:358"
+            "packages/cards/src/decks/aragorn.ts:357"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4868,7 +4879,7 @@
           "oracleText": "Whenever Erkenbrand or another Human you control enters, creatures you control get +1/+0 until end of turn.",
           "oracleSha256": "b47e32eab4071061004aaf4ebf6b7dabb23185a8690244c6143d69156aa9ea82",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:201"
+            "packages/cards/src/decks/aragorn.ts:200"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4932,7 +4943,7 @@
           "oracleText": "Whenever Etali attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs.",
           "oracleSha256": "eaa64f2761c5dbbb85e8f1d3e3a204ab695f7ecbb7d54d6c36db3cf290af568a",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:167"
+            "packages/cards/src/decks/prosper.ts:161"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5290,7 +5301,7 @@
           "oracleText": "At the beginning of your end step, choose an opponent. At the beginning of that player's next end step, you draw a card if they didn't attack you that turn. Otherwise, create three 1/1 white Human Soldier creature tokens.",
           "oracleSha256": "51075787db18daf07e1ea5ff099cc33f49b2e6196e3db2d52a9eaee56798885e",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:206"
+            "packages/cards/src/decks/aragorn.ts:205"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5322,7 +5333,7 @@
           "oracleText": "Whenever a legendary creature you control with mana value 4 or greater enters, you become the monarch.\nAt the beginning of your end step, if you're the monarch, create two 1/1 white Human Soldier creature tokens.",
           "oracleSha256": "388c3a9bea85a8fa732643b0191f0c587836e5030157de1ff0c19fdc7393fec2",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:218"
+            "packages/cards/src/decks/aragorn.ts:217"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5417,7 +5428,7 @@
           "oracleText": "Enchant creature\nWhen this Aura enters, you become the monarch.\nThe monarch controls enchanted creature.\nEnchanted creature attacks each combat if able and can't attack you.",
           "oracleSha256": "89f68e02b4490086814aaf8229afa2370f8ed9b0a15738a31bed66ed99462356",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:406"
+            "packages/cards/src/decks/aragorn.ts:405"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5451,7 +5462,7 @@
           "oracleText": "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value.",
           "oracleSha256": "0e9611cd2c4262c08d56bfe50d1cd7362f8587938c00004ae47fd954665c0516",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:556"
+            "packages/cards/src/decks/sephiroth.ts:557"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5586,7 +5597,7 @@
           "oracleText": "Each opponent exiles cards from the top of their library until they exile a nonland card. You may cast any number of spells from among those nonland cards without paying their mana costs.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
           "oracleSha256": "1bdce0dc0ab0c56caa34bb053c71342f275d404e7f83c41422a05d0dade18752",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:460"
+            "packages/cards/src/decks/prosper.ts:454"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5856,7 +5867,7 @@
           "oracleText": "You may sacrifice a nontoken black creature rather than pay this spell's mana cost.\nEach opponent sacrifices a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control.",
           "oracleSha256": "a5b28cbd4bc3337749936bf4055c25dbda6fbfb2a70f1f54f983244a1f8c6b29",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:488"
+            "packages/cards/src/decks/sephiroth.ts:489"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5890,7 +5901,7 @@
           "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.",
           "oracleSha256": "74d73617ef7ef229b0440157c446ec262dfd9ec40768092a0aa6595f19e31d9f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:473"
+            "packages/cards/src/decks/aragorn.ts:472"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5952,7 +5963,7 @@
           "oracleText": "Legendary creatures you control get +2/+1 and have ward {1}.\nNonlegendary creatures you control get +1/+1.",
           "oracleSha256": "96abfd642a722e26c027fd30e7f7a2dbb7dd91ec1590d6656fe656ddbbcafdc2",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:412"
+            "packages/cards/src/decks/aragorn.ts:411"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6154,7 +6165,7 @@
           "oracleText": "Create X 2/2 red Human Knight creature tokens with trample and haste.\nWhenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch.",
           "oracleSha256": "14310203116f5fed98d843fa3c42d3fb4007553eda4e696ce77757150b7407da",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:528"
+            "packages/cards/src/decks/aragorn.ts:527"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6221,7 +6232,7 @@
           "oracleText": "Whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn.",
           "oracleSha256": "32c1caff246115793e999427c6d460dffc352277eb858977a690764e5026efcf",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:227"
+            "packages/cards/src/decks/aragorn.ts:226"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6252,7 +6263,7 @@
           "oracleText": "Battalion — Whenever this creature and at least two other creatures attack, creatures you control gain indestructible until end of turn.\nSacrifice this creature: Counter target spell with {X} in its mana cost unless its controller pays {3}.",
           "oracleSha256": "8d873ced5bdf27a365b47a0e8fa2a8d11c4e4c1d18f260ee8fd316738cc5e741",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:233"
+            "packages/cards/src/decks/aragorn.ts:232"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6362,7 +6373,7 @@
           "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.",
           "oracleSha256": "b3b0d82bf123bf7739aabb940f5eac21cd926ce683c02878b1db3552a8323d4d",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:480"
+            "packages/cards/src/decks/aragorn.ts:479"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6463,7 +6474,7 @@
           "oracleText": "{2}, {T}: Exile another target creature you control. You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it.",
           "oracleSha256": "c8a87daf7de10f5f81a43ee6a78933f1efe63350e91125293d73e03a8dc3e215",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:249"
+            "packages/cards/src/decks/aragorn.ts:248"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6593,7 +6604,7 @@
           "oracleText": "Flying, haste\nWhenever this creature attacks or becomes the target of a spell, create a Treasure token.\nTreasures you control have \"{T}, Sacrifice this artifact: Add two mana of any one color.\"",
           "oracleSha256": "382f7b2bbb206d23ecfb084c2d5d29aee1142abd84a56a45eb13fc58878f9601",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:174"
+            "packages/cards/src/decks/prosper.ts:168"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6693,7 +6704,7 @@
           "oracleText": "Deathtouch\nWhen Gonti enters, look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.",
           "oracleSha256": "d3b07c4e381e55805d328762dfd0732d51cfc4d291d6854e39f77939270c6201",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:183"
+            "packages/cards/src/decks/prosper.ts:177"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6725,7 +6736,7 @@
           "oracleText": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
           "oracleSha256": "8a40fb2d36b4404a9e9b88cc54958bebce86b5945af28e93dc7fd2459c71da88",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:454"
+            "packages/cards/src/decks/sephiroth.ts:455"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6860,7 +6871,7 @@
           "oracleText": "Whenever one or more creatures you control deal combat damage to a player, create two Treasure tokens.\n{B}, Sacrifice X Treasures: Target creature gets -X/-X until end of turn. Activate only as a sorcery.",
           "oracleSha256": "2ebd9e22b7cb4b7231096906da4193789fe958be61f0ec1279654e5bc0bcf4cf",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:191"
+            "packages/cards/src/decks/prosper.ts:185"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7414,7 +7425,7 @@
           "oracleText": "Exile all the cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.",
           "oracleSha256": "35e04aaf3ca3503f1f4bcbabdfec4e154ede4989cdadf5e644f7f0ade9abbec4",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:466"
+            "packages/cards/src/decks/prosper.ts:460"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7568,7 +7579,7 @@
           "oracleText": "Exile target creature. Until the end of your next turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.",
           "oracleSha256": "383131877498c905c3d718ac56131dea78d85747bb4f8ae8771a4a782123ba2f",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:398"
+            "packages/cards/src/decks/prosper.ts:392"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7632,7 +7643,7 @@
           "oracleText": "Exile the top three cards of your library. Until the end of your next turn, you may play those cards. If this spell was cast from a graveyard, you may play cards this way without paying their mana costs.\nFlashback {7}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
           "oracleSha256": "1555fd5b10469b8146b439158780705edc5c2f2acfd5d975db203bdd346c8503",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:480"
+            "packages/cards/src/decks/prosper.ts:474"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7664,7 +7675,7 @@
           "oracleText": "Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs.\nParadigm (Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases.)",
           "oracleSha256": "5ca5e13c91d0ffea997e4688b99ee9afb5836cca94b9fe68c5a1e910e854ffce",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:486"
+            "packages/cards/src/decks/prosper.ts:480"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -7696,7 +7707,7 @@
           "oracleText": "Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.\nFlashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
           "oracleSha256": "5caea835e9dc214dd405ad581ed9c50a0b96729b3b50627ac9b933ec39a08d68",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:537"
+            "packages/cards/src/decks/aragorn.ts:536"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7950,7 +7961,7 @@
           "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Add {R} for each card in target opponent's hand.\n• Exile the top three cards of your library. You may play them this turn.",
           "oracleSha256": "8ed9d6e3b52bbe5d7ee22436266d7d59d877e1a32eaa8e72076bded21b4c4078",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:492"
+            "packages/cards/src/decks/prosper.ts:486"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -8130,12 +8141,17 @@
       "bundles": [
         "apps/desktop/src/decks/prosper.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bugs corrigidos: cards exilados do cemitério (ou pela mesa) não davam marcador, e o gatilho não era de \"um ou mais\". Agora um evento que exila do grimório e/ou do cemitério dá um marcador. Aviso manual removido.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-approximations.test.ts: Scavenger Grounds exilando dois cards do cemitério dá um marcador."
+      ],
+      "engine": [
+        "Gatilho exiled com zonas de origem e oneOrMore, no mesmo agrupamento por evento do lote 14; packages/engine/test/choose-exile-play.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Gatilho de ataque (exilar o topo e poder jogar neste turno) não auditado neste lote."
       ],
       "faces": [
         {
@@ -8143,13 +8159,10 @@
           "oracleText": "Haste\nWhenever Laelia attacks, exile the top card of your library. You may play that card this turn.\nWhenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia.",
           "oracleSha256": "37ed2ff54a10548d57223717c104c374e5e2d5e2ccd3162e546b18f7f57c7cb9",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:199"
+            "packages/cards/src/decks/prosper.ts:193"
           ],
-          "coverage": "parcial_declarado",
-          "manualText": [
-            "Cards exilados do seu cemitério também dão o marcador (manual)."
-          ],
-          "note": "counts exiles from the library by a scripted effect; cards exiled from the graveyard, or by hand, are the table's",
+          "coverage": "script_nao_comprovado",
+          "manualText": [],
           "sourceMatchesBundle": true
         }
       ]
@@ -8286,7 +8299,7 @@
           "oracleText": "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nExile the top two cards of your library. Until the end of your next turn, you may play those cards.",
           "oracleSha256": "17229187214be1ceb81cfe7d91f013a1e6534410c9f5ccfafc26c7f645211906",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:498"
+            "packages/cards/src/decks/prosper.ts:492"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8352,7 +8365,7 @@
           "oracleText": "Whenever a creature you control dies, draw a card.\n+1: Create a 2/2 black Zombie creature token.\n−4: Each player sacrifices two creatures of their choice.\n−9: Each opponent chooses a permanent they control of each permanent type and sacrifices the rest.",
           "oracleSha256": "da0ef4d5571985991ed0d96357350f70837fb26886b3cb0fecea01338b5c6401",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:527"
+            "packages/cards/src/decks/sephiroth.ts:528"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8485,7 +8498,7 @@
           "oracleText": "First strike\nWhenever this creature or another Human you control enters, tap target creature an opponent controls.\nAt the beginning of your upkeep, create a 1/1 white Human Soldier creature token.",
           "oracleSha256": "4c6196def09ee1963624a26fd366edff6cf80a75650f68193b6a3d835cd3f959",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:271"
+            "packages/cards/src/decks/aragorn.ts:270"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8673,7 +8686,7 @@
           "oracleText": "Choose target creature. You lose 2 life. Until end of turn, that creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control.\"",
           "oracleSha256": "325ee27ff80eb0083751b9c68aff46d4e7949bee5c07ad403fed476d1a387585",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:494"
+            "packages/cards/src/decks/sephiroth.ts:495"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8686,7 +8699,7 @@
           "oracleText": "This land enters tapped.\n{T}: Add {B}.",
           "oracleSha256": "21b302bea123539cae84880aa0174cb9f1d5babc5608cabc3b1c296481398b71",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:494"
+            "packages/cards/src/decks/sephiroth.ts:495"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8748,7 +8761,7 @@
           "oracleText": "Fabricate 3 (When this creature enters, put three +1/+1 counters on it or create three 1/1 colorless Servo artifact creature tokens.)\nWhenever an artifact you control is put into a graveyard from the battlefield, target opponent loses life equal to this creature's power.",
           "oracleSha256": "9bf8dff6a97e0164818d0bf17dfe091fc1defc630ced7d21e6ae4d3c63bb3a31",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:212"
+            "packages/cards/src/decks/prosper.ts:206"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8810,7 +8823,7 @@
           "oracleText": "Whenever a player sacrifices a permanent, this creature deals 1 damage to any target.",
           "oracleSha256": "8bb06d127f2d2c25c63a40f1157405b00fda57833ce50f6dfcac6565a0f683b6",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:221"
+            "packages/cards/src/decks/prosper.ts:215"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9066,7 +9079,7 @@
           "oracleText": "Flying\nWhenever you create or sacrifice a token, each opponent loses 1 life.",
           "oracleSha256": "732a8a0304470ac0f03dd272a32db154aee65525cac1254bee9d8854a7021397",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:226"
+            "packages/cards/src/decks/prosper.ts:220"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9329,7 +9342,7 @@
           "oracleText": "Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.",
           "oracleSha256": "727ed68d88d3b3998b95fc3e00b3ea6a5c92f39291a7866ef819135c38ab23a2",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:235"
+            "packages/cards/src/decks/prosper.ts:229"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9585,7 +9598,7 @@
           "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create two 1/1 white Human Soldier creature tokens.\nII — Create two 2/2 red Human Knight creature tokens with trample and haste.\nIII — Put an indestructible counter on up to one target Human. You become the monarch.",
           "oracleSha256": "61978c5c8c4a84b686d2d9a746cbf944be893b83fd663aee1c6b9889f56dbe6f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:423"
+            "packages/cards/src/decks/aragorn.ts:422"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9840,7 +9853,7 @@
           "oracleText": "When this creature enters, you become the monarch.\nWhen this creature enters, exile target creature an opponent controls until an opponent becomes the monarch.",
           "oracleSha256": "ebef798daae41e516d20804a13f774ad65fd9776aaa9e2c47829be7b8cddaf44",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:279"
+            "packages/cards/src/decks/aragorn.ts:278"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9872,7 +9885,7 @@
           "oracleText": "Commander creatures you own have \"Whenever you cast a spell from exile, this creature deals damage equal to that spell's mana value to target opponent.\"",
           "oracleSha256": "1233a0c4c7a757642ccfb6e5137904e625f2a93f1bf2d6095a89de5ca9daa101",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:320"
+            "packages/cards/src/decks/prosper.ts:314"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10331,7 +10344,7 @@
           "oracleText": "Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.",
           "oracleSha256": "555d9f0da462bd680277b8b7074fb530468668e3d2c968ab559dced6cba636eb",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:286"
+            "packages/cards/src/decks/aragorn.ts:285"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10415,12 +10428,17 @@
       "bundles": [
         "apps/desktop/src/decks/prosper.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bug corrigido: terreno posto no campo vindo do exílio por um efeito criava Tesouro. Agora só jogar um terreno do exílio cria.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-approximations.test.ts: terreno movido do exílio não cria Tesouro; terreno jogado do exílio cria."
+      ],
+      "engine": [
+        "Gatilho landPlayed com zona de origem; packages/engine/test/choose-exile-play.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "Arcano Místico (exilar no fim do turno e jogar até o fim do próximo) e Tesouro ao conjurar do exílio não auditados neste lote."
       ],
       "faces": [
         {
@@ -10432,7 +10450,6 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "a land that enters from exile counts as played from exile even when an effect put it there",
           "sourceMatchesBundle": true
         }
       ]
@@ -10523,7 +10540,7 @@
           "oracleText": "When this enchantment enters, create two Treasure tokens.\nThe first spell you cast each turn that mana from a Treasure was spent to cast has cascade. (When you cast the spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
           "oracleSha256": "332bb9ed76bbcf39e2b59c083b1f46c4b3f74c39ed1c7d00019705de225f8ea3",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:338"
+            "packages/cards/src/decks/prosper.ts:332"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10592,7 +10609,7 @@
           "oracleText": "Choose one —\n• Exile target player's graveyard.\n• Destroy target artifact.\n• Each creature deals 1 damage to its controller.",
           "oracleSha256": "3f6e79449e961140b9ecc997a540e9af72253b33bc21d7984bb98c299a4065f2",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:409"
+            "packages/cards/src/decks/prosper.ts:403"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -10624,7 +10641,7 @@
           "oracleText": "{1}, {T}: Add {B}{R}.",
           "oracleSha256": "d432a422f30cbcfd33adec0673492c8760fae25e9e5ac3ef482059279647a666",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:50"
+            "packages/cards/src/decks/prosper.ts:44"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10814,7 +10831,7 @@
           "oracleText": "Roll two d12 and choose one result. Reckless Endeavor deals damage equal to that result to each creature. Then create a number of Treasure tokens equal to the other result.",
           "oracleSha256": "9a3934c5ea7fe51290cf78589f16f59b636d0d5dbcba10f0cfa830f017b55796",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:504"
+            "packages/cards/src/decks/prosper.ts:498"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -10846,7 +10863,7 @@
           "oracleText": "Whenever an artifact you control enters, this creature deals 1 damage to each opponent.",
           "oracleSha256": "6fdfc482de8b4563bcf66f9782f18d705e3e47d32317264519630e4de485f5e1",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:246"
+            "packages/cards/src/decks/prosper.ts:240"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10876,7 +10893,7 @@
           "oracleText": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
           "oracleSha256": "d0401eb08b4bb5ec4f4acb840207bf89107c642a7719c390702e961a11d5d784",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:509"
+            "packages/cards/src/decks/prosper.ts:503"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10996,7 +11013,7 @@
           "oracleText": "Whenever a creature an opponent controls dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nAt the beginning of your upkeep, if you control ten or more Treasures, you win the game.",
           "oracleSha256": "16d5858b8d938521524331a3262202d5fa8cd7723092e757d9e589dfd097a5b1",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:344"
+            "packages/cards/src/decks/prosper.ts:338"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11028,7 +11045,7 @@
           "oracleText": "When this creature enters, create two 2/2 red Human Knight creature tokens with trample and haste.\nDash {4}{R}{W} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)",
           "oracleSha256": "404f4c1dcf559e1c7e2c55ecae769ecfbeed57d9b7f456025c23628aa4d9a4d5",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:294"
+            "packages/cards/src/decks/aragorn.ts:293"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11605,7 +11622,7 @@
           "oracleText": "Flash\nWhen this creature enters, prevent all damage that would be dealt to you this turn.\nWhenever damage that would be dealt to you is prevented, put that many +1/+1 counters on this creature.",
           "oracleSha256": "12c1cbb225e3d17cfa2a9d1f9b0383071155f1a39ed22ffa5d631a79b3d4c478",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:300"
+            "packages/cards/src/decks/aragorn.ts:299"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11637,7 +11654,7 @@
           "oracleText": "{1}: Look at the top three cards of your library, then put them back in any order.\n{T}: Draw a card, then put this artifact on top of its owner's library.",
           "oracleSha256": "3e5449eb60878e31d3c192f6975ab1fcdfcd92d020d467e797a509cb2c7dcb02",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:55"
+            "packages/cards/src/decks/prosper.ts:49"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11895,7 +11912,7 @@
           "oracleText": "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.",
           "oracleSha256": "ba53980dea338907c729086bf2d780a98fc59866f0539128da0dad34b02c1b7d",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:436"
+            "packages/cards/src/decks/aragorn.ts:435"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11991,7 +12008,7 @@
           "oracleText": "Choose one —\n• Each opponent sacrifices a nontoken creature of their choice.\n• Each opponent sacrifices a creature token of their choice.\n• Each opponent sacrifices a planeswalker of their choice.",
           "oracleSha256": "de22312abb799c58c6d837d12d78cb5a31d7fcfa9e56e08100c6a1ea79d86a7d",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:505"
+            "packages/cards/src/decks/sephiroth.ts:506"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12243,7 +12260,7 @@
           "oracleText": "Flying\nWhen Smaug enters, create X tapped Treasure tokens, where X is the number of artifacts your opponents control.\nWhenever you cast a spell, if mana from a Treasure was spent to cast it, you draw a card and lose 1 life.",
           "oracleSha256": "de1bd0904098a897dece6bbf3f033e47b4a53d32f24c203331ed4dbe56c4bf5c",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:251"
+            "packages/cards/src/decks/prosper.ts:245"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12825,7 +12842,7 @@
           "oracleText": "This creature gets +1/+0 for each artifact you control.\nMagecraft — Whenever you cast or copy an instant or sorcery spell, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
           "oracleSha256": "ad638f970ff3bbab7f178963c9ba0ed3d16089e5fc6ffcc2cf3d7531f838949a",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:260"
+            "packages/cards/src/decks/prosper.ts:254"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13085,7 +13102,7 @@
           "oracleText": "This spell can't be countered.\nDestroy all creatures.",
           "oracleSha256": "d3ee91b20ebd44207ce4fbf187821033717331831cfd27a23fb42a084711b374",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:545"
+            "packages/cards/src/decks/aragorn.ts:544"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13524,7 +13541,7 @@
           "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {R}. This artifact deals 1 damage to you.",
           "oracleSha256": "a1f3c8967c5612e5aad193948da7f997c578e570b58eef745c319f2dea9cdd82",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:63"
+            "packages/cards/src/decks/prosper.ts:57"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13619,7 +13636,7 @@
           "oracleText": "Goad all creatures your opponents control. Until your next turn, those creatures can't block. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
           "oracleSha256": "56f4b13cf7f8cd552872903269daea4ebb9fdf5c2d15e3ec5b0476d21cae3c42",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:550"
+            "packages/cards/src/decks/aragorn.ts:549"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -13685,7 +13702,7 @@
           "oracleText": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
           "oracleSha256": "e1f37af71d72884039dd826f862f2f0525d32c251d3155ad8ae95f52b15f782f",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:491"
+            "packages/cards/src/decks/aragorn.ts:490"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -13717,7 +13734,7 @@
           "oracleText": "Destroy target creature. It can't be regenerated.",
           "oracleSha256": "21cd73015b875a9852cf967b2a0b94fe507124f7887056ca38d05a48d35e3368",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:414"
+            "packages/cards/src/decks/prosper.ts:408"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13876,7 +13893,7 @@
           "oracleText": "When The Meathook Massacre enters, each creature gets -X/-X until end of turn.\nWhenever a creature you control dies, each opponent loses 1 life.\nWhenever a creature an opponent controls dies, you gain 1 life.",
           "oracleSha256": "3ad256473fc1e59f520c4e4e0e02e35a1b92e4d479d838ba5dcefb246b02c7fb",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:459"
+            "packages/cards/src/decks/sephiroth.ts:460"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13968,7 +13985,7 @@
           "oracleText": "At the beginning of your upkeep, exile the top card of your library.\nDuring your turn, if an opponent lost life this turn, you may play lands and cast spells from among cards exiled with this enchantment.\n{3}{R}: This enchantment deals 1 damage to target opponent or planeswalker.",
           "oracleSha256": "7b2237e4f7feb840a5280b482adeac8ae780c5abd08fb82bb7bea6a14a4efc7a",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:352"
+            "packages/cards/src/decks/prosper.ts:346"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14001,7 +14018,7 @@
           "oracleText": "Whenever Théoden or another Human you control enters, target creature gains double strike until end of turn.",
           "oracleSha256": "5bcfd11d8b98bbb19eb8bbbfdb4150f415960069005725957b26ef0502e389b1",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:306"
+            "packages/cards/src/decks/aragorn.ts:305"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14349,7 +14366,7 @@
           "oracleText": "Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.",
           "oracleSha256": "79bb21d0b28ed3b900306f563341c06054a506f60de4921556ef28f84579b776",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:497"
+            "packages/cards/src/decks/aragorn.ts:496"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14764,7 +14781,7 @@
           "oracleText": "First strike\nYou may look at the top card of your library any time.\nAs long as an opponent controls more lands than you, you may play lands from the top of your library. (You can play a land this way only if you have an available land play remaining.)",
           "oracleSha256": "c08e5730badd762888ccc4d4c96410ff2ed20e1c16f28c656bc5fd457fe0ee94",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:311"
+            "packages/cards/src/decks/aragorn.ts:310"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15058,7 +15075,7 @@
           "oracleText": "{W}, {T}: Search your library for a land card, reveal it, put it into your hand, then shuffle. Activate only if an opponent controls more lands than you.",
           "oracleSha256": "4a6b5f20ab24c699459d2c609dab69caeb0346e69bc7cb6181a5f18d4d498ef3",
           "scriptLocations": [
-            "packages/cards/src/decks/aragorn.ts:320"
+            "packages/cards/src/decks/aragorn.ts:319"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15088,7 +15105,7 @@
           "oracleText": "Whenever another creature or artifact you control enters, this creature deals 1 damage to each opponent.\nWarp {R} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)",
           "oracleSha256": "c17cf5d1b1fdeafe920c0f51ae19e0f222cda491ba0dab9647a400d7eaea34e5",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:272"
+            "packages/cards/src/decks/prosper.ts:266"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15150,7 +15167,7 @@
           "oracleText": "The first spell you cast from exile each turn has cascade. (When you cast your first spell from exile, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
           "oracleSha256": "12fc19637678310f44fc91da0e05eb88d905687e9a77d9d1b7e3d3a37cf31b39",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:281"
+            "packages/cards/src/decks/prosper.ts:275"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15214,7 +15231,7 @@
           "oracleText": "Destroy target creature or enchantment. You lose 2 life.",
           "oracleSha256": "bc56da5c59527e6d380f88e47d8c3852b5597c876af7225a5c1268c72ab6bdf6",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:517"
+            "packages/cards/src/decks/sephiroth.ts:518"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15402,7 +15419,7 @@
           "oracleText": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
           "oracleSha256": "d0401eb08b4bb5ec4f4acb840207bf89107c642a7719c390702e961a11d5d784",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:514"
+            "packages/cards/src/decks/prosper.ts:508"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15432,7 +15449,7 @@
           "oracleText": "If you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token.",
           "oracleSha256": "ba91f7106628651eba3a01ed6f5d53471fcddf1afa80faf19c54ffb1c0f08ade",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:287"
+            "packages/cards/src/decks/prosper.ts:281"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15502,7 +15519,7 @@
           "oracleText": "Choose one —\n• Break Their Chains — Destroy target artifact.\n• Interrogate Them — Exile the top three cards of target opponent's library. Choose one of them. Until the end of your next turn, you may play that card, and you may spend mana as though it were mana of any color to cast it.",
           "oracleSha256": "21984ded143ab53dca2aa4bcb80a5e87711def22829248a3875cf4500892ff1d",
           "scriptLocations": [
-            "packages/cards/src/decks/prosper.ts:419"
+            "packages/cards/src/decks/prosper.ts:413"
           ],
           "coverage": "manual_declarado",
           "manualText": [

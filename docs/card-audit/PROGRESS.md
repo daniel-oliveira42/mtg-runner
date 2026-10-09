@@ -126,3 +126,22 @@ Engine:
 Suíte completa: 141 arquivos, 2.824 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Três bundles sincronizados. Inventário: 65 verificadas, 8 parciais, 411 não auditadas.
 
 Próximo lote (15): as notas de aproximação restantes. Dreadhorde Invasion (com dois Exércitos, cada um recebe o marcador; amass escolhe um), Prosper, Tome-Bound (terreno posto do exílio por efeito conta como jogado), Laelia, the Blade Reforged (só conta exílio do grimório por efeito scriptado) e Boromir, Gondor's Hope (o resto vai ao fundo na ordem em que estava, e não em ordem aleatória). Reproduzir cada uma antes de editar.
+
+### Lote 15 validado (2026-10-09)
+
+Notas de aproximação restantes do lote 14. As quatro divergências foram reproduzidas antes da correção; as quatro cartas ficam parciais porque partes não foram auditadas neste lote:
+- Dreadhorde Invasion: com dois Exércitos, os dois recebiam o marcador. O amass agora escolhe um; sem escolha real, não pergunta. "Também é um Zumbi" não é aplicado, porque a única fonte de Exército nos decks é a ficha Zombie Army. O gatilho de vínculo com a vida não foi auditado.
+- Prosper, Tome-Bound: terreno posto do exílio por um efeito criava Tesouro. Agora só cria ao jogar o terreno do exílio. Arcano Místico e conjurar do exílio não foram auditados.
+- Laelia, the Blade Reforged: o exílio do cemitério não contava e o gatilho não era de "um ou mais". Agora um evento que exila do grimório e/ou do cemitério dá um marcador; aviso manual removido. O gatilho de ataque não foi auditado.
+- Boromir, Gondor's Hope: o resto ia ao fundo na mesma ordem. Agora vai em ordem aleatória, sorteada com a semente da partida. Filtro e ataque não foram auditados.
+
+Engine:
+- `choose` com `to: 'stay'`: só escolhe, e o efeito seguinte lê `chosen`. Usa a decisão pública já existente (`chooseObjects`, propósito `move`).
+- `dig` com `rest: 'bottomRandom'`.
+- Gatilho `exiled` com zonas de origem e `oneOrMore`, usando o agrupamento por evento do lote 14.
+- Gatilho `landPlayed` com zona de origem, disparado em `playLand`.
+- Cinco testes com fixtures em `choose-exile-play.test.ts`.
+
+Suíte completa: 143 arquivos, 2.834 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Três bundles sincronizados. Inventário: 65 verificadas, 12 parciais, 407 não auditadas.
+
+Próximo lote (16), aproximações anotadas que ainda podem ser divergências: Éowyn, Fearless Knight ("com poder maior" conferido só na resolução); Éowyn, Shieldmaiden (Humano que entrou e saiu no turno não conta); Frontier Warmonger (só lê os próprios atacantes); Akiri, Fearless Voyager (atacar só planeswalkers ainda compra); Hurl Through Hell (mana de qualquer cor paga só as cores da carta). Antes de editar, conferir se cada nota descreve uma divergência real das regras.
