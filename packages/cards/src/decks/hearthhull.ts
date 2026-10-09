@@ -315,7 +315,6 @@ export const HEARTHHULL_SCRIPTS: Record<string, ScriptEntry> = {
   'The Gitrog Monster': {
     oracleText:
       'Deathtouch\nAt the beginning of your upkeep, sacrifice The Gitrog Monster unless you sacrifice a land.\nYou may play an additional land on each of your turns.\nWhenever one or more land cards are put into your graveyard from anywhere, draw a card.',
-    note: 'draws once per land card, not once per batch: milling or discarding several lands at once overdraws',
     script: s([
       {
         kind: 'triggered',
@@ -329,7 +328,7 @@ export const HEARTHHULL_SCRIPTS: Record<string, ScriptEntry> = {
         },
       },
       { kind: 'extraLandDrop', count: 1 },
-      { kind: 'triggered', trigger: { on: 'putIntoGraveyard', which: { types: ['Land'], controller: 'you' } }, effect: draw(1) },
+      { kind: 'triggered', trigger: { on: 'putIntoGraveyard', which: { types: ['Land'], controller: 'you' }, oneOrMore: true }, effect: draw(1) },
     ]),
   },
 

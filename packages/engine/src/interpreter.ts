@@ -93,6 +93,7 @@ export function continueResolution(ctx: Ctx): boolean {
     ctx.set((d) => {
       d.resolution!.queue.shift();
     });
+    ctx.beginMoveBatch();
     const step = runOne(ctx, next, ctx.state.resolution!.env);
     if (step.kind === 'expand') {
       ctx.set((d) => {

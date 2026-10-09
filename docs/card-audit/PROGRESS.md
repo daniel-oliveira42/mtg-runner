@@ -110,3 +110,19 @@ Sem mudança:
 Suíte completa: 138 arquivos, 2.811 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Dois bundles sincronizados (Grist, Sephiroth). Inventário: 63 verificadas, 7 parciais, 414 não auditadas.
 
 Próximo lote (14), gatilhos de "um ou mais" tratados por objeto: The Gitrog Monster compra uma vez por terreno, e não uma vez por lote, ao moer ou descartar vários; Amzu, Swarm's Hunger lê o primeiro card que saiu em vez do maior do lote; Endrek Sahr confere sete Thrulls só depois das próprias fichas. Reproduzir antes de editar; avaliar se os eventos já agrupam o lote antes de criar primitiva.
+
+### Lote 14 validado (2026-10-09)
+
+Gatilhos de "um ou mais" e de estado. Regressões reproduziram as divergências antes da correção:
+- The Gitrog Monster: verificada. Moer três terrenos comprava três cards. Agora compra uma vez por evento. A manutenção (sacrificar terreno ou a Gitrog) também foi testada.
+- Amzu, Swarm's Hunger: segue parcial. Antes lia o valor de mana do primeiro card que saía e criava o Inseto sem perguntar; agora usa o maior valor do evento e é "você pode". Limitação: "só uma vez por turno" está no gatilho, então recusar também gasta o uso do turno.
+- Endrek Sahr, Master Breeder: verificada. O sacrifício por sete Thrulls acontecia dentro do gatilho de conjurar, sem pilha. Agora é um gatilho de estado (CR 603.8): vai à pilha, vale para Thrulls de qualquer origem e não dispara de novo enquanto espera.
+
+Engine:
+- `oneOrMore` em `putIntoGraveyard`/`leavesGraveyard`. `Ctx.moveBatch` marca o evento em curso: cada passo de efeito da resolução, cada passada de SBA ou a ação inteira. A chave é o contador de objetos no início do evento, que só cresce e não colide com gatilhos ainda na fila. Cards seguintes do mesmo evento se juntam ao gatilho já enfileirado (`batchKey`), com `eventAmount` igual ao maior valor de mana.
+- Gatilho `state`, verificado no fim das SBAs (`fireStateTriggers`). Fica bloqueado enquanto houver instância na fila, na pilha, escolhendo alvo ou resolvendo.
+- Testes com fixtures: `batch-zone-triggers.test.ts` (três) e `state-triggers.test.ts` (dois).
+
+Suíte completa: 141 arquivos, 2.824 testes; typecheck e diff --check aprovados; simulação de bots sem erro. Três bundles sincronizados. Inventário: 65 verificadas, 8 parciais, 411 não auditadas.
+
+Próximo lote (15): as notas de aproximação restantes. Dreadhorde Invasion (com dois Exércitos, cada um recebe o marcador; amass escolhe um), Prosper, Tome-Bound (terreno posto do exílio por efeito conta como jogado), Laelia, the Blade Reforged (só conta exílio do grimório por efeito scriptado) e Boromir, Gondor's Hope (o resto vai ao fundo na ordem em que estava, e não em ordem aleatória). Reproduzir cada uma antes de editar.

@@ -297,8 +297,11 @@ export type Trigger =
   | { on: 'castSpell'; which: Selector; by: 'you' | 'opponent' | 'any' }
   /** a permanent is sacrificed — matched against its last known characteristics */
   | { on: 'sacrificed'; which: Selector }
-  /** a card leaves a graveyard (subject = the card where it went) */
-  | { on: 'leavesGraveyard'; which: Selector }
+  /**
+   * a card leaves a graveyard (subject = the card where it went). `oneOrMore`: once per event
+   * ("one or more cards leave"), eventAmount = the greatest mana value among those cards
+   */
+  | { on: 'leavesGraveyard'; which: Selector; oneOrMore?: true }
   // --- ADR-038 ------------------------------------------------------------
   /** a permanent leaves the battlefield for any zone — matched against its last known characteristics */
   | { on: 'leavesBattlefield'; which: Selector }
@@ -310,8 +313,13 @@ export type Trigger =
   /** One positive batch, including counters on entry (CR 122.6). `by` is who puts them, not the permanent's controller. */
   | { on: 'countersAdded'; which: 'self' | Selector; counter: string; by: 'you' | 'opponent' | 'any' }
   // --- ADR-041 ------------------------------------------------------------
-  /** a card matching `which` is put into a graveyard from anywhere (subject = the card there) */
-  | { on: 'putIntoGraveyard'; which: Selector };
+  /** a card matching `which` is put into a graveyard from anywhere (subject = the card there); `oneOrMore` as for leavesGraveyard */
+  | { on: 'putIntoGraveyard'; which: Selector; oneOrMore?: true }
+  /**
+   * State trigger (CR 603.8): "when you control seven or more Thrulls". Checked with the SBAs; it
+   * triggers again only once the last instance has left the stack.
+   */
+  | { on: 'state'; condition: Condition };
 
 export interface Cost {
   mana?: string;

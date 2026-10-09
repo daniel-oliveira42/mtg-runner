@@ -11,6 +11,7 @@ import {
   dealDamage,
   drawCards,
   emptyManaPools,
+  fireStateTriggers,
   fireTriggers,
   moveCard,
   nextAliveAfter,
@@ -841,6 +842,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
     }
     if (isLoopBreakPending(ctx.state)) return;
     changed = false;
+    ctx.beginMoveBatch();
     // CR 704.5n: an Equipment attached to something that isn't a creature (any more) becomes unattached (ADR-031).
     for (const id of [...ctx.state.battlefield]) {
       const o = ctx.obj(id);
@@ -887,6 +889,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
       }
     }
   }
+  fireStateTriggers(ctx);
   const alive = aliveSeats(ctx.state);
   if (!ctx.state.over && alive.length <= 1) {
     ctx.emit({ type: 'gameEnded', winner: alive[0] ?? null }, (d) => {

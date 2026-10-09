@@ -40,9 +40,9 @@
       }
     ],
     "statuses": {
-      "nao_auditada": 414,
-      "verificada": 63,
-      "parcialmente_auditada": 7
+      "nao_auditada": 411,
+      "parcialmente_auditada": 8,
+      "verificada": 65
     }
   },
   "cards": [
@@ -338,12 +338,17 @@
       "bundles": [
         "apps/desktop/src/decks/grist.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
+      "status": "parcialmente_auditada",
+      "classification": "Bugs corrigidos: lia o valor de mana do primeiro card que saiu, não o maior do lote, e criava o Inseto sem perguntar. Agora junta o evento e é um \"você pode\".",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "packages/cards/test/audit-batch-triggers.test.ts: Scavenger Grounds exilando três cards cria um Inseto com 5 marcadores; recusar não cria nada."
+      ],
+      "engine": [
+        "Engine: gatilhos de zona com oneOrMore juntam os cards de um mesmo evento (um passo de efeito, uma passada de SBA ou uma ação) num só gatilho, eventAmount = maior valor de mana; packages/engine/test/batch-zone-triggers.test.ts."
+      ],
       "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+        "\"Faça isso só uma vez por turno\" está como gatilho uma vez por turno: recusar também gasta o uso do turno."
       ],
       "faces": [
         {
@@ -355,7 +360,7 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "once each turn it reads the mana value of the first card that left, not the greatest among a batch",
+          "note": "\"do this only once each turn\" is once per turn on the trigger: declining also uses it up",
           "sourceMatchesBundle": true
         }
       ]
@@ -568,7 +573,7 @@
           "oracleText": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.",
           "oracleSha256": "7829eaf903dad1dd9890b2d0f38d50a2b939e98f2ebc1399549c63d01e0efde0",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:553"
+            "packages/cards/src/decks/grist.ts:557"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -893,7 +898,7 @@
           "oracleText": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
           "oracleSha256": "b1860dd781b00616fdfd3d45cdc3778b0b39000bfab2ef6b173c984a720afb90",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:602"
+            "packages/cards/src/decks/grist.ts:606"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1207,7 +1212,7 @@
           "oracleText": "When this enchantment enters, create a 1/1 white Human Soldier creature token.\nWhenever a creature you control dies, each opponent loses 1 life and you gain 1 life.",
           "oracleSha256": "01f9cb664f0cfaedc8cc919bf37984304aa32c37cc80ea906c246ff3d824238a",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:411"
+            "packages/cards/src/decks/sephiroth.ts:401"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1345,7 +1350,7 @@
           "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.",
           "oracleSha256": "b22d3ad5f620f79a3b97a0eb2a47839722f7f668de1060df507dfc65ddc83817",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:609"
+            "packages/cards/src/decks/grist.ts:613"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1538,7 +1543,7 @@
           "oracleText": "At the beginning of your upkeep, you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.",
           "oracleSha256": "b61f4ea9d9b6519fcee05035e9cb3f89deca92cb4d5bfa20d24964e79d72321b",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:416"
+            "packages/cards/src/decks/sephiroth.ts:406"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -1568,7 +1573,7 @@
           "oracleText": "At the beginning of your first main phase, choose one or more —\n• Sell Contraband — Create a Treasure token. You lose 1 life.\n• Buy Information — Draw a card. You lose 2 life.\n• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling. You lose 3 life. (It is every creature type.)",
           "oracleSha256": "7c7c47506e4391e4eacd92b7fdda843b5554a1ef59b97a02cef53f050c78f3be",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:421"
+            "packages/cards/src/decks/sephiroth.ts:411"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1666,7 +1671,7 @@
           "oracleText": "You may pay {B} rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield.\nEach player sacrifices thirteen creatures of their choice.",
           "oracleSha256": "f060b0b8e8b88cec862f0ab4137c857c8bb26aa734bfffcd5372ae9731570d45",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:551"
+            "packages/cards/src/decks/sephiroth.ts:541"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -1765,7 +1770,7 @@
           "oracleText": "This creature can't block.\nThis creature has haste as long as an opponent has 10 or less life.\nLandfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield.",
           "oracleSha256": "e72565744eead53b441fe56d84c43718e8c4fe0ab1c82d8daa527a213a2b512c",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:186"
+            "packages/cards/src/decks/grist.ts:190"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2254,7 +2259,7 @@
           "oracleText": "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
           "oracleSha256": "fc3914d543ae25a2a57b4f6d82ca1706ba6d2570f678d17f9ef39931d7a41b55",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:702"
+            "packages/cards/src/decks/grist.ts:706"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -2448,7 +2453,7 @@
           "oracleText": "{1}, Sacrifice this creature: Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
           "oracleSha256": "818d1f213af8e7c223490530ea01fae8c9a813d829f659805f8488844d65b926",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:201"
+            "packages/cards/src/decks/grist.ts:205"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -2809,7 +2814,7 @@
           "oracleText": "When this enchantment enters, you get {E}{E}{E} (three energy counters).\nPay X {E}, Sacrifice a creature, Return this enchantment to its owner's hand: Return target creature card with mana value X from your graveyard to the battlefield. Activate only as a sorcery.",
           "oracleSha256": "2ee7b8ac73bd5964bc56da479f3ed2fe376a0449e6c04351f440588bc342c3c2",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:559"
+            "packages/cards/src/decks/grist.ts:563"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3130,7 +3135,7 @@
           "oracleText": "Flying\nWhenever this creature enters or attacks, mill three cards.\nWhenever one or more creature cards are put into your graveyard from your library, put one of them onto the battlefield.",
           "oracleSha256": "2ef4b15391a5dd309962ea0ffbf77039d97bae1ccf3b15fe8ea7aa4dce02b1f9",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:224"
+            "packages/cards/src/decks/grist.ts:228"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3577,7 +3582,7 @@
           "oracleText": "At the beginning of your upkeep, you may mill two cards. (You may put the top two cards of your library into your graveyard.)\nWhenever one or more creature cards are put into your graveyard from anywhere during your turn, create a 1/1 green Insect creature token. This ability triggers only once each turn.",
           "oracleSha256": "7dea0140ab0ff05987c8dab579a8dd8d7d94002b42ad11b7765c74d66eb93c34",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:567"
+            "packages/cards/src/decks/grist.ts:571"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3609,7 +3614,7 @@
           "oracleText": "At the beginning of your upkeep, you may mill two cards. (You may put the top two cards of your library into your graveyard.)\nWhenever one or more land cards are put into your graveyard from anywhere for the first time each turn, create a 1/1 green Insect creature token.",
           "oracleSha256": "b3513aef9857ca975e32a29082971e44e89bdb339716d7fbbfefda885f2ee711",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:576"
+            "packages/cards/src/decks/grist.ts:580"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -3675,7 +3680,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for a land card, put that card onto the battlefield, then shuffle.",
           "oracleSha256": "27a136ffecec1f87af7745898caf11f22526596a71031429b6b82d0e63c8a1ea",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:400"
+            "packages/cards/src/decks/hearthhull.ts:399"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3772,7 +3777,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nAdd {B}{B}{B}{B}.",
           "oracleSha256": "2f35d819b651b49bd2a9d9475ba406a9bfe7d23f97743e0d22d0edffee284eb7",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:481"
+            "packages/cards/src/decks/sephiroth.ts:471"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -3918,7 +3923,7 @@
           "oracleText": "Add {B}{B}{B}.",
           "oracleSha256": "639f6e6a77582568b611b9f910c76dd765ae92ce0b8b1f28b0ba4a321761409c",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:486"
+            "packages/cards/src/decks/sephiroth.ts:476"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4046,7 +4051,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
           "oracleSha256": "94b1df6f1c218ef1bafac29603d71a5ece66d275106de39d33f355a93b736aa1",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:625"
+            "packages/cards/src/decks/grist.ts:629"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4078,7 +4083,7 @@
           "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nExile target creature.",
           "oracleSha256": "5e306a2ee456f0c5926329cef90c12d37ac4988aed0065a6721a128247dc835a",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:491"
+            "packages/cards/src/decks/sephiroth.ts:481"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4217,7 +4222,7 @@
           "oracleText": "Search your library for a card, put that card into your hand, then shuffle.",
           "oracleSha256": "e759f75c52513ff4702fecc196ac14e3c579969a34c8470c7f44ded97a3560bd",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:556"
+            "packages/cards/src/decks/sephiroth.ts:546"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4247,7 +4252,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nSearch your library for a card, put that card into your hand, then shuffle.",
           "oracleSha256": "8b3882e50101d0f0d683f243fc68c4422ca3a2bd030e14975ed53791c2b4d3f9",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:561"
+            "packages/cards/src/decks/sephiroth.ts:551"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4277,7 +4282,7 @@
           "oracleText": "Flash\nWhenever a creature you control dies, each opponent sacrifices a creature of their choice.",
           "oracleSha256": "47948e5dadef1c90ee54af0e767f6a144508042ac071e36f6fc79dafc6bf2162",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:434"
+            "packages/cards/src/decks/sephiroth.ts:424"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4465,7 +4470,7 @@
           "oracleText": "Return target creature card from your graveyard to the battlefield.\nFlashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
           "oracleSha256": "3d906d8bcff3c3065c024db370503698d00c842111b491cf3cf0942ec75a52fc",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:707"
+            "packages/cards/src/decks/grist.ts:711"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -4497,7 +4502,7 @@
           "oracleText": "At the beginning of your upkeep, you lose 1 life and amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)\nWhenever a Zombie token you control with power 6 or greater attacks, it gains lifelink until end of turn.",
           "oracleSha256": "d1b7611fe0dcdbc34ba6bf6a76d7f68d2da008b1fb3454eb4368a6ec9d7f4185",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:439"
+            "packages/cards/src/decks/sephiroth.ts:429"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4653,13 +4658,17 @@
       "bundles": [
         "apps/desktop/src/decks/sephiroth.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Bug corrigido: o sacrifício por sete Thrulls acontecia dentro do gatilho de conjurar, sem pilha e só com as próprias fichas. Agora é um gatilho de estado (CR 603.8) que vai à pilha, vale para Thrulls de qualquer origem e não dispara de novo enquanto espera.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 603.8 (PDF oficial de 2026-09-25).",
+        "packages/cards/test/audit-batch-triggers.test.ts: fichas iguais ao valor de mana, gatilho separado na pilha com janela de resposta, uma instância só."
       ],
+      "engine": [
+        "Gatilho state verificado com as SBAs; packages/engine/test/state-triggers.test.ts cobre origem qualquer, instância única e ausência de \"se\" interveniente."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "Endrek Sahr, Master Breeder",
@@ -4670,7 +4679,6 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "the seven-Thrulls check runs after its own tokens are made, not whenever a Thrull arrives from elsewhere",
           "sourceMatchesBundle": true
         }
       ]
@@ -4697,7 +4705,7 @@
           "oracleText": "Search your library for a card, put that card into your graveyard, then shuffle.",
           "oracleSha256": "3e082b70b4048ec72ede4524c57f28e9e04bc4edc1554601a5af32b3fe470c73",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:631"
+            "packages/cards/src/decks/grist.ts:635"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -4956,7 +4964,7 @@
           "oracleText": "When this creature enters, you may return target card from your graveyard to your hand.",
           "oracleSha256": "e53f79c5553b801dfe23c2fdc4496175d5a87f0b2cf0fcca7ec992cf915979bb",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:233"
+            "packages/cards/src/decks/grist.ts:237"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5155,7 +5163,7 @@
           "oracleText": "You may play an additional land on each of your turns.",
           "oracleSha256": "e3bac298aa148bce52c37cfc489f03bb8973446c0b65a07d75bb78c8b2729df0",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:353"
+            "packages/cards/src/decks/hearthhull.ts:352"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5379,7 +5387,7 @@
           "oracleText": "Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.",
           "oracleSha256": "476d8604489ab6ec86561e2c81f75db6f2c36bb1963b50b8628d4658692f1688",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:427"
+            "packages/cards/src/decks/hearthhull.ts:426"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5443,7 +5451,7 @@
           "oracleText": "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value.",
           "oracleSha256": "0e9611cd2c4262c08d56bfe50d1cd7362f8587938c00004ae47fd954665c0516",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:566"
+            "packages/cards/src/decks/sephiroth.ts:556"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5475,7 +5483,7 @@
           "oracleText": "Destroy target creature or planeswalker.",
           "oracleSha256": "2c7b26f4124a864779aae83d4ac3ba28e01ccd382eb3e39fe3d4ed6716c69c97",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:636"
+            "packages/cards/src/decks/grist.ts:640"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5486,7 +5494,7 @@
           "oracleText": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}.",
           "oracleSha256": "d03d30cf3df5768f6aaa16e7f0b41d7846b78fcadbdb871a975d62801d54283f",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:636"
+            "packages/cards/src/decks/grist.ts:640"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -5610,7 +5618,7 @@
           "oracleText": "This creature gets +1/+1 for each creature card in your graveyard.\n{X}{B/G}, {T}, Sacrifice another creature: Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle. Activate only as a sorcery.",
           "oracleSha256": "9c8305e90f6bee6eff272236de0f257d61a87cdf038899f3e2194cb37f24b71d",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:238"
+            "packages/cards/src/decks/grist.ts:242"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -5781,7 +5789,7 @@
           "oracleText": "You may sacrifice a nontoken green creature rather than pay this spell's mana cost.\nSearch your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
           "oracleSha256": "fdaa8c87b8e87d109ff0abffdf3accbc2ef820a53e3486e7451a0f0f23227a49",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:715"
+            "packages/cards/src/decks/grist.ts:719"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5848,7 +5856,7 @@
           "oracleText": "You may sacrifice a nontoken black creature rather than pay this spell's mana cost.\nEach opponent sacrifices a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control.",
           "oracleSha256": "a5b28cbd4bc3337749936bf4055c25dbda6fbfb2a70f1f54f983244a1f8c6b29",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:498"
+            "packages/cards/src/decks/sephiroth.ts:488"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -5914,7 +5922,7 @@
           "oracleText": "When this creature enters, each player sacrifices a creature of their choice.",
           "oracleSha256": "eca4f80ea4128d3b5457f32850fd149c304fbd683c8a3228ee5228f2b23fffd9",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:266"
+            "packages/cards/src/decks/sephiroth.ts:256"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6114,7 +6122,7 @@
           "oracleText": "This creature can't block.\nWhenever you commit a crime, you may pay {B}. If you do, return this card from your graveyard to the battlefield. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)",
           "oracleSha256": "a10adb56436b02c8c8dcb270b64985a49664d67f930f318948c4e7703d20cae2",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:276"
+            "packages/cards/src/decks/sephiroth.ts:266"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6618,7 +6626,7 @@
           "oracleText": "This creature enters with a +1/+1 counter on it for each creature card in your graveyard.\n{1}, Remove a +1/+1 counter from this creature: Regenerate this creature.\nDredge 6 (If you would draw a card, you may mill six cards instead. If you do, return this card from your graveyard to your hand.)",
           "oracleSha256": "9b966c05383024cb13986a8545065844b750f18ba3cece9e4629acc3bc0ddc0b",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:246"
+            "packages/cards/src/decks/grist.ts:250"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6717,7 +6725,7 @@
           "oracleText": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
           "oracleSha256": "8a40fb2d36b4404a9e9b88cc54958bebce86b5945af28e93dc7fd2459c71da88",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:464"
+            "packages/cards/src/decks/sephiroth.ts:454"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6747,7 +6755,7 @@
           "oracleText": "At the beginning of your upkeep, surveil 1. Then if there are three or more creature cards in your graveyard, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)",
           "oracleSha256": "9fe2c448e0ffa8d2a528b004d2af8c30cc49ff5e6f349ffd5dc4ae932b3bfa10",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:254"
+            "packages/cards/src/decks/grist.ts:258"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6788,7 +6796,7 @@
           "oracleText": "This creature can't block.\nYou may cast this card from your graveyard as long as you control a Zombie.",
           "oracleSha256": "3d9bbbc6f080b63067335db047bd58f7f523070fc449842eab9839e4d30ff4d4",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:282"
+            "packages/cards/src/decks/sephiroth.ts:272"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -6822,7 +6830,7 @@
           "oracleText": "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)",
           "oracleSha256": "70eb07a3dd308f1f4203ef363925a719f00a267d1b72c42f2f69231e8b1ec518",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:262"
+            "packages/cards/src/decks/grist.ts:266"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -6884,7 +6892,7 @@
           "oracleText": "Reveal the top five cards of your library. You may put a creature or land card from among them into your hand. Put the rest into your graveyard.",
           "oracleSha256": "79a37d382bc103f775a78d3af23c3e22c0b7df8b969417434b70fb51d9df5f58",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:648"
+            "packages/cards/src/decks/grist.ts:652"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -6923,7 +6931,7 @@
           "oracleText": "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.\n+1: Create a 1/1 black and green Insect creature token, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.\n−2: You may sacrifice a creature. When you do, destroy target creature or planeswalker.\n−5: Each opponent loses life equal to the number of creature cards in your graveyard.",
           "oracleSha256": "66c9bfe4247ad66a88c6e4ec25fe0d0ada47d9811175011f714d0f57fac092fa",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:663"
+            "packages/cards/src/decks/grist.ts:667"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7062,7 +7070,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle.",
           "oracleSha256": "e7ada4d1b7200978180467b1f8e4b19a20a77c4fd6df64046a2d065cad7e5853",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:405"
+            "packages/cards/src/decks/hearthhull.ts:404"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7126,7 +7134,7 @@
           "oracleText": "When this creature dies, you gain 2 life.\n{G}, Sacrifice this creature: Exile target noncreature artifact or noncreature enchantment.",
           "oracleSha256": "f781c4525052de5ddd84715f75ca8614a019cfefe89d66f914cd193b153ce9c4",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:276"
+            "packages/cards/src/decks/grist.ts:280"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7436,7 +7444,7 @@
           "oracleText": "When Honest Rutstein enters, return target creature card from your graveyard to your hand.\nCreature spells you cast cost {1} less to cast.",
           "oracleSha256": "0a29616c8c5c006a802e0429c86731f9bd8cbef071154bc8e74a4e831a8cc046",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:289"
+            "packages/cards/src/decks/grist.ts:293"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -7530,7 +7538,7 @@
           "oracleText": "Flying, deathtouch\nWhen this creature enters, create four 1/1 green Insect creature tokens with flying and deathtouch.",
           "oracleSha256": "226fe617c052b5b44c63a6e9b3d71d42a8609925700afddd31da40e7abf8d94c",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:296"
+            "packages/cards/src/decks/grist.ts:300"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7593,7 +7601,7 @@
           "oracleText": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card.",
           "oracleSha256": "718c290cfe044f8fcb7a89200bf2b1e3426c66b8b87b762378151834fce02d61",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:301"
+            "packages/cards/src/decks/grist.ts:305"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7720,7 +7728,7 @@
           "oracleText": "Destroy target creature. You lose 2 life.",
           "oracleSha256": "9584013dde0907e76377b51cfcb9824a2e51babf259f841d2717bba09d323902",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:410"
+            "packages/cards/src/decks/hearthhull.ts:409"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7750,7 +7758,7 @@
           "oracleText": "Creature tokens you control have \"{T}: Add one mana of any color.\"\nWhenever one or more creature cards leave your graveyard, create a 0/1 green Plant creature token, then put a +1/+1 counter on each Plant you control.",
           "oracleSha256": "66b469bfd33f2bab444f06de7d72683d962aac1a24b8353e0b15e7d99e6d6687",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:585"
+            "packages/cards/src/decks/grist.ts:589"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -7882,7 +7890,7 @@
           "oracleText": "Undergrowth — When Izoni enters, create a 1/1 black and green Insect creature token for each creature card in your graveyard.\n{B}{G}, Sacrifice another creature: You gain 1 life and draw a card.",
           "oracleSha256": "12a4c95bde3ec59094d658b6027d5102684e8954c493ac9555fc6498dd3971d5",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:311"
+            "packages/cards/src/decks/grist.ts:315"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -7912,7 +7920,7 @@
           "oracleText": "At the beginning of your end step, if you control no creatures with decayed, create a 2/2 black Zombie creature token with decayed. (It can't block. When it attacks, sacrifice it at end of combat.)",
           "oracleSha256": "69cfd9928c8ae16e5dad2d69c7b19872be8e8aee441edb04d4814f5a18b78420",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:287"
+            "packages/cards/src/decks/sephiroth.ts:277"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8198,7 +8206,7 @@
           "oracleText": "All lands you control become 1/1 creatures until end of turn. They're still lands.",
           "oracleSha256": "08b1f6f3c907ebe2b9c061b956d69067e58081caab08345b9c1c0dc4a8f08f7c",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:725"
+            "packages/cards/src/decks/grist.ts:729"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -8245,7 +8253,7 @@
           "oracleText": "Return up to three target land cards from your graveyard to your hand.\nDredge 3 (If you would draw a card, you may mill three cards instead. If you do, return this card from your graveyard to your hand.)",
           "oracleSha256": "50e1a5a215ca87887148a3797875a2ee054df37b6d42c6d3fc97fc893d01feea",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:730"
+            "packages/cards/src/decks/grist.ts:734"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8344,7 +8352,7 @@
           "oracleText": "Whenever a creature you control dies, draw a card.\n+1: Create a 2/2 black Zombie creature token.\n−4: Each player sacrifices two creatures of their choice.\n−9: Each opponent chooses a permanent they control of each permanent type and sacrifices the rest.",
           "oracleSha256": "da0ef4d5571985991ed0d96357350f70837fb26886b3cb0fecea01338b5c6401",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:537"
+            "packages/cards/src/decks/sephiroth.ts:527"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8408,7 +8416,7 @@
           "oracleText": "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.",
           "oracleSha256": "3ea6cf01ed27ce88b043674e7821ede9bdff05785e009e1d3c7f620c36ff04b6",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:739"
+            "packages/cards/src/decks/grist.ts:743"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -8665,7 +8673,7 @@
           "oracleText": "Choose target creature. You lose 2 life. Until end of turn, that creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control.\"",
           "oracleSha256": "325ee27ff80eb0083751b9c68aff46d4e7949bee5c07ad403fed476d1a387585",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:504"
+            "packages/cards/src/decks/sephiroth.ts:494"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -8678,7 +8686,7 @@
           "oracleText": "This land enters tapped.\n{T}: Add {B}.",
           "oracleSha256": "21b302bea123539cae84880aa0174cb9f1d5babc5608cabc3b1c296481398b71",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:504"
+            "packages/cards/src/decks/sephiroth.ts:494"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8710,7 +8718,7 @@
           "oracleText": "Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)\nWhenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.",
           "oracleSha256": "68313123288fd2cfedaef7134fee5e5787ba35608744b89ef1fc13ced298c5f2",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:300"
+            "packages/cards/src/decks/sephiroth.ts:290"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8770,7 +8778,7 @@
           "oracleText": "When this creature enters, creatures your opponents control get -2/-2 until end of turn.\nWhenever a creature an opponent controls dies, that player loses 2 life.",
           "oracleSha256": "1fee2952e870fe96591f88040e092f786b49ee1bfd7b7f78fc10a799c7b3cea3",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:324"
+            "packages/cards/src/decks/grist.ts:328"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8862,7 +8870,7 @@
           "oracleText": "When this creature enters, each player sacrifices a creature of their choice.",
           "oracleSha256": "eca4f80ea4128d3b5457f32850fd149c304fbd683c8a3228ee5228f2b23fffd9",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:271"
+            "packages/cards/src/decks/sephiroth.ts:261"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -8892,7 +8900,7 @@
           "oracleText": "Whenever another creature you control dies, you get an experience counter.\nAt the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield. Otherwise, put it into your hand.",
           "oracleSha256": "dfb770791d428f9fdcd570ee01f54a79b1c5892eeb2d77ada493cf5b57a14f43",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:332"
+            "packages/cards/src/decks/grist.ts:336"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9122,7 +9130,7 @@
           "oracleText": "Whenever one or more other creatures die, draw a card. This ability triggers only once each turn.",
           "oracleSha256": "afe0c6c06de3eeb81a6892fe70da69cfab2fdbf5560e0543c308e2340daf8f50",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:309"
+            "packages/cards/src/decks/sephiroth.ts:299"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9418,7 +9426,7 @@
           "oracleText": "Haste\nShadow (This creature can block or be blocked by only creatures with shadow.)\nWhenever another creature is put into your graveyard from the battlefield, you may pay {B}. If you do, return this card from your graveyard to the battlefield.",
           "oracleSha256": "1204807fcf8c9420911cbe57ca9a6cf9985aad3f25a05c826a78e26168e3dab7",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:314"
+            "packages/cards/src/decks/sephiroth.ts:304"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9450,7 +9458,7 @@
           "oracleText": "You draw two cards and lose 2 life.",
           "oracleSha256": "c7731acf386b76aed6ba1453567b1d31bb9670c3416f85bdb5d5294ea90d0d8f",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:432"
+            "packages/cards/src/decks/hearthhull.ts:431"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9480,7 +9488,7 @@
           "oracleText": "This creature enters with eight revival counters on it if you cast it.\nWhen this creature dies, if it had a revival counter on it, return it to the battlefield with one fewer revival counter on it at the beginning of the next end step.",
           "oracleSha256": "bcc0a65e182dba1789e601e72f38d127dd3064b1748ff47326408f863d34a9a5",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:325"
+            "packages/cards/src/decks/sephiroth.ts:315"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9547,7 +9555,7 @@
           "oracleText": "Reach\nAt the beginning of your upkeep, mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B}{G}, Exile this creature: Return target card from your graveyard to your hand.",
           "oracleSha256": "261c877847b9b942974e95c99c13345b29a08289aa2cf357624bc3c0ca45da68",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:355"
+            "packages/cards/src/decks/grist.ts:359"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9642,7 +9650,7 @@
           "oracleText": "When Old Rutstein enters and at the beginning of your upkeep, mill a card. If a land card is milled this way, create a Treasure token. If a creature card is milled this way, create a 1/1 green Insect creature token. If a noncreature, nonland card is milled this way, create a Blood token.",
           "oracleSha256": "3cabda87e37b66dc50a2add7360b6644a57311becc864a3344c6e72a66f5f5a8",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:369"
+            "packages/cards/src/decks/grist.ts:373"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9673,7 +9681,7 @@
           "oracleText": "When you cast this spell, reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order.\nOld Stickfingers's power and toughness are each equal to the number of creature cards in your graveyard.",
           "oracleSha256": "ebd2c38043aec6969a0bde3a599513c25773f9348cf816b0235d2cc6d82f1a43",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:395"
+            "packages/cards/src/decks/grist.ts:399"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -9735,7 +9743,7 @@
           "oracleText": "At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.",
           "oracleSha256": "616994ad2c12f6d75dcf3fe2d8eca42c9016783b33c9204aea848154115fcaf1",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:337"
+            "packages/cards/src/decks/sephiroth.ts:327"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -9965,7 +9973,7 @@
           "oracleText": "Whenever this creature or another nontoken creature you control dies, you may create a 0/1 colorless Eldrazi Spawn creature token. It has \"Sacrifice this token: Add {C}.\"",
           "oracleSha256": "6af20167ac2a034151b95dfbdecb8db4b319ddc763cd170d2da52ca2145331c9",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:349"
+            "packages/cards/src/decks/sephiroth.ts:339"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10027,7 +10035,7 @@
           "oracleText": "Destroy up to X target artifacts and/or enchantments. Create twice X 1/1 black and green Pest creature tokens with \"When this token dies, you gain 1 life.\"",
           "oracleSha256": "fa904593b3c32c4ac7148b51d445501456d5cb4b6b248e2c56ee3822389aad8f",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:437"
+            "packages/cards/src/decks/hearthhull.ts:436"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10125,7 +10133,7 @@
           "oracleText": "Whenever another creature you control dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
           "oracleSha256": "125bbc08ec5da6b3a9cf5ed3068f3e5e3ac4b0beeed0643614fa789cd552026a",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:358"
+            "packages/cards/src/decks/sephiroth.ts:348"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10155,7 +10163,7 @@
           "oracleText": "When this creature enters, each player sacrifices a creature or planeswalker of their choice. Each player who can't discards a card.",
           "oracleSha256": "10bad8b28907786fa8deb3c81274abc75882be0ca2173b344a4418860022bd62",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:363"
+            "packages/cards/src/decks/sephiroth.ts:353"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10226,7 +10234,7 @@
           "oracleText": "Each player chooses six lands they control, then sacrifices the rest. Planetary Annihilation deals 6 damage to each creature.",
           "oracleSha256": "1d8e161940d26e03d226544ae720d30986d5235604e1bcdef7db58a5ccd03700",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:442"
+            "packages/cards/src/decks/hearthhull.ts:441"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -10485,7 +10493,7 @@
           "oracleText": "Destroy target artifact or creature. It can't be regenerated.",
           "oracleSha256": "ef9194337b0108d3b0a0f091dd76dba2018362b49c8428697bb86a7456c18139",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:653"
+            "packages/cards/src/decks/grist.ts:657"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10744,7 +10752,7 @@
           "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
           "oracleSha256": "f1ecf392c79ffa7860a72a61d01db5561af2ab12078485cdcf5a1b337f79e60d",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:745"
+            "packages/cards/src/decks/grist.ts:749"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -10776,7 +10784,7 @@
           "oracleText": "{1}{B}: Return this card from your graveyard to the battlefield tapped.",
           "oracleSha256": "28cdca911d37661685b1ddeba7f8f54489b22980452083839b3dd46cdaa1315c",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:403"
+            "packages/cards/src/decks/grist.ts:407"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11082,7 +11090,7 @@
           "oracleText": "At the beginning of your first main phase, mill three cards. Then you may pay {1} and 3 life. If you do, put a card from among those cards into your hand.",
           "oracleSha256": "6f9d8457577d54bfb055d260de3b0af8c3b0921364fa012c78cb9346c0284188",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:594"
+            "packages/cards/src/decks/grist.ts:598"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -11114,7 +11122,7 @@
           "oracleText": "Each player sacrifices a creature of their choice. If you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield.",
           "oracleSha256": "145af2d17f9f51eeca437e2b45d0fd933dc84e62679f9b96a1b981d8259bc12f",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:761"
+            "packages/cards/src/decks/grist.ts:765"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -11246,7 +11254,7 @@
           "oracleText": "Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
           "oracleSha256": "7cacb930fa8a25abdf049ec6614987074a4c5086e444f4b23b6df560b7181ee6",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:415"
+            "packages/cards/src/decks/hearthhull.ts:414"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11377,7 +11385,7 @@
           "oracleText": "Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
           "oracleSha256": "ebc9bf6761ff2927a7a630c76ff51a1f003bac65a43bc521bb2704e19a20fe5b",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:408"
+            "packages/cards/src/decks/grist.ts:412"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11407,7 +11415,7 @@
           "oracleText": "Sacrifice any number of lands. Search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.",
           "oracleSha256": "5457fe58689b94285f947047e45bec6f4894fdbdf4b5b40ebbdd515c2797e124",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:449"
+            "packages/cards/src/decks/hearthhull.ts:448"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -11503,7 +11511,7 @@
           "oracleText": "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.",
           "oracleSha256": "193540a5fa6d52e1b6a8918450cebd51a57026e3fc161d7cb80b23570931876a",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:419"
+            "packages/cards/src/decks/grist.ts:423"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11951,7 +11959,7 @@
           "oracleText": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)\nAt the beginning of your upkeep, return target creature card from your graveyard to the battlefield.\nAt the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.",
           "oracleSha256": "4fea89ebbb8094cd83e2f7607a7fcc8b995c81722250d4643768e5f4db357564",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:445"
+            "packages/cards/src/decks/grist.ts:449"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -11983,7 +11991,7 @@
           "oracleText": "Choose one —\n• Each opponent sacrifices a nontoken creature of their choice.\n• Each opponent sacrifices a creature token of their choice.\n• Each opponent sacrifices a planeswalker of their choice.",
           "oracleSha256": "de22312abb799c58c6d837d12d78cb5a31d7fcfa9e56e08100c6a1ea79d86a7d",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:515"
+            "packages/cards/src/decks/sephiroth.ts:505"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12077,7 +12085,7 @@
           "oracleText": "Reach\nWhenever Six attacks, mill three cards. You may put a land card from among them into your hand.\nDuring your turn, nonland permanent cards in your graveyard have retrace. (You may cast permanent cards from your graveyard by discarding a land card in addition to paying their other costs.)",
           "oracleSha256": "2bbd4ed7eea7afe4830f83c130911d241509cc0ec2bcb5b4a2958a0734864f0a",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:461"
+            "packages/cards/src/decks/grist.ts:465"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12109,7 +12117,7 @@
           "oracleText": "{T}: Add {B} or {G}.\n{T}: Mill two cards. (Put the top two cards of your library into your graveyard.)",
           "oracleSha256": "9b9d4749f8ecec87104fd1aa1e80ceec8626c2f183d54ac7da188b6c1aaebf6f",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:479"
+            "packages/cards/src/decks/grist.ts:483"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12171,7 +12179,7 @@
           "oracleText": "Search your library for up to two Forest cards, put them onto the battlefield, then shuffle.",
           "oracleSha256": "0ec6236e4b41dc3529186bbf1881cf1253569b91780316b318c113cb0a741534",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:462"
+            "packages/cards/src/decks/hearthhull.ts:461"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12407,7 +12415,7 @@
           "oracleText": "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield. If you put a Cave onto the battlefield this way, you gain 4 life.\nLands you control enter untapped.",
           "oracleSha256": "c4f54404f07f1db019d6ade726300d0f788c66c8a52fdcca5b7df7aad7cc8d65",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:358"
+            "packages/cards/src/decks/hearthhull.ts:357"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -12501,7 +12509,7 @@
           "oracleText": "Return all land cards from your graveyard to the battlefield tapped.",
           "oracleSha256": "46356298a14d25b42576aa3f40d93e174321038484485561ebe51821c97ce171",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:467"
+            "packages/cards/src/decks/hearthhull.ts:466"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12565,7 +12573,7 @@
           "oracleText": "Fathomless descent — Return to the battlefield target nonland permanent card in your graveyard with mana value less than or equal to the number of permanent cards in your graveyard.",
           "oracleSha256": "32085c720091861c8fba74833a667c2b95e0d72ccddec4eb36ddb6607b22accf",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:767"
+            "packages/cards/src/decks/grist.ts:771"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -12722,7 +12730,7 @@
           "oracleText": "When this creature enters or dies, mill three cards. (Put the top three cards of your library into your graveyard.)",
           "oracleSha256": "58442841bac98a5dde2148ab8957b09c15f841e47a02f59081533a04a2edf6c9",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:487"
+            "packages/cards/src/decks/grist.ts:491"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13318,7 +13326,7 @@
           "oracleText": "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.\n{1}{B}: Each player mills a card. (They each put the top card of their library into their graveyard.)",
           "oracleSha256": "8a3f78050bb1da4b1e6ef2ffdcf4faecc6419f2400e2e3eced19c26a5113a7df",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:492"
+            "packages/cards/src/decks/grist.ts:496"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13643,7 +13651,7 @@
           "oracleText": "Kicker {1}{B} (You may pay an additional {1}{B} as you cast this spell.)\nExile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead.",
           "oracleSha256": "f3230d1df4aad5746295ea5c7029c4d0c426d7c76487a0c8a70d14c6ccaf8a82",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:420"
+            "packages/cards/src/decks/hearthhull.ts:419"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -13788,13 +13796,17 @@
       "bundles": [
         "apps/desktop/src/decks/hearthhull.json"
       ],
-      "status": "nao_auditada",
-      "classification": "Não classificada por correção; triagem estrutural somente.",
-      "evidence": [],
-      "engine": [],
-      "remaining": [
-        "Conferir todas as faces, Oracle, rulings e comportamento em jogo."
+      "status": "verificada",
+      "classification": "Bug corrigido: comprava um card por terreno; moer ou descartar vários terrenos de uma vez comprava a mais. Agora compra uma vez por evento.",
+      "evidence": [
+        "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+        "CR 603.2c, 603.10a (PDF oficial de 2026-09-25).",
+        "packages/cards/test/audit-batch-triggers.test.ts: moer três terrenos compra um; eventos separados compram cada um; manutenção sacrifica um terreno ou a Gitrog."
       ],
+      "engine": [
+        "Engine: gatilhos de zona com oneOrMore juntam os cards de um mesmo evento (um passo de efeito, uma passada de SBA ou uma ação) num só gatilho, eventAmount = maior valor de mana; packages/engine/test/batch-zone-triggers.test.ts."
+      ],
+      "remaining": [],
       "faces": [
         {
           "name": "The Gitrog Monster",
@@ -13805,7 +13817,6 @@
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
-          "note": "draws once per land card, not once per batch: milling or discarding several lands at once overdraws",
           "sourceMatchesBundle": true
         }
       ]
@@ -13865,7 +13876,7 @@
           "oracleText": "When The Meathook Massacre enters, each creature gets -X/-X until end of turn.\nWhenever a creature you control dies, each opponent loses 1 life.\nWhenever a creature an opponent controls dies, you gain 1 life.",
           "oracleSha256": "3ad256473fc1e59f520c4e4e0e02e35a1b92e4d479d838ba5dcefb246b02c7fb",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:469"
+            "packages/cards/src/decks/sephiroth.ts:459"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -13927,7 +13938,7 @@
           "oracleText": "When The Swarmweaver enters, create two 1/1 black and green Insect creature tokens with flying.\nDelirium — As long as there are four or more card types among cards in your graveyard, Insects and Spiders you control get +1/+1 and have deathtouch.",
           "oracleSha256": "d57495668807d16d7721c4894041d7c14c3b312edeb847c881eb8068c77fe8b7",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:505"
+            "packages/cards/src/decks/grist.ts:509"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14146,7 +14157,7 @@
           "oracleText": "Landfall — Whenever a land you control enters, create a Food token or a Treasure token. (Food is an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\" Treasure is an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
           "oracleSha256": "009a80f59ebd7f1ee981c6642b7810973bf62e3159e027248a20490af978bca5",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:336"
+            "packages/cards/src/decks/hearthhull.ts:335"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14176,7 +14187,7 @@
           "oracleText": "When Titania enters, return target land card from your graveyard to the battlefield.\nWhenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token.",
           "oracleSha256": "8d9de09854486d99c5980e10b9255674a974c5885a768d069bd40c5d9b7b2575",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:342"
+            "packages/cards/src/decks/hearthhull.ts:341"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14208,7 +14219,7 @@
           "oracleText": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
           "oracleSha256": "cd099260b7e7c5755a6bc1e829901385c0f97d081cae7ae862567352ec5c336a",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:789"
+            "packages/cards/src/decks/grist.ts:793"
           ],
           "coverage": "manual_declarado",
           "manualText": [
@@ -14435,7 +14446,7 @@
           "oracleText": "Return target creature card with mana value 3 or less from your graveyard to the battlefield.\nCycling {2} ({2}, Discard this card: Draw a card.)",
           "oracleSha256": "b86dd9d97777715afc9e9fe61e784d64b99123a8b9f4b41fba50694589adb2f0",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:794"
+            "packages/cards/src/decks/grist.ts:798"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14561,7 +14572,7 @@
           "oracleText": "Landfall — Whenever a land you control enters, exile the top card of your library. You may play that card for as long as it remains exiled.\nAt the beginning of your end step, if there are cards exiled with this enchantment, put them into their owner's graveyard, then this enchantment deals that much damage to each opponent.",
           "oracleSha256": "5e74ba6370e8eac951854f696546a500d98ac1ec78cd8d004441fa868d2f9bb1",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:376"
+            "packages/cards/src/decks/hearthhull.ts:375"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14817,7 +14828,7 @@
           "oracleText": "Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.",
           "oracleSha256": "6f6437f9c466b4b250fa3140d0bcdc2e0c8daba27f055945cf8be4572e8ba354",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:801"
+            "packages/cards/src/decks/grist.ts:805"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14849,7 +14860,7 @@
           "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nDraw two cards.",
           "oracleSha256": "c35fcea4edc49b0a5e42bbaec5073eb29a951b12fda9f6f99cf0bc35e4b68872",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:658"
+            "packages/cards/src/decks/grist.ts:662"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14909,7 +14920,7 @@
           "oracleText": "Sacrifice a creature: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
           "oracleSha256": "060cf6b94836ab88f096a45bf552c14d0ea26fa83a5d3f1d42047895a954cc35",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:368"
+            "packages/cards/src/decks/sephiroth.ts:358"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -14939,7 +14950,7 @@
           "oracleText": "You may play lands from your graveyard.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)",
           "oracleSha256": "94b5f718890741a3be44b6f17fd3c8a47e519e0a384bbc82f7c6e17bf792f568",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:384"
+            "packages/cards/src/decks/hearthhull.ts:383"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -14953,7 +14964,7 @@
           "oracleText": "When you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)",
           "oracleSha256": "a3e4d76f10a8d231589ab08c7dc52129e522d7caca9ac1f926491929f12e01bc",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:384"
+            "packages/cards/src/decks/hearthhull.ts:383"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15017,7 +15028,7 @@
           "oracleText": "Pay 1 life, Sacrifice another creature: Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
           "oracleSha256": "a99bbb6b79a373929d6ffd91a6fce3ba8d08833fd5b5837145231ca43ef99828",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:373"
+            "packages/cards/src/decks/sephiroth.ts:363"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15109,7 +15120,7 @@
           "oracleText": "Vigilance\nThis creature gets +1/+1 for each creature card in your graveyard.\n{T}, Sacrifice another creature: Search your library for a land card, put it onto the battlefield tapped, then shuffle.",
           "oracleSha256": "594856fbe86a36c0e0924dd599bbabf8c70743a95ed4ecbf945ed8335a81887d",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:521"
+            "packages/cards/src/decks/grist.ts:525"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15203,7 +15214,7 @@
           "oracleText": "Destroy target creature or enchantment. You lose 2 life.",
           "oracleSha256": "bc56da5c59527e6d380f88e47d8c3852b5597c876af7225a5c1268c72ab6bdf6",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:527"
+            "packages/cards/src/decks/sephiroth.ts:517"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15297,7 +15308,7 @@
           "oracleText": "Worldsoul's Rage deals X damage to any target. Put up to X land cards from your hand and/or graveyard onto the battlefield tapped.",
           "oracleSha256": "7d11ef72f38168a9726a01f3c9557fc95a220460a3ec1b1e9deda90e0e2d4ab9",
           "scriptLocations": [
-            "packages/cards/src/decks/hearthhull.ts:472"
+            "packages/cards/src/decks/hearthhull.ts:471"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15457,7 +15468,7 @@
           "oracleText": "Protection from Humans\nPay 1 life, Sacrifice another creature: Put a -1/-1 counter on up to one target creature and draw a card.\n{B}{B}, Discard a card: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
           "oracleSha256": "76205bde17b1bfe3d5c2b9576ea2a461b60f10974a7314b2f34ba4057da9c54f",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:378"
+            "packages/cards/src/decks/sephiroth.ts:368"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15618,7 +15629,7 @@
           "oracleText": "You may play lands and cast Insect spells from your graveyard.\nWhenever another Insect you control dies, put it on the bottom of its owner's library, then mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B/G}: Target Insect gets +1/+0 and gains deathtouch until end of turn. ({B/G} can be paid with either {B} or {G}.)",
           "oracleSha256": "b84e8d367d908bac71cf3600f37c21c19bfdb47b049e69d63cfe75bdd31efb1a",
           "scriptLocations": [
-            "packages/cards/src/decks/grist.ts:534"
+            "packages/cards/src/decks/grist.ts:538"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],
@@ -15649,7 +15660,7 @@
           "oracleText": "Indestructible\nWhen Zodiark enters, each player sacrifices half the non-God creatures they control of their choice, rounded down.\nWhenever a player sacrifices another creature, put a +1/+1 counter on Zodiark.",
           "oracleSha256": "707222408caac1a29b3c8b321499d390e22dfe736e06f3eb45a9661fee3f5e73",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:396"
+            "packages/cards/src/decks/sephiroth.ts:386"
           ],
           "coverage": "parcial_declarado",
           "manualText": [
@@ -15681,7 +15692,7 @@
           "oracleText": "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.",
           "oracleSha256": "6f53b8def8027bea15a33e3bf3bbc092054b9ff348cf7ba34e79322d815f5f6b",
           "scriptLocations": [
-            "packages/cards/src/decks/sephiroth.ts:404"
+            "packages/cards/src/decks/sephiroth.ts:394"
           ],
           "coverage": "script_nao_comprovado",
           "manualText": [],

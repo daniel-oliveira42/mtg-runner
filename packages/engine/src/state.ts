@@ -322,6 +322,8 @@ export interface QueuedTrigger {
   subjectPlayer?: Seat | null;
   abilityIndex?: number;
   amount?: number;
+  /** a "one or more" zone trigger: the event it belongs to, so later cards of that event merge into it */
+  batchKey?: number;
 }
 
 /**

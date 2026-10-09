@@ -165,19 +165,23 @@ export const GRIST_SCRIPTS: Record<string, ScriptEntry> = {
   "Amzu, Swarm's Hunger": {
     oracleText:
       'Flying, menace\nOther Insects you control have menace.\nWhenever one or more cards leave your graveyard, you may create a 1/1 black and green Insect creature token, then put a number of +1/+1 counters on it equal to the greatest mana value among those cards. Do this only once each turn.',
-    note: 'once each turn it reads the mana value of the first card that left, not the greatest among a batch',
+    note: '"do this only once each turn" is once per turn on the trigger: declining also uses it up',
     script: s([
       { kind: 'static', applies: { subtypes: ['Insect'], controller: 'you', excludeSelf: true }, keywords: ['menace'] },
       {
         kind: 'triggered',
-        trigger: { on: 'leavesGraveyard', which: { controller: 'you' } },
+        trigger: { on: 'leavesGraveyard', which: { controller: 'you' }, oneOrMore: true },
         oncePerTurn: true,
         effect: {
-          op: 'sequence',
-          effects: [
-            make(INSECT_BG),
-            { op: 'addCounters', what: 'chosen', counter: '+1/+1', count: { manaValueOf: 'subject' } },
-          ],
+          op: 'optional',
+          prompt: 'Criar um Inseto 1/1?',
+          then: {
+            op: 'sequence',
+            effects: [
+              make(INSECT_BG),
+              { op: 'addCounters', what: 'chosen', counter: '+1/+1', count: 'eventAmount' },
+            ],
+          },
         },
       },
     ]),

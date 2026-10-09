@@ -2069,55 +2069,53 @@
                   "by": "you"
                 },
                 "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "createToken",
-                      "player": "controller",
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": {
+                    "manaValueOf": "subject"
+                  },
+                  "token": {
+                    "name": "Thrull",
+                    "colors": [
+                      "B"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Thrull"
+                    ],
+                    "keywords": [],
+                    "power": 1,
+                    "toughness": 1
+                  }
+                }
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "state",
+                  "condition": {
+                    "kind": "compare",
+                    "left": {
                       "count": {
-                        "manaValueOf": "subject"
-                      },
-                      "token": {
-                        "name": "Thrull",
-                        "colors": [
-                          "B"
-                        ],
-                        "types": [
-                          "Creature"
-                        ],
                         "subtypes": [
                           "Thrull"
                         ],
-                        "keywords": [],
-                        "power": 1,
-                        "toughness": 1
+                        "controller": "you"
                       }
                     },
-                    {
-                      "op": "conditional",
-                      "if": {
-                        "kind": "compare",
-                        "left": {
-                          "count": {
-                            "subtypes": [
-                              "Thrull"
-                            ],
-                            "controller": "you"
-                          }
-                        },
-                        "op": ">=",
-                        "right": 7
-                      },
-                      "then": {
-                        "op": "sacrifice",
-                        "player": "controller",
-                        "what": {
-                          "isSelf": true
-                        },
-                        "count": 1
-                      }
-                    }
-                  ]
+                    "op": ">=",
+                    "right": 7
+                  }
+                },
+                "effect": {
+                  "op": "sacrifice",
+                  "player": "controller",
+                  "what": {
+                    "isSelf": true
+                  },
+                  "count": 1
                 }
               }
             ]

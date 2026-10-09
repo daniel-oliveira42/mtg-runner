@@ -2122,42 +2122,45 @@
                   "on": "leavesGraveyard",
                   "which": {
                     "controller": "you"
-                  }
+                  },
+                  "oneOrMore": true
                 },
                 "oncePerTurn": true,
                 "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "createToken",
-                      "player": "controller",
-                      "count": 1,
-                      "token": {
-                        "name": "Insect",
-                        "colors": [
-                          "B",
-                          "G"
-                        ],
-                        "types": [
-                          "Creature"
-                        ],
-                        "subtypes": [
-                          "Insect"
-                        ],
-                        "keywords": [],
-                        "power": 1,
-                        "toughness": 1
+                  "op": "optional",
+                  "prompt": "Criar um Inseto 1/1?",
+                  "then": {
+                    "op": "sequence",
+                    "effects": [
+                      {
+                        "op": "createToken",
+                        "player": "controller",
+                        "count": 1,
+                        "token": {
+                          "name": "Insect",
+                          "colors": [
+                            "B",
+                            "G"
+                          ],
+                          "types": [
+                            "Creature"
+                          ],
+                          "subtypes": [
+                            "Insect"
+                          ],
+                          "keywords": [],
+                          "power": 1,
+                          "toughness": 1
+                        }
+                      },
+                      {
+                        "op": "addCounters",
+                        "what": "chosen",
+                        "counter": "+1/+1",
+                        "count": "eventAmount"
                       }
-                    },
-                    {
-                      "op": "addCounters",
-                      "what": "chosen",
-                      "counter": "+1/+1",
-                      "count": {
-                        "manaValueOf": "subject"
-                      }
-                    }
-                  ]
+                    ]
+                  }
                 }
               }
             ]

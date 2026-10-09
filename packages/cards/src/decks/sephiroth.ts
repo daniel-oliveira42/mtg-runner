@@ -243,22 +243,12 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   'Endrek Sahr, Master Breeder': {
     oracleText:
       "Whenever you cast a creature spell, create X 1/1 black Thrull creature tokens, where X is that spell's mana value.\nWhen you control seven or more Thrulls, sacrifice Endrek Sahr.",
-    note: 'the seven-Thrulls check runs after its own tokens are made, not whenever a Thrull arrives from elsewhere',
     script: s([
+      { kind: 'triggered', trigger: { on: 'castSpell', which: creature, by: 'you' }, effect: make(THRULL, { manaValueOf: 'subject' }) },
       {
         kind: 'triggered',
-        trigger: { on: 'castSpell', which: creature, by: 'you' },
-        effect: {
-          op: 'sequence',
-          effects: [
-            make(THRULL, { manaValueOf: 'subject' }),
-            {
-              op: 'conditional',
-              if: { kind: 'compare', left: { count: { subtypes: ['Thrull'], controller: 'you' } }, op: '>=', right: 7 },
-              then: { op: 'sacrifice', player: 'controller', what: { isSelf: true }, count: 1 },
-            },
-          ],
-        },
+        trigger: { on: 'state', condition: { kind: 'compare', left: { count: { subtypes: ['Thrull'], controller: 'you' } }, op: '>=', right: 7 } },
+        effect: { op: 'sacrifice', player: 'controller', what: { isSelf: true }, count: 1 },
       },
     ]),
   },

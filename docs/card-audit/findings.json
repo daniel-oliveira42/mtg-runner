@@ -970,5 +970,45 @@
       "Mirar até três terrenos no lançamento e só devolver os que continuarem legais.",
       "Dragar 3 continua manual."
     ]
+  },
+  "The Gitrog Monster": {
+    "status": "verificada",
+    "classification": "Bug corrigido: comprava um card por terreno; moer ou descartar vários terrenos de uma vez comprava a mais. Agora compra uma vez por evento.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.2c, 603.10a (PDF oficial de 2026-09-25).",
+      "packages/cards/test/audit-batch-triggers.test.ts: moer três terrenos compra um; eventos separados compram cada um; manutenção sacrifica um terreno ou a Gitrog."
+    ],
+    "engine": [
+      "Engine: gatilhos de zona com oneOrMore juntam os cards de um mesmo evento (um passo de efeito, uma passada de SBA ou uma ação) num só gatilho, eventAmount = maior valor de mana; packages/engine/test/batch-zone-triggers.test.ts."
+    ],
+    "remaining": []
+  },
+  "Amzu, Swarm's Hunger": {
+    "status": "parcialmente_auditada",
+    "classification": "Bugs corrigidos: lia o valor de mana do primeiro card que saiu, não o maior do lote, e criava o Inseto sem perguntar. Agora junta o evento e é um \"você pode\".",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-batch-triggers.test.ts: Scavenger Grounds exilando três cards cria um Inseto com 5 marcadores; recusar não cria nada."
+    ],
+    "engine": [
+      "Engine: gatilhos de zona com oneOrMore juntam os cards de um mesmo evento (um passo de efeito, uma passada de SBA ou uma ação) num só gatilho, eventAmount = maior valor de mana; packages/engine/test/batch-zone-triggers.test.ts."
+    ],
+    "remaining": [
+      "\"Faça isso só uma vez por turno\" está como gatilho uma vez por turno: recusar também gasta o uso do turno."
+    ]
+  },
+  "Endrek Sahr, Master Breeder": {
+    "status": "verificada",
+    "classification": "Bug corrigido: o sacrifício por sete Thrulls acontecia dentro do gatilho de conjurar, sem pilha e só com as próprias fichas. Agora é um gatilho de estado (CR 603.8) que vai à pilha, vale para Thrulls de qualquer origem e não dispara de novo enquanto espera.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.8 (PDF oficial de 2026-09-25).",
+      "packages/cards/test/audit-batch-triggers.test.ts: fichas iguais ao valor de mana, gatilho separado na pilha com janela de resposta, uma instância só."
+    ],
+    "engine": [
+      "Gatilho state verificado com as SBAs; packages/engine/test/state-triggers.test.ts cobre origem qualquer, instância única e ausência de \"se\" interveniente."
+    ],
+    "remaining": []
   }
 }
