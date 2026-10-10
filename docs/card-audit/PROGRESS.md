@@ -1,5 +1,7 @@
 # Auditoria das cartas dos decks padrão
 
+> Estado atual e leitura rápida: [CHECKPOINT.md](CHECKPOINT.md). Este arquivo preserva o histórico; contagens e próximos passos de entradas antigas descrevem aquele momento.
+
 ## Escopo e estado
 
 - Pedido ajustado em 2026-10-08: somente os sete decks padrão, união por Oracle ID, incluindo básicos e todas as faces. São 484 cartas distintas nos bundles. Conferir também `decks/*.txt` ao gerar inventário.
@@ -233,3 +235,19 @@ Suíte completa: 152 arquivos, 2.887 testes; typecheck e diff --check aprovados;
 Achado para fora do deck: Firemane Commando (Giada) usa "se" interveniente para "sempre que você atacar com duas ou mais criaturas", o mesmo erro do Frontline Medic.
 
 Próximo lote (21), varredura transversal: os 32 `condition:` de habilidades disparadas nos sete decks. Para cada um, decidir se o texto é "se" interveniente (CR 603.4, fica `condition`) ou parte do evento (vira `onlyIf`), começando por Firemane Commando. Regressão para cada troca. Depois (lote 22), as criaturas restantes do Aragorn: Archon of Coronation, Palace Jailer, Selfless Squire, Théoden, King of Rohan, Verge Rangers e Weathered Wayfarer.
+
+## Auditoria pausada por decisão do usuário (2026-10-09)
+
+O usuário pediu para pausar a auditoria/scripting e mudar o foco para a criação de um modo manual. Último lote validado: 20. Estado registrado: 484 cartas, 80 verificadas, 27 parcialmente auditadas e 377 não auditadas. Última validação registrada: 152 arquivos / 2.887 testes, typecheck e diff --check aprovados. Esses resultados são da sessão anterior; não foram repetidos para esta anotação.
+
+Preservar scripts, testes, pareceres e inventário. A auditoria está incompleta; a pausa não altera classificações. O lote 21 (condições de gatilhos, começando por Firemane Commando) e o lote 22 permanecem pendentes para uma retomada explicitamente solicitada. Não executar novos lotes durante o trabalho do modo manual.
+
+Estratégia proposta, ainda sem integração/publicação executada nesta sessão: entregar a branch de auditoria como melhoria parcial validada, mantendo docs/card-audit e limitações; depois desenvolver o modo manual em uma branch/PR própria a partir da base integrada. O tipo de modo manual (mesa manual ou híbrido) está sendo definido com o usuário.
+
+## Consolidação da pausa (2026-10-09)
+
+A pedido do usuário, esta sessão consolida somente a auditoria/scripting até o lote 20. O planejamento do modo 100% manual será feito em outra sessão. Não foi iniciado o lote 21 nem alterado qualquer script, comportamento do motor, teste ou classificação de carta nesta consolidação.
+
+Validação executada novamente: pnpm typecheck aprovado; pnpm test aprovado (152 arquivos / 2.887 testes), incluindo bots e 42 simulações dos sete decks; verificação de sincronização com zero bundles divergentes. Inventário regenerado pelo gerador existente: 484 cartas, 80 verificadas, 27 parciais, 377 não auditadas, 107 pareceres. Conferência das faces: zero divergências fonte/bundle e zero entradas duplicadas do catálogo localizadas no inventário. diff --check aprovado no fechamento.
+
+CHECKPOINT.md passou a concentrar estado curto, validação e fila pendente. RETOMADA.md mantém o protocolo para Codex/Claude; RETOMADA-CODEX.md preserva os links antigos como apontador, evitando prompts e contagens duplicados. findings.json, inventory.json, INVENTORY.md e todo o histórico dos lotes permanecem disponíveis. Lotes 21 e 22 continuam pendentes; a auditoria só será retomada mediante pedido explícito.
