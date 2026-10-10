@@ -27,6 +27,13 @@
  * layer remembers where each card last was. A token that ceases to exist has
  * nowhere to go and crumbles in place.
  *
+ * A reveal is its own small ceremony: the cards rise face down out of where
+ * they were into a fan over the revealer's quadrant, flip one after another
+ * under a "revela" plate, hold to be read, then gather into where the table
+ * can still consult them — that seat's "Rev" chip, else the sidebar's
+ * Revelações button (RevealSheet.tsx). A card this viewer was not shown
+ * never flips.
+ *
  * Settings: every timing divides by `animationSpeed`. `reduced` keeps the
  * same moments with shorter travel, no shake and no sparks; `off` keeps only
  * what carries information (the number, the spell name, who hits whom).
@@ -38,6 +45,7 @@ import { arrowShot, type Point } from './blockAssign';
 import { getSettings, subscribeSettings, type EffectIntensity } from '../game/settings';
 import { isDeath, triggerKey } from '../game/pacing';
 import { artOf } from '../game/artRegistry';
+import { revealsWholeHand, visibleObjects } from '../game/narrative';
 
 type Shot = { from: Point; to: Point };
 type Box = { left: number; top: number; width: number; height: number };
@@ -51,7 +59,11 @@ type Fx =
   | { id: number; kind: 'hit'; hue: number; from: Point | null; to: Point; label: Point; text: string; tone: 'hurt' | 'heal'; big: boolean }
   | { id: number; kind: 'charge'; hue: number; shots: Shot[] }
   | { id: number; kind: 'move'; hue: number; seen: Seen; to: Box | null; leave: Leave; burst: boolean; stay: boolean }
-  | { id: number; kind: 'pulse'; hue: number; p: Point };
+  | { id: number; kind: 'pulse'; hue: number; p: Point }
+  | { id: number; kind: 'reveal'; hue: number; seat: Seat; cards: RevealCard[]; plate: Point; name: string; to: Box | null };
+
+/** One card of a reveal: where it rose from, its place in the fan, its face if this viewer may see it. */
+type RevealCard = { art: string | null; from: Box; slot: Box; tilt: number };
 
 /** Base timings at speed 1, in ms. Contact always lands inside the queue's hold. */
 const T = {
@@ -72,7 +84,20 @@ const T = {
   chargeWind: 90,
   chargeDraw: 220,
   chargeLife: 760,
+  /** a reveal: rising face down into the fan… */
+  revealRise: 220,
+  /** …each card flipping, one after another… */
+  revealFlip: 300,
+  revealStagger: 45,
+  /** …read… */
+  revealHold: 700,
+  /** …and gathered into the reveal archive, one after another */
+  revealGather: 30,
+  revealCollect: 460,
 };
+
+/** Cards a reveal fans out; the plate counts the rest. */
+const REVEAL_FAN = 7;
 
 function center(r: DOMRect): Point {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -121,10 +146,27 @@ function pileAnchor(seat: Seat, zone: string): Element | null {
     }
   }
   if (best || !side) return best;
+  return sidebarFallback();
+}
+
+/** The sidebar out of sight: its folded "Zonas" header, else the topbar button that opens it. */
+function sidebarFallback(): Element | null {
   const head = document.querySelector('.sidebar .zones-acc:not(.is-open) .zones-acc__head');
   if (onScreen(head)) return head;
   const toggle = document.querySelector('[aria-label="painel lateral"]');
   return onScreen(toggle) ? toggle : null;
+}
+
+/**
+ * Where a reveal is kept (SidebarSeats.tsx): the seat's "Rev" chip while the
+ * cards are still shown, else the Revelações button, else the sidebar fallback.
+ */
+function revealAnchor(seat: Seat): Element | null {
+  for (const sel of [`.sidebar [data-reveal-seat="${seat}"]`, '.sidebar [data-reveal-archive]']) {
+    const el = document.querySelector(sel);
+    if (onScreen(el)) return el;
+  }
+  return sidebarFallback();
 }
 
 function lifeEl(seat: Seat): Element | null {
@@ -248,6 +290,63 @@ function moveFx(e: Extract<GameEvent, { type: 'cardMoved' }>, id: number, view: 
     burst: death || e.from === 'battlefield',
     // a card the table saw dies (or burns) where it stood before it flies
     stay: real && leave !== 'plain',
+  };
+}
+
+/**
+ * A reveal's fan over the revealer's quadrant: each card rises from where it
+ * is on screen (your hand, the seat's hand row, its pile), the plate sits
+ * over the fan, and the whole thing gathers into the reveal archive.
+ */
+function revealFx(e: Extract<GameEvent, { type: 'revealed' }>, id: number, view: PlayerView): Fx | null {
+  const area = visible(seatEl(e.by));
+  if (!area || e.objectIds.length === 0) return null;
+  const objects = visibleObjects(view);
+  const ids = e.objectIds.slice(0, REVEAL_FAN);
+  // the fan sits over the seat's board, clear of its hand row when the seat shows one
+  const handRow = visible(document.querySelector(`.table .row--hand[data-zone-seat="${e.by}"]`));
+  const below = !!handRow && handRow.top > area.top + area.height / 2;
+  const top = handRow && !below ? handRow.bottom : area.top;
+  const room = (handRow && below ? handRow.top : area.bottom) - top;
+  // a few cards read big; a whole hand overlaps to fit 80% of the seat
+  const width = Math.max(60, Math.min(112, (room * 0.62) / 1.4, (area.width * 0.8) / (1 + (ids.length - 1) * 0.55)));
+  const height = width * 1.4;
+  const cx = area.left + area.width / 2;
+  const cy = top + room * (below ? 0.56 : 0.5);
+  const gap = ids.length > 1 ? Math.min(width * 0.82, (area.width * 0.8 - width) / (ids.length - 1)) : 0;
+  const bar = visible(lifeEl(e.by));
+  const fallback = bar ? center(bar) : { x: cx, y: cy };
+  const cards = ids.map((objectId, i): RevealCard => {
+    const off = i - (ids.length - 1) / 2;
+    const o = objects.get(objectId);
+    const own = onScreen(objectEl(objectId));
+    const pile = onScreen(pileAnchor(e.by, o?.zone ?? 'hand'));
+    return {
+      art: o ? (artOf(o.oracleId, o.faceIndex, o.printId) ?? null) : null,
+      from: own ? boxOf(own) : cardBox(pile ? center(pile) : fallback, 34),
+      slot: { left: cx + off * gap - width / 2, top: cy - height / 2 + Math.abs(off) * 5, width, height },
+      tilt: ids.length > 1 ? off * (12 / (ids.length - 1)) : 0,
+    };
+  });
+  const seen = e.objectIds.flatMap((objectId) => objects.get(objectId) ?? []);
+  const toWhom =
+    e.to === 'all' ? '' : ` a ${e.to.map((s) => (s === view.viewer ? 'você' : (view.players[s]?.name ?? `Assento ${s}`))).join(', ')}`;
+  const count = e.objectIds.length === 1 ? '1 carta' : `${e.objectIds.length} cartas`;
+  const name = revealsWholeHand(e, view)
+    ? `a mão${toWhom}`
+    : seen.length === e.objectIds.length && seen.length <= 2
+      ? seen.map((o) => o.name).join(' · ')
+      : `${count}${toWhom}`;
+  const anchor = onScreen(revealAnchor(e.by));
+  return {
+    id,
+    kind: 'reveal',
+    hue: e.by,
+    seat: e.by,
+    cards,
+    plate: { x: cx, y: Math.max(36, cy - height / 2 - 40) },
+    name,
+    to: anchor ? cardBox(center(anchor), LANDING_WIDTH) : null,
   };
 }
 
@@ -377,6 +476,8 @@ function impactFor(e: GameEvent, id: number, active: Seat, view: PlayerView, mem
         big: true,
       };
     }
+    case 'revealed':
+      return view.turn.number === 0 ? null : revealFx(e, id, view);
     case 'attackersDeclared': {
       const shots = e.attackers.flatMap((a) => {
         const from = visible(objectEl(a.objectId));
@@ -410,6 +511,8 @@ function lifetime(fx: Fx): number {
       return fx.to ? moveMarks(fx, 'full').life : T.deathLife;
     case 'pulse':
       return T.pulseLife;
+    case 'reveal':
+      return revealMarks(fx.cards.length, 'full').life;
   }
 }
 
@@ -526,6 +629,22 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
         });
       }
     }
+    // The reveal archive takes the last card with the same bump.
+    if (fx.kind === 'reveal' && fx.to && settings.effectIntensity !== 'off') {
+      const anchor = revealAnchor(fx.seat);
+      const busy = [...shakes.current].some((a) => (a.effect as KeyframeEffect | null)?.target === anchor);
+      if (anchor instanceof HTMLElement && !busy) {
+        later(revealMarks(fx.cards.length, settings.effectIntensity).landed(fx.cards.length - 1), () => {
+          const anim = anchor.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'scale(1)' }], {
+            duration: 300 / speed,
+            easing: 'ease-out',
+            composite: 'add',
+          });
+          shakes.current.add(anim);
+          anim.onfinish = () => shakes.current.delete(anim);
+        });
+      }
+    }
     // A combat hit: the attacker lunges at what it hits, peaking on contact.
     if (fx.kind === 'hit' && fx.from && event.type === 'damageDealt' && event.combat && settings.effectIntensity !== 'off') {
       const el = objectEl(event.source);
@@ -568,6 +687,8 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
           ) : (
             <DeathFx key={fx.id} fx={fx} speed={speed} intensity={intensity} />
           )
+        ) : fx.kind === 'reveal' ? (
+          <RevealFx key={fx.id} fx={fx} speed={speed} intensity={intensity} />
         ) : (
           <PulseFx key={fx.id} fx={fx} speed={speed} intensity={intensity} />
         ),
@@ -909,6 +1030,125 @@ function PulseFx({ fx, speed, intensity }: FxProps<'pulse'>) {
   return (
     <div className="impact-fx" data-hue={fx.hue}>
       <Ring p={fx.p} wind={60 / speed} life={T.pulseLife / speed} size={46} thin />
+    </div>
+  );
+}
+
+/**
+ * A reveal's beats at speed 1, in ms, for `n` cards. `off` keeps only the
+ * fan appearing in place, read, and fading — no rise, no flip, no flight.
+ */
+function revealMarks(n: number, intensity: EffectIntensity) {
+  const still = intensity === 'off';
+  const rise = still ? 150 : T.revealRise;
+  const flipAt = (i: number) => rise + i * T.revealStagger;
+  const flipEnd = (i: number) => flipAt(i) + (still ? 0 : T.revealFlip);
+  const hold = flipEnd(n - 1) + T.revealHold + (still ? 400 : 0);
+  const collectAt = (i: number) => hold + i * T.revealGather;
+  const landed = (i: number) => collectAt(i) + (still ? 200 : T.revealCollect);
+  return { rise, flipAt, flipEnd, hold, collectAt, landed, life: landed(n - 1) + 80 };
+}
+
+/** One card of the fan: rises face down, flips, holds, gathers into the archive. */
+function RevealCardFx({ card, i, fx, speed, intensity }: { card: RevealCard; i: number } & FxProps<'reveal'>) {
+  const m = revealMarks(fx.cards.length, intensity);
+  const still = intensity === 'off';
+  const { slot } = card;
+  const sc = { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 };
+  const fc = { x: card.from.left + card.from.width / 2, y: card.from.top + card.from.height / 2 };
+  const start = still ? { x: 0, y: 0, s: 1 } : { x: fc.x - sc.x, y: fc.y - sc.y, s: Math.max(0.2, card.from.width / slot.width) };
+  const to = fx.to;
+  const end =
+    to && !still
+      ? { x: to.left + to.width / 2 - sc.x, y: to.top + to.height / 2 - sc.y, s: Math.max(0.15, to.width / slot.width) }
+      : { x: 0, y: -18, s: 0.92 };
+  // the gathering arc rises over the straight line, a little less when reduced
+  const reach = Math.hypot(end.x, end.y);
+  const lift = to && !still ? (intensity === 'full' ? Math.min(90, reach * 0.18) : Math.min(36, reach * 0.08)) : 0;
+  const mid = { x: end.x / 2, y: end.y / 2 - lift, s: (1 + end.s) / 2 };
+  const t = (ms: number) => Math.min(1, Math.max(0, ms / m.life));
+  const life = m.life / speed / 1000;
+  const seen = !!card.art;
+  const flips = seen && !still;
+  return (
+    <motion.div
+      className="impact-reveal"
+      style={{ left: slot.left, top: slot.top, width: slot.width, height: slot.height, zIndex: 10 + i }}
+      initial={{ x: start.x, y: start.y, scale: start.s, rotate: 0, opacity: 0 }}
+      animate={{
+        x: [start.x, 0, 0, mid.x, end.x],
+        y: [start.y, 0, 0, mid.y, end.y],
+        scale: [start.s, 1, 1, mid.s, end.s],
+        rotate: [0, card.tilt, card.tilt, card.tilt / 2, 0],
+        opacity: [0, 1, 1, 1, 0],
+      }}
+      transition={{
+        duration: life,
+        times: [0, t(m.rise), t(m.collectAt(i)), t((m.collectAt(i) + m.landed(i)) / 2), t(m.landed(i))],
+        ease: [FLIGHT_EASE, 'linear', 'easeIn', 'easeOut'],
+        opacity: { duration: life, times: [0, t(m.rise * 0.4), t(m.collectAt(i)), t(m.landed(i) - 90), t(m.landed(i))] },
+      }}
+    >
+      <motion.div
+        className="impact-reveal__flip"
+        initial={{ rotateY: seen && still ? 0 : 180 }}
+        animate={flips ? { rotateY: [180, 180, 0, 0] } : undefined}
+        transition={flips ? { duration: life, times: [0, t(m.flipAt(i)), t(m.flipEnd(i)), 1], ease: 'easeInOut' } : undefined}
+      >
+        <span className="impact-reveal__face">
+          {card.art && <img src={card.art} alt="" draggable={false} />}
+          {flips && intensity === 'full' && (
+            <motion.span
+              className="impact-reveal__shine"
+              initial={{ x: '-130%' }}
+              animate={{ x: ['-130%', '-130%', '130%'] }}
+              transition={{
+                duration: (m.flipEnd(i) + 420) / speed / 1000,
+                times: [0, m.flipEnd(i) / (m.flipEnd(i) + 420), 1],
+                ease: 'easeOut',
+              }}
+            />
+          )}
+        </span>
+        <span className="impact-reveal__back" />
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/**
+ * Cards shown to the table: a fan over the revealer's quadrant under a
+ * "revela" plate, flipping face up one after another, then gathered into the
+ * reveal archive in the sidebar (or fading where they stood when it is out of
+ * sight). The fan rings as it forms and sparks as the first card turns.
+ */
+function RevealFx({ fx, speed, intensity }: FxProps<'reveal'>) {
+  const m = revealMarks(fx.cards.length, intensity);
+  const hold = m.hold / speed;
+  const rise = m.rise / speed;
+  const first = fx.cards[0]!.slot;
+  const last = fx.cards[fx.cards.length - 1]!.slot;
+  const span = last.left + last.width - first.left;
+  const fan = { x: first.left + span / 2, y: first.top + first.height / 2 };
+  const travel = intensity === 'full' ? 18 : 8;
+  const plateLife = hold + 240 / speed;
+  return (
+    <div className="impact-fx" data-hue={fx.hue}>
+      {intensity !== 'off' && <Ring p={fan} wind={rise} life={rise + 520 / speed} size={Math.min(240, span) * 0.9} thin />}
+      {intensity === 'full' && <Sparks p={fan} delay={(m.flipEnd(0) - 60) / speed} speed={speed} count={12} reach={first.width * 1.1} />}
+      {fx.cards.map((card, i) => (
+        <RevealCardFx key={i} card={card} i={i} fx={fx} speed={speed} intensity={intensity} />
+      ))}
+      <motion.div
+        className="impact-plate impact-plate--small impact-plate--reveal"
+        style={{ left: fx.plate.x, top: fx.plate.y }}
+        initial={{ opacity: 0, scale: 0.86, y: travel }}
+        animate={{ opacity: [0, 0, 1, 1, 0], scale: [0.86, 0.86, 1.08, 1, 0.98], y: [travel, travel, -3, 0, -travel / 2] }}
+        transition={{ duration: plateLife / 1000, times: at(plateLife, 0, rise * 0.5, rise + 90 / speed, hold, plateLife), ease: 'easeOut' }}
+      >
+        <span className="impact-plate__verb">revela</span>
+        <span className="impact-plate__name">{fx.name}</span>
+      </motion.div>
     </div>
   );
 }

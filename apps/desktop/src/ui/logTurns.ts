@@ -52,6 +52,8 @@ export function eventSeat(e: GameEvent): Seat | null {
       return e.winner;
     case 'designationChanged':
       return e.seat;
+    case 'revealed':
+      return e.by;
     default:
       return 'seat' in e && typeof e.seat === 'number' ? e.seat : null;
   }

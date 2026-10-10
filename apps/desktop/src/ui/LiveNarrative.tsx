@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, ChevronRight, ScrollText, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronRight, Eye, ScrollText, X } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { FactCard, NarrativeSnapshot } from '../game/narrative';
 import { FactLines, turnLabel } from './EventLog';
 import { PopoverPanel, usePopover } from './Popover';
 
-export function LiveNarrative({ narrative, youSeat, onHistory, onHoverCard }: {
+export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHoverCard }: {
   narrative: NarrativeSnapshot; youSeat: Seat; onHistory: () => void;
+  onReveals?: () => void;
   onHoverCard?: (card: FactCard) => void;
 }) {
   const pop = usePopover();
@@ -63,6 +64,18 @@ export function LiveNarrative({ narrative, youSeat, onHistory, onHoverCard }: {
         </span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
+      {onReveals && (
+        <button className="live-narrative__history" type="button" onClick={() => {
+          pop.setOpen(false); onReveals();
+        }}>
+          <Eye size={18} aria-hidden="true" className="live-narrative__history-icon" />
+          <span className="live-narrative__history-text">
+            <strong>Revelações</strong>
+            <small>cartas reveladas e quem as mostrou</small>
+          </span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      )}
     </PopoverPanel>
   </div>;
 }

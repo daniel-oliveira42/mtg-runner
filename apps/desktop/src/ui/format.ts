@@ -134,7 +134,7 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
     case 'combatEnded':
       return null;
     case 'revealed':
-      return `${e.objectIds.length} carta(s) reveladas`;
+      return `${nameOf(e.by)} revelou ${e.objectIds.length} carta(s)`;
     case 'drewFromEmptyLibrary':
       return `${nameOf(e.seat)} compra de uma biblioteca vazia`;
     case 'playerLost':

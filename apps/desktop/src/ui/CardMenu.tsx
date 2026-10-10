@@ -314,6 +314,19 @@ export function CardMenu({
           </div>
         )}
 
+        {(card.zone === 'hand' || (card.zone === 'exile' && card.faceDown)) && card.owner === you && (
+          <div className="card-menu__group">
+            {item('reveal', 'Revelar', () =>
+              once({ type: 'manual.reveal', seat: you, objectIds: [id], to: 'all', until: 'endOfTurn' }),
+              { title: 'mostra esta carta para a mesa até o fim do turno' },
+            )}
+            {card.zone === 'hand' &&
+              item('reveal-hand', 'Revelar a mão', () => once({ type: 'manual.revealHand', seat: you, to: 'all' }), {
+                title: 'mostra todas as cartas da sua mão para a mesa até o fim do turno',
+              })}
+          </div>
+        )}
+
         <div className="card-menu__group">
           {submenu(
             'move',

@@ -2593,6 +2593,77 @@ button:disabled {
   color: var(--gold-1);
 }
 
+/* The reveal archive (RevealSheet.tsx) — and where a reveal's cards gather (ImpactLayer.tsx). */
+.zones-acc__reveals {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border: 1px solid rgba(216, 164, 74, 0.16);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(216, 164, 74, 0.07), rgba(216, 164, 74, 0.02));
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.zones-acc__reveals > span {
+  flex: 1;
+}
+
+.zones-acc__reveals.has-some {
+  color: color-mix(in srgb, var(--gold-1) 70%, var(--muted));
+}
+
+.zones-acc__reveals b {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+  color: #2a1c06;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: reveals-badge 0.5s ease-out;
+}
+
+.zones-acc__reveals:hover,
+.zones-acc__reveals:focus-visible {
+  color: var(--gold-1);
+  border-color: rgba(216, 164, 74, 0.5);
+  box-shadow: 0 0 14px -4px rgba(216, 164, 74, 0.6);
+  outline: none;
+}
+
+@keyframes reveals-badge {
+  0% {
+    transform: scale(0.6);
+    box-shadow: 0 0 0 0 rgba(243, 212, 138, 0.7);
+  }
+  45% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 8px rgba(243, 212, 138, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zones-acc__reveals b {
+    animation: none;
+  }
+}
+
 .cmdzones {
   flex: 0 1 auto;
   min-height: 0;
@@ -8929,6 +9000,247 @@ button.playerbar__crest:hover,
   color: var(--gold-1);
 }
 
+/* reveals: the gallery of what was shown (RevealSheet.tsx), newest first */
+
+.reveal-sheet__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.reveal-sheet__seat::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--hue);
+  box-shadow: 0 0 6px var(--hue);
+  transform: translateY(-1px);
+}
+
+.reveal-sheet__seat.is-on {
+  color: #0d1015;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hue) 70%, #fff), var(--hue));
+  border-color: color-mix(in srgb, var(--hue) 60%, #fff);
+}
+
+.reveal-sheet__seat.is-on::before {
+  background: #0d1015;
+  box-shadow: none;
+}
+
+.reveal-sheet__scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.reveal-moment {
+  position: relative;
+  padding: 12px 14px 14px 18px;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 60% 120% at 0% 0%, color-mix(in srgb, var(--hue) 13%, transparent), transparent 70%),
+    rgba(15, 18, 25, 0.72);
+  border: 1px solid color-mix(in srgb, var(--hue) 22%, rgba(216, 164, 74, 0.1));
+  box-shadow: inset 3px 0 0 var(--hue), 0 8px 22px -14px #000;
+  animation: reveal-moment-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.reveal-moment__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  color: #b9c1d1;
+}
+
+.reveal-moment__who {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--hue) 65%, #fff8ec);
+}
+
+.reveal-moment__live {
+  align-self: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 17px;
+  text-transform: uppercase;
+  color: #2a1c06;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+  box-shadow: 0 0 10px -2px var(--gold-2);
+}
+
+.reveal-moment__turn {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal-moment__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 12px;
+}
+
+.reveal-moment__meta span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: color-mix(in srgb, var(--hue) 45%, var(--muted));
+  background: color-mix(in srgb, var(--hue) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hue) 22%, transparent);
+}
+
+.reveal-moment__cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reveal-moment__cards > li {
+  animation: reveal-card-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms + 120ms + var(--j, 0) * 35ms);
+}
+
+.reveal-card {
+  display: block;
+  width: 92px;
+  aspect-ratio: 63 / 88;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: #1a1c24;
+  box-shadow: 0 0 0 1px #0009, 0 6px 14px -6px #000c;
+  cursor: zoom-in;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
+}
+
+.reveal-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+button.reveal-card:hover,
+button.reveal-card:focus-visible,
+.reveal-card.is-on {
+  transform: translateY(-4px) scale(1.04);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--hue) 80%, #fff),
+    0 0 22px -2px color-mix(in srgb, var(--hue) 70%, transparent),
+    0 12px 22px -8px #000;
+  outline: none;
+}
+
+.reveal-card__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 8px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--gold-1);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--hue) 25%, #1a1f2a), #0d1015);
+}
+
+.reveal-card.is-dim {
+  opacity: 0.32;
+  filter: saturate(0.4);
+}
+
+.reveal-card.is-hidden {
+  cursor: default;
+  filter: saturate(0.7) brightness(0.75);
+}
+
+.reveal-moment__more {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.reveal-sheet__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 64px auto;
+  max-width: 320px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.reveal-sheet__empty svg {
+  color: var(--gold-2);
+  opacity: 0.7;
+}
+
+.reveal-sheet__empty p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--gold-1);
+}
+
+@keyframes reveal-moment-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes reveal-card-in {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateY(-70deg) translateY(6px);
+  }
+}
+
+.sheet[data-fx='off'] .reveal-moment,
+.sheet[data-fx='off'] .reveal-moment__cards > li {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-moment,
+  .reveal-moment__cards > li {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .reveal-card {
+    width: 72px;
+  }
+
+  .reveal-moment__turn {
+    margin-left: 0;
+  }
+}
+
 /* ---------------------------------------------------------------- game over
    GameOver.tsx: the winner's commander art, a crown, "Vitória"/"Derrota"/
    "Empate" and every seat's fate in finishing order. */
@@ -9560,6 +9872,60 @@ button.playerbar__crest:hover,
 
 .impact-plate--small .impact-plate__name {
   font-size: 21px;
+}
+
+/* A reveal (RevealFx): a card face down in the fan turns face up. */
+.impact-reveal {
+  position: absolute;
+  perspective: 900px;
+}
+
+.impact-reveal__flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.impact-reveal__face,
+.impact-reveal__back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 7px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--hue) 55%, #0008),
+    0 0 26px -4px color-mix(in srgb, var(--hue) 75%, transparent),
+    0 12px 26px -8px #000d;
+}
+
+.impact-reveal__face {
+  background: #1a1c24;
+}
+
+.impact-reveal__face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.impact-reveal__back {
+  transform: rotateY(180deg);
+  background: #1c1410 url('/card-back.jpg') center / cover no-repeat;
+}
+
+/* the light catching the face just after it turns */
+.impact-reveal__shine {
+  position: absolute;
+  inset: -10% -40%;
+  background: linear-gradient(105deg, transparent 38%, #fff6 48%, color-mix(in srgb, var(--hue) 35%, #fff8) 52%, transparent 62%);
+  mix-blend-mode: screen;
+}
+
+.impact-plate--reveal {
+  z-index: 30;
 }
 
 /* A creature's last picture as it dies (DeathFx). */

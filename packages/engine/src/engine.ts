@@ -505,7 +505,7 @@ function handleManual(ctx: Ctx, action: Action): void {
       return;
     case 'manual.reveal': {
       for (const id of action.objectIds) if (!ctx.obj(id)) throw new Error(`no such object ${id}`);
-      grantReveal(ctx, action.objectIds, action.to, action.until);
+      grantReveal(ctx, action.seat, action.objectIds, action.to, action.until);
       return;
     }
     case 'manual.createToken':
@@ -582,12 +582,12 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.revealTop': {
       if (!Number.isInteger(action.count) || action.count < 1) throw new Error('reveal one card or more');
       const ids = ctx.state.zones[action.seat]!.library.slice(0, action.count);
-      if (ids.length) grantReveal(ctx, ids, 'all');
+      if (ids.length) grantReveal(ctx, action.seat, ids, 'all');
       return;
     }
     case 'manual.revealHand': {
       const ids = ctx.state.zones[action.seat]!.hand;
-      if (ids.length) grantReveal(ctx, [...ids], action.to);
+      if (ids.length) grantReveal(ctx, action.seat, [...ids], action.to);
       return;
     }
     case 'manual.setPlayerCounter': {
@@ -689,8 +689,14 @@ function handleManual(ctx: Ctx, action: Action): void {
   }
 }
 
-function grantReveal(ctx: Ctx, objectIds: ObjectId[], to: Seat[] | 'all', until: 'endOfTurn' | null = 'endOfTurn'): void {
-  ctx.emit({ type: 'revealed', objectIds, to, until }, (d) => {
+function grantReveal(
+  ctx: Ctx,
+  by: Seat,
+  objectIds: ObjectId[],
+  to: Seat[] | 'all',
+  until: 'endOfTurn' | null = 'endOfTurn',
+): void {
+  ctx.emit({ type: 'revealed', by, objectIds, to, until }, (d) => {
     for (const objectId of objectIds) {
       d.reveals = d.reveals.filter((r) => r.objectId !== objectId);
       d.reveals.push({ objectId, to, until });

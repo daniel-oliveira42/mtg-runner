@@ -21,10 +21,12 @@
  * sidebar when you are reading a card. Folded, its header still carries what
  * must not be missed: your tax, how many cards were revealed, and a glow when
  * something inside is a choice right now. The choice sticks in localStorage.
+ * At its foot, "Revelações" opens the archive of everything shown this
+ * session (RevealSheet.tsx); a reveal's cards gather there (ImpactLayer.tsx).
  */
 import { useState, type ReactNode } from 'react';
 import type { CardId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
-import { ChevronDown, Minus, Plus } from 'lucide-react';
+import { ChevronDown, Eye, Minus, Plus } from 'lucide-react';
 import { artOf } from '../game/setup';
 import { CardBox } from './CardBox';
 import { cardProps, type InspectedCard, type ZoneProps } from './Board';
@@ -73,7 +75,7 @@ function PileChips({ view, seat, interaction, onOpenZone, shuffling, revealed, o
       {chip('graveyard', 'Cem', 'cemitério')}
       {chip('exile', 'Exí', 'exílio')}
       {!!revealed && (
-        <button type="button" className="seatchip is-reveal" title="cartas reveladas" onClick={onToggleRevealed}>
+        <button type="button" className="seatchip is-reveal" title="cartas reveladas" data-reveal-seat={seat} onClick={onToggleRevealed}>
           Rev <b>{revealed}</b>
         </button>
       )}
@@ -264,6 +266,8 @@ export function SeatsAccordion({
   seats,
   interaction,
   children,
+  revealHistory = 0,
+  onOpenReveals,
 }: {
   view: PlayerView;
   youSeat: Seat;
@@ -271,6 +275,9 @@ export function SeatsAccordion({
   seats: Seat[];
   interaction: Interaction;
   children: ReactNode;
+  /** cards revealed to this seat this session (RevealSheet) — the archive button's badge */
+  revealHistory?: number;
+  onOpenReveals?: () => void;
 }) {
   const [open, setOpen] = useState(zonesOpenStored);
   const toggle = () =>
@@ -305,7 +312,24 @@ export function SeatsAccordion({
         {!open && live && <i className="zones-acc__live" aria-label="tem carta que você pode usar agora" />}
         <Icon icon={ChevronDown} size={13} />
       </button>
-      {open && <div className="cmdzones">{children}</div>}
+      {open && (
+        <div className="cmdzones">
+          {children}
+          {onOpenReveals && (
+            <button
+              type="button"
+              className={`zones-acc__reveals${revealHistory > 0 ? ' has-some' : ''}`}
+              onClick={onOpenReveals}
+              title="cartas reveladas nesta sessão, quem as mostrou e para quem"
+              data-reveal-archive
+            >
+              <Icon icon={Eye} size={13} />
+              <span>Revelações</span>
+              {revealHistory > 0 && <b key={revealHistory}>{revealHistory}</b>}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

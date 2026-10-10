@@ -257,7 +257,7 @@ export function finishEnterUntapped(ctx: Ctx, pending: Extract<DecisionRequest, 
     changeLife(ctx, pending.seat, -pending.payLife!, 'loss');
     if (!keepTapped) tapObject(ctx, pending.objectId, false);
   } else if (how !== 'decline') {
-    ctx.emit({ type: 'revealed', objectIds: [how.reveal], to: 'all', until: 'endOfTurn' }, (d) => {
+    ctx.emit({ type: 'revealed', by: pending.seat, objectIds: [how.reveal], to: 'all', until: 'endOfTurn' }, (d) => {
       d.reveals = d.reveals.filter((r) => r.objectId !== how.reveal);
       d.reveals.push({ objectId: how.reveal, to: 'all', until: 'endOfTurn' });
     });

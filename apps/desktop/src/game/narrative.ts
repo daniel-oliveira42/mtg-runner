@@ -1,5 +1,5 @@
 /** Seat-scoped, client-only facts. Views are used at arrival, never archived. */
-import type { CardDefinition, GameEvent, ObjectView, PlayerView, Seat, Target, Viewer } from '@mtg-runner/engine';
+import type { CardDefinition, GameEvent, ObjectView, PlayerView, Seat, Target, Viewer, Zone } from '@mtg-runner/engine';
 import type { ViewStep } from './protocol';
 import { describeEvent } from '../ui/format';
 import { describeModifier } from '../ui/statusItems';
@@ -18,6 +18,19 @@ export type FactSpan =
   | { kind: 'text'; text: string }
   | { kind: 'card'; text: string; card: FactCard };
 
+/** What a reveal showed this observer — the gallery (RevealSheet) reads this, not the text. */
+export interface FactReveal {
+  by: Seat;
+  /** only the cards this observer could see, with where each was revealed from */
+  cards: (FactCard & { zone: Zone })[];
+  /** revealed cards this observer was not shown (a reveal to another seat) */
+  hidden: number;
+  to: Seat[] | 'all';
+  until: 'endOfTurn' | null;
+  /** every card in the revealer's hand, as far as this observer can count */
+  wholeHand: boolean;
+}
+
 export interface Fact {
   id: number;
   seq: number;
@@ -29,6 +42,8 @@ export interface Fact {
   text: string;
   /** When set, the UI can link card names; `text` stays the searchable plain form. */
   spans?: readonly FactSpan[];
+  /** set on `kind === 'revealed'` */
+  reveal?: FactReveal;
   undone?: boolean;
 }
 export interface FactTurn {
@@ -120,6 +135,12 @@ export function visibleObjects(view: PlayerView | null): Map<number, ObjectView>
   return objects;
 }
 
+/** Every card in the revealer's hand, as far as this view can count (placeholders keep their objectId). */
+export function revealsWholeHand(e: Extract<GameEvent, { type: 'revealed' }>, view: PlayerView | null): boolean {
+  const hand = view?.zones[e.by]?.hand.map((c) => c.objectId) ?? [];
+  return hand.length > 0 && hand.length === e.objectIds.length && e.objectIds.every((id) => hand.includes(id));
+}
+
 const zones: Record<string, string> = {
   library: 'biblioteca', hand: 'mão', battlefield: 'campo', graveyard: 'cemitério',
   exile: 'exílio', command: 'comando', stack: 'pilha',
@@ -133,7 +154,7 @@ const reasons: Record<string, string> = {
 /** Text is fixed to exactly what this observer knew at this step. */
 export function resolveFact(e: GameEvent, view: PlayerView | null, previous: PlayerView | null,
   known: ReadonlyMap<number, KnownCard> = new Map(),
-): { text: string; spans: FactSpan[]; seat: Seat | null } | null {
+): { text: string; spans: FactSpan[]; seat: Seat | null; reveal?: FactReveal } | null {
   const now = visibleObjects(view);
   const before = visibleObjects(previous?.viewer === view?.viewer ? previous : null);
   const object = (id: number) => now.get(id) ?? before.get(id) ?? known.get(id);
@@ -171,6 +192,7 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
     return typeof part === 'string' ? part : part.name;
   };
   let built: { text: string; spans: FactSpan[] } | null;
+  let reveal: FactReveal | undefined;
   let seat = eventSeat(e);
   switch (e.type) {
     case 'turnBegan': case 'stepBegan': case 'priorityPassed': case 'manaPaid':
@@ -272,13 +294,24 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
       break;
     }
     case 'revealed': {
-      const visible = e.objectIds.flatMap((id) => {
+      const shown = e.objectIds.flatMap((id) => {
         const o = now.get(id);
-        return o?.name ? [factCard(o)] : [];
+        return o?.name ? [o] : [];
       });
-      built = visible.length
-        ? factLine(['Cartas reveladas: ', ...visible.flatMap((c, i) => (i ? [', ', c] : [c]))])
-        : factLine([`${e.objectIds.length} carta(s) reveladas`]);
+      const cards = shown.map((o) => ({ ...factCard(o), zone: o.zone as Zone }));
+      const wholeHand = revealsWholeHand(e, view);
+      reveal = { by: e.by, cards, hidden: e.objectIds.length - cards.length, to: e.to, until: e.until, wholeHand };
+      const toWhom = e.to === 'all' ? '' : ` a ${e.to.map((s) => (s === view?.viewer ? 'você' : player(s))).join(', ')}`;
+      const count = (n: number) => (n === 1 ? '1 carta' : `${n} cartas`);
+      const what = wholeHand
+        ? ' a mão'
+        : cards.length && cards.every((c) => c.zone === 'library')
+          ? cards.length === 1 ? ' o topo do grimório' : ` ${count(cards.length)} do topo do grimório`
+          : '';
+      const who = `${player(e.by)} revelou`;
+      built = cards.length
+        ? factLine([`${who}${what}${toWhom}: `, ...shown.flatMap((o, i) => (i ? [', ', factCard(o)] : [factCard(o)]))])
+        : factLine([`${who}${wholeHand ? ` a mão (${count(e.objectIds.length)})` : ` ${count(e.objectIds.length)}`}${toWhom}`]);
       break;
     }
     case 'attached':
@@ -328,7 +361,7 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
       ? [{ kind: 'text', text: capped }, ...spans.slice(1)]
       : [{ kind: 'card', text: capped, card: first.card }, ...spans.slice(1)];
   }
-  return { text, spans, seat };
+  return reveal ? { text, spans, seat, reveal } : { text, spans, seat };
 }
 
 export class NarrativeStore {
