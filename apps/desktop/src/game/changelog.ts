@@ -15,7 +15,6 @@ export interface ChangelogEntry {
   highlights: string[];
   /** fix: commits — "Correções" (ADR-048) */
   fixes: string[];
-  compareUrl: string | null;
 }
 
 /** `0.0.1+de43643` → `v0.0.1` — the SHA suffix keeps entries unique for `seenVersion`, never shown (ADR-048). */
@@ -61,7 +60,6 @@ function normalizeEntry(raw: unknown): ChangelogEntry | null {
     date: e.date,
     highlights,
     fixes,
-    compareUrl: typeof e.compareUrl === 'string' ? e.compareUrl : null,
   };
 }
 

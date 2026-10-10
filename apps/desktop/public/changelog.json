@@ -14,8 +14,7 @@
       "Grist escolhe o alvo do −2 depois do sacrifício, Yawgmoth pode comprar sem marcar criatura e Squirming Emergence só mira o que pode devolver",
       "Emeria Shepherd devolve ao campo mesmo se a Planície que a disparou já saiu",
       "Terrenos, rituais, remoções, Authority of the Consuls e os anjos da Giada passam a seguir o texto da carta"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/a8854f919592aef36b2df52b237ce2fb8c12f015...e28e862c40d33d98e514428d54f612eeb1fd9017"
+    ]
   },
   {
     "version": "0.0.23+d898304",
@@ -23,8 +22,7 @@
     "highlights": [
       "Ampliar Triptych e passar turno sem toggle"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/fe1ec08b86dc7929466c31d827ea84fa180a9d34...d898304a4123db30920233466a63f9c1391951d9"
+    "fixes": []
   },
   {
     "version": "0.0.22+fde07c8",
@@ -32,8 +30,7 @@
     "highlights": [
       "Barra do jogador redesenhada: vida num brasão, mana em símbolos e dano de comandante com a arte de quem bateu; o grimório vai para a barra lateral"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/1254309d132e8c70de1a6a8bf47bb1c3617c4c8b...fde07c80a9639ce96266c68619edff7b9e46fcb5"
+    "fixes": []
   },
   {
     "version": "0.0.21+6130d0d",
@@ -42,8 +39,7 @@
       "Carta que morre fica cinza no lugar e só depois voa para o cemitério na barra lateral; cemitério e exílio saem da barra do jogador",
       "Cartas que vão para o cemitério, exílio, mão ou grimório voam até a pilha do dono em vez de sumir"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/d026f6235e2b6bef95f121121a341ebecc3a42a2...6130d0d3fcbdab4f9607b5b5c65cf3ac63446dd4"
+    "fixes": []
   },
   {
     "version": "0.0.20+15dc804",
@@ -55,8 +51,7 @@
     ],
     "fixes": [
       "Os turnos dos outros jogadores voltam a ser animados em vez de pular direto para o fim"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/9e418b88706caa7667a151cb2898ea07fdf13a32...15dc804b616f8097d4ecc1e27174a24c8c956d8d"
+    ]
   },
   {
     "version": "0.0.19+aeb1832",
@@ -64,8 +59,7 @@
     "highlights": [
       "Visão Triptych para mesas de 3, botão de passe geral, atalhos C e X para cemitério e exílio e botões dessas zonas mais visíveis"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/8200bd6dc4196559b0e671868188d97661657977...aeb183211df37e64c44ca7fa3bb1e8f4a2a49867"
+    "fixes": []
   },
   {
     "version": "0.0.18+fddf0d7",
@@ -73,8 +67,7 @@
     "highlights": [
       "Ao descartar, passar o mouse numa carta mostra ela inteira com o texto"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/f6c8326582b2c1b920311d9f6e61efa2923dfa69...fddf0d7e304394a235f68cf5646909a9b2d3f4eb"
+    "fixes": []
   },
   {
     "version": "0.0.17+2f7c924",
@@ -82,8 +75,7 @@
     "highlights": [
       "Zona de comando com taxa automática ajustável à mão, cemitério e exílio sob demanda e histórico dentro do Relato"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/8b20ff6bd9d595ca0c9d57163232041445f25479...2f7c924a086d89a95b6b39a91351defaaacf7d4b"
+    "fixes": []
   },
   {
     "version": "0.0.16+5483b92",
@@ -91,8 +83,7 @@
     "highlights": [
       "Implement skip-ahead functionality for auto-pass feature"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/06c896492befe2deb375017d99bbf4de5939ac90...5483b927e2944ffd0d992f2a3615bb7f19137818"
+    "fixes": []
   },
   {
     "version": "0.0.15+4ab51d0",
@@ -100,8 +91,7 @@
     "highlights": [
       "Criatura com muitos equipamentos e auras fica legível no campo e mostra todos os anexos no inspetor"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/10ba03e0076b72544c87ea349c93cad17f3ea396...4ab51d005a4af6e592c79a8ad64ba054c0a6c7e6"
+    "fixes": []
   },
   {
     "version": "0.0.14+60bb083",
@@ -109,8 +99,7 @@
     "highlights": [
       "Implement attachment drag-and-drop functionality"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/bf9d9353bd58d23a347cec04a993d51bd7709121...60bb0838ab96483ed540a1d067e5e3daa7a6d8ea"
+    "fixes": []
   },
   {
     "version": "0.0.13+a8af7b8",
@@ -118,8 +107,7 @@
     "highlights": [
       "Add player timers and duration display to game components"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/9e9a54a0ab1662c513a09a22a8e4041702114543...a8af7b8d5fc63e671505c43c0fdb57f9b7300139"
+    "fixes": []
   },
   {
     "version": "0.0.12+b7106b2",
@@ -129,8 +117,7 @@
     ],
     "fixes": [
       "A carta na referência fica em pé mesmo virada no campo"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/c174748e39ef271e47616f4e81b98f716ac083ba...b7106b2309b0a0d49d819ee7df63db98222ce35d"
+    ]
   },
   {
     "version": "0.0.11+f783ece",
@@ -138,8 +125,7 @@
     "highlights": [
       "Enhance opening hand display and interactions"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/d8878cef1a3eae7005a134ec80bf94bbc40dedf8...f783ece89bc39067187eff3af9a8d3f4464bfbbc"
+    "fixes": []
   },
   {
     "version": "0.0.10+a9fba47",
@@ -147,8 +133,7 @@
     "highlights": [
       "Mão de abertura com o texto da carta ao lado, fixável com um clique"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/a7504cbe646944eb98399c7aa7930234340d31a2...a9fba47391a9cef5c8b34393a59a34de0609fbc7"
+    "fixes": []
   },
   {
     "version": "0.0.9+58e89c8",
@@ -156,8 +141,7 @@
     "highlights": [
       "Campo organizado por tipo, com virados e anexos fáceis de ler"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/793afcf624a61f03976cf9bcc399f79a1ef83c61...58e89c8d93b93c2fce88c837c23efae0f2b02a98"
+    "fixes": []
   },
   {
     "version": "0.0.8+14d5488",
@@ -165,8 +149,7 @@
     "highlights": [
       "Stack, barra de cima, menus e decisões com a cara da mesa"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/e73a379aec4a7100460342cbaa17d93df0caf42f...14d5488a162a996083bb278ff9510cc5e8328fec"
+    "fixes": []
   },
   {
     "version": "0.0.7+2e313b3",
@@ -174,8 +157,7 @@
     "highlights": [
       "Tela de vitória e derrota, e busca, cemitério e histórico com a cara da mesa"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/44ed6e5993279d01228bcf226333c15ddf5b99b0...2e313b3f12bd297cb27d9d0e9620c81b213d83f3"
+    "fixes": []
   },
   {
     "version": "0.0.6+5c614fc",
@@ -185,8 +167,7 @@
     ],
     "fixes": [
       "Segurar Alt amplia as cartas da mão de abertura"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/d0c4cb8090f4f5d9214f673de227db78124e2bbe...5c614fc9a0abf2738688d99825dc4398f73066e5"
+    ]
   },
   {
     "version": "0.0.5+227923b",
@@ -194,8 +175,7 @@
     "highlights": [
       "Telas de entrada, sala de espera e escolha de deck com a cara da mesa"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/4c9596413c6499d86b75b76e6cb3d9dfccc39fe9...227923bd12717f7f61da2fe4b762994e7940aca6"
+    "fixes": []
   },
   {
     "version": "0.0.4+7b17c33",
@@ -203,8 +183,7 @@
     "highlights": [
       "Mesa com cor por jogador, setas de combate certas e impactos ao conjurar, atacar e causar dano"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/20cd9a63bb572638c88ad5d157d715e46bf0f487...7b17c33d282e817ba0b1e6696c46da98c5534850"
+    "fixes": []
   },
   {
     "version": "0.0.3+48f3123",
@@ -212,8 +191,7 @@
     "highlights": [
       "Dá identidade visual Hearthstone ao resto da mesa"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/b8c8e89098b39271e39322381ac69d5bdb464ad9...48f3123299e459af5b69078662b75dbe9a8c0883"
+    "fixes": []
   },
   {
     "version": "0.0.2+5d0b7ff",
@@ -221,8 +199,7 @@
     "highlights": [],
     "fixes": [
       "Normalize release notes and advance patch versions"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/d987cb8a0855f519a310c16828b6f4490863ef53...5d0b7ff4088b03c703912af5496c529c304eecf3"
+    ]
   },
   {
     "version": "0.0.1+f556793",
@@ -230,8 +207,7 @@
     "highlights": [
       "enhance yield policy management and pass turn logic"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/575c96c351a0d4fe50f37d9abf933b323e813622...f556793ab831552d85a8feb450a9d016521fb42f"
+    "fixes": []
   },
   {
     "version": "0.0.1+87a7b53",
@@ -239,8 +215,7 @@
     "highlights": [
       "implementa mulligan gratuito no Commander e ajusta lógica de contagem de cartas no fundo"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/f10d077b813d5d21b549fdeb34296b98d6072a9c...87a7b53da3d6eaf2a0ed115680faf956eb5ae4df"
+    "fixes": []
   },
   {
     "version": "0.0.1+55ecfa6",
@@ -250,8 +225,7 @@
     ],
     "fixes": [
       "recarregar a página no meio da partida volta pra mesa em vez de travar na sala de espera"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/027aa65a0868799bacfaa412795b272f2e3a8e07...55ecfa62926e90e58f45a03b5c350a773a222bfe"
+    ]
   },
   {
     "version": "0.0.1+0c34f40",
@@ -261,8 +235,7 @@
     ],
     "fixes": [
       "update database_id in wrangler.toml for CARDS_DB configuration"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/ead9f2a1a27705114cc8ff25431cbbff3a592c9d...0c34f40325b3a8f6e41697046cd02e5a571a2d3d"
+    ]
   },
   {
     "version": "0.0.1+7110891",
@@ -271,8 +244,7 @@
       "fichas dos decks agora tem arte real",
       "escolha a seed da partida no lobby"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/8ccde2ac2836cd3c60cdffe4c1acef7748f71718...7110891cd8d31f964b14da918b13a717c53d6e53"
+    "fixes": []
   },
   {
     "version": "0.0.1+4914ed0",
@@ -280,8 +252,7 @@
     "highlights": [
       "escolha de quem começa com d20 ou sorteio, e mulligan ao mesmo tempo para todos"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/2323c940a4156bfb7bfb3d95c62815df8062ae52...4914ed08468797ca1d6b5b80c15c892c81b0c58e"
+    "fixes": []
   },
   {
     "version": "0.0.1+a2f0406",
@@ -289,7 +260,6 @@
     "highlights": [
       "implement random seed generation for game restarts"
     ],
-    "fixes": [],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/e1fb2b30f3cb36aad4f6bf0b0a9a062b6b89487f...a2f0406a3a4f9c0aeb962d9b02a0161a8d309658"
+    "fixes": []
   }
 ]

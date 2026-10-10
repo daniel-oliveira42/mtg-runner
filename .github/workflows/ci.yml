@@ -120,5 +120,4 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
           SHA: ${{ github.sha }}
-          REPO: ${{ github.repository }}
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}

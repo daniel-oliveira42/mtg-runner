@@ -22,7 +22,6 @@ const req: ReleaseRequest = {
   date: '2026-09-15T00:00:00.000Z',
   highlights: ['novo tema escuro pra mesa'],
   fixes: ['corrige o bloqueio duplo', 'ajusta o tooltip do combate'],
-  compareUrl: 'https://github.com/daniel/mtg-runner/compare/aaa...bbb',
   since: '2026-09-01T00:00:00.000Z',
 };
 
@@ -86,7 +85,6 @@ describe('parseRelease', () => {
     expect(ok.version).toBe('1.0.0');
     expect(ok.highlights).toEqual([]);
     expect(ok.fixes).toEqual([]);
-    expect(ok.compareUrl).toBeNull();
   });
 
   it('drops blank notes and caps each list', () => {
@@ -120,8 +118,8 @@ describe('postNovidades', () => {
     expect(content).toContain('**Correções**');
     expect(content).toContain('Corrige o bloqueio duplo');
     expect(content).toContain('Ajusta o tooltip do combate');
-    expect(content).not.toContain(req.compareUrl!);
     expect(content).not.toContain('diff:');
+    expect(content).not.toContain('github.com');
   });
 
   it('shows only the topics that have notes, and falls back when both are empty', async () => {

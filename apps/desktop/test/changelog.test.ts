@@ -23,9 +23,9 @@ function memoryStorage(): Storage {
 }
 
 const entries: ChangelogEntry[] = [
-  { version: '0.3.0+ccc', date: '2026-09-15T00:00:00.000Z', highlights: ['C'], fixes: [], compareUrl: null },
-  { version: '0.2.0+bbb', date: '2026-09-08T00:00:00.000Z', highlights: ['B'], fixes: [], compareUrl: null },
-  { version: '0.1.0+aaa', date: '2026-09-01T00:00:00.000Z', highlights: ['A'], fixes: [], compareUrl: null },
+  { version: '0.3.0+ccc', date: '2026-09-15T00:00:00.000Z', highlights: ['C'], fixes: [] },
+  { version: '0.2.0+bbb', date: '2026-09-08T00:00:00.000Z', highlights: ['B'], fixes: [] },
+  { version: '0.1.0+aaa', date: '2026-09-01T00:00:00.000Z', highlights: ['A'], fixes: [] },
 ];
 
 afterEach(() => vi.unstubAllGlobals());
@@ -99,13 +99,13 @@ describe('fetchChangelog', () => {
       vi.fn(
         async () =>
           new Response(
-            JSON.stringify([{ version: '0.0.1+old', date: '2026-09-16T00:00:00.000Z', notes: ['refactor: foo'], compareUrl: null }]),
+            JSON.stringify([{ version: '0.0.1+old', date: '2026-09-16T00:00:00.000Z', notes: ['refactor: foo'] }]),
             { status: 200 },
           ),
       ),
     );
     expect(await fetchChangelog()).toEqual([
-      { version: '0.0.1+old', date: '2026-09-16T00:00:00.000Z', highlights: ['Refactor: foo'], fixes: [], compareUrl: null },
+      { version: '0.0.1+old', date: '2026-09-16T00:00:00.000Z', highlights: ['Refactor: foo'], fixes: [] },
     ]);
   });
 
@@ -121,7 +121,6 @@ describe('fetchChangelog', () => {
                 date: '2026-09-18T00:00:00.000Z',
                 highlights: ['nova opção'],
                 fixes: ['corrige o combate'],
-                compareUrl: null,
               },
             ]),
             { status: 200 },
@@ -134,7 +133,6 @@ describe('fetchChangelog', () => {
         date: '2026-09-18T00:00:00.000Z',
         highlights: ['Nova opção'],
         fixes: ['Corrige o combate'],
-        compareUrl: null,
       },
     ]);
   });

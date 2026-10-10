@@ -9379,11 +9379,6 @@ button.playerbar__crest:hover,
   color: var(--muted);
 }
 
-.changelog__entry a {
-  font-size: 12px;
-  align-self: flex-start;
-}
-
 .changelog__actions {
   display: flex;
   justify-content: flex-end;

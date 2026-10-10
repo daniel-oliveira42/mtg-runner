@@ -36,7 +36,6 @@ export interface ReleaseRequest {
   highlights: string[];
   /** fix: commits — "Correções" (ADR-048) */
   fixes: string[];
-  compareUrl: string | null;
   /** ISO instant: only issues closed at/after this count as "since the last announcement" */
   since: string;
 }
@@ -81,7 +80,6 @@ export function parseRelease(raw: unknown): ReleaseRequest | { error: string } {
     date: str(o.date, 60) ?? new Date().toISOString(),
     highlights: noteList(o.highlights),
     fixes: noteList(o.fixes),
-    compareUrl: str(o.compareUrl, 300),
     since,
   };
 }

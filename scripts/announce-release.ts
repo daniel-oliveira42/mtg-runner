@@ -41,7 +41,6 @@ interface ChangelogEntry {
   date: string;
   highlights: string[];
   fixes: string[];
-  compareUrl: string | null;
 }
 
 const CONVENTIONAL_RE = /^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/;
@@ -153,7 +152,6 @@ async function postRelease(entry: ChangelogEntry, since: string): Promise<void> 
 async function main(): Promise<void> {
   const before = process.env.BEFORE_SHA ?? '';
   const sha = process.env.SHA || git('rev-parse', 'HEAD');
-  const repo = process.env.REPO ?? '';
 
   const changelog = readChangelog();
   const since = changelog[0]?.date ?? new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -168,7 +166,6 @@ async function main(): Promise<void> {
     date: new Date().toISOString(),
     highlights,
     fixes,
-    compareUrl: repo && isRealSha(before) ? `https://github.com/${repo}/compare/${before}...${sha}` : null,
   };
 
   await postRelease(entry, since);

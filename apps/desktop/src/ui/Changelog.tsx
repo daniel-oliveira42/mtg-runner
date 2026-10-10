@@ -59,11 +59,6 @@ export function Changelog({ entries, onClose }: ChangelogProps) {
                       </ul>
                     </div>
                   )}
-                  {entry.compareUrl && (
-                    <a href={entry.compareUrl} target="_blank" rel="noreferrer">
-                      ver diff
-                    </a>
-                  )}
                 </div>
               );
             })}
