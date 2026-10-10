@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.25+92e60e5",
+    "date": "2026-10-10T01:53:28.847Z",
+    "highlights": [
+      "Enhance narrative log with card spans for hoverable names and improve history display"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.24+e28e862",
     "date": "2026-10-10T01:10:33.223Z",
     "highlights": [],
@@ -251,14 +259,6 @@
     "date": "2026-09-17T03:36:26.696Z",
     "highlights": [
       "escolha de quem começa com d20 ou sorteio, e mulligan ao mesmo tempo para todos"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.1+a2f0406",
-    "date": "2026-09-17T01:15:56.115Z",
-    "highlights": [
-      "implement random seed generation for game restarts"
     ],
     "fixes": []
   }
