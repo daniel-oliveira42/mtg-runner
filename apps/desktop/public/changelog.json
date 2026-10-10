@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.28+6c4b1ce",
+    "date": "2026-10-10T22:48:21.191Z",
+    "highlights": [
+      "Modo mesa com gestos: arrastar cartas entre zonas, setas de ataque e bloqueio, virar com um clique e reordenar a pilha"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.27+b8ac6e2",
     "date": "2026-10-10T20:18:54.127Z",
     "highlights": [
@@ -249,16 +257,6 @@
     ],
     "fixes": [
       "recarregar a página no meio da partida volta pra mesa em vez de travar na sala de espera"
-    ]
-  },
-  {
-    "version": "0.0.1+0c34f40",
-    "date": "2026-09-17T22:56:53.107Z",
-    "highlights": [
-      "importe uma decklist colando o texto dela na sala online"
-    ],
-    "fixes": [
-      "update database_id in wrangler.toml for CARDS_DB configuration"
     ]
   }
 ]
