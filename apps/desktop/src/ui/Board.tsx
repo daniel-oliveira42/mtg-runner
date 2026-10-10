@@ -10,7 +10,7 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { ArrowRight, Award, Ban, Castle, Crown, Droplet, Link, RotateCw, Sparkles, Star, X, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Award, Ban, Castle, Crown, Droplet, GripVertical, Link, RotateCw, Sparkles, Star, X, Zap, type LucideIcon } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { artCrop } from '../game/deckGallery';
@@ -26,6 +26,7 @@ import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 import { commanderDamageRows, commanderDamageTaken } from './commandZone';
 import { usePlateOf } from './frontdoor/seatPlate';
+import { useDismiss } from './useDismiss';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -56,7 +57,18 @@ export interface ZoneProps {
   /** cards ctrl/cmd-clicked into the current batch selection (BatchMenu.tsx) */
   batchSelect?: Set<ObjectId>;
   onToggleBatch?: (objectId: ObjectId) => void;
+  /** the hand-played table: a plain click on your own permanent taps or untaps it */
+  onTapCard?: (card: ObjectView) => void;
+  /** the hand-played table: −/+ on a counter already on a permanent */
+  onAdjustCounter?: (card: ObjectView, counter: string, delta: number) => void;
+  /** the hand-played table: a reorder in your hand left the strip and becomes a move (useTableGestures.ts) */
+  onHandDragOut?: (objectId: ObjectId, e: PointerEvent, rect: DOMRect, grab: { x: number; y: number }) => void;
+  /** the hand-played table: put a stack item at `position` from the top (0 = top) */
+  onReorderStack?: (stackId: number, position: number) => void;
 }
+
+/** A reorder in the hand turns into a move once the pointer is this far outside the strip. */
+const HAND_EXIT = 16;
 
 export function cardProps(
   card: ObjectView,
@@ -173,6 +185,8 @@ export function Battlefield({
   onCardMenu,
   batchSelect,
   onToggleBatch,
+  onTapCard,
+  onAdjustCounter,
 }: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow }) {
   const { groups, metrics } = layoutRow(view, seat, row);
   // No card of this row on the board: the section does not exist, so it cannot
@@ -191,6 +205,8 @@ export function Battlefield({
       attachmentDragging: attachmentDrag?.from === o.objectId,
       ...(source && (source.objectId === o.objectId || canSnapAttachment(source, o, view.battlefield)) ? { dimmed: false } : {}),
     } : {}),
+    onTap: onTapCard && o.controller === view.viewer ? () => onTapCard(o) : undefined,
+    onAdjustCounter: onAdjustCounter ? (counter: string, delta: number) => onAdjustCounter(o, counter, delta) : undefined,
   });
   // A pile opens up while a decision offers any copy in it (a target, a cost,
   // a payment), so it is never aimed at through a sliver. Not for `reservable`:
@@ -274,12 +290,11 @@ export function Battlefield({
   );
 }
 
-export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch }: ZoneProps) {
+export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch, onHandDragOut }: ZoneProps) {
   const raw = view.zones[seat]?.hand ?? [];
   const sortable = view.viewer === seat && raw.length > 1 && raw.every((c) => !('hidden' in c));
   const rowRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: ObjectId; x: number; y: number; active: boolean } | null>(null);
-  const suppressClick = useRef(false);
   const [saved, setSaved] = useState<ObjectId[] | null>(null);
   const [preview, setPreview] = useState<ObjectId[] | null>(null);
   const [sortingId, setSortingId] = useState<ObjectId | null>(null);
@@ -297,21 +312,56 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
     return r.left + r.width / 2;
   };
 
+  // The reorder listens on the window from the press on: a quick flick may
+  // already be outside the strip on its first move, and must still turn into
+  // a move to another zone instead of being lost.
   const onPointerDown = (e: ReactPointerEvent, id: ObjectId) => {
-    if (!sortable || e.button !== 0 || e.ctrlKey || e.metaKey) return;
+    if (!sortable || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     drag.current = { id, x: e.clientX, y: e.clientY, active: false };
+    const pointerId = e.pointerId;
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId === pointerId) onPointerMove(ev);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      stop();
+      finishDrag(ev.type === 'pointerup');
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   };
 
-  const onPointerMove = (e: ReactPointerEvent) => {
+  const onPointerMove = (e: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
     if (!d.active) {
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
       d.active = true;
       setSortingId(d.id);
-      // Capturing on pointerdown retargets the click onto the row, so a tap
-      // never reaches the card. Capture only once it is actually a reorder.
-      rowRef.current?.setPointerCapture(e.pointerId);
+    }
+    // Out of the strip: the reorder preview is dropped and the same gesture
+    // becomes a move to another zone. It never turns back into a reorder.
+    const strip = rowRef.current?.getBoundingClientRect();
+    if (
+      onHandDragOut &&
+      strip &&
+      (e.clientX < strip.left - HAND_EXIT || e.clientX > strip.right + HAND_EXIT || e.clientY < strip.top - HAND_EXIT || e.clientY > strip.bottom + HAND_EXIT)
+    ) {
+      const card = rowRef.current?.querySelector<HTMLElement>(`[data-object-id="${d.id}"]`);
+      drag.current = null;
+      setPreview(null);
+      setSortingId(null);
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        onHandDragOut(d.id, e, rect, { x: d.x - rect.left, y: d.y - rect.top });
+      }
+      return;
     }
     const current = visualRef.current;
     const next = reorderByPointer(current, d.id, e.clientX, centerOf);
@@ -325,7 +375,13 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
     const d = drag.current;
     drag.current = null;
     if (d?.active && commit) {
-      suppressClick.current = true;
+      // the click this release produces is the end of a reorder, not a click on a card
+      const swallow = (ev: globalThis.MouseEvent) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      window.addEventListener('click', swallow, true);
+      setTimeout(() => window.removeEventListener('click', swallow, true), 0);
       setSaved(visualRef.current);
     }
     setPreview(null);
@@ -338,20 +394,8 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
       className="row row--hand"
       data-zone="hand"
       data-zone-seat={seat}
+      data-hand-sortable={sortable ? '' : undefined}
       style={{ '--n': Math.max(1, hand.length) } as CSSProperties}
-      onPointerMove={sortable ? onPointerMove : undefined}
-      onPointerUp={sortable ? () => finishDrag(true) : undefined}
-      onPointerCancel={sortable ? () => finishDrag(false) : undefined}
-      onClickCapture={
-        sortable
-          ? (e) => {
-              if (!suppressClick.current) return;
-              suppressClick.current = false;
-              e.preventDefault();
-              e.stopPropagation();
-            }
-          : undefined
-      }
     >
       {hand.map((c) =>
         'hidden' in c ? (
@@ -379,12 +423,64 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
  * `data-object-id` an anchored prompt looks for); an ability shows its
  * source's art.
  */
-export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onCounterStack }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
-  const entries = stackEntries(view);
+export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, onCounterStack, onReorderStack }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
+  const listRef = useRef<HTMLOListElement>(null);
+  // the order being dragged into, top first — local until the host takes it
+  const [preview, setPreview] = useState<number[] | null>(null);
+  const [draggingId, setDraggingId] = useState<number | null>(null);
+  const cancelReorder = useRef<(() => void) | null>(null);
+  // Escape puts the item back before it closes the stack panel
+  useDismiss(draggingId !== null ? () => cancelReorder.current?.() : null);
+  const base = stackEntries(view);
+  const byId = new Map(base.map((e) => [e.stackId, e]));
+  const entries = preview ? preview.map((id) => byId.get(id)).filter((e): e is (typeof base)[number] => !!e) : base;
   if (entries.length === 0) return <p className="stack stack--empty">Nada na stack</p>;
+
+  // A grip on each item: drag it up or down the list. The click after it is the end of the drag.
+  const startReorder = (ev: ReactPointerEvent, stackId: number) => {
+    if (!onReorderStack || ev.button !== 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const pointerId = ev.pointerId;
+    let order = base.map((e) => e.stackId);
+    const centerOf = (id: number) => {
+      const el = listRef.current?.querySelector<HTMLElement>(`[data-stack-id="${id}"]`);
+      if (!el) return undefined;
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    };
+    setDraggingId(stackId);
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      const next = reorderByPointer(order, stackId, e.clientY, centerOf);
+      if (next.join() !== order.join()) {
+        order = next;
+        setPreview(next);
+      }
+    };
+    const finish = (commit: boolean) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      cancelReorder.current = null;
+      setPreview(null);
+      setDraggingId(null);
+      const position = order.indexOf(stackId);
+      if (commit && position !== base.findIndex((e) => e.stackId === stackId)) onReorderStack(stackId, position);
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId === pointerId) finish(true);
+    };
+    const cancel = () => finish(false);
+    cancelReorder.current = cancel;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+  };
+
   return (
-    <ol className="stack">
-      {entries.map((e) => {
+    <ol className="stack" ref={listRef}>
+      {entries.map((e, i) => {
         const art = e.source ? artOf(e.source.oracleId, e.source.faceIndex, e.source.printId) : undefined;
         const hoverSource =
           e.source && onHoverCard ? () => onHoverCard({ card: e.source!, def: view.defs[e.source!.oracleId], art }) : undefined;
@@ -394,12 +490,35 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
             layout
             transition={{ duration: 0.22 }}
             data-hue={e.controller}
-            className={['stack__item', `stack__item--${e.kind}`, e.resolvesNext && view.play !== 'table' ? 'is-next' : ''].filter(Boolean).join(' ')}
+            data-stack-id={e.stackId}
+            className={[
+              'stack__item',
+              `stack__item--${e.kind}`,
+              e.resolvesNext && view.play !== 'table' ? 'is-next' : '',
+              onReorderStack ? 'is-sortable' : '',
+              draggingId === e.stackId ? 'is-sorting' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             onMouseEnter={hoverSource}
           >
-            <span className="stack__pos" aria-label={`posição ${e.position}`}>
-              {e.position}
-            </span>
+            {onReorderStack ? (
+              <span
+                className="stack__grip"
+                data-no-gesture
+                role="button"
+                title="Arraste para mudar a ordem na pilha"
+                aria-label={`mover ${e.name} na pilha — posição ${i + 1}`}
+                onPointerDown={(ev) => startReorder(ev, e.stackId)}
+              >
+                <Icon icon={GripVertical} size={12} />
+                <b>{i + 1}</b>
+              </span>
+            ) : (
+              <span className="stack__pos" aria-label={`posição ${e.position}`}>
+                {e.position}
+              </span>
+            )}
             <div className="stack__media">
               {e.spell ? (
                 // never dimmed: the stack is what you are reading, not one of the options
@@ -582,6 +701,7 @@ export function PlayerBar({
   onFocusSeat,
   focused,
   away,
+  seatTools,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -599,6 +719,8 @@ export function PlayerBar({
   /** this seat's board is the one in focus: clicking the bar goes back to the table */
   focused?: boolean;
   away?: boolean;
+  /** your own seat's quick gestures at the hand-played table ("Desvirar tudo") */
+  seatTools?: ReactNode;
 }) {
   const [open, setOpen] = useState<'life' | 'mana' | null>(null);
   const vitalsRef = useRef<HTMLDivElement>(null);
@@ -780,6 +902,7 @@ export function PlayerBar({
               <HandGlyph />
               <b>{p.handSize}</b>
             </span>
+            {seatTools}
           </span>
         </span>
       </div>

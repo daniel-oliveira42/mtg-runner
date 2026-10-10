@@ -146,6 +146,7 @@ export function BatchMenu({
   const bump = (kind: string, delta: number) =>
     apply((c) => {
       if (!counterEligible(c, kind)) return undefined;
+      if (view.play === 'table') return { type: 'manual.adjustCounters', seat: you, objectId: c.objectId, counter: kind, delta };
       const now = c.counters[kind] ?? 0;
       return { type: 'manual.setCounters', seat: you, objectId: c.objectId, counter: kind, count: Math.max(0, now + delta) };
     });

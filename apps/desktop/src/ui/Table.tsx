@@ -65,7 +65,7 @@ import {
   type ZoneProps,
 } from './Board';
 import { GROUP_GAP, attachmentsOf, layoutRow } from './boardLayout';
-import { AttackArrows, CombatArrows, DeclaredCombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
+import { AttackArrows, CombatArrows, DeclaredCombatArrows, MarkArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
 import { CardZoom, useAltZoom } from './CardZoom';
@@ -108,6 +108,13 @@ import { LiveNarrative } from './LiveNarrative';
 import { visibleObjects } from '../game/narrative';
 import { createPortal } from 'react-dom';
 import { useAttachmentPointer } from './useAttachmentPointer';
+import { PlayModeContext } from './playMode';
+import { useTableGestures } from './useTableGestures';
+import { MarksDock, TableDragLayer } from './TableDragLayer';
+import { batchOutcome } from './tableGestures';
+import { isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
+import { RotateCcw } from 'lucide-react';
+import { Icon } from './Icon';
 
 const noop = () => {};
 
@@ -204,7 +211,8 @@ export function Table({
   const { onPointerDown: onBlockPointerDown } = useBlockPointer(bodyRef, interaction.block, onBlockDrag);
   const { onPointerDown: onAttackPointerDown } = useAttackPointer(bodyRef, interaction.attack, onAttackDrag);
   const attachmentDecision = snapshot.pending ?? snapshot.nextPending;
-  const attachmentEnabled = !!view?.players[youSeat]?.manualAllowed && !view.over && !interaction.attack && !interaction.block &&
+  // the hand-played table drags Equipment through its own gestures (useTableGestures.ts)
+  const attachmentEnabled = !!view?.players[youSeat]?.manualAllowed && !view.over && view.play !== 'table' && !interaction.attack && !interaction.block &&
     (!interaction.dim || attachmentDecision?.kind === 'priority');
   const { attachmentDrag, onAttachmentPointerDown } = useAttachmentPointer(bodyRef, view, attachmentEnabled,
     (objectId, to) => table.act({ type: 'manual.attach', seat: youSeat, objectId, to }));
@@ -221,6 +229,37 @@ export function Table({
     });
   }, []);
   const marqueeEnabled = !!view?.players[youSeat]?.manualAllowed && !interaction.attack && !interaction.block;
+  // The hand-played table's gestures: never in the pregame, after the end, while
+  // disconnected, or while your own library session is open over the table.
+  const gesturesOn =
+    !!view && view.play === 'table' && !!view.players[youSeat]?.manualAllowed && !view.over && view.turn.number > 0 && connected &&
+    attachmentDecision?.seat !== youSeat;
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
+  const gestures = useTableGestures({
+    containerRef: bodyRef,
+    view,
+    you: youSeat,
+    enabled: gesturesOn,
+    selection: batchSelect,
+    act: table.act,
+    notify: setNotice,
+  });
+  // what the host did with a batch or an arrow of yours that it could not take whole
+  const event = snapshot.event;
+  useEffect(() => {
+    if (event?.type === 'cardsMovedBatch' && event.seat === youSeat) {
+      const line = batchOutcome(event);
+      if (line) setNotice(line);
+    }
+    if (event?.type === 'marksAdded' && event.by === youSeat && event.skipped?.length) {
+      setNotice(`${event.skipped.length} permanente${event.skipped.length === 1 ? '' : 's'} já tinha saído do campo`);
+    }
+  }, [event, youSeat]);
   const { onPointerDown: onMarqueePointerDown, marqueeRect } = useMarqueeSelect(
     bodyRef,
     marqueeEnabled,
@@ -331,6 +370,22 @@ export function Table({
   const onCounterStack = manual
     ? (stackId: number) => table.act({ type: 'manual.counter', seat: youSeat, stackId })
     : undefined;
+  // a lone Equipment dragged at the hand-played table lights its hosts like the scripted drag does
+  const g = gestures.gesture;
+  const tableEquip = g?.kind === 'transfer' && g.sources.length === 1 ? view.battlefield.find((o) => o.objectId === g.sources[0]) : undefined;
+  const tableAttachDrag: AttachmentDrag | null =
+    g?.kind === 'transfer' && tableEquip && isDraggableAttachment(tableEquip)
+      ? {
+          from: tableEquip.objectId,
+          hover: g.drop?.kind === 'attach' ? g.drop.host : null,
+          x: g.x,
+          y: g.y,
+          width: g.width,
+          height: g.height,
+          detach: g.drop?.kind === 'detach',
+        }
+      : null;
+  const tableEdits = view.play === 'table' && manual && !view.over && connected;
   const zones = {
     interaction,
     layoutIdFor,
@@ -339,13 +394,20 @@ export function Table({
     onHoverCard: setInspected,
     blockDrag,
     attackDrag,
-    attachmentDrag,
-    attachmentEnabled,
+    attachmentDrag: attachmentDrag ?? tableAttachDrag,
+    attachmentEnabled: attachmentEnabled || gesturesOn,
     onCardMenu,
     onOpenZone,
     onCounterStack,
     batchSelect,
     onToggleBatch: manual ? toggleBatch : undefined,
+    onTapCard: gesturesOn ? (card: ObjectView) => table.act({ type: 'manual.tap', seat: youSeat, objectId: card.objectId, tapped: !card.tapped }) : undefined,
+    onAdjustCounter: tableEdits
+      ? (card: ObjectView, counter: string, delta: number) =>
+          table.act({ type: 'manual.adjustCounters', seat: youSeat, objectId: card.objectId, counter, delta })
+      : undefined,
+    onHandDragOut: gestures.beginFromHand,
+    onReorderStack: gesturesOn ? (stackId: number, position: number) => table.act({ type: 'manual.reorderStack', seat: youSeat, stackId, position }) : undefined,
   };
   const shufflingSeat = snapshot.event?.type === 'libraryShuffled' ? snapshot.event.seat : null;
   const active = view.players[view.turn.active]?.name ?? '';
@@ -389,6 +451,7 @@ export function Table({
       className={['table', asideOpen ? '' : 'table--aside-collapsed', asideDrawer ? 'table--aside-drawer' : '', openingHand ? 'table--opening' : '']
         .filter(Boolean)
         .join(' ')}
+      onPointerDownCapture={gestures.onPointerDownCapture}
       data-effect-intensity={settings.effectIntensity}
       data-play={view.play}
       data-playmat={settings.playmat}
@@ -614,6 +677,7 @@ export function Table({
         </div>
 
         <DeclaredCombatArrows containerRef={bodyRef} view={view} />
+        {view.play === 'table' && <MarkArrows containerRef={bodyRef} marks={view.marks ?? []} preview={gestures.markPreview} hue={youSeat} />}
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} hue={youSeat} />}
         {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} hue={youSeat} />}
         {view.turn.number > 0 && (
@@ -633,6 +697,18 @@ export function Table({
       </div>
 
       <StackDock {...zones} />
+      {view.play === 'table' && (
+        <MarksDock
+          count={view.marks?.length ?? 0}
+          onClear={tableEdits ? () => table.act({ type: 'manual.clearMarks', seat: youSeat, turn: view.turn.number }) : undefined}
+        />
+      )}
+      <TableDragLayer view={view} you={youSeat} gesture={gestures.gesture} />
+      {notice && (
+        <div className="table-notice" role="status" onClick={() => setNotice(null)}>
+          {notice}
+        </div>
+      )}
       {manual && (
         <BatchDock
           count={batchSelect.size}
@@ -659,6 +735,7 @@ export function Table({
             seat={youSeat}
             fallbackArt={plateOf(youSeat).art}
             onSetCasts={manual ? (cardId, count) => table.act({ type: 'manual.setCommanderCasts', seat: youSeat, cardId, count }) : undefined}
+            onDraw={tableEdits ? () => table.act({ type: 'manual.draw', seat: youSeat, player: youSeat, count: 1 }) : undefined}
             shuffling={shufflingSeat === youSeat}
           />
           {opponents.map((seat) => (
@@ -773,7 +850,11 @@ export function Table({
   );
 
   // the library sheets render from the prompt layer, deep below: they read the remembered art from here
-  return <SeatPlates.Provider value={plateOf}>{board}</SeatPlates.Provider>;
+  return (
+    <PlayModeContext.Provider value={view.play}>
+      <SeatPlates.Provider value={plateOf}>{board}</SeatPlates.Provider>
+    </PlayModeContext.Provider>
+  );
 }
 
 /**
@@ -829,6 +910,22 @@ function SeatPanel({
       onFocusSeat={onFocusSeat}
       focused={focused}
       away={away}
+      seatTools={
+        you && view.play === 'table' && view.players[table.youSeat]?.manualAllowed && !view.over ? (
+          <button
+            type="button"
+            className="playerbar__tool"
+            title="Desvirar todas as suas permanentes"
+            disabled={!table.connected || !view.battlefield.some((o) => o.controller === seat && o.tapped)}
+            onClick={(e) => {
+              e.stopPropagation();
+              table.act({ type: 'manual.untapAll', seat: table.youSeat, player: seat });
+            }}
+          >
+            <Icon icon={RotateCcw} size={12} /> Desvirar tudo
+          </button>
+        ) : undefined
+      }
     />
   );
   const hand = (

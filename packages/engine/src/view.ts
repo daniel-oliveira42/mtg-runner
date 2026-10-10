@@ -8,7 +8,7 @@
  *   - pending: full options only for the deciding seat (options leak hand contents)
  * The god view (seat 'god') sees everything — use it to develop bots.
  */
-import type { Emblem, FirstPlayerState, GameState, Modifier, PlayMode, PlayPermission, StackItem, Step, Target } from './state';
+import type { Emblem, FirstPlayerState, GameState, Modifier, PlayMode, PlayPermission, StackItem, Step, TableMark, Target } from './state';
 import type { CardDefinition, CardType, ManaType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
@@ -128,6 +128,8 @@ export interface PlayerView {
   over: { winner: Seat | null } | null;
   designations: { monarch: Seat | null; initiative: Seat | null };
   emblems: Emblem[];
+  /** table mode: attack/block arrows on the table — public, they only point at the battlefield and at seats */
+  marks: TableMark[];
   /** stack + waiting triggers — the table's "atalhar loop" button keys off this (ADR-052) */
   runawayLoad: number;
   canDeclareLoop: boolean;
@@ -260,6 +262,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     over: state.over,
     designations: { ...state.designations },
     emblems: state.emblems,
+    marks: state.marks ?? [],
     runawayLoad: runawayLoad(state),
     canDeclareLoop: canDeclareLoop(state),
   };

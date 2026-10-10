@@ -1,0 +1,168 @@
+/**
+ * What a gesture at the hand-played table shows while it is in the air, all of
+ * it local: the dragged card (with how many and where they would land), the
+ * places to drop it — a dock with every zone, so a collapsed sidebar or a card
+ * picked out of an open pile still has somewhere to go — and, over a
+ * planeswalker that is itself attacking, the "Atacar" / "Bloquear" pads.
+ *
+ * The board's own places (your field, your hand, the sidebar chips) light up
+ * through classes set here on the live DOM, so no zone component has to know
+ * a drag exists.
+ */
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Eraser, MoveRight } from 'lucide-react';
+import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { artOf } from '../game/setup';
+import { menuCard } from './CardMenu';
+import { Icon } from './Icon';
+import type { TableGesture } from './useTableGestures';
+import { bandLabel, bandOf, dropMovesAny, MARK_DROP_LABEL, markDropKey, transferSummary, ZONE_DROPS } from './tableGestures';
+
+function sourcesOf(view: PlayerView, ids: readonly number[]): ObjectView[] {
+  return ids.map((id) => menuCard(view, id)).filter((c): c is ObjectView => !!c);
+}
+
+/** Lights the board's own drop places for the length of a move. */
+function useBoardHighlights(view: PlayerView, you: Seat, gesture: TableGesture | null): void {
+  const moving = gesture?.kind === 'transfer' ? gesture : null;
+  const drop = moving?.drop ?? null;
+  const owners = moving ? [...new Set(sourcesOf(view, moving.sources).map((c) => c.owner))].join(',') : '';
+  const first = moving ? sourcesOf(view, moving.sources)[0] : undefined;
+  const hoverZone = drop?.kind === 'zone' ? drop.drop.zone : null;
+  const band = first ? bandOf(first) : null;
+  const bandName = first ? bandLabel(first) : '';
+  useEffect(() => {
+    if (!moving) return;
+    const touched: [Element, string][] = [];
+    const mark = (el: Element | null, cls: string) => {
+      if (!el) return;
+      el.classList.add(cls);
+      touched.push([el, cls]);
+    };
+    const field = document.querySelector('.seat--you');
+    mark(field, 'is-drop-target');
+    mark(document.querySelector(`.row--hand[data-zone-seat="${you}"]`), 'is-drop-target');
+    // a card goes to its owner's pile: those owners' chips are the ones that light
+    for (const seat of owners.split(',')) {
+      for (const el of document.querySelectorAll(`.seatchip[data-zone-seat="${seat}"], .cmdzone[data-zone-seat="${seat}"]`)) mark(el, 'is-drop-target');
+    }
+    if (hoverZone === 'battlefield' && field) {
+      mark(field, 'is-drop-hover');
+      field.setAttribute('data-drop-band', band ?? '');
+      field.setAttribute('data-drop-label', `Campo · ${bandName}`);
+    }
+    if (hoverZone === 'hand') mark(document.querySelector(`.row--hand[data-zone-seat="${you}"]`), 'is-drop-hover');
+    if (hoverZone && hoverZone !== 'battlefield' && hoverZone !== 'hand') {
+      for (const seat of owners.split(',')) {
+        const chip = hoverZone === 'command' ? `.cmdzone[data-zone-seat="${seat}"]` : `.seatchip[data-zone="${hoverZone}"][data-zone-seat="${seat}"]`;
+        for (const el of document.querySelectorAll(chip)) mark(el, 'is-drop-hover');
+      }
+    }
+    return () => {
+      for (const [el, cls] of touched) el.classList.remove(cls);
+      field?.removeAttribute('data-drop-band');
+      field?.removeAttribute('data-drop-label');
+    };
+  }, [!!moving, owners, hoverZone, band, bandName, you]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+export function TableDragLayer({ view, you, gesture }: { view: PlayerView; you: Seat; gesture: TableGesture | null }) {
+  useBoardHighlights(view, you, gesture);
+  const active = gesture !== null;
+  // no text selection, a grabbing cursor, while anything is in the air
+  useEffect(() => {
+    if (!active) return;
+    document.body.classList.add('is-table-dragging');
+    return () => document.body.classList.remove('is-table-dragging');
+  }, [active]);
+  if (!gesture) return null;
+  if (gesture.kind === 'arrow') return gesture.choice ? createPortal(<MarkChoice gesture={gesture} />, document.body) : null;
+  const cards = sourcesOf(view, gesture.sources);
+  const lead = cards[0];
+  if (!lead) return null;
+  const art = artOf(lead.oracleId, lead.faceIndex, lead.printId);
+  const drop = gesture.drop;
+  const host = drop?.kind === 'attach' ? view.battlefield.find((o) => o.objectId === drop.host) : undefined;
+  const label =
+    drop?.kind === 'zone'
+      ? transferSummary(view, you, cards, drop.drop)
+      : drop?.kind === 'attach'
+        ? `Encaixar em ${host?.name ?? 'criatura'}`
+        : drop?.kind === 'detach'
+          ? 'Soltar equipamento'
+          : cards.length > 1
+            ? `${cards.length} cartas — solte numa zona`
+            : 'Solte numa zona';
+  return createPortal(
+    <>
+      <div className="table-ghost" style={{ left: gesture.x, top: gesture.y, width: gesture.width, height: gesture.height }}>
+        {art ? <img src={art} alt="" draggable={false} /> : <div className="table-ghost__fallback">{lead.name}</div>}
+        {cards.length > 1 && <b className="table-ghost__count">{cards.length}</b>}
+        <span role="status" className={drop ? 'is-ok' : undefined}>
+          {label}
+        </span>
+      </div>
+      <nav className="drop-dock" aria-label="Soltar em">
+        {ZONE_DROPS.map((d) => {
+          const live = dropMovesAny(cards, d);
+          const hover = drop?.kind === 'zone' && drop.drop.key === d.key;
+          return (
+            <span
+              key={d.key}
+              data-drop-zone={live ? d.key : undefined}
+              className={`drop-dock__pad${hover ? ' is-hover' : ''}${live ? '' : ' is-off'}`}
+              title={live ? d.label : `${d.label} — já está aí`}
+            >
+              {d.label}
+            </span>
+          );
+        })}
+      </nav>
+    </>,
+    document.body,
+  );
+}
+
+/** Over a permanent that is both a planeswalker and a marked attacker: two labelled halves to drop on. */
+function MarkChoice({ gesture }: { gesture: Extract<TableGesture, { kind: 'arrow' }> }) {
+  const choice = gesture.choice!;
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    const el = document.querySelector(`.table__body [data-object-id="${choice.objectId}"]`);
+    setRect(el ? el.getBoundingClientRect() : null);
+  }, [choice.objectId]);
+  if (!rect) return null;
+  return (
+    <div className="mark-choice" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}>
+      {choice.drops.map((d) => (
+        <span
+          key={markDropKey(d)}
+          data-mark-drop={markDropKey(d)}
+          data-mark-object={choice.objectId}
+          className={`mark-choice__pad mark-choice__pad--${d.kind}${gesture.drop && markDropKey(gesture.drop) === markDropKey(d) ? ' is-hover' : ''}`}
+        >
+          {MARK_DROP_LABEL[d.kind]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** How many arrows are on the table, and the one-click wipe any seat may use. */
+export function MarksDock({ count, onClear }: { count: number; onClear?: () => void }) {
+  if (count === 0) return null;
+  return (
+    <div className="marks-dock" role="status">
+      <Icon icon={MoveRight} size={13} />
+      <span className="marks-dock__count">
+        {count} seta{count === 1 ? '' : 's'}
+      </span>
+      {onClear && (
+        <button type="button" className="marks-dock__clear" onClick={onClear} title="Apagar todas as setas da mesa">
+          <Icon icon={Eraser} size={12} /> Limpar
+        </button>
+      )}
+    </div>
+  );
+}

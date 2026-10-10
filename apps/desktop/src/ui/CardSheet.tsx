@@ -19,6 +19,7 @@ import { CardDetail } from './frontdoor/CardDetail';
 import { useFx } from './frontdoor/useFx';
 import { useDismiss } from './useDismiss';
 import type { TypeBucket, TypeKey } from './cardFilter';
+import { useShowsScriptSplit } from './playMode';
 
 export function CardSheet({
   eyebrow,
@@ -168,6 +169,7 @@ export function SheetFilter({
 
 /** the big card at the side of a sheet: whatever the pointer last rested on */
 export function SheetDetail({ card, view }: { card: ObjectView | null; view: PlayerView }) {
+  const scriptSplit = useShowsScriptSplit();
   if (!card) {
     return (
       <aside className="deckviewer__detail sheet__detail sheet__detail--empty">
@@ -183,7 +185,7 @@ export function SheetDetail({ card, view }: { card: ObjectView | null; view: Pla
       name={card.name}
       art={artOf(card.oracleId, card.faceIndex, card.printId)}
       faceIndex={card.faceIndex}
-      manual={!card.scripted && !card.types.includes('Land')}
+      manual={scriptSplit && !card.scripted && !card.types.includes('Land')}
     />
   );
 }

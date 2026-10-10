@@ -30,6 +30,7 @@ import type { InspectedCard } from './Board';
 import { Icon } from './Icon';
 import { StatusGlyph } from './CardStatus';
 import { cardStatusItems, describeModifier } from './statusItems';
+import { useShowsScriptSplit } from './playMode';
 
 const INSPECTOR_CARD_KEY = 'mesao.inspectorCard';
 
@@ -199,6 +200,9 @@ export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardD
   const cost = manaSymbols(face?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
   const manualText = face?.script?.manualText ?? [];
+  // the hand-played table runs no script: no "papelão" split to tell, only the how-to
+  const scriptSplit = useShowsScriptSplit();
+  const paper = scriptSplit && !card.scripted;
 
   return (
     <>
@@ -228,9 +232,9 @@ export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardD
       {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
       <EffectsBlock card={card} />
       {/* a manualOnly card is papelão AND carries its how-to (ADR-034): show both */}
-      {(!card.scripted || !!manualText.length) && (
+      {(paper || !!manualText.length) && (
         <div className="inspector__paper">
-          {card.scripted ? 'automático em parte — fica com a mesa:' : 'papelão — sem script, resolva manualmente'}
+          {scriptSplit && (card.scripted ? 'automático em parte — fica com a mesa:' : 'papelão — sem script, resolva manualmente')}
           {!!manualText.length && (
             <ul className="inspector__manual">
               {manualText.map((t) => (

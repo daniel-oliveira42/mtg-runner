@@ -18,4 +18,5 @@ export * from './runner';
 export * from './runaway';
 export * from './tokens';
 export * from './assists';
+export { markedAttackers, sameMark } from './marks';
 export * as fixtures from './fixtures';

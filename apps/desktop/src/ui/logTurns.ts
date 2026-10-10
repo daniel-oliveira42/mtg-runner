@@ -54,6 +54,10 @@ export function eventSeat(e: GameEvent): Seat | null {
       return e.seat;
     case 'revealed':
       return e.by;
+    case 'marksAdded':
+    case 'marksRemoved':
+    case 'marksCleared':
+      return e.by;
     default:
       return 'seat' in e && typeof e.seat === 'number' ? e.seat : null;
   }

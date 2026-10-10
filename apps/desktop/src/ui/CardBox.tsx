@@ -10,12 +10,13 @@
 import { motion } from 'motion/react';
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
-import { RotateCw } from 'lucide-react';
+import { Minus, Plus, RotateCw } from 'lucide-react';
 import { manaSymbols } from './format';
 import { Icon } from './Icon';
 import { CardFlyovers, CardStatus, useCardFx } from './CardStatus';
 import { statusTitle } from './statusItems';
 import { getSettings, subscribeSettings } from '../game/settings';
+import { useShowsScriptSplit } from './playMode';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -52,6 +53,10 @@ export interface CardBoxProps {
   hue?: number;
   /** Upright scan for the sidebar and Alt zoom. Tap tilt, dim and the ↻ mark stay on the board. */
   reference?: boolean;
+  /** the hand-played table: a plain click (no modifier) taps or untaps this permanent */
+  onTap?: () => void;
+  /** the hand-played table: −/+ next to each counter already on the card, sent as a step */
+  onAdjustCounter?: (counter: string, delta: number) => void;
 }
 
 export function CardBox({
@@ -78,6 +83,8 @@ export function CardBox({
   batchSelected,
   hue,
   reference,
+  onTap,
+  onAdjustCounter,
 }: CardBoxProps) {
   const cost = manaSymbols((def?.faces[card.faceIndex] ?? def?.faces[0])?.manaCost);
   const creature = card.power !== null && card.toughness !== null;
@@ -86,6 +93,7 @@ export function CardBox({
   const doesntUntap = card.modifiers.some((m) => m.flags?.includes('doesntUntap'));
   const { flies, dismiss, ptPulse } = useCardFx(card);
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
+  const scriptSplit = useShowsScriptSplit();
 
   const cls = [
     'card',
@@ -99,7 +107,7 @@ export function CardBox({
     batchSelected ? 'card--batchpicked' : '',
     choosable ? 'card--choosable' : '',
     dimmed ? 'card--dimmed' : '',
-    onClick || grabbable ? 'card--clickable' : '',
+    onClick || grabbable || onTap ? 'card--clickable' : '',
     onToggleBatch ? 'card--batchable' : '',
     grabbable ? 'card--grabbable' : '',
     droppable ? 'card--droppable' : '',
@@ -124,7 +132,8 @@ export function CardBox({
       onToggleBatch();
       return;
     }
-    onClick?.();
+    if (onClick) return onClick();
+    if (onTap && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) onTap();
   };
 
   return (
@@ -133,8 +142,9 @@ export function CardBox({
       layoutId={layoutId}
       className={cls}
       data-object-id={card.objectId}
+      data-reference-card={reference ? '' : undefined}
       data-hue={hue}
-      onClick={onClick || onToggleBatch ? handleClick : undefined}
+      onClick={onClick || onToggleBatch || onTap ? handleClick : undefined}
       onMouseEnter={onHover}
       onContextMenu={onContextMenu}
       transition={{ duration: 0.22 }}
@@ -194,7 +204,7 @@ export function CardBox({
         )}
         <CardStatus card={card} compact={compact} />
         {card.isToken && <span className="card__tag">ficha</span>}
-        {!card.scripted && <span className="card__tag card__tag--paper">papelão</span>}
+        {!card.scripted && scriptSplit && <span className="card__tag card__tag--paper">papelão</span>}
         {!reference && card.tapped && card.zone === 'battlefield' && (
           <span className="card__tapmark" aria-label="virado">
             <Icon icon={RotateCw} size={compact ? 9 : 11} />
@@ -202,12 +212,51 @@ export function CardBox({
         )}
         {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
         {badge && <div className="card__badge">{badge}</div>}
+        {onAdjustCounter && !reference && <CounterSteppers card={card} onAdjust={onAdjustCounter} />}
         </motion.div>
         {settings.effectIntensity !== 'off' && (
           <CardFlyovers flies={flies} dismiss={dismiss} reduced={settings.effectIntensity === 'reduced'} speed={settings.animationSpeed} />
         )}
       </div>
     </motion.div>
+  );
+}
+
+const COUNTER_SHORT: Record<string, string> = { '+1/+1': '+1/+1', '-1/-1': '−1/−1', loyalty: 'lealdade' };
+
+/**
+ * The counters already on a card, each with its own −/+ (shown on hover).
+ * Creating the first counter of a kind stays in the card menu. The buttons
+ * keep their clicks: no tap, no drag, no menu on the card under them.
+ */
+function CounterSteppers({ card, onAdjust }: { card: ObjectView; onAdjust: (counter: string, delta: number) => void }) {
+  const counters = Object.entries(card.counters).filter(([, n]) => n > 0);
+  if (counters.length === 0) return null;
+  const keep = (e: { stopPropagation(): void }) => e.stopPropagation();
+  const step = (counter: string, delta: number) => (e: MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onAdjust(counter, delta);
+  };
+  return (
+    <div className="card-counters" data-no-gesture onPointerDown={keep} onClick={keep} onContextMenu={keep} onDoubleClick={keep}>
+      {counters.map(([counter, n]) => {
+        const label = COUNTER_SHORT[counter] ?? counter;
+        return (
+          <span key={counter} className="card-counters__row" title={`${label}: ${n}`}>
+            <button type="button" aria-label={`tirar um marcador ${label}`} onClick={step(counter, -1)}>
+              <Icon icon={Minus} size={9} />
+            </button>
+            <span className="card-counters__label">
+              {label} <b>{n}</b>
+            </span>
+            <button type="button" aria-label={`pôr um marcador ${label}`} onClick={step(counter, 1)}>
+              <Icon icon={Plus} size={9} />
+            </button>
+          </span>
+        );
+      })}
+    </div>
   );
 }
 

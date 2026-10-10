@@ -10806,3 +10806,395 @@ button.reveal-card:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .table--aside-drawer .sidebar { animation: none; }
 }
+
+/* ------------------------------------------------ hand-played table gestures */
+
+body.is-table-dragging,
+body.is-table-dragging * {
+  user-select: none;
+  cursor: grabbing !important;
+}
+
+/* −/+ next to the counters already on a card: shown on hover, so the board stays clean */
+.card-counters {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  /* above the P/T and loyalty badges in the bottom corner */
+  bottom: 24%;
+  z-index: 4;
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  cursor: default;
+}
+
+.card:hover .card-counters {
+  display: flex;
+}
+
+body.is-table-dragging .card-counters {
+  display: none;
+}
+
+.card-counters__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 1px;
+  border-radius: 999px;
+  background: #12151ef0;
+  border: 1px solid #ffffff2a;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--text);
+}
+
+.card-counters__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-counters__label b {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-counters button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 30%, #1b1e27);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.card-counters button:hover {
+  background: var(--accent);
+  color: #1b1e27;
+}
+
+.playerbar__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--text) 26%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.playerbar__tool:hover:not(:disabled) {
+  border-color: var(--gold-2);
+  background: color-mix(in srgb, var(--gold-2) 16%, transparent);
+}
+
+.playerbar__tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.seatchip--draw {
+  border-color: color-mix(in srgb, var(--gold-2) 55%, transparent);
+}
+
+.seatchip--draw:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* the card being moved, under the pointer; the real one stays put until the host moves it */
+.table-ghost {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow: 0 14px 34px #000b;
+  opacity: 0.92;
+  transform: rotate(-3deg);
+}
+
+.table-ghost img,
+.table-ghost__fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.table-ghost__fallback {
+  background: var(--panel);
+  padding: 8px;
+  font-size: 12px;
+}
+
+.table-ghost__count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #8a6fd1;
+  color: #1b1e27;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px #000a;
+}
+
+.table-ghost > span {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) rotate(3deg);
+  max-width: 340px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #12151cf2;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table-ghost > span.is-ok {
+  color: var(--text);
+  border-color: var(--ok);
+}
+
+/* every zone as a place to drop, whatever the sidebar or an open pile is doing —
+   at the top, clear of your hand and of the field band the card is aimed at */
+.drop-dock {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--topbar-h) + 8px);
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: min(960px, calc(100vw - 32px));
+  padding: 8px;
+  border-radius: var(--r-lg);
+  background: var(--surface-pop);
+  box-shadow: var(--shadow-pop);
+}
+
+.drop-dock__pad {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--h-md);
+  padding: 0 12px;
+  border: 1px dashed color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: var(--r-md);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.drop-dock__pad.is-hover {
+  border-style: solid;
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.drop-dock__pad.is-off {
+  opacity: 0.35;
+}
+
+/* the board's own places, lit for the length of a move (TableDragLayer.tsx) */
+.seat.is-drop-target {
+  outline: 1px dashed color-mix(in srgb, var(--ok) 55%, transparent);
+  outline-offset: -3px;
+}
+
+.seat.is-drop-hover {
+  outline: 2px solid var(--ok);
+  background-color: color-mix(in srgb, var(--ok) 6%, transparent);
+}
+
+.seat.is-drop-hover::after {
+  content: attr(data-drop-label);
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 7;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #12151cf2;
+  border: 1px solid var(--ok);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.seat.is-drop-hover[data-drop-band="front"] .zone--field,
+.seat.is-drop-hover[data-drop-band="middle"] .zone--field,
+.seat.is-drop-hover[data-drop-band="back"] .zone--back {
+  box-shadow: inset 0 0 0 2px var(--ok);
+  border-radius: var(--r-md);
+}
+
+.row--hand.is-drop-target {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 55%, transparent);
+  border-radius: var(--r-md);
+}
+
+.row--hand.is-drop-hover {
+  box-shadow: inset 0 0 0 2px var(--ok);
+  background: color-mix(in srgb, var(--ok) 8%, transparent);
+}
+
+.seatchip.is-drop-target,
+.cmdzone.is-drop-target {
+  outline: 1px dashed color-mix(in srgb, var(--ok) 60%, transparent);
+  outline-offset: 1px;
+}
+
+.seatchip.is-drop-hover,
+.cmdzone.is-drop-hover {
+  outline: 2px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+/* over a planeswalker that is itself attacking: drop on the half that says what you mean */
+.mark-choice {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mark-choice__pad {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #12151ce6;
+  border: 1px dashed var(--accent);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.mark-choice__pad.is-hover {
+  border: 2px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 35%, #12151c);
+}
+
+.marks-dock {
+  grid-area: body;
+  align-self: end;
+  justify-self: center;
+  position: relative;
+  z-index: 25;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  box-shadow: 0 6px 18px #0009, 0 0 0 1px var(--frame-edge);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.marks-dock__count {
+  font-weight: 600;
+}
+
+.marks-dock__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.marks-dock__clear:hover {
+  background: var(--accent);
+  color: #1b1e27;
+}
+
+.table-notice {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--topbar-h) + 14px);
+  transform: translateX(-50%);
+  z-index: 45;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  box-shadow: 0 10px 30px #000a;
+  color: var(--text);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+/* the hand-played table: a grip to drag a stack item up or down (Board.tsx) */
+.stack__grip {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 18px;
+  margin-top: 2px;
+  padding: 2px 0;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.stack__grip:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.stack__item.is-sorting {
+  outline: 1px solid var(--accent);
+  box-shadow: 0 8px 20px #0009, inset 3px 0 0 var(--hue);
+  z-index: 1;
+}
+
+.stack__item.is-sorting .stack__grip {
+  cursor: grabbing;
+  color: var(--accent);
+}

@@ -144,6 +144,20 @@ export interface Emblem {
 
 export type Target = { kind: 'object'; objectId: ObjectId } | { kind: 'player'; seat: Seat };
 
+/**
+ * Table mode: an arrow a player drew on the table — "this attacks that",
+ * "this blocks that". Nothing reads it: no damage, no trigger, no legality.
+ * `attack` points at a seat or a planeswalker; `block` points at a permanent
+ * that is the source of an `attack` mark. Identified by kind/source/target.
+ */
+export interface TableMark {
+  kind: 'attack' | 'block';
+  source: ObjectId;
+  target: Target;
+  /** who drew it */
+  by: Seat;
+}
+
 export interface StackItem {
   stackId: number;
   kind: 'spell' | 'triggered' | 'activated';
@@ -428,6 +442,8 @@ export interface GameState {
   suspended: DecisionRequest | null;
   /** the spell or ability whose resolution is waiting on a decision (ADR-030) */
   resolution: Resolution | null;
+  /** table mode: attack/block arrows drawn by hand; always empty in `'scripted'` */
+  marks: TableMark[];
 }
 
 export interface EntryChoice {
@@ -444,7 +460,8 @@ export interface EntryChoice {
  * every seat before the one it names already kept a hand under the old rule.
  * A seat after it never got dealt one; `completeMigratedMulligan` (mulligan.ts)
  * finishes that half, since dealing cards needs a `Ctx` this pure function
- * doesn't have. Idempotent — a no-op on an already-current state.
+ * doesn't have. Also gives a snapshot from before table marks an empty
+ * `marks`. Idempotent — a no-op on an already-current state.
  */
 export function migrateState(state: GameState): GameState {
   // A snapshot from before ADR-051 is, at runtime, not actually a `GameState`
@@ -464,5 +481,5 @@ export function migrateState(state: GameState): GameState {
     mulligan = { kept };
     openOut = raw.pending ? [raw.pending] : [];
   }
-  return { ...raw, play: raw.play ?? 'scripted', open: openOut, firstPlayer, mulligan };
+  return { ...raw, play: raw.play ?? 'scripted', open: openOut, firstPlayer, mulligan, marks: Array.isArray(raw.marks) ? raw.marks : [] };
 }

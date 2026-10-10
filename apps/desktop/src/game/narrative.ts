@@ -339,6 +339,16 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
     case 'transformed':
       built = factLine(['Transforma: ', named(e.name)]);
       break;
+    case 'marksAdded': {
+      // table arrows: "A marca: Urso → Bia; Lobo bloqueia Urso"
+      const parts: Array<string | FactCard> = [`${player(e.by)} marca: `];
+      e.marks.forEach((m, i) => {
+        if (i) parts.push('; ');
+        parts.push(labelOf(m.source), m.kind === 'attack' ? ' ataca ' : ' bloqueia ', target(m.target));
+      });
+      built = factLine(parts);
+      break;
+    }
     default: {
       const text = describeEvent(e, player, targetName);
       built = text ? factLine([text]) : null;

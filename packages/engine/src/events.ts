@@ -5,7 +5,7 @@
  * the action log + seed is the replay format.
  */
 import type { CardId, ObjectId, Seat } from './ids';
-import type { Emblem, Modifier, PlayPermission, Step, Target, Zone } from './state';
+import type { Emblem, Modifier, PlayPermission, Step, TableMark, Target, Zone } from './state';
 import type { CastFromZone } from './decisions';
 import type { ManaType } from './cards';
 
@@ -156,4 +156,24 @@ export type GameEvent =
   | { type: 'emblemCreated'; emblem: Emblem }
   | { type: 'emblemRemoved'; emblemId: number }
   /** a double-faced permanent turned to its other face, in place (ADR-032) */
-  | { type: 'transformed'; objectId: ObjectId; faceIndex: number; name: string };
+  | { type: 'transformed'; objectId: ObjectId; faceIndex: number; name: string }
+  /**
+   * `manual.moveCards` finished: `moved` pairs the old id with the new one
+   * (the `cardMoved` events already fired), `failed` the objects left where
+   * they were and why. Object ids only — no name a hidden zone would leak.
+   */
+  | {
+      type: 'cardsMovedBatch';
+      seat: Seat;
+      to: Zone;
+      moved: { from: ObjectId; to: ObjectId }[];
+      failed: { objectId: ObjectId; reason: string }[];
+    }
+  /** table arrows drawn (`by` the seat) — nothing in the rules reads them; `skipped` sources had already left the table */
+  | { type: 'marksAdded'; by: Seat; marks: TableMark[]; skipped?: ObjectId[] }
+  /** `by: null` when an endpoint left the table or stopped attacking */
+  | { type: 'marksRemoved'; by: Seat | null; marks: TableMark[] }
+  /** every arrow wiped — by a seat's click, or by the host (`null`) as the turn passes or the game ends */
+  | { type: 'marksCleared'; by: Seat | null; count: number }
+  /** table mode: `seat` moved a stack item to `position` from the top (0 = top) */
+  | { type: 'stackReordered'; seat: Seat; stackId: number; name: string; position: number };
