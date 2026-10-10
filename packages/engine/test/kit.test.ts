@@ -152,6 +152,16 @@ describe('reveals', () => {
     expect(hidden(project(s, 0).zones[1]!.hand)).toBe(true);
     expect(hidden(project(s, 2).zones[0]!.hand)).toBe(true);
   });
+
+  it('every manual reveal names who revealed', () => {
+    const revealedBy = (r: ReturnType<typeof act>) =>
+      r.steps.flatMap((st) => (st.event.type === 'revealed' ? [st.event.by] : []));
+    const r = start(multiplayerConfig([mono(FOREST), mono(MOUNTAIN), mono(PLAINS)]));
+    const card = r.state.zones[2]!.hand[0]!;
+    expect(revealedBy(act(r.state, { type: 'manual.revealHand', seat: 1, to: 'all' }))).toEqual([1]);
+    expect(revealedBy(act(r.state, { type: 'manual.reveal', seat: 2, objectIds: [card], to: [0], until: 'endOfTurn' }))).toEqual([2]);
+    expect(revealedBy(act(stacked(), { type: 'manual.revealTop', seat: 0, count: 1 }))).toEqual([0]);
+  });
 });
 
 describe('player counters and designations', () => {

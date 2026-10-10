@@ -50,7 +50,7 @@ Habilidades são JSON puro (`effects.ts`): sem closures. Álgebra própria, pequ
 
 ## `project`
 
-`project(state, seat | 'god')` é a única coisa que cruza o Worker e, no online, a fronteira de segurança. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões com validade. `waiting` / `firstPlayer` são públicos no pré-jogo e não expõem mão nem rolagem alheia. `'god'` nunca chega a um cliente de rede.
+`project(state, seat | 'god')` é a única coisa que cruza o Worker e, no online, a fronteira de segurança. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões com validade — o evento `revealed` leva `by` (quem revelou). `waiting` / `firstPlayer` são públicos no pré-jogo e não expõem mão nem rolagem alheia. `'god'` nunca chega a um cliente de rede.
 
 O cliente manda `Action` e recebe a própria projeção. Quem decide legalidade é a engine do host (Worker local no solo; Durable Object no online). Reconexão entrega a projeção atual, não um replay. O anel de rewind fica fora do snapshot: volta a fita só dentro do turno e da sessão do host.
 

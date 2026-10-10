@@ -256,6 +256,36 @@ export function BatchMenu({
           </div>
         )}
 
+        {cards.every((c) => c.owner === you && (c.zone === 'hand' || (c.zone === 'exile' && c.faceDown))) && (
+          <div className="card-menu__group">
+            {item(
+              'reveal',
+              `Revelar selecionadas (${cards.length})`,
+              () => {
+                table.act({
+                  type: 'manual.reveal',
+                  seat: you,
+                  objectIds: cards.map((c) => c.objectId),
+                  to: 'all',
+                  until: 'endOfTurn',
+                });
+                onClose();
+              },
+              { title: 'mostra estas cartas para a mesa até o fim do turno' },
+            )}
+            {cards.every((c) => c.zone === 'hand') &&
+              item(
+                'reveal-hand',
+                'Revelar a mão',
+                () => {
+                  table.act({ type: 'manual.revealHand', seat: you, to: 'all' });
+                  onClose();
+                },
+                { title: 'mostra todas as cartas da sua mão para a mesa até o fim do turno' },
+              )}
+          </div>
+        )}
+
         <div className="card-menu__group">
           {submenu(
             'move',

@@ -26,6 +26,15 @@ describe('pacing', () => {
     expect(mine!.holdMs).toBeUndefined();
   });
 
+  it("holds someone else's reveal long enough to see the cards turn, and yours on the default", () => {
+    const reveal = (by: number): GameEvent => ({ type: 'revealed', by, objectIds: [5], to: 'all', until: 'endOfTurn' });
+    // whose reveal it is follows `by`, not whose turn it is
+    const [theirs, mine] = pace([step(reveal(1), 0, viewFor(0)), step(reveal(0), 1)], 0);
+    expect(hold(theirs!)).toBeGreaterThanOrEqual(900);
+    expect(mine!.holdMs).toBeUndefined();
+    expect(hold(mine!)).toBeGreaterThan(400);
+  });
+
   it("runs someone else's bookkeeping quick", () => {
     const [t] = pace([step(tap)], 0);
     expect(hold(t!)).toBeLessThan(defaultDuration(tap));

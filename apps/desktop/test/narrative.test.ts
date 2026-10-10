@@ -44,10 +44,29 @@ describe('seat-visible facts', () => {
     store.prepare([hidden], viewFor()); store.consume([hidden]);
     const v = viewFor();
     const revealed = { ...v, zones: v.zones.map((z, i) => i === 1 ? { ...z, hand: [other] } : z) };
-    const reveal = step({ type: 'revealed', objectIds: [other.objectId], to: 'all', until: 'endOfTurn' }, 2, revealed);
+    const reveal = step({ type: 'revealed', by: 1, objectIds: [other.objectId], to: 'all', until: 'endOfTurn' }, 2, revealed);
     store.prepare([reveal], revealed); store.consume([reveal]);
     expect(facts(store)[0]!.text).toBe('Beto compra uma carta');
     expect(facts(store)[1]!.text).toContain(other.name);
+    expect(facts(store)[1]!.text).toContain('Beto revelou');
+  });
+  it('records what a whole-hand reveal showed, for the reveal gallery', () => {
+    const v = viewFor();
+    const hand = project(game.state, 1).zones[1]!.hand as ObjectView[];
+    const shown = { ...v, zones: v.zones.map((z, i) => (i === 1 ? { ...z, hand } : z)) };
+    const line = resolveFact({ type: 'revealed', by: 1, objectIds: hand.map((c) => c.objectId), to: 'all', until: 'endOfTurn' }, shown, null);
+    expect(line?.text.startsWith('Beto revelou a mão: ')).toBe(true);
+    expect(line?.reveal).toMatchObject({ by: 1, hidden: 0, to: 'all', until: 'endOfTurn', wholeHand: true });
+    expect(line?.reveal?.cards.map((c) => c.name)).toEqual(hand.map((c) => c.name));
+    expect(line?.reveal?.cards.every((c) => c.zone === 'hand')).toBe(true);
+  });
+  it('says to whom a private reveal went, and keeps unseen cards as a count', () => {
+    const e: GameEvent = { type: 'revealed', by: 0, objectIds: [own.objectId], to: [1], until: 'endOfTurn' };
+    const mine = resolveFact(e, viewFor(0), null);
+    expect(mine?.text).toBe(`Ana revelou a Beto: ${own.name}`);
+    const unseen = resolveFact(e, viewFor(1), null);
+    expect(unseen?.text).toBe('Ana revelou 1 carta a você');
+    expect(unseen?.reveal).toMatchObject({ cards: [], hidden: 1, to: [1] });
   });
   it('uses the previous safe view for a token that ceased to exist', () => {
     const token = { ...own, objectId: 999, zone: 'battlefield', name: 'Goblin', isToken: true };
@@ -87,8 +106,11 @@ describe('seat-visible facts', () => {
   it('includes library-session cards only for the deciding viewer', () => {
     const v = viewFor();
     const revealed = { ...v, zones: v.zones.map((z, i) => i === 0 ? { ...z, libraryRevealed: [{ index: 0, card: own }] } : z) };
-    expect(resolveFact({ type: 'revealed', objectIds: [own.objectId], to: [0], until: null }, revealed, null)?.text).toContain(own.name);
-    expect(resolveFact({ type: 'revealed', objectIds: [own.objectId], to: [0], until: null }, viewFor(1), null)?.text).not.toContain(own.name);
+    const seen = resolveFact({ type: 'revealed', by: 0, objectIds: [own.objectId], to: [0], until: null }, revealed, null);
+    expect(seen?.text).toContain('Ana revelou');
+    expect(seen?.text).toContain(own.name);
+    expect(resolveFact({ type: 'revealed', by: 0, objectIds: [own.objectId], to: [0], until: null }, viewFor(1), null)?.text)
+      .not.toContain(own.name);
   });
   it('keeps automatic tap, priority and steps quiet, but records manual tap and papelão', () => {
     expect(resolveFact({ type: 'priorityPassed', seat: 0 }, viewFor(), null)).toBeNull();

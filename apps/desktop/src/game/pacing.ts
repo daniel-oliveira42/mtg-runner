@@ -35,6 +35,9 @@ function othersBeat(e: GameEvent): number | null {
       return 900;
     case 'blockersDeclared':
       return 800;
+    case 'revealed':
+      // the fan has flipped by now; gathering it away runs past the hold
+      return 1000;
     case 'abilityActivated':
       return 600;
     case 'triggerPushed':
@@ -62,7 +65,6 @@ function isMinor(e: GameEvent): boolean {
     case 'manaChanged':
     case 'manaEmptied':
     case 'combatEnded':
-    case 'revealed':
     case 'libraryShuffled':
       return true;
     case 'cardMoved':
@@ -98,6 +100,8 @@ function actorOf(e: GameEvent, active: Seat | null): Seat | null {
       return e.seat;
     case 'triggerPushed':
       return e.controller;
+    case 'revealed':
+      return e.by;
     case 'turnBegan':
       return e.active;
     default:

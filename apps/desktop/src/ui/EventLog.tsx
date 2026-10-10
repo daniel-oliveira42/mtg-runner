@@ -103,6 +103,37 @@ export function FactLines({
   );
 }
 
+/** The archived card in the sheet's right pane — a frozen def, never today's board. */
+export function FactCardDetail({
+  card,
+  defs,
+  empty = 'passe o mouse no nome de uma carta',
+}: {
+  card: FactCard | null;
+  defs: Record<string, CardDefinition>;
+  empty?: string;
+}) {
+  if (!card) {
+    return (
+      <aside className="deckviewer__detail sheet__detail sheet__detail--empty history__detail">
+        <span>{empty}</span>
+      </aside>
+    );
+  }
+  const def = defs[card.oracleId];
+  const face = def?.faces[card.faceIndex] ?? def?.faces[0];
+  return (
+    <CardDetail
+      className="sheet__detail history__detail"
+      def={def}
+      name={card.name}
+      art={artOf(card.oracleId, card.faceIndex, card.printId)}
+      faceIndex={card.faceIndex}
+      manual={!!face && !face.types.includes('Land') && (!face.script || !!face.script.manualOnly)}
+    />
+  );
+}
+
 export function turnLabel(t: FactTurn): string {
   return t.number === 0 ? 'Antes do primeiro turno' : `Turno ${t.number}${t.name ? ` · ${t.name}` : ''}`;
 }
@@ -133,8 +164,6 @@ export function HistorySheet({
     }))
     .filter((t) => t.facts.length > 0 || !q);
   const shown = turns.slice(-count);
-  const def = focus ? narrative.defs[focus.oracleId] : undefined;
-
   useEffect(() => {
     setCount(20);
     follow.current = true;
@@ -191,23 +220,7 @@ export function HistorySheet({
             )}
           </div>
         </div>
-        {focus ? (
-          <CardDetail
-            className="sheet__detail history__detail"
-            def={def}
-            name={focus.name}
-            art={artOf(focus.oracleId, focus.faceIndex, focus.printId)}
-            faceIndex={focus.faceIndex}
-            manual={(() => {
-              const face = def?.faces[focus.faceIndex] ?? def?.faces[0];
-              return !!face && !face.types.includes('Land') && (!face.script || !!face.script.manualOnly);
-            })()}
-          />
-        ) : (
-          <aside className="deckviewer__detail sheet__detail sheet__detail--empty history__detail">
-            <span>passe o mouse no nome de uma carta</span>
-          </aside>
-        )}
+        <FactCardDetail card={focus} defs={narrative.defs} />
       </div>
     </CardSheet>
   );

@@ -56,6 +56,9 @@ export function defaultDuration(e: GameEvent, view?: PlayerView | null): number 
       return 480;
     case 'triggerPushed':
       return 350;
+    case 'revealed':
+      // ImpactLayer's fan rises and starts flipping inside the hold
+      return 560;
     case 'abilityActivated':
       return 420;
     case 'spellResolved':

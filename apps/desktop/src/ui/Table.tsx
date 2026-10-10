@@ -46,6 +46,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -73,6 +74,8 @@ import { ActiveEffects } from './ActiveEffects';
 import { OpponentRow, SeatsAccordion, YourCommand } from './SidebarSeats';
 import type { FactCard } from '../game/narrative';
 import { HistorySheet, inspectedFromFact } from './EventLog';
+import { RevealSheet } from './RevealSheet';
+import { revealCardCount, revealMoments } from './revealLog';
 import { PhaseBar } from './PhaseBar';
 import { TurnCounter } from './TurnCounter';
 import { TableDuration } from './TableTimers';
@@ -187,6 +190,8 @@ export function Table({
   if (!view || view.turn.number !== 0 || view.over) openingEpoch.current = null;
   else if (view.zones.some((z) => z.hand.length > 0)) openingEpoch.current = snapshot.epoch;
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [revealsOpen, setRevealsOpen] = useState(false);
+  const revealCount = useMemo(() => revealCardCount(revealMoments(narrative)), [narrative]);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
   const [attackDrag, setAttackDrag] = useState<AttackDrag | null>(null);
   const [menu, setMenu] = useState<CardMenuAt | null>(null);
@@ -434,7 +439,13 @@ export function Table({
           )}
         </div>
         <div className="topbar__right">
-          <LiveNarrative narrative={narrative} youSeat={youSeat} onHistory={() => setHistoryOpen(true)} onHoverCard={hoverFactCard} />
+          <LiveNarrative
+            narrative={narrative}
+            youSeat={youSeat}
+            onHistory={() => setHistoryOpen(true)}
+            onReveals={() => setRevealsOpen(true)}
+            onHoverCard={hoverFactCard}
+          />
           {controls}
           {showDock && (
             <PromptDock
@@ -623,7 +634,14 @@ export function Table({
         <CardInspector inspected={safeInspected} manual={manual} onCardMenu={onCardMenu} />
         {aside}
 
-        <SeatsAccordion view={view} youSeat={youSeat} seats={[youSeat, ...opponents]} interaction={interaction}>
+        <SeatsAccordion
+          view={view}
+          youSeat={youSeat}
+          seats={[youSeat, ...opponents]}
+          interaction={interaction}
+          revealHistory={revealCount}
+          onOpenReveals={() => setRevealsOpen(true)}
+        >
           <YourCommand
             {...zones}
             seat={youSeat}
@@ -641,6 +659,15 @@ export function Table({
       </aside>
 
       {historyOpen && <HistorySheet narrative={narrative} onClose={() => setHistoryOpen(false)} onHoverCard={hoverFactCard} />}
+      {revealsOpen && (
+        <RevealSheet
+          narrative={narrative}
+          youSeat={youSeat}
+          nameOf={(seat) => view.players[seat]?.name ?? `Assento ${seat}`}
+          onClose={() => setRevealsOpen(false)}
+          onHoverCard={hoverFactCard}
+        />
+      )}
 
       {pile && (
         <ZoneOverlay

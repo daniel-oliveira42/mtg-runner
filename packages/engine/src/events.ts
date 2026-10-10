@@ -122,7 +122,8 @@ export type GameEvent =
   | { type: 'attackersDeclared'; seat: Seat; attackers: { objectId: ObjectId; defender: Seat; planeswalker?: ObjectId }[] }
   | { type: 'blockersDeclared'; seat: Seat; blockers: { blocker: ObjectId; attacker: ObjectId }[] }
   | { type: 'combatEnded' }
-  | { type: 'revealed'; objectIds: ObjectId[]; to: Seat[] | 'all'; until: 'endOfTurn' | null }
+  /** `by` is who revealed — the actor of the manual action, or the permanent's controller for a snarl */
+  | { type: 'revealed'; by: Seat; objectIds: ObjectId[]; to: Seat[] | 'all'; until: 'endOfTurn' | null }
   | { type: 'drewFromEmptyLibrary'; seat: Seat }
   | { type: 'playerLost'; seat: Seat; reason: string; removedObjectIds: ObjectId[] }
   | { type: 'gameEnded'; winner: Seat | null }
