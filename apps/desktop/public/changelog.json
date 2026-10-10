@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.27+b8ac6e2",
+    "date": "2026-10-10T20:18:54.127Z",
+    "highlights": [
+      "Modo mesa para jogar tudo à mão, como no EDHPlay, e Goldfish para testar o deck sozinho"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.26+59f1892",
     "date": "2026-10-10T03:01:17.001Z",
     "highlights": [
@@ -252,14 +260,5 @@
     "fixes": [
       "update database_id in wrangler.toml for CARDS_DB configuration"
     ]
-  },
-  {
-    "version": "0.0.1+7110891",
-    "date": "2026-09-17T05:16:41.696Z",
-    "highlights": [
-      "fichas dos decks agora tem arte real",
-      "escolha a seed da partida no lobby"
-    ],
-    "fixes": []
   }
 ]
