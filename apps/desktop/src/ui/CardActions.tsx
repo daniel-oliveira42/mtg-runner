@@ -5,7 +5,7 @@
  */
 import { expandAssist, MANA_TYPES, type ManaSource, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { fixedProducePips, pipClass, pipGlyph } from './format';
+import { fixedProducePips, manaPoolOf, pipClass, pipGlyph } from './format';
 
 /** The card's own shortcuts (ADR-034), each one a batch of `manual.*` actions. */
 export function AssistButtons({ card, view, table }: { card: ObjectView; view: PlayerView; table: Table }) {
@@ -59,10 +59,16 @@ export function lifeButtons(table: Table, view: PlayerView, player: Seat) {
 export function manaButtons(table: Table, view: PlayerView, player: Seat) {
   const you = table.youSeat;
   const locked = choosingTargets(table);
-  const pool = view.players[player]?.mana ?? {};
+  const pool = manaPoolOf(view, player);
+  // the hand-played table has no payment pool: the same buttons move its `mana:*` counters
+  const tableMode = view.play === 'table';
   const bump = (pip: (typeof MANA_TYPES)[number], delta: 1 | -1) =>
-    table.act({ type: 'manual.addMana', seat: you, player, pip, delta });
-  const sources = player === you ? (view.players[you]?.manaSources ?? []).filter((s) => !s.debt) : [];
+    table.act(
+      tableMode
+        ? { type: 'manual.setPlayerCounter', seat: you, player, counter: `mana:${pip}`, count: Math.max(0, (pool[pip] ?? 0) + delta) }
+        : { type: 'manual.addMana', seat: you, player, pip, delta },
+    );
+  const sources = player === you && !tableMode ? (view.players[you]?.manaSources ?? []).filter((s) => !s.debt) : [];
   const nameOf = (src: ManaSource) => view.battlefield.find((c) => c.objectId === src.objectId)?.name ?? `#${src.objectId}`;
   return (
     <span className="mana-btns">

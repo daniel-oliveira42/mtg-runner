@@ -105,9 +105,11 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
         <Section title="Mesa">
           <div className="manual__row">
             <button onClick={() => once({ type: 'manual.untapAll', seat: you, player: you })}>Desvirar tudo</button>
-            <button onClick={() => once({ type: 'manual.addCombat', seat: you })} title="mais uma fase de combate depois desta">
-              Combate extra
-            </button>
+            {view.play !== 'table' && (
+              <button onClick={() => once({ type: 'manual.addCombat', seat: you })} title="mais uma fase de combate depois desta">
+                Combate extra
+              </button>
+            )}
           </div>
           <div className="manual__row">
             <button onClick={() => once({ type: 'manual.roll', seat: you, sides: 6 })}>d6</button>

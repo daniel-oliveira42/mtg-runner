@@ -9,6 +9,7 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
 - Online: Durable Object, sala de espera, reconexão que sobrevive a deploy. LAN removida.
 - Decks: bundles no cliente; import de decklist por texto no online (D1) com arte da impressão anotada; fichas com arte; sete decks dos amigos scriptados ou com atalho.
 - Feedback: issue no GitHub, thread no Discord, changelog no app, votos por reação.
+- Modo mesa (`play: 'table'`): mesa à mão no estilo EDHPlay, só humanos, escolhida no lobby; Goldfish local de um assento para testar o deck.
 
 ## Em aberto
 

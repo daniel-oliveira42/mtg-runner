@@ -96,6 +96,7 @@ export function Lobby({
             <DeckPicker
               options={deckOptions()}
               onPick={(yourDeckIndex, firstPlayer, seed) => onSource({ mode: 'solo', yourDeckIndex, firstPlayer, seed })}
+              onGoldfish={(yourDeckIndex, seed) => onSource({ mode: 'solo', yourDeckIndex, seed, goldfish: true })}
               onBack={() => go('choose')}
               onArt={onArt}
             />

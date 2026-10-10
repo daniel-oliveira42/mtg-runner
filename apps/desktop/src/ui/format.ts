@@ -1,5 +1,5 @@
 /** Presentation helpers: no rules here, only how things read on screen. */
-import type { GameEvent, ManaSource, Seat, Step, Target } from '@mtg-runner/engine';
+import type { GameEvent, ManaSource, PlayerView, Seat, Step, Target } from '@mtg-runner/engine';
 import { describeModifier } from './statusItems';
 import { reasonLabel } from '../game/gameSummary';
 
@@ -173,6 +173,8 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${nameOf(e.seat)}: ${COUNTER_LABEL[e.counter] ?? e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (${e.total})`;
     case 'commanderCastsChanged':
       return `${nameOf(e.seat)} ajusta a taxa de comandante: +${2 * e.count}`;
+    case 'commanderDamageChanged':
+      return `${nameOf(e.seat)}: dano de comandante ${e.delta > 0 ? '+' : ''}${e.delta} (${e.total})`;
     case 'designationChanged':
       return e.seat === null
         ? `ninguém mais tem ${e.designation === 'monarch' ? 'a coroa' : 'a iniciativa'}`
@@ -196,4 +198,24 @@ export const COUNTER_LABEL: Record<string, string> = {
   poison: 'veneno',
   energy: 'energia',
   experience: 'experiência',
+  'mana:W': 'mana W',
+  'mana:U': 'mana U',
+  'mana:B': 'mana B',
+  'mana:R': 'mana R',
+  'mana:G': 'mana G',
+  'mana:C': 'mana C',
 };
+
+/**
+ * The mana a seat has floating, by type. The scripted game keeps it in the
+ * payment pool; the hand-played table keeps it in `mana:*` player counters
+ * (tapping a basic land adds one, the table adjusts the rest by hand).
+ */
+export function manaPoolOf(view: PlayerView, seat: Seat): Partial<Record<string, number>> {
+  const p = view.players[seat];
+  if (!p) return {};
+  if (view.play !== 'table') return p.mana ?? {};
+  const out: Record<string, number> = {};
+  for (const [counter, n] of Object.entries(p.counters)) if (counter.startsWith('mana:') && n > 0) out[counter.slice(5)] = n;
+  return out;
+}

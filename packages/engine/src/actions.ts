@@ -6,7 +6,7 @@
  */
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Choice } from './decisions';
-import type { Modifier, PlayPermission, Zone } from './state';
+import type { Modifier, PlayPermission, TableStep, Zone } from './state';
 import type { ManaType, TokenSpec } from './cards';
 
 export type ManualZone = Exclude<Zone, 'stack'>;
@@ -19,7 +19,8 @@ export type Action =
   | { type: 'concede'; seat: Seat }
   /** Table shortcut for a runaway loop: opens `loopBreak` if the load is already high (ADR-052). */
   | { type: 'declareLoop'; seat: Seat }
-  | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }
+  /** `to: 'stack'` and moving a card off the stack are table-mode gestures only — in `'scripted'` the stack is the engine's (ADR-027) */
+  | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean }
   | { type: 'manual.adjustLife'; seat: Seat; player: Seat; delta: number }
   /** cardboard mana credit (ADR-049) — `delta` ±1, total never negative */
   | { type: 'manual.addMana'; seat: Seat; player: Seat; pip: ManaType; delta: number }
@@ -61,4 +62,11 @@ export type Action =
   | { type: 'manual.untapAll'; seat: Seat; player: Seat }
   | { type: 'manual.addCombat'; seat: Seat }
   | { type: 'manual.createEmblem'; seat: Seat; name: string; text: string }
-  | { type: 'manual.removeEmblem'; seat: Seat; emblemId: number };
+  | { type: 'manual.removeEmblem'; seat: Seat; emblemId: number }
+  // --- table mode (`play: 'table'`) only ------------------------------------
+  /** moves the phase marker; nothing happens with it — no untap, no draw, no trigger */
+  | { type: 'manual.setStep'; seat: Seat; step: TableStep }
+  /** the active seat hands the turn to the next seat alive; the marker goes back to `untap` */
+  | { type: 'manual.passTurn'; seat: Seat }
+  /** commander damage `player` took from `commander`, by hand; never eliminates anyone */
+  | { type: 'manual.adjustCommanderDamage'; seat: Seat; player: Seat; commander: CardId; delta: number };

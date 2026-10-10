@@ -49,8 +49,10 @@ import {
   finishTrigger,
   reissueEnterUntapped,
   losePlayer,
+  enterStep,
   nextStep,
   onPass,
+  passTableTurn,
   requestPriority,
   reissueDiscard,
   reissueOrder,
@@ -68,7 +70,8 @@ import { decideStartingRoll, reconcileRoll, startPregame } from './pregame';
 import { computeCharacteristics } from './characteristics';
 import { canDeclareLoop, type LoopBreakReason } from './runaway';
 import { manaSideEffects, manaSources } from './options';
-import type { StartingPlayerRule } from './state';
+import type { PlayMode, StartingPlayerRule } from './state';
+import { TABLE_STEPS } from './state';
 import { pruneSubjectMemory } from './trigger-subjects';
 export interface DeckEntry {
   oracleId: OracleId;
@@ -102,6 +105,12 @@ export interface GameConfig {
   handSize?: number;
   /** throw if a scripted card uses features the M0 engine cannot run (default true) */
   strictScripts?: boolean;
+  /**
+   * Omitted or `'scripted'`: today's rules engine. `'table'`: the EDHPlay-style
+   * table — no priority, triggers, combat damage or SBA, scripts ignored; every
+   * seat must be human (`manualAllowed`), and one seat alone is the goldfish.
+   */
+  play?: PlayMode;
 }
 
 export interface StepResult {
@@ -113,21 +122,29 @@ export interface StepResult {
 
 export function createGame(config: GameConfig): StepResult {
   const ruleset = getRuleset(config.format);
+  const play: PlayMode = config.play ?? 'scripted';
+  if (play !== 'scripted' && play !== 'table') throw new Error(`unknown play mode ${String(play)}`);
   const defs: Record<OracleId, CardDefinition> = {};
   for (const d of config.defs) {
     defs[d.oracleId] = d;
-    if (config.strictScripts !== false && isScripted(d)) {
+    // a table game never runs a script, so it never refuses one either
+    if (play === 'scripted' && config.strictScripts !== false && isScripted(d)) {
       const problems = unsupportedScriptFeatures(d.faces[0]!.script!);
       if (problems.length) throw new Error(`${d.name}: ${problems.join(', ')}`);
     }
   }
 
   const n = config.players.length;
-  if (n < 2) throw new Error('need at least two players');
-  const rule = config.startingPlayer;
+  if (play === 'table') {
+    if (n < 1) throw new Error('need at least one player');
+    if (config.players.some((p) => p.manualAllowed === false)) throw new Error('table mode has no bots: every seat must allow manual actions');
+  } else if (n < 2) throw new Error('need at least two players');
+  // the goldfish has nobody to roll against: its only seat is already the active one
+  const rule = play === 'table' && n === 1 ? undefined : config.startingPlayer;
   const startingPlayer = typeof rule === 'number' ? rule : 0;
   const state: GameState = {
     format: config.format,
+    play,
     seed: config.seed,
     rng: seedRng(config.seed),
     counters: initialCounters(),
@@ -276,11 +293,14 @@ function dispatch(ctx: Ctx, action: Action): void {
   if (action.type === 'concede') {
     losePlayer(ctx, action.seat, 'concede');
     checkStateBasedActions(ctx);
+    // Table mode: only the active seat passes the turn — a seat that leaves on its own turn hands it on.
+    if (!ctx.state.over && ctx.state.play === 'table' && ctx.state.turn.number > 0 && ctx.state.turn.active === action.seat) passTableTurn(ctx);
     if (!ctx.state.over) reissuePending(ctx);
     return;
   }
   if (action.type === 'declareLoop') {
     if (!player.manualAllowed) throw new Error('manual actions are not allowed for this seat');
+    if (state.play === 'table') throw new Error('table mode has no loop shortcut');
     if (!canDeclareLoop(state)) throw new Error('loop shortcut is not available yet');
     openLoopBreak(ctx, 'drive');
     return;
@@ -290,8 +310,78 @@ function dispatch(ctx: Ctx, action: Action): void {
   // gesture would park the `open`/`pending` mirror invariant mid-roll or
   // mid-mulligan, and another seat's cards are still hidden information.
   if (ctx.state.turn.number === 0) throw new Error('cannot use manual actions before the game begins');
+  if (ctx.state.play === 'table' ? SCRIPTED_ONLY.has(action.type) : TABLE_ONLY.has(action.type)) {
+    throw new Error(`${action.type} is not available in ${ctx.state.play} mode`);
+  }
   handleManual(ctx, action);
   reissuePending(ctx);
+}
+
+/** Gestures that only make sense at a table without priority, payment or combat. */
+const TABLE_ONLY: ReadonlySet<Action['type']> = new Set(['manual.setStep', 'manual.passTurn', 'manual.adjustCommanderDamage']);
+/** Gestures that only serve the scripted engine — payment, priority windows, combat steps. */
+const SCRIPTED_ONLY: ReadonlySet<Action['type']> = new Set(['manual.addMana', 'manual.produceMana', 'manual.addCombat', 'manual.grantPlay']);
+
+/** The five basic land types and the mana each makes — the printed type line, not a script. */
+const BASIC_LAND_MANA: Record<string, string> = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' };
+
+/** Table mode: tapping a land with exactly one basic land type printed adds one to that mana counter. */
+function trackTappedMana(ctx: Ctx, objectId: ObjectId): void {
+  const o = ctx.obj(objectId);
+  if (!o || o.zone !== 'battlefield') return;
+  const face = faceOf(ctx.state, o);
+  if (!face.types.includes('Land')) return;
+  const basics = face.subtypes.filter((t) => t in BASIC_LAND_MANA);
+  if (basics.length !== 1) return;
+  const counter = `mana:${BASIC_LAND_MANA[basics[0]!]}`;
+  const total = (ctx.state.players[o.controller]!.counters[counter] ?? 0) + 1;
+  ctx.emit({ type: 'playerCounterChanged', seat: o.controller, counter, delta: 1, total }, (d) => {
+    d.players[o.controller]!.counters[counter] = total;
+  });
+}
+
+function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.moveCard' }>): void {
+  const o = ctx.obj(action.objectId);
+  if (!o) throw new Error('no such object');
+  const from = o.zone;
+  // ADR-027: in the scripted game the stack is the engine's alone.
+  if ((from === 'stack' || action.to === 'stack') && ctx.state.play !== 'table') throw new Error('cannot move a spell off the stack manually');
+  if (from === 'stack' && action.to === 'stack') throw new Error('already on the stack');
+  const owner = ctx.state.cards[o.cardId]!.owner;
+  if (action.faceDown && action.to !== 'exile') throw new Error('only exile can hold a face-down card');
+  if (from === 'stack') {
+    // the item comes off as it is — nothing resolves
+    ctx.set((d) => {
+      d.stack = d.stack.filter((s) => s.objectId !== action.objectId);
+    });
+  }
+  const newId = moveCard(ctx, action.objectId, action.to, 'manual', {
+    controller: action.to === 'battlefield' || action.to === 'stack' ? action.seat : owner,
+    position: action.position,
+    manual: true,
+    ...(action.faceDown ? { faceDown: true } : {}),
+  });
+  if (action.to !== 'stack') return;
+  // An opaque item on top, so the table sees the order; the engine never resolves it.
+  const ch = computeCharacteristics(ctx.state, ctx.obj(newId)!);
+  ctx.set((d) => {
+    d.stack.push({
+      stackId: d.counters.stackItem++,
+      kind: 'spell',
+      controller: action.seat,
+      name: ch.name,
+      description: '',
+      objectId: newId,
+      cardId: o.cardId,
+      scripted: false,
+      permanent: ch.isPermanent,
+      effect: null,
+      targetSpecs: [],
+      targets: [],
+      x: 0,
+      castFrom: from,
+    });
+  });
 }
 
 function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void {
@@ -445,20 +535,9 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
 
 function handleManual(ctx: Ctx, action: Action): void {
   switch (action.type) {
-    case 'manual.moveCard': {
-      const o = ctx.obj(action.objectId);
-      if (!o) throw new Error('no such object');
-      if (o.zone === 'stack') throw new Error('cannot move a spell off the stack manually');
-      const owner = ctx.state.cards[o.cardId]!.owner;
-      if (action.faceDown && action.to !== 'exile') throw new Error('only exile can hold a face-down card');
-      moveCard(ctx, action.objectId, action.to, 'manual', {
-        controller: action.to === 'battlefield' ? action.seat : owner,
-        position: action.position,
-        manual: true,
-        ...(action.faceDown ? { faceDown: true } : {}),
-      });
+    case 'manual.moveCard':
+      moveCardManually(ctx, action);
       return;
-    }
     case 'manual.adjustLife':
       changeLife(ctx, action.player, action.delta, 'manual');
       return;
@@ -493,10 +572,14 @@ function handleManual(ctx: Ctx, action: Action): void {
       addCounters(ctx, action.objectId, action.counter, action.count - (o.counters[action.counter] ?? 0), true);
       return;
     }
-    case 'manual.tap':
-      if (!ctx.obj(action.objectId)) throw new Error('no such object');
+    case 'manual.tap': {
+      const o = ctx.obj(action.objectId);
+      if (!o) throw new Error('no such object');
+      const tapping = action.tapped && !o.tapped;
       tapObject(ctx, action.objectId, action.tapped, true);
+      if (tapping && ctx.state.play === 'table') trackTappedMana(ctx, action.objectId);
       return;
+    }
     case 'manual.addModifier':
       if (!addModifier(ctx, action.objectId, { ...action.modifier, source: 'manual' })) throw new Error('no such object');
       return;
@@ -684,6 +767,31 @@ function handleManual(ctx: Ctx, action: Action): void {
         d.emblems = d.emblems.filter((e) => e.id !== action.emblemId);
       });
       return;
+    case 'manual.setStep':
+      if (action.seat !== ctx.state.turn.active) throw new Error('only the active player moves the phase');
+      if (!TABLE_STEPS.includes(action.step)) throw new Error(`unknown step ${String(action.step)}`);
+      if (ctx.state.turn.step === action.step) return;
+      enterStep(ctx, action.step);
+      return;
+    case 'manual.passTurn':
+      if (action.seat !== ctx.state.turn.active) throw new Error('only the active player passes the turn');
+      passTableTurn(ctx);
+      return;
+    case 'manual.adjustCommanderDamage': {
+      const p = ctx.state.players[action.player];
+      if (!p || p.lost) throw new Error('no such player');
+      if (!Number.isInteger(action.delta)) throw new Error('delta must be an integer');
+      if (!ctx.state.players.some((q) => q.commanders.includes(action.commander))) throw new Error('not a commander');
+      const before = p.commanderDamage[action.commander] ?? 0;
+      const total = Math.max(0, before + action.delta);
+      if (total === before) return;
+      ctx.emit({ type: 'commanderDamageChanged', seat: action.player, cardId: action.commander, delta: total - before, total }, (d) => {
+        const taken = d.players[action.player]!.commanderDamage;
+        if (total === 0) delete taken[action.commander];
+        else taken[action.commander] = total;
+      });
+      return;
+    }
     default:
       throw new Error(`unknown action ${(action as Action).type}`);
   }
@@ -755,6 +863,7 @@ function resumeSuspended(ctx: Ctx): void {
 function reissuePending(ctx: Ctx): void {
   checkStateBasedActions(ctx);
   if (ctx.state.over) return;
+  if (ctx.state.play === 'table') return reissueTablePending(ctx);
   if (ctx.state.pending?.kind === 'loopBreak') return;
   // ADR-051: a concede is the only thing that reaches here during the pregame
   // (manual actions are refused outright) — drop the lost seat's own open
@@ -843,6 +952,32 @@ function reissuePending(ctx: Ctx): void {
       return reissueResolveUnscripted(ctx, p);
     // `loopBreak` never reaches here: early return above keeps the decision parked.
   }
+}
+
+/**
+ * Table mode: outside the pregame nothing is asked except a library session a
+ * seat opened by hand — priority is never requested, and `pending` stays null
+ * between gestures.
+ */
+function reissueTablePending(ctx: Ctx): void {
+  if (ctx.state.turn.number === 0) {
+    if (ctx.state.firstPlayer && ctx.state.firstPlayer.chosen === null) return reconcileRoll(ctx);
+    if (ctx.state.mulligan) return reconcileMulligan(ctx);
+  }
+  const p = ctx.state.pending;
+  if (p?.kind !== 'librarySearch' && p?.kind !== 'arrangeTop') return;
+  if (ctx.state.players[p.seat]!.lost) {
+    ctx.set((d) => {
+      d.pending = d.suspended;
+      d.suspended = null;
+    });
+    return;
+  }
+  const next = refreshSession(ctx, p);
+  ctx.set((d) => {
+    d.counters.decision++;
+    d.pending = next;
+  });
 }
 
 /**

@@ -56,7 +56,8 @@ export async function routeSeatMessage(host: Host, seat: Seat, raw: string, hook
     const target = msg.seat as Seat;
     if (msg.op === 'bot') {
       await host.awayAct(seat, target, 'bot', hooks.makeBot(target));
-      hooks.onBotInstalled?.(target);
+      // the host may refuse it (table mode has no bots) — only a bot that took the seat counts
+      if (host.hasBot(target)) hooks.onBotInstalled?.(target);
     } else {
       await host.awayAct(seat, target, msg.op);
     }

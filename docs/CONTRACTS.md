@@ -18,6 +18,7 @@ apply(state, action) → { steps: { event, state }[], state, pending, error? }
 - Enquanto o jogo corre, a engine espera escolhas entre opções enumeradas. Controlador (humano ou bot) escolhe; não calcula legalidade.
 - Pré-jogo (quem começa, mulligan): `GameState.open` guarda um pedido por assento ainda decidindo, e `pending` espelha `open[0]`. `dispatch` valida contra `open`, então qualquer assento responde sem esperar a vez dos outros. Fora do pré-jogo, `open` está vazio.
 - Ação inválida → `error`, estado intacto.
+- No modo mesa (`play: 'table'`), fora do pré-jogo, `pending` fica `null`. A única exceção é uma sessão de biblioteca aberta à mão (`librarySearch`/`arrangeTop`). A mesa joga com `manual.*`, sem esperar escolha.
 
 Decisão nova é um `DecisionRequest.kind` com opções enumeradas, nunca um callback.
 
@@ -34,9 +35,47 @@ Contadores inteiros em `state.counters`. Nunca UUID.
 
 RNG só via `state.rng`.
 
+## Modos de jogo
+
+`GameConfig.play` decide a partida inteira e fica em `GameState.play` e na projeção. Nenhuma ação muda o modo no meio do jogo. Online, quem aperta "Começar" escolhe no lobby, ao lado de quem começa. O pedido viaja pelo `/start` e por `roomConfig`.
+
+- **`'scripted'`:** é o padrão, e omitir o campo dá o mesmo jogo. É o jogo descrito em "Papelão e mana" abaixo. Exige pelo menos dois jogadores e aceita bot.
+- **`'table'`:** é a mesa à mão, no estilo EDHPlay.
+  - Todo assento precisa de `manualAllowed`, então `createGame` recusa bot, e a sala recusa `botCount > 0` e `awayAct 'bot'`. Online são pelo menos duas pessoas.
+  - Com um jogador só, é o **Goldfish**: local, sem sala e sem Durable Object.
+  - A engine guarda e transmite as zonas, virar, vida, marcadores, dados, revelações, o grimório, o comandante na zona de comando, de quem é o turno e um marcador de fase.
+  - O marcador (`turn.step`) vai de `untap` a `end`, com o combate guardado como `beginCombat`. `manual.setStep` só move o marcador.
+  - `manual.passTurn` entrega o turno ao próximo assento vivo. O número sobe, o round fecha pela mesma regra de sempre e o marcador volta a `untap`. No Goldfish o turno fica com o mesmo assento.
+  - Passar o turno também expira o que vale "até o fim do turno" (revelação, modificador) e zera os contadores `mana:*`. Mais nada acontece: ninguém desvira, compra ou descarta, e o dano marcado fica.
+  - Só o ativo move a fase e passa o turno. Quando o ativo concede, a engine passa o turno dele. Quando ele está ausente online, `awayAct 'pass'` passa o turno no lugar dele.
+  - Em `'table'` a engine **não** tem:
+    - prioridade nem `priorityOptions`;
+    - prompt de alvo, modo ou gatilho;
+    - `fireTriggers`;
+    - pilha que resolve sozinha nem `unscriptedResolved`;
+    - dano de combate;
+    - SBA. Vida, veneno, dano de comandante, toughness e regra das lendas não tiram nada de jogo. A partida acaba quando sobra um assento, ou nenhum no Goldfish, e só `concede` elimina.
+  - O campo `script` é ignorado inteiro:
+    - `createGame` não valida script;
+    - a carta entra como impressa, sem entrar virada, sem marcadores e sem lealdade;
+    - o P/T não soma estático scriptado;
+    - `scripted` é `false` na view.
+  - Ficam recusados, com `error` e o estado intacto:
+    - `cast`, `activate` e `playLand`, porque não há `pending` para decidir;
+    - `manual.addMana` e `manual.produceMana`;
+    - `manual.addCombat`, `manual.grantPlay` e `declareLoop`.
+  - A pilha é gesto: `manual.moveCard` para `'stack'` empilha um item opaco, e tirar a carta de lá não resolve nada. Em `'scripted'` mover para a pilha ou tirar dela continua recusado (ADR-027).
+  - O dano de comandante é ajustado à mão com `manual.adjustCommanderDamage { player, commander, delta }`. É contado por comandante, nunca fica abaixo de 0 e não mexe na vida. Chegar a 21 não elimina.
+  - Para acompanhar a mana, há os contadores `mana:W/U/B/R/G/C` por jogador, gravados com `manual.setPlayerCounter`. Virar com `manual.tap` um terreno com exatamente um tipo básico impresso soma 1 na cor dele, e desvirar não subtrai.
+  - Monarca e iniciativa são só a designação de `manual.setDesignation`. Não há compra nem passagem automática.
+  - `setStep`, `passTurn` e `adjustCommanderDamage` são recusados em `'scripted'`.
+- **Pré-jogo:**
+  - Na mesa de dois ou mais vale o d20 ou o sorteio (ADR-051) e o mulligan London. Com as mãos mantidas, o turno 1 abre no `untap`, sem prioridade.
+  - No Goldfish não há quem começa: a regra de quem começa é ignorada e o único assento já é o ativo. O mulligan London continua.
+
 ## Papelão e mana
 
-Pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha. Carta sem script é papelão: a engine paga o mana, põe um item opaco na pilha (`scripted: false`), emite `unscriptedResolved`, e o humano executa com `manual.*` (ações da engine, geram eventos). Com humano em todo assento, papelão é o caminho normal. Bots têm `manualAllowed: false` e só jogam carta com script.
+No modo `'scripted'`, pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha. Carta sem script é papelão: a engine paga o mana, põe um item opaco na pilha (`scripted: false`), emite `unscriptedResolved`, e o humano executa com `manual.*` (ações da engine, geram eventos). Com humano em todo assento, papelão é o caminho normal. Bots têm `manualAllowed: false` e só jogam carta com script.
 
 O planejador (`manaSources` / `planPayment`) é o caminho normal de pagamento. Geração que a engine não enxerga usa o pool flutuante: `manual.addMana` / `manual.produceMana`; o pagamento gasta o pool como cobertura extra; o resto esvazia no fim do step. Com o pool vazio, o planejador não muda. Bots não enxergam o pool.
 

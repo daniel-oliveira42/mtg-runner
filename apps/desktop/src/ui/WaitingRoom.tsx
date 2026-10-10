@@ -4,7 +4,7 @@
  * Presence and lobby state arrive over a hibernatable WebSocket (no HTTP poll).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Seat, StartingPlayerRule } from '@mtg-runner/engine';
+import type { PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { edgeHttpError } from '../game/edgeHttp';
 import {
   buildClientInvite,
@@ -17,6 +17,7 @@ import type { TableSource } from '../game/useTable';
 import { Bot, Check, Link2, Minus, Play, Plus, ScrollText, SlidersHorizontal, UserRound } from 'lucide-react';
 import { bundleByName, deckCard } from '../game/deckGallery';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
+import { loadPlayModeChoice, PlayModePicker, savePlayModeChoice } from './PlayModePicker';
 import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
 import { DeckTile } from './frontdoor/DeckTile';
@@ -129,6 +130,12 @@ export function WaitingRoom({
   const pickFirstPlayer = (choice: StartingPlayerRule) => {
     setFirstPlayer(choice);
     saveFirstPlayerChoice(choice);
+  };
+  // the same host also picks how the whole table plays; the hand-played table has no bots
+  const [play, setPlay] = useState<PlayMode>(loadPlayModeChoice);
+  const pickPlay = (choice: PlayMode) => {
+    setPlay(choice);
+    savePlayModeChoice(choice);
   };
   const joined = useRef(false);
   const autoClaimed = useRef(false);
@@ -353,11 +360,11 @@ export function WaitingRoom({
     setError(null);
     try {
       const empty = 4 - lobby.occupancy.filter((s) => s.occupied).length;
-      const bots = botCount === null ? empty : Math.min(botCount, empty);
+      const bots = play === 'table' ? 0 : botCount === null ? empty : Math.min(botCount, empty);
       const res = await edgeFetch(`${roomApi}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lobbyToken, botCount: bots, firstPlayer }),
+        body: JSON.stringify({ lobbyToken, botCount: bots, firstPlayer, play }),
       });
       const denied = accessError(res);
       if (denied) {
@@ -367,7 +374,9 @@ export function WaitingRoom({
       if (res.status === 400) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         setError(
-          body.error?.includes('two players')
+          body.error?.includes('table mode')
+            ? 'A mesa à mão precisa de pelo menos 2 pessoas, sem bots.'
+            : body.error?.includes('two players')
             ? 'Precisa de pelo menos 2 jogadores (pessoas + bots).'
             : body.error?.includes('occupied')
               ? 'Alguém precisa estar na sala antes de começar.'
@@ -405,7 +414,7 @@ export function WaitingRoom({
   const hasDeck = (seat: number) => Number.isInteger(lobby.deckPicks[String(seat)]) || !!lobby.customDecks[String(seat)];
   const allDecksPicked = occupiedSeatsList.every(hasDeck);
   const emptyCount = 4 - occupiedCount;
-  const botsChosen = botCount === null ? emptyCount : Math.min(botCount, emptyCount);
+  const botsChosen = play === 'table' ? 0 : botCount === null ? emptyCount : Math.min(botCount, emptyCount);
   const tableSize = occupiedCount + botsChosen;
   const canStart = tableSize >= 2 && (occupiedCount > 0 || !!claimed) && allDecksPicked;
   const myDeck = claimed ? lobby.deckPicks[String(claimed.seat)] : undefined;
@@ -474,6 +483,7 @@ export function WaitingRoom({
           <Icon icon={copied ? Check : Link2} size={15} />
           {copied ? 'Convite copiado' : 'Copiar convite da sala'}
         </button>
+        {play === 'table' ? null : (
         <div className="stepper" aria-label="Bots">
           <span className="stepper__label">Bots</span>
           <button type="button" className="stepper__btn" disabled={locked || botsChosen <= 0} onClick={() => setBotCount(botsChosen - 1)} aria-label="menos um bot">
@@ -484,6 +494,7 @@ export function WaitingRoom({
             <Icon icon={Plus} size={14} />
           </button>
         </div>
+        )}
         <button
           type="button"
           className="btn-hero waiting__start"
@@ -499,10 +510,13 @@ export function WaitingRoom({
       <details className="matchopts matchopts--bare">
         <summary>
           <Icon icon={SlidersHorizontal} size={14} />
-          Quem começa
-          <span className="matchopts__peek">{firstPlayer === 'd20' ? 'd20 decide' : 'o app sorteia'}</span>
+          Regras e quem começa
+          <span className="matchopts__peek">
+            {play === 'table' ? 'mesa à mão' : 'scriptada'} · {firstPlayer === 'd20' ? 'd20 decide' : 'o app sorteia'}
+          </span>
         </summary>
         <div className="matchopts__body">
+          <PlayModePicker value={play} onChange={pickPlay} />
           <FirstPlayerPicker value={firstPlayer} onChange={pickFirstPlayer} />
         </div>
       </details>

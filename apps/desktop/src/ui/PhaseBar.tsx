@@ -9,7 +9,7 @@
  * combat, sub-step pill during it) glows when the local seat holds priority
  * there.
  */
-import type { Step } from '@mtg-runner/engine';
+import { TABLE_STEPS, type Step, type TableStep } from '@mtg-runner/engine';
 import { PHASE_LABEL, PHASES, phaseOf, type Phase } from '../game/autoPass';
 import { STEP_LABEL } from './format';
 
@@ -114,6 +114,42 @@ export function PhaseBar({
             </div>
           );
         })}
+      </div>
+    </nav>
+  );
+}
+
+const TABLE_STEP_LABEL: Record<TableStep, string> = {
+  untap: 'Desvirar',
+  upkeep: 'Manutenção',
+  draw: 'Compra',
+  main1: 'Principal',
+  beginCombat: 'Combate',
+  main2: 'Principal',
+  end: 'Final',
+};
+
+/**
+ * The hand-played table (`play: 'table'`): the same strip, as a marker the
+ * active seat clicks. Clicking only moves the marker — nothing untaps, draws
+ * or triggers; passing the turn is the toolbar's (and F6's) gesture.
+ */
+export function TableStepBar({ step, canMove, onSet }: { step: Step; canMove: boolean; onSet: (step: TableStep) => void }) {
+  return (
+    <nav className="phasebar" aria-label="fase do turno">
+      <div className="phasebar__row">
+        {TABLE_STEPS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={['phasebar__step', step === s ? 'is-current' : '', canMove && step === s ? 'is-your-priority' : ''].filter(Boolean).join(' ')}
+            title={canMove ? `Marcar ${TABLE_STEP_LABEL[s]} — só o marcador muda` : 'Só quem está no turno move a fase'}
+            disabled={!canMove}
+            onClick={() => onSet(s)}
+          >
+            {TABLE_STEP_LABEL[s]}
+          </button>
+        ))}
       </div>
     </nav>
   );

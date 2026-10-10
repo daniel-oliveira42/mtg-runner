@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createGame } from '@mtg-runner/engine';
 import { bundleCatalog, customArtPayload, deckLabels, labelsFromPicks, roomConfig } from '../src/bundles';
 
 describe('edge roomConfig', () => {
@@ -42,6 +43,20 @@ describe('edge roomConfig', () => {
     expect(roomConfig(7, 4, []).startingPlayer).toBeUndefined();
     expect(roomConfig(7, 4, [], {}, {}, 'd20').startingPlayer).toBe('d20');
     expect(roomConfig(7, 4, [], {}, {}, 'random').startingPlayer).toBe('random');
+  });
+
+  it('carries the table-mode pick from the lobby into the GameConfig, and the default stays scripted', () => {
+    expect(roomConfig(7, 4, []).play).toBeUndefined();
+    expect(roomConfig(7, 4, [], {}, {}, undefined, 'scripted').play).toBeUndefined();
+    const table = roomConfig(7, 3, [], {}, {}, 'd20', 'table');
+    expect(table.play).toBe('table');
+    expect(table.startingPlayer).toBe('d20');
+    expect(table.players.every((p) => p.manualAllowed !== false)).toBe(true);
+    expect(() => createGame(table)).not.toThrow();
+  });
+
+  it('a bot seat never goes with table mode', () => {
+    expect(() => roomConfig(7, 4, [3], {}, {}, undefined, 'table')).toThrow(/no bots/);
   });
 
   it('a pasted decklist (ADR-054) wins over a catalog pick for the same seat', () => {

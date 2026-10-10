@@ -47,7 +47,7 @@ export function StackDock(zones: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
             <span className="stack-dock__title">
               Stack <b>{n}</b>
             </span>
-            {n > 1 && <span className="stack-dock__hint">resolve de cima para baixo</span>}
+            {n > 1 && zones.view.play !== 'table' && <span className="stack-dock__hint">resolve de cima para baixo</span>}
             <button type="button" className="btn-icon stack-dock__close" title="Fechar (Esc)" aria-label="fechar stack" onClick={close}>
               <Icon icon={X} size={14} />
             </button>

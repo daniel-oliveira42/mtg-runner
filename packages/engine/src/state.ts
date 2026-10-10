@@ -40,6 +40,17 @@ export const STEP_ORDER: readonly Step[] = [
   'cleanup',
 ];
 
+/**
+ * How the table plays. `'scripted'` (the default) is the rules engine:
+ * priority, stack, combat, SBA, scripts. `'table'` is the EDHPlay-style table:
+ * the engine keeps and ships state, the players do everything with `manual.*`.
+ */
+export type PlayMode = 'scripted' | 'table';
+
+/** The phase marker a `'table'` game moves by hand; combat is kept as `beginCombat`. */
+export type TableStep = 'untap' | 'upkeep' | 'draw' | 'main1' | 'beginCombat' | 'main2' | 'end';
+export const TABLE_STEPS: readonly TableStep[] = ['untap', 'upkeep', 'draw', 'main1', 'beginCombat', 'main2', 'end'];
+
 /** The physical card (CardId) — stable for the whole game. */
 export interface CardInstance {
   cardId: CardId;
@@ -354,6 +365,8 @@ export interface TriggerBatch {
 
 export interface GameState {
   format: string;
+  /** fixed for the whole game — no action changes it */
+  play: PlayMode;
   seed: number;
   rng: RngState;
   counters: Counters;
@@ -451,5 +464,5 @@ export function migrateState(state: GameState): GameState {
     mulligan = { kept };
     openOut = raw.pending ? [raw.pending] : [];
   }
-  return { ...raw, open: openOut, firstPlayer, mulligan };
+  return { ...raw, play: raw.play ?? 'scripted', open: openOut, firstPlayer, mulligan };
 }

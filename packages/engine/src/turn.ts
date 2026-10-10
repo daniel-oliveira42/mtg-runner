@@ -405,6 +405,8 @@ export function enterStep(ctx: Ctx, step: Step): void {
     d.turn.priority = null;
     d.pending = null;
   });
+  // Table mode: the step is only a marker the table moves by hand — nothing untaps, draws or triggers.
+  if (ctx.state.play === 'table') return;
   const ruleset = getRuleset(ctx.state.format);
 
   switch (step) {
@@ -596,6 +598,14 @@ function finishCleanup(ctx: Ctx): void {
       o.damage = 0;
       o.deathtouched = false;
     }
+  });
+  expireEndOfTurn(ctx);
+  nextStep(ctx);
+}
+
+/** What lasts "until end of turn" stops lasting: reveals, play permissions, modifiers. */
+export function expireEndOfTurn(ctx: Ctx): void {
+  ctx.set((d) => {
     d.reveals = d.reveals.filter((r) => r.until !== 'endOfTurn');
     const { active, number } = d.turn;
     for (const o of Object.values(d.objects)) {
@@ -607,7 +617,25 @@ function finishCleanup(ctx: Ctx): void {
   for (const o of Object.values(ctx.state.objects)) {
     for (const m of o.modifiers) if (m.until === 'endOfTurn') removeModifier(ctx, o.objectId, m.id);
   }
-  nextStep(ctx);
+}
+
+/**
+ * Table mode: the turn goes to the next seat alive (the same seat in the
+ * goldfish), the marker back to `untap`. Only what has an expiry expires and
+ * the hand-kept mana counters go back to zero — nothing untaps, draws,
+ * discards or triggers.
+ */
+export function passTableTurn(ctx: Ctx): void {
+  expireEndOfTurn(ctx);
+  for (const p of ctx.state.players) {
+    for (const [counter, total] of Object.entries(p.counters)) {
+      if (!counter.startsWith('mana:') || total === 0) continue;
+      ctx.emit({ type: 'playerCounterChanged', seat: p.seat, counter, delta: -total, total: 0 }, (d) => {
+        delete d.players[p.seat]!.counters[counter];
+      });
+    }
+  }
+  beginTurn(ctx, nextAliveAfter(ctx.state, ctx.state.turn.active));
 }
 
 // ---------------------------------------------------------------------------
@@ -834,6 +862,7 @@ export function afterResolution(ctx: Ctx): void {
 // ---------------------------------------------------------------------------
 
 export function checkStateBasedActions(ctx: Ctx): void {
+  if (ctx.state.play === 'table') return checkTableOver(ctx);
   const ruleset = getRuleset(ctx.state.format);
   let changed = true;
   let passes = 0;
@@ -900,6 +929,24 @@ export function checkStateBasedActions(ctx: Ctx): void {
       d.open = []; // ADR-051: a concede ending the game during the pregame must not leave stale requests around
     });
   }
+}
+
+/**
+ * Table mode has no state-based actions: life, poison, commander damage,
+ * toughness and the legend rule eliminate or destroy nothing. A game ends only
+ * when people leave it — one left standing at a table of two or more, nobody
+ * left in the goldfish.
+ */
+function checkTableOver(ctx: Ctx): void {
+  if (ctx.state.over) return;
+  const alive = aliveSeats(ctx.state);
+  const ends = ctx.state.players.length === 1 ? alive.length === 0 : alive.length <= 1;
+  if (!ends) return;
+  ctx.emit({ type: 'gameEnded', winner: alive[0] ?? null }, (d) => {
+    d.over = { winner: alive[0] ?? null };
+    d.pending = null;
+    d.open = [];
+  });
 }
 
 /** A player leaves: everything they own leaves the game in one event (CR 800.4a). */
