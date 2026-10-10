@@ -4024,7 +4024,12 @@ button:disabled {
   box-shadow: 0 0 0 2px var(--ok);
 }
 
-.table[data-effect-intensity='off'] .cmd-hit.is-lethal .cmd-hit__art {
+.table[data-effect-intensity='off'] .cmd-hit.is-lethal /* the hand-played table: click adds, right click takes away */
+.cmd-hit[role='button'] {
+  cursor: pointer;
+}
+
+.cmd-hit__art {
   box-shadow: 0 0 0 2px var(--danger);
 }
 
@@ -4320,6 +4325,11 @@ button:disabled {
 
 .card__tag--paper {
   color: var(--accent);
+}
+
+/* the hand-played table: every card is played by hand, so the tag tells nothing */
+.table[data-play='table'] .card__tag--paper {
+  display: none;
 }
 
 .card__sick {

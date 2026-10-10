@@ -124,3 +124,20 @@ export function tableSetup(seed: number, yourDeckIndex: number, startingPlayer?:
 
 export const tableConfig = (seed: number, yourDeckIndex: number, startingPlayer?: StartingPlayerRule): GameConfig =>
   tableSetup(seed, yourDeckIndex, startingPlayer).config;
+
+/**
+ * Goldfish: you and your deck alone, at the hand-played table (`play: 'table'`)
+ * — one seat, no bot, no opponent. Not `tableSetup` with a flag flipped: that
+ * one fills the table with bots, and a table game refuses bots.
+ */
+export function goldfishConfig(seed: number, yourDeckIndex: number): GameConfig {
+  const pick = POOL[yourDeckIndex]!;
+  const defs = hasRealDecks ? BUNDLES.flatMap((b) => b.defs) : fixtures.ALL_FIXTURES;
+  return {
+    seed,
+    format: hasRealDecks ? 'commander' : 'freeform',
+    defs: [...new Map(defs.map((d) => [d.oracleId, d])).values()],
+    players: [{ name: nameOf(YOU), deck: pick.list, manualAllowed: true }],
+    play: 'table',
+  };
+}

@@ -40,7 +40,14 @@ export function defOf(state: GameState, obj: GameObject): CardDefinition {
 
 export function faceOf(state: GameState, obj: GameObject): CardFace {
   const def = defOf(state, obj);
-  return (def.faces[obj.faceIndex] ?? def.faces[0]) as CardFace;
+  const face = (def.faces[obj.faceIndex] ?? def.faces[0]) as CardFace;
+  // Table mode reads no script: statics, keywords granted by script and the
+  // scripted flag all fall away, and the card is its printed face.
+  if (state.play === 'table' && face.script) {
+    const { script: _script, ...printed } = face;
+    return printed as CardFace;
+  }
+  return face;
 }
 
 export function baseCharacteristics(state: GameState, obj: GameObject): Characteristics {

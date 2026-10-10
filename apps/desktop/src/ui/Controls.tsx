@@ -113,6 +113,9 @@ export function Controls({
   const vistaPop = usePopover();
   const morePop = usePopover();
   const autoPassPop = usePopover();
+  // the hand-played table: no priority to hold or yield, and only the active seat passes the turn
+  const tableMode = snapshot.view?.play === 'table';
+  const canPassTableTurn = tableMode && !over && table.connected && snapshot.view!.turn.number > 0 && snapshot.view!.turn.active === youSeat;
   const canAdvance = !over && table.connected && canArmPassTurn(snapshot.pending, youSeat);
   const advancing = table.passTurn || table.skipAhead !== null;
   const advanceLabel = table.passTurn ? 'Passe geral (F6)' : SKIP_AHEAD_OPTIONS.find((o) => o.mode === table.skipAhead)?.label;
@@ -144,6 +147,17 @@ export function Controls({
 
   return (
     <div className="toolbar">
+      {tableMode ? (
+      <div className="toolbar__group">
+        <ToolButton
+          icon={SkipForward}
+          disabled={!canPassTableTurn}
+          label="passar turno"
+          title="Passar o turno (F6) — o próximo jogador começa no Desvirar. Nada acontece sozinho."
+          onClick={table.startPassTurn}
+        />
+      </div>
+      ) : (
       <div className="toolbar__group">
         <ToolButton
           icon={Pause}
@@ -206,6 +220,7 @@ export function Controls({
           onClick={table.startPassTurn}
         />
       </div>
+      )}
       <span className="toolbar__sep" aria-hidden />
       <div className="toolbar__group">
         <ToolButton icon={Zap} on={manual} label="kit manual" title="Kit manual da mesa (Z) — o que mexe numa carta está no botão direito dela" onClick={onToggleManual} />

@@ -343,6 +343,7 @@ export function BatchMenu({
             )}
 
           {cards.every((c) => c.zone === 'exile' || c.zone === 'graveyard') &&
+            view.play !== 'table' &&
             alive.length > 1 &&
             submenu(
               'mayPlay',

@@ -8,7 +8,7 @@
  *   - pending: full options only for the deciding seat (options leak hand contents)
  * The god view (seat 'god') sees everything — use it to develop bots.
  */
-import type { Emblem, FirstPlayerState, GameState, Modifier, PlayPermission, StackItem, Step, Target } from './state';
+import type { Emblem, FirstPlayerState, GameState, Modifier, PlayMode, PlayPermission, StackItem, Step, Target } from './state';
 import type { CardDefinition, CardType, ManaType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
@@ -99,6 +99,8 @@ export interface PlayerView {
   };
   viewer: Viewer;
   format: string;
+  /** `'table'`: no priority, no triggers, no SBA — the table plays by hand */
+  play: PlayMode;
   /**
    * `combatDamageSubstep` is public to both seats like `step` and `priority`:
    * everyone watches combat damage land, so splitting first strike from the
@@ -238,6 +240,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
   return {
     viewer,
     format: state.format,
+    play: state.play,
     turn: {
       number: state.turn.number,
       round: state.turn.round,

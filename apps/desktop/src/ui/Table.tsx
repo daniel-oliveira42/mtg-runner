@@ -76,7 +76,7 @@ import type { FactCard } from '../game/narrative';
 import { HistorySheet, inspectedFromFact } from './EventLog';
 import { RevealSheet } from './RevealSheet';
 import { revealCardCount, revealMoments } from './revealLog';
-import { PhaseBar } from './PhaseBar';
+import { PhaseBar, TableStepBar } from './PhaseBar';
 import { TurnCounter } from './TurnCounter';
 import { TableDuration } from './TableTimers';
 import { PromptPanel } from './PromptPanel';
@@ -390,6 +390,7 @@ export function Table({
         .filter(Boolean)
         .join(' ')}
       data-effect-intensity={settings.effectIntensity}
+      data-play={view.play}
       data-playmat={settings.playmat}
     >
       <header className="topbar">
@@ -402,13 +403,21 @@ export function Table({
               activeSeat={view.turn.active}
               duration={<TableDuration timing={view.timing} />}
               phaseBar={
-                <PhaseBar
-                  step={view.turn.step}
-                  combatDamageSubstep={view.turn.combatDamageSubstep}
-                  stops={table.stops}
-                  onToggle={table.toggleStop}
-                  yourPriority={deciding?.seat === youSeat && deciding?.kind === 'priority'}
-                />
+                view.play === 'table' ? (
+                  <TableStepBar
+                    step={view.turn.step}
+                    canMove={!view.over && view.turn.active === youSeat && !!view.players[youSeat]?.manualAllowed}
+                    onSet={(step) => table.act({ type: 'manual.setStep', seat: youSeat, step })}
+                  />
+                ) : (
+                  <PhaseBar
+                    step={view.turn.step}
+                    combatDamageSubstep={view.turn.combatDamageSubstep}
+                    stops={table.stops}
+                    onToggle={table.toggleStop}
+                    yourPriority={deciding?.seat === youSeat && deciding?.kind === 'priority'}
+                  />
+                )
               }
             />
           ) : (
@@ -506,14 +515,16 @@ export function Table({
           <span className="banner__actions">
             {visibleAway.map((seat) => {
               const name = view.players[seat]?.name ?? `assento ${seat}`;
-              const canPass = deciding?.seat === seat && deciding.kind === 'priority';
+              const tableMode = view.play === 'table';
+              const canPass = tableMode ? view.turn.number > 0 && view.turn.active === seat : deciding?.seat === seat && deciding.kind === 'priority';
               return (
                 <span key={seat} className="banner__away-ops">
                   {canPass && (
                     <button type="button" className="banner__report" onClick={() => table.awayAct(seat, 'pass')}>
-                      Passar prioridade
+                      {tableMode ? 'Passar o turno' : 'Passar prioridade'}
                     </button>
                   )}
+                  {!tableMode && (
                   <button
                     type="button"
                     className="banner__report"
@@ -525,6 +536,7 @@ export function Table({
                   >
                     Bot no lugar
                   </button>
+                  )}
                   <button
                     type="button"
                     className="banner__report"
@@ -807,6 +819,11 @@ function SeatPanel({
       onRemoveEmblem={
         view.players[table.youSeat]?.manualAllowed
           ? (emblemId) => table.act({ type: 'manual.removeEmblem', seat: table.youSeat, emblemId })
+          : undefined
+      }
+      onCommanderDamage={
+        view.play === 'table' && view.players[table.youSeat]?.manualAllowed
+          ? (commander, delta) => table.act({ type: 'manual.adjustCommanderDamage', seat: table.youSeat, player: seat, commander, delta })
           : undefined
       }
       onFocusSeat={onFocusSeat}

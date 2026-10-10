@@ -14,7 +14,7 @@ import { ArrowRight, Award, Ban, Castle, Crown, Droplet, Link, RotateCw, Sparkle
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { artCrop } from '../game/deckGallery';
-import { ANY_MANA, COUNTER_LABEL, manaSourceSymbols, pipClass, pipGlyph } from './format';
+import { ANY_MANA, COUNTER_LABEL, manaPoolOf, manaSourceSymbols, pipClass, pipGlyph } from './format';
 import type { AttackDrag, BlockDrag, Interaction } from './interaction';
 import { isLegalAttack } from './attackAssign';
 import { Icon } from './Icon';
@@ -24,7 +24,7 @@ import { STACK_KIND_LABEL, stackEntries } from './stackView';
 import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, splitAttachments, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
-import { commanderDamageTaken } from './commandZone';
+import { commanderDamageRows, commanderDamageTaken } from './commandZone';
 import { usePlateOf } from './frontdoor/seatPlate';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
@@ -394,7 +394,7 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
             layout
             transition={{ duration: 0.22 }}
             data-hue={e.controller}
-            className={['stack__item', `stack__item--${e.kind}`, e.resolvesNext ? 'is-next' : ''].filter(Boolean).join(' ')}
+            className={['stack__item', `stack__item--${e.kind}`, e.resolvesNext && view.play !== 'table' ? 'is-next' : ''].filter(Boolean).join(' ')}
             onMouseEnter={hoverSource}
           >
             <span className="stack__pos" aria-label={`posição ${e.position}`}>
@@ -414,11 +414,12 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
               <div className="stack__meta">
                 <span className="stack__kind">{STACK_KIND_LABEL[e.kind]}</span>
                 <span className="stack__who">{e.controllerName}</span>
-                {e.resolvesNext && <span className="stack__next">Resolve primeiro</span>}
+                {/* the hand-played table resolves nothing: the order is only what the table agreed */}
+                {e.resolvesNext && view.play !== 'table' && <span className="stack__next">Resolve primeiro</span>}
               </div>
               <div className="stack__title">
                 {e.name}
-                {!e.scripted && <em className="stack__paper">papelão</em>}
+                {!e.scripted && view.play !== 'table' && <em className="stack__paper">papelão</em>}
               </div>
               {e.description && <div className="stack__desc">{e.description}</div>}
               {(e.targets.length > 0 || e.x > 0) && (
@@ -502,7 +503,7 @@ function ManaPips({ pips, float }: { pips: [string, number][]; float: [string, n
 }
 
 function floatingPips(view: PlayerView, seat: Seat): [string, number][] {
-  const mana = view.players[seat]?.mana ?? {};
+  const mana = manaPoolOf(view, seat);
   return MANA_TYPES.filter((t) => (mana[t] ?? 0) > 0).map((t) => [t, mana[t]!]);
 }
 
@@ -512,9 +513,9 @@ function floatingPips(view: PlayerView, seat: Seat): [string, number][] {
  * A commander out of sight borrows its owner's remembered art — only when
  * that owner has one commander, so a partner never wears the other's face.
  */
-function CommanderHits({ view, seat }: { view: PlayerView; seat: Seat }) {
+function CommanderHits({ view, seat, onAdjust }: { view: PlayerView; seat: Seat; onAdjust?: (commander: CardId, delta: number) => void }) {
   const plateOf = usePlateOf(view);
-  const hits = commanderDamageTaken(view, seat);
+  const hits = onAdjust ? commanderDamageRows(view, seat) : commanderDamageTaken(view, seat);
   if (hits.length === 0) return null;
   return (
     <span className="playerbar__hits">
@@ -527,7 +528,18 @@ function CommanderHits({ view, seat }: { view: PlayerView; seat: Seat }) {
             key={h.cardId}
             className={`cmd-hit${h.lethal ? ' is-lethal' : ''}`}
             data-hue={h.owner ?? undefined}
-            title={`${h.damage} de dano de comandante de ${h.name} — 21 do mesmo comandante é letal`}
+            title={
+              onAdjust
+                ? `${h.damage} de dano de comandante de ${h.name} — clique soma 1, botão direito tira 1. Ninguém sai da mesa por isso.`
+                : `${h.damage} de dano de comandante de ${h.name} — 21 do mesmo comandante é letal`
+            }
+            {...(onAdjust
+              ? {
+                  role: 'button',
+                  onClick: (e: MouseEvent) => (e.stopPropagation(), onAdjust(h.cardId, 1)),
+                  onContextMenu: (e: MouseEvent) => (e.preventDefault(), e.stopPropagation(), onAdjust(h.cardId, -1)),
+                }
+              : {})}
           >
             <i className="cmd-hit__art" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
               {art ? null : h.name.replace(/^#/, '').charAt(0)}
@@ -566,6 +578,7 @@ export function PlayerBar({
   lifeControls,
   manaControls,
   onRemoveEmblem,
+  onCommanderDamage,
   onFocusSeat,
   focused,
   away,
@@ -579,6 +592,8 @@ export function PlayerBar({
   lifeControls?: ReactNode;
   manaControls?: ReactNode;
   onRemoveEmblem?: (emblemId: number) => void;
+  /** the hand-played table: commander damage this seat took, adjusted by hand */
+  onCommanderDamage?: (commander: CardId, delta: number) => void;
   /** click the bar to focus this seat's board (vista) when not picking an attack target */
   onFocusSeat?: (seat: Seat) => void;
   /** this seat's board is the one in focus: clicking the bar goes back to the table */
@@ -604,7 +619,8 @@ export function PlayerBar({
   const { pips, lands, creatures, total } = availableMana(view, seat);
   const monarch = view.designations.monarch === seat;
   const initiative = view.designations.initiative === seat;
-  const counters = Object.entries(p.counters).filter(([, v]) => v > 0);
+  // `mana:*` counters are the hand-played table's pool — shown with the mana, not as marks
+  const counters = Object.entries(p.counters).filter(([c, v]) => v > 0 && !c.startsWith('mana:'));
   const emblems = view.emblems.filter((e) => e.controller === seat);
   const players = interaction?.players;
   const attack = interaction?.attack;
@@ -701,7 +717,7 @@ export function PlayerBar({
             {you && p.name !== 'Você' && <em className="playerbar__you">você</em>}
           </span>
           <span className="playerbar__line">
-            <CommanderHits view={view} seat={seat} />
+            <CommanderHits view={view} seat={seat} onAdjust={onCommanderDamage} />
 
             {(!noMana || manaControls) && (
               <span className={`playerbar__mana${open === 'mana' ? ' is-open' : ''}`}>

@@ -54,6 +54,8 @@ export function MatchIntro({ view, youSeat, onComplete }: { view: PlayerView; yo
               <IntroPlate key={p.seat} plate={p} from={{ y: -120 }} delay={i * 0.08} d={d} />
             ))}
           </div>
+          {/* the goldfish has nobody to face: just your commander */}
+          {opponents.length > 0 && (
           <motion.div
             className="match-intro__vs"
             initial={{ scale: 2.2, opacity: 0 }}
@@ -62,6 +64,7 @@ export function MatchIntro({ view, youSeat, onComplete }: { view: PlayerView; yo
           >
             VS
           </motion.div>
+          )}
           <div className="match-intro__row">
             <IntroPlate plate={you} from={{ y: 120 }} delay={0.15} d={d} you />
           </div>

@@ -139,8 +139,28 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
   if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false, dockStartsOpen: false };
 
   if (!pending) {
+    // the hand-played table asks nothing between gestures: say whose turn it is, not "wait"
+    const tableTurn = view.play === 'table' && view.turn.number > 0 && !view.over;
+    const turnOf = view.players[view.turn.active]?.name ?? `assento ${view.turn.active}`;
     return {
-      node: <span className="prompt__idle">{snapshot.queued > 0 ? 'Animando…' : 'Aguarde…'}</span>,
+      node: (
+        <span className="prompt__idle">
+          {snapshot.queued > 0 ? (
+            'Animando…'
+          ) : tableTurn ? (
+            view.turn.active === youSeat ? (
+              'Seu turno — jogue à mão; F6 passa o turno'
+            ) : (
+              <>
+                Turno de <b data-hue={view.turn.active}>{turnOf}</b>
+                {awaySeats.has(view.turn.active) ? ' (ausente)' : ''}
+              </>
+            )
+          ) : (
+            'Aguarde…'
+          )}
+        </span>
+      ),
       interaction: NO_INTERACTION,
       yourMove: false,
       dockStartsOpen: false,

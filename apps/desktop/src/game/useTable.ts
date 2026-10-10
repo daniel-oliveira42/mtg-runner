@@ -11,7 +11,7 @@ import { MAX_ATTEMPTS } from './reconnect';
 import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, canArmPassTurn, parsePolicy, wirePolicy, type Phase, type SkipAheadMode, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { applySkipAheadStatus, yieldPreferences } from './skipAhead';
-import { BOT_SEATS, tableConfig, YOU } from './setup';
+import { BOT_SEATS, goldfishConfig, tableConfig, YOU } from './setup';
 import type { Fall } from './gameSummary';
 import { preloadOpeningArt } from './preloadOpeningArt';
 import { NarrativeStore, narrativeDiagnostics, type NarrativeSnapshot } from './narrative';
@@ -57,7 +57,8 @@ function savePolicy(policy: YieldPolicy): void {
 export type TableSource =
   // `firstPlayer` (ADR-051): omitted keeps today's default (seat 0 starts).
   // `seed`: when set, the opening deal uses it; restart always rolls a fresh one.
-  | { mode: 'solo'; yourDeckIndex: number; firstPlayer?: StartingPlayerRule; seed?: number }
+  // `goldfish`: you alone at the hand-played table — no bots, no first-player rule.
+  | { mode: 'solo'; yourDeckIndex: number; firstPlayer?: StartingPlayerRule; seed?: number; goldfish?: boolean }
   | { mode: 'network'; url: string; seat: Seat };
 
 export interface Table {
@@ -343,9 +344,10 @@ export function useTable(source: TableSource | null): Table {
       // that is three of them, and with four it would be none.
       const seed = soloRestartSeed.current ?? source.seed ?? randomSeed();
       soloRestartSeed.current = null;
-      send({ type: 'bots', seats: BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
+      send({ type: 'bots', seats: source.goldfish ? [] : BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
       send({ type: 'options', policy: wirePolicy(yieldPolicyRef.current), seat: YOU });
-      send({ type: 'create', config: tableConfig(seed, source.yourDeckIndex, source.firstPlayer), viewer: YOU });
+      const config = source.goldfish ? goldfishConfig(seed, source.yourDeckIndex) : tableConfig(seed, source.yourDeckIndex, source.firstPlayer);
+      send({ type: 'create', config, viewer: YOU });
     } else {
       // The host decides bots, options and the config — this Worker only relays.
       send({ type: 'connect', url: source.url });
@@ -459,10 +461,16 @@ export function useTable(source: TableSource | null): Table {
   }, [applyPolicy, queue, youSeat, connected]);
 
   const startPassTurn = useCallback(() => {
+    // The hand-played table has no priority to yield: passing the turn is the active seat's gesture.
+    const { view } = queue.getSnapshot();
+    if (view?.play === 'table') {
+      if (!view.over && connected && view.turn.number > 0 && view.turn.active === youSeat) act({ type: 'manual.passTurn', seat: youSeat });
+      return;
+    }
     // Repeated clicks/keypresses keep the same one-shot command.
     if (yieldPolicyRef.current.skipAhead?.mode === 'nextTurn') return;
     startSkipAhead('nextTurn');
-  }, [startSkipAhead]);
+  }, [startSkipAhead, queue, connected, youSeat, act]);
 
   const cancelAdvance = useCallback(() => {
     passTurnArmedOn.current = null;

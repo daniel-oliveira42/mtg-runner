@@ -1,0 +1,60 @@
+/**
+ * The host picks, before the room starts, how the whole table plays: the
+ * scripted game (the default — priority, stack, scripts, bots allowed) or the
+ * hand-played table (`play: 'table'`, EDHPlay-style, humans only). Sits next
+ * to `FirstPlayerPicker` in `WaitingRoom.tsx` and borrows its look. There is
+ * no switching mid-game.
+ */
+import { Hand, Sparkles } from 'lucide-react';
+import type { PlayMode } from '@mtg-runner/engine';
+import { Icon } from './Icon';
+
+const STORAGE_KEY = 'mtg-runner.playMode';
+
+export function loadPlayModeChoice(): PlayMode {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'table' ? 'table' : 'scripted';
+  } catch {
+    return 'scripted';
+  }
+}
+
+export function savePlayModeChoice(choice: PlayMode): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, choice);
+  } catch {
+    // private window / storage disabled — the choice just won't survive a reload
+  }
+}
+
+export function PlayModePicker({ value, onChange }: { value: PlayMode; onChange: (choice: PlayMode) => void }) {
+  return (
+    <div className="firstplayerpicker">
+      <span className="firstplayerpicker__label">Regras</span>
+      <div className="firstplayerpicker__options">
+        <button
+          type="button"
+          className={`firstplayerpicker__opt ${value === 'scripted' ? 'is-picked' : ''}`}
+          onClick={() => onChange('scripted')}
+        >
+          <span className="firstplayerpicker__icon">
+            <Icon icon={Sparkles} size={16} />
+          </span>
+          <span className="firstplayerpicker__title">Scriptada</span>
+          <span className="firstplayerpicker__hint">A engine cuida de prioridade, pilha e combate; aceita bots</span>
+        </button>
+        <button
+          type="button"
+          className={`firstplayerpicker__opt ${value === 'table' ? 'is-picked' : ''}`}
+          onClick={() => onChange('table')}
+        >
+          <span className="firstplayerpicker__icon">
+            <Icon icon={Hand} size={16} />
+          </span>
+          <span className="firstplayerpicker__title">Mesa</span>
+          <span className="firstplayerpicker__hint">Tudo à mão, como no EDHPlay; só pessoas, sem bots</span>
+        </button>
+      </div>
+    </div>
+  );
+}

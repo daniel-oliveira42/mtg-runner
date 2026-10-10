@@ -3,10 +3,11 @@
  * get whatever is left of the pool, assigned by `assignBotDecks` once a seed
  * exists (see `useTable`). A tile selects; "Jogar" commits the deck, the
  * optional seed and who starts (ADR-051) together. The last deck played comes
- * back selected.
+ * back selected. "Goldfish" commits the same deck to the hand-played table,
+ * alone — no bots, no first-player rule.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, Play, SlidersHorizontal } from 'lucide-react';
+import { Eye, Fish, Play, SlidersHorizontal } from 'lucide-react';
 import type { StartingPlayerRule } from '@mtg-runner/engine';
 import { BUNDLES, hasRealDecks, type DeckOption } from '../game/setup';
 import { deckCard, manaCurve, type DeckCard } from '../game/deckGallery';
@@ -49,11 +50,14 @@ function cardFor(opt: DeckOption, bundle: DeckBundle | undefined): DeckCard {
 export function DeckPicker({
   options,
   onPick,
+  onGoldfish,
   onBack,
   onArt,
 }: {
   options: DeckOption[];
   onPick: (index: number, firstPlayer: StartingPlayerRule, seed?: number) => void;
+  /** you alone at the hand-played table (`play: 'table'`), to test the deck */
+  onGoldfish?: (index: number, seed?: number) => void;
   onBack: () => void;
   /** the stage behind the gallery follows the deck in focus */
   onArt?: (art: string | undefined) => void;
@@ -71,7 +75,7 @@ export function DeckPicker({
     setFirstPlayer(choice);
     saveFirstPlayerChoice(choice);
   };
-  const commit = (index: number) => {
+  const commit = (index: number, goldfish = false) => {
     const seed = parseSeedInput(seedText);
     if (seed === 'invalid') {
       setSeedError('Use só números, ou deixe vazia.');
@@ -79,7 +83,8 @@ export function DeckPicker({
     }
     setSeedError(null);
     saveLastDeck(index);
-    onPick(index, firstPlayer, seed);
+    if (goldfish && onGoldfish) onGoldfish(index, seed);
+    else onPick(index, firstPlayer, seed);
   };
 
   const focus = hovered ?? selected;
@@ -136,6 +141,17 @@ export function DeckPicker({
               <button type="button" className="btn-ghost" onClick={() => setViewing(options[selected]!.index)}>
                 <Icon icon={Eye} size={14} />
                 Ver deck
+              </button>
+            ) : null}
+            {onGoldfish ? (
+              <button
+                type="button"
+                className="btn-ghost"
+                title="Só você e o deck, na mesa à mão: sem bot, sem oponente"
+                onClick={() => commit(options[selected]!.index, true)}
+              >
+                <Icon icon={Fish} size={14} />
+                Goldfish
               </button>
             ) : null}
             <button type="button" className="btn-hero" onClick={() => commit(options[selected]!.index)}>

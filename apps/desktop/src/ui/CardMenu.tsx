@@ -15,7 +15,7 @@
  * them.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { expandAssist, MANA_TYPES, type Action, type ManualZone, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
+import { expandAssist, MANA_TYPES, type Action, type ManualZone, type ObjectId, type Zone, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { useDismiss } from './useDismiss';
@@ -36,13 +36,18 @@ export function menuCard(view: PlayerView, objectId: ObjectId): ObjectView | und
   return [
     ...view.battlefield,
     ...view.zones.flatMap((z) => [...z.hand.filter(visible), ...z.graveyard, ...z.exile.filter(visible), ...z.command]),
+    ...view.stack.flatMap((s) => (s.spell ? [s.spell] : [])),
   ].find((c) => c.objectId === objectId);
 }
 
 export function canOpenCardMenu(view: PlayerView, seat: Seat, card: ObjectView): boolean {
-  // a spell on the stack is the engine's to move (manual.counter lives on the stack item)
-  return !!view.players[seat]?.manualAllowed && card.zone !== 'stack';
+  // in the scripted game a spell on the stack is the engine's to move (manual.counter lives
+  // on the stack item); at the hand-played table the stack is one more place to move cards
+  return !!view.players[seat]?.manualAllowed && (card.zone !== 'stack' || view.play === 'table');
 }
+
+/** The hand-played table only: put a card on the stack by hand — nothing resolves it. */
+export const STACK_MOVE: { label: string; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean } = { label: 'Pilha', to: 'stack' };
 
 export const MOVES: { label: string; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }[] = [
   { label: 'Campo', to: 'battlefield' },
@@ -162,8 +167,10 @@ export function CardMenu({
   const openSub = (key: string, e: ReactMouseEvent<HTMLElement>) => setSub({ key, anchor: e.currentTarget.getBoundingClientRect() });
 
   const src = view.players[you]?.manaSources.find((s) => s.objectId === id);
+  const tableMode = view.play === 'table';
   const produceItem = () => {
-    if (!onBf || !src || src.debt) return null;
+    // the hand-played table has no payment pool: tapping a basic land counts its mana instead
+    if (tableMode || !onBf || !src || src.debt) return null;
     const fixed = fixedProducePips(src);
     if (fixed) {
       return item('produce', 'Produzir mana', () =>
@@ -331,7 +338,7 @@ export function CardMenu({
           {submenu(
             'move',
             'Mover para',
-            MOVES.filter((m) => m.to !== card.zone).map((m) =>
+            [...MOVES, ...(view.play === 'table' ? [STACK_MOVE] : [])].filter((m) => m.to !== card.zone).map((m) =>
               item(
                 m.label,
                 m.label,
@@ -404,6 +411,7 @@ export function CardMenu({
               : item('copy', 'Criar ficha cópia', () => once({ type: 'manual.copyToken', seat: you, objectId: id })))}
 
           {(card.zone === 'exile' || card.zone === 'graveyard') &&
+            !tableMode &&
             alive.length > 1 &&
             submenu(
               'mayPlay',

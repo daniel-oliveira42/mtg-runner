@@ -114,6 +114,24 @@ export function commanderDamageTaken(view: PlayerView, seat: Seat): CommanderHit
     .sort((a, b) => b.damage - a.damage);
 }
 
+/**
+ * The hand-played table: one row per commander of every other seat still in
+ * the game, damage or not, so the table can add the first point by hand.
+ */
+export function commanderDamageRows(view: PlayerView, seat: Seat): CommanderHit[] {
+  const p = view.players[seat];
+  if (!p) return [];
+  return view.players
+    .filter((o) => o.seat !== seat && !o.lost)
+    .flatMap((o) =>
+      o.commanders.map((cardId) => {
+        const object = findByCardId(view, cardId);
+        const damage = p.commanderDamage[cardId] ?? 0;
+        return { cardId, name: object?.name ?? `#${cardId}`, damage, lethal: damage >= 21, owner: o.seat, object };
+      }),
+    );
+}
+
 export interface RevealedCard {
   card: ObjectView;
   /** "mão", "topo da biblioteca", "biblioteca, 3ª do topo" */

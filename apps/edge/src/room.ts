@@ -8,7 +8,7 @@
  * LinearBots and then createGame.
  */
 import { LinearBot } from '@mtg-runner/ai';
-import type { PlayerController, Seat, StartingPlayerRule } from '@mtg-runner/engine';
+import type { PlayerController, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { Host, routeSeatMessage, type FromWorker, type HostSnapshot } from '@mtg-runner/host';
 import { bundleCatalog, customArtPayload, isBundleIndex, labelsFromPicks, roomConfig, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
@@ -47,6 +47,8 @@ export interface RoomMeta {
   playerCount?: number;
   /** ADR-051: how the first player is decided; unset (old room, or client that never sent it) keeps seat 0 */
   firstPlayer?: StartingPlayerRule;
+  /** the host's pick at start; unset is the scripted game */
+  play?: PlayMode;
 }
 
 function roomIdOf(ctx: DurableObjectState): string {
@@ -432,7 +434,7 @@ export class Room implements DurableObject {
 
     if (request.method === 'POST' && url.pathname === '/start') {
       if (!this.meta) return Response.json({ error: 'no room' }, { status: 404 });
-      let body: { lobbyToken?: string; botCount?: number; firstPlayer?: string } = {};
+      let body: { lobbyToken?: string; botCount?: number; firstPlayer?: string; play?: string } = {};
       try {
         body = (await request.json()) as typeof body;
       } catch {
@@ -451,6 +453,10 @@ export class Room implements DurableObject {
         return Response.json({ error: 'invalid firstPlayer' }, { status: 400 });
       }
       const firstPlayer = body.firstPlayer as StartingPlayerRule | undefined;
+      if (body.play !== undefined && body.play !== 'scripted' && body.play !== 'table') {
+        return Response.json({ error: 'invalid play' }, { status: 400 });
+      }
+      const play = body.play === 'table' ? ('table' as const) : undefined;
       const now = Date.now();
       const occupied = occupiedSeats(this.meta.lastSeen, now, this.liveLobbySeats());
       const missingDecks = occupied.filter(
@@ -460,7 +466,14 @@ export class Room implements DurableObject {
         return Response.json({ error: 'need-decks' }, { status: 400 });
       }
       const empty = 4 - occupied.length;
-      const botCount = body.botCount === undefined ? empty : Number(body.botCount);
+      // table mode is humans only: no bot fills an empty seat, and two people are the minimum
+      if (play === 'table' && body.botCount !== undefined && Number(body.botCount) !== 0) {
+        return Response.json({ error: 'table mode has no bots' }, { status: 400 });
+      }
+      if (play === 'table' && occupied.length < 2) {
+        return Response.json({ error: 'need at least two players (table mode has no bots)' }, { status: 400 });
+      }
+      const botCount = play === 'table' ? 0 : body.botCount === undefined ? empty : Number(body.botCount);
       const plan = planStart(occupied, botCount);
       if (!plan.ok) {
         const message =
@@ -497,9 +510,10 @@ export class Room implements DurableObject {
       this.meta.lobbyGrace = {};
       this.meta.phase = 'playing';
       this.meta.firstPlayer = firstPlayer;
+      this.meta.play = play;
       this.host = this.buildHost(plan.botGameSeats);
       await this.host.create(
-        roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer),
+        roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play),
       );
       await this.persist();
       this.broadcastLobby();
@@ -666,7 +680,7 @@ export class Room implements DurableObject {
         const buf = new Uint32Array(1);
         crypto.getRandomValues(buf);
         meta.seed = buf[0]! % 1_000_000;
-        return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer);
+        return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play);
       },
       reply: (m) => {
         try {

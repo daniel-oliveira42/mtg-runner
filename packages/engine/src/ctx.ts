@@ -338,6 +338,7 @@ export function moveCard(
  */
 function enteringCounters(state: GameState, obj: GameObject, controller: Seat, faceIndex: number): Record<string, number> {
   const out: Record<string, number> = {};
+  if (state.play === 'table') return out; // table mode reads no script
   const add = (counter: string, n: number) => {
     if (n > 0) out[counter] = (out[counter] ?? 0) + n;
   };
@@ -366,6 +367,7 @@ function computeCharacteristicsAs(state: GameState, obj: GameObject, faceIndex: 
 
 /** The loyalty a permanent enters with, if that face is a planeswalker (ADR-033). */
 function startingLoyalty(state: GameState, obj: GameObject, faceIndex: number): number | null {
+  if (state.play === 'table') return null; // the table puts loyalty counters by hand
   const def = state.defs[state.cards[obj.cardId]!.oracleId];
   const face = def?.faces[faceIndex] ?? def?.faces[0];
   if (!face || !face.types.includes('Planeswalker')) return null;
@@ -379,6 +381,7 @@ function startingLoyalty(state: GameState, obj: GameObject, faceIndex: number): 
  * reveal a card) enters tapped and `ask`s its controller before priority.
  */
 function entryTapped(state: GameState, obj: GameObject, controller: Seat, faceIndex = 0): { tapped: boolean; ask: boolean; forced: boolean } {
+  if (state.play === 'table') return { tapped: false, ask: false, forced: false };
   const entering = computeCharacteristicsAs(state, obj, faceIndex);
   const forced = state.battlefield.some(id => {
     const holder = state.objects[id];
@@ -879,6 +882,8 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
  */
 export function fireTriggers(ctx: Ctx, ev: TriggerEvent, additional: { holder: Holder; ability: Triggered }[] = []): void {
   if (runawayStopped(ctx)) return;
+  // Table mode: no card triggers — the table reads the card and does it by hand.
+  if (ctx.state.play === 'table') return;
   const state = ctx.state;
   const found = [...additional];
 
@@ -968,6 +973,7 @@ export function withReflexiveTrigger(ctx: Ctx, reflexive: { holder: Holder; abil
 /** CR 603.8: battlefield state triggers whose condition holds and that have no instance waiting, queued or on the stack. */
 export function fireStateTriggers(ctx: Ctx): void {
   if (runawayStopped(ctx)) return;
+  if (ctx.state.play === 'table') return;
   const state = ctx.state;
   const live = (cardId: number, abilityIndex: number) =>
     state.triggerBatches.some(b => b.items.some(i => i.cardId === cardId && i.abilityIndex === abilityIndex)) ||

@@ -181,6 +181,11 @@ export class Host {
       this.broadcastPresence();
       return;
     }
+    // table mode has no priority to pass: the away active seat's turn goes on instead
+    if (this.state!.play === 'table') {
+      await this.submitInner({ type: 'manual.passTurn', seat: target });
+      return;
+    }
     const pending = this.state!.pending!;
     await this.submitInner({
       type: 'decide',
@@ -195,8 +200,9 @@ export class Host {
     if (from === target) return 'not away';
     if (!this.sinks.has(from)) return 'not your seat';
     if (!this.seen.has(target) || this.bots.has(target) || this.sinks.has(target)) return 'not away';
-    if (op === 'bot') return bot ? null : 'bot controller required';
+    if (op === 'bot') return this.state.play === 'table' ? 'table mode has no bots' : bot ? null : 'bot controller required';
     if (op === 'concede') return null;
+    if (this.state.play === 'table') return this.state.turn.number > 0 && this.state.turn.active === target ? null : 'cannot pass that turn';
     const pending = this.state.pending;
     if (!pending || pending.seat !== target || pending.kind !== 'priority') return 'cannot pass that decision';
     return null;
