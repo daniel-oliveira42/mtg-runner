@@ -3,9 +3,16 @@
  * defender). Pointer gestures live in `useBlockPointer` / `useAttackPointer`
  * (wired on `.table__body`) so React keeps the listener across Fast Refresh —
  * a mount-only window listener would go silent after HMR.
+ *
+ * The drawing itself — measuring cards and seat bars, finding what is under
+ * the pointer, fanning several arrows into one target, the curve and its head,
+ * the live preview — is shared: the scripted declaration (`CombatArrows`,
+ * `AttackArrows`) and the hand-played table's marks (`MarkArrows`) each hand
+ * it their own links. Neither borrows the other's data: the table has no
+ * legal-target lists and no pending combat.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import type { ObjectId, PlayerView, Seat } from '@mtg-runner/engine';
+import type { ObjectId, PlayerView, Seat, TableMark } from '@mtg-runner/engine';
 import {
   isLegalAttack,
   resolveAttackGesture,
@@ -41,11 +48,13 @@ function fanSlotsByX(froms: Point[]): FanSlot[] {
   return slots;
 }
 
-type Shot = { key: string; d: string; head: string; drag?: boolean; ok?: boolean };
+/** One arrow ready to draw. `hue` overrides the layer's (a table mark is in its author's). */
+type Shot = { key: string; d: string; head: string; drag?: boolean; ok?: boolean; hue?: Seat };
 
 type SeatEdge = { left: number; right: number; width: number; bottom: Point };
 
-function objectIdsAt(x: number, y: number): ObjectId[] {
+/** Every card under a screen point, topmost first. */
+export function objectIdsAt(x: number, y: number): ObjectId[] {
   const found: ObjectId[] = [];
   for (const node of document.elementsFromPoint(x, y)) {
     if (!(node instanceof Element)) continue;
@@ -58,7 +67,8 @@ function objectIdsAt(x: number, y: number): ObjectId[] {
   return found;
 }
 
-function seatAt(x: number, y: number): Seat | null {
+/** The seat bar (`data-seat`) under a screen point. */
+export function seatAt(x: number, y: number): Seat | null {
   for (const node of document.elementsFromPoint(x, y)) {
     if (!(node instanceof Element)) continue;
     const host = node.closest('[data-seat]');
@@ -99,6 +109,86 @@ function measureSeats(container: HTMLElement, seats: Iterable<Seat>): Map<Seat, 
     out.set(seat, { left, right: left + r.width, width: r.width, bottom: { x: left + r.width / 2, y: r.bottom - origin.top } });
   }
   return out;
+}
+
+/**
+ * Card and seat-bar edges relative to `containerRef`, re-measured for a few
+ * frames after `key` changes (cards are still flying in) and on resize.
+ */
+function useEdges(
+  containerRef: RefObject<HTMLElement | null>,
+  objectIds: readonly ObjectId[],
+  seatList: readonly Seat[],
+  key: unknown[],
+): { edges: Map<ObjectId, CardEdges>; seats: Map<Seat, SeatEdge> } {
+  const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
+  const [seats, setSeats] = useState<Map<Seat, SeatEdge>>(new Map());
+  const live = useRef({ objectIds, seatList });
+  live.current = { objectIds, seatList };
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    let frames = 0;
+    let raf = 0;
+    const measure = () => {
+      setEdges(measureCards(container, live.current.objectIds));
+      if (live.current.seatList.length) setSeats(measureSeats(container, live.current.seatList));
+    };
+    const tick = () => {
+      measure();
+      if (frames++ < 24) raf = requestAnimationFrame(tick);
+    };
+    tick();
+    const ro = new ResizeObserver(measure);
+    ro.observe(container);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+    // the caller's key lists what its arrows depend on
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [containerRef, ...key]);
+  return { edges, seats };
+}
+
+/**
+ * Arrows from several cards into one target, spread so they don't overlap:
+ * tips fan across a card (fanEnd); a seat bar is a wide horizontal edge, so
+ * its tips spread along the bar, ordered by the sources' own x so
+ * neighbouring arrows don't swap sides.
+ */
+function fanInto(
+  arrows: Shot[],
+  edges: Map<ObjectId, CardEdges>,
+  pack: readonly ObjectId[],
+  target: Point,
+  width: number,
+  key: (source: ObjectId) => string,
+  bar?: SeatEdge,
+  hue?: (source: ObjectId) => Seat | undefined,
+): void {
+  const live = pack.filter((a) => edges.has(a));
+  const froms = live.map((a) => exitToward(edges.get(a)!.box, target));
+  const slots = bar ? fanSlotsByX(froms) : fanSlots(froms, target);
+  const spread = fanSpreadFor(width, live.length, bar ? {} : { max: 16 });
+  live.forEach((source, i) => {
+    const from = froms[i]!;
+    const slot = slots[i]!;
+    const end = bar
+      ? { x: clamp(target.x + fanOffset(slot.count, slot.index, spread), bar.left, bar.right), y: target.y }
+      : fanEnd(from, target, slot, spread);
+    const { d, head } = arrowShot(from, end, 11, slot);
+    arrows.push({ key: key(source), d, head, hue: hue?.(source) });
+  });
+}
+
+/** Where arrows aimed at a card end: its edge facing the mean of their sources. */
+function intoCard(edges: Map<ObjectId, CardEdges>, sources: readonly ObjectId[], target: ObjectId): { point: Point; width: number } | null {
+  const edge = edges.get(target);
+  if (!edge) return null;
+  const mean = sources.map((a) => edges.get(a)?.center).filter((p): p is Point => !!p);
+  const aim = mean.length ? { x: mean.reduce((n, p) => n + p.x, 0) / mean.length, y: mean.reduce((n, p) => n + p.y, 0) / mean.length } : edge.center;
+  return { point: edgeToward(edge.box, aim), width: edge.width };
 }
 
 export function useBlockPointer(
@@ -324,12 +414,12 @@ export function useAttackPointer(
  * the dash animation is length-independent) and its head lands last; the live
  * drag preview stays a plain dashed line that follows the pointer.
  */
-function ArrowLayer({ arrows, hue, declared }: { arrows: Shot[]; hue: Seat; declared?: boolean }) {
+function ArrowLayer({ arrows, hue, declared, className }: { arrows: Shot[]; hue: Seat; declared?: boolean; className?: string }) {
   if (arrows.length === 0) return null;
   return (
-    <svg className={`combat-arrows${declared ? ' combat-arrows--declared' : ''}`} data-hue={hue} aria-hidden>
+    <svg className={`combat-arrows${declared ? ' combat-arrows--declared' : ''}${className ? ` ${className}` : ''}`} data-hue={hue} aria-hidden>
       {arrows.map((a) => (
-        <g key={a.key} className={`combat-arrows__shot${a.drag ? ' is-drag' : ''}${a.ok ? ' is-ok' : ''}`}>
+        <g key={a.key} className={`combat-arrows__shot${a.drag ? ' is-drag' : ''}${a.ok ? ' is-ok' : ''}`} data-hue={a.hue}>
           {!a.drag && <path className="combat-arrows__glow" d={a.d} pathLength={1} />}
           <path className="combat-arrows__line" d={a.d} pathLength={a.drag ? undefined : 1} />
           <polygon className="combat-arrows__head" points={a.head} />
@@ -350,30 +440,10 @@ interface BlockArrowsProps {
 }
 
 export function CombatArrows({ containerRef, block, drag, hue, declared }: BlockArrowsProps) {
-  const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
-
-  const idKey = [...new Set([...block.canBlock.keys(), ...block.attackers, ...block.assignments.keys(), ...block.assignments.values()])]
-    .sort((a, b) => a - b)
-    .join(',');
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const ids = idKey ? idKey.split(',').map(Number) : [];
-    let frames = 0;
-    let raf = 0;
-    const tick = () => {
-      setEdges(measureCards(container, ids));
-      if (frames++ < 24) raf = requestAnimationFrame(tick);
-    };
-    tick();
-    const ro = new ResizeObserver(() => setEdges(measureCards(container, ids)));
-    ro.observe(container);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [containerRef, idKey, block.assignments]);
+  const ids = [...new Set([...block.canBlock.keys(), ...block.attackers, ...block.assignments.keys(), ...block.assignments.values()])].sort(
+    (a, b) => a - b,
+  );
+  const { edges } = useEdges(containerRef, ids, [], [ids.join(','), block.assignments]);
 
   const byAttacker = new Map<ObjectId, ObjectId[]>();
   for (const [blocker, attacker] of block.assignments) {
@@ -429,8 +499,6 @@ interface AttackArrowsProps {
 }
 
 export function AttackArrows({ containerRef, attack, drag, hue, declared }: AttackArrowsProps) {
-  const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
-  const [seats, setSeats] = useState<Map<Seat, SeatEdge>>(new Map());
 
   const objectIds = [
     ...new Set([
@@ -444,29 +512,7 @@ export function AttackArrows({ containerRef, attack, drag, hue, declared }: Atta
   const seatList = [...new Set([...attack.canAttack.values()].flat())].sort((a, b) => a - b);
   const seatKey = seatList.join(',');
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    let frames = 0;
-    let raf = 0;
-    const measure = () => {
-      setEdges(measureCards(container, objectIds));
-      setSeats(measureSeats(container, seatList));
-    };
-    const tick = () => {
-      measure();
-      if (frames++ < 24) raf = requestAnimationFrame(tick);
-    };
-    tick();
-    const ro = new ResizeObserver(measure);
-    ro.observe(container);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-    // objectIds / seatList rebuilt each render; keys are the stable deps
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [containerRef, idKey, seatKey, attack.assignments, attack.walkers]);
+  const { edges, seats } = useEdges(containerRef, objectIds, seatList, [idKey, seatKey, attack.assignments, attack.walkers]);
 
   const bySeat = new Map<Seat, ObjectId[]>();
   const byWalker = new Map<ObjectId, ObjectId[]>();
@@ -485,35 +531,17 @@ export function AttackArrows({ containerRef, attack, drag, hue, declared }: Atta
 
   const arrows: Shot[] = [];
 
-  // Planeswalker tips fan across the shot (fanEnd); a seat bar is a wide
-  // horizontal edge, so its tips spread along the bar, ordered by the
-  // attackers' own x so neighbouring arrows don't swap sides.
-  const fanInto = (pack: ObjectId[], target: Point, width: number, key: (attacker: ObjectId) => string, bar?: SeatEdge) => {
-    const live = pack.filter((a) => drag?.from !== a && edges.has(a));
-    const froms = live.map((a) => exitToward(edges.get(a)!.box, target));
-    const slots = bar ? fanSlotsByX(froms) : fanSlots(froms, target);
-    const spread = fanSpreadFor(width, live.length, bar ? {} : { max: 16 });
-    live.forEach((attacker, i) => {
-      const from = froms[i]!;
-      const slot = slots[i]!;
-      const end = bar
-        ? { x: clamp(target.x + fanOffset(slot.count, slot.index, spread), bar.left, bar.right), y: target.y }
-        : fanEnd(from, target, slot, spread);
-      const { d, head } = arrowShot(from, end, 11, slot);
-      arrows.push({ key: key(attacker), d, head });
-    });
-  };
+  // the attacker being dragged is drawn by the preview instead
+  const notDragged = (pack: ObjectId[]) => pack.filter((a) => drag?.from !== a);
   for (const [pw, pack] of byWalker) {
-    const pwEdge = edges.get(pw);
-    if (!pwEdge) continue;
-    const mean = pack.map((a) => edges.get(a)?.center).filter((p): p is Point => !!p);
-    const aim = mean.length ? { x: mean.reduce((n, p) => n + p.x, 0) / mean.length, y: mean.reduce((n, p) => n + p.y, 0) / mean.length } : pwEdge.center;
-    fanInto(pack, edgeToward(pwEdge.box, aim), pwEdge.width, (a) => `${a}-pw${pw}`);
+    const into = intoCard(edges, pack, pw);
+    if (!into) continue;
+    fanInto(arrows, edges, notDragged(pack), into.point, into.width, (a) => `${a}-pw${pw}`);
   }
   for (const [defender, pack] of bySeat) {
     const bar = seats.get(defender);
     if (!bar) continue;
-    fanInto(pack, bar.bottom, bar.width, (a) => `${a}-s${defender}`, bar);
+    fanInto(arrows, edges, notDragged(pack), bar.bottom, bar.width, (a) => `${a}-s${defender}`, bar);
   }
 
   if (drag) {
@@ -604,4 +632,87 @@ export function DeclaredCombatArrows({ containerRef, view }: { containerRef: Ref
       ))}
     </>
   );
+}
+
+/** The arrow being drawn at the hand-played table: local until the host takes it. */
+export interface MarkPreview {
+  sources: ObjectId[];
+  /** the pointer, relative to the container */
+  at: Point;
+  target: { kind: 'player'; seat: Seat } | { kind: 'object'; objectId: ObjectId } | null;
+}
+
+function markTargetKey(t: TableMark['target']): string {
+  return t.kind === 'player' ? `s${t.seat}` : `o${t.objectId}`;
+}
+
+/**
+ * The hand-played table's arrows (`view.marks`) for every seat: each one in
+ * its author's hue, a blocker free to point at several attackers. Nothing here
+ * checks a rule — the marks carry no legality and the engine reads none.
+ */
+export function MarkArrows({
+  containerRef,
+  marks,
+  preview,
+  hue,
+}: {
+  containerRef: RefObject<HTMLElement | null>;
+  marks: readonly TableMark[];
+  preview: MarkPreview | null;
+  /** the drawing seat: the preview's colour */
+  hue: Seat;
+}) {
+  const objectIds = [
+    ...new Set([
+      ...marks.flatMap((m) => (m.target.kind === 'object' ? [m.source, m.target.objectId] : [m.source])),
+      ...(preview?.sources ?? []),
+      ...(preview?.target?.kind === 'object' ? [preview.target.objectId] : []),
+    ]),
+  ].sort((a, b) => a - b);
+  const seatList = [
+    ...new Set([
+      ...marks.flatMap((m) => (m.target.kind === 'player' ? [m.target.seat] : [])),
+      ...(preview?.target?.kind === 'player' ? [preview.target.seat] : []),
+    ]),
+  ].sort((a, b) => a - b);
+  const signature = marks.map((m) => `${m.kind}:${m.source}:${markTargetKey(m.target)}`).join('|');
+  const { edges, seats } = useEdges(containerRef, objectIds, seatList, [objectIds.join(','), seatList.join(','), signature]);
+
+  const arrows: Shot[] = [];
+  const groups = new Map<string, { target: TableMark['target']; marks: TableMark[] }>();
+  for (const m of marks) {
+    const key = `${m.kind}:${markTargetKey(m.target)}`;
+    const g = groups.get(key) ?? { target: m.target, marks: [] };
+    g.marks.push(m);
+    groups.set(key, g);
+  }
+  for (const [gkey, g] of groups) {
+    const sources = g.marks.map((m) => m.source);
+    const by = new Map(g.marks.map((m) => [m.source, m.by]));
+    const key = (source: ObjectId) => `${gkey}:${source}`;
+    if (g.target.kind === 'player') {
+      const bar = seats.get(g.target.seat);
+      if (bar) fanInto(arrows, edges, sources, bar.bottom, bar.width, key, bar, (s) => by.get(s));
+    } else {
+      const into = intoCard(edges, sources, g.target.objectId);
+      if (into) fanInto(arrows, edges, sources, into.point, into.width, key, undefined, (s) => by.get(s));
+    }
+  }
+
+  if (preview) {
+    const t = preview.target;
+    const bar = t?.kind === 'player' ? seats.get(t.seat) : undefined;
+    const card = t?.kind === 'object' ? edges.get(t.objectId) : undefined;
+    for (const source of preview.sources) {
+      let to = bar ? { x: clamp(preview.at.x, bar.left, bar.right), y: bar.bottom.y } : card ? card.center : preview.at;
+      const fromEdge = edges.get(source);
+      const from = fromEdge ? exitToward(fromEdge.box, to) : preview.at;
+      if (card) to = edgeToward(card.box, from);
+      const { d, head } = arrowShot(from, to);
+      arrows.push({ key: `drag-${source}`, d, head, drag: true, ok: !!(bar || card) });
+    }
+  }
+
+  return <ArrowLayer arrows={arrows} hue={hue} declared className="combat-arrows--marks" />;
 }

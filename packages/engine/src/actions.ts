@@ -6,10 +6,13 @@
  */
 import type { CardId, ObjectId, Seat } from './ids';
 import type { Choice } from './decisions';
-import type { Modifier, PlayPermission, TableStep, Zone } from './state';
+import type { Modifier, PlayPermission, TableMark, TableStep, Zone } from './state';
 import type { ManaType, TokenSpec } from './cards';
 
 export type ManualZone = Exclude<Zone, 'stack'>;
+
+/** A table mark as a client asks for it: the host stamps `by`. */
+export type MarkSpec = Omit<TableMark, 'by'>;
 
 /** What a copy token may change about the card it copies ("except it's a 1/1 black and green Insect"). */
 export type TokenOverrides = Partial<Pick<TokenSpec, 'name' | 'power' | 'toughness' | 'colors' | 'types' | 'subtypes'>>;
@@ -27,6 +30,14 @@ export type Action =
   /** tap a recognized source into the floating pool; `pips` one chosen type per unit */
   | { type: 'manual.produceMana'; seat: Seat; objectId: ObjectId; pips: ManaType[] }
   | { type: 'manual.setCounters'; seat: Seat; objectId: ObjectId; counter: string; count: number }
+  /** adds `delta` to whatever the host holds now — two seats clicking + at once both count; never below 0 */
+  | { type: 'manual.adjustCounters'; seat: Seat; objectId: ObjectId; counter: string; delta: number }
+  /**
+   * `manual.moveCard` once per object, in the order given (the first ends on
+   * top of a library or the stack). One object refused leaves the others
+   * moving; a card already in `to` stays put. Ends with `cardsMovedBatch`.
+   */
+  | { type: 'manual.moveCards'; seat: Seat; objectIds: ObjectId[]; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean }
   | { type: 'manual.tap'; seat: Seat; objectId: ObjectId; tapped: boolean }
   | { type: 'manual.addModifier'; seat: Seat; objectId: ObjectId; modifier: Omit<Modifier, 'id' | 'source'> }
   | { type: 'manual.removeModifier'; seat: Seat; objectId: ObjectId; modifierId: number }
@@ -69,4 +80,15 @@ export type Action =
   /** the active seat hands the turn to the next seat alive; the marker goes back to `untap` */
   | { type: 'manual.passTurn'; seat: Seat }
   /** commander damage `player` took from `commander`, by hand; never eliminates anyone */
-  | { type: 'manual.adjustCommanderDamage'; seat: Seat; player: Seat; commander: CardId; delta: number };
+  | { type: 'manual.adjustCommanderDamage'; seat: Seat; player: Seat; commander: CardId; delta: number }
+  /**
+   * Arrows on the table. `turn` is the turn the gesture began in: a request
+   * that arrives after the turn passed is refused. Adding an existing mark or
+   * removing a missing one does nothing; a second `attack` from the same
+   * source replaces the first.
+   */
+  | { type: 'manual.addMarks'; seat: Seat; turn: number; marks: MarkSpec[] }
+  | { type: 'manual.removeMarks'; seat: Seat; turn: number; marks: MarkSpec[] }
+  | { type: 'manual.clearMarks'; seat: Seat; turn: number }
+  /** moves one stack item to `position` counted from the top (0 = top); nothing resolves, nothing else moves */
+  | { type: 'manual.reorderStack'; seat: Seat; stackId: number; position: number };

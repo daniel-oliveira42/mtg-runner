@@ -161,8 +161,11 @@ export function CardMenu({
     for (const a of actions) table.act(a);
     onClose();
   };
-  const setCounter = (counter: string, count: number) =>
-    table.act({ type: 'manual.setCounters', seat: you, objectId: id, counter, count: Math.max(0, count) });
+  // the hand-played table sends the step itself: two seats clicking + at once both count
+  const stepCounter = (counter: string, now: number, delta: number) =>
+    view.play === 'table'
+      ? table.act({ type: 'manual.adjustCounters', seat: you, objectId: id, counter, delta })
+      : table.act({ type: 'manual.setCounters', seat: you, objectId: id, counter, count: Math.max(0, now + delta) });
 
   const openSub = (key: string, e: ReactMouseEvent<HTMLElement>) => setSub({ key, anchor: e.currentTarget.getBoundingClientRect() });
 
@@ -308,11 +311,11 @@ export function CardMenu({
               return (
                 <div key={k} className="card-menu__stepper">
                   <span>{COUNTER_LABEL[k] ?? k}</span>
-                  <button type="button" aria-label={`tirar ${k}`} disabled={n === 0} onClick={() => setCounter(k, n - 1)}>
+                  <button type="button" aria-label={`tirar ${k}`} disabled={n === 0} onClick={() => stepCounter(k, n, -1)}>
                     −
                   </button>
                   <b>{n}</b>
-                  <button type="button" aria-label={`pôr ${k}`} onClick={() => setCounter(k, n + 1)}>
+                  <button type="button" aria-label={`pôr ${k}`} onClick={() => stepCounter(k, n, 1)}>
                     +
                   </button>
                 </div>

@@ -73,6 +73,7 @@ import { manaSideEffects, manaSources } from './options';
 import type { PlayMode, StartingPlayerRule } from './state';
 import { TABLE_STEPS } from './state';
 import { pruneSubjectMemory } from './trigger-subjects';
+import { addMarks, clearMarks, pruneMarks, removeMarks } from './marks';
 export interface DeckEntry {
   oracleId: OracleId;
   count: number;
@@ -182,6 +183,7 @@ export function createGame(config: GameConfig): StepResult {
     emblems: [],
     suspended: null,
     resolution: null,
+    marks: [],
   };
 
   const addCard = (seat: Seat, oracleId: OracleId, zone: 'library' | 'command', printId?: PrintId): CardId => {
@@ -249,6 +251,7 @@ export function apply(state: GameState, action: Action): StepResult {
   const ctx = new Ctx(state);
   try {
     dispatch(ctx, action);
+    pruneMarks(ctx);
     pruneSubjectMemory(ctx);
   } catch (e) {
     return { steps: [], state, pending: state.pending, error: e instanceof Error ? e.message : String(e) };
@@ -318,7 +321,15 @@ function dispatch(ctx: Ctx, action: Action): void {
 }
 
 /** Gestures that only make sense at a table without priority, payment or combat. */
-const TABLE_ONLY: ReadonlySet<Action['type']> = new Set(['manual.setStep', 'manual.passTurn', 'manual.adjustCommanderDamage']);
+const TABLE_ONLY: ReadonlySet<Action['type']> = new Set([
+  'manual.setStep',
+  'manual.passTurn',
+  'manual.adjustCommanderDamage',
+  'manual.addMarks',
+  'manual.removeMarks',
+  'manual.clearMarks',
+  'manual.reorderStack',
+]);
 /** Gestures that only serve the scripted engine — payment, priority windows, combat steps. */
 const SCRIPTED_ONLY: ReadonlySet<Action['type']> = new Set(['manual.addMana', 'manual.produceMana', 'manual.addCombat', 'manual.grantPlay']);
 
@@ -340,7 +351,7 @@ function trackTappedMana(ctx: Ctx, objectId: ObjectId): void {
   });
 }
 
-function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.moveCard' }>): void {
+function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.moveCard' }>): ObjectId {
   const o = ctx.obj(action.objectId);
   if (!o) throw new Error('no such object');
   const from = o.zone;
@@ -361,7 +372,7 @@ function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.move
     manual: true,
     ...(action.faceDown ? { faceDown: true } : {}),
   });
-  if (action.to !== 'stack') return;
+  if (action.to !== 'stack') return newId;
   // An opaque item on top, so the table sees the order; the engine never resolves it.
   const ch = computeCharacteristics(ctx.state, ctx.obj(newId)!);
   ctx.set((d) => {
@@ -382,6 +393,48 @@ function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.move
       castFrom: from,
     });
   });
+  return newId;
+}
+
+/**
+ * `manual.moveCard` per object, each one all-or-nothing: a refused move rolls
+ * back to just before it and the rest go on. The list is in the table's
+ * order, first on top — so a library top or the stack, which stack each new
+ * card above the last, is filled from the end.
+ */
+function moveCardsManually(ctx: Ctx, action: Extract<Action, { type: 'manual.moveCards' }>): void {
+  const ids = action.objectIds;
+  if (!Array.isArray(ids) || ids.length === 0) throw new Error('no cards to move');
+  if (new Set(ids).size !== ids.length) throw new Error('the same card twice');
+  const stacksUp = action.to === 'stack' || (action.to === 'library' && action.position !== 'bottom');
+  const moved: { from: ObjectId; to: ObjectId }[] = [];
+  const failed: { objectId: ObjectId; reason: string }[] = [];
+  for (const objectId of stacksUp ? [...ids].reverse() : ids) {
+    const o = ctx.obj(objectId);
+    if (!o) {
+      failed.push({ objectId, reason: 'gone' });
+      continue;
+    }
+    if (o.zone === action.to) {
+      failed.push({ objectId, reason: 'alreadyThere' });
+      continue;
+    }
+    const before = ctx.state;
+    const steps = ctx.steps.length;
+    try {
+      const to = moveCardManually(ctx, { type: 'manual.moveCard', seat: action.seat, objectId, to: action.to, position: action.position, faceDown: action.faceDown });
+      moved.push({ from: objectId, to });
+    } catch (e) {
+      ctx.state = before;
+      ctx.steps.length = steps;
+      failed.push({ objectId, reason: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  if (stacksUp) {
+    moved.reverse();
+    failed.reverse();
+  }
+  ctx.emit({ type: 'cardsMovedBatch', seat: action.seat, to: action.to, moved, failed });
 }
 
 function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void {
@@ -538,6 +591,9 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.moveCard':
       moveCardManually(ctx, action);
       return;
+    case 'manual.moveCards':
+      moveCardsManually(ctx, action);
+      return;
     case 'manual.adjustLife':
       changeLife(ctx, action.player, action.delta, 'manual');
       return;
@@ -570,6 +626,16 @@ function handleManual(ctx: Ctx, action: Action): void {
       const o = ctx.obj(action.objectId);
       if (!o) throw new Error('no such object');
       addCounters(ctx, action.objectId, action.counter, action.count - (o.counters[action.counter] ?? 0), true);
+      return;
+    }
+    case 'manual.adjustCounters': {
+      const o = ctx.obj(action.objectId);
+      if (!o) throw new Error('no such object');
+      if (!Number.isInteger(action.delta)) throw new Error('delta must be an integer');
+      if (typeof action.counter !== 'string' || !action.counter) throw new Error('a counter needs a name');
+      const before = o.counters[action.counter] ?? 0;
+      const total = Math.max(0, before + action.delta);
+      if (total !== before) addCounters(ctx, action.objectId, action.counter, total - before, true);
       return;
     }
     case 'manual.tap': {
@@ -792,6 +858,30 @@ function handleManual(ctx: Ctx, action: Action): void {
       });
       return;
     }
+    case 'manual.reorderStack': {
+      const stack = ctx.state.stack;
+      const from = stack.findIndex((s) => s.stackId === action.stackId);
+      if (from < 0) throw new Error('no such stack item');
+      if (!Number.isInteger(action.position) || action.position < 0 || action.position >= stack.length) throw new Error('no such stack position');
+      // `stack` is last = top; `position` counts from the top
+      const to = stack.length - 1 - action.position;
+      if (to === from) return;
+      const item = stack[from]!;
+      ctx.emit({ type: 'stackReordered', seat: action.seat, stackId: item.stackId, name: item.name, position: action.position }, (d) => {
+        const [moved] = d.stack.splice(from, 1);
+        d.stack.splice(to, 0, moved!);
+      });
+      return;
+    }
+    case 'manual.addMarks':
+    case 'manual.removeMarks':
+    case 'manual.clearMarks':
+      // the gesture began in an earlier turn: its arrows were already wiped with it
+      if (action.turn !== ctx.state.turn.number) throw new Error('that turn already passed');
+      if (action.type === 'manual.addMarks') addMarks(ctx, action.seat, action.marks);
+      else if (action.type === 'manual.removeMarks') removeMarks(ctx, action.seat, action.marks);
+      else clearMarks(ctx, action.seat);
+      return;
     default:
       throw new Error(`unknown action ${(action as Action).type}`);
   }

@@ -29,6 +29,7 @@ import { legalTargets, startResolution, targetStillLegal } from './interpreter';
 import { evalCondition } from './conditions';
 import { getRuleset } from './rules/format';
 import { isLoopBreakPending, MAX_SBA_PASSES } from './runaway';
+import { clearMarks } from './marks';
 
 // ---------------------------------------------------------------------------
 // Priority
@@ -627,6 +628,7 @@ export function expireEndOfTurn(ctx: Ctx): void {
  */
 export function passTableTurn(ctx: Ctx): void {
   expireEndOfTurn(ctx);
+  clearMarks(ctx, null);
   for (const p of ctx.state.players) {
     for (const [counter, total] of Object.entries(p.counters)) {
       if (!counter.startsWith('mana:') || total === 0) continue;
@@ -926,6 +928,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
     ctx.emit({ type: 'gameEnded', winner: alive[0] ?? null }, (d) => {
       d.over = { winner: alive[0] ?? null };
       d.pending = null;
+      d.marks = [];
       d.open = []; // ADR-051: a concede ending the game during the pregame must not leave stale requests around
     });
   }
@@ -945,6 +948,7 @@ function checkTableOver(ctx: Ctx): void {
   ctx.emit({ type: 'gameEnded', winner: alive[0] ?? null }, (d) => {
     d.over = { winner: alive[0] ?? null };
     d.pending = null;
+    d.marks = [];
     d.open = [];
   });
 }

@@ -64,11 +64,18 @@ RNG só via `state.rng`.
     - `cast`, `activate` e `playLand`, porque não há `pending` para decidir;
     - `manual.addMana` e `manual.produceMana`;
     - `manual.addCombat`, `manual.grantPlay` e `declareLoop`.
-  - A pilha é gesto: `manual.moveCard` para `'stack'` empilha um item opaco, e tirar a carta de lá não resolve nada. Em `'scripted'` mover para a pilha ou tirar dela continua recusado (ADR-027).
+  - A pilha é gesto: `manual.moveCard` para `'stack'` empilha um item opaco, e tirar a carta de lá não resolve nada. `manual.reorderStack { stackId, position }` move um item para a posição contada do topo (0 = topo), emite `stackReordered` e não resolve nada; é recusado em `'scripted'`. Em `'scripted'` mover para a pilha ou tirar dela continua recusado (ADR-027).
   - O dano de comandante é ajustado à mão com `manual.adjustCommanderDamage { player, commander, delta }`. É contado por comandante, nunca fica abaixo de 0 e não mexe na vida. Chegar a 21 não elimina.
   - Para acompanhar a mana, há os contadores `mana:W/U/B/R/G/C` por jogador, gravados com `manual.setPlayerCounter`. Virar com `manual.tap` um terreno com exatamente um tipo básico impresso soma 1 na cor dele, e desvirar não subtrai.
   - Monarca e iniciativa são só a designação de `manual.setDesignation`. Não há compra nem passagem automática.
-  - `setStep`, `passTurn` e `adjustCommanderDamage` são recusados em `'scripted'`.
+  - Setas de combate são anotação, não regra. `GameState.marks` (e `PlayerView.marks`, pública) guarda ligações `{ kind: 'attack' | 'block', source, target, by }`: `attack` aponta para um assento ou um planeswalker; `block` aponta para um permanente que é origem de um `attack`. A identidade é tipo/origem/destino; `by` é o autor.
+    - Qualquer assento mexe com `manual.addMarks` / `manual.removeMarks { marks }` e `manual.clearMarks`, sempre operações explícitas, nunca a coleção inteira. Cada pedido leva o `turn` em que o gesto começou, e um pedido de um turno que já passou é recusado.
+    - Uma origem tem um único `attack`: marcar outro substitui o anterior. Bloqueios são independentes, e um bloqueador pode apontar para vários atacantes. Repetir uma ligação existente não faz nada; a UI apaga com `removeMarks`.
+    - Destino sumido recusa o pedido inteiro. Origem que saiu do campo é pulada e aparece em `skipped` no evento `marksAdded`. Só permanentes do campo são origem, e nada aponta para si mesmo. Não há validação de tipo, enjoo, virar, evasão nem quantidade.
+    - O host limpa as setas ao passar o turno (`passTableTurn`, inclusive por concessão ou ausência do ativo) e ao fim da partida. Mudar só a fase não limpa. Depois de cada ação some a seta cujo permanente saiu do campo, o ataque a um assento que saiu e o bloqueio a quem deixou de estar marcado como atacante. A carta que volta é outro `ObjectId` e não recupera nada.
+    - Eventos com autoria: `marksAdded`, `marksRemoved` (`by: null` quando a limpeza é do host) e `marksCleared`. Nenhuma seta causa dano, prioridade, gatilho, SBA ou vira carta.
+    - As marcações entram no snapshot e no rewind como o resto do estado. `migrateState` dá `marks: []` a snapshot antigo.
+  - `setStep`, `passTurn`, `adjustCommanderDamage`, `addMarks`, `removeMarks` e `clearMarks` são recusados em `'scripted'`.
 - **Pré-jogo:**
   - Na mesa de dois ou mais vale o d20 ou o sorteio (ADR-051) e o mulligan London. Com as mãos mantidas, o turno 1 abre no `untap`, sem prioridade.
   - No Goldfish não há quem começa: a regra de quem começa é ignorada e o único assento já é o ativo. O mulligan London continua.
@@ -78,6 +85,11 @@ RNG só via `state.rng`.
 No modo `'scripted'`, pilha, fases, prioridade e combate são rigorosos para todo mundo. Carta com `script` resolve sozinha. Carta sem script é papelão: a engine paga o mana, põe um item opaco na pilha (`scripted: false`), emite `unscriptedResolved`, e o humano executa com `manual.*` (ações da engine, geram eventos). Com humano em todo assento, papelão é o caminho normal. Bots têm `manualAllowed: false` e só jogam carta com script.
 
 O planejador (`manaSources` / `planPayment`) é o caminho normal de pagamento. Geração que a engine não enxerga usa o pool flutuante: `manual.addMana` / `manual.produceMana`; o pagamento gasta o pool como cobertura extra; o resto esvazia no fim do step. Com o pool vazio, o planejador não muda. Bots não enxergam o pool.
+
+Dois gestos `manual.*` valem nos dois modos:
+
+- `manual.moveCards { objectIds, to, position?, faceDown? }` é `manual.moveCard` por objeto, cada um tudo ou nada. Um movimento recusado volta ao estado de antes dele e os outros seguem; carta que já está na zona de destino fica onde está. A lista vem na ordem visual da mesa, e a primeira fica por cima no topo do grimório e na pilha. Termina com `cardsMovedBatch { seat, to, moved: { from, to }[], failed: { objectId, reason }[] }` — só ids, nenhum nome que uma zona oculta vazaria.
+- `manual.adjustCounters { objectId, counter, delta }` soma um delta inteiro ao total que o host tem agora, nunca abaixo de 0, então dois assentos clicando ao mesmo tempo somam os dois. `manual.setCounters` (valor absoluto) continua existindo.
 
 A taxa de comandante (CR 903.8) é `players[].commanderCasts` por `CardId`, público na projeção: conjurar da zona de comando soma sozinho; `manual.setCommanderCasts` corrige à mão (só os próprios comandantes) — o caminho papelão para o campo não conta como conjuração.
 

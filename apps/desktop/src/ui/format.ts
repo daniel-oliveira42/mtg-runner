@@ -191,6 +191,18 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return 'emblema removido';
     case 'transformed':
       return `transforma: ${e.name}`;
+    case 'cardsMovedBatch':
+      return e.failed.length === 0
+        ? null
+        : `${nameOf(e.seat)} move ${e.moved.length} carta(s) para ${ZONE_LABEL[e.to] ?? e.to}; ${e.failed.length} ficaram onde estavam`;
+    case 'marksAdded':
+      return `${nameOf(e.by)} marca ${e.marks.length} ${e.marks.every((m) => m.kind === 'block') ? 'bloqueio(s)' : 'ataque(s)'}`;
+    case 'marksRemoved':
+      return e.by === null ? null : `${nameOf(e.by)} apaga ${e.marks.length} seta(s)`;
+    case 'marksCleared':
+      return e.by === null ? null : `${nameOf(e.by)} limpa as setas da mesa`;
+    case 'stackReordered':
+      return `${nameOf(e.seat)} põe ${e.name} na posição ${e.position + 1} da pilha`;
   }
 }
 

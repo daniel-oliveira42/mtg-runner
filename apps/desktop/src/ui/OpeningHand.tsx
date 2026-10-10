@@ -27,6 +27,7 @@ import { usePromptMulligan, usePromptPrimary } from './promptShortcuts';
 import { artVersion, subscribeArt } from '../game/artRegistry';
 import { preparedArt, waitForArt } from '../game/preparedArt';
 import { handKey, OpeningPresentation, type OpeningPhase } from './openingPresentation';
+import { useShowsScriptSplit } from './playMode';
 
 export function OpeningHand({
   view,
@@ -344,6 +345,7 @@ function OpeningDetail({ card, def, art }: { card: ObjectView; def?: CardDefinit
   const face = def?.faces[card.faceIndex] ?? def?.faces[0];
   const cost = manaSymbols(face?.manaCost);
   const manualText = face?.script?.manualText ?? [];
+  const scriptSplit = useShowsScriptSplit();
   return (
     <>
       {art ? (
@@ -366,9 +368,9 @@ function OpeningDetail({ card, def, art }: { card: ObjectView; def?: CardDefinit
         </div>
         {face?.typeLine && <div className="opening__detail-type">{face.typeLine}</div>}
         {face?.oracleText && <p className="opening__detail-text">{face.oracleText}</p>}
-        {(!card.scripted || manualText.length > 0) && (
+        {((scriptSplit && !card.scripted) || manualText.length > 0) && (
           <div className="opening__detail-paper">
-            {card.scripted ? 'em parte com a mesa' : 'papelão — você executa o efeito à mão'}
+            {scriptSplit && (card.scripted ? 'em parte com a mesa' : 'papelão — você executa o efeito à mão')}
             {manualText.length > 0 && (
               <ul>
                 {manualText.map((t) => (

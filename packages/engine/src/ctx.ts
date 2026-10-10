@@ -128,6 +128,7 @@ export function finishLoopBreak(ctx: Ctx, result: { kind: 'draw' } | { kind: 'wi
   });
   ctx.emit({ type: 'gameEnded', winner }, (d) => {
     d.over = { winner };
+    d.marks = [];
   });
 }
 
