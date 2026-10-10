@@ -187,32 +187,29 @@ export const GIADA_SCRIPTS: Record<string, ScriptEntry> = {
       {
         kind: 'triggered',
         trigger: { on: 'entersBattlefield', which: { types: ['Land'], controller: 'you' } },
-        targets: [{ kind: 'object', selector: { zone: 'graveyard', controller: 'you', types: ['Artifact', 'Creature', 'Enchantment', 'Planeswalker', 'Battle'] } }],
+        targets: [{ kind: 'object', selector: { zone: 'graveyard', controller: 'you', types: ['Artifact', 'Creature', 'Enchantment', 'Planeswalker', 'Battle'], notTypes: ['Land'] } }],
         effect: {
           op: 'optional',
           prompt: 'Devolver o card?',
           then: {
             op: 'conditional',
-            if: { kind: 'subjectIs', selector: { subtypes: ['Plains'] } },
-            then: { op: 'move', what: { target: 0 }, to: 'battlefield' },
+            if: { kind: 'subjectHasSubtype', subtype: 'Plains' },
+            then: { op: 'optional', prompt: 'Devolver ao campo em vez da mão?', then: { op: 'move', what: { target: 0 }, to: 'battlefield' }, else: { op: 'move', what: { target: 0 }, to: 'hand' } },
             else: { op: 'move', what: { target: 0 }, to: 'hand' },
           },
         },
       },
     ]),
-    note: 'with a Plains the card always goes to the battlefield, not to hand by choice',
   },
 
   'Exemplar of Light': {
     oracleText:
       'Flying\nWhenever you gain life, put a +1/+1 counter on this creature.\nWhenever you put one or more +1/+1 counters on this creature, draw a card. This ability triggers only once each turn.',
-    note: 'the draw rides on its own life-gain counter; counters from elsewhere are the table\'s',
     script: s(
       [
         { kind: 'triggered', trigger: { on: 'lifeGained', whose: 'you' }, effect: { op: 'addCounters', what: 'self', counter: '+1/+1', count: 1 } },
-        { kind: 'triggered', trigger: { on: 'lifeGained', whose: 'you' }, oncePerTurn: true, effect: draw(1) },
+        { kind: 'triggered', trigger: { on: 'countersAdded', which: 'self', counter: '+1/+1', by: 'you' }, oncePerTurn: true, effect: draw(1) },
       ],
-      { manualText: ['Marcadores +1/+1 postos por outras fontes também compram um card, uma vez por turno (manual).'] },
     ),
   },
 
@@ -335,8 +332,10 @@ export const GIADA_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Authority of the Consuls': {
     oracleText: 'Creatures your opponents control enter tapped.\nWhenever a creature an opponent controls enters, you gain 1 life.',
-    script: s([{ kind: 'triggered', trigger: { on: 'entersBattlefield', which: { types: ['Creature'], controller: 'opponent' } }, effect: { op: 'sequence', effects: [{ op: 'tap', what: 'subject' }, gain(1)] } }]),
-    note: '"enter tapped" is the creature tapped as the trigger resolves: a haste creature could attack in between',
+    script: s([
+      { kind: 'opponentsEnterTapped', types: ['Creature'] },
+      { kind: 'triggered', trigger: { on: 'entersBattlefield', which: { types: ['Creature'], controller: 'opponent' } }, effect: gain(1) },
+    ]),
   },
 
   'Folk Hero': {

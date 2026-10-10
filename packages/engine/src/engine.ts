@@ -10,7 +10,7 @@ import type { GameObject, GameState, PlayerState, PlayerZones } from './state';
 import type { Action, TokenOverrides } from './actions';
 import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition, TokenSpec } from './cards';
-import { copiedOracleId, isScripted, MANA_TYPES } from './cards';
+import { copiedOracleId, isScripted, MANA_TYPES, parseManaCost } from './cards';
 import { finishArrange, finishSearch, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
 import { answerChooseObjects, answerOptional, continueResolution, runManaSideEffects } from './interpreter';
 import { nextInt } from './rng';
@@ -67,8 +67,9 @@ import { chooseBottom, completeMigratedMulligan, decideMulligan, reconcileMullig
 import { decideStartingRoll, reconcileRoll, startPregame } from './pregame';
 import { computeCharacteristics } from './characteristics';
 import { canDeclareLoop, type LoopBreakReason } from './runaway';
-import { manaSources } from './options';
+import { manaSideEffects, manaSources } from './options';
 import type { StartingPlayerRule } from './state';
+import { pruneSubjectMemory } from './trigger-subjects';
 export interface DeckEntry {
   oracleId: OracleId;
   count: number;
@@ -231,6 +232,7 @@ export function apply(state: GameState, action: Action): StepResult {
   const ctx = new Ctx(state);
   try {
     dispatch(ctx, action);
+    pruneSubjectMemory(ctx);
   } catch (e) {
     return { steps: [], state, pending: state.pending, error: e instanceof Error ? e.message : String(e) };
   }
@@ -475,9 +477,13 @@ function handleManual(ctx: Ctx, action: Action): void {
       for (let i = 0; i < action.pips.length; i++) {
         if (!src.mana[i]!.includes(action.pips[i]!)) throw new Error('illegal mana type for that source');
       }
+      // Use the chosen pips, not just the presence of a painful alternative.
+      // Decide before tapping, while this source is still available to the planner.
+      const produced = parseManaCost(action.pips.map(pip => `{${pip}}`).join(''));
+      const sideEffects = manaSideEffects(ctx.state, action.seat, produced, [action.objectId]);
       tapObject(ctx, action.objectId, true, true);
       for (const pip of action.pips) changeMana(ctx, action.seat, pip, 1);
-      if (src.drawback) runManaSideEffects(ctx, action.seat, [action.objectId]);
+      runManaSideEffects(ctx, action.seat, sideEffects);
       if (src.sacrifice) putInGraveyardOrCommandZone(ctx, action.objectId, 'sacrifice');
       return;
     }
@@ -635,7 +641,8 @@ function handleManual(ctx: Ctx, action: Action): void {
       const count = action.count ?? 1;
       if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error('copy 1 to 20 times');
       const spec = copySpec(ctx.state, o, action.overrides ?? {});
-      for (let i = 0; i < count; i++) createToken(ctx, action.controller ?? action.seat, spec);
+      const entryState = ctx.state;
+      for (let i = 0; i < count; i++) createToken(ctx, action.controller ?? action.seat, spec, entryState);
       return;
     }
     case 'manual.grantPlay': {

@@ -857,6 +857,28 @@
                 "kind": "entersTapped"
               },
               {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "targets": [
+                  {
+                    "kind": "player",
+                    "who": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "exile",
+                  "what": {
+                    "inZone": "graveyard",
+                    "of": {
+                      "target": 0
+                    }
+                  }
+                }
+              },
+              {
                 "kind": "mana",
                 "cost": {
                   "tap": true
@@ -870,9 +892,6 @@
                   }
                 ]
               }
-            ],
-            "manualText": [
-              "Ao entrar: exilar o cemitério de um jogador alvo (manual)."
             ]
           }
         }
@@ -906,41 +925,36 @@
                   "which": "self"
                 },
                 "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "sacrifice",
-                      "player": "controller",
-                      "what": {
-                        "isSelf": true
+                  "op": "sacrificeSelf",
+                  "whenYouDo": {
+                    "op": "sequence",
+                    "effects": [
+                      {
+                        "op": "searchLibrary",
+                        "filter": {
+                          "types": [
+                            "Land"
+                          ],
+                          "supertypes": [
+                            "Basic"
+                          ],
+                          "subtypes": [
+                            "Mountain",
+                            "Forest",
+                            "Plains"
+                          ]
+                        },
+                        "count": 1,
+                        "to": "battlefield",
+                        "tapped": true
                       },
-                      "count": 1
-                    },
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ],
-                        "subtypes": [
-                          "Mountain",
-                          "Forest",
-                          "Plains"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "battlefield",
-                      "tapped": true
-                    },
-                    {
-                      "op": "gainLife",
-                      "player": "controller",
-                      "amount": 1
-                    }
-                  ]
+                      {
+                        "op": "gainLife",
+                        "player": "controller",
+                        "amount": 1
+                      }
+                    ]
+                  }
                 }
               }
             ]
@@ -1161,10 +1175,36 @@
                   "to": "battlefield",
                   "tapped": true
                 }
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "maxPower": 2
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 0,
+                  "toughness": 0,
+                  "flags": [
+                    "unblockable"
+                  ]
+                }
               }
-            ],
-            "manualText": [
-              "{T}, sacrificar: uma criatura alvo com poder 2 ou menos não pode ser bloqueada neste turno (manual)."
             ]
           }
         }
@@ -1559,41 +1599,36 @@
                   "which": "self"
                 },
                 "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "sacrifice",
-                      "player": "controller",
-                      "what": {
-                        "isSelf": true
+                  "op": "sacrificeSelf",
+                  "whenYouDo": {
+                    "op": "sequence",
+                    "effects": [
+                      {
+                        "op": "searchLibrary",
+                        "filter": {
+                          "types": [
+                            "Land"
+                          ],
+                          "supertypes": [
+                            "Basic"
+                          ],
+                          "subtypes": [
+                            "Island",
+                            "Swamp",
+                            "Mountain"
+                          ]
+                        },
+                        "count": 1,
+                        "to": "battlefield",
+                        "tapped": true
                       },
-                      "count": 1
-                    },
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ],
-                        "subtypes": [
-                          "Island",
-                          "Swamp",
-                          "Mountain"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "battlefield",
-                      "tapped": true
-                    },
-                    {
-                      "op": "gainLife",
-                      "player": "controller",
-                      "amount": 1
-                    }
-                  ]
+                      {
+                        "op": "gainLife",
+                        "player": "controller",
+                        "amount": 1
+                      }
+                    ]
+                  }
                 }
               }
             ]
@@ -1748,41 +1783,36 @@
                   "which": "self"
                 },
                 "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "sacrifice",
-                      "player": "controller",
-                      "what": {
-                        "isSelf": true
+                  "op": "sacrificeSelf",
+                  "whenYouDo": {
+                    "op": "sequence",
+                    "effects": [
+                      {
+                        "op": "searchLibrary",
+                        "filter": {
+                          "types": [
+                            "Land"
+                          ],
+                          "supertypes": [
+                            "Basic"
+                          ],
+                          "subtypes": [
+                            "Swamp",
+                            "Mountain",
+                            "Forest"
+                          ]
+                        },
+                        "count": 1,
+                        "to": "battlefield",
+                        "tapped": true
                       },
-                      "count": 1
-                    },
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ],
-                        "subtypes": [
-                          "Swamp",
-                          "Mountain",
-                          "Forest"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "battlefield",
-                      "tapped": true
-                    },
-                    {
-                      "op": "gainLife",
-                      "player": "controller",
-                      "amount": 1
-                    }
-                  ]
+                      {
+                        "op": "gainLife",
+                        "player": "controller",
+                        "amount": 1
+                      }
+                    ]
+                  }
                 }
               }
             ]
@@ -4233,7 +4263,8 @@
                       "Land"
                     ],
                     "controller": "you"
-                  }
+                  },
+                  "oneOrMore": true
                 },
                 "effect": {
                   "op": "draw",
@@ -4726,6 +4757,12 @@
                   "op": "sequence",
                   "effects": [
                     {
+                      "op": "destroy",
+                      "what": {
+                        "target": 0
+                      }
+                    },
+                    {
                       "op": "createToken",
                       "player": {
                         "controllerOf": 0
@@ -4745,12 +4782,6 @@
                         "keywords": [],
                         "power": 3,
                         "toughness": 3
-                      }
-                    },
-                    {
-                      "op": "destroy",
-                      "what": {
-                        "target": 0
                       }
                     }
                   ]
@@ -5205,42 +5236,10 @@
           "keywords": [],
           "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
           "script": {
-            "abilities": [
-              {
-                "kind": "spell",
-                "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "battlefield",
-                      "tapped": true
-                    },
-                    {
-                      "op": "searchLibrary",
-                      "filter": {
-                        "types": [
-                          "Land"
-                        ],
-                        "supertypes": [
-                          "Basic"
-                        ]
-                      },
-                      "count": 1,
-                      "to": "hand"
-                    }
-                  ]
-                }
-              }
+            "abilities": [],
+            "manualOnly": true,
+            "manualText": [
+              "Busque até dois terrenos básicos e revele-os. Coloque um no campo virado e o outro na mão; se encontrar só um, coloque-o no campo virado. Embaralhe uma única vez ao final (resolução manual)."
             ]
           }
         }
@@ -5813,7 +5812,7 @@
   "stats": {
     "total": 100,
     "distinct": 88,
-    "scripted": 56,
-    "unscripted": 3
+    "scripted": 55,
+    "unscripted": 4
   }
 }

@@ -32,16 +32,10 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
   'Prosper, Tome-Bound': {
     oracleText:
       'Deathtouch\nMystic Arcanum — At the beginning of your end step, exile the top card of your library. Until the end of your next turn, you may play that card.\nPact Boon — Whenever you play a card from exile, create a Treasure token.',
-    note: 'a land that enters from exile counts as played from exile even when an effect put it there',
     script: s([
       { kind: 'triggered', trigger: { on: 'endStep', whose: 'you' }, effect: exileTop(1, 'yourNextTurn') },
       { kind: 'triggered', trigger: { on: 'castSpell', which: {}, by: 'you' }, condition: { kind: 'enteredFrom', what: 'subject', zone: 'exile' }, effect: make(TREASURE_TOKEN) },
-      {
-        kind: 'triggered',
-        trigger: { on: 'entersBattlefield', which: { types: ['Land'], controller: 'you' } },
-        condition: { kind: 'enteredFrom', what: 'subject', zone: 'exile' },
-        effect: make(TREASURE_TOKEN),
-      },
+      { kind: 'triggered', trigger: { on: 'landPlayed', whose: 'you', from: 'exile' }, effect: make(TREASURE_TOKEN) },
     ]),
   },
 
@@ -116,9 +110,12 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Crime Novelist': {
     oracleText: 'Whenever you sacrifice an artifact, put a +1/+1 counter on this creature and add {R}.',
-    script: s([{ kind: 'triggered', trigger: { on: 'sacrificed', which: { types: ['Artifact'], controller: 'you' } }, effect: { op: 'addCounters', what: 'self', counter: '+1/+1', count: 1 } }], {
-      manualText: ['E adicione {R} — a mesa não tem reserva de mana (manual).'],
-    }),
+    script: s([{ kind: 'triggered', trigger: { on: 'sacrificed', which: { types: ['Artifact'], controller: 'you' } }, effect: {
+      op: 'sequence', effects: [
+        { op: 'addCounters', what: 'self', counter: '+1/+1', count: 1 },
+        { op: 'addMana', player: 'controller', pip: 'R', amount: 1 },
+      ],
+    } }]),
   },
 
   'Dauthi Voidwalker': {
@@ -196,14 +193,14 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
   'Laelia, the Blade Reforged': {
     oracleText:
       'Haste\nWhenever Laelia attacks, exile the top card of your library. You may play that card this turn.\nWhenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia.',
-    note: 'counts exiles from the library by a scripted effect; cards exiled from the graveyard, or by hand, are the table\'s',
-    script: s(
-      [
-        { kind: 'triggered', trigger: { on: 'attacks', which: 'self' }, effect: exileTop(1, 'endOfTurn') },
-        { kind: 'triggered', trigger: { on: 'exiledFromLibrary', whose: 'you' }, effect: { op: 'addCounters', what: 'self', counter: '+1/+1', count: 1 } },
-      ],
-      { manualText: ['Cards exilados do seu cemitério também dão o marcador (manual).'] },
-    ),
+    script: s([
+      { kind: 'triggered', trigger: { on: 'attacks', which: 'self' }, effect: exileTop(1, 'endOfTurn') },
+      {
+        kind: 'triggered',
+        trigger: { on: 'exiled', from: ['library', 'graveyard'], whose: 'you', oneOrMore: true },
+        effect: { op: 'addCounters', what: 'self', counter: '+1/+1', count: 1 },
+      },
+    ]),
   },
 
   'Marionette Master': {
@@ -222,7 +219,6 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Mirkwood Bats': {
     oracleText: 'Flying\nWhenever you create or sacrifice a token, each opponent loses 1 life.',
-    note: 'a token only ever enters by being created, so "create" is a token entering under your control',
     script: s([
       { kind: 'triggered', trigger: { on: 'entersBattlefield', which: { token: true, controller: 'you' } }, effect: { op: 'loseLife', player: 'opponents', amount: 1 } },
       { kind: 'triggered', trigger: { on: 'sacrificed', which: { token: true, controller: 'you' } }, effect: { op: 'loseLife', player: 'opponents', amount: 1 } },
@@ -316,18 +312,16 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Passionate Archaeologist': {
     oracleText: 'Commander creatures you own have "Whenever you cast a spell from exile, this creature deals damage equal to that spell\'s mana value to target opponent."',
-    note: 'the ability rides on the Background while a commander creature of yours is on the battlefield',
+    note: 'the ability rides on the Background: one trigger however many commander creatures, and life loss instead of damage from the commander',
     script: s([
       {
         kind: 'triggered',
         trigger: { on: 'castSpell', which: {}, by: 'you' },
         condition: { kind: 'enteredFrom', what: 'subject', zone: 'exile' },
+        // the commander creature carries the ability: it has to be there when the spell is cast, not on resolution
+        onlyIf: { kind: 'compare', left: { count: { types: ['Creature'], commander: true, ownedBy: 'you' } }, op: '>=', right: 1 },
         targets: [opponentTarget],
-        effect: {
-          op: 'conditional',
-          if: { kind: 'compare', left: { count: { types: ['Creature'], controller: 'you', commander: true } }, op: '>=', right: 1 },
-          then: { op: 'loseLife', player: { target: 0 }, amount: { manaValueOf: 'subject' } },
-        },
+        effect: { op: 'loseLife', player: { target: 0 }, amount: { manaValueOf: 'subject' } },
       },
     ]),
   },
@@ -394,10 +388,10 @@ export const PROSPER_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Hurl Through Hell': {
     oracleText: 'Exile target creature. Until the end of your next turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.',
-    note: 'mana of any color: the table pays the card\'s own colors',
+    note: 'an animated land exiled this way may still be played as a land',
     script: s([
       spell(
-        { op: 'sequence', effects: [{ op: 'move', what: { target: 0 }, to: 'exile' }, { op: 'grantPlay', what: 'chosen', until: 'yourNextTurn' }] },
+        { op: 'sequence', effects: [{ op: 'move', what: { target: 0 }, to: 'exile' }, { op: 'grantPlay', what: 'chosen', until: 'yourNextTurn', anyColor: true }] },
         { targets: [{ kind: 'object', selector: creature }] },
       ),
     ]),

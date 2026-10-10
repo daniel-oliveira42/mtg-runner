@@ -1135,10 +1135,50 @@
                     ]
                   }
                 ]
+              },
+              {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "beginningOfUpkeep",
+                  "whose": "you"
+                },
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "controller": "you",
+                      "subtypes": [
+                        "Plains"
+                      ]
+                    }
+                  },
+                  "op": ">=",
+                  "right": 7
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "zone": "graveyard",
+                      "controller": "you",
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "optional",
+                  "prompt": "Devolver a criatura ao campo?",
+                  "then": {
+                    "op": "move",
+                    "what": {
+                      "target": 0
+                    },
+                    "to": "battlefield"
+                  }
+                }
               }
-            ],
-            "manualText": [
-              "Na manutenção, com sete ou mais Planícies: pode voltar uma criatura do seu cemitério para o campo (manual)."
             ]
           }
         }
@@ -2287,6 +2327,9 @@
                         "Enchantment",
                         "Planeswalker",
                         "Battle"
+                      ],
+                      "notTypes": [
+                        "Land"
                       ]
                     }
                   }
@@ -2297,19 +2340,26 @@
                   "then": {
                     "op": "conditional",
                     "if": {
-                      "kind": "subjectIs",
-                      "selector": {
-                        "subtypes": [
-                          "Plains"
-                        ]
-                      }
+                      "kind": "subjectHasSubtype",
+                      "subtype": "Plains"
                     },
                     "then": {
-                      "op": "move",
-                      "what": {
-                        "target": 0
+                      "op": "optional",
+                      "prompt": "Devolver ao campo em vez da mão?",
+                      "then": {
+                        "op": "move",
+                        "what": {
+                          "target": 0
+                        },
+                        "to": "battlefield"
                       },
-                      "to": "battlefield"
+                      "else": {
+                        "op": "move",
+                        "what": {
+                          "target": 0
+                        },
+                        "to": "hand"
+                      }
                     },
                     "else": {
                       "op": "move",
@@ -2372,8 +2422,10 @@
               {
                 "kind": "triggered",
                 "trigger": {
-                  "on": "lifeGained",
-                  "whose": "you"
+                  "on": "countersAdded",
+                  "which": "self",
+                  "counter": "+1/+1",
+                  "by": "you"
                 },
                 "oncePerTurn": true,
                 "effect": {
@@ -2382,9 +2434,6 @@
                   "count": 1
                 }
               }
-            ],
-            "manualText": [
-              "Marcadores +1/+1 postos por outras fontes também compram um card, uma vez por turno (manual)."
             ]
           }
         }
@@ -3360,6 +3409,12 @@
           "script": {
             "abilities": [
               {
+                "kind": "opponentsEnterTapped",
+                "types": [
+                  "Creature"
+                ]
+              },
+              {
                 "kind": "triggered",
                 "trigger": {
                   "on": "entersBattlefield",
@@ -3371,18 +3426,9 @@
                   }
                 },
                 "effect": {
-                  "op": "sequence",
-                  "effects": [
-                    {
-                      "op": "tap",
-                      "what": "subject"
-                    },
-                    {
-                      "op": "gainLife",
-                      "player": "controller",
-                      "amount": 1
-                    }
-                  ]
+                  "op": "gainLife",
+                  "player": "controller",
+                  "amount": 1
                 }
               }
             ]

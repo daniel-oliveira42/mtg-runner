@@ -39,13 +39,13 @@ const KNIGHT = token('Knight', ['R'], [3, 1], ['Knight']);
 const SPIRIT = token('Spirit', ['W'], [1, 1], ['Spirit'], ['flying']);
 const ANGEL = token('Angel', ['W'], [4, 4], ['Angel'], ['flying']);
 const ELEPHANT: TokenSpec = token('Elephant', ['G'], [3, 3], ['Elephant']);
-const BOROMIR_LOOK: Effect = { op: 'dig', count: 6, filter: { anyOf: [{ subtypes: ['Human'] }, { types: ['Artifact'] }] }, max: 1, to: 'hand', rest: 'bottom' };
+const BOROMIR_LOOK: Effect = { op: 'dig', count: 6, filter: { anyOf: [{ subtypes: ['Human'] }, { types: ['Artifact'] }] }, max: 1, to: 'hand', rest: 'bottomRandom' };
 
 export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Aragorn, King of Gondor': {
     oracleText:
       "Vigilance, lifelink\nWhen Aragorn enters, you become the monarch.\nWhenever Aragorn attacks, up to one target creature can't block this turn. If you're the monarch, creatures can't block this turn.",
-    note: 'the monarch half is its own trigger, so it still happens when there is no creature to target',
+    note: '"up to one target" plus the monarch half are two triggers: a target must be chosen while any creature is on the battlefield, and the monarch half still happens if that target becomes illegal',
     script: s([
       etb(becomeMonarch),
       {
@@ -63,7 +63,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Crown of Gondor': {
     oracleText:
       "Equipped creature gets +1/+1 for each creature you control.\nWhen a legendary creature you control enters, if there is no monarch, you become the monarch.\nEquip {4}. This ability costs {3} less to activate if you're the monarch.",
-    note: 'two equip abilities stand in for the reduction: {1} offered only while you are the monarch',
     script: s([
       { kind: 'static', applies: { hostOfSelf: true }, plus: { count: creatureYouControl } },
       { kind: 'triggered', trigger: { on: 'entersBattlefield', which: { ...creatureYouControl, supertypes: ['Legendary'] } }, condition: { kind: 'noMonarch' }, effect: becomeMonarch },
@@ -129,7 +128,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Adeline, Resplendent Cathar': {
     oracleText:
       "Vigilance\nAdeline's power is equal to the number of creatures you control.\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.",
-    note: 'the tokens attack the player, never a planeswalker',
     script: s([
       { kind: 'static', applies: { isSelf: true }, plus: { count: creatureYouControl }, plusTo: 'power' },
       { kind: 'triggered', trigger: { on: 'attacks', which: { oneOrMore: creatureYouControl } }, effect: { op: 'createToken', player: 'controller', token: HUMAN, count: 1, attacking: 'eachOpponent' } },
@@ -140,8 +138,8 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
     oracleText:
       "When your commander deals combat damage to a player, if there is no monarch, you become the monarch.\nAt the beginning of the monarch's end step, that player draws a card.",
     script: s([
-      { kind: 'triggered', trigger: { on: 'dealsCombatDamage', which: { ...creatureYouControl, commander: true } }, condition: { kind: 'noMonarch' }, effect: becomeMonarch },
-      { kind: 'triggered', trigger: { on: 'endStep', whose: 'each' }, condition: { kind: 'isMonarch', who: 'subjectPlayer' }, effect: { op: 'draw', player: 'subjectPlayer', count: 1 } },
+      { kind: 'triggered', trigger: { on: 'dealsCombatDamage', which: { types: ['Creature'], commander: true, ownedBy: 'you' } }, condition: { kind: 'noMonarch' }, effect: becomeMonarch },
+      { kind: 'triggered', trigger: { on: 'endStep', whose: 'each' }, onlyIf: { kind: 'isMonarch', who: 'subjectPlayer' }, effect: { op: 'draw', player: 'subjectPlayer', count: 1 } },
     ]),
   },
 
@@ -159,7 +157,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   "Boromir, Gondor's Hope": {
     oracleText:
       'Whenever Boromir enters or attacks, look at the top six cards of your library. You may reveal a Human or artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.',
-    note: 'the rest go to the bottom in the order they were',
     script: s([etb(BOROMIR_LOOK), { kind: 'triggered', trigger: { on: 'attacks', which: 'self' }, effect: BOROMIR_LOOK }]),
   },
 
@@ -226,8 +223,8 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Frontier Warmonger': {
     oracleText: 'Whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn.',
-    note: "reads your own attackers: another player's creatures attacking your opponents are the table's",
-    script: s([{ kind: 'triggered', trigger: { on: 'attacks', which: creatureYouControl }, effect: { op: 'pump', what: 'subject', power: 0, toughness: 0, keywords: ['menace'] } }]),
+    note: 'one trigger per attacking creature, not one per opponent attacked; each of those creatures gains menace all the same',
+    script: s([{ kind: 'triggered', trigger: { on: 'attacks', which: { ...creature, attackingOpponent: true } }, effect: { op: 'pump', what: 'subject', power: 0, toughness: 0, keywords: ['menace'] } }]),
   },
 
   'Frontline Medic': {
@@ -238,7 +235,8 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
         {
           kind: 'triggered',
           trigger: { on: 'attacks', which: 'self' },
-          condition: { kind: 'compare', left: { count: { ...creatureYouControl, attacking: true } }, op: '>=', right: 3 },
+          // battalion is part of the trigger event, not an intervening "if"
+          onlyIf: { kind: 'compare', left: { count: { ...creatureYouControl, attacking: true } }, op: '>=', right: 3 },
           effect: { op: 'pump', what: { each: creatureYouControl }, power: 0, toughness: 0, keywords: ['indestructible'] },
         },
       ],
@@ -285,10 +283,7 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Prince Imrahil the Fair': {
     oracleText: 'Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.',
-    script: s([], {
-      manualText: ['Ao comprar o segundo card de cada turno, crie um Soldado Humano 1/1 (manual).'],
-      assists: [{ label: 'Soldado 1/1', steps: [{ do: 'createToken', token: HUMAN_SOLDIER }] }],
-    }),
+    script: s([{ kind: 'triggered', trigger: { on: 'cardDrawn', whose: 'you', nth: 2 }, effect: make(HUMAN_SOLDIER) }]),
   },
 
   'Riders of Rohan': {
@@ -343,13 +338,9 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Éowyn, Fearless Knight': {
     oracleText:
       "Haste\nWhen Éowyn enters, exile target creature an opponent controls with greater power. Legendary creatures you control gain protection from each of that creature's colors until end of turn.",
-    note: '"with greater power" is checked on resolution: a smaller target is left alone',
     script: s(
       [
-        etb(
-          { op: 'conditional', if: { kind: 'compare', left: { powerOf: { target: 0 } }, op: '>', right: { powerOf: 'self' } }, then: { op: 'exile', what: { target: 0 } } },
-          { targets: [{ kind: 'object', selector: { types: ['Creature'], controller: 'opponent' } }] },
-        ),
+        etb({ op: 'exile', what: { target: 0 } }, { targets: [{ kind: 'object', selector: { types: ['Creature'], controller: 'opponent', greaterPowerThanSelf: true } }] }),
       ],
       { manualText: ['Suas criaturas lendárias ganham proteção contra as cores da criatura exilada até o fim do turno (manual).'] },
     ),
@@ -358,12 +349,11 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Éowyn, Shieldmaiden': {
     oracleText:
       'First strike\nAt the beginning of combat on your turn, if another Human entered the battlefield under your control this turn, create two 2/2 red Human Knight creature tokens with trample and haste. Then if you control six or more Humans, draw a card.',
-    note: 'a Human that entered and already left this turn does not count',
     script: s([
       {
         kind: 'triggered',
         trigger: { on: 'beginningOfCombat', whose: 'you' },
-        condition: { kind: 'compare', left: { count: { ...humanYouControl, excludeSelf: true, enteredThisTurn: true } }, op: '>=', right: 1 },
+        condition: { kind: 'compare', left: { enteredThisTurn: { ...humanYouControl, excludeSelf: true } }, op: '>=', right: 1 },
         effect: {
           op: 'sequence',
           effects: [make(HUMAN_KNIGHT, 2), { op: 'conditional', if: { kind: 'compare', left: { count: humanYouControl }, op: '>=', right: 6 }, then: draw(1) }],
@@ -424,13 +414,13 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
     oracleText:
       '(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create two 1/1 white Human Soldier creature tokens.\nII — Create two 2/2 red Human Knight creature tokens with trample and haste.\nIII — Put an indestructible counter on up to one target Human. You become the monarch.',
     script: s([etb(make(HUMAN_SOLDIER, 2))], {
-      manualText: ['Saga: um marcador de saber ao entrar e depois de cada compra; sacrifique depois do III (manual, use os atalhos).'],
+      manualText: ['Saga: um marcador de saber ao entrar e depois de cada compra; sacrifique depois do III (manual, use os atalhos).', 'III: ponha um marcador de indestrutível em até um Humano alvo (manual).'],
       assists: [
         { label: 'II — 2 Cavaleiros', steps: [{ do: 'counters', counter: 'lore', delta: 1 }, { do: 'createToken', token: HUMAN_KNIGHT, count: 2 }] },
         { label: 'III — monarca', steps: [{ do: 'counters', counter: 'lore', delta: 1 }, { do: 'monarch' }] },
       ],
     }),
-    note: 'chapter I happens as it enters; II and III are buttons',
+    note: 'not a Saga to the engine: chapter I happens as it enters, II and III are buttons, and the lore counters, the indestructible counter and the sacrifice are by hand',
   },
 
   'Shared Animosity': {
@@ -485,7 +475,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
         { targets: [{ kind: 'object', selector: {} }] },
       ),
     ]),
-    note: 'an indestructible permanent survives and its controller still gets the Elephant',
   },
 
   "Teferi's Protection": {
@@ -497,7 +486,6 @@ export const ARAGORN_SCRIPTS: Record<string, ScriptEntry> = {
   'Unbreakable Formation': {
     oracleText:
       'Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.',
-    note: 'the addendum reads the phase at resolution',
     script: s([
       spell({
         op: 'sequence',

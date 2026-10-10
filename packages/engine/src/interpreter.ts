@@ -19,6 +19,7 @@ import {
   addModifier,
   aliveSeats,
   changeLife,
+  changeMana,
   createToken,
   dealDamage,
   drawCards,
@@ -30,9 +31,11 @@ import {
   putInGraveyardOrCommandZone,
   spendFloating,
   tapObject,
+  withReflexiveTrigger,
   type Ctx,
+  type Holder,
 } from './ctx';
-import { nextInt } from './rng';
+import { nextInt, shuffleInPlace } from './rng';
 import type { CostPicks } from './costs';
 import { shuffleLibrary } from './library';
 import { floatingSpend, manaSideEffectOf, manaSideEffects, manaSources, planPayment } from './options';
@@ -90,6 +93,7 @@ export function continueResolution(ctx: Ctx): boolean {
     ctx.set((d) => {
       d.resolution!.queue.shift();
     });
+    ctx.beginMoveBatch();
     const step = runOne(ctx, next, ctx.state.resolution!.env);
     if (step.kind === 'expand') {
       ctx.set((d) => {
@@ -131,11 +135,12 @@ const setChosen = (ctx: Ctx, chosen: ObjectId[]) =>
 
 /** Before a target leaves, keep what later effects of the same resolution may still ask about it (CR 608.2h, ADR-036). */
 function rememberTargets(ctx: Ctx, ids: ObjectId[], env: Env): void {
-  const known: Record<number, { controller: Seat; power: number }> = {};
+  const known: NonNullable<Env['lastKnown']> = {};
   for (const id of ids) {
     const o = ctx.state.objects[id];
     if (!o || !env.targets.some((t) => t.kind === 'object' && t.objectId === id)) continue;
-    known[id] = { controller: o.controller, power: Math.max(0, computeCharacteristics(ctx.state, o).power ?? 0) };
+    const ch = computeCharacteristics(ctx.state, o);
+    known[id] = { controller: o.controller, power: Math.max(0, ch.power ?? 0), manaValue: ch.manaValue };
   }
   if (!Object.keys(known).length) return;
   // a resolution's env lives in (frozen) state and is re-read per effect; a bare runEffect env is ours to update
@@ -189,6 +194,11 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       for (const seat of playerRefs(s(), effect.player, env)) changeLife(ctx, seat, n, 'gain');
       break;
     }
+    case 'addMana': {
+      const n = Math.max(0, resolveAmount(s(), effect.amount, env));
+      for (const seat of playerRefs(s(), effect.player, env)) changeMana(ctx, seat, effect.pip, n);
+      break;
+    }
     case 'loseLife': {
       const n = resolveAmount(s(), effect.amount, env);
       for (const seat of playerRefs(s(), effect.player, env)) changeLife(ctx, seat, -n, 'loss');
@@ -201,30 +211,53 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     }
     case 'createToken': {
       const n = resolveAmount(s(), effect.count, env);
+      const entryState = s();
       const made: ObjectId[] = [];
+      const follow: Effect[] = [];
       if (effect.attacking === 'eachOpponent') {
         // tapped and attacking (CR 508.4): they were never declared, so "whenever attacks" doesn't see them
         for (const defender of playerRefs(s(), 'opponents', env)) {
+          const walkers = s().battlefield.filter((w) => s().objects[w]!.controller === defender && computeCharacteristics(s(), s().objects[w]!).types.includes('Planeswalker'));
           for (let i = 0; i < n; i++) {
-            const id = createToken(ctx, env.controller, effect.token);
+            const id = createToken(ctx, env.controller, effect.token, entryState);
             if (id === null) break;
             made.push(id);
             ctx.set((d) => {
               d.objects[id]!.tapped = true;
               d.objects[id]!.attacking = defender;
             });
+            // "attacking that player or a planeswalker they control": none chosen = the player
+            if (walkers.length) {
+              const prompt = `Ficha atacando ${s().players[defender]!.name}: escolha um planeswalker dele, ou nenhum para atacar o jogador`;
+              follow.push({ op: 'choose', from: { ids: walkers }, min: 0, max: 1, to: 'stay', prompt }, { op: 'attackChosen', what: { ids: [id] } });
+            }
           }
         }
       } else {
         for (const seat of playerRefs(s(), effect.player, env)) {
           for (let i = 0; i < n; i++) {
-            const id = createToken(ctx, seat, effect.token);
+            const id = createToken(ctx, seat, effect.token, entryState);
             if (id === null) break;
             made.push(id);
           }
         }
       }
       setChosen(ctx, made);
+      // the tokens are `chosen` again once their planeswalkers are picked
+      if (follow.length) return { kind: 'expand', effects: [...follow, { op: 'choose', from: { ids: made }, min: made.length, max: made.length, to: 'stay', prompt: '' }] };
+      break;
+    }
+    case 'attackChosen': {
+      const walker = env.chosen?.[0];
+      const w = walker !== undefined ? s().objects[walker] : undefined;
+      for (const id of objectRefs(s(), effect.what, env)) {
+        const o = s().objects[id];
+        if (!o || o.attacking === null || !w || w.zone !== 'battlefield' || w.controller !== o.attacking) continue;
+        if (!computeCharacteristics(s(), w).types.includes('Planeswalker')) continue;
+        ctx.set((d) => {
+          d.objects[id]!.attackingPlaneswalker = walker!;
+        });
+      }
       break;
     }
     case 'counterSpell':
@@ -241,12 +274,14 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     case 'dig': {
       const top = s().zones[env.controller]!.library.slice(0, effect.count);
       if (top.length === 0) break;
+      // "in a random order" (the order is hidden, so drawing it now is the same)
+      if (effect.rest === 'bottomRandom') ctx.set((d) => shuffleInPlace(d.rng, top));
       return {
         kind: 'expand',
         effects: [
           { op: 'searchLibrary', filter: effect.filter, count: effect.max, to: effect.to, fromTop: effect.count },
           // what was taken has a new object id by now, so only the rest moves
-          effect.rest === 'bottom' ? { op: 'move', what: { ids: top }, to: 'library', position: 'bottom' } : { op: 'move', what: { ids: top }, to: 'graveyard' },
+          effect.rest !== 'graveyard' ? { op: 'move', what: { ids: top }, to: 'library', position: 'bottom' } : { op: 'move', what: { ids: top }, to: 'graveyard' },
         ],
       };
     }
@@ -266,7 +301,7 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     }
     case 'addCounters': {
       const n = resolveAmount(s(), effect.count, env);
-      for (const id of objectRefs(s(), effect.what, env)) addCounters(ctx, id, effect.counter, n);
+      for (const id of objectRefs(s(), effect.what, env)) addCounters(ctx, id, effect.counter, n, false, env.controller);
       break;
     }
     case 'tap':
@@ -360,10 +395,11 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
     }
     case 'copyToken': {
       const made: ObjectId[] = [];
+      const entryState = s();
       for (const id of objectRefs(s(), effect.what, env)) {
         const o = s().objects[id];
         if (o) {
-          const id = createToken(ctx, env.controller, copySpecOf(s(), o, effect.overrides ?? {}));
+          const id = createToken(ctx, env.controller, copySpecOf(s(), o, effect.overrides ?? {}), entryState);
           if (id !== null) made.push(id);
         }
       }
@@ -378,6 +414,10 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       const max = Math.min(effect.max, candidates.length);
       if (max === 0) {
         setChosen(ctx, []);
+        break;
+      }
+      if (effect.to === 'stay' && candidates.length <= effect.min) {
+        setChosen(ctx, candidates);
         break;
       }
       return {
@@ -429,8 +469,15 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
         const o = s().objects[id];
         if (!o || (o.zone !== 'exile' && o.zone !== 'graveyard')) continue;
         ctx.emit({ type: 'playPermissionChanged', objectId: id, seat: env.controller, until: effect.until }, (d) => {
-          d.objects[id]!.mayPlay = { seat: env.controller, until: effect.until, grantedTurn: turn };
+          d.objects[id]!.mayPlay = { seat: env.controller, until: effect.until, grantedTurn: turn, ...(effect.anyColor ? { anyColor: true as const } : {}) };
         });
+      }
+      break;
+    }
+    case 'sacrificeSelf': {
+      const source = env.self === null ? undefined : s().objects[env.self];
+      if (source?.zone === 'battlefield' && source.controller === env.controller) {
+        putInGraveyardOrCommandZone(ctx, source.objectId, 'sacrifice', effect.whenYouDo);
       }
       break;
     }
@@ -527,11 +574,13 @@ function askChooseEach(ctx: Ctx, effect: Extract<Effect, { op: 'discard' | 'sacr
     return { kind: 'done' };
   }
   if (candidates.length <= count && !upTo) {
-    applyChosen(ctx, effect.op, seat, candidates);
+    applyChosen(ctx, effect.op, seat, candidates, effect);
     return { kind: 'done' };
   }
   return {
     kind: 'ask',
+    // the answer needs the reflexive trigger the decision does not carry
+    ...(effect.op === 'sacrifice' && effect.whenYouDo ? { park: effect } : {}),
     decision: {
       id: 0,
       seat,
@@ -545,14 +594,34 @@ function askChooseEach(ctx: Ctx, effect: Extract<Effect, { op: 'discard' | 'sacr
   };
 }
 
-function applyChosen(ctx: Ctx, purpose: 'discard' | 'sacrifice', seat: Seat, ids: ObjectId[]): void {
+function applyChosen(ctx: Ctx, purpose: 'discard' | 'sacrifice', seat: Seat, ids: ObjectId[], effect?: Effect): void {
   if (purpose === 'discard') {
     for (const id of ids) moveCard(ctx, id, 'graveyard', 'discard');
     ctx.emit({ type: 'discarded', seat, objectIds: ids });
   } else {
-    for (const id of ids) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
+    const sacrifice = () => {
+      for (const id of ids) putInGraveyardOrCommandZone(ctx, id, 'sacrifice');
+      return ids.length > 0;
+    };
+    const whenYouDo = effect?.op === 'sacrifice' ? effect.whenYouDo : undefined;
+    const holder = whenYouDo ? reflexiveHolder(ctx.state) : null;
+    if (whenYouDo && holder) {
+      const ability = { kind: 'triggered' as const, trigger: { on: 'sacrificed' as const, which: { isSelf: true } }, effect: whenYouDo.effect, ...(whenYouDo.targets ? { targets: whenYouDo.targets } : {}) };
+      withReflexiveTrigger(ctx, { holder, ability }, sacrifice);
+    } else sacrifice();
   }
   setChosen(ctx, ids);
+}
+
+/** The resolving ability's source, which may already be gone (Grist's last loyalty paid the cost). */
+function reflexiveHolder(state: GameState): Holder | null {
+  const r = state.resolution;
+  if (!r) return null;
+  const id = r.env.self;
+  const obj = id === null ? undefined : state.objects[id];
+  const cardId = obj?.cardId ?? (r.finish.kind === 'ability' ? r.finish.cardId : undefined);
+  if (cardId === undefined) return null;
+  return { objectId: obj ? id : null, cardId, controller: r.env.controller, name: r.finish.name };
 }
 
 function askOptional(ctx: Ctx, effect: Extract<Effect, { op: 'optional' }>, env: Env): StepResult {
@@ -586,13 +655,29 @@ export function answerChooseObjects(ctx: Ctx, p: Extract<DecisionRequest, { kind
     d.pending = null;
   });
   if (p.purpose === 'discard' || p.purpose === 'sacrifice') {
-    applyChosen(ctx, p.purpose, p.seat, ids);
+    const parked = ctx.state.resolution?.pendingEffect;
+    if (parked?.op === 'sacrifice') {
+      ctx.set((d) => {
+        delete d.resolution!.pendingEffect;
+      });
+    }
+    applyChosen(ctx, p.purpose, p.seat, ids, parked?.op === 'sacrifice' ? parked : undefined);
     return;
   }
   // `choose`: move the picked objects where the effect said (ADR-035)
   const effect = ctx.state.resolution?.pendingEffect;
   if (!effect || effect.op !== 'choose') throw new Error('no choice is waiting');
-  const moved = ids.map((id) => moveCard(ctx, id, effect.to, effect.to === 'battlefield' ? 'resolve' : 'manual', { controller: p.seat }));
+  if (effect.to === 'stay') {
+    ctx.set((d) => {
+      if (d.resolution) {
+        delete d.resolution.pendingEffect;
+        d.resolution.env.chosen = ids;
+      }
+    });
+    return;
+  }
+  const to = effect.to;
+  const moved = ids.map((id) => moveCard(ctx, id, to, to === 'battlefield' ? 'resolve' : 'manual', { controller: p.seat }));
   ctx.set((d) => {
     if (d.resolution) {
       delete d.resolution.pendingEffect;
@@ -756,6 +841,7 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
     case 'addCounters':
       return e.counter === '-1/-1' ? 'hostile' : 'friendly';
     case 'gainLife':
+    case 'addMana':
     case 'draw':
     case 'untap':
     case 'createToken':
@@ -784,6 +870,10 @@ export function effectPolarity(e: Effect | null): 'hostile' | 'friendly' | 'neut
       return 'neutral';
     case 'counterSpell':
       return 'hostile';
+    case 'attackChosen':
+      return 'neutral';
+    case 'sacrificeSelf':
+      return effectPolarity(e.whenYouDo);
     case 'optional':
       return effectPolarity(e.then);
     case 'sequence': {

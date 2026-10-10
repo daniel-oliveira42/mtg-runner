@@ -7,6 +7,7 @@ import type { CardDefinition, ManaType } from './cards';
 import type { Ability, Condition, Effect, FaceScript, TargetSpec } from './effects';
 import type { RngState } from './rng';
 import type { DecisionRequest } from './decisions';
+import type { Characteristics } from './characteristics';
 
 export type Zone = 'library' | 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'command' | 'stack';
 
@@ -104,11 +105,20 @@ export interface GameObject {
   xPaid?: number;
 }
 
+export interface EnteredRecord {
+  objectId: ObjectId;
+  controller: Seat;
+  characteristics: Characteristics;
+  token: boolean;
+}
+
 export interface PlayPermission {
   seat: Seat;
   /** 'endOfTurn' ends in this turn's cleanup; 'yourNextTurn' ends in the cleanup of `seat`'s next turn */
   until: 'endOfTurn' | 'yourNextTurn' | null;
   grantedTurn: number;
+  /** mana may be spent as though it were mana of any color to cast it */
+  anyColor?: true;
 }
 
 /** An emblem in a player's command zone: not a card, never leaves (ADR-029). */
@@ -181,7 +191,7 @@ export interface EffectEnv {
    * Last known information of targets this resolution already moved (CR 608.2h):
    * "its controller may search", "gains life equal to its power" after it left (ADR-036)
    */
-  lastKnown?: Record<number, { controller: Seat; power: number }>;
+  lastKnown?: Record<number, { controller: Seat; power: number; manaValue?: number }>;
 }
 
 /**
@@ -196,7 +206,7 @@ export interface Resolution {
   pendingEffect?: Effect;
   finish:
     | { kind: 'spell'; stackId: number; name: string; controller: Seat; objectId: ObjectId }
-    | { kind: 'ability'; stackId: number; name: string; controller: Seat };
+    | { kind: 'ability'; stackId: number; name: string; controller: Seat; /** the source card, for a reflexive trigger once the source is gone */ cardId?: CardId };
 }
 
 export interface PlayerState {
@@ -221,6 +231,8 @@ export interface PlayerState {
   lifeGainedThisTurn?: number;
   /** life lost since this turn began, damage included (ADR-040) */
   lifeLostThisTurn?: number;
+  /** cards drawn this turn, any player's turn — "your second card each turn" */
+  cardsDrawnThisTurn?: number;
   /** the life total this player started the game with (ADR-040) */
   startingLife?: number;
   /** additional land plays granted by effects this turn (ADR-041) */
@@ -322,6 +334,8 @@ export interface QueuedTrigger {
   subjectPlayer?: Seat | null;
   abilityIndex?: number;
   amount?: number;
+  /** a "one or more" zone trigger: the event it belongs to, so later cards of that event merge into it */
+  batchKey?: number;
 }
 
 /**
@@ -379,6 +393,12 @@ export interface GameState {
   handSize: number;
   /** trigger batches waiting to be ordered (if >1 item) and stacked/queued for a target — see TriggerBatch */
   triggerBatches: TriggerBatch[];
+  /** Last battlefield subtypes of departed trigger subjects, keyed by their OLD ObjectId (CR 608.2h). */
+  departedSubjectSubtypes?: Record<ObjectId, string[]>;
+  /** Last power of departed trigger sources, keyed by their OLD ObjectId — "with greater power" after the source left (CR 608.2h). */
+  departedSourcePower?: Record<ObjectId, number>;
+  /** Permanents that entered the battlefield this turn, as they entered — "if another Human entered this turn" counts those that left. Cleared as each turn begins. */
+  enteredThisTurn?: EnteredRecord[];
   /**
    * Permanents that entered tapped with a way to have entered untapped (shock
    * lands pay life, snarls reveal a card): asked as `kind: 'enterUntapped'`
@@ -400,6 +420,8 @@ export interface GameState {
 export interface EntryChoice {
   objectId: ObjectId;
   controller: Seat;
+  /** Another effect puts this permanent onto the battlefield tapped. */
+  keepTapped?: true;
 }
 
 /**

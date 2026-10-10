@@ -193,8 +193,11 @@ export function matchesSelector(
   if (sel.controller === 'you' && obj.controller !== you) return false;
   if (sel.controller === 'opponent' && obj.controller === you) return false;
   if (sel.excludeSelf && objectId === self) return false;
+  if (sel.ownedBy === 'you' && state.cards[obj.cardId]?.owner !== you) return false;
   if (sel.isSelf && objectId !== self) return false;
   if (sel.attacking !== undefined && (obj.attacking !== null) !== sel.attacking) return false;
+  if (sel.attackingPlayer !== undefined && (obj.attacking !== null && obj.attackingPlaneswalker == null) !== sel.attackingPlayer) return false;
+  if (sel.attackingOpponent !== undefined && (obj.attacking !== null && obj.attacking !== you) !== sel.attackingOpponent) return false;
   if (sel.hostOfSelf && (self === null || state.objects[self]?.attachedTo !== objectId)) return false;
   if (sel.equipped !== undefined) {
     const equipped = state.battlefield.some((id) => {
@@ -218,6 +221,19 @@ export function matchesSelector(
     if (modified !== sel.modified) return false;
   }
   const ch = useBase ? baseCharacteristics(state, obj) : computeCharacteristics(state, obj);
+  if (sel.maxManaValueGraveyardCount) {
+    const counted = sel.maxManaValueGraveyardCount;
+    const count = (state.zones[you]?.graveyard ?? []).filter((id) => {
+      const card = state.objects[id];
+      return !!card && matchesCharacteristics(computeCharacteristics(state, card), counted, false, false);
+    }).length;
+    if (ch.manaValue > count) return false;
+  }
+  if (sel.greaterPowerThanSelf !== undefined) {
+    const source = self !== null ? state.objects[self] : undefined;
+    const sourcePower = source?.zone === 'battlefield' ? (computeCharacteristics(state, source).power ?? 0) : self !== null ? (state.departedSourcePower?.[self] ?? 0) : 0;
+    if ((ch.power ?? 0) > sourcePower !== sel.greaterPowerThanSelf) return false;
+  }
   return matchesCharacteristics(ch, sel, obj.tapped, state.cards[obj.cardId]?.isToken ?? false);
 }
 
@@ -237,5 +253,6 @@ export function matchesCharacteristics(ch: Characteristics, sel: Selector, tappe
   if (sel.tapped !== undefined && tapped !== sel.tapped) return false;
   if (sel.token !== undefined && isToken !== sel.token) return false;
   if (sel.minPower !== undefined && (ch.power ?? 0) < sel.minPower) return false;
+  if (sel.maxPower !== undefined && (ch.power ?? 0) > sel.maxPower) return false;
   return true;
 }

@@ -21,6 +21,7 @@ import {
   type Characteristics,
 } from './characteristics';
 import { describeEffect } from './effects';
+import { referencedSources, referencedSubjects } from './trigger-subjects';
 import { envFor, evalCondition, resolveAmount } from './conditions';
 import {
   isLoopBreakPending,
@@ -40,7 +41,20 @@ export interface Step {
 
 export class Ctx {
   steps: Step[] = [];
-  constructor(public state: GameState) {}
+  /**
+   * The zone-change event in progress: cards moved under the same key moved
+   * together ("one or more cards …"). The object counter only grows, so a new
+   * key never collides with one a queued trigger still carries.
+   */
+  moveBatch: number;
+  constructor(public state: GameState) {
+    this.moveBatch = state.counters.object;
+  }
+
+  /** The moves from here on are a new event (one effect step, one SBA pass). */
+  beginMoveBatch(): void {
+    this.moveBatch = this.state.counters.object;
+  }
 
   emit(event: GameEvent, mutate?: (d: Draft<GameState>) => void): void {
     if (this.state.over) return;
@@ -232,12 +246,14 @@ export function moveCard(
   const newId = ctx.state.counters.object;
   const controller = to === 'battlefield' ? (opts.controller ?? obj.controller) : card.owner;
   const lastKnown = from === 'battlefield' ? computeCharacteristics(ctx.state, obj) : null;
+  const rememberSubject = lastKnown && referencedSubjects(ctx.state).has(objectId);
+  const rememberSource = lastKnown && referencedSources(ctx.state).has(objectId);
   const attached = from === 'battlefield' ? ctx.state.battlefield.filter((id) => ctx.state.objects[id]?.attachedTo === objectId) : [];
   const ceased = card.isToken && to !== 'battlefield';
   const enteringIsCreature = to === 'battlefield' && computeCharacteristics(ctx.state, obj).isCreature;
   // CR 711.8: a double-faced card enters with its front face up unless told otherwise.
   const faceIndex = to === 'battlefield' || to === 'stack' ? (opts.faceIndex ?? 0) : 0;
-  const entry = to === 'battlefield' ? entryTapped(ctx.state, obj, controller, faceIndex) : { tapped: false, ask: false };
+  const entry = to === 'battlefield' ? entryTapped(ctx.state, obj, controller, faceIndex) : { tapped: false, ask: false, forced: false };
   const loyalty = to === 'battlefield' ? startingLoyalty(ctx.state, obj, faceIndex) : null;
   const entryCounters = to === 'battlefield' ? enteringCounters(ctx.state, obj, controller, faceIndex) : {};
 
@@ -259,6 +275,12 @@ export function moveCard(
       d.counters.object++;
       removeFromZone(d, obj);
       delete d.objects[objectId];
+      if (rememberSubject) {
+        d.departedSubjectSubtypes = { ...d.departedSubjectSubtypes, [objectId]: lastKnown!.subtypes };
+      }
+      if (rememberSource) {
+        d.departedSourcePower = { ...d.departedSourcePower, [objectId]: lastKnown!.power ?? 0 };
+      }
       for (const other of Object.values(d.objects)) {
         if (other.blocking.length) other.blocking = other.blocking.filter((x) => x !== objectId);
         if (other.attachedTo === objectId) other.attachedTo = null;
@@ -288,17 +310,21 @@ export function moveCard(
           ...(to === 'battlefield' && opts.x ? { xPaid: opts.x } : {}),
         };
         addToZone(d, newId, to, card.owner, opts.position ?? 'top');
-        if (entry.ask) d.entryChoices.push({ objectId: newId, controller });
+        if (entry.ask) d.entryChoices.push({ objectId: newId, controller, ...(opts.tapped || entry.forced ? { keepTapped: true as const } : {}) });
       }
     },
   );
 
-  if (to === 'battlefield') fireTriggers(ctx, { on: 'entersBattlefield', objectId: newId });
+  if (to === 'battlefield' && ctx.obj(newId)) {
+    recordEntry(ctx, newId);
+    fireTriggers(ctx, { on: 'entersBattlefield', objectId: newId });
+  }
   if (from === 'graveyard' && !ceased) fireTriggers(ctx, { on: 'leavesGraveyard', objectId: newId });
   if (from === 'battlefield' && lastKnown) {
     fireTriggers(ctx, { on: 'leavesBattlefield', cardId: obj.cardId, controller: obj.controller, lastKnown, token: card.isToken });
   }
   if (to === 'graveyard' && !ceased) fireTriggers(ctx, { on: 'putIntoGraveyard', objectId: newId });
+  if (to === 'exile' && !ceased) fireTriggers(ctx, { on: 'exiled', objectId: newId, from, owner: card.owner });
   if (from === 'battlefield' && to === 'graveyard' && lastKnown) {
     fireTriggers(ctx, { on: 'dies', cardId: obj.cardId, controller: obj.controller, lastKnown, attached, ...(ceased ? {} : { newObjectId: newId }) });
   }
@@ -352,23 +378,44 @@ function startingLoyalty(state: GameState, obj: GameObject, faceIndex: number): 
  * lands" never counts the land itself. A permanent with a way out (pay life,
  * reveal a card) enters tapped and `ask`s its controller before priority.
  */
-function entryTapped(state: GameState, obj: GameObject, controller: Seat, faceIndex = 0): { tapped: boolean; ask: boolean } {
+function entryTapped(state: GameState, obj: GameObject, controller: Seat, faceIndex = 0): { tapped: boolean; ask: boolean; forced: boolean } {
+  const entering = computeCharacteristicsAs(state, obj, faceIndex);
+  const forced = state.battlefield.some(id => {
+    const holder = state.objects[id];
+    if (!holder || holder.controller === controller || holder.modifiers.some(m => m.flags?.includes('losesAbilities'))) return false;
+    return faceOf(state, holder).script?.abilities.some(a => a.kind === 'opponentsEnterTapped' && a.types.some(type => entering.types.includes(type))) ?? false;
+  });
   const def = state.defs[state.cards[obj.cardId]!.oracleId];
   const ab = (def?.faces[faceIndex] ?? def?.faces[0])?.script?.abilities.find((a) => a.kind === 'entersTapped');
-  if (!ab || ab.kind !== 'entersTapped') return { tapped: false, ask: false };
-  if (ab.unless && evalCondition(state, ab.unless, envFor(controller, null))) return { tapped: false, ask: false };
-  return { tapped: true, ask: ab.orPayLife !== undefined || ab.orReveal !== undefined };
+  if (!ab || ab.kind !== 'entersTapped') return { tapped: forced, ask: false, forced };
+  if (ab.unless && evalCondition(state, ab.unless, envFor(controller, null))) return { tapped: forced, ask: false, forced };
+  return { tapped: true, ask: ab.orPayLife !== undefined || ab.orReveal !== undefined, forced };
 }
 
 /** Destroy/SBA death with the M0 commander replacement: commanders go back to the command zone automatically. */
-export function putInGraveyardOrCommandZone(ctx: Ctx, objectId: ObjectId, reason: MoveReason): void {
+export function putInGraveyardOrCommandZone(ctx: Ctx, objectId: ObjectId, reason: MoveReason, whenYouDo?: Effect): void {
   const obj = ctx.obj(objectId);
   if (!obj) return;
   if (reason === 'sacrifice' && obj.zone === 'battlefield') {
     const lastKnown = computeCharacteristics(ctx.state, obj);
     const sacrificed = { on: 'sacrificed' as const, cardId: obj.cardId, controller: obj.controller, lastKnown, token: !!ctx.state.cards[obj.cardId]?.isToken };
+    const batchStart = ctx.state.triggerBatches.length;
     moveOrReturn(ctx, obj, objectId, reason);
-    fireTriggers(ctx, sacrificed);
+    if (whenYouDo && !runawayStopped(ctx)) {
+      // This action's leave/dies triggers and its reflexive trigger wait for the
+      // same priority window. Let their controllers order them together (603.3b).
+      const additional = ctx.state.triggerBatches.slice(batchStart).flatMap(batch =>
+        batch.items.map(({ ability, ...holder }) => ({ holder, ability })),
+      );
+      ctx.set(d => { d.triggerBatches.splice(batchStart); });
+      additional.push({
+        holder: { objectId, cardId: obj.cardId, controller: obj.controller, name: lastKnown.name },
+        ability: { kind: 'triggered', trigger: { on: 'sacrificed', which: { isSelf: true } }, effect: whenYouDo },
+      });
+      fireTriggers(ctx, sacrificed, additional);
+    } else {
+      fireTriggers(ctx, sacrificed);
+    }
     return;
   }
   moveOrReturn(ctx, obj, objectId, reason);
@@ -398,7 +445,7 @@ export function changeLife(ctx: Ctx, seat: Seat, delta: number, reason: 'gain' |
   if (reason === 'gain' && delta > 0) fireTriggers(ctx, { on: 'lifeGained', player: seat, amount: delta });
 }
 
-/** Cardboard credit/debit on the floating pool (ADR-049). Total never goes negative. */
+/** Credit/debit on the floating pool (ADR-049), including resolving effects. Total never goes negative. */
 export function changeMana(ctx: Ctx, seat: Seat, pip: ManaType, delta: number): void {
   if (delta === 0) return;
   const current = ctx.state.players[seat]!.mana?.[pip] ?? 0;
@@ -510,7 +557,7 @@ export function removeModifier(ctx: Ctx, objectId: ObjectId, modifierId: number)
   });
 }
 
-export function addCounters(ctx: Ctx, objectId: ObjectId, counter: string, delta: number, manual = false): void {
+export function addCounters(ctx: Ctx, objectId: ObjectId, counter: string, delta: number, manual = false, by?: Seat): void {
   const o = ctx.obj(objectId);
   if (!o || delta === 0) return;
   const total = Math.max(0, (o.counters[counter] ?? 0) + delta);
@@ -519,9 +566,12 @@ export function addCounters(ctx: Ctx, objectId: ObjectId, counter: string, delta
     if (total === 0) delete obj.counters[counter];
     else obj.counters[counter] = total;
   });
+  if (!manual && delta > 0 && o.zone === 'battlefield') {
+    fireTriggers(ctx, { on: 'countersAdded', objectId, counter, player: by ?? o.controller, amount: delta });
+  }
 }
 
-export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec): ObjectId | null {
+export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec, entryState: GameState = ctx.state): ObjectId | null {
   if (runawayStopped(ctx)) return null;
   if (objectCount(ctx.state) >= MAX_OBJECTS) {
     openLoopBreak(ctx, 'objects');
@@ -565,12 +615,31 @@ export function createToken(ctx: Ctx, controller: Seat, spec: TokenSpec): Object
         attachedTo: null,
         enteredTurn: d.turn.number,
       };
+      // A batch shares its pre-entry battlefield; its tokens do not count one
+      // another as permanents already controlled. Register the definition/card
+      // for characteristic lookup without adding this object to that battlefield.
+      const beforeEntry = { ...entryState, defs: d.defs, cards: d.cards };
+      const entered = d.objects[objectId]!;
+      const entry = entryTapped(beforeEntry, entered, controller);
+      entered.counters = enteringCounters(beforeEntry, entered, controller, 0);
+      entered.tapped = entry.tapped;
+      if (entry.ask) d.entryChoices.push({ objectId, controller, ...(entry.forced ? { keepTapped: true as const } : {}) });
       d.battlefield.push(objectId);
     },
   );
   if (!ctx.obj(objectId)) return null;
+  recordEntry(ctx, objectId);
   fireTriggers(ctx, { on: 'entersBattlefield', objectId });
   return objectId;
+}
+
+/** Remembers a permanent as it entered, for "if another Human entered the battlefield this turn" after it left. */
+function recordEntry(ctx: Ctx, objectId: ObjectId): void {
+  const o = ctx.obj(objectId)!;
+  const record = { objectId, controller: o.controller, characteristics: computeCharacteristics(ctx.state, o), token: ctx.state.cards[o.cardId]?.isToken ?? false };
+  ctx.set((d) => {
+    d.enteredThisTurn = [...(d.enteredThisTurn ?? []), record];
+  });
 }
 
 export function drawCards(ctx: Ctx, seat: Seat, n: number): void {
@@ -585,6 +654,11 @@ export function drawCards(ctx: Ctx, seat: Seat, n: number): void {
       return;
     }
     moveCard(ctx, lib[0]!, 'hand', 'draw');
+    const nth = (ctx.state.players[seat]!.cardsDrawnThisTurn ?? 0) + 1;
+    ctx.set((d) => {
+      d.players[seat]!.cardsDrawnThisTurn = nth;
+    });
+    fireTriggers(ctx, { on: 'cardDrawn', seat, nth });
   }
 }
 
@@ -620,7 +694,11 @@ export type TriggerEvent =
   | { on: 'exiledFromLibrary'; owner: Seat }
   // --- ADR-040 ------------------------------------------------------------
   | { on: 'lifeGained'; player: Seat; amount: number }
-  | { on: 'putIntoGraveyard'; objectId: ObjectId };
+  | { on: 'countersAdded'; objectId: ObjectId; counter: string; player: Seat; amount: number }
+  | { on: 'putIntoGraveyard'; objectId: ObjectId }
+  | { on: 'exiled'; objectId: ObjectId; from: Zone; owner: Seat }
+  | { on: 'landPlayed'; objectId: ObjectId; from: Zone; seat: Seat }
+  | { on: 'cardDrawn'; seat: Seat; nth: number };
 
 export interface Holder {
   objectId: ObjectId | null;
@@ -633,6 +711,7 @@ export interface Holder {
   subjectPlayer?: Seat | null;
   abilityIndex?: number;
   amount?: number;
+  batchKey?: number;
 }
 
 type Triggered = Extract<Ability, { kind: 'triggered' }>;
@@ -659,8 +738,21 @@ function byLastKnown(ev: { controller: Seat; lastKnown: Characteristics; token?:
   return matchesCharacteristics(ev.lastKnown, sel, false, ev.token ?? false);
 }
 
+/** A "one or more" zone trigger's eventAmount: this card's mana value, merged into the greatest of the event. */
+function manaValueOfBatch(state: GameState, t: { oneOrMore?: true }, objectId: ObjectId): { amount?: number } {
+  const o = state.objects[objectId];
+  return t.oneOrMore && o ? { amount: computeCharacteristics(state, o).manaValue } : {};
+}
+
 /** The firings of `trig` for this event: none, one, or one per matching attacker (ADR-030). */
 function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Holder): Firing[] {
+  // Counter-placement and ETB abilities see the same entry and share its APNAP/order batch.
+  // When the entry effect does not name a player, the entering object's controller puts the counters (CR 122.6a).
+  if (ev.on === 'entersBattlefield' && trig.on === 'countersAdded') {
+    const o = state.objects[ev.objectId];
+    const amount = o?.counters[trig.counter] ?? 0;
+    return o && amount > 0 ? firings(state, trig, { on: 'countersAdded', objectId: ev.objectId, counter: trig.counter, player: o.controller, amount }, holder) : [];
+  }
   if (trig.on !== ev.on) return [];
   switch (ev.on) {
     case 'entersBattlefield': {
@@ -692,7 +784,11 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
       if (t.which === 'self') return holder.objectId !== null && ev.attackers.includes(holder.objectId) ? once(holder.objectId) : [];
       if ('oneOrMore' in t.which) {
         const sel = t.which.oneOrMore;
-        return ev.attackers.some((id) => matchesSelector(state, id, sel, holder.controller, holder.objectId)) ? once() : [];
+        const hits = ev.attackers.filter((id) => matchesSelector(state, id, sel, holder.controller, holder.objectId));
+        if (!t.which.perDefender) return hits.length ? once() : [];
+        // "Whenever you attack a player with one or more …": once per player attacked
+        const defenders = [...new Set(hits.map((id) => state.objects[id]!.attacking!))];
+        return defenders.map((seat) => ({ subject: null, subjectPlayer: seat }));
       }
       const sel = t.which;
       return ev.attackers
@@ -729,11 +825,35 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
     }
     case 'exiledFromLibrary':
       return ev.owner === holder.controller ? once(null, ev.owner) : [];
+    case 'cardDrawn': {
+      const t = trig as Extract<Trigger, { on: 'cardDrawn' }>;
+      const mine = ev.seat === holder.controller;
+      if (t.nth !== ev.nth || (t.whose === 'you' && !mine) || (t.whose === 'opponents' && mine)) return [];
+      return once(null, ev.seat);
+    }
     case 'lifeGained':
       return ev.player === holder.controller ? [{ subject: null, subjectPlayer: ev.player, amount: ev.amount }] : [];
+    case 'countersAdded': {
+      const t = trig as Extract<Trigger, { on: 'countersAdded' }>;
+      if (t.counter !== ev.counter || ev.amount <= 0) return [];
+      if (t.by === 'you' && ev.player !== holder.controller) return [];
+      if (t.by === 'opponent' && ev.player === holder.controller) return [];
+      const hit = t.which === 'self' ? holder.objectId === ev.objectId : matchesSelector(state, ev.objectId, t.which, holder.controller, holder.objectId);
+      return hit ? [{ subject: ev.objectId, subjectPlayer: ev.player, amount: ev.amount }] : [];
+    }
     case 'putIntoGraveyard': {
       const t = trig as Extract<Trigger, { on: 'putIntoGraveyard' }>;
-      return matchesSelector(state, ev.objectId, { ...t.which, zone: 'graveyard' }, holder.controller, holder.objectId) ? once(ev.objectId, state.objects[ev.objectId]?.controller ?? null) : [];
+      if (!matchesSelector(state, ev.objectId, { ...t.which, zone: 'graveyard' }, holder.controller, holder.objectId)) return [];
+      return [{ subject: ev.objectId, subjectPlayer: state.objects[ev.objectId]?.controller ?? null, ...manaValueOfBatch(state, t, ev.objectId) }];
+    }
+    case 'exiled': {
+      const t = trig as Extract<Trigger, { on: 'exiled' }>;
+      if (ev.owner !== holder.controller || !t.from.includes(ev.from)) return [];
+      return [{ subject: ev.objectId, subjectPlayer: ev.owner, ...manaValueOfBatch(state, t, ev.objectId) }];
+    }
+    case 'landPlayed': {
+      const t = trig as Extract<Trigger, { on: 'landPlayed' }>;
+      return ev.seat === holder.controller && (!t.from || t.from === ev.from) ? once(ev.objectId, ev.seat) : [];
     }
     case 'leavesGraveyard': {
       const t = trig as Extract<Trigger, { on: 'leavesGraveyard' }>;
@@ -742,7 +862,8 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
       const owner = state.cards[o.cardId]!.owner;
       if (t.which.controller === 'you' && owner !== holder.controller) return [];
       if (t.which.controller === 'opponent' && owner === holder.controller) return [];
-      return matchesCharacteristics(computeCharacteristics(state, o), t.which, o.tapped, false) ? once(ev.objectId, owner) : [];
+      if (!matchesCharacteristics(computeCharacteristics(state, o), t.which, o.tapped, false)) return [];
+      return [{ subject: ev.objectId, subjectPlayer: owner, ...manaValueOfBatch(state, t, ev.objectId) }];
     }
   }
 }
@@ -756,23 +877,27 @@ function firings(state: GameState, trig: Trigger, ev: TriggerEvent, holder: Hold
  * where that actually happens, this only enqueues the batches. An intervening
  * "if" (CR 603.4) that is false right now means it never triggered at all.
  */
-export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
+export function fireTriggers(ctx: Ctx, ev: TriggerEvent, additional: { holder: Holder; ability: Triggered }[] = []): void {
   if (runawayStopped(ctx)) return;
   const state = ctx.state;
-  const found: { holder: Holder; ability: Triggered }[] = [];
+  const found = [...additional];
 
   const onceMarks: { objectId: ObjectId; abilityIndex: number }[] = [];
   const consider = (holder: Holder, abilities: Ability[], zone: 'battlefield' | 'graveyard' = 'battlefield') => {
     abilities.forEach((ab, abilityIndex) => {
       if (ab.kind !== 'triggered') return;
       if ((ab.zone ?? 'battlefield') !== zone && !holder.selfDying) return;
+      const batched = (ab.trigger.on === 'putIntoGraveyard' || ab.trigger.on === 'leavesGraveyard' || ab.trigger.on === 'exiled') && ab.trigger.oneOrMore;
+      if (batched && mergeIntoQueued(ctx, holder, abilityIndex, firings(state, ab.trigger, ev, holder))) return;
       const holderObj = holder.objectId !== null ? state.objects[holder.objectId] : undefined;
       if (ab.oncePerTurn && holderObj?.triggeredTurn?.[abilityIndex] === state.turn.number) return;
       for (const f of firings(state, ab.trigger, ev, holder)) {
         const amount = f.amount !== undefined ? { amount: f.amount } : {};
         const env = { controller: holder.controller, self: holder.objectId, targets: [], x: 0, subject: f.subject, subjectPlayer: f.subjectPlayer, ...amount };
         if (ab.condition && !evalCondition(state, ab.condition, env)) continue;
-        found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer, abilityIndex, ...amount }, ability: ab });
+        if (ab.onlyIf && !evalCondition(state, ab.onlyIf, env)) continue;
+        const batch = batched ? { batchKey: ctx.moveBatch } : {};
+        found.push({ holder: { ...holder, subject: f.subject, subjectPlayer: f.subjectPlayer, abilityIndex, ...amount, ...batch }, ability: ab });
         if (ab.oncePerTurn) {
           if (holder.objectId !== null) onceMarks.push({ objectId: holder.objectId, abilityIndex });
           break;
@@ -822,8 +947,69 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
       consider({ objectId: null, cardId: -emblem.id, controller: emblem.controller, name: emblem.name }, emblem.script.abilities);
     }
   }
-  if (found.length === 0) return;
+  queueTriggers(ctx, found);
+}
 
+/**
+ * Runs `act`, a sacrifice that may not happen ("you may sacrifice … When you
+ * do"). If it does, the reflexive trigger joins the triggers that action
+ * caused so their controllers order them together (CR 603.12, 603.3b).
+ */
+export function withReflexiveTrigger(ctx: Ctx, reflexive: { holder: Holder; ability: Triggered }, act: () => boolean): void {
+  const batchStart = ctx.state.triggerBatches.length;
+  if (!act() || runawayStopped(ctx)) return;
+  const found = ctx.state.triggerBatches.slice(batchStart).flatMap(batch =>
+    batch.items.map(({ ability, ...holder }) => ({ holder, ability })),
+  );
+  ctx.set(d => { d.triggerBatches.splice(batchStart); });
+  queueTriggers(ctx, [...found, reflexive]);
+}
+
+/** CR 603.8: battlefield state triggers whose condition holds and that have no instance waiting, queued or on the stack. */
+export function fireStateTriggers(ctx: Ctx): void {
+  if (runawayStopped(ctx)) return;
+  const state = ctx.state;
+  const live = (cardId: number, abilityIndex: number) =>
+    state.triggerBatches.some(b => b.items.some(i => i.cardId === cardId && i.abilityIndex === abilityIndex)) ||
+    state.stack.some(i => i.kind === 'triggered' && i.cardId === cardId && i.abilityIndex === abilityIndex) ||
+    (state.pending?.kind === 'targets' && state.pending.context.kind === 'trigger' &&
+      state.pending.context.cardId === cardId && state.pending.context.abilityIndex === abilityIndex) ||
+    (state.resolution?.finish.kind === 'ability' && state.resolution.finish.cardId === cardId && state.resolution.env.abilityIndex === abilityIndex);
+  const found: { holder: Holder; ability: Triggered }[] = [];
+  for (const id of state.battlefield) {
+    const o = state.objects[id];
+    if (!o || o.modifiers.some((m) => m.flags?.includes('losesAbilities'))) continue;
+    const face = faceOf(state, o);
+    face.script?.abilities.forEach((ab, abilityIndex) => {
+      if (ab.kind !== 'triggered' || ab.trigger.on !== 'state' || live(o.cardId, abilityIndex)) return;
+      if (!evalCondition(state, ab.trigger.condition, { controller: o.controller, self: id, targets: [], x: 0 })) return;
+      found.push({ holder: { objectId: id, cardId: o.cardId, controller: o.controller, name: face.name, abilityIndex }, ability: ab });
+    });
+  }
+  queueTriggers(ctx, found);
+}
+
+/**
+ * A later card of the same "one or more" event: the trigger already waiting
+ * for it absorbs the card (greatest mana value) instead of triggering again.
+ */
+function mergeIntoQueued(ctx: Ctx, holder: Holder, abilityIndex: number, fs: Firing[]): boolean {
+  if (!fs.length) return false;
+  const key = ctx.moveBatch;
+  const same = (item: QueuedTrigger) =>
+    item.batchKey === key && item.abilityIndex === abilityIndex && item.cardId === holder.cardId && item.objectId === holder.objectId;
+  if (!ctx.state.triggerBatches.some(b => b.items.some(same))) return false;
+  const amount = Math.max(...fs.map(f => f.amount ?? 0));
+  ctx.set(d => {
+    for (const b of d.triggerBatches) for (const item of b.items) if (same(item)) item.amount = Math.max(item.amount ?? 0, amount);
+  });
+  return true;
+}
+
+/** APNAP: one batch per controller, starting with the active player (CR 603.3b). */
+function queueTriggers(ctx: Ctx, found: { holder: Holder; ability: Triggered }[]): void {
+  if (found.length === 0) return;
+  const state = ctx.state;
   const n = state.players.length;
   const order = (seat: Seat) => (seat - state.turn.active + n) % n;
   found.sort((a, b) => order(a.holder.controller) - order(b.holder.controller));
@@ -843,6 +1029,7 @@ export function fireTriggers(ctx: Ctx, ev: TriggerEvent): void {
       subjectPlayer: holder.subjectPlayer ?? null,
       ...(holder.abilityIndex !== undefined ? { abilityIndex: holder.abilityIndex } : {}),
       ...(holder.amount !== undefined ? { amount: holder.amount } : {}),
+      ...(holder.batchKey !== undefined ? { batchKey: holder.batchKey } : {}),
     }));
     const room = MAX_TRIGGER_ITEMS - triggerItemCount(ctx.state);
     if (room <= 0) {

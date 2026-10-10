@@ -31,18 +31,6 @@ const landfall = (effect: Effect, extra: Partial<Extract<Ability, { kind: 'trigg
 });
 const youSacrificeLand = (effect: Effect): Ability => ({ kind: 'triggered', trigger: { on: 'sacrificed', which: landYouControl }, effect });
 const searchBasics = (count: number, tapped: boolean, filter: Selector = BASIC_LAND): Effect => ({ op: 'searchLibrary', filter, count, to: 'battlefield', ...(tapped ? { tapped: true } : {}) });
-/** the Streets of New Capenna sac-lands: "When this land enters, sacrifice it. When you do, search … tapped, then shuffle and you gain 1 life." */
-const familyLand = (basics: string[]): Ability[] => [
-  etb({
-    op: 'sequence',
-    effects: [
-      { op: 'sacrifice', player: 'controller', what: { isSelf: true }, count: 1 },
-      searchBasics(1, true, { types: ['Land'], supertypes: ['Basic'], subtypes: basics }),
-      { op: 'gainLife', player: 'controller', amount: 1 },
-    ],
-  }),
-];
-
 const BEAST = token('Beast', ['G'], [4, 4], ['Beast']);
 const ELEMENTAL_RG = token('Elemental', ['R', 'G'], [5, 5], ['Elemental']);
 const ELEMENTAL_G = token('Elemental', ['G'], [5, 3], ['Elemental']);
@@ -96,24 +84,6 @@ export const HEARTHHULL_SCRIPTS: Record<string, ScriptEntry> = {
   'Zuran Orb': {
     oracleText: 'Sacrifice a land: You gain 2 life.',
     script: s([{ kind: 'activated', cost: { sacrifice: { what: landYouControl, count: 1 } }, effect: { op: 'gainLife', player: 'controller', amount: 2 } }]),
-  },
-
-  'Cabaretti Courtyard': {
-    oracleText:
-      'When this land enters, sacrifice it. When you do, search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle and you gain 1 life.',
-    script: s(familyLand(['Mountain', 'Forest', 'Plains'])),
-  },
-
-  'Maestros Theater': {
-    oracleText:
-      'When this land enters, sacrifice it. When you do, search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle and you gain 1 life.',
-    script: s(familyLand(['Island', 'Swamp', 'Mountain'])),
-  },
-
-  'Riveteers Overlook': {
-    oracleText:
-      'When this land enters, sacrifice it. When you do, search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 life.',
-    script: s(familyLand(['Swamp', 'Mountain', 'Forest'])),
   },
 
   // --- Creatures -----------------------------------------------------------
@@ -345,7 +315,6 @@ export const HEARTHHULL_SCRIPTS: Record<string, ScriptEntry> = {
   'The Gitrog Monster': {
     oracleText:
       'Deathtouch\nAt the beginning of your upkeep, sacrifice The Gitrog Monster unless you sacrifice a land.\nYou may play an additional land on each of your turns.\nWhenever one or more land cards are put into your graveyard from anywhere, draw a card.',
-    note: 'draws once per land card, not once per batch: milling or discarding several lands at once overdraws',
     script: s([
       {
         kind: 'triggered',
@@ -359,7 +328,7 @@ export const HEARTHHULL_SCRIPTS: Record<string, ScriptEntry> = {
         },
       },
       { kind: 'extraLandDrop', count: 1 },
-      { kind: 'triggered', trigger: { on: 'putIntoGraveyard', which: { types: ['Land'], controller: 'you' } }, effect: draw(1) },
+      { kind: 'triggered', trigger: { on: 'putIntoGraveyard', which: { types: ['Land'], controller: 'you' }, oneOrMore: true }, effect: draw(1) },
     ]),
   },
 

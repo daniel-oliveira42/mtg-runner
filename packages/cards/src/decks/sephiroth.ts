@@ -58,7 +58,7 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   'Sephiroth, Fabled SOLDIER': {
     oracleText:
       'Whenever Sephiroth enters or attacks, you may sacrifice another creature. If you do, draw a card.\nWhenever another creature dies, target opponent loses 1 life and you gain 1 life. If this is the fourth time this ability has resolved this turn, transform Sephiroth.',
-    note: 'Super Nova rides on the transform: the emblem is created in the same effect that turns Sephiroth over',
+    note: 'Super Nova rides on its own transform: the emblem is created in the effect that turns Sephiroth over, so turning it over by hand makes no emblem',
     script: s(
       (() => {
         const maySacrifice: Effect = {
@@ -243,22 +243,12 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   'Endrek Sahr, Master Breeder': {
     oracleText:
       "Whenever you cast a creature spell, create X 1/1 black Thrull creature tokens, where X is that spell's mana value.\nWhen you control seven or more Thrulls, sacrifice Endrek Sahr.",
-    note: 'the seven-Thrulls check runs after its own tokens are made, not whenever a Thrull arrives from elsewhere',
     script: s([
+      { kind: 'triggered', trigger: { on: 'castSpell', which: creature, by: 'you' }, effect: make(THRULL, { manaValueOf: 'subject' }) },
       {
         kind: 'triggered',
-        trigger: { on: 'castSpell', which: creature, by: 'you' },
-        effect: {
-          op: 'sequence',
-          effects: [
-            make(THRULL, { manaValueOf: 'subject' }),
-            {
-              op: 'conditional',
-              if: { kind: 'compare', left: { count: { subtypes: ['Thrull'], controller: 'you' } }, op: '>=', right: 7 },
-              then: { op: 'sacrifice', player: 'controller', what: { isSelf: true }, count: 1 },
-            },
-          ],
-        },
+        trigger: { on: 'state', condition: { kind: 'compare', left: { count: { subtypes: ['Thrull'], controller: 'you' } }, op: '>=', right: 7 } },
+        effect: { op: 'sacrifice', player: 'controller', what: { isSelf: true }, count: 1 },
       },
     ]),
   },
@@ -378,7 +368,7 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   'Yawgmoth, Thran Physician': {
     oracleText:
       'Protection from Humans\nPay 1 life, Sacrifice another creature: Put a -1/-1 counter on up to one target creature and draw a card.\n{B}{B}, Discard a card: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)',
-    note: '"up to one target" is always one target: Yawgmoth itself is there to pick',
+    note: '"up to one target" is two abilities: with a target (counter and card), or with none (just the card)',
     script: s(
       [
         {
@@ -387,6 +377,7 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
           targets: [{ kind: 'object', selector: creature, prompt: 'marcador −1/−1 em qual criatura?' }],
           effect: { op: 'sequence', effects: [{ op: 'addCounters', what: { target: 0 }, counter: '-1/-1', count: 1 }, draw(1)] },
         },
+        { kind: 'activated', cost: { life: 1, sacrifice: { what: { ...creatureYouControl, excludeSelf: true }, count: 1 } }, effect: draw(1) },
       ],
       { manualText: ['Proteção contra Humanos (manual).', '{B}{B}, descarte um card: proliferar (manual).'] },
     ),
@@ -438,7 +429,7 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
   'Dreadhorde Invasion': {
     oracleText:
       "At the beginning of your upkeep, you lose 1 life and amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)\nWhenever a Zombie token you control with power 6 or greater attacks, it gains lifelink until end of turn.",
-    note: 'with two Armies, each gets the counter',
+    note: '"also a Zombie" is not applied: the only Army here is the Zombie Army token',
     script: s([
       {
         kind: 'triggered',
@@ -448,7 +439,8 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
           effects: [
             { op: 'loseLife', player: 'controller', amount: 1 },
             { op: 'conditional', if: { kind: 'compare', left: { count: { subtypes: ['Army'], controller: 'you' } }, op: '==', right: 0 }, then: make(ZOMBIE_ARMY) },
-            { op: 'addCounters', what: { each: { subtypes: ['Army'], controller: 'you' } }, counter: '+1/+1', count: 1 },
+            { op: 'choose', from: { each: { subtypes: ['Army'], controller: 'you' } }, min: 1, max: 1, to: 'stay', prompt: 'Exército que recebe o marcador' },
+            { op: 'addCounters', what: 'chosen', counter: '+1/+1', count: 1 },
           ],
         },
       },
@@ -479,12 +471,12 @@ export const SEPHIROTH_SCRIPTS: Record<string, ScriptEntry> = {
 
   'Culling the Weak': {
     oracleText: 'As an additional cost to cast this spell, sacrifice a creature.\nAdd {B}{B}{B}{B}.',
-    script: manual(['Sacrifique uma criatura: adicione {B}{B}{B}{B}. A mesa não tem reserva de mana: combine com a mesa como usar esse mana.']),
+    script: s([spell({ op: 'addMana', player: 'controller', pip: 'B', amount: 4 }, { cost: { sacrifice: { what: creatureYouControl, count: 1 } } })]),
   },
 
   'Dark Ritual': {
     oracleText: 'Add {B}{B}{B}.',
-    script: manual(['Adicione {B}{B}{B}. A mesa não tem reserva de mana: combine com a mesa como usar esse mana.']),
+    script: s([spell({ op: 'addMana', player: 'controller', pip: 'B', amount: 3 })]),
   },
 
   'Deadly Rollick': {

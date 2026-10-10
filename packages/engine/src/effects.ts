@@ -27,12 +27,16 @@ export interface Selector {
   token?: boolean;
   excludeSelf?: boolean;
   minPower?: number;
+  /** power at most this; checked both when choosing and when resolving targets */
+  maxPower?: number;
   /** currently attacking (combat) */
   attacking?: boolean;
   /** has at least one Equipment attached (ADR-031) */
   equipped?: boolean;
   /** mana value at most this (ADR-035) */
   maxManaValue?: number;
+  /** mana value at most the number of cards in your graveyard matching this — fathomless descent; checked when choosing and when resolving targets */
+  maxManaValueGraveyardCount?: Selector;
   /** only the ability's own source ("This creature can't block.") (ADR-035) */
   isSelf?: boolean;
   /** matches only if the object has NONE of these types — "noncreature artifact" (ADR-035) */
@@ -58,6 +62,14 @@ export interface Selector {
   // --- ADR-040 ------------------------------------------------------------
   /** matches only if the object has NONE of these colors — "nonblack" */
   notColors?: string[];
+  /** attacking a player, not a planeswalker — "whenever you attack a player" */
+  attackingPlayer?: boolean;
+  /** attacking one of your opponents or a planeswalker they control */
+  attackingOpponent?: boolean;
+  /** owned by you, whoever controls it — "your commander" is the one from your deck (CR 903.3) */
+  ownedBy?: 'you';
+  /** power greater than the source's (its last known power once it has left) — "with greater power"; checked when choosing and when resolving targets */
+  greaterPowerThanSelf?: boolean;
 }
 
 /**
@@ -142,7 +154,9 @@ export type Amount =
   /** the current toughness of an object */
   | { toughnessOf: ObjectRef }
   /** one amount plus another */
-  | { sum: [Amount, Amount] };
+  | { sum: [Amount, Amount] }
+  /** permanents matching the selector that entered the battlefield this turn, those that already left included, as they entered */
+  | { enteredThisTurn: Selector };
 
 export type TargetSpec =
   | { kind: 'object'; selector: Selector; prompt?: string }
@@ -156,6 +170,8 @@ export type Condition =
   | { kind: 'compare'; left: Amount; op: '>=' | '<=' | '==' | '>' | '<'; right: Amount }
   | { kind: 'targetIs'; target: number; selector: Selector }
   | { kind: 'subjectIs'; selector: Selector }
+  /** Battlefield subject: current subtype while present, last known subtype after leaving (CR 608.2h). */
+  | { kind: 'subjectHasSubtype'; subtype: string }
   /** where the object came from before it entered the battlefield — the zone a spell was cast from, not the stack (ADR-030) */
   | { kind: 'enteredFrom'; what: 'self' | 'subject'; zone: Zone }
   /** `who: 'subjectPlayer'` asks about the trigger's player — "the monarch's end step" (ADR-039) */
@@ -184,9 +200,14 @@ export type Effect =
   /** return to owner's hand */
   | { op: 'bounce'; what: ObjectRef }
   | { op: 'gainLife'; player: PlayerRef; amount: Amount }
+  /** Mana produced by a resolving spell or nonmana triggered ability. */
+  | { op: 'addMana'; player: PlayerRef; pip: ManaType; amount: Amount }
   | { op: 'loseLife'; player: PlayerRef; amount: Amount }
   | { op: 'draw'; player: PlayerRef; count: Amount }
-  /** `attacking: 'eachOpponent'`: `count` tokens per opponent, each tapped and attacking that player (ADR-039) */
+  /**
+   * `attacking: 'eachOpponent'`: `count` tokens per opponent, each tapped and attacking that player (ADR-039),
+   * or a planeswalker that player controls, chosen by the controller as it enters (CR 508.4)
+   */
   | { op: 'createToken'; player: PlayerRef; token: TokenSpec; count: Amount; attacking?: 'eachOpponent' }
   /** until end of turn; `flags` like `cantBlock`/`unblockable` ride along (ADR-030) */
   /** `scale` multiplies power and toughness by an amount: "-X/-X" is `power: -1, toughness: -1, scale: 'x'` (ADR-037) */
@@ -227,7 +248,10 @@ export type Effect =
   | { op: 'discard'; player: PlayerRef; count: Amount; random?: boolean }
   /** each referenced player sacrifices `count` permanents matching `what`, chosen by that player (an edict) */
   /** `upTo`: the player may sacrifice fewer, none included — "you may sacrifice any number of" (ADR-037) */
-  | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount; upTo?: boolean }
+  /** `whenYouDo`: if at least one permanent was sacrificed, the source gets a reflexive trigger whose targets are chosen only then (CR 603.12) */
+  | { op: 'sacrifice'; player: PlayerRef; what: Selector; count: Amount; upTo?: boolean; whenYouDo?: { effect: Effect; targets?: TargetSpec[] } }
+  /** Sacrifice this source if still controlled; only that action creates an untargeted reflexive trigger (CR 603.12). */
+  | { op: 'sacrificeSelf'; whenYouDo: Effect }
   /** "you may [pay {G}]. If you do, …" — asked of the controller; offered only when `requires` holds and the mana can be paid */
   | { op: 'optional'; prompt: string; cost?: string; requires?: Condition; then: Effect; else?: Effect }
   | { op: 'designate'; designation: 'monarch' | 'initiative'; player: PlayerRef }
@@ -247,7 +271,8 @@ export type Effect =
    * matching `filter` and moves them to `to` — "you may put a land card from
    * among them into your hand"
    */
-  | { op: 'choose'; from: ObjectRef; filter?: Selector; min: number; max: number; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library'; prompt: string }
+  /** `to: 'stay'`: only picks — what follows reads them as `chosen` ("put a counter on an Army you control"); with no real choice it doesn't ask */
+  | { op: 'choose'; from: ObjectRef; filter?: Selector; min: number; max: number; to: 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'library' | 'stay'; prompt: string }
   // --- ADR-036 ------------------------------------------------------------
   /** "there is an additional combat phase after this phase" */
   | { op: 'extraCombat' }
@@ -260,21 +285,27 @@ export type Effect =
   // --- ADR-039 ------------------------------------------------------------
   /** counter each referenced spell on the stack */
   | { op: 'counterSpell'; what: ObjectRef }
+  /** each referenced attacking creature attacks the planeswalker in `chosen` instead of its player — written by the interpreter, never by a card */
+  | { op: 'attackChosen'; what: ObjectRef }
   /**
    * Look at the top `count` cards of your library, put up to `max` matching `filter` into `to`, and
    * the rest on the bottom — "look at the top six … put the rest on the bottom" (ADR-039)
    */
-  | { op: 'dig'; count: number; filter: Selector; max: number; to: 'hand' | 'battlefield' | 'graveyard'; rest: 'bottom' | 'graveyard' }
+  | { op: 'dig'; count: number; filter: Selector; max: number; to: 'hand' | 'battlefield' | 'graveyard'; rest: 'bottom' | 'bottomRandom' | 'graveyard' }
   /** look at the top `count` cards of your library and put them back in any order (Sensei's Divining Top) */
   | { op: 'arrange'; count: Amount }
   /** the controller may play these cards (in exile or a graveyard) until `until` — "you may cast that card" */
-  | { op: 'grantPlay'; what: ObjectRef; until: 'endOfTurn' | 'yourNextTurn' };
+  /** `anyColor`: mana may be spent as though it were mana of any color to cast it */
+  | { op: 'grantPlay'; what: ObjectRef; until: 'endOfTurn' | 'yourNextTurn'; anyColor?: true };
 
 export type Trigger =
   | { on: 'entersBattlefield'; which: 'self' | Selector }
   | { on: 'dies'; which: 'self' | Selector }
-  /** `self`: this creature attacks. A selector: each matching attacker triggers it once (subject = that attacker). `oneOrMore`: once per declaration */
-  | { on: 'attacks'; which: 'self' | Selector | { oneOrMore: Selector } }
+  /**
+   * `self`: this creature attacks. A selector: each matching attacker triggers it once (subject = that attacker).
+   * `oneOrMore`: once per declaration; with `perDefender`, once per player attacked (subjectPlayer = that player)
+   */
+  | { on: 'attacks'; which: 'self' | Selector | { oneOrMore: Selector; perDefender?: true } }
   | { on: 'beginningOfUpkeep' | 'beginningOfCombat' | 'endStep'; whose: 'you' | 'each' | 'opponents' }
   // --- ADR-030 ------------------------------------------------------------
   /**
@@ -286,19 +317,35 @@ export type Trigger =
   | { on: 'castSpell'; which: Selector; by: 'you' | 'opponent' | 'any' }
   /** a permanent is sacrificed — matched against its last known characteristics */
   | { on: 'sacrificed'; which: Selector }
-  /** a card leaves a graveyard (subject = the card where it went) */
-  | { on: 'leavesGraveyard'; which: Selector }
+  /**
+   * a card leaves a graveyard (subject = the card where it went). `oneOrMore`: once per event
+   * ("one or more cards leave"), eventAmount = the greatest mana value among those cards
+   */
+  | { on: 'leavesGraveyard'; which: Selector; oneOrMore?: true }
   // --- ADR-038 ------------------------------------------------------------
   /** a permanent leaves the battlefield for any zone — matched against its last known characteristics */
   | { on: 'leavesBattlefield'; which: Selector }
-  /** one or more cards are exiled from your library by one effect (Laelia) */
+  /** one or more cards are exiled from your library by one effect */
   | { on: 'exiledFromLibrary'; whose: 'you' }
+  /** a card you own is put into exile from one of `from` (subject = the card in exile); `oneOrMore` as for leavesGraveyard */
+  | { on: 'exiled'; from: Zone[]; whose: 'you'; oneOrMore?: true }
+  /** you play a land (not put onto the battlefield by an effect), from `from` when given — "play a card from exile" */
+  | { on: 'landPlayed'; whose: 'you'; from?: Zone }
   // --- ADR-040 ------------------------------------------------------------
   /** you gain life (eventAmount = how much) — once per life-gain event */
   | { on: 'lifeGained'; whose: 'you' }
+  /** One positive batch, including counters on entry (CR 122.6). `by` is who puts them, not the permanent's controller. */
+  | { on: 'countersAdded'; which: 'self' | Selector; counter: string; by: 'you' | 'opponent' | 'any' }
   // --- ADR-041 ------------------------------------------------------------
-  /** a card matching `which` is put into a graveyard from anywhere (subject = the card there) */
-  | { on: 'putIntoGraveyard'; which: Selector };
+  /** a player draws their `nth` card this turn — "whenever you draw your second card each turn" (subjectPlayer = that player) */
+  | { on: 'cardDrawn'; whose: 'you' | 'opponents' | 'each'; nth: number }
+  /** a card matching `which` is put into a graveyard from anywhere (subject = the card there); `oneOrMore` as for leavesGraveyard */
+  | { on: 'putIntoGraveyard'; which: Selector; oneOrMore?: true }
+  /**
+   * State trigger (CR 603.8): "when you control seven or more Thrulls". Checked with the SBAs; it
+   * triggers again only once the last instance has left the stack.
+   */
+  | { on: 'state'; condition: Condition };
 
 export interface Cost {
   mana?: string;
@@ -412,7 +459,11 @@ export type Ability =
    * `condition` is an intervening "if" (CR 603.4): checked when it triggers and again on resolution.
    * `zone: 'graveyard'` triggers from its owner's graveyard (Bloodghast). `oncePerTurn` (ADR-035).
    */
-  | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[]; condition?: Condition; zone?: 'graveyard'; oncePerTurn?: boolean }
+  /**
+   * `condition` is an intervening "if" (CR 603.4): checked when it triggers and again on resolution.
+   * `onlyIf` is part of the trigger event ("at the beginning of the monarch's end step"): checked only when it triggers.
+   */
+  | { kind: 'triggered'; trigger: Trigger; effect: Effect; targets?: TargetSpec[]; condition?: Condition; onlyIf?: Condition; zone?: 'graveyard'; oncePerTurn?: boolean }
   /**
    * goes on the stack like a spell; the source may already be gone by resolution (e.g. sacrificeSelf).
    * `timing: 'sorcery'` = "activate only as a sorcery"; `zone: 'graveyard'` = activated from the graveyard (Reassembling Skeleton)
@@ -468,6 +519,8 @@ export type Ability =
    * before anyone gets priority.
    */
   | { kind: 'entersTapped'; unless?: Condition; orPayLife?: number; orReveal?: Selector }
+  /** A narrow entry rule: opponents' permanents of these types enter tapped. */
+  | { kind: 'opponentsEnterTapped'; types: CardType[] }
   /** "You have no maximum hand size." (Reliquary Tower) */
   | { kind: 'noMaxHandSize' }
   /**
@@ -696,6 +749,8 @@ export function describeEffect(e: Effect): string {
       return 'return to hand';
     case 'gainLife':
       return `gain ${amountStr(e.amount)} life`;
+    case 'addMana':
+      return `add ${amountStr(e.amount)} {${e.pip}}`;
     case 'loseLife':
       return `lose ${amountStr(e.amount)} life`;
     case 'draw':
@@ -725,7 +780,9 @@ export function describeEffect(e: Effect): string {
     case 'discard':
       return `discard ${amountStr(e.count)}`;
     case 'sacrifice':
-      return `sacrifice ${amountStr(e.count)}`;
+      return `sacrifice ${e.upTo ? 'up to ' : ''}${amountStr(e.count)}${e.whenYouDo ? `; when you do, ${describeEffect(e.whenYouDo.effect)}` : ''}`;
+    case 'sacrificeSelf':
+      return `sacrifice this; when you do, ${describeEffect(e.whenYouDo)}`;
     case 'optional':
       return `you may: ${describeEffect(e.then)}`;
     case 'designate':
@@ -752,6 +809,8 @@ export function describeEffect(e: Effect): string {
       return `look at the top ${amountStr(e.count)} and put them back in any order`;
     case 'counterSpell':
       return 'counter';
+    case 'attackChosen':
+      return 'attack that planeswalker';
     case 'dig':
       return `look at the top ${e.count} cards`;
     case 'grantPlay':
@@ -773,6 +832,7 @@ function amountStr(a: Amount): string {
   if (a === 'lifeGainedThisTurn') return 'the life you gained this turn';
   if ('mostAmongOpponents' in a) return 'the most an opponent controls';
   if ('toughnessOf' in a) return 'its toughness';
+  if ('enteredThisTurn' in a) return 'the permanents that entered this turn';
   if ('sum' in a) return `${amountStr(a.sum[0])} + ${amountStr(a.sum[1])}`;
   if ('powerOf' in a) return 'its power';
   if ('countersOn' in a) return `its ${a.counter} counters`;

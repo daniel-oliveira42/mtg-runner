@@ -8,7 +8,7 @@
 import type { EffectEnv, GameState, Target } from './state';
 import type { AnyRef, Amount, Condition, ObjectRef, PlayerRef, Selector } from './effects';
 import type { ObjectId, Seat } from './ids';
-import { computeCharacteristics, faceOf, matchesSelector } from './characteristics';
+import { computeCharacteristics, faceOf, matchesCharacteristics, matchesSelector } from './characteristics';
 
 export type Env = EffectEnv;
 
@@ -42,6 +42,15 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if (a === 'life') return state.players[env.controller]?.life ?? 0;
   if (a === 'startingLife') return state.players[env.controller]?.startingLife ?? 0;
   if ('count' in a) return countMatching(state, a.count, env);
+  if ('enteredThisTurn' in a) {
+    const sel = a.enteredThisTurn;
+    return (state.enteredThisTurn ?? []).filter((e) => {
+      if (sel.controller === 'you' && e.controller !== env.controller) return false;
+      if (sel.controller === 'opponent' && e.controller === env.controller) return false;
+      if (sel.excludeSelf && e.objectId === env.self) return false;
+      return matchesCharacteristics(e.characteristics, sel, false, e.token);
+    }).length;
+  }
   if ('mostAmongOpponents' in a) {
     const sel = { ...a.mostAmongOpponents, controller: 'you' as const };
     return Math.max(0, ...alive(state).filter((seat) => seat !== env.controller).map((seat) => countMatching(state, sel, { ...env, controller: seat })));
@@ -49,7 +58,8 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
   if ('manaValueOf' in a) {
     const id = objectRefs(state, a.manaValueOf, env)[0];
     const o = id !== undefined ? state.objects[id] : undefined;
-    return o ? computeCharacteristics(state, o).manaValue : 0;
+    if (o) return computeCharacteristics(state, o).manaValue;
+    return lastKnownOf(a.manaValueOf, env)?.manaValue ?? 0;
   }
   if ('devotion' in a) {
     let n = 0;
@@ -73,6 +83,8 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
     const id = objectRefs(state, a.powerOf, env)[0];
     const o = id !== undefined ? state.objects[id] : undefined;
     if (o) return Math.max(0, computeCharacteristics(state, o).power ?? 0);
+    // a source that left while its trigger was pending: its last known power (CR 608.2h)
+    if (a.powerOf === 'self' && env.self != null && state.departedSourcePower?.[env.self] !== undefined) return Math.max(0, state.departedSourcePower[env.self]!);
     return lastKnownOf(a.powerOf, env)?.power ?? 0;
   }
   const id = objectRefs(state, a.countersOn, env)[0];
@@ -80,7 +92,7 @@ export function resolveAmount(state: GameState, a: Amount, env: Env): number {
 }
 
 /** A target this resolution already moved, as it last existed (ADR-036). */
-function lastKnownOf(ref: ObjectRef | number, env: Env): { controller: Seat; power: number } | undefined {
+function lastKnownOf(ref: ObjectRef | number, env: Env): NonNullable<Env['lastKnown']>[number] | undefined {
   const index = typeof ref === 'number' ? ref : typeof ref === 'object' && 'target' in ref ? ref.target : undefined;
   if (index === undefined) return undefined;
   const t = env.targets[index];
@@ -169,6 +181,15 @@ export function evalCondition(state: GameState, c: Condition, env: Env): boolean
       const t = env.targets[c.target];
       if (!t || t.kind !== 'object') return false;
       return matchesSelector(state, t.objectId, c.selector, env.controller, env.self);
+    }
+    case 'subjectHasSubtype': {
+      const id = env.subject;
+      if (id == null) return false;
+      const obj = state.objects[id];
+      const subtypes = obj?.zone === 'battlefield'
+        ? computeCharacteristics(state, obj).subtypes
+        : state.departedSubjectSubtypes?.[id];
+      return subtypes?.includes(c.subtype) ?? false;
     }
     case 'subjectIs': {
       const id = env.subject;

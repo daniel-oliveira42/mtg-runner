@@ -523,18 +523,9 @@
               {
                 "kind": "triggered",
                 "trigger": {
-                  "on": "entersBattlefield",
-                  "which": {
-                    "types": [
-                      "Land"
-                    ],
-                    "controller": "you"
-                  }
-                },
-                "condition": {
-                  "kind": "enteredFrom",
-                  "what": "subject",
-                  "zone": "exile"
+                  "on": "landPlayed",
+                  "whose": "you",
+                  "from": "exile"
                 },
                 "effect": {
                   "op": "createToken",
@@ -1247,6 +1238,28 @@
                 "kind": "entersTapped"
               },
               {
+                "kind": "triggered",
+                "trigger": {
+                  "on": "entersBattlefield",
+                  "which": "self"
+                },
+                "targets": [
+                  {
+                    "kind": "player",
+                    "who": "any"
+                  }
+                ],
+                "effect": {
+                  "op": "exile",
+                  "what": {
+                    "inZone": "graveyard",
+                    "of": {
+                      "target": 0
+                    }
+                  }
+                }
+              },
+              {
                 "kind": "mana",
                 "cost": {
                   "tap": true
@@ -1260,9 +1273,6 @@
                   }
                 ]
               }
-            ],
-            "manualText": [
-              "Ao entrar: exilar o cemitério de um jogador alvo (manual)."
             ]
           }
         }
@@ -1623,23 +1633,20 @@
                   "on": "entersBattlefield",
                   "which": "self"
                 },
-                "targets": [
-                  {
-                    "kind": "object",
-                    "selector": {
+                "effect": {
+                  "op": "choose",
+                  "from": {
+                    "each": {
                       "types": [
                         "Land"
                       ],
                       "controller": "you"
-                    },
-                    "prompt": "terreno para voltar à mão"
-                  }
-                ],
-                "effect": {
-                  "op": "bounce",
-                  "what": {
-                    "target": 0
-                  }
+                    }
+                  },
+                  "min": 1,
+                  "max": 1,
+                  "to": "hand",
+                  "prompt": "terreno para voltar à mão"
                 }
               },
               {
@@ -2411,15 +2418,23 @@
                   }
                 },
                 "effect": {
-                  "op": "addCounters",
-                  "what": "self",
-                  "counter": "+1/+1",
-                  "count": 1
+                  "op": "sequence",
+                  "effects": [
+                    {
+                      "op": "addCounters",
+                      "what": "self",
+                      "counter": "+1/+1",
+                      "count": 1
+                    },
+                    {
+                      "op": "addMana",
+                      "player": "controller",
+                      "pip": "R",
+                      "amount": 1
+                    }
+                  ]
                 }
               }
-            ],
-            "manualText": [
-              "E adicione {R} — a mesa não tem reserva de mana (manual)."
             ]
           }
         }
@@ -3040,8 +3055,13 @@
               {
                 "kind": "triggered",
                 "trigger": {
-                  "on": "exiledFromLibrary",
-                  "whose": "you"
+                  "on": "exiled",
+                  "from": [
+                    "library",
+                    "graveyard"
+                  ],
+                  "whose": "you",
+                  "oneOrMore": true
                 },
                 "effect": {
                   "op": "addCounters",
@@ -3050,9 +3070,6 @@
                   "count": 1
                 }
               }
-            ],
-            "manualText": [
-              "Cards exilados do seu cemitério também dão o marcador (manual)."
             ]
           }
         }
@@ -4212,6 +4229,20 @@
                   "what": "subject",
                   "zone": "exile"
                 },
+                "onlyIf": {
+                  "kind": "compare",
+                  "left": {
+                    "count": {
+                      "types": [
+                        "Creature"
+                      ],
+                      "commander": true,
+                      "ownedBy": "you"
+                    }
+                  },
+                  "op": ">=",
+                  "right": 1
+                },
                 "targets": [
                   {
                     "kind": "player",
@@ -4219,29 +4250,12 @@
                   }
                 ],
                 "effect": {
-                  "op": "conditional",
-                  "if": {
-                    "kind": "compare",
-                    "left": {
-                      "count": {
-                        "types": [
-                          "Creature"
-                        ],
-                        "controller": "you",
-                        "commander": true
-                      }
-                    },
-                    "op": ">=",
-                    "right": 1
+                  "op": "loseLife",
+                  "player": {
+                    "target": 0
                   },
-                  "then": {
-                    "op": "loseLife",
-                    "player": {
-                      "target": 0
-                    },
-                    "amount": {
-                      "manaValueOf": "subject"
-                    }
+                  "amount": {
+                    "manaValueOf": "subject"
                   }
                 }
               }
@@ -4653,10 +4667,16 @@
           "keywords": [],
           "oracleText": "Add {B}{B}{B}.",
           "script": {
-            "abilities": [],
-            "manualOnly": true,
-            "manualText": [
-              "Adicione {B}{B}{B}. A mesa não tem reserva de mana: combine com a mesa como usar esse mana."
+            "abilities": [
+              {
+                "kind": "spell",
+                "effect": {
+                  "op": "addMana",
+                  "player": "controller",
+                  "pip": "B",
+                  "amount": 3
+                }
+              }
             ]
           }
         }
@@ -4936,7 +4956,8 @@
                     {
                       "op": "grantPlay",
                       "what": "chosen",
-                      "until": "yourNextTurn"
+                      "until": "yourNextTurn",
+                      "anyColor": true
                     }
                   ]
                 },
@@ -5842,7 +5863,7 @@
   "stats": {
     "total": 100,
     "distinct": 84,
-    "scripted": 60,
-    "unscripted": 7
+    "scripted": 61,
+    "unscripted": 6
   }
 }

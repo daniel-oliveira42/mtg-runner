@@ -1,0 +1,1484 @@
+{
+  "Golgari Rot Farm": {
+    "status": "verificada",
+    "classification": "Script corrigido: devolução sem alvo, escolhida na resolução.",
+    "evidence": [
+      "Oracle completo conferido em packages/cards/src/lands.ts e bundles (texto idêntico).",
+      "packages/cards/test/audit-lands.test.ts: comportamento, respostas e duração/custos conforme a carta.",
+      "packages/cards/test/lands.test.ts: trava Oracle e igualdade fonte/bundle.",
+      "CR 115 e 608.2d: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.txt"
+    ],
+    "engine": [
+      "Primitivas existentes; sem mudança de motor neste lote."
+    ],
+    "remaining": []
+  },
+  "Rakdos Carnarium": {
+    "status": "verificada",
+    "classification": "Script corrigido: devolução sem alvo, escolhida na resolução.",
+    "evidence": [
+      "Oracle completo conferido em packages/cards/src/lands.ts e bundles (texto idêntico).",
+      "packages/cards/test/audit-lands.test.ts: comportamento, respostas e duração/custos conforme a carta.",
+      "packages/cards/test/lands.test.ts: trava Oracle e igualdade fonte/bundle.",
+      "CR 115 e 608.2d: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.txt"
+    ],
+    "engine": [
+      "Primitivas existentes; sem mudança de motor neste lote."
+    ],
+    "remaining": []
+  },
+  "Bojuka Bog": {
+    "status": "verificada",
+    "classification": "Script parcial completado.",
+    "evidence": [
+      "Oracle completo conferido em packages/cards/src/lands.ts e bundles (texto idêntico).",
+      "packages/cards/test/audit-lands.test.ts: comportamento, respostas e duração/custos conforme a carta.",
+      "packages/cards/test/lands.test.ts: trava Oracle e igualdade fonte/bundle."
+    ],
+    "engine": [
+      "Primitivas existentes; sem mudança de motor neste lote."
+    ],
+    "remaining": []
+  },
+  "Underground Mortuary": {
+    "status": "verificada",
+    "classification": "Script parcial completado.",
+    "evidence": [
+      "Oracle completo conferido em packages/cards/src/lands.ts e bundles (texto idêntico).",
+      "packages/cards/test/audit-lands.test.ts: comportamento, respostas e duração/custos conforme a carta.",
+      "packages/cards/test/lands.test.ts: trava Oracle e igualdade fonte/bundle."
+    ],
+    "engine": [
+      "Primitivas existentes; sem mudança de motor neste lote."
+    ],
+    "remaining": []
+  },
+  "Bonders' Enclave": {
+    "status": "verificada",
+    "classification": "Script parcial completado.",
+    "evidence": [
+      "Oracle completo conferido em packages/cards/src/lands.ts e bundles (texto idêntico).",
+      "packages/cards/test/audit-lands.test.ts: comportamento, respostas e duração/custos conforme a carta.",
+      "packages/cards/test/lands.test.ts: trava Oracle e igualdade fonte/bundle.",
+      "https://magic.wizards.com/en/news/feature/edge-of-eternities-release-notes (restrição só na ativação)."
+    ],
+    "engine": [
+      "Primitivas existentes; sem mudança de motor neste lote."
+    ],
+    "remaining": []
+  },
+  "Rogue's Passage": {
+    "status": "verificada",
+    "classification": "Script parcial completado.",
+    "evidence": [
+      "Oracle completo conferido em packages/cards/src/lands.ts e bundles (texto idêntico).",
+      "packages/cards/test/audit-lands.test.ts: comportamento, respostas e duração/custos conforme a carta.",
+      "packages/cards/test/lands.test.ts: trava Oracle e igualdade fonte/bundle."
+    ],
+    "engine": [
+      "Primitivas existentes; sem mudança de motor neste lote."
+    ],
+    "remaining": []
+  },
+  "Slayers' Stronghold": {
+    "status": "verificada",
+    "classification": "Script parcial completado.",
+    "evidence": [
+      "Oracle completo conferido em packages/cards/src/lands.ts e bundles (texto idêntico).",
+      "packages/cards/test/audit-lands.test.ts: comportamento, respostas e duração/custos conforme a carta.",
+      "packages/cards/test/lands.test.ts: trava Oracle e igualdade fonte/bundle."
+    ],
+    "engine": [
+      "Primitivas existentes; sem mudança de motor neste lote."
+    ],
+    "remaining": []
+  },
+  "Throne of the High City": {
+    "status": "verificada",
+    "classification": "Script parcial completado.",
+    "evidence": [
+      "Oracle completo conferido em packages/cards/src/lands.ts e bundles (texto idêntico).",
+      "packages/cards/test/audit-lands.test.ts: comportamento, respostas e duração/custos conforme a carta.",
+      "packages/cards/test/lands.test.ts: trava Oracle e igualdade fonte/bundle."
+    ],
+    "engine": [
+      "Primitivas existentes; sem mudança de motor neste lote."
+    ],
+    "remaining": []
+  },
+  "Scavenger Grounds": {
+    "status": "verificada",
+    "classification": "Script parcial completado: sacrifício de Deserto e exílio de todos os cemitérios.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-graveyard.test.ts: Sacrifica a própria fonte ou outro Deserto como custo, inclui o Deserto sacrificado no exílio. Ruling oficial: https://magic.wizards.com/en/news/feature/hour-devastation-release-notes-2017-06-30"
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Emeria, the Sky Ruin": {
+    "status": "verificada",
+    "classification": "Script parcial completado: reanimação opcional na manutenção, condicionada a sete Planícies.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-graveyard.test.ts: Entrada virada, seis/sete Planícies, condição reavaliada na resolução, aceitar/recusar. CR 603.4."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Escape Tunnel": {
+    "status": "verificada",
+    "classification": "Script parcial completado: segunda habilidade, poder até dois e impossível bloquear no turno.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-escape.test.ts: Limite inclusivo, crescimento antes/depois da resolução, sacrifício como custo, busca de básico virado. https://magic.wizards.com/en/news/feature/murders-at-karlov-manor-release-notes"
+    ],
+    "engine": [
+      "Seletor maxPower acrescentado; packages/engine/test/selector-power.test.ts cobre poder negativo e revalidação."
+    ],
+    "remaining": []
+  },
+  "Emeria Shepherd": {
+    "status": "verificada",
+    "classification": "Corrigidas as opções mão/campo/recusar e a exclusão de terrenos; o tipo do terreno que deixou o campo agora usa a última informação daquele objeto. Aviso manual removido.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-graveyard.test.ts: cinco casos de Planície/não Planície, recusa, permanente não criatura e alvo ilegal.",
+      "packages/cards/test/audit-emeria-memory.test.ts: Planície que sai na escolha de alvos, na pilha e com a resolução pausada, inclusive com estado salvo em JSON e a própria Shepherd saindo.",
+      "CR 608.2h (PDF oficial de 2026-09-25): objeto ainda na zona esperada usa a informação atual; fora dela, a última conhecida. Gatherer indisponível (403); nenhum ruling específico alegado."
+    ],
+    "engine": [
+      "Condição subjectHasSubtype: subtipo atual enquanto o sujeito está no campo, último subtipo após a saída.",
+      "packages/engine/src/trigger-subjects.ts: memória departedSubjectSubtypes guardada só para sujeitos referenciados por gatilho (fila, pilha, resolução, decisão de alvos) e podada após cada ação. Separada da memória de alvos de Reanimate.",
+      "packages/engine/test/trigger-subject-memory.test.ts: permanece, sai, muda de face antes de sair, retorna como objeto novo, dois gatilhos ordenados e resolução pausada."
+    ],
+    "remaining": []
+  },
+  "Dark Ritual": {
+    "status": "verificada",
+    "classification": "Papelão implementado: adiciona 3 mana preto ao resolver.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-mana.test.ts: Pilha, anulação sem gerar mana, custo pago sem reembolso; Dark Ritual também paga outra mágica e esvazia na troca de etapa."
+    ],
+    "engine": [
+      "Efeito addMana reutiliza pool, manaChanged e pagamento existentes. packages/engine/test/add-mana.test.ts: jogador sem ações manuais, projeção, quantidades e múltiplos jogadores. CR 605.5b: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf"
+    ],
+    "remaining": []
+  },
+  "Culling the Weak": {
+    "status": "verificada",
+    "classification": "Papelão implementado: adiciona 4 mana preto ao resolver, com sacrifício obrigatório como custo adicional.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-mana.test.ts: Pilha, anulação sem gerar mana, custo pago sem reembolso; Dark Ritual também paga outra mágica e esvazia na troca de etapa."
+    ],
+    "engine": [
+      "Efeito addMana reutiliza pool, manaChanged e pagamento existentes. packages/engine/test/add-mana.test.ts: jogador sem ações manuais, projeção, quantidades e múltiplos jogadores. CR 605.5b: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf"
+    ],
+    "remaining": []
+  },
+  "Crime Novelist": {
+    "status": "verificada",
+    "classification": "Script parcial completado: marcador e mana vermelho no mesmo gatilho.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-mana.test.ts: Artefato sacrificado como custo; Tesouro para mana ainda usa pilha; sacrifício alheio não dispara; mana gerado mesmo com fonte removida."
+    ],
+    "engine": [
+      "addMana. CR 605.1b e 605.5a: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf"
+    ],
+    "remaining": []
+  },
+  "Beast Within": {
+    "status": "verificada",
+    "classification": "Script corrigido: destruir antes de criar a ficha.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-removal.test.ts: Ordem de eventos, controlador alterado em resposta, ficha verde 3/3, indestrutível e alvo ilegal."
+    ],
+    "engine": [
+      "Memória de controlador do alvo já existia; removido workaround desatualizado, sem extensão do motor."
+    ],
+    "remaining": []
+  },
+  "Generous Gift": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script. A nota (indestrutível sobrevive e o controlador ainda ganha o Elefante) descrevia a regra correta e saiu do script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-removal.test.ts: Destrói antes da ficha verde 3/3; controlador alterado, indestrutível e alvo ilegal.",
+      "packages/cards/test/audit-notes.test.ts: Elefante para o controlador do alvo destruído e do alvo indestrutível."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Swords to Plowshares": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/lands.test.ts: igualdade de script e Oracle entre catálogo e sete bundles.",
+      "packages/cards/test/audit-removal.test.ts: Exílio para o dono; vida para o último controlador conforme poder modificado, inclusive negativo."
+    ],
+    "engine": [
+      "Memória de controlador/poder do alvo já suportada."
+    ],
+    "remaining": []
+  },
+  "Plains": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Básicos.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Básicos; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Island": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Básicos.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Básicos; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Swamp": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Básicos.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Básicos; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Mountain": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Básicos.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Básicos; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Forest": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Básicos.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Básicos; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Clifftop Retreat": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Checklands.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Checklands; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Dragonskull Summit": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Checklands.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Checklands; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Glacial Fortress": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Checklands.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Checklands; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Rootbound Crag": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Checklands.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Checklands; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Sulfur Falls": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Checklands.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Checklands; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Sunpetal Grove": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Checklands.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Checklands; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Woodland Cemetery": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Checklands.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Checklands; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Deathcap Glade": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Dois outros terrenos.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Dois outros terrenos; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Haunted Ridge": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Dois outros terrenos.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Dois outros terrenos; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Jungle Shrine": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Três cores e entrada virada.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Três cores e entrada virada; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Mystic Monastery": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração; Três cores e entrada virada.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Três cores e entrada virada; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "Mana por tipo básico ou habilidade compartilhada; entryTapped consulta o campo antes da entrada."
+    ],
+    "remaining": []
+  },
+  "Battlefield Forge": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Brushland": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Karplusan Forest": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Llanowar Wastes": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Sulfurous Springs": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Talisman of Conviction": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Talisman of Creativity": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Talisman of Progress": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Talisman of Indulgence": {
+    "status": "verificada",
+    "classification": "Bug corrigido no motor: gerar mana incolor não causa dano.",
+    "evidence": [
+      "Oracle completo e script/helper existente lidos; tipos básicos atendidos pelo motor, sem necessidade de script exclusivo.",
+      "packages/cards/test/audit-mana-lands.test.ts: Mana incolor sem dano / colorido com dano; cores e quantidades; condições de entrada/controle ou dano conforme a família.",
+      "packages/cards/test/lands.test.ts: catálogo/bundles iguais."
+    ],
+    "engine": [
+      "manual.produceMana escolhia sideEffect só pela existência da alternativa; agora reutiliza manaSideEffects com os pips efetivamente escolhidos antes de virar.",
+      "packages/engine/test/floating-mana.test.ts: regressões C sem dano e R/W com dano."
+    ],
+    "remaining": []
+  },
+  "Reanimate": {
+    "status": "verificada",
+    "classification": "Script corrigido: criatura entra antes da perda de vida; usa o valor de mana que tinha no cemitério.",
+    "evidence": [
+      "Oracle local completo comparado à implementação existente em grist.ts.",
+      "https://www.magic.wizards.com/en/news/feature/spider-man-release-notes (Reanimate: ordem, valor no cemitério e X=0).",
+      "packages/cards/test/audit-graveyard.test.ts: cemitério próprio/alheio, ordem dos eventos, alvo removido sem perda de vida.",
+      "packages/engine/test/last-known-mana.test.ts: memória de manaValue, X=0 e continuação após serializar uma resolução pausada."
+    ],
+    "engine": [
+      "Extensão pequena da memória de alvos já movidos: manaValue opcional, lido pelo mesmo lastKnownOf de poder/controlador."
+    ],
+    "remaining": []
+  },
+  "Exemplar of Light": {
+    "status": "verificada",
+    "classification": "Script completado: compra ao colocar marcadores +1/+1, inclusive ao entrar, uma vez por turno.",
+    "evidence": [
+      "Oracle completo em packages/cards/src/decks/giada.ts; fonte/bundle sincronizados.",
+      "packages/cards/test/audit-exemplar.test.ts: entrada com Giada, ganho de vida por evento, limite por turno e saída em resposta.",
+      "packages/engine/test/counter-triggers.test.ts: autoria, lote positivo, entrada e ordenação com ETB.",
+      "CR 122.6/122.6a: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf",
+      "https://magic.wizards.com/en/news/feature/foundations-release-notes"
+    ],
+    "engine": [
+      "Gatilho countersAdded para lotes positivos por jogador; marcadores na entrada compartilham o lote de ordenação dos ETBs."
+    ],
+    "remaining": []
+  },
+  "Blood Crypt": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Hallowed Fountain": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Overgrown Tomb": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Sacred Foundry": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Steam Vents": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Stomping Ground": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Furycalm Snarl": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Necroblossom Snarl": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Fortified Village": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Foreboding Ruins": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Game Trail": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Port Town": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Farseek": {
+    "status": "verificada",
+    "classification": "Script existente conferido; motor corrigido para preservar entrada virada imposta por outro efeito.",
+    "evidence": [
+      "Oracle completo em lands.ts ou decks/hearthhull.ts e bundles.",
+      "packages/cards/test/audit-entry-lands.test.ts: mana/tipos, pagar ou recusar, limite de vida, revelar básicos/não básicos, Farseek e falhar na busca com embaralhamento.",
+      "packages/engine/test/entry-tapped.test.ts: exigência de entrar virado preservada em escolha atualizada e estado serializado.",
+      "https://magic.wizards.com/en/news/feature/ravnica-remastered-release-notes"
+    ],
+    "engine": [
+      "EntryChoice guarda internamente a exigência de entrar virado; pagar vida ou revelar só remove a restrição da própria carta, sem mudar a decisão pública."
+    ],
+    "remaining": []
+  },
+  "Giada, Font of Hope": {
+    "status": "parcialmente_auditada",
+    "classification": "Interação de entrada de fichas corrigida no motor; carta continua parcial.",
+    "evidence": [
+      "Oracle completo em packages/cards/src/decks/giada.ts.",
+      "packages/cards/test/audit-giada-tokens.test.ts: uma e duas fichas com Giada, contagem anterior ao grupo, restrição por controlador/tipo.",
+      "packages/engine/test/token-entry-counters.test.ts: fichas 0/0 recebem marcadores antes de SBA, gatilhos e grupos sucessivos.",
+      "https://magic.wizards.com/en/news/feature/foundations-release-notes"
+    ],
+    "engine": [
+      "createToken usa marcadores de entrada; grupos compartilham campo anterior ao grupo."
+    ],
+    "remaining": [
+      "Mana branco restrito a mágicas de Anjo continua manual.",
+      "Retorno simultâneo de múltiplas cartas do cemitério ainda não validado; correção deste lote cobre fichas."
+    ]
+  },
+  "Entreat the Angels": {
+    "status": "parcialmente_auditada",
+    "classification": "Interação de entrada de fichas corrigida no motor; carta continua parcial.",
+    "evidence": [
+      "Oracle completo em packages/cards/src/decks/giada.ts.",
+      "packages/cards/test/audit-giada-tokens.test.ts: uma e duas fichas com Giada, contagem anterior ao grupo, restrição por controlador/tipo.",
+      "packages/engine/test/token-entry-counters.test.ts: fichas 0/0 recebem marcadores antes de SBA, gatilhos e grupos sucessivos.",
+      "https://magic.wizards.com/en/news/feature/foundations-release-notes"
+    ],
+    "engine": [
+      "createToken usa marcadores de entrada; grupos compartilham campo anterior ao grupo."
+    ],
+    "remaining": [
+      "Milagre continua manual; compra/revelação/custo alternativo não implementados."
+    ]
+  },
+  "Authority of the Consuls": {
+    "status": "verificada",
+    "classification": "Script corrigido: entrada virada é imediata; ganho de vida usa um gatilho separado.",
+    "evidence": [
+      "Oracle completo em packages/cards/src/decks/giada.ts; bundle sincronizado pelo catálogo.",
+      "packages/cards/test/audit-authority.test.ts: carta/ficha já virada na entrada, controlador/tipo, desvirar em resposta, remoção da fonte.",
+      "packages/engine/test/entry-tapped.test.ts: instrução externa permanece aplicada durante escolha de pagar vida.",
+      "CR 614.1d/614.4/614.12: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf"
+    ],
+    "engine": [
+      "Primitiva limitada opponentsEnterTapped por tipo, aplicada na entrada de cartas e fichas; não há sistema geral de substituição ou camadas."
+    ],
+    "remaining": []
+  },
+  "Cabaretti Courtyard": {
+    "status": "verificada",
+    "classification": "Script corrigido: sacrifício efetivo cria gatilho reflexivo separado; definição única transferida para lands.ts.",
+    "evidence": [
+      "Oracle completo conferido com os bundles; entrada transferida sem alterar o texto.",
+      "9 regressões falharam antes da correção; packages/cards/test/audit-courtyards.test.ts: 13 casos aprovados (fonte removida, resposta, busca sem resultado, tipos básicos, entrada virada, embaralhamento e sacrifício pela Zuran Orb).",
+      "packages/engine/test/reflexive-sacrifice.test.ts: controlador, fila/pilha/decisão serializada e ordenação APNAP.",
+      "CR 603.12 e 603.3b: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf"
+    ],
+    "engine": [
+      "sacrificeSelf com whenYouDo: gatilho sem alvos somente após o sacrifício daquela resolução; usa fila/pilha existentes.",
+      "Agrupa os gatilhos de saída e sacrifício dessa ação com o reflexivo, preservando a escolha de ordem."
+    ],
+    "remaining": []
+  },
+  "Maestros Theater": {
+    "status": "verificada",
+    "classification": "Script corrigido: sacrifício efetivo cria gatilho reflexivo separado; definição única transferida para lands.ts.",
+    "evidence": [
+      "Oracle completo conferido com os bundles; entrada transferida sem alterar o texto.",
+      "9 regressões falharam antes da correção; packages/cards/test/audit-courtyards.test.ts: 13 casos aprovados (fonte removida, resposta, busca sem resultado, tipos básicos, entrada virada, embaralhamento e sacrifício pela Zuran Orb).",
+      "packages/engine/test/reflexive-sacrifice.test.ts: controlador, fila/pilha/decisão serializada e ordenação APNAP.",
+      "CR 603.12 e 603.3b: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf"
+    ],
+    "engine": [
+      "sacrificeSelf com whenYouDo: gatilho sem alvos somente após o sacrifício daquela resolução; usa fila/pilha existentes.",
+      "Agrupa os gatilhos de saída e sacrifício dessa ação com o reflexivo, preservando a escolha de ordem."
+    ],
+    "remaining": []
+  },
+  "Riveteers Overlook": {
+    "status": "verificada",
+    "classification": "Script corrigido: sacrifício efetivo cria gatilho reflexivo separado; definição única transferida para lands.ts.",
+    "evidence": [
+      "Oracle completo conferido com os bundles; entrada transferida sem alterar o texto.",
+      "9 regressões falharam antes da correção; packages/cards/test/audit-courtyards.test.ts: 13 casos aprovados (fonte removida, resposta, busca sem resultado, tipos básicos, entrada virada, embaralhamento e sacrifício pela Zuran Orb).",
+      "packages/engine/test/reflexive-sacrifice.test.ts: controlador, fila/pilha/decisão serializada e ordenação APNAP.",
+      "CR 603.12 e 603.3b: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf"
+    ],
+    "engine": [
+      "sacrificeSelf com whenYouDo: gatilho sem alvos somente após o sacrifício daquela resolução; usa fila/pilha existentes.",
+      "Agrupa os gatilhos de saída e sacrifício dessa ação com o reflexivo, preservando a escolha de ordem."
+    ],
+    "remaining": []
+  },
+  "Cultivate": {
+    "status": "parcialmente_auditada",
+    "classification": "Aproximação incorreta removida; resolução explicitamente manual (papelão).",
+    "evidence": [
+      "Oracle completo conferido nas entradas TypeScript e bundles; duas buscas com embaralhamentos separados não representam uma busca com destinos dependentes.",
+      "Código antigo permitia falhar na primeira busca e enviar o único básico encontrado à mão; finishSearch não revelava as cartas; busca e entrada aconteciam antes da segunda seleção.",
+      "4 regressões falharam antes da mudança; packages/cards/test/audit-split-search.test.ts: 8 casos aprovados para pausa, retomada e execução manual com 0/1/2 básicos. Não são prova de automação da busca.",
+      "CR 608.2c, 609.3 e 701.23b: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf",
+      "Gatherer por nome retornou 403; as notas de MH3 não contêm ruling específico da busca de Flare. Nenhum ruling adicional alegado."
+    ],
+    "engine": [
+      "Bloqueio verificado: librarySearch comunica apenas max e destinos independentes; não comunica limites por destino nem a dependência de uma única carta ir ao campo.",
+      "LinearBot envia todos os picks ao primeiro destino; RandomController distribui livremente. Validação oculta no motor tornaria escolhas enumeradas inválidas. Alterar decisões públicas/UI/bots excede a restrição desta sessão."
+    ],
+    "remaining": [
+      "Automatizar uma única seleção de 0/1/2 básicos, revelação antes da entrada, distribuição 1 campo virado + restante mão, um embaralhamento e gatilhos após a resolução, quando houver contrato autorizado."
+    ]
+  },
+  "Flare of Cultivation": {
+    "status": "parcialmente_auditada",
+    "classification": "Aproximação incorreta removida; resolução explicitamente manual (papelão).",
+    "evidence": [
+      "Oracle completo conferido nas entradas TypeScript e bundles; duas buscas com embaralhamentos separados não representam uma busca com destinos dependentes.",
+      "Código antigo permitia falhar na primeira busca e enviar o único básico encontrado à mão; finishSearch não revelava as cartas; busca e entrada aconteciam antes da segunda seleção.",
+      "4 regressões falharam antes da mudança; packages/cards/test/audit-split-search.test.ts: 8 casos aprovados para pausa, retomada e execução manual com 0/1/2 básicos. Não são prova de automação da busca.",
+      "CR 608.2c, 609.3 e 701.23b: https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf",
+      "Gatherer por nome retornou 403; as notas de MH3 não contêm ruling específico da busca de Flare. Nenhum ruling adicional alegado."
+    ],
+    "engine": [
+      "Bloqueio verificado: librarySearch comunica apenas max e destinos independentes; não comunica limites por destino nem a dependência de uma única carta ir ao campo.",
+      "LinearBot envia todos os picks ao primeiro destino; RandomController distribui livremente. Validação oculta no motor tornaria escolhas enumeradas inválidas. Alterar decisões públicas/UI/bots excede a restrição desta sessão."
+    ],
+    "remaining": [
+      "Automatizar uma única seleção de 0/1/2 básicos, revelação antes da entrada, distribuição 1 campo virado + restante mão, um embaralhamento e gatilhos após a resolução, quando houver contrato autorizado.",
+      "Custo alternativo de sacrifício continua manual."
+    ]
+  },
+  "Grist, the Hunger Tide": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido no −2: o alvo era escolhido na ativação; agora o sacrifício é opcional na resolução e só então um gatilho reflexivo escolhe o alvo, com janela de resposta.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Regras oficiais (PDF de 2026-09-25): CR 115.1, 601.2c, 603.12, 608.2b. Gatherer indisponível; nenhum ruling específico alegado.",
+      "packages/cards/test/audit-reflexive-targets.test.ts: −2 sem alvo na ativação, alvo depois do sacrifício, janela de resposta, recusa sem alvo nem destruição."
+    ],
+    "engine": [
+      "Efeito sacrifice ganhou whenYouDo com alvos; packages/engine/test/reflexive-targets.test.ts cobre recusa, ordenação com gatilhos do sacrifício, fonte que saiu, estado salvo e gatilho sem alvo legal."
+    ],
+    "remaining": [
+      "+1: repetir o processo enquanto moer Inseto continua manual.",
+      "+1, −5 e a característica fora do campo não foram auditados neste lote."
+    ]
+  },
+  "Squirming Emergence": {
+    "status": "verificada",
+    "classification": "Bug corrigido: qualquer permanente não terreno podia ser alvo, com o valor de mana conferido só na resolução. Agora a restrição vale ao escolher e ao resolver.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Regras oficiais (PDF de 2026-09-25): CR 115.1, 601.2c, 603.12, 608.2b. Gatherer indisponível; nenhum ruling específico alegado.",
+      "packages/cards/test/audit-reflexive-targets.test.ts: alvo com valor de mana acima da contagem fica fora da lista; a mágica fica sem efeito quando a contagem cai antes de resolver."
+    ],
+    "engine": [
+      "Seletor maxManaValueGraveyardCount; packages/engine/test/selector-graveyard-count.test.ts conta só os cards correspondentes do seu cemitério, incluindo o próprio candidato."
+    ],
+    "remaining": []
+  },
+  "Yawgmoth, Thran Physician": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: \"até um alvo\" obrigava um alvo, então sem outra criatura o marcador ia na própria Yawgmoth. Agora são duas habilidades: com alvo (marcador e card) ou sem alvo (só o card).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Regras oficiais (PDF de 2026-09-25): CR 115.1, 601.2c, 603.12, 608.2b. Gatherer indisponível; nenhum ruling específico alegado.",
+      "packages/cards/test/audit-reflexive-targets.test.ts: ativação sem alvo paga o custo e compra; com alvo, marcador e card; alvo ilegal na resolução não compra."
+    ],
+    "engine": [],
+    "remaining": [
+      "Proteção contra Humanos e proliferar continuam manuais."
+    ]
+  },
+  "Life from the Loam": {
+    "status": "parcialmente_auditada",
+    "classification": "Divergência confirmada e não corrigida: \"até três alvos\" é escolhido na resolução. A decisão pública de alvos exige exatamente um alvo por espaço, então \"até N\" não cabe sem mudar o contrato.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/engine/src/decisions.ts: targets exige um alvo por TargetSpec (M0)."
+    ],
+    "engine": [
+      "Bloqueio de contrato: alvos opcionais (\"até N\") na decisão targets."
+    ],
+    "remaining": [
+      "Mirar até três terrenos no lançamento e só devolver os que continuarem legais.",
+      "Dragar 3 continua manual."
+    ]
+  },
+  "The Gitrog Monster": {
+    "status": "verificada",
+    "classification": "Bug corrigido: comprava um card por terreno; moer ou descartar vários terrenos de uma vez comprava a mais. Agora compra uma vez por evento.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.2c, 603.10a (PDF oficial de 2026-09-25).",
+      "packages/cards/test/audit-batch-triggers.test.ts: moer três terrenos compra um; eventos separados compram cada um; manutenção sacrifica um terreno ou a Gitrog."
+    ],
+    "engine": [
+      "Engine: gatilhos de zona com oneOrMore juntam os cards de um mesmo evento (um passo de efeito, uma passada de SBA ou uma ação) num só gatilho, eventAmount = maior valor de mana; packages/engine/test/batch-zone-triggers.test.ts."
+    ],
+    "remaining": []
+  },
+  "Amzu, Swarm's Hunger": {
+    "status": "parcialmente_auditada",
+    "classification": "Bugs corrigidos: lia o valor de mana do primeiro card que saiu, não o maior do lote, e criava o Inseto sem perguntar. Agora junta o evento e é um \"você pode\".",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-batch-triggers.test.ts: Scavenger Grounds exilando três cards cria um Inseto com 5 marcadores; recusar não cria nada."
+    ],
+    "engine": [
+      "Engine: gatilhos de zona com oneOrMore juntam os cards de um mesmo evento (um passo de efeito, uma passada de SBA ou uma ação) num só gatilho, eventAmount = maior valor de mana; packages/engine/test/batch-zone-triggers.test.ts."
+    ],
+    "remaining": [
+      "\"Faça isso só uma vez por turno\" está como gatilho uma vez por turno: recusar também gasta o uso do turno."
+    ]
+  },
+  "Endrek Sahr, Master Breeder": {
+    "status": "verificada",
+    "classification": "Bug corrigido: o sacrifício por sete Thrulls acontecia dentro do gatilho de conjurar, sem pilha e só com as próprias fichas. Agora é um gatilho de estado (CR 603.8) que vai à pilha, vale para Thrulls de qualquer origem e não dispara de novo enquanto espera.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.8 (PDF oficial de 2026-09-25).",
+      "packages/cards/test/audit-batch-triggers.test.ts: fichas iguais ao valor de mana, gatilho separado na pilha com janela de resposta, uma instância só."
+    ],
+    "engine": [
+      "Gatilho state verificado com as SBAs; packages/engine/test/state-triggers.test.ts cobre origem qualquer, instância única e ausência de \"se\" interveniente."
+    ],
+    "remaining": []
+  },
+  "Dreadhorde Invasion": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: com dois Exércitos, os dois recebiam o marcador. Agora o amass escolhe um (sem perguntar quando só há um) e cria o Exército 0/0 quando não há nenhum.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 701.47a (amass), PDF oficial de 2026-09-25.",
+      "packages/cards/test/audit-approximations.test.ts: escolha entre dois Exércitos; sem Exército cria um com o marcador."
+    ],
+    "engine": [
+      "choose com to: 'stay' (só escolhe, sem mover; não pergunta sem escolha real); packages/engine/test/choose-exile-play.test.ts."
+    ],
+    "remaining": [
+      "\"Também é um Zumbi\" não é aplicado (a única fonte de Exército nos decks é a ficha Zombie Army).",
+      "Gatilho de vínculo com a vida no ataque não auditado."
+    ]
+  },
+  "Prosper, Tome-Bound": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: terreno posto no campo vindo do exílio por um efeito criava Tesouro. Agora só jogar um terreno do exílio cria.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-approximations.test.ts: terreno movido do exílio não cria Tesouro; terreno jogado do exílio cria."
+    ],
+    "engine": [
+      "Gatilho landPlayed com zona de origem; packages/engine/test/choose-exile-play.test.ts."
+    ],
+    "remaining": [
+      "Arcano Místico (exilar no fim do turno e jogar até o fim do próximo) e Tesouro ao conjurar do exílio não auditados neste lote."
+    ]
+  },
+  "Laelia, the Blade Reforged": {
+    "status": "parcialmente_auditada",
+    "classification": "Bugs corrigidos: cards exilados do cemitério (ou pela mesa) não davam marcador, e o gatilho não era de \"um ou mais\". Agora um evento que exila do grimório e/ou do cemitério dá um marcador. Aviso manual removido.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-approximations.test.ts: Scavenger Grounds exilando dois cards do cemitério dá um marcador."
+    ],
+    "engine": [
+      "Gatilho exiled com zonas de origem e oneOrMore, no mesmo agrupamento por evento do lote 14; packages/engine/test/choose-exile-play.test.ts."
+    ],
+    "remaining": [
+      "Gatilho de ataque (exilar o topo e poder jogar neste turno) não auditado neste lote."
+    ]
+  },
+  "Boromir, Gondor's Hope": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: o resto ia ao fundo na ordem em que estava. Agora vai em ordem aleatória (dig rest: bottomRandom).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-approximations.test.ts: os seis cards olhados voltam ao fundo, mesmos cards, ordem diferente com a semente do teste."
+    ],
+    "engine": [
+      "dig rest 'bottomRandom' embaralha com a semente da partida; packages/engine/test/choose-exile-play.test.ts."
+    ],
+    "remaining": [
+      "Filtro Humano/artefato e o gatilho de ataque não auditados neste lote."
+    ]
+  },
+  "Éowyn, Fearless Knight": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: qualquer criatura de oponente podia ser alvo e o poder só era comparado na resolução; com Éowyn fora do campo, a comparação usava poder 0. Agora só criatura com poder maior que o dela é alvo legal, conferido ao escolher e ao resolver, com o último poder conhecido de Éowyn se ela já saiu (CR 608.2h).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 115, 608.2b e 608.2h (texto oficial de 2026-09-25).",
+      "Ruling Scryfall: as cores consideradas são as da criatura logo antes de sair do campo.",
+      "packages/cards/test/audit-attack-entry.test.ts: só a criatura de poder maior é oferecida; com Éowyn no cemitério e o alvo reduzido abaixo do poder dela, o alvo fica."
+    ],
+    "engine": [
+      "Seletor greaterPowerThanSelf e memória departedSourcePower (fontes ainda referenciadas por gatilho, podada após cada ação); packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": [
+      "Proteção das lendárias contra as cores da criatura exilada segue manual."
+    ]
+  },
+  "Éowyn, Shieldmaiden": {
+    "status": "verificada",
+    "classification": "Bug corrigido: um Humano que entrou e já saiu no turno não contava. Agora o gatilho lê o registro de permanentes que entraram sob seu controle no turno, como entraram, incluindo os que já saíram; a condição é conferida de novo na resolução (CR 603.4).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.4 (texto oficial de 2026-09-25).",
+      "Ruling Scryfall: sem outro Humano antes do início do combate, não dispara nem compra.",
+      "packages/cards/test/audit-attack-entry.test.ts: Humano que entrou e saiu conta; sem Humano novo não dispara; duas fichas 2/2 com atropelar e ímpeto; compra com exatamente seis Humanos."
+    ],
+    "engine": [
+      "Amount enteredThisTurn com registro enteredThisTurn do estado, limpo no início de cada turno; packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": []
+  },
+  "Frontier Warmonger": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: só os atacantes do controlador recebiam ameaça. Agora qualquer criatura que ataque um oponente seu ou um planeswalker dele recebe, inclusive as de outros oponentes; criaturas atacando você não.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Ruling Scryfall: criaturas de oponentes atacando outro oponente disparam a habilidade.",
+      "packages/cards/test/audit-attack-entry.test.ts: mesa de três, ameaça para quem ataca o outro oponente e não para quem ataca você."
+    ],
+    "engine": [
+      "Seletor attackingOpponent; packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": [
+      "Dispara uma vez por criatura atacante, não uma vez por oponente atacado; cada criatura recebe ameaça do mesmo jeito, mas o número de gatilhos na pilha difere."
+    ]
+  },
+  "Akiri, Fearless Voyager": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: atacar só planeswalkers com criaturas equipadas comprava, e atacar dois jogadores comprava uma vez só. Agora compra uma vez por jogador atacado por criatura equipada, e nunca por planeswalker.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "Rulings Scryfall: planeswalker ou batalha não disparam; um card por jogador atacado.",
+      "packages/cards/test/audit-attack-entry.test.ts: dois jogadores atacados compram dois; só planeswalker não compra."
+    ],
+    "engine": [
+      "Seletor attackingPlayer e oneOrMore com perDefender; packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": [
+      "{W}: desanexar Equipamento, virar e dar indestrutível segue manual."
+    ]
+  },
+  "Hurl Through Hell": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: a criatura exilada só podia ser conjurada com as cores dela. Agora a permissão deixa gastar mana como se fosse de qualquer cor: os símbolos coloridos e híbridos aceitam qualquer mana, {C} continua exigindo incolor; o valor de mana não muda (CR 609.4b).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 609.4b (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-attack-entry.test.ts: exila Rampaging Baloths do oponente e conjura com seis manas vermelhas."
+    ],
+    "engine": [
+      "grantPlay anyColor e PlayPermission.anyColor, lidos por castCost só para o assento com a permissão; packages/engine/test/attack-entry-primitives.test.ts."
+    ],
+    "remaining": [
+      "Um terreno animado exilado assim ainda pode ser jogado como terreno (o ruling diz que não). A duração até o fim do seu próximo turno usa a primitiva existente e não foi retestada neste lote."
+    ]
+  },
+  "Adeline, Resplendent Cathar": {
+    "status": "verificada",
+    "classification": "Bug corrigido: as fichas atacavam sempre o jogador. Agora, para cada ficha de um oponente que controla planeswalker, o controlador escolhe um deles ou nenhum (o jogador) ao entrar (CR 508.4).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 508.4 (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-notes.test.ts: mesa de três, ficha do oponente com Grist pergunta e ataca o planeswalker escolhido (lealdade cai no combate) ou o jogador; a do outro oponente não pergunta.",
+      "packages/cards/test/aragorn.test.ts: poder igual às suas criaturas e uma ficha por oponente."
+    ],
+    "engine": [
+      "createToken attacking eachOpponent pergunta por chooseObjects (mín. 0, máx. 1) e aplica com a operação interna attackChosen; as fichas voltam a ser `chosen` depois; packages/engine/test/token-attack-planeswalker.test.ts."
+    ],
+    "remaining": []
+  },
+  "Unbreakable Formation": {
+    "status": "verificada",
+    "classification": "Sem mudança de comportamento: ler a fase na resolução equivale a ler na conjuração, porque a fase não termina com a mágica na pilha e a engine não copia mágicas. Nota removida do script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-notes.test.ts: na sua fase principal ganha marcador, vigilância e indestrutível; no seu combate e na fase principal do oponente, só indestrutível."
+    ],
+    "engine": [
+      "Condição yourMainPhase existente."
+    ],
+    "remaining": []
+  },
+  "Mirkwood Bats": {
+    "status": "verificada",
+    "classification": "Sem mudança de comportamento: uma ficha só entra no campo sendo criada, então \"você cria\" equivale a ficha entrando sob seu controle. Nota removida do script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-notes.test.ts: cada ficha criada por você e cada ficha sacrificada drenam 1; ficha criada pelo oponente não."
+    ],
+    "engine": [
+      "Gatilhos entersBattlefield e sacrificed existentes."
+    ],
+    "remaining": []
+  },
+  "Aragorn, King of Gondor": {
+    "status": "parcialmente_auditada",
+    "classification": "Divergência confirmada e mantida: \"até um alvo\" mais a metade do monarca são uma habilidade só, mas o script usa dois gatilhos. Com a decisão pública exigindo exatamente um alvo por espaço (bloqueio do lote 13), não há como escolher zero alvos.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 608.2b (texto oficial de 2026-09-25): com todos os alvos ilegais, a habilidade inteira não resolve.",
+      "packages/cards/test/aragorn.test.ts: vira monarca ao entrar; como monarca, nenhuma criatura bloqueia."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "É preciso mirar uma criatura enquanto houver alguma (o próprio Aragorn serve como escolha inócua).",
+      "Se o alvo ficar ilegal, a metade do monarca ainda acontece; pela regra, nada resolveria.",
+      "Os dois gatilhos são ordenados e respondidos separadamente."
+    ]
+  },
+  "Old Rutstein": {
+    "status": "verificada",
+    "classification": "Bug corrigido: os três \"se\" eram exclusivos, então um terreno-criatura moído dava só o Tesouro. Agora todas as condições são lidas antes de criar qualquer ficha, e terreno-criatura dá Tesouro e Inseto.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-last-notes.test.ts: terreno-criatura inventado dá Tesouro e Inseto; terreno, criatura e não criatura não terreno dão uma ficha cada; o gatilho de manutenção mói de novo.",
+      "packages/cards/test/grist.test.ts: exatamente uma ficha ao entrar."
+    ],
+    "engine": [
+      "Primitivas existentes (mill, chosenIs, conditional)."
+    ],
+    "remaining": []
+  },
+  "Crown of Gondor": {
+    "status": "verificada",
+    "classification": "Sem mudança de comportamento: duas habilidades de equipar ({4} fora do monarca, {1} como monarca) equivalem à redução, porque o custo é fixado ao ativar (CR 601.2f). Nota removida do script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 601.2f (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-last-notes.test.ts: só {4} oferecido sem monarca e só {1} como monarca; criatura lendária entrando dá o monarca se não houver; com monarca existente o \"se\" não dispara; +1/+1 por criatura sua."
+    ],
+    "engine": [
+      "Primitivas existentes (requires, noMonarch, static plus)."
+    ],
+    "remaining": []
+  },
+  "Oath of Eorl": {
+    "status": "parcialmente_auditada",
+    "classification": "Saga sem suporte na engine; segue manual com atalhos. O capítulo III não colocava o marcador de indestrutível nem dizia que era manual; o texto manual agora diz.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-last-notes.test.ts: duas fichas Human Soldier 1/1 ao entrar; atalhos dos capítulos II e III."
+    ],
+    "engine": [
+      "Sem mudança. Oath é a única Saga dos sete decks; marcadores de saber, gatilhos de capítulo e sacrifício pela SBA ficariam como primitiva própria."
+    ],
+    "remaining": [
+      "Marcadores de saber, capítulos II e III pela pilha, marcador de indestrutível do III e sacrifício depois do III são da mesa."
+    ]
+  },
+  "Passionate Archaeologist": {
+    "status": "parcialmente_auditada",
+    "classification": "Corrigido em parte: a presença da sua criatura comandante agora é conferida quando a mágica é conjurada, não na resolução (sair em resposta não cancela mais), e conta o comandante que você possui. O resto continua no Background, porque a engine não concede habilidade disparada a outro permanente.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-last-notes.test.ts: com Prosper no campo, conjurar Dark Ritual do exílio custa 1 de vida ao oponente mesmo se Prosper sair em resposta; sem comandante no campo, nada dispara."
+    ],
+    "engine": [
+      "onlyIf e ownedBy; packages/engine/test/only-if-source-power.test.ts."
+    ],
+    "remaining": [
+      "Perda de vida em vez de dano causado pelo comandante.",
+      "Um gatilho só, qualquer que seja o número de criaturas comandante.",
+      "Com o comandante sob controle de outro jogador, quem dispara é o dono do Background, não o controlador da criatura.",
+      "Se a mágica sair da pilha antes da resolução, nada acontece."
+    ]
+  },
+  "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel": {
+    "status": "verificada",
+    "classification": "Sem mudança. Super Nova é criado no mesmo efeito que transforma a carta, que é a única forma de transformá-la nos scripts; virar a carta à mão, um gesto da mesa, não cria o emblema (registrado na nota).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-last-notes.test.ts: ao entrar recusa sem sacrificar; ao atacar sacrifica uma criatura, compra um card e o sacrifício drena 1.",
+      "packages/cards/test/sephiroth.test.ts: dreno a cada morte, transformação na quarta resolução com o emblema, e a face de trás sacrificando qualquer número para comprar."
+    ],
+    "engine": [
+      "Primitivas existentes (optional, sacrifice, resolvedThisTurn, transform, createEmblem)."
+    ],
+    "remaining": []
+  },
+  "Archivist of Gondor": {
+    "status": "verificada",
+    "classification": "Dois bugs corrigidos. (1) \"No passo final do monarca\" era tratado como \"se\" interveniente, então se o monarca mudasse com o gatilho na pilha, ninguém comprava. Agora é parte do evento (onlyIf), e \"esse jogador\" compra. (2) \"Seu comandante\" lia comandante que você controla; agora é o comandante que você possui, inclusive sob controle de outro jogador (CR 903.3).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.4 e 903.3 (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-aragorn-humans.test.ts: monarca muda em resposta e o jogador do passo final ainda compra; o monarca oponente compra no passo final dele; sem monarca nada dispara; só o comandante (não outra criatura) dá o monarca; o seu comandante controlado pelo oponente também dá."
+    ],
+    "engine": [
+      "Campo onlyIf em habilidade disparada e seletor ownedBy; packages/engine/test/only-if-source-power.test.ts."
+    ],
+    "remaining": []
+  },
+  "Beregond of the Guard": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: +1/+1 e vigilância para suas criaturas quando ele ou outro Humano seu entra; nada por não Humano nem por Humano do oponente."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Erkenbrand, Lord of Westfold": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: +1/+0 para suas criaturas quando ele ou outro Humano seu entra, somado ao Beregond; nada por não Humano nem por Humano do oponente."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Éomer, King of Rohan": {
+    "status": "verificada",
+    "classification": "Bug corrigido: com Éomer fora do campo antes da resolução, o dano era 0. Agora usa o último poder conhecido dele (CR 608.2h).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 608.2h (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-aragorn-humans.test.ts: entra com um marcador por outro Humano (sem contar a si mesmo), o jogador alvo vira monarca e Éomer causa dano igual ao poder; saindo em resposta, causa o último poder."
+    ],
+    "engine": [
+      "powerOf 'self' lê departedSourcePower (memória do lote 16); packages/engine/test/only-if-source-power.test.ts."
+    ],
+    "remaining": []
+  },
+  "Faramir, Steward of Gondor": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: lendária de valor de mana 3 não dá o monarca, de valor 4 dá; sem monarca o passo final passa sem gatilho; como monarca, dois Soldados Humanos 1/1."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Boromir, Warden of the Tower": {
+    "status": "parcialmente_auditada",
+    "classification": "Sacrifício verificado; o resto segue manual e declarado.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: sacrificar Boromir dá indestrutível às suas criaturas."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Anular a mágica do oponente conjurada sem gastar mana segue manual (a engine não registra a mana gasta na conjuração).",
+      "O Anel tenta você segue manual."
+    ]
+  },
+  "Champions of Minas Tirith": {
+    "status": "parcialmente_auditada",
+    "classification": "Monarca ao entrar verificado; o imposto de ataque segue manual e declarado.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-humans.test.ts: vira monarca ao entrar."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Pagar {X} ou não atacar você neste combate segue manual (a engine não tem restrição de ataque com custo)."
+    ]
+  },
+  "Faramir, Prince of Ithilien": {
+    "status": "parcialmente_auditada",
+    "classification": "Manual declarado com atalhos; texto conferido.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Escolher oponente, gatilho atrasado no próximo passo final dele e saber se ele atacou você ficam com a mesa (atalhos de comprar e de três Soldados)."
+    ]
+  },
+  "Bastion Protector": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: comandante sob seu controle ganha +2/+2 e indestrutível; outra criatura não."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Lossarnach Captain": {
+    "status": "verificada",
+    "classification": "Verificada sem alteração no script.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: vira uma criatura do oponente quando ele ou outro Humano seu entra; Soldado Humano 1/1 na manutenção; tem iniciativa (first strike)."
+    ],
+    "engine": [
+      "Primitivas existentes."
+    ],
+    "remaining": []
+  },
+  "Prince Imrahil the Fair": {
+    "status": "verificada",
+    "classification": "Era manual com atalho. Agora dispara sozinho no segundo card que você compra em cada turno, inclusive no turno dos outros, uma vez por turno.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: Soldado no segundo card, nada no terceiro e no quarto, de novo no turno seguinte; o segundo card do oponente não conta."
+    ],
+    "engine": [
+      "Gatilho cardDrawn com nth e contador cardsDrawnThisTurn por jogador, zerado a cada turno; packages/engine/test/card-drawn-trigger.test.ts."
+    ],
+    "remaining": []
+  },
+  "Frontline Medic": {
+    "status": "parcialmente_auditada",
+    "classification": "Bug corrigido: batalhão era \"se\" interveniente; se um atacante saísse em resposta, o gatilho não fazia nada. Agora é parte do evento (onlyIf).",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "CR 603.4 (texto oficial de 2026-09-25).",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: com três atacantes e um saindo em resposta, suas criaturas ficam indestrutíveis; com dois atacantes não dispara."
+    ],
+    "engine": [
+      "onlyIf do lote 19."
+    ],
+    "remaining": [
+      "Sacrificar para anular mágica com {X} a menos que paguem {3} segue manual."
+    ]
+  },
+  "Coppercoat Vanguard": {
+    "status": "parcialmente_auditada",
+    "classification": "+1/+0 verificado; guarda segue manual e declarada.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: seus outros Humanos ganham +1/+0, ela e o Humano do oponente não."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Guarda {1} segue manual (a engine não tem guarda; também falta em Flowering of the White Tree e Famished Worldsire)."
+    ]
+  },
+  "Combat Celebrant": {
+    "status": "parcialmente_auditada",
+    "classification": "Exaurir segue manual com atalho; texto conferido.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Exaurir ao atacar, desvirar as outras e combate adicional ficam com a mesa (atalho).",
+      "O atalho põe um modificador \"não desvira\" sem duração: a mesa precisa removê-lo depois do próximo desvirar. Uma duração \"até o próximo desvirar\" mudaria o formato dos modificadores e a UI."
+    ]
+  },
+  "Gilraen, Dúnedain Protector": {
+    "status": "parcialmente_auditada",
+    "classification": "Exílio e retorno imediato verificados; o retorno atrasado segue manual.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: só outra criatura sua é alvo; exilada e devolvida na hora como objeto novo."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Recusando o retorno imediato, a volta no próximo passo final com marcadores de vigilância e de vínculo com a vida é da mesa."
+    ]
+  },
+  "Riders of Rohan": {
+    "status": "parcialmente_auditada",
+    "classification": "Gatilho de entrada verificado; arremeter segue manual.",
+    "evidence": [
+      "Oracle local completo confrontado com a entrada existente; texto travado e bundle sincronizado pelo catálogo TypeScript.",
+      "packages/cards/test/audit-aragorn-creatures.test.ts: duas fichas Human Knight 2/2 com atropelar e ímpeto ao entrar."
+    ],
+    "engine": [
+      "Sem mudança."
+    ],
+    "remaining": [
+      "Arremeter {4}{R}{W} (custo alternativo, ímpeto e volta à mão) segue manual."
+    ]
+  }
+}

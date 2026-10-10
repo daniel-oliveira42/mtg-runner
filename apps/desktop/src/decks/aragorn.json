@@ -1949,10 +1949,35 @@
                     ]
                   }
                 ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{4}",
+                  "tap": true
+                },
+                "targets": [
+                  {
+                    "kind": "object",
+                    "selector": {
+                      "types": [
+                        "Creature"
+                      ]
+                    }
+                  }
+                ],
+                "effect": {
+                  "op": "pump",
+                  "what": {
+                    "target": 0
+                  },
+                  "power": 0,
+                  "toughness": 0,
+                  "flags": [
+                    "unblockable"
+                  ]
+                }
               }
-            ],
-            "manualText": [
-              "{4}, {T}: uma criatura alvo não pode ser bloqueada neste turno (manual)."
             ]
           }
         }
@@ -2158,10 +2183,20 @@
                     ]
                   }
                 ]
+              },
+              {
+                "kind": "activated",
+                "cost": {
+                  "mana": "{4}",
+                  "tap": true,
+                  "sacrificeSelf": true
+                },
+                "effect": {
+                  "op": "designate",
+                  "designation": "monarch",
+                  "player": "controller"
+                }
               }
-            ],
-            "manualText": [
-              "{4}, {T}, sacrificar: você se torna o monarca (manual)."
             ]
           }
         }
@@ -2337,8 +2372,8 @@
                     "types": [
                       "Creature"
                     ],
-                    "controller": "you",
-                    "commander": true
+                    "commander": true,
+                    "ownedBy": "you"
                   }
                 },
                 "condition": {
@@ -2356,7 +2391,7 @@
                   "on": "endStep",
                   "whose": "each"
                 },
-                "condition": {
+                "onlyIf": {
                   "kind": "isMonarch",
                   "who": "subjectPlayer"
                 },
@@ -2594,7 +2629,7 @@
                   },
                   "max": 1,
                   "to": "hand",
-                  "rest": "bottom"
+                  "rest": "bottomRandom"
                 }
               },
               {
@@ -2622,7 +2657,7 @@
                   },
                   "max": 1,
                   "to": "hand",
-                  "rest": "bottom"
+                  "rest": "bottomRandom"
                 }
               }
             ]
@@ -3124,7 +3159,7 @@
                     "types": [
                       "Creature"
                     ],
-                    "controller": "you"
+                    "attackingOpponent": true
                   }
                 },
                 "effect": {
@@ -3179,7 +3214,7 @@
                   "on": "attacks",
                   "which": "self"
                 },
-                "condition": {
+                "onlyIf": {
                   "kind": "compare",
                   "left": {
                     "count": {
@@ -3497,34 +3532,35 @@
           "keywords": [],
           "oracleText": "Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.",
           "script": {
-            "abilities": [],
-            "manualText": [
-              "Ao comprar o segundo card de cada turno, crie um Soldado Humano 1/1 (manual)."
-            ],
-            "assists": [
+            "abilities": [
               {
-                "label": "Soldado 1/1",
-                "steps": [
-                  {
-                    "do": "createToken",
-                    "token": {
-                      "name": "Human Soldier",
-                      "colors": [
-                        "W"
-                      ],
-                      "types": [
-                        "Creature"
-                      ],
-                      "subtypes": [
-                        "Human",
-                        "Soldier"
-                      ],
-                      "keywords": [],
-                      "power": 1,
-                      "toughness": 1
-                    }
+                "kind": "triggered",
+                "trigger": {
+                  "on": "cardDrawn",
+                  "whose": "you",
+                  "nth": 2
+                },
+                "effect": {
+                  "op": "createToken",
+                  "player": "controller",
+                  "count": 1,
+                  "token": {
+                    "name": "Human Soldier",
+                    "colors": [
+                      "W"
+                    ],
+                    "types": [
+                      "Creature"
+                    ],
+                    "subtypes": [
+                      "Human",
+                      "Soldier"
+                    ],
+                    "keywords": [],
+                    "power": 1,
+                    "toughness": 1
                   }
-                ]
+                }
               }
             ]
           }
@@ -3972,24 +4008,9 @@
                   "which": "self"
                 },
                 "effect": {
-                  "op": "conditional",
-                  "if": {
-                    "kind": "compare",
-                    "left": {
-                      "powerOf": {
-                        "target": 0
-                      }
-                    },
-                    "op": ">",
-                    "right": {
-                      "powerOf": "self"
-                    }
-                  },
-                  "then": {
-                    "op": "exile",
-                    "what": {
-                      "target": 0
-                    }
+                  "op": "exile",
+                  "what": {
+                    "target": 0
                   }
                 },
                 "targets": [
@@ -3999,7 +4020,8 @@
                       "types": [
                         "Creature"
                       ],
-                      "controller": "opponent"
+                      "controller": "opponent",
+                      "greaterPowerThanSelf": true
                     }
                   }
                 ]
@@ -4057,7 +4079,7 @@
                 "condition": {
                   "kind": "compare",
                   "left": {
-                    "count": {
+                    "enteredThisTurn": {
                       "types": [
                         "Creature"
                       ],
@@ -4065,8 +4087,7 @@
                         "Human"
                       ],
                       "controller": "you",
-                      "excludeSelf": true,
-                      "enteredThisTurn": true
+                      "excludeSelf": true
                     }
                   },
                   "op": ">=",
@@ -4646,7 +4667,8 @@
               }
             ],
             "manualText": [
-              "Saga: um marcador de saber ao entrar e depois de cada compra; sacrifique depois do III (manual, use os atalhos)."
+              "Saga: um marcador de saber ao entrar e depois de cada compra; sacrifique depois do III (manual, use os atalhos).",
+              "III: ponha um marcador de indestrutível em até um Humano alvo (manual)."
             ],
             "assists": [
               {

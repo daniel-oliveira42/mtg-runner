@@ -11,6 +11,7 @@ import {
   dealDamage,
   drawCards,
   emptyManaPools,
+  fireStateTriggers,
   fireTriggers,
   moveCard,
   nextAliveAfter,
@@ -242,6 +243,7 @@ function drainEntryChoices(ctx: Ctx): boolean {
 
 export function finishEnterUntapped(ctx: Ctx, pending: Extract<DecisionRequest, { kind: 'enterUntapped' }>, choice: Extract<Choice, { kind: 'enterUntapped' }>): void {
   const how = choice.with;
+  const keepTapped = ctx.state.entryChoices[0]?.keepTapped;
   if (how === 'payLife') {
     if (pending.payLife === undefined) throw new Error('paying life is not an option here');
   } else if (how !== 'decline') {
@@ -253,13 +255,13 @@ export function finishEnterUntapped(ctx: Ctx, pending: Extract<DecisionRequest, 
   });
   if (how === 'payLife') {
     changeLife(ctx, pending.seat, -pending.payLife!, 'loss');
-    tapObject(ctx, pending.objectId, false);
+    if (!keepTapped) tapObject(ctx, pending.objectId, false);
   } else if (how !== 'decline') {
     ctx.emit({ type: 'revealed', objectIds: [how.reveal], to: 'all', until: 'endOfTurn' }, (d) => {
       d.reveals = d.reveals.filter((r) => r.objectId !== how.reveal);
       d.reveals.push({ objectId: how.reveal, to: 'all', until: 'endOfTurn' });
     });
-    tapObject(ctx, pending.objectId, false);
+    if (!keepTapped) tapObject(ctx, pending.objectId, false);
   }
   requestPriority(ctx);
 }
@@ -359,11 +361,13 @@ export function beginTurn(ctx: Ctx, active: Seat): void {
     d.turn.blockersPending = [];
     d.turn.extraCombats = 0;
     d.turn.combatsThisTurn = 0;
+    delete d.enteredThisTurn;
     d.players[active]!.landsPlayedThisTurn = 0;
     for (const p of d.players) {
       p.lifeGainedThisTurn = 0;
       p.lifeLostThisTurn = 0;
       p.extraLandsThisTurn = 0;
+      delete p.cardsDrawnThisTurn;
     }
   });
   enterStep(ctx, 'untap');
@@ -840,6 +844,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
     }
     if (isLoopBreakPending(ctx.state)) return;
     changed = false;
+    ctx.beginMoveBatch();
     // CR 704.5n: an Equipment attached to something that isn't a creature (any more) becomes unattached (ADR-031).
     for (const id of [...ctx.state.battlefield]) {
       const o = ctx.obj(id);
@@ -886,6 +891,7 @@ export function checkStateBasedActions(ctx: Ctx): void {
       }
     }
   }
+  fireStateTriggers(ctx);
   const alive = aliveSeats(ctx.state);
   if (!ctx.state.over && alive.length <= 1) {
     ctx.emit({ type: 'gameEnded', winner: alive[0] ?? null }, (d) => {
@@ -976,7 +982,7 @@ export function resolveTop(ctx: Ctx): void {
     }
     // CR 603.4: an intervening "if" that stopped being true does nothing.
     const effect = item.condition && !evalCondition(ctx.state, item.condition, env) ? null : item.effect;
-    startResolution(ctx, env, effect, { kind: 'ability', stackId: item.stackId, name: item.name, controller: item.controller });
+    startResolution(ctx, env, effect, { kind: 'ability', stackId: item.stackId, name: item.name, controller: item.controller, cardId: item.cardId });
     return;
   }
 

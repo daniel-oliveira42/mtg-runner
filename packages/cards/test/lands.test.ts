@@ -60,8 +60,14 @@ describe('friend decks — no land is dead by accident', () => {
   it.each(bundles)('$file: every shipped script matches the oracle text in the bundle', ({ defs }) => {
     for (const d of defs) {
       const entry = CARD_SCRIPTS[d.faces[0]!.name];
-      if (entry) expect(d.faces[0]!.oracleText, d.name).toBe(entry.oracleText);
-      if (entry?.back) expect(d.faces[1]?.oracleText, `${d.name} (back)`).toBe(entry.back.oracleText);
+      if (entry) {
+        expect(d.faces[0]!.oracleText, d.name).toBe(entry.oracleText);
+        expect(d.faces[0]!.script, d.name).toEqual(entry.script);
+      }
+      if (entry?.back) {
+        expect(d.faces[1]?.oracleText, `${d.name} (back)`).toBe(entry.back.oracleText);
+        expect(d.faces[1]?.script, `${d.name} (back)`).toEqual(entry.back.script);
+      }
     }
   });
 });
@@ -132,11 +138,11 @@ describe('real lands', () => {
     s = place(s, 0, 'Golgari Rot Farm');
     const farm = onField(s, 'Golgari Rot Farm')[0]!;
     expect(s.objects[farm]!.tapped).toBe(true);
-    const p = s.pending as Extract<DecisionRequest, { kind: 'targets' }>;
-    expect(p.kind).toBe('targets');
+    expect(s.pending?.kind).toBe('priority');
+    while (s.pending?.kind === 'priority' && s.stack.length) s = decide(s, { kind: 'pass' }).state;
+    expect(s.pending?.kind).toBe('chooseObjects');
     const swamp = onField(s, 'Swamp')[0]!;
-    s = decide(s, { kind: 'targets', targets: [{ kind: 'object', objectId: swamp }] }).state;
-    while (s.stack.length) s = decide(s, { kind: 'pass' }).state;
+    s = decide(s, { kind: 'chooseObjects', objectIds: [swamp] }).state;
     expect(onField(s, 'Swamp')).toEqual([]);
     expect(s.zones[0]!.hand.some((id) => objectView(s, id).name === 'Swamp')).toBe(true);
     expect(project(s, 0).players[0]!.manaSources.length).toBe(0); // the farm is still tapped
