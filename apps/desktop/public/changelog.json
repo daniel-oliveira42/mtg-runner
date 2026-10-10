@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.0.24+e28e862",
+    "date": "2026-10-10T01:10:33.223Z",
+    "highlights": [],
+    "fixes": [
+      "Frontline Medic não perde o batalhão se um atacante sair em resposta, e Prince Imrahil cria o Soldado sozinho no segundo card comprado no turno",
+      "Archivist of Gondor faz o monarca comprar mesmo se a coroa mudar em resposta e conta o seu comandante sob controle alheio, e Éomer causa dano com o último poder se sair antes",
+      "Old Rutstein cria Tesouro e Inseto quando mói um terreno que também é criatura",
+      "As fichas da Adeline podem atacar um planeswalker do oponente em vez do jogador",
+      "Akiri compra por jogador atacado, Frontier Warmonger vale para ataques de outros oponentes, as duas Éowyn seguem o texto da carta e Hurl Through Hell aceita mana de qualquer cor",
+      "Dreadhorde Invasion põe o marcador num Exército escolhido, Prosper só dá Tesouro por terreno jogado do exílio, Laelia cresce com exílio do cemitério e Boromir devolve o resto em ordem aleatória",
+      "The Gitrog Monster compra uma vez quando vários terrenos vão juntos ao cemitério, Amzu usa o maior valor de mana e pergunta antes, e Endrek Sahr se sacrifica por um gatilho próprio na pilha",
+      "Grist escolhe o alvo do −2 depois do sacrifício, Yawgmoth pode comprar sem marcar criatura e Squirming Emergence só mira o que pode devolver",
+      "Emeria Shepherd devolve ao campo mesmo se a Planície que a disparou já saiu",
+      "Terrenos, rituais, remoções, Authority of the Consuls e os anjos da Giada passam a seguir o texto da carta"
+    ],
+    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/a8854f919592aef36b2df52b237ce2fb8c12f015...e28e862c40d33d98e514428d54f612eeb1fd9017"
+  },
+  {
     "version": "0.0.23+d898304",
     "date": "2026-10-09T00:04:06.433Z",
     "highlights": [
@@ -273,14 +291,5 @@
     ],
     "fixes": [],
     "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/e1fb2b30f3cb36aad4f6bf0b0a9a062b6b89487f...a2f0406a3a4f9c0aeb962d9b02a0161a8d309658"
-  },
-  {
-    "version": "0.0.1+4d04a07",
-    "date": "2026-09-17T01:03:32.603Z",
-    "highlights": [],
-    "fixes": [
-      "passar o turno não engole mais o seu turno seguinte"
-    ],
-    "compareUrl": "https://github.com/daniel-oliveira42/mtg-runner/compare/68a66e28a9b44ac15c35ff7852145c01dbe2e3dc...4d04a07abe2f61eb01e304706e545b85226ee55a"
   }
 ]
