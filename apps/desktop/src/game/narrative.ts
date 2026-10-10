@@ -1,9 +1,22 @@
 /** Seat-scoped, client-only facts. Views are used at arrival, never archived. */
-import type { GameEvent, ObjectView, PlayerView, Seat, Target, Viewer } from '@mtg-runner/engine';
+import type { CardDefinition, GameEvent, ObjectView, PlayerView, Seat, Target, Viewer } from '@mtg-runner/engine';
 import type { ViewStep } from './protocol';
 import { describeEvent } from '../ui/format';
+import { describeModifier } from '../ui/statusItems';
 import { eventSeat } from '../ui/logTurns';
 import type { Fall } from './gameSummary';
+
+/** A card the observer could see when the fact was written — enough to open its detail later. */
+export interface FactCard {
+  name: string;
+  oracleId: string;
+  printId?: string;
+  faceIndex: number;
+}
+
+export type FactSpan =
+  | { kind: 'text'; text: string }
+  | { kind: 'card'; text: string; card: FactCard };
 
 export interface Fact {
   id: number;
@@ -14,6 +27,8 @@ export interface Fact {
   seat: Seat | null;
   kind: GameEvent['type'] | 'gap' | 'rewind';
   text: string;
+  /** When set, the UI can link card names; `text` stays the searchable plain form. */
+  spans?: readonly FactSpan[];
   undone?: boolean;
 }
 export interface FactTurn {
@@ -28,6 +43,15 @@ export interface NarrativeSnapshot {
   turns: readonly FactTurn[];
   raw: GameEvent[];
   seed: number | null;
+  /** Oracle defs seen while writing facts — history hover must not depend on today's board. */
+  defs: Record<string, CardDefinition>;
+}
+interface KnownCard {
+  name: string;
+  controller: Seat;
+  oracleId: string;
+  printId?: string;
+  faceIndex: number;
 }
 interface Prepared {
   event: GameEvent;
@@ -42,9 +66,43 @@ interface RecordForViewer {
   turn: number;
   active: Seat | null;
   prepared: Map<number, Prepared>;
-  known: Map<number, { name: string; controller: Seat }>;
+  known: Map<number, KnownCard>;
+  defs: Record<string, CardDefinition>;
 }
-const empty = (): NarrativeSnapshot => ({ turns: [], raw: [], seed: null });
+const empty = (): NarrativeSnapshot => ({ turns: [], raw: [], seed: null, defs: {} });
+
+function factCard(o: ObjectView | KnownCard): FactCard {
+  return {
+    name: o.name,
+    oracleId: o.oracleId,
+    ...(o.printId ? { printId: o.printId } : {}),
+    faceIndex: o.faceIndex,
+  };
+}
+
+/** Build plain text + spans from interleaved strings and card refs. */
+export function factLine(parts: ReadonlyArray<string | FactCard>): { text: string; spans: FactSpan[] } {
+  const spans: FactSpan[] = [];
+  let text = '';
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      if (!part) continue;
+      text += part;
+      const last = spans.at(-1);
+      if (last?.kind === 'text') last.text += part;
+      else spans.push({ kind: 'text', text: part });
+    } else {
+      text += part.name;
+      spans.push({ kind: 'card', text: part.name, card: part });
+    }
+  }
+  return { text, spans };
+}
+
+function rememberDefs(into: Record<string, CardDefinition>, view: PlayerView | null): void {
+  if (!view) return;
+  for (const [id, def] of Object.entries(view.defs)) into[id] = def;
+}
 
 /** Never join a hidden object to a previously known cardId. */
 export function visibleObjects(view: PlayerView | null): Map<number, ObjectView> {
@@ -74,15 +132,45 @@ const reasons: Record<string, string> = {
 
 /** Text is fixed to exactly what this observer knew at this step. */
 export function resolveFact(e: GameEvent, view: PlayerView | null, previous: PlayerView | null,
-  known: ReadonlyMap<number, { name: string; controller: Seat }> = new Map(),
-): { text: string; seat: Seat | null } | null {
+  known: ReadonlyMap<number, KnownCard> = new Map(),
+): { text: string; spans: FactSpan[]; seat: Seat | null } | null {
   const now = visibleObjects(view);
   const before = visibleObjects(previous?.viewer === view?.viewer ? previous : null);
   const object = (id: number) => now.get(id) ?? before.get(id) ?? known.get(id);
-  const name = (id: number) => object(id)?.name ?? 'uma carta';
+  const cardOf = (id: number): FactCard | null => {
+    const o = object(id);
+    return o ? factCard(o) : null;
+  };
+  const named = (label: string, id?: number | null): string | FactCard => {
+    if (id != null) {
+      const c = cardOf(id);
+      if (c) return c;
+    }
+    for (const o of [...now.values(), ...before.values()]) {
+      if (o.name === label) return factCard(o);
+    }
+    for (const o of known.values()) {
+      if (o.name === label) return factCard(o);
+    }
+    if (view) {
+      for (const def of Object.values(view.defs)) {
+        for (let i = 0; i < def.faces.length; i++) {
+          if (def.faces[i]?.name === label || def.name === label) {
+            return { name: label, oracleId: def.oracleId, faceIndex: i };
+          }
+        }
+      }
+    }
+    return label;
+  };
+  const labelOf = (id: number): string | FactCard => cardOf(id) ?? object(id)?.name ?? 'uma carta';
   const player = (seat: Seat) => view?.players[seat]?.name ?? previous?.players[seat]?.name ?? `Assento ${seat}`;
-  const target = (t: Target) => t.kind === 'player' ? player(t.seat) : name(t.objectId);
-  let text: string | null;
+  const target = (t: Target): string | FactCard => (t.kind === 'player' ? player(t.seat) : labelOf(t.objectId));
+  const targetName = (t: Target) => {
+    const part = target(t);
+    return typeof part === 'string' ? part : part.name;
+  };
+  let built: { text: string; spans: FactSpan[] } | null;
   let seat = eventSeat(e);
   switch (e.type) {
     case 'turnBegan': case 'stepBegan': case 'priorityPassed': case 'manaPaid':
@@ -91,7 +179,7 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
     case 'tapped':
       if (!e.manual) return null;
       seat = object(e.objectId)?.controller ?? null;
-      text = `${name(e.objectId)} ${e.tapped ? 'é virada' : 'é desvirada'} (manual)`;
+      built = factLine([labelOf(e.objectId), e.tapped ? ' é virada (manual)' : ' é desvirada (manual)']);
       break;
     case 'cardMoved': {
       // These have a named semantic event; don't narrate the same act twice.
@@ -99,47 +187,148 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
           (e.from === 'stack' && ['resolve', 'counter', 'fizzle'].includes(e.reason))) return null;
       // A new hidden object must not inherit a name via a physical card ID.
       const card = now.get(e.newObjectId) ?? (e.oldObjectId === null ? undefined : before.get(e.oldObjectId) ?? known.get(e.oldObjectId));
-      const label = card?.name ?? 'uma carta';
+      const label: string | FactCard = card ? factCard(card) : 'uma carta';
       if (e.reason === 'draw') {
-        text = `${player(e.owner)} compra ${now.get(e.newObjectId)?.name ?? 'uma carta'}`;
+        const drawn = now.get(e.newObjectId);
+        built = factLine([`${player(e.owner)} compra `, drawn ? factCard(drawn) : 'uma carta']);
         seat = e.owner;
       } else if (e.reason === 'token' && e.from === null) {
-        text = `${player(e.controller)} cria a ficha ${label}`;
+        built = factLine([`${player(e.controller)} cria a ficha `, label]);
       } else {
-        text = `${player(e.controller)}: ${label} ${e.ceased ? 'deixa o campo e deixa de existir' : `${e.from ? `sai de ${zones[e.from]} e ` : ''}vai para ${zones[e.to]}`}${reasons[e.reason] ? ` (${reasons[e.reason]})` : ''}`;
+        built = factLine([
+          `${player(e.controller)}: `, label, ' ',
+          e.ceased
+            ? 'deixa o campo e deixa de existir'
+            : `${e.from ? `sai de ${zones[e.from]} e ` : ''}vai para ${zones[e.to]}`,
+          reasons[e.reason] ? ` (${reasons[e.reason]})` : '',
+        ]);
       }
       break;
     }
-    case 'landPlayed': text = `${player(e.seat)} joga ${name(e.objectId)}`; break;
+    case 'landPlayed':
+      built = factLine([`${player(e.seat)} joga `, labelOf(e.objectId)]);
+      break;
+    case 'spellCast':
+      built = factLine([
+        `${player(e.seat)} conjura `, named(e.name, e.objectId),
+        e.modeLabels?.length ? ` (${e.modeLabels.join(' + ')})` : '',
+        ...e.targets.flatMap((t, i) => [i === 0 ? ' → ' : ', ', target(t)]),
+      ]);
+      break;
+    case 'abilityActivated':
+      built = factLine([
+        `${player(e.seat)} ativa `, named(e.name, e.objectId),
+        ...e.targets.flatMap((t, i) => [i === 0 ? ' → ' : ', ', target(t)]),
+      ]);
+      break;
     case 'spellResolved': case 'abilityResolved':
-      text = `${player(e.controller)}: ${e.name} resolve`; break;
+      built = factLine([`${player(e.controller)}: `, named(e.name), ' resolve']);
+      break;
     case 'unscriptedResolved':
-      text = `${player(e.controller)}: ${e.name} resolve como papelão. Resolva manualmente`; break;
+      built = factLine([`${player(e.controller)}: `, named(e.name), ' resolve como papelão. Resolva manualmente']);
+      break;
+    case 'spellFizzled':
+      built = factLine([named(e.name), ' é anulada (alvo ilegal)']);
+      break;
+    case 'spellCountered':
+      built = factLine([named(e.name), ' é anulada']);
+      break;
     case 'triggerPushed':
-      text = `${player(e.controller)}: gatilho de ${e.name} — ${e.description}${e.targets.length ? ` → ${e.targets.map(target).join(', ')}` : ''}`; break;
-    case 'attackersDeclared':
+      built = factLine([
+        `${player(e.controller)}: gatilho de `, named(e.name, e.sourceObjectId),
+        ` — ${e.description}`,
+        ...e.targets.flatMap((t, i) => [i === 0 ? ' → ' : ', ', target(t)]),
+      ]);
+      break;
+    case 'attackersDeclared': {
       if (!e.attackers.length) return null;
-      text = `${player(e.seat)} ataca: ${e.attackers.map((a) => `${name(a.objectId)} → ${a.planeswalker === undefined ? player(a.defender) : name(a.planeswalker)}`).join('; ')}`; break;
-    case 'blockersDeclared':
-      if (!e.blockers.length) return null;
-      text = `${player(e.seat)} bloqueia: ${e.blockers.map((b) => `${name(b.blocker)} → ${name(b.attacker)}`).join('; ')}`; break;
-    case 'damageDealt':
-      seat = e.source === null ? null : object(e.source)?.controller ?? null;
-      text = `${seat === null ? '' : `${player(seat)}: `}${e.source === null ? 'Uma fonte' : name(e.source)} causa ${e.amount} de dano${e.combat ? ' de combate' : ''} a ${target(e.target)}${e.lifeAfter === undefined ? '' : ` (vida: ${e.lifeAfter})`}`; break;
-    case 'revealed': {
-      const visible = e.objectIds.flatMap((id) => now.get(id)?.name ? [now.get(id)!.name] : []);
-      text = visible.length ? `Cartas reveladas: ${visible.join(', ')}` : `${e.objectIds.length} carta(s) reveladas`; break;
+      const parts: Array<string | FactCard> = [`${player(e.seat)} ataca: `];
+      e.attackers.forEach((a, i) => {
+        if (i) parts.push('; ');
+        parts.push(labelOf(a.objectId), ' → ', a.planeswalker === undefined ? player(a.defender) : labelOf(a.planeswalker));
+      });
+      built = factLine(parts);
+      break;
     }
-    case 'attached': text = `${name(e.objectId)} ${e.to === null ? 'é desanexada' : `é anexada a ${name(e.to)}`}`; break;
-    case 'controllerChanged': text = `${player(e.controller)} passa a controlar ${name(e.objectId)}`; break;
-    case 'playPermissionChanged': text = e.seat === null ? `Permissão de jogar ${name(e.objectId)} removida` : `${player(e.seat)} pode jogar ${name(e.objectId)} de outra zona`; break;
-    default: text = describeEvent(e, player, target);
+    case 'blockersDeclared': {
+      if (!e.blockers.length) return null;
+      const parts: Array<string | FactCard> = [`${player(e.seat)} bloqueia: `];
+      e.blockers.forEach((b, i) => {
+        if (i) parts.push('; ');
+        parts.push(labelOf(b.blocker), ' → ', labelOf(b.attacker));
+      });
+      built = factLine(parts);
+      break;
+    }
+    case 'damageDealt': {
+      seat = e.source === null ? null : object(e.source)?.controller ?? null;
+      built = factLine([
+        seat === null ? '' : `${player(seat)}: `,
+        e.source === null ? 'Uma fonte' : labelOf(e.source),
+        ` causa ${e.amount} de dano${e.combat ? ' de combate' : ''} a `,
+        target(e.target),
+        e.lifeAfter === undefined ? '' : ` (vida: ${e.lifeAfter})`,
+      ]);
+      break;
+    }
+    case 'revealed': {
+      const visible = e.objectIds.flatMap((id) => {
+        const o = now.get(id);
+        return o?.name ? [factCard(o)] : [];
+      });
+      built = visible.length
+        ? factLine(['Cartas reveladas: ', ...visible.flatMap((c, i) => (i ? [', ', c] : [c]))])
+        : factLine([`${e.objectIds.length} carta(s) reveladas`]);
+      break;
+    }
+    case 'attached':
+      built = e.to === null
+        ? factLine([labelOf(e.objectId), ' é desanexada'])
+        : factLine([labelOf(e.objectId), ' é anexada a ', labelOf(e.to)]);
+      break;
+    case 'controllerChanged':
+      built = factLine([`${player(e.controller)} passa a controlar `, labelOf(e.objectId)]);
+      break;
+    case 'playPermissionChanged':
+      built = e.seat === null
+        ? factLine(['Permissão de jogar ', labelOf(e.objectId), ' removida'])
+        : factLine([`${player(e.seat)} pode jogar `, labelOf(e.objectId), ' de outra zona']);
+      break;
+    case 'countersChanged':
+      built = factLine([
+        labelOf(e.objectId),
+        `: ${e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (total ${e.total})`,
+      ]);
+      break;
+    case 'modifierAdded':
+      built = factLine([labelOf(e.objectId), ` ganha ${describeModifier(e.modifier)}`]);
+      break;
+    case 'transformed':
+      built = factLine(['Transforma: ', named(e.name)]);
+      break;
+    default: {
+      const text = describeEvent(e, player, targetName);
+      built = text ? factLine([text]) : null;
+    }
   }
-  if (!text) return null;
+  if (!built) return null;
   if (seat === null && 'objectId' in e) seat = object(e.objectId)?.controller ?? null;
   if (seat === null && 'stackId' in e) seat = [...(view?.stack ?? []), ...(previous && previous.viewer === view?.viewer ? previous.stack : [])]
     .find((s) => s.stackId === e.stackId)?.controller ?? null;
-  return { text: text.replace(/^=== /, '').replace(/^./u, (c) => c.toUpperCase()), seat };
+  let { text, spans } = built;
+  text = text.replace(/^=== /, '');
+  if (spans[0]?.kind === 'text' && spans[0].text.startsWith('=== ')) {
+    spans = [{ kind: 'text', text: spans[0].text.slice(4) }, ...spans.slice(1)];
+  }
+  text = text.replace(/^./u, (c) => c.toUpperCase());
+  if (spans[0]) {
+    const first = spans[0];
+    const capped = first.text.replace(/^./u, (c) => c.toUpperCase());
+    spans = first.kind === 'text'
+      ? [{ kind: 'text', text: capped }, ...spans.slice(1)]
+      : [{ kind: 'card', text: capped, card: first.card }, ...spans.slice(1)];
+  }
+  return { text, spans, seat };
 }
 
 export class NarrativeStore {
@@ -153,7 +342,7 @@ export class NarrativeStore {
   private record(viewer = this.viewer): RecordForViewer {
     let r = this.records.get(viewer);
     if (!r) {
-      r = { snapshot: empty(), previous: null, turn: 0, active: null, prepared: new Map(), known: new Map() };
+      r = { snapshot: empty(), previous: null, turn: 0, active: null, prepared: new Map(), known: new Map(), defs: {} };
       this.records.set(viewer, r);
     }
     return r;
@@ -189,10 +378,17 @@ export class NarrativeStore {
     r.prepared.clear();
     r.previous = view;
     r.known.clear();
-    for (const [id, o] of visibleObjects(view)) r.known.set(id, { name: o.name, controller: o.controller });
+    rememberDefs(r.defs, view);
+    for (const [id, o] of visibleObjects(view)) {
+      r.known.set(id, { name: o.name, controller: o.controller, oracleId: o.oracleId, ...(o.printId ? { printId: o.printId } : {}), faceIndex: o.faceIndex });
+    }
     r.turn = view.turn.number;
     r.active = view.turn.active;
     if (gap) this.notice('gap', 'Histórico parcial: este intervalo não foi recebido', view);
+    else {
+      r.snapshot = { ...r.snapshot, defs: { ...r.defs } };
+      this.emit();
+    }
   }
   /** Resolves each step's fact at arrival; how long each one plays is pacing.ts's call. */
   prepare(steps: readonly ViewStep[], final: PlayerView): void {
@@ -203,14 +399,18 @@ export class NarrativeStore {
       for (const r of this.records.values()) r.prepared.clear();
     }
     const r = this.record();
+    rememberDefs(r.defs, final);
     for (const s of steps) {
       this.lastSeq = Math.max(this.lastSeq, s.seq);
       const e = s.event;
       const view = s.view ?? r.previous;
+      rememberDefs(r.defs, view);
       if (e.type === 'turnBegan') { r.turn = e.turn; r.active = e.active; }
       else if (view) { r.turn = view.turn.number; r.active = view.turn.active; }
       const line = resolveFact(e, view, r.previous, r.known);
-      for (const [id, o] of visibleObjects(view)) r.known.set(id, { name: o.name, controller: o.controller });
+      for (const [id, o] of visibleObjects(view)) {
+        r.known.set(id, { name: o.name, controller: o.controller, oracleId: o.oracleId, ...(o.printId ? { printId: o.printId } : {}), faceIndex: o.faceIndex });
+      }
       r.prepared.set(s.seq, {
         event: e, turn: r.turn, active: r.active,
         name: r.active === null ? '' : view?.players[r.active]?.name ?? final.players[r.active]?.name ?? `Assento ${r.active}`,
@@ -246,7 +446,7 @@ export class NarrativeStore {
       };
     }
     if (consumed.length) {
-      r.snapshot = { turns, raw: raw.slice(-200), seed };
+      r.snapshot = { turns, raw: raw.slice(-200), seed, defs: { ...r.defs } };
       this.emit();
     }
     return consumed;
@@ -274,6 +474,7 @@ export class NarrativeStore {
   }
   private notice(kind: 'gap' | 'rewind', text: string, view: PlayerView | null) {
     const r = this.record();
+    rememberDefs(r.defs, view);
     const turns = [...r.snapshot.turns];
     let t = turns.at(-1);
     if (!t || (view && t.number !== view.turn.number)) {
@@ -282,9 +483,9 @@ export class NarrativeStore {
         name: view ? view.players[view.turn.active]?.name ?? '' : '', complete: false, facts: [] };
       turns.push(t);
     }
-    const fact: Fact = { id: this.nextId++, seq: -1, epoch: this.epoch, turn: t.number, seat: null, kind, text };
+    const fact: Fact = { id: this.nextId++, seq: -1, epoch: this.epoch, turn: t.number, seat: null, kind, text, spans: [{ kind: 'text', text }] };
     turns[turns.length - 1] = { ...t, facts: [...t.facts, fact] };
-    r.snapshot = { ...r.snapshot, turns };
+    r.snapshot = { ...r.snapshot, turns, defs: { ...r.defs } };
     this.emit();
   }
 }

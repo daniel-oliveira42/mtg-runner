@@ -8119,7 +8119,7 @@ button.playerbar__crest:hover,
 }
 
 .sheet__panel--log {
-  width: min(660px, 100%);
+  width: min(980px, 100%);
 }
 
 .sheet__hero {
@@ -8801,10 +8801,21 @@ button.playerbar__crest:hover,
 /* history: the log one turn at a time */
 
 .history {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
   flex: 1;
   min-height: 0;
+}
+
+.history__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.history__detail {
+  border-left: 1px solid rgba(216, 164, 74, 0.14);
 }
 
 .history__toolbar {
@@ -8820,6 +8831,30 @@ button.playerbar__crest:hover,
   flex: 1;
   padding: 0 18px 22px;
   overflow-y: auto;
+}
+
+.history__card {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-1);
+  font: inherit;
+  text-decoration: underline dotted color-mix(in srgb, var(--gold-1) 55%, transparent);
+  text-underline-offset: 2px;
+  cursor: help;
+}
+
+.history__card:hover,
+.history__card:focus-visible {
+  color: var(--gold-2);
+  text-decoration-style: solid;
+}
+
+.history__card:focus-visible {
+  outline: 1px solid var(--gold-2);
+  outline-offset: 2px;
 }
 
 .history__turn + .history__turn {
@@ -10233,8 +10268,13 @@ button.playerbar__crest:hover,
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .sheet__main > .sheet__detail {
+  .sheet__main > .sheet__detail,
+  .history > .history__detail {
     display: none;
+  }
+
+  .history {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

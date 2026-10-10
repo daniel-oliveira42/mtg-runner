@@ -76,6 +76,14 @@ describe('seat-visible facts', () => {
     expect(resolveFact({ ...damage, source: 500, target: { kind: 'object', objectId: 501 } }, v, null)?.text)
       .toContain('Ana: Goblin causa 3 de dano de combate a Bear');
   });
+  it('archives card spans with oracle ids for hoverable names', () => {
+    const line = resolveFact(draw(own), viewFor(), null);
+    expect(line?.text).toContain(own.name);
+    expect(line?.spans.some((s) => s.kind === 'card' && s.card.oracleId === own.oracleId && s.text === own.name)).toBe(true);
+    const hidden = resolveFact(draw(other), viewFor(), null);
+    expect(hidden?.text).toBe('Beto compra uma carta');
+    expect(hidden?.spans.some((s) => s.kind === 'card')).toBe(false);
+  });
   it('includes library-session cards only for the deciding viewer', () => {
     const v = viewFor();
     const revealed = { ...v, zones: v.zones.map((z, i) => i === 0 ? { ...z, libraryRevealed: [{ index: 0, card: own }] } : z) };

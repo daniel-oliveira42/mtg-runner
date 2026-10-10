@@ -34,6 +34,8 @@ export interface InspectedCard {
   art?: string;
   /** a permanent's attachments, for the inspector's list (Table.tsx fills it from the live view) */
   attachments?: InspectedCard[];
+  /** from the narrative log — not on the board; keep as-is instead of re-resolving */
+  archived?: boolean;
 }
 
 export interface ZoneProps {

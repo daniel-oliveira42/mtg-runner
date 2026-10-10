@@ -71,7 +71,8 @@ import { CardZoom, useAltZoom } from './CardZoom';
 import { StackDock } from './StackDock';
 import { ActiveEffects } from './ActiveEffects';
 import { OpponentRow, SeatsAccordion, YourCommand } from './SidebarSeats';
-import { HistorySheet } from './EventLog';
+import type { FactCard } from '../game/narrative';
+import { HistorySheet, inspectedFromFact } from './EventLog';
 import { PhaseBar } from './PhaseBar';
 import { TurnCounter } from './TurnCounter';
 import { TableDuration } from './TableTimers';
@@ -290,13 +291,20 @@ export function Table({
     return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
   };
   const manual = !!view.players[youSeat]?.manualAllowed;
-  const inspectedObject = inspected ? visibleObjects(view).get(inspected.card.objectId) : undefined;
+  const inspectedObject = inspected && !inspected.archived ? visibleObjects(view).get(inspected.card.objectId) : undefined;
   const inspectedOf = (o: ObjectView): InspectedCard => ({ card: o, def: view.defs[o.oracleId], art: artOf(o.oracleId, o.faceIndex, o.printId) });
   // derived from the current view like the card itself, so the list never goes stale
-  const safeInspected = inspectedObject ? {
-    ...inspectedOf(inspectedObject),
-    attachments: inspectedObject.zone === 'battlefield' ? attachmentsOf(view.battlefield, inspectedObject.objectId).map(inspectedOf) : [],
-  } : null;
+  const safeInspected = inspected?.archived
+    ? inspected
+    : inspectedObject
+      ? {
+          ...inspectedOf(inspectedObject),
+          attachments: inspectedObject.zone === 'battlefield' ? attachmentsOf(view.battlefield, inspectedObject.objectId).map(inspectedOf) : [],
+        }
+      : null;
+  const hoverFactCard = (card: FactCard) => {
+    setInspected(inspectedFromFact(card, { ...narrative.defs, ...view.defs }));
+  };
   // a card that's part of a 2+ selection opens the batch menu instead of its own; anything else,
   // including a lone selected card, keeps the familiar single-card menu
   const onCardMenu = (card: ObjectView, e: MouseEvent) => {
@@ -426,7 +434,7 @@ export function Table({
           )}
         </div>
         <div className="topbar__right">
-          <LiveNarrative narrative={narrative} youSeat={youSeat} onHistory={() => setHistoryOpen(true)} />
+          <LiveNarrative narrative={narrative} youSeat={youSeat} onHistory={() => setHistoryOpen(true)} onHoverCard={hoverFactCard} />
           {controls}
           {showDock && (
             <PromptDock
@@ -632,7 +640,7 @@ export function Table({
 
       </aside>
 
-      {historyOpen && <HistorySheet narrative={narrative} onClose={() => setHistoryOpen(false)} />}
+      {historyOpen && <HistorySheet narrative={narrative} onClose={() => setHistoryOpen(false)} onHoverCard={hoverFactCard} />}
 
       {pile && (
         <ZoneOverlay

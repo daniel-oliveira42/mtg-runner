@@ -1,36 +1,144 @@
-/** History renders archived text, never resolves names against today's view. */
+/** History renders archived text; card links use oracle ids frozen into the fact. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Fact, FactTurn, NarrativeSnapshot } from '../game/narrative';
+import type { CardDefinition } from '@mtg-runner/engine';
+import type { Fact, FactCard, FactTurn, NarrativeSnapshot } from '../game/narrative';
+import { artOf } from '../game/setup';
+import type { InspectedCard } from './Board';
 import { CardSheet, SheetFilter } from './CardSheet';
+import { CardDetail } from './frontdoor/CardDetail';
 
-export function FactLines({ facts }: { facts: readonly Fact[] }) {
-  return <ol className="history__lines">
-    {facts.map((f) => <li key={f.id}
-      className={`history__line${f.undone ? ' is-undone' : ''}${f.kind === 'playerLost' ? ' is-fall' : ''}${f.kind === 'gameEnded' ? ' is-end' : ''}`}
-      data-hue={f.seat ?? undefined}>
-      <span className="history__dot" aria-hidden />
-      <span>{f.undone && <span className="fact__status">Desfeito · </span>}{f.text}</span>
-    </li>)}
-  </ol>;
+export function inspectedFromFact(
+  card: FactCard,
+  defs: Record<string, CardDefinition | undefined>,
+): InspectedCard {
+  const def = defs[card.oracleId];
+  const face = def?.faces[card.faceIndex] ?? def?.faces[0];
+  return {
+    archived: true,
+    def,
+    art: artOf(card.oracleId, card.faceIndex, card.printId),
+    card: {
+      objectId: -1,
+      cardId: -1,
+      oracleId: card.oracleId,
+      ...(card.printId ? { printId: card.printId } : {}),
+      name: face?.name ?? card.name,
+      owner: 0,
+      controller: 0,
+      zone: 'exile',
+      tapped: false,
+      summoningSick: false,
+      damage: 0,
+      counters: {},
+      modifiers: [],
+      types: face?.types ?? [],
+      subtypes: face?.subtypes ?? [],
+      keywords: face?.keywords ?? [],
+      power: face?.power ?? null,
+      toughness: face?.toughness ?? null,
+      manaValue: 0,
+      isToken: false,
+      scripted: !!face?.script && !face.script.manualOnly,
+      attacking: null,
+      blocking: [],
+      attachedTo: null,
+      faceIndex: card.faceIndex,
+    },
+  };
+}
+
+function FactText({
+  fact,
+  onHoverCard,
+}: {
+  fact: Fact;
+  onHoverCard?: (card: FactCard) => void;
+}) {
+  const spans = fact.spans?.length ? fact.spans : [{ kind: 'text' as const, text: fact.text }];
+  return (
+    <>
+      {fact.undone && <span className="fact__status">Desfeito · </span>}
+      {spans.map((span, i) =>
+        span.kind === 'card' && onHoverCard ? (
+          <button
+            key={i}
+            type="button"
+            className="history__card"
+            data-zoom
+            onMouseEnter={() => onHoverCard(span.card)}
+            onFocus={() => onHoverCard(span.card)}
+          >
+            {span.text}
+          </button>
+        ) : (
+          <span key={i}>{span.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+export function FactLines({
+  facts,
+  onHoverCard,
+}: {
+  facts: readonly Fact[];
+  onHoverCard?: (card: FactCard) => void;
+}) {
+  return (
+    <ol className="history__lines">
+      {facts.map((f) => (
+        <li
+          key={f.id}
+          className={`history__line${f.undone ? ' is-undone' : ''}${f.kind === 'playerLost' ? ' is-fall' : ''}${f.kind === 'gameEnded' ? ' is-end' : ''}`}
+          data-hue={f.seat ?? undefined}
+        >
+          <span className="history__dot" aria-hidden />
+          <span>
+            <FactText fact={f} onHoverCard={onHoverCard} />
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 export function turnLabel(t: FactTurn): string {
   return t.number === 0 ? 'Antes do primeiro turno' : `Turno ${t.number}${t.name ? ` · ${t.name}` : ''}`;
 }
 
-export function HistorySheet({ narrative, onClose }: { narrative: NarrativeSnapshot; onClose: () => void }) {
+export function HistorySheet({
+  narrative,
+  onClose,
+  onHoverCard,
+}: {
+  narrative: NarrativeSnapshot;
+  onClose: () => void;
+  onHoverCard?: (card: FactCard) => void;
+}) {
   const [query, setQuery] = useState('');
   const [count, setCount] = useState(20);
+  const [focus, setFocus] = useState<FactCard | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const oldHeight = useRef<number | null>(null);
   const q = query.trim().toLocaleLowerCase('pt-BR');
-  const turns = narrative.turns.map((t) => ({ ...t,
-    facts: !q || turnLabel(t).toLocaleLowerCase('pt-BR').includes(q) ? t.facts :
-      t.facts.filter((f) => f.text.toLocaleLowerCase('pt-BR').includes(q)),
-  })).filter((t) => t.facts.length > 0 || !q);
+  const turns = narrative.turns
+    .map((t) => ({
+      ...t,
+      facts:
+        !q || turnLabel(t).toLocaleLowerCase('pt-BR').includes(q)
+          ? t.facts
+          : t.facts.filter((f) => f.text.toLocaleLowerCase('pt-BR').includes(q)),
+    }))
+    .filter((t) => t.facts.length > 0 || !q);
   const shown = turns.slice(-count);
-  useEffect(() => { setCount(20); follow.current = true; }, [query]);
+  const def = focus ? narrative.defs[focus.oracleId] : undefined;
+
+  useEffect(() => {
+    setCount(20);
+    follow.current = true;
+  }, [query]);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -40,23 +148,67 @@ export function HistorySheet({ narrative, onClose }: { narrative: NarrativeSnaps
     } else if (follow.current) el.scrollTop = el.scrollHeight;
   }, [narrative, count, query]);
 
-  return <CardSheet className="history-sheet" eyebrow="Partida" title="Histórico da partida" size="log" onClose={onClose}>
-    <div className="history">
-      <div className="history__toolbar"><SheetFilter query={query} onQuery={setQuery} placeholder="Procurar no histórico…" /></div>
-      <div className="history__scroll" ref={box} onScroll={() => {
-        const el = box.current;
-        if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-      }}>
-        {turns.length > count && <button type="button" className="btn-ghost history__earlier" onClick={() => {
-          oldHeight.current = box.current?.scrollHeight ?? null;
-          setCount((n) => n + 20);
-        }}>Carregar turnos anteriores</button>}
-        {shown.map((t) => <section key={t.id} className="history__turn" data-hue={t.active ?? undefined}>
-          <h3 className="history__head">{turnLabel(t)}</h3>
-          <FactLines facts={t.facts} />
-        </section>)}
-        {!turns.length && <p className="sheet__empty sheet__empty--big">{q ? 'Nada com essa busca' : 'Sem fatos ainda'}</p>}
+  const hover = (card: FactCard) => {
+    setFocus(card);
+    onHoverCard?.(card);
+  };
+
+  return (
+    <CardSheet className="history-sheet" eyebrow="Partida" title="Histórico da partida" size="log" onClose={onClose}>
+      <div className="history">
+        <div className="history__main">
+          <div className="history__toolbar">
+            <SheetFilter query={query} onQuery={setQuery} placeholder="Procurar no histórico…" />
+          </div>
+          <div
+            className="history__scroll"
+            ref={box}
+            onScroll={() => {
+              const el = box.current;
+              if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+            }}
+          >
+            {turns.length > count && (
+              <button
+                type="button"
+                className="btn-ghost history__earlier"
+                onClick={() => {
+                  oldHeight.current = box.current?.scrollHeight ?? null;
+                  setCount((n) => n + 20);
+                }}
+              >
+                Carregar turnos anteriores
+              </button>
+            )}
+            {shown.map((t) => (
+              <section key={t.id} className="history__turn" data-hue={t.active ?? undefined}>
+                <h3 className="history__head">{turnLabel(t)}</h3>
+                <FactLines facts={t.facts} onHoverCard={hover} />
+              </section>
+            ))}
+            {!turns.length && (
+              <p className="sheet__empty sheet__empty--big">{q ? 'Nada com essa busca' : 'Sem fatos ainda'}</p>
+            )}
+          </div>
+        </div>
+        {focus ? (
+          <CardDetail
+            className="sheet__detail history__detail"
+            def={def}
+            name={focus.name}
+            art={artOf(focus.oracleId, focus.faceIndex, focus.printId)}
+            faceIndex={focus.faceIndex}
+            manual={(() => {
+              const face = def?.faces[focus.faceIndex] ?? def?.faces[0];
+              return !!face && !face.types.includes('Land') && (!face.script || !!face.script.manualOnly);
+            })()}
+          />
+        ) : (
+          <aside className="deckviewer__detail sheet__detail sheet__detail--empty history__detail">
+            <span>passe o mouse no nome de uma carta</span>
+          </aside>
+        )}
       </div>
-    </div>
-  </CardSheet>;
+    </CardSheet>
+  );
 }

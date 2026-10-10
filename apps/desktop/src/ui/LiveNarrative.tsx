@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, ScrollText, X } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
-import type { NarrativeSnapshot } from '../game/narrative';
+import type { FactCard, NarrativeSnapshot } from '../game/narrative';
 import { FactLines, turnLabel } from './EventLog';
 import { PopoverPanel, usePopover } from './Popover';
 
-export function LiveNarrative({ narrative, youSeat, onHistory }: {
+export function LiveNarrative({ narrative, youSeat, onHistory, onHoverCard }: {
   narrative: NarrativeSnapshot; youSeat: Seat; onHistory: () => void;
+  onHoverCard?: (card: FactCard) => void;
 }) {
   const pop = usePopover();
   const current = narrative.turns.at(-1);
@@ -42,7 +43,7 @@ export function LiveNarrative({ narrative, youSeat, onHistory }: {
         const el = scroll.current;
         if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
       }}>
-        {showing?.facts.length ? <FactLines facts={showing.facts} /> :
+        {showing?.facts.length ? <FactLines facts={showing.facts} onHoverCard={onHoverCard} /> :
           <p className="live-narrative__empty">Sem fatos neste turno</p>}
       </div>
       {!!summaries.length && <div className="live-narrative__summaries" aria-label="Resumos dos turnos alheios">
