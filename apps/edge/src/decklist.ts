@@ -146,3 +146,18 @@ export async function resolveDecklist(
   };
   return { ok: true, deck };
 }
+
+/** Most decklists a player can resolve outside a room per window — a Goldfish launch is one. */
+export const DECK_RESOLVE_LIMIT = 30;
+export const DECK_RESOLVE_WINDOW_MS = 15 * 60 * 1000;
+
+/**
+ * `POST /decks/resolve` (the deck workshop's solo path): the same resolution a
+ * pasted decklist gets in `/claim`, answered as HTTP. The client plays the
+ * bundle locally, so nothing is stored here.
+ */
+export function resolveResponse(resolution: DecklistResolution): { status: number; body: unknown } {
+  if (resolution.ok) return { status: 200, body: { deck: resolution.deck } };
+  if (resolution.error === 'unconfigured') return { status: 501, body: { error: 'unconfigured' } };
+  return { status: 422, body: resolution };
+}

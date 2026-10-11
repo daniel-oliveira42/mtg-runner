@@ -51,6 +51,10 @@ export default defineConfig({
       '@mtg-runner/engine': r('../../packages/engine/src/index.ts'),
       '@mtg-runner/ai': r('../../packages/ai/src/index.ts'),
       '@mtg-runner/host': r('../../packages/host/src/index.ts'),
+      // The decklist parser is the only browser-safe piece of the cards
+      // package (the index pulls in node:sqlite); listed first so the bare
+      // alias below doesn't swallow the subpath.
+      '@mtg-runner/cards/decklist': r('../../packages/cards/src/decklist.ts'),
       '@mtg-runner/cards': r('../../packages/cards/src/index.ts'),
     },
   },

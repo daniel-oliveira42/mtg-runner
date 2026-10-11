@@ -9,6 +9,7 @@ export default defineConfig({
       '@mtg-runner/engine': r('./packages/engine/src/index.ts'),
       '@mtg-runner/ai': r('./packages/ai/src/index.ts'),
       '@mtg-runner/host': r('./packages/host/src/index.ts'),
+      '@mtg-runner/cards/decklist': r('./packages/cards/src/decklist.ts'),
       '@mtg-runner/cards': r('./packages/cards/src/index.ts'),
     },
   },

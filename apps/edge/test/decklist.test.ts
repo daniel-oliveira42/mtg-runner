@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { resolveDecklist } from '../src/decklist';
+import { resolveDecklist, resolveResponse } from '../src/decklist';
 
 interface FakeRow {
   oracle_id: string;
@@ -192,5 +192,21 @@ describe('resolveDecklist, printing chosen by the list (ADR-055)', () => {
     const fetchImpl = fakeScryfall([]);
     await resolveDecklist(fakeD1(names), lines.join('\n'), { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(fetchImpl.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('resolveResponse (POST /decks/resolve)', () => {
+  it('answers a resolved deck with 200 and the bundle', async () => {
+    const db = fakeD1({ 'sol ring': row({ oracleId: SOL_RING.oracleId, name: SOL_RING.name, definition: SOL_RING }) });
+    const res = resolveResponse(await resolveDecklist(db, '1 Sol Ring'));
+    expect(res.status).toBe(200);
+    expect((res.body as { deck: { list: unknown } }).deck.list).toEqual({ cards: [{ oracleId: 'sol-ring', count: 1 }] });
+  });
+
+  it('answers unknown names and empty lists with 422, a missing D1 with 501', async () => {
+    const db = fakeD1({});
+    expect(resolveResponse(await resolveDecklist(db, '1 Nope'))).toEqual({ status: 422, body: { ok: false, error: 'missing', missing: ['Nope'] } });
+    expect(resolveResponse(await resolveDecklist(db, '')).status).toBe(422);
+    expect(resolveResponse(await resolveDecklist(undefined, '1 Sol Ring'))).toEqual({ status: 501, body: { error: 'unconfigured' } });
   });
 });
