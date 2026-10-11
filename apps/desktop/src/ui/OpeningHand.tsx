@@ -19,6 +19,7 @@ import type { Pending } from '../game/animationQueue';
 import { artOf } from '../game/setup';
 import { manaSymbols, pipClass, pipGlyph } from './format';
 import { Frame } from './frontdoor/Frame';
+import { ShuffleLoading } from './frontdoor/ShuffleLoading';
 import { Icon } from './Icon';
 import { seatPlate } from './frontdoor/seatPlate';
 import { useFx } from './frontdoor/useFx';
@@ -170,7 +171,7 @@ export function OpeningHand({
   return (
     <div className="opening">
       <div className="opening__stage">
-        <Frame title={title} subtitle={displayed.phase === 'preparing' ? 'Preparando sua mão…' : subtitle} width="wide" className="opening__frame">
+        <Frame title={title} subtitle={subtitle} width="wide" className="opening__frame">
             <div className="opening__pips" style={{ visibility: myMulligans > 0 ? 'visible' : 'hidden' }} aria-hidden={myMulligans === 0} aria-label={`${myMulligans} mulligan${myMulligans > 1 ? 's' : ''}`}>
               {Array.from({ length: myMulligans }, (_, i) => (
                 <span key={i} className="opening__pip" />
@@ -187,6 +188,11 @@ export function OpeningHand({
               bodies?.[bodies.length - 1]?.scrollBy({ top: e.deltaY });
             }}
           >
+            {displayed.phase === 'preparing' && (
+              <div className="opening__loading">
+                <ShuffleLoading />
+              </div>
+            )}
             <AnimatePresence onExitComplete={presentation.exitComplete}>
               {displayed.phase !== 'exiting' && hand.length > 0 && (
               <motion.div

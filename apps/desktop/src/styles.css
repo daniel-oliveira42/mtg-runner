@@ -7862,6 +7862,33 @@ button.playerbar__crest:hover,
   inset: 18px 0 34px;
 }
 
+.opening__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* Fit the shuffle and its caption within even the smallest hand's reserved height. */
+.opening__loading .riffle {
+  width: 190px;
+  height: 140px;
+}
+
+.opening__loading .riffle__back {
+  width: 80px;
+  margin: -56px 0 0 -40px;
+}
+
+.opening__loading .loading__stack {
+  gap: 4px;
+}
+
+.opening__loading .loading__caption {
+  font-size: 20px;
+}
+
 .opening__slot {
   position: absolute;
   top: 0;
@@ -8122,6 +8149,15 @@ button.playerbar__crest:hover,
   .opening__fan {
     --card-w: clamp(45px, calc((100cqw - 24px) / 5.8), 120px);
     --card-step: 0.6;
+  }
+
+  .opening__loading .riffle {
+    height: 120px;
+  }
+
+  .opening__loading .riffle__back {
+    width: 70px;
+    margin: -49px 0 0 -35px;
   }
 }
 
