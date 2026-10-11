@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.29+fcf429c",
+    "date": "2026-10-11T22:31:38.620Z",
+    "highlights": [
+      "Oficina de decks: monte um deck do zero com busca de cartas, curvas e avisos de regra, e jogue com ele no Goldfish, contra bots ou na sala online"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.28+6c4b1ce",
     "date": "2026-10-10T22:48:21.191Z",
     "highlights": [
@@ -248,15 +256,5 @@
       "implementa mulligan gratuito no Commander e ajusta lógica de contagem de cartas no fundo"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.1+55ecfa6",
-    "date": "2026-09-18T01:39:08.644Z",
-    "highlights": [
-      "a decklist colada agora escolhe a arte das cartas, e o deck colado aparece com arte pra mesa toda"
-    ],
-    "fixes": [
-      "recarregar a página no meio da partida volta pra mesa em vez de travar na sala de espera"
-    ]
   }
 ]
