@@ -16,6 +16,8 @@ import { SEATS } from '../game/setup';
 import type { TableSource } from '../game/useTable';
 import { Bot, Check, Link2, Minus, Play, Plus, ScrollText, SlidersHorizontal, UserRound } from 'lucide-react';
 import { bundleByName, deckCard } from '../game/deckGallery';
+import { loadCustomDecks } from '../game/customDecks';
+import { deckSize, toDecklistText } from '../game/deckBuild';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
 import { loadPlayModeChoice, PlayModePicker, savePlayModeChoice } from './PlayModePicker';
 import { Icon } from './Icon';
@@ -119,7 +121,9 @@ export function WaitingRoom({
   const [claiming, setClaiming] = useState(false);
   const [copied, setCopied] = useState(false);
   // ADR-054: "colar decklist" is a second way to pick a deck, alongside the catalog <select>.
-  const [deckMode, setDeckMode] = useState<'catalog' | 'paste'>('catalog');
+  // and the workshop's saved decks are a third, sent the same way as a pasted list
+  const [deckMode, setDeckMode] = useState<'catalog' | 'paste' | 'mine'>('catalog');
+  const [myDecks] = useState(loadCustomDecks);
   const [decklistText, setDecklistText] = useState('');
   const [deckError, setDeckError] = useState<DeckError | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
@@ -556,6 +560,11 @@ export function WaitingRoom({
                 <button type="button" role="tab" aria-selected={deckMode === 'paste'} className={deckMode === 'paste' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('paste')}>
                   Colar decklist
                 </button>
+                {myDecks.length ? (
+                  <button type="button" role="tab" aria-selected={deckMode === 'mine'} className={deckMode === 'mine' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('mine')}>
+                    Meus decks
+                  </button>
+                ) : null}
               </div>
               {deckMode === 'catalog' ? (
                 lobby.catalog.length ? (
@@ -583,6 +592,17 @@ export function WaitingRoom({
                 ) : (
                   <p className="banner">Carregando os decks…</p>
                 )
+              ) : deckMode === 'mine' ? (
+                <ul className="mydecks">
+                  {myDecks.map((d) => (
+                    <li key={d.id}>
+                      <button type="button" className="btn-ghost" disabled={claiming || locked} onClick={() => void claim({ decklistText: toDecklistText(d) })}>
+                        <strong>{d.name}</strong>
+                        <span>{deckSize(d)} cartas</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <div className="pastedeck">
                   <textarea
@@ -600,28 +620,28 @@ export function WaitingRoom({
                       {claiming ? 'Resolvendo…' : 'Resolver decklist'}
                     </button>
                   </div>
-                  {deckError ? (
-                    <div className="banner banner--error">
-                      {deckError.error === 'missing' && deckError.missing ? (
-                        <>
-                          Cartas não encontradas:
-                          <ul className="pastedeck__missing">
-                            {deckError.missing.map((name) => (
-                              <li key={name}>{name}</li>
-                            ))}
-                          </ul>
-                        </>
-                      ) : deckError.error === 'unconfigured' ? (
-                        'Import de decklist não está configurado nesta implantação.'
-                      ) : deckError.error === 'empty' ? (
-                        'Decklist vazia.'
-                      ) : (
-                        'Não deu pra resolver a decklist.'
-                      )}
-                    </div>
-                  ) : null}
                 </div>
               )}
+              {deckError ? (
+                <div className="banner banner--error">
+                  {deckError.error === 'missing' && deckError.missing ? (
+                    <>
+                      Cartas não encontradas:
+                      <ul className="pastedeck__missing">
+                        {deckError.missing.map((name) => (
+                          <li key={name}>{name}</li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : deckError.error === 'unconfigured' ? (
+                    'Import de decklist não está configurado nesta implantação.'
+                  ) : deckError.error === 'empty' ? (
+                    'Decklist vazia.'
+                  ) : (
+                    'Não deu pra resolver a decklist.'
+                  )}
+                </div>
+              ) : null}
             </>
           )}
         </div>

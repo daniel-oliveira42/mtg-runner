@@ -7,6 +7,7 @@
  */
 import { gateAccess } from './access';
 import { corsHeadersFor } from './cors';
+import { DECK_RESOLVE_LIMIT, DECK_RESOLVE_WINDOW_MS, resolveDecklist, resolveResponse } from './decklist';
 import { FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS, fileFeedback, parseFeedback } from './feedback';
 import { Limiter } from './limiter';
 import { seatJoinUrl, wsOriginFromHttp } from './lobby';
@@ -194,6 +195,26 @@ export default {
         });
         return json(request, env, { error: 'não deu pra registrar o relato' }, 502);
       }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/decks/resolve') {
+      const key = rateLimitIdentity(request, access.email);
+      const limited = await allow(env, 'post-decks-resolve', key, DECK_RESOLVE_LIMIT, DECK_RESOLVE_WINDOW_MS);
+      if ('error' in limited) {
+        edgeLog('decks.limiter-error', { status: 503, identityKind: identityKind(key) });
+        return json(request, env, { error: 'rate limiter unavailable' }, 503);
+      }
+      if (!limited.ok) return limitedResponse(request, env, limited.retryAfterMs);
+      let text = '';
+      try {
+        const body = (await request.json()) as { decklistText?: unknown };
+        if (typeof body.decklistText === 'string') text = body.decklistText;
+      } catch {
+        return json(request, env, { error: 'corpo inválido' }, 400);
+      }
+      const { status, body } = resolveResponse(await resolveDecklist(env.CARDS_DB, text));
+      edgeLog('decks.resolved', { status });
+      return json(request, env, body, status);
     }
 
     if (request.method === 'POST' && url.pathname === '/release') {

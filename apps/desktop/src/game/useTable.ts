@@ -13,6 +13,7 @@ import { DEFAULT_YIELD, canArmPassTurn, parsePolicy, wirePolicy, type Phase, typ
 import { applySkipAheadStatus, yieldPreferences } from './skipAhead';
 import { BOT_SEATS, goldfishConfig, tableConfig, YOU } from './setup';
 import type { Fall } from './gameSummary';
+import type { DeckBundle } from './deck';
 import { preloadOpeningArt } from './preloadOpeningArt';
 import { NarrativeStore, narrativeDiagnostics, type NarrativeSnapshot } from './narrative';
 import { pace } from './pacing';
@@ -58,7 +59,8 @@ export type TableSource =
   // `firstPlayer` (ADR-051): omitted keeps today's default (seat 0 starts).
   // `seed`: when set, the opening deal uses it; restart always rolls a fresh one.
   // `goldfish`: you alone at the hand-played table — no bots, no first-player rule.
-  | { mode: 'solo'; yourDeckIndex: number; firstPlayer?: StartingPlayerRule; seed?: number; goldfish?: boolean }
+  // `customDeck`: a workshop deck the edge resolved; wins over `yourDeckIndex`.
+  | { mode: 'solo'; yourDeckIndex: number; customDeck?: DeckBundle; firstPlayer?: StartingPlayerRule; seed?: number; goldfish?: boolean }
   | { mode: 'network'; url: string; seat: Seat };
 
 export interface Table {
@@ -346,7 +348,8 @@ export function useTable(source: TableSource | null): Table {
       soloRestartSeed.current = null;
       send({ type: 'bots', seats: source.goldfish ? [] : BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
       send({ type: 'options', policy: wirePolicy(yieldPolicyRef.current), seat: YOU });
-      const config = source.goldfish ? goldfishConfig(seed, source.yourDeckIndex) : tableConfig(seed, source.yourDeckIndex, source.firstPlayer);
+      const yours = source.customDeck ?? source.yourDeckIndex;
+      const config = source.goldfish ? goldfishConfig(seed, yours) : tableConfig(seed, yours, source.firstPlayer);
       send({ type: 'create', config, viewer: YOU });
     } else {
       // The host decides bots, options and the config — this Worker only relays.

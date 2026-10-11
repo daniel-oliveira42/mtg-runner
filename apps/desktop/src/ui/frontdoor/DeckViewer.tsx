@@ -1,7 +1,7 @@
 /**
  * Read-only look at a deck before playing it: commander, colour identity,
  * curve, and every card grouped by type. Clicking a card shows it big with
- * its rules text. Not a builder — that is ADR-011's, on top of the card DB.
+ * its rules text. Read-only: editing a deck is the workshop's (`Workshop.tsx`).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';

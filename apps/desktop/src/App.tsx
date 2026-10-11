@@ -192,7 +192,7 @@ export function App() {
     );
   }
 
-  const bootBundle = source.mode === 'solo' ? BUNDLES[source.yourDeckIndex] : undefined;
+  const bootBundle = source.mode === 'solo' ? (source.customDeck ?? BUNDLES[source.yourDeckIndex]) : undefined;
   const bootArt = bootBundle ? deckCard(bootBundle).heroArt : undefined;
 
   const opponents = view
