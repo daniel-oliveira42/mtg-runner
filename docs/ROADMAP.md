@@ -13,11 +13,11 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
 
 ## Em aberto
 
-1. **Regra das lendas e zona de comando.** Com quatro decks, lendas colidem. Hoje o comandante volta sozinho para a zona de comando. Exige atualizar `docs/CONTRACTS.md` (supersede o retorno automático).
-2. **Undo além do turno.** `Host.rewind` cobre o turno corrente; o anel fica fora do snapshot de propósito, então não sobrevive a hibernação nem a deploy.
-3. **Replay pelo log de ações + seed.** Reconexão já devolve a projeção atual. Replay e recuperação se o próprio Durable Object morrer de vez ainda não existem.
-4. **Mana que sobrou.** Phyrexiano/snow em custo; fonte com sacrifício ou híbrido (Lotus Petal, Treasure); quantidade computada (Cabal Coffers, Nykthos). Cada um atualiza `docs/CONTRACTS.md`. O pool flutuante já deixa o humano creditar o pip.
-5. **Deck builder adiado.** Busca viva no SQLite não entra no cliente browser. Import por texto no online já cobre trocar de lista na mesa.
+1. **Oficina de decks (em curso).** Montar deck do zero com busca no Scryfall, curvas de mana e de cor, avisos de regra, colar lista ou copiar da caixa; salvo no navegador; jogar no Goldfish, contra bots ou na sala online. Fora da v1: escolha de impressão e sugestão de cartas.
+2. **Regra das lendas e zona de comando.** Com quatro decks, lendas colidem. Hoje o comandante volta sozinho para a zona de comando. Exige atualizar `docs/CONTRACTS.md` (supersede o retorno automático).
+3. **Undo além do turno.** `Host.rewind` cobre o turno corrente; o anel fica fora do snapshot de propósito, então não sobrevive a hibernação nem a deploy.
+4. **Replay pelo log de ações + seed.** Reconexão já devolve a projeção atual. Replay e recuperação se o próprio Durable Object morrer de vez ainda não existem.
+5. **Mana que sobrou.** Phyrexiano/snow em custo; fonte com sacrifício ou híbrido (Lotus Petal, Treasure); quantidade computada (Cabal Coffers, Nykthos). Cada um atualiza `docs/CONTRACTS.md`. O pool flutuante já deixa o humano creditar o pip.
 
 ## Fora do caminho
 

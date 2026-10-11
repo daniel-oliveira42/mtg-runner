@@ -95,21 +95,44 @@ export function assignBotDecks<T>(seed: number, pool: readonly T[], yourIndex: n
   return new Map(botSeats.map((seat, i) => [seat, shuffled[i % shuffled.length]!]));
 }
 
-export function tableSetup(seed: number, yourDeckIndex: number, startingPlayer?: StartingPlayerRule): TableSetup {
-  const botDecks = assignBotDecks(seed, POOL, yourDeckIndex, BOT_SEATS);
-  const picks = new Map<Seat, { name: string; list: DeckList }>([[YOU, POOL[yourDeckIndex]!], ...botDecks]);
+/**
+ * The deck you play: a `POOL` index (catalog, offline) or a bundle the edge
+ * resolved from a workshop decklist. A custom deck takes nothing out of the
+ * pool, so the bots draw from all of it.
+ */
+export type YourDeck = number | DeckBundle;
 
+function yourPick(yourDeck: YourDeck): { name: string; list: DeckList } {
+  return typeof yourDeck === 'number' ? POOL[yourDeck]! : yourDeck;
+}
+
+/** Every definition the table can meet: the pool's, plus a custom deck's own. */
+function tableDefs(yourDeck: YourDeck): CardDefinition[] {
   const defs = new Map<OracleId, CardDefinition>();
   if (hasRealDecks) for (const bundle of BUNDLES) for (const d of bundle.defs) defs.set(d.oracleId, d);
   else for (const d of fixtures.ALL_FIXTURES) defs.set(d.oracleId, d);
+  if (typeof yourDeck !== 'number') {
+    for (const d of yourDeck.defs) defs.set(d.oracleId, d);
+    registerBundleArt(yourDeck);
+  }
+  return [...defs.values()];
+}
+
+/** A custom deck is Commander whatever the build fell back to; a fixture list is not. */
+const formatFor = (yourDeck: YourDeck) => (hasRealDecks || typeof yourDeck !== 'number' ? 'commander' : 'freeform');
+
+export function tableSetup(seed: number, yourDeck: YourDeck, startingPlayer?: StartingPlayerRule): TableSetup {
+  const yourIndex = typeof yourDeck === 'number' ? yourDeck : -1;
+  const botDecks = assignBotDecks(seed, POOL, yourIndex, BOT_SEATS);
+  const picks = new Map<Seat, { name: string; list: DeckList }>([[YOU, yourPick(yourDeck)], ...botDecks]);
 
   return {
     real: hasRealDecks,
     labels: SEATS.map((seat) => picks.get(seat)!.name),
     config: {
       seed,
-      format: hasRealDecks ? 'commander' : 'freeform',
-      defs: [...defs.values()],
+      format: formatFor(yourDeck),
+      defs: tableDefs(yourDeck),
       players: SEATS.map((seat) => ({
         name: nameOf(seat),
         deck: picks.get(seat)!.list,
@@ -122,22 +145,20 @@ export function tableSetup(seed: number, yourDeckIndex: number, startingPlayer?:
   };
 }
 
-export const tableConfig = (seed: number, yourDeckIndex: number, startingPlayer?: StartingPlayerRule): GameConfig =>
-  tableSetup(seed, yourDeckIndex, startingPlayer).config;
+export const tableConfig = (seed: number, yourDeck: YourDeck, startingPlayer?: StartingPlayerRule): GameConfig =>
+  tableSetup(seed, yourDeck, startingPlayer).config;
 
 /**
  * Goldfish: you and your deck alone, at the hand-played table (`play: 'table'`)
  * — one seat, no bot, no opponent. Not `tableSetup` with a flag flipped: that
  * one fills the table with bots, and a table game refuses bots.
  */
-export function goldfishConfig(seed: number, yourDeckIndex: number): GameConfig {
-  const pick = POOL[yourDeckIndex]!;
-  const defs = hasRealDecks ? BUNDLES.flatMap((b) => b.defs) : fixtures.ALL_FIXTURES;
+export function goldfishConfig(seed: number, yourDeck: YourDeck): GameConfig {
   return {
     seed,
-    format: hasRealDecks ? 'commander' : 'freeform',
-    defs: [...new Map(defs.map((d) => [d.oracleId, d])).values()],
-    players: [{ name: nameOf(YOU), deck: pick.list, manualAllowed: true }],
+    format: formatFor(yourDeck),
+    defs: tableDefs(yourDeck),
+    players: [{ name: nameOf(YOU), deck: yourPick(yourDeck).list, manualAllowed: true }],
     play: 'table',
   };
 }

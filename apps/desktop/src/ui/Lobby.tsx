@@ -1,9 +1,10 @@
 /**
- * Front door: play solo (the deck gallery) or connect to a friend's room
- * online (V1.2 passo 3c-ii) — either path ends in a TableSource for
+ * Front door: play solo (the deck gallery), connect to a friend's room
+ * online (V1.2 passo 3c-ii), or build a deck in the workshop (Oficina) —
+ * every path to a game ends in a TableSource for
  * useTable.ts, which doesn't care which one got it there.
  *
- * One Backdrop stays mounted across the three screens so moving between them
+ * One Backdrop stays mounted across the screens so moving between them
  * swaps the panel, not the stage. With nothing else to show, the stage cycles
  * through the commanders of the decks in the box; a screen that has a deck in
  * focus (the picker's selection, your pick in the waiting room) takes it over
@@ -11,7 +12,7 @@
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Globe, MessageSquareText, Settings, User } from 'lucide-react';
+import { Globe, Hammer, MessageSquareText, Settings, User } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import { parseLocationInvite } from '../game/onlineInvite';
 import { BUNDLES, deckOptions } from '../game/setup';
@@ -26,8 +27,9 @@ import { NetworkJoin } from './NetworkJoin';
 import { Icon } from './Icon';
 import { Backdrop } from './frontdoor/Backdrop';
 import { useFx } from './frontdoor/useFx';
+import { Workshop } from './frontdoor/Workshop';
 
-type Screen = 'choose' | 'solo' | 'network';
+type Screen = 'choose' | 'solo' | 'network' | 'workshop';
 
 const CYCLE_MS = 8000;
 
@@ -100,6 +102,12 @@ export function Lobby({
               onBack={() => go('choose')}
               onArt={onArt}
             />
+          ) : screen === 'workshop' ? (
+            <Workshop
+              onBack={() => go('choose')}
+              onPlay={(customDeck, mode) => onSource({ mode: 'solo', yourDeckIndex: -1, customDeck, goldfish: mode === 'goldfish' })}
+              onArt={onArt}
+            />
           ) : screen === 'network' ? (
             <NetworkJoin
               onJoin={onSource}
@@ -129,6 +137,15 @@ export function Lobby({
                   <span className="landing__cta-text">
                     <strong>Jogar online</strong>
                     <span>crie uma sala ou entre com convite</span>
+                  </span>
+                </button>
+                <button type="button" className="landing__cta" onClick={() => go('workshop')}>
+                  <span className="landing__cta-icon">
+                    <Icon icon={Hammer} size={22} />
+                  </span>
+                  <span className="landing__cta-text">
+                    <strong>Oficina</strong>
+                    <span>monte e teste seus decks</span>
                   </span>
                 </button>
               </div>
