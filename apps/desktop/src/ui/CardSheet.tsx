@@ -87,7 +87,7 @@ export function CardSheet({
           <div className="sheet__tools">
             {tools}
             {onMinimize && (
-              <button type="button" className="btn-ghost sheet__icon" onClick={onMinimize} title="Minimizar (Esc)" aria-label="Minimizar">
+              <button type="button" className="btn-ghost sheet__icon" onClick={onMinimize} title={onClose ? 'Minimizar' : 'Minimizar (Esc)'} aria-label="Minimizar">
                 <Icon icon={Minus} size={16} />
               </button>
             )}

@@ -16,7 +16,7 @@
 import { motion, Reorder } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, X } from 'lucide-react';
 import type { ArrangeDestination, Choice, DecisionRequest, ObjectId, ObjectView, PlayerView, SearchDestination } from '@mtg-runner/engine';
 import { CardBox } from './CardBox';
 import { CardSheet, SheetDetail, SheetFilter } from './CardSheet';
@@ -42,6 +42,7 @@ const ARRANGE_LABEL: Record<ArrangeDestination, string> = {
   graveyard: 'Cemitério',
   exile: 'Exílio',
   hand: 'Mão',
+  battlefield: 'Campo',
 };
 
 /** cells that get an entrance; the rest of a 90-card library just appears */
@@ -269,18 +270,33 @@ export function ArrangeTopOverlay({
   const fx = useFx();
   const [arranged, setLanes] = useState<Lanes>(() => initialLanes(p.cards, p.destinations));
   const [minimized, setMinimized] = useState(false);
+  const [shuffle, setShuffle] = useState(false);
+  const [tapped, setTapped] = useState<Set<ObjectId>>(new Set());
+  const [focus, setFocus] = useState<ObjectId | null>(null);
   const plateOf = usePlateOf(view);
+  const manual = p.origin === 'manual' && !!p.manualLook;
+  const whole = p.manualLook === 'all';
 
   const lanes = reconcile(arranged, p.cards, p.destinations);
-  const confirm = () => decide({ kind: 'arrangeTop', placements: placements(lanes, p.destinations) });
+  const confirm = () => decide({
+    kind: 'arrangeTop',
+    placements: placements(lanes, p.destinations).map((x) => manual && x.to === 'battlefield' ? { ...x, tapped: tapped.has(x.objectId) } : x),
+    ...(manual ? { shuffle } : {}),
+  });
+  const cancel = () => decide({ kind: 'cancel' });
   usePromptPrimary(minimized ? null : confirm);
 
-  if (minimized) return <Restore label="Voltar ao topo da biblioteca" onClick={() => setMinimized(false)} />;
+  if (minimized) return <Restore label={whole ? 'Voltar ao grimório' : 'Voltar ao topo da biblioteca'} onClick={() => setMinimized(false)} />;
 
   const cards = libraryCards(view, p.player, p.cards);
   const byId = new Map(cards.map((c) => [c.objectId, c]));
   const plate = plateOf(p.player);
   const still = fx.level === 'off';
+  const originalPositions = new Map((view.zones[p.player]?.libraryRevealed ?? []).map((x) => [x.card.objectId, x.index + 1]));
+  const hover = (c: ObjectView) => {
+    setFocus(c.objectId);
+    onHover?.(c);
+  };
 
   const card = (id: ObjectId, lane: ArrangeDestination, i: number, n: number) => {
     const c = byId.get(id);
@@ -288,9 +304,9 @@ export function ArrangeTopOverlay({
     const ordered = ORDERED.includes(lane);
     return (
       <>
-        {ordered && <span className="arrange__pos">{i + 1}</span>}
+        {ordered && <span className="arrange__pos" title={`${i + 1}ª carta nesta fila`}>{i + 1}</span>}
         <div className="arrange__card">
-          <CardBox card={c} def={view.defs[c.oracleId]} art={artOf(c.oracleId, 0, c.printId)} layoutId={`top-${c.cardId}`} onHover={onHover ? () => onHover(c) : undefined} />
+          <CardBox card={c} def={view.defs[c.oracleId]} art={artOf(c.oracleId, c.faceIndex, c.printId)} layoutId={`top-${c.cardId}`} onHover={() => hover(c)} />
           {ordered && n > 1 && (
             <>
               <button
@@ -301,7 +317,7 @@ export function ArrangeTopOverlay({
                 title="Mais para cima"
                 aria-label={`${c.name} mais para cima`}
               >
-                <Icon icon={ChevronLeft} size={14} />
+                <Icon icon={manual ? ChevronUp : ChevronLeft} size={14} />
               </button>
               <button
                 type="button"
@@ -311,12 +327,17 @@ export function ArrangeTopOverlay({
                 title="Mais para baixo"
                 aria-label={`${c.name} mais para baixo`}
               >
-                <Icon icon={ChevronRight} size={14} />
+                <Icon icon={manual ? ChevronDown : ChevronRight} size={14} />
               </button>
             </>
           )}
         </div>
-        <div className="arrange__acts">
+        {manual && <div className="arrange__info">
+          <strong>{c.name}</strong>
+          <span>Posição atual: {originalPositions.get(id)}ª do topo{originalPositions.get(id) === 1 ? ' · Topo' : originalPositions.get(id) === view.zones[p.player]?.librarySize ? ' · Fundo' : ''}</span>
+          {ordered && <span>{lane === 'top' && i === 0 ? 'Próxima compra' : lane === 'bottom' && i === n - 1 ? 'Fundo do grimório' : `${i + 1}ª na fila ${ARRANGE_LABEL[lane].toLowerCase()}`}</span>}
+        </div>}
+        <div className="arrange__acts" onPointerDown={(e) => e.stopPropagation()}>
           {p.destinations
             .filter((d) => d !== laneOf(lanes, id))
             .map((d) => (
@@ -324,6 +345,13 @@ export function ArrangeTopOverlay({
                 {ARRANGE_LABEL[d]}
               </button>
             ))}
+          {manual && lane === 'battlefield' && <label className="arrange__tapped">
+            <input type="checkbox" checked={tapped.has(id)} onChange={(e) => {
+              const next = new Set(tapped);
+              if (e.target.checked) next.add(id); else next.delete(id);
+              setTapped(next);
+            }} /> Entrar virada
+          </label>}
         </div>
       </>
     );
@@ -331,27 +359,34 @@ export function ArrangeTopOverlay({
 
   return (
     <CardSheet
-      eyebrow={`Topo da biblioteca · ${plate.name}`}
-      title={arrangeTitle(p.destinations)}
+      className={manual ? 'library-arrange' : undefined}
+      eyebrow={`${whole ? 'Grimório' : 'Topo da biblioteca'} · ${plate.name}${manual ? ' · só você vê' : ''}`}
+      title={whole ? 'Ver grimório inteiro' : arrangeTitle(p.destinations)}
       count={`${p.cards.length} carta${p.cards.length === 1 ? '' : 's'}`}
       hue={p.player}
       art={plate.art}
-      size="narrow"
+      size={manual ? 'wide' : 'narrow'}
       hero="compact"
       tools={<SourceChip name={sourceName(view, p.origin)} />}
       onMinimize={() => setMinimized(true)}
+      onClose={manual ? cancel : undefined}
       footer={
         <>
           <span className="sheet__hint">
-            em cada fila, a da esquerda fica mais em cima · {still ? 'use as setas' : 'arraste'} para reordenar
+            em cada fila, a {manual ? 'primeira' : 'da esquerda'} fica mais em cima · {still ? 'use as setas' : 'arraste'} para reordenar
           </span>
+          {manual && <>
+            <label className="sheet__shuffle"><input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} /> Embaralhar ao confirmar</label>
+            <button type="button" className="btn-ghost" onClick={cancel}>Cancelar</button>
+          </>}
           <button type="button" className="btn-hero" onClick={confirm}>
             Confirmar <kbd>Enter</kbd>
           </button>
         </>
       }
     >
-      <div className="lanes">
+      <div className={manual ? 'sheet__main' : 'sheet__body'}>
+      <motion.div className="lanes" layoutScroll>
         {p.destinations.map((d) => {
           const ids = lanes[d] ?? [];
           return (
@@ -359,15 +394,15 @@ export function ArrangeTopOverlay({
               <header className="lane__head">
                 <span className="lane__name">{ARRANGE_LABEL[d]}</span>
                 <span className="lane__count">{ids.length}</span>
-                {d === 'top' && ids.length > 0 && <span className="lane__hint">a primeira é a próxima compra</span>}
+                {d === 'top' && ids.length > 0 && <span className="lane__hint">Topo → fundo · a primeira é a próxima compra</span>}
                 {d === 'bottom' && ids.length > 1 && <span className="lane__hint">a última vai para o fundo de tudo</span>}
               </header>
               {ids.length === 0 ? (
                 <p className="lane__empty">nenhuma carta aqui</p>
               ) : ORDERED.includes(d) ? (
-                <Reorder.Group axis="x" values={ids} onReorder={(next) => setLanes({ ...lanes, [d]: next })} className="lane__cards">
+                <Reorder.Group axis={manual ? 'y' : 'x'} values={ids} onReorder={(next: ObjectId[]) => setLanes({ ...lanes, [d]: next })} className="lane__cards">
                   {ids.map((id, i) => (
-                    <Reorder.Item key={id} value={id} className="arrange__slot" dragListener={!still}>
+                    <Reorder.Item key={id} value={id} className="arrange__slot" dragListener={!still} onMouseEnter={() => { const c = byId.get(id); if (c) hover(c); }} onFocus={() => { const c = byId.get(id); if (c) hover(c); }}>
                       {card(id, d, i, ids.length)}
                     </Reorder.Item>
                   ))}
@@ -375,7 +410,7 @@ export function ArrangeTopOverlay({
               ) : (
                 <div className="lane__cards">
                   {ids.map((id, i) => (
-                    <div key={id} className="arrange__slot">
+                    <div key={id} className="arrange__slot" onMouseEnter={() => { const c = byId.get(id); if (c) hover(c); }} onFocus={() => { const c = byId.get(id); if (c) hover(c); }}>
                       {card(id, d, i, ids.length)}
                     </div>
                   ))}
@@ -384,6 +419,8 @@ export function ArrangeTopOverlay({
             </section>
           );
         })}
+      </motion.div>
+      {manual && <SheetDetail card={byId.get(focus ?? -1) ?? cards[0] ?? null} view={view} />}
       </div>
     </CardSheet>
   );

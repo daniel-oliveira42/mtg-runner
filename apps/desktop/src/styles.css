@@ -2744,7 +2744,7 @@ button:disabled {
   border-style: dashed;
 }
 
-/* the library chip is a count, not a door — opening it stays in the manual kit */
+/* Opponents and unavailable manual looks keep a static library count. */
 .seatchip.is-static {
   cursor: default;
 }
@@ -7003,6 +7003,10 @@ button.playerbar__crest:hover,
   opacity: 0.45;
 }
 
+.library-controls {
+  display: block;
+}
+
 .manual__warn {
   margin-bottom: var(--sp-4);
   padding: var(--sp-2) var(--sp-4);
@@ -8688,6 +8692,105 @@ button.playerbar__crest:hover,
   min-height: 0;
   padding: var(--sp-4) var(--sp-5);
   overflow-y: auto;
+}
+
+/* Manual looks read the library vertically, with a fixed detail and footer. */
+.library-arrange .lanes {
+  min-width: 0;
+}
+
+.library-arrange .lane {
+  flex-shrink: 0;
+}
+
+.library-arrange .lane__cards {
+  flex-direction: column;
+  overflow: visible;
+  padding-top: var(--sp-2);
+  gap: var(--sp-2);
+}
+
+.library-arrange .arrange__slot {
+  flex: none;
+  flex-direction: row;
+  min-height: 112px;
+  padding: var(--sp-2);
+  border: 1px solid rgba(216, 164, 74, 0.12);
+  border-radius: var(--r-sm);
+  background: #151922;
+  gap: var(--sp-3);
+}
+
+.library-arrange .arrange__pos {
+  position: static;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.library-arrange .arrange__card {
+  flex: 0 0 64px;
+  width: 64px;
+}
+
+.library-arrange .arrange__info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.arrange__info strong {
+  font-family: var(--font-display);
+  color: var(--text);
+}
+
+.arrange__info span {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.library-arrange .arrange__acts {
+  flex: 0 1 180px;
+  opacity: 1;
+}
+
+.library-arrange .arrange__nudge {
+  opacity: 1;
+}
+
+.arrange__tapped {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+
+.library-arrange .sheet__foot {
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .library-arrange .sheet__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .library-arrange .sheet__detail {
+    display: none;
+  }
+  .library-arrange .arrange__slot {
+    flex-wrap: wrap;
+  }
+  .library-arrange .arrange__info {
+    flex-basis: calc(100% - 130px);
+  }
+  .library-arrange .arrange__acts {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
 }
 
 .lane {

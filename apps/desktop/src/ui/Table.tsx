@@ -57,6 +57,8 @@ import {
 } from 'react';
 import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
+import { LibraryAccess } from './LibraryAccess';
+import { canLookLibrary } from './manualLibrary';
 import {
   Battlefield,
   Hand,
@@ -197,6 +199,11 @@ export function Table({
   if (!view || view.turn.number !== 0 || view.over) openingEpoch.current = null;
   else if (view.zones.some((z) => z.hand.length > 0)) openingEpoch.current = snapshot.epoch;
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [libraryAccess, setLibraryAccess] = useState(false);
+  const libraryAvailable = !!view && canLookLibrary(view, youSeat, connected);
+  useEffect(() => {
+    if (!libraryAvailable) setLibraryAccess(false);
+  }, [libraryAvailable]);
   const [revealsOpen, setRevealsOpen] = useState(false);
   const revealCount = useMemo(() => revealCardCount(revealMoments(narrative)), [narrative]);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
@@ -736,6 +743,7 @@ export function Table({
             fallbackArt={plateOf(youSeat).art}
             onSetCasts={manual ? (cardId, count) => table.act({ type: 'manual.setCommanderCasts', seat: youSeat, cardId, count }) : undefined}
             onDraw={tableEdits ? () => table.act({ type: 'manual.draw', seat: youSeat, player: youSeat, count: 1 }) : undefined}
+            onLookLibrary={libraryAvailable ? () => setLibraryAccess(true) : undefined}
             shuffling={shufflingSeat === youSeat}
           />
           {opponents.map((seat) => (
@@ -748,6 +756,7 @@ export function Table({
       </aside>
 
       {historyOpen && <HistorySheet narrative={narrative} onClose={() => setHistoryOpen(false)} onHoverCard={hoverFactCard} />}
+      {libraryAccess && libraryAvailable && <LibraryAccess table={table} view={view} onClose={() => setLibraryAccess(false)} />}
       {revealsOpen && (
         <RevealSheet
           narrative={narrative}

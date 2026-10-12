@@ -139,11 +139,13 @@ export type GameEvent =
   // --- the EDHPlay kit (ADR-029) --------------------------------------------
   | { type: 'libraryShuffled'; seat: Seat }
   /** `seat` starts looking through `player`'s library (`search`) or its top `count` cards (`top`) */
-  | { type: 'libraryOpened'; seat: Seat; player: Seat; look: 'search' | 'top'; count: number }
+  | { type: 'libraryOpened'; seat: Seat; player: Seat; look: 'search' | 'top' | 'all'; count: number }
   /** `seat` looked through `player`'s library and took `found` card(s) out of it */
   | { type: 'librarySearched'; seat: Seat; player: Seat; found: number }
   /** the top of `player`'s library was looked at and put back: counts only, the order is hidden */
   | { type: 'libraryArranged'; seat: Seat; player: Seat; top: number; bottom: number }
+  /** A manual look ended; identities and the proposed order stay private. */
+  | { type: 'libraryClosed'; seat: Seat; player: Seat; cancelled: boolean }
   | { type: 'playerCounterChanged'; seat: Seat; counter: string; delta: number; total: number }
   /** the commander-tax count was corrected by hand (casting from the command zone counts on its own) */
   | { type: 'commanderCastsChanged'; seat: Seat; cardId: CardId; count: number }

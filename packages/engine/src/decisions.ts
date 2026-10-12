@@ -253,6 +253,8 @@ export type DecisionRequest =
       cards: ObjectId[];
       destinations: ArrangeDestination[];
       origin?: 'manual' | 'effect';
+      /** Only manual sessions offer cancel, battlefield entry and optional shuffle. */
+      manualLook?: 'all' | 'top';
     }
   /**
    * Pick between `min` and `max` of `candidates` (ADR-030): cards to discard,
@@ -305,7 +307,7 @@ export type DecisionRequest =
    */
   | { id: number; seat: Seat; kind: 'loopBreak'; reason: LoopBreakReason; alive: Seat[] };
 export type SearchDestination = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
-export type ArrangeDestination = 'top' | 'bottom' | 'graveyard' | 'exile' | 'hand';
+export type ArrangeDestination = 'top' | 'bottom' | 'graveyard' | 'exile' | 'hand' | 'battlefield';
 
 /** What another seat is allowed to know about a pending decision. */
 export interface PendingSummary {
@@ -346,7 +348,7 @@ export type Choice =
   /** answers `librarySearch`: up to `max` candidates, each to an offered destination; `shuffle` is forced when `mustShuffle` */
   | { kind: 'librarySearch'; picks: { objectId: ObjectId; to: SearchDestination; tapped?: boolean }[]; shuffle: boolean }
   /** answers `arrangeTop`: every card exactly once; top/bottom keep the order given (first = nearest the top) */
-  | { kind: 'arrangeTop'; placements: { objectId: ObjectId; to: ArrangeDestination }[] }
+  | { kind: 'arrangeTop'; placements: { objectId: ObjectId; to: ArrangeDestination; tapped?: boolean }[]; shuffle?: boolean }
   | { kind: 'chooseObjects'; objectIds: ObjectId[] }
   | { kind: 'optional'; accept: boolean }
   | { kind: 'loopBreak'; result: { kind: 'draw' } | { kind: 'winner'; seat: Seat } };

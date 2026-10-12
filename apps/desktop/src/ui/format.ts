@@ -160,6 +160,7 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
     case 'milled':
       return `${nameOf(e.seat)} moe ${e.objectIds.length}`;
     case 'libraryOpened':
+      if (e.look === 'all') return `${nameOf(e.seat)} olha o grimório inteiro (${e.count} cartas)`;
       return e.look === 'search'
         ? `${nameOf(e.seat)} abre a biblioteca${e.player !== e.seat ? ` de ${nameOf(e.player)}` : ''}`
         : `${nameOf(e.seat)} olha as ${e.count} carta(s) do topo`;
@@ -169,6 +170,8 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
       return `${nameOf(e.seat)} procura na biblioteca${e.player !== e.seat ? ` de ${nameOf(e.player)}` : ''} e tira ${e.found} carta(s)`;
     case 'libraryArranged':
       return `${nameOf(e.seat)} olha o topo: ${e.top} no topo, ${e.bottom} no fundo`;
+    case 'libraryClosed':
+      return `${nameOf(e.seat)} ${e.cancelled ? 'cancela' : 'conclui'} a visualização do grimório`;
     case 'playerCounterChanged':
       return `${nameOf(e.seat)}: ${COUNTER_LABEL[e.counter] ?? e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (${e.total})`;
     case 'commanderCastsChanged':

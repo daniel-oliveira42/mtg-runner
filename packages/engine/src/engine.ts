@@ -11,7 +11,7 @@ import type { Action, TokenOverrides } from './actions';
 import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition, TokenSpec } from './cards';
 import { copiedOracleId, isScripted, MANA_TYPES, parseManaCost } from './cards';
-import { finishArrange, finishSearch, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
+import { finishArrange, finishSearch, openManualLookLibrary, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
 import { answerChooseObjects, answerOptional, continueResolution, runManaSideEffects } from './interpreter';
 import { nextInt } from './rng';
 import { faceOf } from './characteristics';
@@ -545,9 +545,18 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       return pending.origin === 'effect' ? resumeResolution(ctx, moved) : resumeSuspended(ctx);
     }
     case 'arrangeTop': {
+      if (choice.kind === 'cancel') {
+        if (pending.origin !== 'manual' || !pending.manualLook) throw new Error('an effect look must be completed');
+        resumeSuspended(ctx);
+        ctx.emit({ type: 'libraryClosed', seat: pending.seat, player: pending.player, cancelled: true });
+        return;
+      }
       if (choice.kind !== 'arrangeTop') throw new Error('expected an arrangeTop choice');
       const moved = finishArrange(ctx, pending, choice);
-      return pending.origin === 'effect' ? resumeResolution(ctx, moved) : resumeSuspended(ctx);
+      if (pending.origin === 'effect') return resumeResolution(ctx, moved);
+      resumeSuspended(ctx);
+      if (pending.manualLook) ctx.emit({ type: 'libraryClosed', seat: pending.seat, player: pending.player, cancelled: false });
+      return;
     }
     case 'chooseObjects': {
       const c = pending.forCost;
@@ -727,6 +736,9 @@ function handleManual(ctx: Ctx, action: Action): void {
       return;
     case 'manual.lookTop':
       openManualLookTop(ctx, action.seat, action.count);
+      return;
+    case 'manual.lookLibrary':
+      openManualLookLibrary(ctx, action.seat);
       return;
     case 'manual.revealTop': {
       if (!Number.isInteger(action.count) || action.count < 1) throw new Error('reveal one card or more');

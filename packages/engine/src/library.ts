@@ -10,7 +10,7 @@ import { moveCard, type Ctx } from './ctx';
 import { shuffleInPlace } from './rng';
 
 const ALL_SEARCH: SearchDestination[] = ['hand', 'battlefield', 'graveyard', 'exile', 'top'];
-const ALL_ARRANGE: ArrangeDestination[] = ['top', 'bottom', 'graveyard', 'exile', 'hand'];
+const ALL_ARRANGE: ArrangeDestination[] = ['top', 'bottom', 'hand', 'battlefield', 'graveyard', 'exile'];
 
 export function shuffleLibrary(ctx: Ctx, seat: Seat): void {
   ctx.emit({ type: 'libraryShuffled', seat }, (d) => {
@@ -33,9 +33,10 @@ type ArrangeRequest = Extract<DecisionRequest, { kind: 'arrangeTop' }>;
 function openSession(ctx: Ctx, request: Omit<SearchRequest, 'id'> | Omit<ArrangeRequest, 'id'>): void {
   const current = ctx.state.pending;
   if (current?.kind === 'librarySearch' || current?.kind === 'arrangeTop') throw new Error('a library is already being looked at');
+  if (current && ['targets', 'payment', 'chooseX', 'chooseModes'].includes(current.kind)) throw new Error('finish the current choice before looking at a library');
   // An event, not `ctx.set`: the table renders the state of the last EVENT, and the
   // granted cards only exist in a projection of a state that holds this decision.
-  const look = request.kind === 'librarySearch' ? 'search' : 'top';
+  const look = request.kind === 'librarySearch' ? 'search' : request.manualLook === 'all' ? 'all' : 'top';
   ctx.emit({ type: 'libraryOpened', seat: request.seat, player: request.player, look, count: request.cards.length }, (d) => {
     d.suspended = current;
     d.pending = { ...request, id: d.counters.decision++ } as DecisionRequest;
@@ -59,8 +60,14 @@ export function openManualSearch(ctx: Ctx, seat: Seat): void {
 export function openManualLookTop(ctx: Ctx, seat: Seat, count: number): void {
   if (!Number.isInteger(count) || count < 1) throw new Error('look at one card or more');
   const cards = ctx.state.zones[seat]!.library.slice(0, count);
-  if (cards.length === 0) throw new Error('the library is empty');
-  openSession(ctx, { seat, kind: 'arrangeTop', player: seat, cards, destinations: ALL_ARRANGE });
+  if (cards.length === 0) return;
+  openSession(ctx, { seat, kind: 'arrangeTop', player: seat, cards, destinations: ALL_ARRANGE, origin: 'manual', manualLook: 'top' });
+}
+
+export function openManualLookLibrary(ctx: Ctx, seat: Seat): void {
+  const cards = [...ctx.state.zones[seat]!.library];
+  if (cards.length === 0) return;
+  openSession(ctx, { seat, kind: 'arrangeTop', player: seat, cards, destinations: ALL_ARRANGE, origin: 'manual', manualLook: 'all' });
 }
 
 /** The pending library session, with anything that left the library meanwhile dropped. */
@@ -112,11 +119,20 @@ export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice,
 }
 
 export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choice, { kind: 'arrangeTop' }>): ObjectId[] {
+  const manual = p.origin === 'manual' && !!p.manualLook;
+  if (choice.shuffle !== undefined && typeof choice.shuffle !== 'boolean') throw new Error('shuffle must be a boolean');
+  if (choice.shuffle && !manual) throw new Error('only a manual look can shuffle');
   const ids = choice.placements.map((x) => x.objectId);
   if (!unique(ids) || ids.length !== p.cards.length || !p.cards.every((id) => ids.includes(id))) {
     throw new Error('place every looked-at card exactly once');
   }
-  for (const x of choice.placements) if (!p.destinations.includes(x.to)) throw new Error(`cannot put it into ${x.to}`);
+  const lib = ctx.state.zones[p.player]!.library;
+  for (const x of choice.placements) {
+    if (!lib.includes(x.objectId)) throw new Error('that card is no longer in the library');
+    if (!p.destinations.includes(x.to)) throw new Error(`cannot put it into ${x.to}`);
+    if (x.to === 'battlefield' && !manual) throw new Error('only a manual look can put cards onto the battlefield');
+    if (x.tapped !== undefined && (!manual || x.to !== 'battlefield' || typeof x.tapped !== 'boolean')) throw new Error('tapped is only offered for manual battlefield entry');
+  }
 
   const top = choice.placements.filter((x) => x.to === 'top').map((x) => x.objectId);
   const bottom = choice.placements.filter((x) => x.to === 'bottom').map((x) => x.objectId);
@@ -130,7 +146,12 @@ export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choic
     const looked = new Set(p.cards);
     const rest = z.library.filter((id) => !looked.has(id));
     z.library = [...top, ...away.map((x) => x.objectId), ...rest, ...bottom];
-    d.reveals = d.reveals.filter((r) => !looked.has(r.objectId));
+    d.reveals = d.reveals.filter((r) => manual ? lib.indexOf(r.objectId) === z.library.indexOf(r.objectId) : !looked.has(r.objectId));
   });
-  return away.map((x) => moveCard(ctx, x.objectId, x.to as 'graveyard' | 'exile' | 'hand', 'search'));
+  const moved = away.map((x) => moveCard(ctx, x.objectId, x.to as 'graveyard' | 'exile' | 'hand' | 'battlefield', 'search', {
+    controller: p.seat,
+    ...(x.tapped ? { tapped: true } : {}),
+  }));
+  if (choice.shuffle) shuffleLibrary(ctx, p.player);
+  return moved;
 }

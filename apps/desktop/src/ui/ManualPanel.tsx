@@ -18,6 +18,7 @@ import { COUNTER_LABEL } from './format';
 import { Crown } from 'lucide-react';
 import { Icon } from './Icon';
 import { Dialog } from './Dialog';
+import { LibraryControls } from './LibraryControls';
 
 const TOKENS = [
   { spec: TREASURE_TOKEN, label: 'Treasure' },
@@ -32,12 +33,10 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
   const you = table.youSeat;
   const locked = choosingTargets(table) || view.pending?.kind === 'librarySearch' || view.pending?.kind === 'arrangeTop';
   const act = table.act;
-  const [n, setN] = useState(3);
   const [life, setLife] = useState(1);
   const [emblem, setEmblem] = useState({ name: '', text: '' });
   const alive = view.players.filter((p) => !p.lost);
   const opponents = alive.filter((p) => p.seat !== you);
-  const count = Math.max(1, Math.floor(n) || 1);
   const amount = Math.max(1, Math.floor(life) || 1);
 
   const once = (...actions: Action[]) => {
@@ -61,29 +60,7 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
 
       <fieldset className="manual" disabled={locked}>
         <Section title="Grimório">
-          <div className="manual__row">
-            <button
-              onClick={() => once({ type: 'manual.searchLibrary', seat: you })}
-              title="ver sua biblioteca inteira e tirar cartas dela"
-            >
-              Buscar
-            </button>
-            <button onClick={() => once({ type: 'manual.shuffle', seat: you, player: you })}>Embaralhar</button>
-          </div>
-          <div className="manual__row">
-            <Stepper label="cartas" value={count} min={1} max={20} onChange={setN} />
-          </div>
-          <div className="manual__row">
-            <button
-              onClick={() => once({ type: 'manual.lookTop', seat: you, count })}
-              title="olhar, vidência, vigiar: você decide para onde vai cada carta"
-            >
-              Olhar {count}
-            </button>
-            <button onClick={() => once({ type: 'manual.revealTop', seat: you, count })}>Revelar {count}</button>
-            <button onClick={() => once({ type: 'manual.mill', seat: you, player: you, count })}>Moer {count}</button>
-            <button onClick={() => once({ type: 'manual.draw', seat: you, player: you, count })}>Comprar {count}</button>
-          </div>
+          <LibraryControls table={table} view={view} onClose={onClose} />
         </Section>
 
         <Section title="Mão">

@@ -55,6 +55,8 @@ export type Action =
   | { type: 'manual.shuffle'; seat: Seat; player: Seat }
   /** opens `librarySearch` over your own library; the decision on hold resumes after */
   | { type: 'manual.searchLibrary'; seat: Seat }
+  /** opens an ordered, private arrangement of your whole library */
+  | { type: 'manual.lookLibrary'; seat: Seat }
   /** opens `arrangeTop` over the top `count` cards of your own library (look / scry / surveil) */
   | { type: 'manual.lookTop'; seat: Seat; count: number }
   /** reveals the top `count` cards of your own library to everyone until end of turn */

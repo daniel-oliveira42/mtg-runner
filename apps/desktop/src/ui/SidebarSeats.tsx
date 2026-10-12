@@ -8,9 +8,9 @@
  * and damage dealt, and chips for library, graveyard, exile and what they
  * revealed.
  *
- * The library chip is a count — and where a card put into a library flies
- * (ImpactLayer.tsx); it wiggles while that library is shuffled. Opening a
- * library stays in the manual kit. Graveyard and exile open the whole pile
+ * The library chip opens your private manual look when available, and stays
+ * a count for opponents. It is also where a card put into a library flies
+ * (ImpactLayer.tsx); it wiggles while that library is shuffled. Graveyard and exile open the whole pile
  * (ZoneOverlay.tsx). A chip lights up
  * when a card inside is a choice right now — casting from the graveyard, a
  * card someone may play from exile — since nothing of those piles stays on
@@ -52,7 +52,8 @@ function PileChips({
   revealed,
   onToggleRevealed,
   onDraw,
-}: SeatProps & { revealed?: number; onToggleRevealed?: () => void; onDraw?: () => void }) {
+  onLookLibrary,
+}: SeatProps & { revealed?: number; onToggleRevealed?: () => void; onDraw?: () => void; onLookLibrary?: () => void }) {
   const z = view.zones[seat]!;
   const library = view.players[seat]?.librarySize ?? 0;
   const chip = (zone: 'graveyard' | 'exile', label: string, title: string) => {
@@ -73,14 +74,23 @@ function PileChips({
   };
   return (
     <span className="seatchips">
-      <span
+      {onLookLibrary ? <button
+        type="button"
+        className={`seatchip${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}`}
+        title={`Olhar seu grimório: ${library} carta(s)`}
+        data-zone="library"
+        data-zone-seat={seat}
+        onClick={onLookLibrary}
+      >
+        Grim <b>{library}</b>
+      </button> : <span
         className={`seatchip is-static${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}`}
         title={`grimório: ${library} carta(s)`}
         data-zone="library"
         data-zone-seat={seat}
       >
         Grim <b>{library}</b>
-      </span>
+      </span>}
       {onDraw && (
         <button type="button" className="seatchip seatchip--draw" title="Comprar 1 carta do grimório" disabled={library === 0} onClick={onDraw}>
           Comprar 1
@@ -139,6 +149,7 @@ function RevealedList({ view, seat, onHoverCard, onCardMenu }: SeatProps) {
 export function YourCommand({
   onSetCasts,
   onDraw,
+  onLookLibrary,
   fallbackArt,
   ...props
 }: SeatProps & {
@@ -148,6 +159,7 @@ export function YourCommand({
   onSetCasts?: (cardId: CardId, count: number) => void;
   /** the hand-played table: draw one card, next to the library */
   onDraw?: () => void;
+  onLookLibrary?: () => void;
 }) {
   const { view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch } = props;
   const p = view.players[seat];
@@ -159,7 +171,7 @@ export function YourCommand({
     <section className="cmdzone" data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label="sua zona de comando">
       <header className="cmdzone__head">
         <span className="cmdzone__who">{p.name}</span>
-        <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} onDraw={onDraw} />
+        <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} onDraw={onDraw} onLookLibrary={onLookLibrary} />
       </header>
       {showRevealed && <RevealedList {...props} />}
 
