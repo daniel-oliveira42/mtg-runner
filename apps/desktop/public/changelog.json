@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.31+bd6a1e3",
+    "date": "2026-10-12T01:51:03.974Z",
+    "highlights": [
+      "Implement manual library look functionality with arrangement options"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.30+dbe50b5",
     "date": "2026-10-11T23:41:20.788Z",
     "highlights": [
@@ -248,13 +256,5 @@
     "fixes": [
       "Normalize release notes and advance patch versions"
     ]
-  },
-  {
-    "version": "0.0.1+f556793",
-    "date": "2026-09-18T06:31:20.661Z",
-    "highlights": [
-      "enhance yield policy management and pass turn logic"
-    ],
-    "fixes": []
   }
 ]
