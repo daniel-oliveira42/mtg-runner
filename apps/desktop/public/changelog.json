@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.34+a2a6e6e",
+    "date": "2026-10-12T03:26:58.238Z",
+    "highlights": [
+      "Clique do meio aponta uma carta, jogador ou pilha para a mesa toda"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.33+d35db2d",
     "date": "2026-10-12T02:55:15.042Z",
     "highlights": [
@@ -246,14 +254,6 @@
     "date": "2026-10-06T22:36:28.138Z",
     "highlights": [
       "Telas de entrada, sala de espera e escolha de deck com a cara da mesa"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.4+7b17c33",
-    "date": "2026-10-06T20:24:16.983Z",
-    "highlights": [
-      "Mesa com cor por jogador, setas de combate certas e impactos ao conjurar, atacar e causar dano"
     ],
     "fixes": []
   }
