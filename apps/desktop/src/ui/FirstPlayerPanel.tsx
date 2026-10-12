@@ -15,7 +15,7 @@
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { ChevronRight, Crown } from 'lucide-react';
-import type { FirstPlayerState, PlayerView, Seat } from '@mtg-runner/engine';
+import { isFullDecision, type FirstPlayerState, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Pending } from '../game/animationQueue';
 import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
@@ -25,13 +25,27 @@ import { useFx } from './frontdoor/useFx';
 const SHUFFLE_S = 1.2;
 const SHUFFLE_TICK_MS = 110;
 
+/**
+ * Seat that may click "Rolar d20". After you roll (or when you're out of a
+ * tie), `project` still surfaces another seat's startingRoll as a summary —
+ * that must not light their plate as if it were yours.
+ */
+export function ownStartingRollSeat(pending: Pending, viewer: Seat): Seat | null {
+  if (pending && isFullDecision(pending) && pending.kind === 'startingRoll' && pending.seat === viewer) {
+    return pending.seat;
+  }
+  return null;
+}
+
 export function FirstPlayerPanel({
   view,
+  youSeat,
   firstPlayer,
   pending,
   onRoll,
 }: {
   view: PlayerView;
+  youSeat: Seat;
   firstPlayer: FirstPlayerState;
   /** the gated (drained) pending — only non-null once the board has settled enough to click "Rolar" */
   pending: Pending;
@@ -39,7 +53,7 @@ export function FirstPlayerPanel({
 }) {
   const fx = useFx();
   const still = fx.level === 'off';
-  const mySeat = pending?.kind === 'startingRoll' ? pending.seat : null;
+  const mySeat = ownStartingRollSeat(pending, youSeat);
   const rolls = new Map(firstPlayer.rolls.filter((r) => r.round === firstPlayer.round).map((r) => [r.seat, r.result]));
   const seats = view.players.map((p) => p.seat);
 

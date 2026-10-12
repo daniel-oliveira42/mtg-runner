@@ -55,7 +55,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { isFullDecision, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import { LibraryAccess } from './LibraryAccess';
 import { canLookLibrary } from './manualLibrary';
@@ -823,11 +823,13 @@ export function Table({
       {!introActive && !openingHand && view.turn.number === 0 && view.firstPlayer && view.zones.every((z) => z.hand.length === 0) && (
         <FirstPlayerPanel
           view={view}
+          youSeat={youSeat}
           firstPlayer={view.firstPlayer}
           pending={snapshot.pending}
           onRoll={() => {
-            if (snapshot.pending?.kind === 'startingRoll') {
-              table.act({ type: 'decide', seat: youSeat, decisionId: snapshot.pending.id, choice: { kind: 'startingRoll' } });
+            const p = snapshot.pending;
+            if (p && isFullDecision(p) && p.kind === 'startingRoll' && p.seat === youSeat) {
+              table.act({ type: 'decide', seat: youSeat, decisionId: p.id, choice: { kind: 'startingRoll' } });
             }
           }}
         />
