@@ -12,7 +12,7 @@ const DRAG_THRESHOLD = 8;
 function isEmptyBoardTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   if (target.closest('[data-object-id]')) return false;
-  if (target.closest('.batch-dock, .card-menu, .zone-overlay, .history-overlay, .prompt-modal, .prompt-dock, .stack-dock, .stack-panel')) {
+  if (target.closest('.batch-dock, .card-menu, .zone-overlay, .history-overlay, .prompt-modal, .prompt-pill, .prompt-dock, .stack-dock, .stack-panel')) {
     return false;
   }
   return !!target.closest('.table__body');

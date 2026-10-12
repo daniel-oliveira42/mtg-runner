@@ -10,7 +10,8 @@
  * (CR 400.7), so once the id is gone from the view the menu closes itself.
  *
  * One-shot gestures (move, tap, copy…) close the menu; counter steppers keep it
- * open, since they are clicked in runs. Submenus are `position: fixed` against
+ * open, since they are clicked in runs. Any press outside it, Escape or the ✕
+ * closes it. Submenus are `position: fixed` against
  * their row, so the menu itself can scroll on a short window without clipping
  * them.
  */
@@ -118,14 +119,16 @@ export function CardMenu({
   useDismiss(onClose);
 
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
+    // pointerdown in capture: the table's gestures preventDefault their pointerdown,
+    // which suppresses mousedown — a click on the empty board would never close this
+    const onDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
-    document.addEventListener('mousedown', onDown);
+    document.addEventListener('pointerdown', onDown, true);
     window.addEventListener('resize', onClose);
     window.addEventListener('blur', onClose);
     return () => {
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('resize', onClose);
       window.removeEventListener('blur', onClose);
     };
@@ -254,6 +257,9 @@ export function CardMenu({
               {batchSelect?.has(id) ? '✓ selecionada' : '+ selecionar'}
             </button>
           )}
+          <button type="button" className="card-menu__close" aria-label="Fechar" title="Fechar (Esc)" onClick={onClose}>
+            ✕
+          </button>
         </span>
         <span className="card-menu__where">
           {whereLabel(view, you, card)}

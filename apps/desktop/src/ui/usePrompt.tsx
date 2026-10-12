@@ -38,10 +38,14 @@ import { DecisionCard, findObject, objectArt, PrimaryButton, Progress } from './
 import { Frame } from './frontdoor/Frame';
 import { Icon } from './Icon';
 import { CardZoom, type ZoomSide } from './CardZoom';
+import { groupTargets, targetObject } from './targetGroups';
+
+/** Past this many options in the current slot the targets prompt offers a name filter. */
+const FILTER_FROM = 10;
 
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
-const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
+export const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
   startingRoll: 'quem começa',
   priority: 'prioridade',
   targets: 'alvos',
@@ -91,6 +95,8 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
   /** mana sources reserved at the priority prompt, in click order (ADR-015) */
   const [reserved, setReserved] = useState<ObjectId[]>([]);
   const [paymentPicks, setPaymentPicks] = useState<Set<ObjectId>>(new Set());
+  /** the targets prompt's name filter, for long lists */
+  const [targetFilter, setTargetFilter] = useState('');
 
   // React's "reset state when the input changes" pattern: a new decision id is a
   // new question, so nothing from the previous answer may survive.
@@ -105,6 +111,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
     setOrderPicks([]);
     setDiscardPicks(new Set());
     setModePicks(new Set());
+    setTargetFilter('');
     // a fresh priority prompt clears the reservation too — it belonged to the
     // cast/activation that just finished (or was cancelled back to priority)
     if (pending.kind === 'priority') setReserved([]);
@@ -209,7 +216,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
         yourMove: true,
       };
     case 'targets':
-      return { ...targetsPrompt(pending, ctx, targets, setTargets), yourMove: true, dockStartsOpen: false };
+      return { ...targetsPrompt(pending, ctx, targets, setTargets, targetFilter, setTargetFilter), yourMove: true, dockStartsOpen: false };
     case 'chooseModes':
       return { ...chooseModesPrompt(pending, ctx, modePicks, setModePicks), yourMove: true, dockStartsOpen: false };
     case 'chooseX':
@@ -565,9 +572,11 @@ function priorityPrompt(
 
 function targetsPrompt(
   p: Extract<DecisionRequest, { kind: 'targets' }>,
-  { view, decide, youSeat }: Ctx,
+  { view, decide, youSeat, inspect }: Ctx,
   chosen: (Target | null)[],
   setChosen: (t: (Target | null)[]) => void,
+  filter: string,
+  setFilter: (f: string) => void,
 ): { node: ReactNode; interaction: Interaction } {
   const unfilled = p.legal.findIndex((_, i) => !chosen[i]);
   const current = unfilled === -1 ? p.legal.length - 1 : unfilled;
@@ -576,11 +585,7 @@ function targetsPrompt(
   const done = p.legal.filter((_, i) => !!chosen[i]).length;
 
   const label = (t: Target) =>
-    t.kind === 'player'
-      ? (view.players[t.seat]?.name ?? `assento ${t.seat}`)
-      : (view.battlefield.find((o) => o.objectId === t.objectId)?.name ?? `#${t.objectId}`);
-  const hueOf = (t: Target): Seat | undefined =>
-    t.kind === 'player' ? t.seat : view.battlefield.find((o) => o.objectId === t.objectId)?.controller;
+    t.kind === 'player' ? (view.players[t.seat]?.name ?? `assento ${t.seat}`) : (targetObject(view, t.objectId)?.name ?? `#${t.objectId}`);
 
   const pick = (i: number, t: Target) => {
     const next = [...chosen];
@@ -599,6 +604,8 @@ function targetsPrompt(
     if (id !== null) selected.add(id);
   }
   const confirm = () => decide({ kind: 'targets', targets: chosen.filter((t): t is Target => !!t) });
+  const showFilter = legalNow.length > FILTER_FROM;
+  const needle = filter.trim().toLocaleLowerCase('pt-BR');
 
   return {
     interaction: {
@@ -625,27 +632,65 @@ function targetsPrompt(
           </PrimaryButton>
         }
       >
-        {p.legal.map((legal, i) => (
-          <div key={i} className={`decision__slot${i === current ? ' is-current' : ''}`}>
-            {p.legal.length > 1 && <span className="decision__slot-label">Alvo {i + 1}</span>}
-            <div className="decision__options">
-              {legal.map((t, j) => {
-                const hue = hueOf(t);
-                return (
-                  <button
-                    key={j}
-                    type="button"
-                    className={`btn-chip${chosen[i] && sameTarget(chosen[i]!, t) ? ' is-on' : ''}`}
-                    onClick={() => pick(i, t)}
-                  >
-                    {hue !== undefined && <i className="chip__dot" data-hue={hue} />}
-                    {label(t)}
-                  </button>
-                );
-              })}
+        {showFilter && (
+          <input
+            type="search"
+            className="decision__filter"
+            placeholder={`Filtrar ${legalNow.length} alvos pelo nome`}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        )}
+        {p.legal.map((legal, i) => {
+          const isOn = (t: Target) => !!chosen[i] && sameTarget(chosen[i]!, t);
+          // the filter narrows the slot being filled; a picked target always stays visible
+          const shown = needle && i === current ? legal.filter((t) => isOn(t) || label(t).toLocaleLowerCase('pt-BR').includes(needle)) : legal;
+          const groups = groupTargets(view, shown, youSeat);
+          return (
+            <div key={i} className={`decision__slot${i === current ? ' is-current' : ''}`}>
+              {p.legal.length > 1 && <span className="decision__slot-label">Alvo {i + 1}</span>}
+              {groups.length === 0 && <em className="prompt__hint">nenhum alvo com esse nome</em>}
+              {groups.map((g) => (
+                <div key={g.key} className="decision__group">
+                  {(groups.length > 1 || g.key !== 'players') && (
+                    <span className="decision__group-label">
+                      {g.hue !== undefined && <i className="chip__dot" data-hue={g.hue} />}
+                      {g.label}
+                      <em>{g.targets.length}</em>
+                    </span>
+                  )}
+                  {g.key === 'players' ? (
+                    <div className="decision__options">
+                      {g.targets.map((t, j) => (
+                        <button key={j} type="button" className={`btn-chip${isOn(t) ? ' is-on' : ''}`} onClick={() => pick(i, t)}>
+                          {t.kind === 'player' && <i className="chip__dot" data-hue={t.seat} />}
+                          {label(t)}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="decision__cards">
+                      {g.targets.map((t, j) => {
+                        const card = t.kind === 'object' ? targetObject(view, t.objectId) : null;
+                        return (
+                          <CardChip
+                            key={j}
+                            card={card}
+                            name={label(t)}
+                            def={card ? view.defs[card.oracleId] : undefined}
+                            inspect={inspect}
+                            on={isOn(t)}
+                            onClick={() => pick(i, t)}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </DecisionCard>
     ),
   };
