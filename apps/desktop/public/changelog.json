@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.33+d35db2d",
+    "date": "2026-10-12T02:55:15.042Z",
+    "highlights": [
+      "Enhance FirstPlayerPanel and Table components with ownStartingRollSeat utility"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.32+bccee8e",
     "date": "2026-10-12T02:40:18.648Z",
     "highlights": [
@@ -246,14 +254,6 @@
     "date": "2026-10-06T20:24:16.983Z",
     "highlights": [
       "Mesa com cor por jogador, setas de combate certas e impactos ao conjurar, atacar e causar dano"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.3+48f3123",
-    "date": "2026-10-06T18:15:59.623Z",
-    "highlights": [
-      "Dá identidade visual Hearthstone ao resto da mesa"
     ],
     "fixes": []
   }
