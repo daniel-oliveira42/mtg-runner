@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.30+dbe50b5",
+    "date": "2026-10-11T23:41:20.788Z",
+    "highlights": [
+      "Add loading animation for opening hand with ShuffleLoading component"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.29+fcf429c",
     "date": "2026-10-11T22:31:38.620Z",
     "highlights": [
@@ -246,14 +254,6 @@
     "date": "2026-09-18T06:31:20.661Z",
     "highlights": [
       "enhance yield policy management and pass turn logic"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.1+87a7b53",
-    "date": "2026-09-18T05:50:11.018Z",
-    "highlights": [
-      "implementa mulligan gratuito no Commander e ajusta lógica de contagem de cartas no fundo"
     ],
     "fixes": []
   }
