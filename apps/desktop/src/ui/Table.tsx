@@ -101,6 +101,8 @@ import { useMarqueeSelect } from './useMarqueeSelect';
 import { useShortcuts } from './useShortcuts';
 import { getSettings, subscribeSettings } from '../game/settings';
 import { ImpactLayer } from './ImpactLayer';
+import { PingLayer } from './PingLayer';
+import { usePing } from './usePing';
 import { LoadingScreen } from './frontdoor/LoadingScreen';
 import { MatchIntro } from './frontdoor/MatchIntro';
 import { SeatPlates, useSeatPlates } from './frontdoor/seatPlate';
@@ -281,6 +283,7 @@ export function Table({
       setPile((open) => (open?.zone === zone ? null : { seat: open?.seat ?? table.youSeat, zone })),
     [table.youSeat],
   );
+  usePing({ view, enabled: connected, onPing: table.ping });
   useShortcuts({
     table,
     onToggleManual: onToggleManual ?? noop,
@@ -849,6 +852,7 @@ export function Table({
         />
       )}
       <ImpactLayer event={snapshot.event} epoch={snapshot.epoch} view={view} />
+      <PingLayer pings={table.pings} view={view} youSeat={youSeat} />
       {introView && <MatchIntro view={introView} youSeat={youSeat} onComplete={completeIntro} />}
       {livePlacement === 'anchored' && !minimized && (
         <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} onMinimize={minimize} />

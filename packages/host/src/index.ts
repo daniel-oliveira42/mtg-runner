@@ -18,14 +18,18 @@ export {
   type YieldPolicyWire,
 } from './autoPass';
 export { MAX_DECISIONS_PER_DRIVE, drive, type DriveDeps, type DriveOutcome } from './drive';
-export { Host, type ConnectOpts, type HostSnapshot, type Sink } from './host';
+export { Host, PING_THROTTLE_MS, type ConnectOpts, type HostSnapshot, type Sink } from './host';
 export {
   isAwayAct,
+  isPing,
+  isPingTarget,
   isRestart,
   isRewind,
   type AwayOp,
   type FromWorker,
   type Pending,
+  type PingTarget,
+  type PingZone,
   type RewindAnchor,
   type ToWorker,
   type ViewStep,

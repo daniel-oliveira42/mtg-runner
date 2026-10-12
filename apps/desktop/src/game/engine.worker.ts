@@ -62,6 +62,10 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
       await host.rewind(seat, m.to);
       return;
     }
+    case 'ping':
+      // solo: the bots don't look, but the player sees their own ping the same way the table would
+      host.ping(typeof viewer === 'number' ? viewer : 0, m.target);
+      return;
     case 'awayAct':
     case 'connect':
     case 'restart':

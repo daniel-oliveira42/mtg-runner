@@ -99,7 +99,7 @@ const T = {
 /** Cards a reveal fans out; the plate counts the rest. */
 const REVEAL_FAN = 7;
 
-function center(r: DOMRect): Point {
+export function center(r: DOMRect): Point {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
@@ -109,7 +109,7 @@ function visible(el: Element | null): DOMRect | null {
   return r.width > 0 && r.height > 0 ? r : null;
 }
 
-function objectEl(id: ObjectId | null): Element | null {
+export function objectEl(id: ObjectId | null): Element | null {
   if (id === null) return null;
   for (const el of document.querySelectorAll(`.table [data-object-id="${id}"]`)) {
     if (visible(el)) return el;
@@ -118,7 +118,7 @@ function objectEl(id: ObjectId | null): Element | null {
 }
 
 /** Visible and inside the window: a drawer slid away still has a size. */
-function onScreen(el: Element | null): DOMRect | null {
+export function onScreen(el: Element | null): DOMRect | null {
   const r = visible(el);
   return r && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight ? r : null;
 }
@@ -133,7 +133,7 @@ const SIDEBAR_PILES: ReadonlySet<string> = new Set(['library', 'graveyard', 'exi
  * button that opens the sidebar. A hand is its row of cards when the seat
  * shows one (the largest match), else the seat bar's count.
  */
-function pileAnchor(seat: Seat, zone: string): Element | null {
+export function pileAnchor(seat: Seat, zone: string): Element | null {
   const side = SIDEBAR_PILES.has(zone);
   const sign = zone === 'hand' ? -1 : 1;
   let best: Element | null = null;
