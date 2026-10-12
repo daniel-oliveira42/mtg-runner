@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.32+bccee8e",
+    "date": "2026-10-12T02:40:18.648Z",
+    "highlights": [
+      "Prompts de escolha podem ser minimizados e os alvos aparecem agrupados por jogador"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.31+bd6a1e3",
     "date": "2026-10-12T01:51:03.974Z",
     "highlights": [
@@ -248,13 +256,5 @@
       "Dá identidade visual Hearthstone ao resto da mesa"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.2+5d0b7ff",
-    "date": "2026-09-18T06:45:01.389Z",
-    "highlights": [],
-    "fixes": [
-      "Normalize release notes and advance patch versions"
-    ]
   }
 ]
