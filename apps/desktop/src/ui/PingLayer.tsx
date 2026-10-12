@@ -1,7 +1,8 @@
 /**
  * Pings on the table (usePing.ts → host → everyone): a frame in the pinger's
- * hue around what was pointed at, waves rippling out of it, a plate naming who
- * points at what, and an arrow from the pinger's bar. Same overlay idea as
+ * hue around what was pointed at, one wave going out of it, and a small plate
+ * naming who points at what. Kept quiet on purpose — no arrow, no
+ * pulsing: it has to be seen, not to take over the table. Same overlay idea as
  * ImpactLayer.tsx — positioned from the DOM the board already rendered, never
  * in the way of the pointer.
  *
@@ -13,15 +14,14 @@
  * Positions follow the board while a ping lives (requestAnimationFrame): a
  * card can still be landing, a drawer can still be sliding. Real time, not
  * game time — `animationSpeed` does not touch it. `effectIntensity` does:
- * `reduced` is one wave, `off` keeps only the frame and the plate.
+ * `reduced` and `off` drop the wave and keep the frame and the plate.
  */
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import type { PingTarget, PingZone } from '../game/protocol';
 import { PING_LIFE_MS, type PingFx } from '../game/useTable';
 import { getSettings, subscribeSettings } from '../game/settings';
-import { arrowShot, edgeToward, type Point } from './blockAssign';
-import { center, objectEl, onScreen, pileAnchor } from './ImpactLayer';
+import { objectEl, onScreen, pileAnchor } from './ImpactLayer';
 
 const ZONE_LABEL: Record<PingZone, string> = {
   hand: 'Mão',
@@ -32,14 +32,13 @@ const ZONE_LABEL: Record<PingZone, string> = {
 };
 
 /** Breathing room between the frame and what it frames. */
-const PAD = 6;
+const PAD = 4;
 
 type Rect = { left: number; top: number; width: number; height: number };
 
 interface Placed {
   ping: PingFx;
   box: Rect | null;
-  arrow: { d: string; head: string } | null;
 }
 
 function seatName(view: PlayerView, seat: Seat, you: Seat): string {
@@ -82,9 +81,9 @@ export function pingSubject(view: PlayerView, target: PingTarget, you: Seat): st
   return 'uma carta';
 }
 
-/** The plate is centred on its target but never past the window's edge (max-width 320px in styles.css). */
+/** The plate is centred on its target but never past the window's edge (max-width 280px in styles.css). */
 function plateX(x: number): number {
-  const half = Math.min(160, window.innerWidth * 0.4) + 8;
+  const half = Math.min(140, window.innerWidth * 0.4) + 8;
   return Math.min(Math.max(x, half), window.innerWidth - half);
 }
 
@@ -103,26 +102,16 @@ function anchorOf(target: PingTarget): Element | null {
 }
 
 function place(ping: PingFx): Placed {
-  const anchor = anchorOf(ping.target);
-  const r = onScreen(anchor);
-  if (!anchor || !r) return { ping, box: null, arrow: null };
-  const box = { left: r.left - PAD, top: r.top - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 };
-  const bar = barEl(ping.by);
-  const from = bar ? onScreen(bar) : null;
-  // pointing at your own bar (or from inside the frame): the frame says it all
-  if (!bar || !from || bar === anchor || anchor.contains(bar) || bar.contains(anchor)) return { ping, box, arrow: null };
-  const start: Point = center(from);
-  const tip = edgeToward({ left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height }, start);
-  if (Math.hypot(tip.x - start.x, tip.y - start.y) < 60) return { ping, box, arrow: null };
-  const fromEdge = edgeToward({ left: from.left, top: from.top, right: from.right, bottom: from.bottom }, tip);
-  return { ping, box, arrow: arrowShot(fromEdge, tip, 14) };
+  const r = onScreen(anchorOf(ping.target));
+  if (!r) return { ping, box: null };
+  return { ping, box: { left: r.left - PAD, top: r.top - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 } };
 }
 
 function same(a: Placed[], b: Placed[]): boolean {
   if (a.length !== b.length) return false;
   return a.every((p, i) => {
     const q = b[i]!;
-    if (p.ping.id !== q.ping.id || p.arrow?.d !== q.arrow?.d) return false;
+    if (p.ping.id !== q.ping.id) return false;
     if (!p.box || !q.box) return p.box === q.box;
     return p.box.left === q.box.left && p.box.top === q.box.top && p.box.width === q.box.width && p.box.height === q.box.height;
   });
@@ -149,44 +138,30 @@ export function PingLayer({ pings, view, youSeat }: { pings: readonly PingFx[]; 
 
   if (placed.length === 0) return null;
   const level = settings.effectIntensity;
-  const waves = level === 'full' ? 3 : level === 'reduced' ? 1 : 0;
+  const wave = level === 'full';
   const unplaced = placed.filter((p) => !p.box);
 
   return (
     <div className="ping-layer" data-fx={level} aria-live="polite" style={{ '--ping-life': `${PING_LIFE_MS}ms` } as CSSProperties}>
-      {placed.map(({ ping, box, arrow }) => {
+      {placed.map(({ ping, box }) => {
         const who = ping.by === youSeat ? 'Você' : (view.players[ping.by]?.name ?? `Assento ${ping.by + 1}`);
         const subject = pingSubject(view, ping.target, youSeat);
         if (!box) return null;
         const size = Math.max(box.width, box.height);
-        const plateBelow = box.top < 44;
+        const plateBelow = box.top < 36;
         return (
           <div key={ping.id} className="ping" data-hue={ping.by}>
-            {arrow && level !== 'off' && (
-              <svg className="ping-arrow" aria-hidden="true">
-                <path className="ping-arrow__glow" d={arrow.d} />
-                <path className="ping-arrow__core" d={arrow.d} pathLength={1} />
-                <polygon className="ping-arrow__head" points={arrow.head} />
-              </svg>
-            )}
-            {Array.from({ length: waves }, (_, i) => (
+            {wave && (
               <span
-                key={i}
                 className="ping-wave"
-                style={{
-                  left: box.left + box.width / 2 - size / 2,
-                  top: box.top + box.height / 2 - size / 2,
-                  width: size,
-                  height: size,
-                  animationDelay: `${i * 320}ms`,
-                }}
+                style={{ left: box.left + box.width / 2 - size / 2, top: box.top + box.height / 2 - size / 2, width: size, height: size }}
               />
-            ))}
+            )}
             <span className="ping-frame" style={{ left: box.left, top: box.top, width: box.width, height: box.height }} />
             <span
               className={`ping-plate${plateBelow ? ' ping-plate--below' : ''}`}
               role="status"
-              style={{ left: plateX(box.left + box.width / 2), top: plateBelow ? box.top + box.height + 8 : box.top - 8 }}
+              style={{ left: plateX(box.left + box.width / 2), top: plateBelow ? box.top + box.height + 6 : box.top - 6 }}
             >
               <b>{who}</b> {ping.by === youSeat ? 'apontou' : 'aponta'} <span className="ping-plate__subject">{subject}</span>
             </span>
