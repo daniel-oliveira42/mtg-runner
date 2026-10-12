@@ -3,7 +3,7 @@
  * The UI never holds a GameState; it holds PlayerViews (one per step) and the
  * pending decision.
  */
-import type { Action, DecisionRequest, GameConfig, GameEvent, PendingSummary, PlayerView, Seat } from '@mtg-runner/engine';
+import type { Action, DecisionRequest, GameConfig, GameEvent, ObjectId, PendingSummary, PlayerView, Seat } from '@mtg-runner/engine';
 import type { SkipAheadMode, YieldPolicyWire } from './autoPass';
 
 export type ToWorker =
@@ -44,9 +44,54 @@ export type ToWorker =
    * socket identity is the actor — `seat` here is the TARGET. Host injects
    * pass/concede or installs a bot; the client must not forge `action.seat`.
    */
-  | { type: 'awayAct'; seat: Seat; op: AwayOp };
+  | { type: 'awayAct'; seat: Seat; op: AwayOp }
+  /**
+   * Point something out to the whole table (middle click). Ephemeral: never
+   * reaches the engine, the history or the snapshot. The seat is the
+   * connection's, same rule as `rewind`.
+   */
+  | { type: 'ping'; target: PingTarget };
 
 export type AwayOp = 'pass' | 'bot' | 'concede';
+
+/** Piles a ping can point at — the ones the table draws per seat. */
+export type PingZone = 'hand' | 'library' | 'graveyard' | 'exile' | 'command';
+const PING_ZONES: ReadonlySet<string> = new Set<PingZone>(['hand', 'library', 'graveyard', 'exile', 'command']);
+
+/**
+ * What a ping points at. Only game things, never a screen position: every
+ * client lays the seats out around itself, so a point would land elsewhere.
+ * `owner` is where an object sits for those who cannot see it (a card in the
+ * pinger's hand) — the receiver falls back to that pile.
+ */
+export type PingTarget =
+  | { kind: 'object'; objectId: ObjectId; owner?: { seat: Seat; zone: PingZone } }
+  | { kind: 'player'; seat: Seat }
+  | { kind: 'zone'; seat: Seat; zone: PingZone };
+
+function isIndex(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0;
+}
+
+export function isPingTarget(t: unknown): t is PingTarget {
+  if (!t || typeof t !== 'object') return false;
+  const m = t as { kind?: unknown; objectId?: unknown; seat?: unknown; zone?: unknown; owner?: unknown };
+  if (m.kind === 'object') {
+    if (!isIndex(m.objectId)) return false;
+    if (m.owner === undefined) return true;
+    const o = m.owner as { seat?: unknown; zone?: unknown } | null;
+    return !!o && typeof o === 'object' && isIndex(o.seat) && typeof o.zone === 'string' && PING_ZONES.has(o.zone);
+  }
+  if (m.kind === 'player') return isIndex(m.seat);
+  if (m.kind === 'zone') return isIndex(m.seat) && typeof m.zone === 'string' && PING_ZONES.has(m.zone);
+  return false;
+}
+
+export function isPing(msg: unknown): msg is { type: 'ping'; target: PingTarget } {
+  if (!msg || typeof msg !== 'object') return false;
+  const m = msg as { type?: unknown; target?: unknown };
+  return m.type === 'ping' && isPingTarget(m.target);
+}
 
 export function isAwayAct(msg: unknown): msg is { type: 'awayAct'; seat: Seat; op: AwayOp } {
   if (!msg || typeof msg !== 'object') return false;
@@ -118,6 +163,8 @@ export type FromWorker =
    * queue on this message the same way rewind drops it on `view`.
    */
   | { type: 'restarted'; by: Seat }
+  /** A seat pointed something out (`ping`). Everyone gets it, the pinger included. */
+  | { type: 'pinged'; by: Seat; target: PingTarget; at: number }
   | { type: 'error'; message: string }
   /**
    * network.worker.ts only (V1.2 passo 4): the socket dropped or never sent

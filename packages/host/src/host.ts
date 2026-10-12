@@ -23,12 +23,15 @@ import {
 } from '@mtg-runner/engine';
 import { DEFAULT_YIELD, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
-import type { AwayOp, FromWorker, RewindAnchor, ViewStep } from './protocol';
+import type { AwayOp, FromWorker, PingTarget, RewindAnchor, ViewStep } from './protocol';
 
 export type Sink = (message: FromWorker) => void;
 
 /** Skip the presence fan-out while reattaching sinks after hibernation. */
 export type ConnectOpts = { silent?: boolean };
+
+/** A seat's pings closer together than this are dropped — a held button or an autoclicker must not flood the table. */
+export const PING_THROTTLE_MS = 250;
 
 /** These never paint (AnimationQueue collapses them, animationQueue.ts) — skip project() for them too. */
 const SILENT_EVENTS = new Set(['priorityPassed', 'stepBegan']);
@@ -73,6 +76,8 @@ export class Host {
   private readonly sinks = new Map<Seat | 'god', Sink>();
   /** Human seats that have held a sink at least once this game. */
   private readonly seen = new Set<Seat>();
+  /** last accepted ping per seat, for PING_THROTTLE_MS */
+  private readonly lastPing = new Map<Seat, number>();
   /**
    * Rewind ring (ADR-045), pruned to the current turn plus a hard cap. Not in
    * HostSnapshot on purpose: these states don't share JSON structure the way
@@ -423,6 +428,23 @@ export class Host {
     }
     this.broadcast({ type: 'restarted', by });
     await this.createInner(next);
+  }
+
+  /**
+   * Point something out to everyone. Not queued behind `enqueue`: it never
+   * touches the game, so it must not wait for a bot's drive to finish.
+   * Returns whether it went out.
+   */
+  ping(from: Seat, target: PingTarget, now = Date.now()): boolean {
+    if (!this.state || !this.sinks.has(from)) return false;
+    const seats = this.state.players.length;
+    const seat = target.kind === 'object' ? target.owner?.seat : target.seat;
+    if (seat !== undefined && seat >= seats) return false;
+    const last = this.lastPing.get(from);
+    if (last !== undefined && now - last < PING_THROTTLE_MS) return false;
+    this.lastPing.set(from, now);
+    this.broadcast({ type: 'pinged', by: from, target, at: now });
+    return true;
   }
 
   private resetGameBookkeeping(): void {

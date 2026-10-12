@@ -61,6 +61,7 @@ const KEYS: { key: string; body: string }[] = [
   { key: '? / F1', body: 'Abrir / fechar esta ajuda' },
   { key: 'Escape', body: 'Cancela o avanço ativo e fecha o que abriu por último (menu, painel, janela). Sem avanço nem janela aberta, limpa a seleção múltipla' },
   { key: 'Alt', body: 'Ampliar a carta sob o ponteiro' },
+  { key: 'Clique do meio', body: 'Apontar uma carta, pilha ou jogador para a mesa toda' },
 ];
 
 export function HelpPanel({ onClose }: { onClose: () => void }) {

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Action, CardId, GameEvent, ObjectId, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
-import type { AwayOp, FromWorker, RewindAnchor, ToWorker } from './protocol';
+import type { AwayOp, FromWorker, PingTarget, RewindAnchor, ToWorker } from './protocol';
 import { MAX_ATTEMPTS } from './reconnect';
 import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, canArmPassTurn, parsePolicy, wirePolicy, type Phase, type SkipAheadMode, type YieldPolicy, type YieldPolicyWire } from './autoPass';
@@ -20,6 +20,16 @@ import { pace } from './pacing';
 
 /** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
 const AWAY_GRACE_MS = 2_500;
+/** How long a ping stays on the table (PingLayer.tsx fades it over its last stretch). */
+export const PING_LIFE_MS = 3_500;
+
+/** A ping the table is showing: who pointed at what. `id` is unique per arrival. */
+export interface PingFx {
+  id: number;
+  by: Seat;
+  target: PingTarget;
+}
+
 /** Persist across Worker restarts (ADR-045) — a fresh Worker used to always reset to DEFAULT_YIELD. */
 const POLICY_STORAGE_KEY = 'mtg-runner:yieldPolicy';
 
@@ -110,6 +120,10 @@ export interface Table {
   rewound: { by: Seat; undone: string[] } | null;
   /** last table-wide restart (network), for a "fulano reiniciou" banner — null once dismissed */
   restarted: { by: Seat } | null;
+  /** live pings, at most one per seat — a newer one from the same seat replaces it */
+  pings: readonly PingFx[];
+  /** point something out to the whole table */
+  ping(target: PingTarget): void;
   /** CardId of an object we have seen move — lets hidden cards keep a stable layoutId */
   cardIdOf(objectId: ObjectId): CardId | undefined;
   act(action: Action): void;
@@ -170,6 +184,9 @@ export function useTable(source: TableSource | null): Table {
   const [anchors, setAnchors] = useState<RewindAnchor[]>([]);
   const [rewound, setRewound] = useState<{ by: Seat; undone: string[] } | null>(null);
   const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
+  const [pings, setPings] = useState<readonly PingFx[]>([]);
+  const pingSeq = useRef(0);
+  const pingTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 
   const sourceRef = useRef(source);
   sourceRef.current = source;
@@ -223,6 +240,9 @@ export function useTable(source: TableSource | null): Table {
     for (const t of awayTimersRef.current.values()) clearTimeout(t);
     awayTimersRef.current.clear();
     setAwaySeats(new Set());
+    for (const t of pingTimers.current.values()) clearTimeout(t);
+    pingTimers.current.clear();
+    setPings([]);
     setYouSeat(source.mode === 'solo' ? YOU : source.seat);
     setViewerState(source.mode === 'solo' ? YOU : source.seat);
     requestedViewer.current = source.mode === 'solo' ? YOU : source.seat;
@@ -297,6 +317,18 @@ export function useTable(source: TableSource | null): Table {
             return next;
           });
           return;
+        case 'pinged': {
+          const fx: PingFx = { id: ++pingSeq.current, by: m.by, target: m.target };
+          setPings((cur) => [...cur.filter((p) => p.by !== m.by), fx]);
+          pingTimers.current.set(
+            fx.id,
+            setTimeout(() => {
+              pingTimers.current.delete(fx.id);
+              setPings((cur) => cur.filter((p) => p.id !== fx.id));
+            }, PING_LIFE_MS),
+          );
+          return;
+        }
         case 'error':
           setError(m.message);
           return;
@@ -362,6 +394,8 @@ export function useTable(source: TableSource | null): Table {
       workerRef.current = null;
       for (const t of awayTimersRef.current.values()) clearTimeout(t);
       awayTimersRef.current.clear();
+      for (const t of pingTimers.current.values()) clearTimeout(t);
+      pingTimers.current.clear();
     };
     // yield policy is pushed by its own helpers; re-creating the game on it would be wrong
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -518,6 +552,10 @@ export function useTable(source: TableSource | null): Table {
     workerRef.current?.postMessage({ type: 'rewind', to } satisfies ToWorker);
   }, []);
 
+  const ping = useCallback((target: PingTarget) => {
+    workerRef.current?.postMessage({ type: 'ping', target } satisfies ToWorker);
+  }, []);
+
   const clearRewound = useCallback(() => setRewound(null), []);
   const clearRestarted = useCallback(() => setRestarted(null), []);
 
@@ -558,6 +596,8 @@ export function useTable(source: TableSource | null): Table {
     anchors,
     rewound,
     restarted,
+    pings,
+    ping,
     cardIdOf,
     act,
     awayAct,

@@ -105,6 +105,8 @@ Habilidades são JSON puro (`effects.ts`): sem closures. Álgebra própria, pequ
 
 O cliente manda `Action` e recebe a própria projeção. Quem decide legalidade é a engine do host (Worker local no solo; Durable Object no online). Reconexão entrega a projeção atual, não um replay. O anel de rewind fica fora do snapshot: volta a fita só dentro do turno e da sessão do host.
 
+Ping (clique do meio): o cliente manda `{ type: 'ping', target }` e o host devolve `{ type: 'pinged', by, target, at }` a todos os assentos conectados, quem pingou incluso. `target` é carta (`objectId`, com `owner: { seat, zone }` quando fora do campo e da pilha), jogador (`seat`) ou pilha (`seat` + `hand | library | graveyard | exile | command`) — nunca posição de tela, porque cada cliente gira os assentos. `by` é o assento da conexão. Não passa pela engine, não entra no histórico, no rewind nem no snapshot; o host descarta pings de um assento mais próximos que 250 ms.
+
 ## Lista negativa
 
 Não implemente sem atualizar este arquivo:

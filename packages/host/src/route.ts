@@ -10,7 +10,7 @@
  * in via `hooks.makeBot` instead of importing LinearBot here.
  */
 import type { Action, GameConfig, PlayerController, Seat } from '@mtg-runner/engine';
-import { isAwayAct, isRestart, isRewind, type FromWorker } from './protocol';
+import { isAwayAct, isPing, isRestart, isRewind, type FromWorker } from './protocol';
 import { parsePolicy, type YieldPolicyWire } from './autoPass';
 import type { Host } from './host';
 
@@ -36,7 +36,7 @@ export interface SeatRouteHooks {
  * `room.ts`, since the platform sometimes answers it before this ever runs.
  *
  * Returns whether `host` may have changed — false for the two purely-reject
- * paths (bad JSON, wrong seat), true otherwise — so a caller that persists
+ * paths (bad JSON, wrong seat) and a ping, true otherwise — so a caller that persists
  * Host state (room.ts) can skip writing storage on a no-op client error.
  */
 export async function routeSeatMessage(host: Host, seat: Seat, raw: string, hooks: SeatRouteHooks): Promise<boolean> {
@@ -67,6 +67,11 @@ export async function routeSeatMessage(host: Host, seat: Seat, raw: string, hook
     // seat is the connection's, same identity rule as a submitted Action below
     await host.rewind(seat, msg.to);
     return true;
+  }
+  if (isPing(msg)) {
+    // ephemeral: nothing for the room to persist
+    host.ping(seat, msg.target);
+    return false;
   }
   if (isRestart(msg)) {
     await host.restart(seat, hooks.restartConfig?.());
