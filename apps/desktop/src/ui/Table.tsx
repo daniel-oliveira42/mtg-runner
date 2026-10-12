@@ -84,6 +84,7 @@ import { TableDuration } from './TableTimers';
 import { PromptPanel } from './PromptPanel';
 import { PromptDock } from './PromptDock';
 import { PromptModal } from './PromptModal';
+import { PromptPill } from './PromptPill';
 import { placementFor } from './promptPlacement';
 import { lifeButtons, manaButtons } from './CardActions';
 import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
@@ -314,6 +315,8 @@ export function Table({
   // the end-of-game screen shows once per ending; "Ver a mesa" hides it until a restart
   const over = !!view?.over;
   const [overDismissed, setOverDismissed] = useState(false);
+  /** the decision id the player tucked into a PromptPill */
+  const [minimizedFor, setMinimizedFor] = useState<number | null>(null);
   useEffect(() => {
     if (!over) setOverDismissed(false);
   }, [over]);
@@ -432,6 +435,9 @@ export function Table({
     (seat) => seat !== youSeat && !view.players[seat]?.lost,
   );
   const livePlacement = yourMove ? placementFor(snapshot.pending) : null;
+  // a minimized decision stays minimized only while it is the pending one
+  const minimized = !!snapshot.pending && minimizedFor === snapshot.pending.id && (livePlacement === 'anchored' || livePlacement === 'modal');
+  const minimize = () => setMinimizedFor(snapshot.pending?.id ?? null);
   // Keep the topbar "Sua vez" button mounted while the queue plays toward a
   // dock decision of yours — otherwise it unmounts (pending is held) and the
   // glow restarts on drain, which is the flicker.
@@ -511,6 +517,7 @@ export function Table({
           ) : (
             livePlacement === null && !keepDock && prompt && <span className="topbar__status">{prompt}</span>
           )}
+          {minimized && snapshot.pending && prompt && <PromptPill pending={snapshot.pending} hue={youSeat} onRestore={() => setMinimizedFor(null)} />}
           {snapshot.queued > 0 && (
             <button type="button" className="topbar__queue" onClick={() => table.flush()} title="Pular as animações enfileiradas (F)">
               {snapshot.queued} na fila <kbd>F</kbd>
@@ -841,8 +848,10 @@ export function Table({
       )}
       <ImpactLayer event={snapshot.event} epoch={snapshot.epoch} view={view} />
       {introView && <MatchIntro view={introView} youSeat={youSeat} onComplete={completeIntro} />}
-      {livePlacement === 'anchored' && <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} />}
-      {livePlacement === 'modal' && <PromptModal prompt={prompt} />}
+      {livePlacement === 'anchored' && !minimized && (
+        <PromptPanel prompt={prompt} yourMove={!!yourMove} pending={snapshot.pending} onMinimize={minimize} />
+      )}
+      {livePlacement === 'modal' && !minimized && <PromptModal prompt={prompt} onMinimize={minimize} />}
       {livePlacement === 'sheet' && prompt}
       {view.over && !overDismissed && snapshot.queued === 0 && (
         <GameOver

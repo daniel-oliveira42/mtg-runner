@@ -6,16 +6,21 @@
  * right-clicking your own hand or anything else on the board while you
  * decide (CardInspector/CardZoom keep working right through it). No
  * backdrop-click or Escape dismissal either way: the engine is genuinely
- * waiting on this choice, there's nowhere to send a "never mind." The
- * DecisionCard inside is the surface; this only places it.
+ * waiting on this choice, there's nowhere to send a "never mind." It can be
+ * minimized into a PromptPill to look at the board, though. The DecisionCard
+ * inside is the surface; this only places it.
  */
 import type { ReactNode } from 'react';
+import { MinimizeButton } from './PromptPill';
 
-export function PromptModal({ prompt }: { prompt: ReactNode }) {
+export function PromptModal({ prompt, onMinimize }: { prompt: ReactNode; onMinimize: () => void }) {
   if (!prompt) return null;
   return (
     <div className="prompt-modal">
-      <div className="prompt-modal__panel">{prompt}</div>
+      <div className="prompt-modal__panel">
+        {prompt}
+        <MinimizeButton onMinimize={onMinimize} />
+      </div>
     </div>
   );
 }

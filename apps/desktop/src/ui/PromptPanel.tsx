@@ -16,6 +16,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { DecisionRequest, ObjectId, PendingSummary } from '@mtg-runner/engine';
 import { pendingAnchor } from './promptAnchor';
+import { MinimizeButton } from './PromptPill';
 
 const MARGIN = 8; // same viewport margin CardMenu.tsx uses
 const GAP = 10; // space between the card's bottom edge and the panel
@@ -101,10 +102,12 @@ export function PromptPanel({
   prompt,
   yourMove,
   pending,
+  onMinimize,
 }: {
   prompt: ReactNode;
   yourMove: boolean;
   pending: DecisionRequest | PendingSummary | null;
+  onMinimize: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const anchorId = pendingAnchor(pending);
@@ -135,6 +138,7 @@ export function PromptPanel({
     >
       {anchored && pos.notch !== null && <span className="prompt-panel__notch" style={{ left: pos.notch }} aria-hidden />}
       {prompt}
+      <MinimizeButton onMinimize={onMinimize} />
     </div>
   );
 }

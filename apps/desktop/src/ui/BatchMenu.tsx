@@ -94,14 +94,16 @@ export function BatchMenu({
   useDismiss(onClose);
 
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
+    // pointerdown in capture: the table's gestures preventDefault their pointerdown,
+    // which suppresses mousedown — a click on the empty board would never close this
+    const onDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
-    document.addEventListener('mousedown', onDown);
+    document.addEventListener('pointerdown', onDown, true);
     window.addEventListener('resize', onClose);
     window.addEventListener('blur', onClose);
     return () => {
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('resize', onClose);
       window.removeEventListener('blur', onClose);
     };
@@ -197,6 +199,9 @@ export function BatchMenu({
       <div className="card-menu__head">
         <span className="card-menu__head-row">
           <span className="card-menu__name">{cards.length} cartas selecionadas</span>
+          <button type="button" className="card-menu__close" aria-label="Fechar" title="Fechar (Esc)" onClick={onClose}>
+            ✕
+          </button>
         </span>
         <span className="card-menu__where">
           {[...zonesSeen].length > 1 ? 'múltiplas zonas' : ZONE_NAME[cards[0].zone] ?? cards[0].zone}
