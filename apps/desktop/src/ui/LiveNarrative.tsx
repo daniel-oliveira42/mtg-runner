@@ -1,3 +1,4 @@
+import { HorizontalScroll } from './HorizontalScroll';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, Eye, ScrollText, X } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
@@ -47,13 +48,13 @@ export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHove
         {showing?.facts.length ? <FactLines facts={showing.facts} onHoverCard={onHoverCard} /> :
           <p className="live-narrative__empty">Sem fatos neste turno</p>}
       </div>
-      {!!summaries.length && <div className="live-narrative__summaries" aria-label="Resumos dos turnos alheios">
+      {!!summaries.length && <HorizontalScroll label="Resumos dos turnos alheios"><div className="live-narrative__summaries" aria-label="Resumos dos turnos alheios">
         <span>Resumo do turno</span>
         {summaries.map((t) => <button type="button" key={t.id} className="btn-ghost" data-hue={t.active ?? undefined}
           aria-pressed={recap?.id === t.id} onClick={() => { setSelected(t.id); follow.current = false; }}>
           {turnLabel(t)}
         </button>)}
-      </div>}
+      </div></HorizontalScroll>}
       <button className="live-narrative__history" type="button" onClick={() => {
         pop.setOpen(false); onHistory();
       }}>

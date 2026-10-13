@@ -13,6 +13,7 @@
  * Not keyed by decision id on purpose: another seat's manual action re-asks
  * the same session under a new id, and the picks in progress must survive it.
  */
+import { HorizontalScroll } from './HorizontalScroll';
 import { motion, Reorder } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -150,33 +151,35 @@ export function LibrarySearchOverlay({
       onMinimize={() => setMinimized(true)}
       footer={
         <>
-          <div className="sheet__tray">
-            <span className="sheet__tally">
-              {anyAmount ? `${livePicks.length} escolhida${livePicks.length === 1 ? '' : 's'}` : `${livePicks.length} de ${p.max}`}
-            </span>
-            {livePicks.length === 0 ? (
-              <span className="sheet__hint">{p.max === 1 ? 'clique numa carta para pegar' : `clique para pegar ${anyAmount ? 'quantas quiser' : `até ${p.max}`}`}</span>
-            ) : (
-              livePicks.map(([id, x]) => {
-                const c = byId.get(id);
-                const art = c ? artOf(c.oracleId, c.faceIndex, c.printId) : undefined;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className="sheet__pick"
-                    title={`${c?.name ?? ''} → ${SEARCH_LABEL[x.to]} — clique para devolver`}
-                    onClick={() => unpick(id)}
-                    onMouseEnter={() => c && setFocus(c)}
-                  >
-                    <span className="sheet__pick-art" style={art ? { backgroundImage: `url("${art}")` } : undefined} />
-                    <span className="sheet__pick-to">{SEARCH_LABEL[x.to]}</span>
-                    <Icon icon={X} size={11} />
-                  </button>
-                );
-              })
-            )}
-          </div>
+          <HorizontalScroll label="Cartas escolhidas" className="horizontal-scroll--tray">
+            <div className="sheet__tray">
+              <span className="sheet__tally">
+                {anyAmount ? `${livePicks.length} escolhida${livePicks.length === 1 ? '' : 's'}` : `${livePicks.length} de ${p.max}`}
+              </span>
+              {livePicks.length === 0 ? (
+                <span className="sheet__hint">{p.max === 1 ? 'clique numa carta para pegar' : `clique para pegar ${anyAmount ? 'quantas quiser' : `até ${p.max}`}`}</span>
+              ) : (
+                livePicks.map(([id, x]) => {
+                  const c = byId.get(id);
+                  const art = c ? artOf(c.oracleId, c.faceIndex, c.printId) : undefined;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="sheet__pick"
+                      title={`${c?.name ?? ''} → ${SEARCH_LABEL[x.to]} — clique para devolver`}
+                      onClick={() => unpick(id)}
+                      onMouseEnter={() => c && setFocus(c)}
+                    >
+                      <span className="sheet__pick-art" style={art ? { backgroundImage: `url("${art}")` } : undefined} />
+                      <span className="sheet__pick-to">{SEARCH_LABEL[x.to]}</span>
+                      <Icon icon={X} size={11} />
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </HorizontalScroll>
           {!p.fromTop && (
             <label className="sheet__check">
               <input type="checkbox" checked={p.mustShuffle || shuffle} disabled={p.mustShuffle} onChange={(e) => setShuffle(e.target.checked)} />
@@ -400,21 +403,25 @@ export function ArrangeTopOverlay({
               {ids.length === 0 ? (
                 <p className="lane__empty">nenhuma carta aqui</p>
               ) : ORDERED.includes(d) ? (
-                <Reorder.Group axis={manual ? 'y' : 'x'} values={ids} onReorder={(next: ObjectId[]) => setLanes({ ...lanes, [d]: next })} className="lane__cards">
-                  {ids.map((id, i) => (
-                    <Reorder.Item key={id} value={id} className="arrange__slot" dragListener={!still} onMouseEnter={() => { const c = byId.get(id); if (c) hover(c); }} onFocus={() => { const c = byId.get(id); if (c) hover(c); }}>
-                      {card(id, d, i, ids.length)}
-                    </Reorder.Item>
-                  ))}
-                </Reorder.Group>
+                <HorizontalScroll label={ARRANGE_LABEL[d]} className={manual ? "horizontal-scroll--vertical" : undefined}>
+                  <Reorder.Group layoutScroll axis={manual ? 'y' : 'x'} values={ids} onReorder={(next: ObjectId[]) => setLanes({ ...lanes, [d]: next })} className="lane__cards">
+                    {ids.map((id, i) => (
+                      <Reorder.Item key={id} value={id} className="arrange__slot" dragListener={!still} onMouseEnter={() => { const c = byId.get(id); if (c) hover(c); }} onFocus={() => { const c = byId.get(id); if (c) hover(c); }}>
+                        {card(id, d, i, ids.length)}
+                      </Reorder.Item>
+                    ))}
+                  </Reorder.Group>
+                </HorizontalScroll>
               ) : (
-                <div className="lane__cards">
-                  {ids.map((id, i) => (
-                    <div key={id} className="arrange__slot" onMouseEnter={() => { const c = byId.get(id); if (c) hover(c); }} onFocus={() => { const c = byId.get(id); if (c) hover(c); }}>
-                      {card(id, d, i, ids.length)}
-                    </div>
-                  ))}
-                </div>
+                <HorizontalScroll label={ARRANGE_LABEL[d]} className={manual ? "horizontal-scroll--vertical" : undefined}>
+                  <div className="lane__cards">
+                    {ids.map((id, i) => (
+                      <div key={id} className="arrange__slot" onMouseEnter={() => { const c = byId.get(id); if (c) hover(c); }} onFocus={() => { const c = byId.get(id); if (c) hover(c); }}>
+                        {card(id, d, i, ids.length)}
+                      </div>
+                    ))}
+                  </div>
+                </HorizontalScroll>
               )}
             </section>
           );

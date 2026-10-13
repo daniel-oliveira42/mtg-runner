@@ -43,6 +43,7 @@
  * (Popover.tsx) and Escape closes the newest open layer (useDismiss.ts).
  * Under 1200px the sidebar becomes a drawer over the board.
  */
+import { HorizontalScroll } from './HorizontalScroll';
 import {
   useCallback,
   useEffect,
@@ -974,16 +975,20 @@ function SeatPanel({
   } as CSSProperties;
   const field =
     fieldRows.length > 0 ? (
-      <div className="zone zone--board zone--field" style={fieldFit}>
-        {front.groups.length > 0 && <Battlefield {...zones} seat={seat} row="front" />}
-        {middle.groups.length > 0 && <Battlefield {...zones} seat={seat} row="middle" />}
-      </div>
+      <HorizontalScroll label="Permanentes" className="horizontal-scroll--field">
+        <div className="zone zone--board zone--field" style={fieldFit}>
+          {front.groups.length > 0 && <Battlefield {...zones} seat={seat} row="front" />}
+          {middle.groups.length > 0 && <Battlefield {...zones} seat={seat} row="middle" />}
+        </div>
+      </HorizontalScroll>
     ) : null;
   const back =
     lands.groups.length > 0 ? (
-      <div className="zone zone--board zone--back">
-        <Battlefield {...zones} seat={seat} row="back" />
-      </div>
+      <HorizontalScroll label="Terrenos" className="horizontal-scroll--lands">
+        <div className="zone zone--board zone--back">
+          <Battlefield {...zones} seat={seat} row="back" />
+        </div>
+      </HorizontalScroll>
     ) : null;
 
   return (

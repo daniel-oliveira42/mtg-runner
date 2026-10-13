@@ -7,6 +7,7 @@
  * `layoutId` at once and the hand→campo handoff would break. Movement is what
  * matters here, and layoutId already gives it.
  */
+import { HorizontalScroll } from './HorizontalScroll';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
@@ -252,41 +253,43 @@ export function Battlefield({
     );
   };
   return (
-    <div
-      className={`row row--board row--${row}`}
-      style={{ '--n': metrics.n, '--gutter': `${metrics.gutter}px`, '--stackh': metrics.stackh } as CSSProperties}
-    >
-      {groups.map((g) => (
-        <section key={g.id} className={`board-group board-group--${g.id}`} aria-label={g.label}>
-          <header className="board-group__head" title={groupTitle(g.id, g.count, g.tapped)}>
-            <span className="board-group__label">{g.label}</span>
-            <b className="board-group__count">{g.count}</b>
-            {g.tapped > 0 && (
-              <span className="board-group__tapped">
-                <Icon icon={RotateCw} size={9} />
-                {g.tapped}
-              </span>
-            )}
-          </header>
-          <div className="board-group__cards">
-            {g.piles.map((p) =>
-              p.slots.length === 1 ? (
-                stack(p.slots[0]!)
-              ) : (
-                <div
-                  key={p.key}
-                  className={`card-pile${p.slots.some((s) => live(s.host)) ? ' is-spread' : ''}`}
-                  title={`${p.slots.length}× ${p.slots[0]!.host.name}`}
-                >
-                  {p.slots.map(stack)}
-                  <span className="card-pile__count">×{p.slots.length}</span>
-                </div>
-              ),
-            )}
-          </div>
-        </section>
-      ))}
-    </div>
+    <HorizontalScroll label="Campo de batalha" className="horizontal-scroll--board">
+      <div
+        className={`row row--board row--${row}`}
+        style={{ '--n': metrics.n, '--gutter': `${metrics.gutter}px`, '--stackh': metrics.stackh } as CSSProperties}
+      >
+        {groups.map((g) => (
+          <section key={g.id} className={`board-group board-group--${g.id}`} aria-label={g.label}>
+            <header className="board-group__head" title={groupTitle(g.id, g.count, g.tapped)}>
+              <span className="board-group__label">{g.label}</span>
+              <b className="board-group__count">{g.count}</b>
+              {g.tapped > 0 && (
+                <span className="board-group__tapped">
+                  <Icon icon={RotateCw} size={9} />
+                  {g.tapped}
+                </span>
+              )}
+            </header>
+            <div className="board-group__cards">
+              {g.piles.map((p) =>
+                p.slots.length === 1 ? (
+                  stack(p.slots[0]!)
+                ) : (
+                  <div
+                    key={p.key}
+                    className={`card-pile${p.slots.some((s) => live(s.host)) ? ' is-spread' : ''}`}
+                    title={`${p.slots.length}× ${p.slots[0]!.host.name}`}
+                  >
+                    {p.slots.map(stack)}
+                    <span className="card-pile__count">×{p.slots.length}</span>
+                  </div>
+                ),
+              )}
+            </div>
+          </section>
+        ))}
+      </div>
+    </HorizontalScroll>
   );
 }
 
@@ -389,29 +392,31 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
   };
 
   return (
-    <div
-      ref={rowRef}
-      className="row row--hand"
-      data-zone="hand"
-      data-zone-seat={seat}
-      data-hand-sortable={sortable ? '' : undefined}
-      style={{ '--n': Math.max(1, hand.length) } as CSSProperties}
-    >
-      {hand.map((c) =>
-        'hidden' in c ? (
-          <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
-        ) : (
-          <div
-            key={c.objectId}
-            className={sortingId === c.objectId ? 'hand-slot is-sorting' : 'hand-slot'}
-            onPointerDown={sortable ? (e) => onPointerDown(e, c.objectId) : undefined}
-          >
-            <CardBox {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
-          </div>
-        ),
-      )}
-      {hand.length === 0 && <span className="row__empty">mão vazia</span>}
-    </div>
+    <HorizontalScroll label="Mão" className="horizontal-scroll--hand">
+      <div
+        ref={rowRef}
+        className="row row--hand"
+        data-zone="hand"
+        data-zone-seat={seat}
+        data-hand-sortable={sortable ? '' : undefined}
+        style={{ '--n': Math.max(1, hand.length) } as CSSProperties}
+      >
+        {hand.map((c) =>
+          'hidden' in c ? (
+            <HiddenBox key={c.objectId} layoutId={hiddenLayoutId(c.objectId)} />
+          ) : (
+            <div
+              key={c.objectId}
+              className={sortingId === c.objectId ? 'hand-slot is-sorting' : 'hand-slot'}
+              onPointerDown={sortable ? (e) => onPointerDown(e, c.objectId) : undefined}
+            >
+              <CardBox {...cardProps(c, view, interaction, layoutIdFor(c), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch)} />
+            </div>
+          ),
+        )}
+        {hand.length === 0 && <span className="row__empty">mão vazia</span>}
+      </div>
+    </HorizontalScroll>
   );
 }
 

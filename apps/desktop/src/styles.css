@@ -3423,10 +3423,10 @@ button:disabled {
   padding: var(--band-pad-y) var(--band-pad-x);
 }
 
-.table__body--focus-you .zone--field > .row,
-.table__body--focus-other .zone--field > .row,
-.table__body--focus-you .zone--back > .row,
-.table__body--focus-other .zone--back > .row {
+.table__body--focus-you .zone--field > .horizontal-scroll--board > .row,
+.table__body--focus-other .zone--field > .horizontal-scroll--board > .row,
+.table__body--focus-you .zone--back > .horizontal-scroll--board > .row,
+.table__body--focus-other .zone--back > .horizontal-scroll--board > .row {
   container-type: normal;
   flex: 0 0 auto;
 }
@@ -3523,7 +3523,8 @@ button:disabled {
    itself — so the hand always stays the edge closest to you. An empty board
    used to keep that pin on the field zone; that zone is gone until a card
    is played, so the pin has to follow the first zone after the bar. */
-.seat--you > .playerbar + .zone {
+.seat--you > .playerbar + .zone,
+.table__body:not(.table__body--focus-you):not(.table__body--focus-other) .seat--you > .playerbar + .horizontal-scroll > .zone {
   margin-top: auto;
 }
 
@@ -3689,7 +3690,7 @@ button:disabled {
   flex-wrap: wrap-reverse;
 }
 
-.zone--field > .row {
+.zone--field > .horizontal-scroll--board {
   flex: 0 1 auto;
 }
 
@@ -7626,8 +7627,6 @@ button.playerbar__crest:hover,
   gap: 8px;
   padding-right: 4px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(216, 164, 74, 0.35) transparent;
   mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent);
   padding-bottom: 18px;
 }
@@ -12118,3 +12117,111 @@ body.is-table-dragging .card-counters {
   color: var(--muted);
   font-size: var(--fs-sm);
 }
+
+
+/* Shared scroll chrome: vertical and mixed-axis surfaces retain native scrolling. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent) 48%, var(--line)) transparent;
+}
+*:hover {
+  scrollbar-color: color-mix(in srgb, var(--accent) 72%, var(--line)) transparent;
+}
+*::-webkit-scrollbar { width: 7px; height: 7px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 48%, var(--line));
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background-color: var(--accent); }
+
+.horizontal-scroll {
+  --scroll-control-size: 32px;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+}
+.horizontal-scroll[data-overflow] {
+  padding-inline: calc(var(--scroll-control-size) + 4px);
+  min-height: var(--scroll-control-size);
+}
+.horizontal-scroll > :first-child {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+  scrollbar-width: none;
+  scroll-behavior: auto;
+}
+.horizontal-scroll > :first-child::-webkit-scrollbar { display: none; }
+.horizontal-scroll__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--scroll-control-size) + 4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.horizontal-scroll__edge--start { left: 0; }
+.horizontal-scroll__edge--end { right: 0; }
+.horizontal-scroll .horizontal-scroll__arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--scroll-control-size);
+  height: var(--scroll-control-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  pointer-events: auto;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.horizontal-scroll .horizontal-scroll__arrow:hover:not([aria-disabled='true']),
+.horizontal-scroll .horizontal-scroll__arrow:focus-visible {
+  color: var(--text);
+  background: rgb(255 255 255 / 7%);
+  border-color: transparent;
+}
+.horizontal-scroll__arrow:focus-visible { outline: 2px solid var(--hue); outline-offset: 1px; }
+.horizontal-scroll__arrow[aria-disabled='true'] { opacity: 0.35; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .horizontal-scroll .horizontal-scroll__arrow { transition: none; }
+}
+.horizontal-scroll--hand, .horizontal-scroll--board { flex: 1 1 auto; }
+.horizontal-scroll--tray { flex: 1 1 0; margin-right: auto; }
+.horizontal-scroll--tray .sheet__tray { margin-right: 0; }
+.horizontal-scroll--field, .horizontal-scroll--lands { display: contents; }
+.horizontal-scroll--field > .zone--board,
+.horizontal-scroll--lands > .zone--board { flex: 0 0 auto; }
+
+/* Keep the original zones as the size containers. Only the owning scroll frame
+   participates in layout; nested board frames disappear in the focused vista. */
+:is(.table__body--focus-you, .table__body--focus-other) :is(.horizontal-scroll--field, .horizontal-scroll--lands) {
+  display: flex;
+  flex: 1 1 0;
+}
+:is(.table__body--focus-you, .table__body--focus-other) .horizontal-scroll--board { display: contents; }
+:is(.table__body--focus-you, .table__body--focus-other) .horizontal-scroll--board > .row {
+  max-width: none;
+  overflow: visible;
+}
+:is(.table__body--focus-you, .table__body--focus-other) .horizontal-scroll > .zone--board {
+  flex: 1 1 0;
+  align-self: stretch;
+  margin-top: 0;
+}
+@media (pointer: coarse) {
+  .horizontal-scroll { --scroll-control-size: 44px; }
+
+}
+
+/* Manual library lanes are vertical; their parent owns scrolling. */
+.horizontal-scroll--vertical { display: contents; }
