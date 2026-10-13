@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.39+ab12d6c",
+    "date": "2026-10-13T16:19:59.100Z",
+    "highlights": [
+      "Moeda mostra um rosto na cara e uma coroa na coroa, no lugar das palavras"
+    ],
+    "fixes": [
+      "Dados param na face sorteada, sem virar no último instante"
+    ]
+  },
+  {
     "version": "0.0.38+44b06d2",
     "date": "2026-10-13T14:27:13.517Z",
     "highlights": [
@@ -246,14 +256,6 @@
     "date": "2026-10-07T03:31:42.772Z",
     "highlights": [
       "Mão de abertura com o texto da carta ao lado, fixável com um clique"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.9+58e89c8",
-    "date": "2026-10-07T03:11:56.830Z",
-    "highlights": [
-      "Campo organizado por tipo, com virados e anexos fáceis de ler"
     ],
     "fixes": []
   }
