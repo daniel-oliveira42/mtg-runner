@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.42+bde0fad",
+    "date": "2026-10-13T20:32:00.753Z",
+    "highlights": [],
+    "fixes": [
+      "Update skip-ahead logic to improve turn handling"
+    ]
+  },
+  {
     "version": "0.0.41+a47fd4f",
     "date": "2026-10-13T20:18:17.681Z",
     "highlights": [
@@ -248,15 +256,5 @@
       "Add player timers and duration display to game components"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.12+b7106b2",
-    "date": "2026-10-07T04:44:04.067Z",
-    "highlights": [
-      "Relato da partida ao vivo, com o resumo dos turnos dos outros"
-    ],
-    "fixes": [
-      "A carta na referência fica em pé mesmo virada no campo"
-    ]
   }
 ]
