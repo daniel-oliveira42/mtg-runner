@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.41+a47fd4f",
+    "date": "2026-10-13T20:18:17.681Z",
+    "highlights": [
+      "Enhance player bar and library controls"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.40+e60206d",
     "date": "2026-10-13T19:50:48.559Z",
     "highlights": [
@@ -250,13 +258,5 @@
     "fixes": [
       "A carta na referência fica em pé mesmo virada no campo"
     ]
-  },
-  {
-    "version": "0.0.11+f783ece",
-    "date": "2026-10-07T03:53:37.874Z",
-    "highlights": [
-      "Enhance opening hand display and interactions"
-    ],
-    "fixes": []
   }
 ]
