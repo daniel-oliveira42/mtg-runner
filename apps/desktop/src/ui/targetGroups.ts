@@ -6,7 +6,7 @@ import { tr } from '../i18n';
  * only — every Target is passed through untouched, none is added or dropped
  * (ADR-003).
  */
-import type { ObjectView, PlayerView, Seat, Target } from '@mtg-runner/engine';
+import { findVisibleObject, type ObjectView, type PlayerView, type Seat, type Target } from '@mtg-runner/engine';
 
 export interface TargetGroup {
   key: string;
@@ -25,14 +25,7 @@ function typeRank(o: ObjectView): number {
 
 /** A visible card anywhere in the view, by object id. */
 export function targetObject(view: PlayerView, objectId: number): ObjectView | null {
-  return (
-    view.battlefield.find((o) => o.objectId === objectId) ??
-    view.stack.find((s) => s.spell?.objectId === objectId)?.spell ??
-    view.zones
-      .flatMap((z) => [...z.hand, ...z.command, ...z.graveyard, ...z.exile])
-      .find((o): o is ObjectView => !('hidden' in o) && o.objectId === objectId) ??
-    null
-  );
+  return findVisibleObject(view, objectId);
 }
 
 export function groupTargets(view: PlayerView, legal: readonly Target[], you: Seat): TargetGroup[] {

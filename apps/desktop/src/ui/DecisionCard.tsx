@@ -8,7 +8,7 @@
  * sit over the board.
  */
 import type { ReactNode } from 'react';
-import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { findVisibleObject, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
 import { usePromptPrimary } from './promptShortcuts';
 
@@ -101,14 +101,7 @@ export function Progress({ done, total }: { done: number; total: number }) {
 
 /** Every card the view lets you see right now, by object id. */
 export function findObject(view: PlayerView, id: ObjectId | null | undefined): ObjectView | null {
-  if (id === null || id === undefined) return null;
-  const hit =
-    view.battlefield.find((o) => o.objectId === id) ??
-    view.stack.find((s) => s.spell?.objectId === id)?.spell ??
-    view.zones
-      .flatMap((z) => [...z.hand, ...z.command, ...z.graveyard, ...z.exile])
-      .find((o): o is ObjectView => !('hidden' in o) && o.objectId === id);
-  return hit ?? null;
+  return findVisibleObject(view, id);
 }
 
 export function objectArt(view: PlayerView, id: ObjectId | null | undefined): string | undefined {

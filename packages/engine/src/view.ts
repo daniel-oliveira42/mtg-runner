@@ -273,8 +273,24 @@ export function isFullDecision(p: PlayerView['pending']): p is DecisionRequest {
   return !!p && Object.keys(p).some((k) => k !== 'id' && k !== 'seat' && k !== 'kind');
 }
 
+/** Only objects already visible in the projection; never consult hidden card definitions. */
+export function visibleObjects(view: PlayerView): ObjectView[] {
+  return [
+    ...view.battlefield,
+    ...view.stack.flatMap((s) => s.spell ? [s.spell] : []),
+    ...view.zones.flatMap((z) => [
+      ...z.hand, ...z.command, ...z.graveyard, ...z.exile,
+      ...(z.libraryRevealed ?? []).map((r) => r.card),
+    ].filter((o): o is ObjectView => !('hidden' in o))),
+  ];
+}
+
+export function findVisibleObject(view: PlayerView, id: ObjectId | null | undefined): ObjectView | null {
+  return id == null ? null : visibleObjects(view).find((o) => o.objectId === id) ?? null;
+}
+
 export function targetName(view: PlayerView, t: Target): string {
   if (t.kind === 'player') return view.players[t.seat]?.name ?? `seat ${t.seat}`;
-  const v = view.battlefield.find((o) => o.objectId === t.objectId);
+  const v = findVisibleObject(view, t.objectId);
   return v?.name ?? `#${t.objectId}`;
 }
