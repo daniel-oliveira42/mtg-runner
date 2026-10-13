@@ -274,7 +274,9 @@ export class Host {
       // still says cleanup from the previous turn. Only stepBegan is a boundary.
       else if ((event.type === 'stepBegan' && reachedSkipAhead(state, seat, policy.skipAhead))
         || (policy.skipAhead.mode === 'actionOrEnd' && interruptsSkipAhead(event, seat))) {
-        this.finishSkipAhead(seat);
+        // Passing the current turn restores normal yield at the next turn.
+        // A forced hold here parks the human on a bot's upkeep until Space.
+        this.finishSkipAhead(seat, policy.skipAhead.mode !== 'nextTurn');
       }
     }
   }
@@ -546,7 +548,7 @@ export class Host {
       clearPassTurn: (seat, turnNumber) => this.clearPassTurn(seat, turnNumber),
       beforePriority: (state, seat) => {
         const skip = this.policyFor(seat).skipAhead;
-        if (skip && reachedSkipAhead(state, seat, skip)) this.finishSkipAhead(seat);
+        if (skip && reachedSkipAhead(state, seat, skip)) this.finishSkipAhead(seat, skip.mode !== 'nextTurn');
       },
       onEvent: (event, state) => this.observeSkipAhead(event, state),
       onStep: (state) => { stepTimings.push(this.updateTiming(state)); },

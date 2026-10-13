@@ -66,7 +66,7 @@ async function answer(host: Host) {
 }
 
 describe('skip-ahead destinations', () => {
-  it.each([2, 4])('pass-turn stops at the next player’s upkeep with %i players', async (count) => {
+  it.each([2, 4])('pass-turn lets bots continue to the next own main with %i players', async (count) => {
     for (const step of ['main1', 'main2', 'end'] as const) {
       const { host, received } = await table(windowState(0, step, count));
       const fromTurn = host.getState()!.turn.number;
@@ -78,16 +78,32 @@ describe('skip-ahead destinations', () => {
         expect(['attackers', 'discard']).toContain(host.getState()!.pending?.kind);
         await answer(host);
       }
-      expect(host.getState()!.turn).toMatchObject({ number: fromTurn + 1, active: 1, step: 'upkeep' });
+      expect(host.getState()!.turn).toMatchObject({ number: fromTurn + count, active: 0, step: 'main1' });
       expect(host.getState()!.pending).toMatchObject({ kind: 'priority', seat: 0 });
       expect(policy(host).skipAhead).toBeUndefined();
-      expect(policy(host).holdOnce).toBe(true);
-      expect(received).toContainEqual({ type: 'skipAheadStatus', seat: 0, id: 'command', mode: null, holdOnce: true });
+      expect(policy(host).holdOnce).toBe(false);
+      expect(received).toContainEqual({ type: 'skipAheadStatus', seat: 0, id: 'command', mode: null, holdOnce: false });
       // A duplicate command cannot skip the opponent’s turn after completion.
       host.setPolicy(0, command);
       await host.resume();
-      expect(host.getState()!.turn).toMatchObject({ number: fromTurn + 1, active: 1, step: 'upkeep' });
+      expect(host.getState()!.turn).toMatchObject({ number: fromTurn + count, active: 0, step: 'main1' });
     }
+  });
+
+  it.each(['fullControl', 'upkeepStop'] as const)('pass-turn respects %s after the turn changes', async (preference) => {
+    const { host } = await table(windowState(0, 'end'));
+    const fromTurn = host.getState()!.turn.number;
+    host.setPolicy(0, {
+      ...armed(host, 'nextTurn'),
+      fullControl: preference === 'fullControl',
+      stops: new Set(preference === 'upkeepStop' ? ['upkeep'] : []),
+    });
+    await host.resume();
+    for (let i = 0; i < 10 && host.getState()!.pending?.kind !== 'priority'; i++) await answer(host);
+    expect(host.getState()!.turn).toMatchObject({ number: fromTurn + 1, active: 1, step: 'upkeep' });
+    expect(host.getState()!.pending).toMatchObject({ kind: 'priority', seat: 0 });
+    expect(policy(host).skipAhead).toBeUndefined();
+    expect(policy(host).holdOnce).toBe(false);
   });
 
   it.each(['endOfTurn', 'actionOrEnd'] as const)('%s stops at own end, overriding every yielding preference', async (mode) => {
