@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.35+4174140",
+    "date": "2026-10-13T00:45:37.615Z",
+    "highlights": [
+      "Enhance overflow scrolling visuals"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.34+a2a6e6e",
     "date": "2026-10-12T03:26:58.238Z",
     "highlights": [
@@ -248,13 +256,5 @@
     "fixes": [
       "Segurar Alt amplia as cartas da mão de abertura"
     ]
-  },
-  {
-    "version": "0.0.5+227923b",
-    "date": "2026-10-06T22:36:28.138Z",
-    "highlights": [
-      "Telas de entrada, sala de espera e escolha de deck com a cara da mesa"
-    ],
-    "fixes": []
   }
 ]
