@@ -24,7 +24,9 @@ import { tr } from '../i18n';
  * flies to its owner's pile in the sidebar. The library is a sidebar pile
  * too. A pile out of sight hands the card to the next thing on screen that
  * leads to it: the folded "Zonas" header, then the sidebar's own button in
- * the topbar. A hand takes the card where the seat shows it. The board keeps no exit animation, so the
+ * the topbar. A hand takes the card where the seat shows it. A draw is the
+ * quick version: the card leaves the library face down, turns over on its way
+ * when it is yours, and the real card in hand only shows once it lands. The board keeps no exit animation, so the
  * layer remembers where each card last was. A token that ceases to exist has
  * nowhere to go and crumbles in place.
  *
@@ -59,7 +61,7 @@ type Fx =
   | { id: number; kind: 'cast'; hue: number; origin: Point; plate: Point; verb: string; name: string; shots: Shot[]; small: boolean; plated: boolean }
   | { id: number; kind: 'hit'; hue: number; from: Point | null; to: Point; label: Point; text: string; tone: 'hurt' | 'heal'; big: boolean }
   | { id: number; kind: 'charge'; hue: number; shots: Shot[] }
-  | { id: number; kind: 'move'; hue: number; seen: Seen; to: Box | null; leave: Leave; burst: boolean; stay: boolean }
+  | { id: number; kind: 'move'; hue: number; seen: Seen; to: Box | null; leave: Leave; burst: boolean; stay: boolean; draw: boolean }
   | { id: number; kind: 'pulse'; hue: number; p: Point }
   | { id: number; kind: 'reveal'; hue: number; seat: Seat; cards: RevealCard[]; plate: Point; name: string; to: Box | null };
 
@@ -75,6 +77,8 @@ const T = {
   moveLift: 120,
   moveTravel: 760,
   moveFade: 160,
+  /** a draw is frequent: a shorter flight */
+  drawTravel: 480,
   pulseLife: 520,
   castWind: 110,
   castDraw: 180,
@@ -251,14 +255,17 @@ function artAfter(view: PlayerView, id: ObjectId): string | null {
 const PILES: ReadonlySet<string> = new Set(['graveyard', 'exile', 'library', 'hand', 'command']);
 /** A pile's chip is no card: the card lands this wide and fades into it. */
 const LANDING_WIDTH = 36;
+/** A drawn card headed for a hand the seat does not show: big enough to follow. */
+const DRAW_WIDTH = 56;
 
 /**
- * A card leaving one zone for another. Draws stay quiet (the hand already
- * shows them), and so does anything going onto the battlefield or the stack:
- * the cast plate and the board's own layout flight cover those.
+ * A card leaving one zone for another. Anything going onto the battlefield or
+ * the stack stays quiet: the cast plate and the board's own layout flight
+ * cover those. A draw flies from the library to the card in your hand, or to
+ * the seat's hand.
  */
 function moveFx(e: Extract<GameEvent, { type: 'cardMoved' }>, id: number, view: PlayerView, memory: Memory): Fx | null {
-  if (e.from === null || e.from === e.to || e.reason === 'draw') return null;
+  if (e.from === null || e.from === e.to) return null;
   if (e.to === 'battlefield' || e.to === 'stack') return null;
   const death = isDeath(e);
   const leave: Leave = e.to === 'exile' ? 'exile' : e.to === 'graveyard' ? 'death' : 'plain';
@@ -281,6 +288,15 @@ function moveFx(e: Extract<GameEvent, { type: 'cardMoved' }>, id: number, view: 
     to = own ? boxOf(own) : pile ? cardBox(center(pile), Math.min(LANDING_WIDTH, seen.box.width)) : null;
   }
   if (!to && !death) return null;
+  const draw = e.reason === 'draw' && e.to === 'hand';
+  if (draw && to) {
+    // the flying card is drawn at its landing size and starts as small as the library chip
+    const own = onScreen(objectEl(e.newObjectId));
+    const width = own ? to.width : DRAW_WIDTH;
+    const height = own ? to.height : DRAW_WIDTH * 1.4;
+    const c = { x: seen.box.left + seen.box.width / 2, y: seen.box.top + seen.box.height / 2 };
+    seen = { ...seen, box: { left: c.x - width / 2, top: c.y - height / 2, width, height } };
+  }
   return {
     id,
     kind: 'move',
@@ -291,6 +307,7 @@ function moveFx(e: Extract<GameEvent, { type: 'cardMoved' }>, id: number, view: 
     burst: death || e.from === 'battlefield',
     // a card the table saw dies (or burns) where it stood before it flies
     stay: real && leave !== 'plain',
+    draw,
   };
 }
 
@@ -567,7 +584,8 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
     resurvey.current = setTimeout(look, 500);
     if (mem.triggers.size > 200) mem.triggers = new Set([...mem.triggers].slice(-100));
     if (mem.owners.size > 200) mem.owners = new Map([...mem.owners].slice(-100));
-    if (!fx) return;
+    // a draw tells nothing the hand does not already show
+    if (!fx || (fx.kind === 'move' && fx.draw && settings.effectIntensity === 'off')) return;
     const speed = settings.animationSpeed;
     // a board wipe moves every creature at once: room for all of them
     setFxs((list) => [...list.slice(-23), fx]);
@@ -644,6 +662,19 @@ export function ImpactLayer({ event, epoch, view }: { event: GameEvent | null; e
           shakes.current.add(anim);
           anim.onfinish = () => shakes.current.delete(anim);
         });
+      }
+    }
+    // A drawn card in your hand waits for its flight to land before it shows.
+    if (fx.kind === 'move' && fx.draw && event.type === 'cardMoved') {
+      const card = objectEl(event.newObjectId);
+      if (card instanceof HTMLElement) {
+        const landed = moveMarks(fx, settings.effectIntensity).landed / speed;
+        const anim = card.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], {
+          duration: landed + T.moveFade / speed,
+          easing: 'linear',
+        });
+        shakes.current.add(anim);
+        anim.onfinish = () => shakes.current.delete(anim);
       }
     }
     // A combat hit: the attacker lunges at what it hits, peaking on contact.
@@ -876,7 +907,8 @@ const LEAVE_FILTER: Record<Leave, [string, string, string]> = {
 /** A move's beats at speed 1, in ms: dying in place, then flying, then fading into the pile (the trail lands 80ms late). */
 function moveMarks(fx: Extract<Fx, { kind: 'move' }>, intensity: EffectIntensity): { stay: number; landed: number; life: number } {
   const stay = intensity === 'off' ? 0 : fx.stay ? T.moveStay : T.moveLift;
-  const landed = stay + (intensity === 'off' ? T.moveTravel * 0.7 : T.moveTravel);
+  const travel = fx.draw ? T.drawTravel : T.moveTravel;
+  const landed = stay + (intensity === 'off' ? travel * 0.7 : travel);
   return { stay, landed, life: landed + T.moveFade + 80 };
 }
 
@@ -957,8 +989,10 @@ function MoveFx({ fx, speed, intensity }: FxProps<'move'>) {
   const flight: Flight = {
     dx,
     dy,
-    lift: intensity === 'full' ? Math.min(120, reach * 0.2) : intensity === 'reduced' ? Math.min(50, reach * 0.1) : 0,
-    from: fx.stay && intensity !== 'off' ? 0.96 : 1,
+    lift: fx.draw
+      ? intensity === 'full' ? Math.min(70, reach * 0.15) : intensity === 'reduced' ? Math.min(30, reach * 0.06) : 0
+      : intensity === 'full' ? Math.min(120, reach * 0.2) : intensity === 'reduced' ? Math.min(50, reach * 0.1) : 0,
+    from: fx.draw ? Math.min(1, 34 / box.width) : fx.stay && intensity !== 'off' ? 0.96 : 1,
     to: Math.max(0.15, to.width / box.width),
     tilt: tilted ? 9 : 0,
   };
@@ -977,7 +1011,13 @@ function MoveFx({ fx, speed, intensity }: FxProps<'move'>) {
     // one flight per mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const face = art ? <img src={art} alt="" draggable={false} /> : <span className="impact-ghost__back" />;
+  const face = fx.draw ? (
+    <DrawnFace art={art} turn={art ? { at: stay + (landed - stay) * 0.3, end: stay + (landed - stay) * 0.75, life: landed } : null} />
+  ) : art ? (
+    <img src={art} alt="" draggable={false} />
+  ) : (
+    <span className="impact-ghost__back" />
+  );
   const filter = LEAVE_FILTER[fx.leave];
   const trail = intensity === 'full' && fx.leave !== 'plain';
   return (
@@ -985,12 +1025,31 @@ function MoveFx({ fx, speed, intensity }: FxProps<'move'>) {
       {trail && <Ghost fx={fx} box={box} flight={trail2} face={face} stay={stay} filter={filter} trail={0.15} />}
       {trail && <Ghost fx={fx} box={box} flight={trail1} face={face} stay={stay} filter={filter} trail={0.35} />}
       <Ghost fx={fx} box={box} flight={main} face={face} stay={stay} filter={filter} />
-      {intensity !== 'off' && fx.burst && <Ring p={c} wind={60 / speed} life={stay + 200 / speed} size={Math.max(box.width, box.height) * 0.9} thin />}
+      {intensity !== 'off' && fx.burst && !fx.draw && <Ring p={c} wind={60 / speed} life={stay + 200 / speed} size={Math.max(box.width, box.height) * 0.9} thin />}
       {intensity === 'full' && fx.stay && (
         <Sparks p={c} delay={70 / speed} speed={speed} count={fx.leave === 'exile' ? 12 : 14} reach={box.width * 0.7} ash={fx.leave === 'death'} />
       )}
       {intensity !== 'off' && <Ring p={end} delay={landed - 90 / speed} wind={90 / speed} life={380 / speed} size={44} thin />}
     </div>
+  );
+}
+
+/**
+ * A drawn card: the library's back, turning over to its face mid-flight when
+ * `turn` is given (your own draw); someone else's stays face down.
+ */
+function DrawnFace({ art, turn }: { art: string | null; turn: { at: number; end: number; life: number } | null }) {
+  return (
+    <motion.span
+      className="impact-reveal__flip"
+      style={{ transformPerspective: 600 }}
+      initial={{ rotateY: 180 }}
+      animate={turn ? { rotateY: [180, 180, 0, 0] } : undefined}
+      transition={turn ? { duration: turn.life / 1000, times: at(turn.life, 0, turn.at, turn.end, turn.life), ease: 'easeInOut' } : undefined}
+    >
+      <span className="impact-reveal__face">{art && <img src={art} alt="" draggable={false} />}</span>
+      <span className="impact-reveal__back" />
+    </motion.span>
   );
 }
 
