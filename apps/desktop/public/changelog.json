@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.40+e60206d",
+    "date": "2026-10-13T19:50:48.559Z",
+    "highlights": [
+      "Enhance deck building and workshop features"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.39+ab12d6c",
     "date": "2026-10-13T16:19:59.100Z",
     "highlights": [
@@ -248,14 +256,6 @@
     "date": "2026-10-07T03:53:37.874Z",
     "highlights": [
       "Enhance opening hand display and interactions"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.10+a9fba47",
-    "date": "2026-10-07T03:31:42.772Z",
-    "highlights": [
-      "Mão de abertura com o texto da carta ao lado, fixável com um clique"
     ],
     "fixes": []
   }
