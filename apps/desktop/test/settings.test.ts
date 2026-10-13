@@ -32,7 +32,7 @@ describe('loadSettings / saveSettings', () => {
 
   it('round-trips a full settings object through localStorage', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    const custom = { language: 'en', animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', threeSeatLayout: 'triptych' } as const;
+    const custom = { ...DEFAULT_SETTINGS, language: 'en', animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', threeSeatLayout: 'triptych', turnAlertNotification: true, turnAlertVolume: 25 } as const;
     saveSettings(custom);
     expect(loadSettings()).toEqual(custom);
   });
@@ -54,5 +54,17 @@ describe('loadSettings / saveSettings', () => {
     });
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
     expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow();
+  });
+
+  it('migrates old preferences and validates alert settings', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 2 }));
+    expect(loadSettings()).toMatchObject({ turnAlertSound: true, turnAlertNotification: false, turnAlertVolume: 50, turnAlertBackgroundOnly: true, turnAlertTitle: true });
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ turnAlertSound: 'yes', turnAlertNotification: false, turnAlertVolume: 'loud', turnAlertBackgroundOnly: null, turnAlertTitle: 0 }));
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ turnAlertVolume: 200 }));
+    expect(loadSettings().turnAlertVolume).toBe(100);
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ turnAlertVolume: -5 }));
+    expect(loadSettings().turnAlertVolume).toBe(0);
   });
 });

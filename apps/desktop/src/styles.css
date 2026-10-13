@@ -5039,6 +5039,15 @@ button:disabled {
   flex-direction: column;
 }
 
+.turn-alert-volume {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.turn-alert-volume input { flex: 1; min-width: 90px; accent-color: var(--accent); }
+.turn-alert-volume output { min-width: 3.5ch; font-variant-numeric: tabular-nums; }
+
 .settings-option {
   display: flex;
   align-items: flex-start;

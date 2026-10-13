@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 /**
  * Settings overlay opened from the topbar gear button (and the landing):
- * visual/performance preferences, all client-only
+ * presentation and alert preferences, all client-only
  * (apps/desktop/src/game/settings.ts) — the engine and the network never see
  * any of it. Same Dialog.tsx shell as the help.
  */
@@ -9,6 +9,7 @@ import { useSyncExternalStore } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Dialog } from './Dialog';
 import { LanguagePicker } from './Onboarding';
+import { TurnAlertSettings } from './TurnAlertSettings';
 import {
   getSettings,
   subscribeSettings,
@@ -44,6 +45,7 @@ export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; on
           <h3 className="help-section__title">{tr("Idioma")}</h3>
           <LanguagePicker />
         </section>
+        <TurnAlertSettings />
         <section className="help-section">
           <h3 className="help-section__title">{tr("Velocidade de animação")}</h3>
           <p className="settings-section__hint">{tr("O mesmo controle do menu ⋯ da mesa. Só muda quanto tempo cada evento fica na tela, nunca a regra.")}</p>

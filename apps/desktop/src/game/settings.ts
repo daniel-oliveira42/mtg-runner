@@ -1,5 +1,5 @@
 /**
- * Client-only visual/performance preferences (SettingsPanel.tsx). Same shape
+ * Client-only presentation and alert preferences (SettingsPanel.tsx). Same shape
  * as useTable.ts's yieldPolicy persistence: a JSON object in localStorage,
  * read once and written on change. Purely cosmetic — the engine and the
  * network never see any of this.
@@ -18,6 +18,11 @@ export interface Settings {
   showCardNameOverlay: boolean;
   playmat: Playmat;
   threeSeatLayout: ThreeSeatLayout;
+  turnAlertSound: boolean;
+  turnAlertNotification: boolean;
+  turnAlertVolume: number;
+  turnAlertBackgroundOnly: boolean;
+  turnAlertTitle: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +32,11 @@ export const DEFAULT_SETTINGS: Settings = {
   showCardNameOverlay: false,
   playmat: 'padrao',
   threeSeatLayout: 'colunas',
+  turnAlertSound: true,
+  turnAlertNotification: false,
+  turnAlertVolume: 50,
+  turnAlertBackgroundOnly: true,
+  turnAlertTitle: true,
 };
 
 const SETTINGS_KEY = 'mtg-runner:settings';
@@ -54,6 +64,12 @@ export function loadSettings(): Settings {
       threeSeatLayout: THREE_SEAT_LAYOUTS.includes(parsed.threeSeatLayout as ThreeSeatLayout)
         ? (parsed.threeSeatLayout as ThreeSeatLayout)
         : DEFAULT_SETTINGS.threeSeatLayout,
+      turnAlertSound: typeof parsed.turnAlertSound === 'boolean' ? parsed.turnAlertSound : DEFAULT_SETTINGS.turnAlertSound,
+      turnAlertNotification: typeof parsed.turnAlertNotification === 'boolean' ? parsed.turnAlertNotification : DEFAULT_SETTINGS.turnAlertNotification,
+      turnAlertVolume: typeof parsed.turnAlertVolume === 'number' && Number.isFinite(parsed.turnAlertVolume)
+        ? Math.max(0, Math.min(100, parsed.turnAlertVolume)) : DEFAULT_SETTINGS.turnAlertVolume,
+      turnAlertBackgroundOnly: typeof parsed.turnAlertBackgroundOnly === 'boolean' ? parsed.turnAlertBackgroundOnly : DEFAULT_SETTINGS.turnAlertBackgroundOnly,
+      turnAlertTitle: typeof parsed.turnAlertTitle === 'boolean' ? parsed.turnAlertTitle : DEFAULT_SETTINGS.turnAlertTitle,
     };
   } catch {
     return DEFAULT_SETTINGS;

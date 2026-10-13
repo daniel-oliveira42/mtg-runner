@@ -26,6 +26,7 @@ import { OnboardingInvite, TrainingGuide } from './ui/Onboarding';
 import { dismissOnboarding, onboardingDismissed } from './game/onboarding';
 import { parseLocationInvite } from './game/onlineInvite';
 import { useLanguage } from './i18n';
+import { installTurnAudioUnlock } from './game/turnAlerts';
 
 /** matches the sidebar-drawer breakpoint in styles.css */
 const NARROW = '(max-width: 1200px)';
@@ -35,6 +36,7 @@ function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
 }
 
 export function App() {
+  useEffect(installTurnAudioUnlock, []);
   const language = useLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const [tutorialOpen, setTutorialOpen] = useState(() => !onboardingDismissed() && !parseLocationInvite(window.location.href));

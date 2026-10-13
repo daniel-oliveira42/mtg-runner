@@ -4,7 +4,7 @@
  * never the state the engine has already reached.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { Action, CardId, GameEvent, ObjectId, Seat, StartingPlayerRule } from '@mtg-runner/engine';
+import type { Action, CardId, GameEvent, ObjectId, PlayerView, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import type { AwayOp, FromWorker, PingTarget, RewindAnchor, ToWorker } from './protocol';
 import { MAX_ATTEMPTS } from './reconnect';
@@ -18,6 +18,7 @@ import { preloadOpeningArt } from './preloadOpeningArt';
 import { NarrativeStore, narrativeDiagnostics, type NarrativeSnapshot } from './narrative';
 import { pace } from './pacing';
 import { trainingConfig } from './onboarding';
+import { TurnAlertPresenter, TurnAlertTracker } from './turnAlerts';
 
 /** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
 const AWAY_GRACE_MS = 2_500;
@@ -157,6 +158,7 @@ export function useTable(source: TableSource | null): Table {
   const narrative = useSyncExternalStore(narrativeStore.subscribe, narrativeStore.getSnapshot);
   const gameIdentity = useRef<{ source: TableSource; deal: number } | null>(null);
   const needsGap = useRef(false);
+  const turnAlertTracker = useRef(new TurnAlertTracker());
   const requestedViewer = useRef<Seat | 'god'>(YOU);
 
   const workerRef = useRef<Worker | null>(null);
@@ -221,6 +223,7 @@ export function useTable(source: TableSource | null): Table {
     queue.replace(null, null);
     const sameGame = gameIdentity.current?.source === source && gameIdentity.current.deal === soloDeal;
     if (!sameGame) {
+      turnAlertTracker.current = new TurnAlertTracker();
       const preferences = yieldPreferences(yieldPolicyRef.current);
       yieldPolicyRef.current = preferences;
       setYieldState(preferences);
@@ -248,6 +251,16 @@ export function useTable(source: TableSource | null): Table {
     setViewerState(source.mode === 'solo' ? YOU : source.seat);
     requestedViewer.current = source.mode === 'solo' ? YOU : source.seat;
 
+    const turnAlerts = new TurnAlertPresenter();
+    let alertTurn: number | null = null;
+    const observeTurn = (view: PlayerView, live: boolean, replace = false) => {
+      const you = source.mode === 'solo' ? YOU : source.seat;
+      if (replace || alertTurn !== view.turn.number || view.over || view.turn.active !== you) turnAlerts.clear();
+      alertTurn = view.turn.number;
+      const notify = turnAlertTracker.current.observe(view, you, live);
+      if (notify && !(source.mode === 'solo' && source.training)) void turnAlerts.show(view.turn.number);
+    };
+
     worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       const m = ev.data;
       if ((m.type === 'steps' || m.type === 'view') && m.view.viewer !== requestedViewer.current) return;
@@ -262,6 +275,9 @@ export function useTable(source: TableSource | null): Table {
           return;
         }
         case 'steps':
+          // Host data arrives even when background animation timers are throttled.
+          // Notify only for a live turn that is still current at the end of the batch.
+          observeTurn(m.view, !needsGap.current && m.steps.some((s) => s.event.type === 'turnBegan' && s.event.turn === m.view.turn.number));
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
           // Any real data from the host means the link is up — covers the first
           // connect and a manual rejoin alike, without reading a stale `connected`
@@ -287,6 +303,7 @@ export function useTable(source: TableSource | null): Table {
           setAnchors(m.anchors);
           return;
         case 'view':
+          observeTurn(m.view, false, true);
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
           setConnected(true);
           setDisconnectReason(null);
@@ -298,11 +315,14 @@ export function useTable(source: TableSource | null): Table {
           setAnchors(m.anchors);
           return;
         case 'rewound':
+          turnAlerts.clear();
           queue.replace(queue.getSnapshot().view, null);
           narrativeStore.rewind(m.to, m.by);
           setRewound({ by: m.by, undone: m.undone });
           return;
         case 'restarted':
+          turnAlerts.clear();
+          turnAlertTracker.current = new TurnAlertTracker();
           cardIds.current = new Map();
           queue.replace(null, null);
           narrativeStore.reset(source.mode === 'solo' ? YOU : source.seat);
@@ -334,6 +354,7 @@ export function useTable(source: TableSource | null): Table {
           setError(m.message);
           return;
         case 'disconnected':
+          turnAlerts.clear();
           needsGap.current = true;
           setConnected(false);
           setDisconnectReason(m.reason);
@@ -366,6 +387,7 @@ export function useTable(source: TableSource | null): Table {
           }
           return;
         case 'over':
+          turnAlerts.clear();
           passTurnArmedOn.current = null;
           yieldPolicyRef.current = yieldPreferences(yieldPolicyRef.current);
           setYieldState(yieldPolicyRef.current);
@@ -390,6 +412,7 @@ export function useTable(source: TableSource | null): Table {
     }
 
     return () => {
+      turnAlerts.dispose();
       worker.onmessage = null;
       worker.terminate();
       workerRef.current = null;
