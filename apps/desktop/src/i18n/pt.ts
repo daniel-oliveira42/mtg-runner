@@ -874,7 +874,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Criar um token": "Criar um token",
   "Abra o Kit manual no botão ⚡ ou com Z. Crie um token. O kit reúne ferramentas para vida, tokens, dados, emblemas e outras ações da mesa.": "Abra o Kit manual no botão ⚡ ou com Z. Crie um token. O kit reúne ferramentas para vida, tokens, dados, emblemas e outras ações da mesa.",
   "Comprar cartas": "Comprar cartas",
-  "Use Comprar 1 no grimório ou abra o Kit manual e compre uma carta. Avançar o marcador de fase não compra cartas automaticamente.": "Use Comprar 1 no grimório ou abra o Kit manual e compre uma carta. Avançar o marcador de fase não compra cartas automaticamente.",
+  "Use Comprar 1 na sua barra de jogador ou abra o Kit manual e compre uma carta. Avançar o marcador de fase não compra cartas automaticamente.": "Use Comprar 1 na sua barra de jogador ou abra o Kit manual e compre uma carta. Avançar o marcador de fase não compra cartas automaticamente.",
   "Consultar o grimório": "Consultar o grimório",
   "Abra o Kit manual e escolha Ver grimório inteiro ou Buscar no grimório. Essa consulta é privada. Termine ou feche a consulta antes de continuar.": "Abra o Kit manual e escolha Ver grimório inteiro ou Buscar no grimório. Essa consulta é privada. Termine ou feche a consulta antes de continuar.",
   "Embaralhar": "Embaralhar",

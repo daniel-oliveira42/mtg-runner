@@ -752,7 +752,6 @@ export function Table({
             seat={youSeat}
             fallbackArt={plateOf(youSeat).art}
             onSetCasts={manual ? (cardId, count) => table.act({ type: 'manual.setCommanderCasts', seat: youSeat, cardId, count }) : undefined}
-            onDraw={tableEdits ? () => table.act({ type: 'manual.draw', seat: youSeat, player: youSeat, count: 1 }) : undefined}
             onLookLibrary={libraryAvailable ? () => setLibraryAccess(true) : undefined}
             shuffling={shufflingSeat === youSeat}
           />
@@ -948,17 +947,32 @@ function SeatPanel({
       away={away}
       seatTools={
         you && view.play === 'table' && view.players[table.youSeat]?.manualAllowed && !view.over ? (
-          <button
-            type="button"
-            className="playerbar__tool"
-            title={tr("Desvirar todas as suas permanentes")}
-            disabled={!table.connected || !view.battlefield.some((o) => o.controller === seat && o.tapped)}
-            onClick={(e) => {
-              e.stopPropagation();
-              table.act({ type: 'manual.untapAll', seat: table.youSeat, player: seat });
-            }}
-          >
-            <Icon icon={RotateCcw} size={12} />{tr("Desvirar tudo")}</button>
+          <span className="playerbar__tools">
+            <button
+              type="button"
+              className="playerbar__tool"
+              title={tr("Desvirar todas as suas permanentes")}
+              disabled={!table.connected || !view.battlefield.some((o) => o.controller === seat && o.tapped)}
+              onClick={(e) => {
+                e.stopPropagation();
+                table.act({ type: 'manual.untapAll', seat: table.youSeat, player: seat });
+              }}
+            >
+              <Icon icon={RotateCcw} size={12} />{tr("Desvirar tudo")}
+            </button>
+            <button
+              type="button"
+              className="playerbar__tool"
+              title={tr("Comprar 1 carta do grimório")}
+              disabled={!table.connected || (view.zones[seat]?.librarySize ?? 0) === 0}
+              onClick={(e) => {
+                e.stopPropagation();
+                table.act({ type: 'manual.draw', seat: table.youSeat, player: seat, count: 1 });
+              }}
+            >
+              {tr("Comprar 1")}
+            </button>
+          </span>
         ) : undefined
       }
     />

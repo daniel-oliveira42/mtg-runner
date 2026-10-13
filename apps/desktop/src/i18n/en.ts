@@ -873,7 +873,7 @@ export const en = {
   "Criar um token": "Create a token",
   "Abra o Kit manual no botão ⚡ ou com Z. Crie um token. O kit reúne ferramentas para vida, tokens, dados, emblemas e outras ações da mesa.": "Open manual tools using ⚡ or Z. Create a token. These tools cover life, tokens, dice, emblems and other table actions.",
   "Comprar cartas": "Draw cards",
-  "Use Comprar 1 no grimório ou abra o Kit manual e compre uma carta. Avançar o marcador de fase não compra cartas automaticamente.": "Use Draw 1 on the library or open manual tools and draw a card. Advancing the phase marker does not draw cards automatically.",
+  "Use Comprar 1 na sua barra de jogador ou abra o Kit manual e compre uma carta. Avançar o marcador de fase não compra cartas automaticamente.": "Use Draw 1 in your player bar or open manual tools and draw a card. Advancing the phase marker does not draw cards automatically.",
   "Consultar o grimório": "Look through your library",
   "Abra o Kit manual e escolha Ver grimório inteiro ou Buscar no grimório. Essa consulta é privada. Termine ou feche a consulta antes de continuar.": "Open manual tools and choose View entire library or Search library. This view is private. Finish or close it before continuing.",
   "Embaralhar": "Shuffle",

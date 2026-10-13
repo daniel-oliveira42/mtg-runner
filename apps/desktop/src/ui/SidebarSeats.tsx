@@ -52,9 +52,8 @@ function PileChips({
   shuffling,
   revealed,
   onToggleRevealed,
-  onDraw,
   onLookLibrary,
-}: SeatProps & { revealed?: number; onToggleRevealed?: () => void; onDraw?: () => void; onLookLibrary?: () => void }) {
+}: SeatProps & { revealed?: number; onToggleRevealed?: () => void; onLookLibrary?: () => void }) {
   const z = view.zones[seat]!;
   const library = view.players[seat]?.librarySize ?? 0;
   const chip = (zone: 'graveyard' | 'exile', label: string, title: string) => {
@@ -90,9 +89,6 @@ function PileChips({
         data-zone-seat={seat}
       >{tr("Grim")}<b>{library}</b>
       </span>}
-      {onDraw && (
-        <button type="button" className="seatchip seatchip--draw" title={tr("Comprar 1 carta do grimório")} disabled={library === 0} onClick={onDraw}>{tr("Comprar 1")}</button>
-      )}
       {chip('graveyard', tr("Cem"), tr("cemitério"))}
       {chip('exile', tr("Exí"), tr("exílio"))}
       {!!revealed && (
@@ -144,7 +140,6 @@ function RevealedList({ view, seat, onHoverCard, onCardMenu }: SeatProps) {
 
 export function YourCommand({
   onSetCasts,
-  onDraw,
   onLookLibrary,
   fallbackArt,
   ...props
@@ -153,8 +148,6 @@ export function YourCommand({
   fallbackArt?: string;
   /** set when manual actions are on */
   onSetCasts?: (cardId: CardId, count: number) => void;
-  /** the hand-played table: draw one card, next to the library */
-  onDraw?: () => void;
   onLookLibrary?: () => void;
 }) {
   const { view, seat, interaction, layoutIdFor, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch } = props;
@@ -167,7 +160,7 @@ export function YourCommand({
     <section className="cmdzone" data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label={tr("sua zona de comando")}>
       <header className="cmdzone__head">
         <span className="cmdzone__who">{p.name}</span>
-        <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} onDraw={onDraw} onLookLibrary={onLookLibrary} />
+        <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} onLookLibrary={onLookLibrary} />
       </header>
       {showRevealed && <RevealedList {...props} />}
 

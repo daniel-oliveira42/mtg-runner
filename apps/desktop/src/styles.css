@@ -11508,6 +11508,18 @@ body.is-table-dragging .card-counters {
   color: #1b1e27;
 }
 
+.playerbar__tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.seat--you .playerbar__line:has(.playerbar__tools) {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
 .playerbar__tool {
   display: inline-flex;
   align-items: center;
@@ -11530,16 +11542,12 @@ body.is-table-dragging .card-counters {
   background: color-mix(in srgb, var(--gold-2) 16%, transparent);
 }
 
+.playerbar__tool:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: 2px;
+}
+
 .playerbar__tool:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.seatchip--draw {
-  border-color: color-mix(in srgb, var(--gold-2) 55%, transparent);
-}
-
-.seatchip--draw:disabled {
   opacity: 0.45;
   cursor: default;
 }

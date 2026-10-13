@@ -7,7 +7,7 @@ import { canLookLibrary, lookCount } from './manualLibrary';
 /** The same library actions are offered by the zone chip and the manual kit. */
 export function LibraryControls({ table, view, onClose }: { table: Table; view: PlayerView; onClose: () => void }) {
   const you = table.youSeat;
-  const [count, setCount] = useState(3);
+  const [count, setCount] = useState(1);
   const size = view.zones[you]?.librarySize ?? 0;
   const allowed = canLookLibrary(view, you, table.connected);
   const topCount = lookCount(count, size);

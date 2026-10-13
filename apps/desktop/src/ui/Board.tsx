@@ -721,7 +721,7 @@ export function PlayerBar({
   /** this seat's board is the one in focus: clicking the bar goes back to the table */
   focused?: boolean;
   away?: boolean;
-  /** your own seat's quick gestures at the hand-played table ("Desvirar tudo") */
+    /** your own seat's quick actions at the hand-played table */
   seatTools?: ReactNode;
 }) {
   const [open, setOpen] = useState<'life' | 'mana' | null>(null);
