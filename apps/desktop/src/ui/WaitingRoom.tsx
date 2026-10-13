@@ -89,6 +89,7 @@ export function WaitingRoom({
   roomId,
   lobbyToken,
   preferSeat,
+  initialPlay,
   onJoin,
   onBack,
   onArt,
@@ -101,6 +102,8 @@ export function WaitingRoom({
   lobbyToken: string;
   /** optional seat hint from invite (?seat=); taken if free, else first free */
   preferSeat?: Seat;
+  /** Choice carried from the online mode step, before room creation. */
+  initialPlay?: PlayMode;
   onJoin: (source: Extract<TableSource, { mode: 'network' }>) => void;
   onBack: () => void;
   /** your pick's commander goes on the stage behind the room */
@@ -136,7 +139,7 @@ export function WaitingRoom({
     saveFirstPlayerChoice(choice);
   };
   // the same host also picks how the whole table plays; the hand-played table has no bots
-  const [play, setPlay] = useState<PlayMode>(loadPlayModeChoice);
+  const [play, setPlay] = useState<PlayMode>(() => initialPlay ?? loadPlayModeChoice());
   const pickPlay = (choice: PlayMode) => {
     setPlay(choice);
     savePlayModeChoice(choice);

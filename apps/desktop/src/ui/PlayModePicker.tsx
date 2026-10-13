@@ -40,7 +40,7 @@ export function PlayModePicker({ value, onChange }: { value: PlayMode; onChange:
           <span className="firstplayerpicker__icon">
             <Icon icon={Sparkles} size={16} />
           </span>
-          <span className="firstplayerpicker__title">Scriptada</span>
+          <span className="firstplayerpicker__title">Mesa scripted</span>
           <span className="firstplayerpicker__hint">A engine cuida de prioridade, pilha e combate; aceita bots</span>
         </button>
         <button
@@ -51,7 +51,7 @@ export function PlayModePicker({ value, onChange }: { value: PlayMode; onChange:
           <span className="firstplayerpicker__icon">
             <Icon icon={Hand} size={16} />
           </span>
-          <span className="firstplayerpicker__title">Mesa</span>
+          <span className="firstplayerpicker__title">Mesa manual</span>
           <span className="firstplayerpicker__hint">Tudo à mão, como no EDHPlay; só pessoas, sem bots</span>
         </button>
       </div>

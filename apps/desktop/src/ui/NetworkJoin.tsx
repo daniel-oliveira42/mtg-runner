@@ -6,12 +6,13 @@
  * `pnpm host`) was removed in I0 (ADR-056) — online is the only transport now.
  */
 import { useState } from 'react';
-import type { Seat } from '@mtg-runner/engine';
+import type { PlayMode, Seat } from '@mtg-runner/engine';
 import { edgeHttpBase, edgeWorkerUrl } from '../game/edgeBase';
 import { edgeHttpError } from '../game/edgeHttp';
-import { buildClientInvite, parseOnlineInvite, type LobbyInvite } from '../game/onlineInvite';
+import { buildClientInvite, type LobbyInvite } from '../game/onlineInvite';
 import type { TableSource } from '../game/useTable';
-import { DoorOpen, SlidersHorizontal, Ticket } from 'lucide-react';
+import { DoorOpen, SlidersHorizontal } from 'lucide-react';
+import { InviteJoin } from './InviteJoin';
 import { parseSeedInput, SeedField } from './SeedField';
 import { WaitingRoom } from './WaitingRoom';
 import { Icon } from './Icon';
@@ -22,6 +23,7 @@ export function NetworkJoin({
   onBack,
   initial,
   initialInvite,
+  initialPlay,
   onArt,
 }: {
   onJoin: (source: Extract<TableSource, { mode: 'network' }>) => void;
@@ -30,6 +32,8 @@ export function NetworkJoin({
   initial?: { url: string; seat: Seat };
   /** deep link `?room=&lobby=` (I2) */
   initialInvite?: LobbyInvite | null;
+  /** Explicit choice made in the online mode step. */
+  initialPlay?: PlayMode;
   /** the waiting room puts your pick's commander on the stage */
   onArt?: (art: string | undefined) => void;
 }) {
@@ -37,7 +41,6 @@ export function NetworkJoin({
   const httpBase = edgeHttpBase();
   const onlineReady = Boolean(workerUrl && httpBase);
 
-  const [invite, setInvite] = useState(initial?.url ?? '');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [seedText, setSeedText] = useState('');
@@ -55,30 +58,6 @@ export function NetworkJoin({
         }
       : null,
   );
-
-  const joinInvite = () => {
-    const trimmed = invite.trim();
-    if (!trimmed) return;
-    const parsed = parseOnlineInvite(trimmed);
-    if (!parsed) {
-      setError('Convite inválido — cole o link da sala (?room=&lobby=) ou um wss com assento+token.');
-      return;
-    }
-    if (parsed.kind === 'lobby') {
-      if (!onlineReady) {
-        setError('VITE_EDGE_URL não configurada neste build.');
-        return;
-      }
-      setError(null);
-      setRoom({
-        roomId: parsed.roomId,
-        lobbyToken: parsed.lobby,
-        preferSeat: parsed.seat,
-      });
-      return;
-    }
-    onJoin({ mode: 'network', url: parsed.url, seat: parsed.seat });
-  };
 
   const createRoom = async () => {
     if (!onlineReady) {
@@ -151,6 +130,7 @@ export function NetworkJoin({
         roomId={room.roomId}
         lobbyToken={room.lobbyToken}
         preferSeat={room.preferSeat}
+        initialPlay={initialPlay}
         onJoin={onJoin}
         onBack={leaveRoom}
         onArt={onArt}
@@ -159,14 +139,14 @@ export function NetworkJoin({
   }
 
   return (
-    <Frame title="Jogar online" subtitle="uma sala por partida, um convite pra todo mundo" onBack={onBack} width="normal">
+    <Frame title="Jogar online" subtitle={`${initialPlay === 'table' ? 'Mesa manual' : 'Mesa scripted'} · crie uma sala ou entre com convite`} onBack={onBack} width="normal">
       <div className="joincards">
         <section className="joincard">
           <span className="joincard__icon">
             <Icon icon={DoorOpen} size={22} />
           </span>
           <h2 className="joincard__title">Criar sala</h2>
-          <p className="joincard__hint">Você recebe o convite e escolhe quantos bots completam a mesa.</p>
+          <p className="joincard__hint">{initialPlay === 'table' ? 'Você recebe o convite para chamar seus amigos. A mesa manual precisa de pelo menos duas pessoas.' : 'Você recebe o convite e escolhe quantos bots completam a mesa.'}</p>
           {onlineReady ? (
             <>
               <details className="matchopts matchopts--inline">
@@ -194,24 +174,14 @@ export function NetworkJoin({
             <p className="banner">Este build não tem servidor configurado — só dá pra entrar com um convite.</p>
           )}
         </section>
-        <section className="joincard">
-          <span className="joincard__icon">
-            <Icon icon={Ticket} size={22} />
-          </span>
-          <h2 className="joincard__title">Entrar com convite</h2>
-          <p className="joincard__hint">Cole o link que te mandaram. Um link de assento também serve.</p>
-          <input
-            className="field-input"
-            value={invite}
-            onChange={(e) => setInvite(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && joinInvite()}
-            placeholder="cole o convite da sala"
-            aria-label="Convite da sala ou link de assento"
-          />
-          <button className="btn-hero joincard__cta" onClick={joinInvite} disabled={!invite.trim()}>
-            Entrar
-          </button>
-        </section>
+        <InviteJoin initial={initial?.url} onJoin={(parsed) => {
+          setError(null);
+          if (parsed.kind === 'lobby') {
+            setRoom({ roomId: parsed.roomId, lobbyToken: parsed.lobby, preferSeat: parsed.seat });
+          } else {
+            onJoin({ mode: 'network', url: parsed.url, seat: parsed.seat });
+          }
+        }} />
       </div>
       {error ? <p className="banner banner--error">{error}</p> : null}
       <details className="techdetails">

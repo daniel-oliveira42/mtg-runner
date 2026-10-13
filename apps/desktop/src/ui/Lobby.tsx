@@ -13,7 +13,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Globe, Hammer, MessageSquareText, Settings, User } from 'lucide-react';
-import type { Seat } from '@mtg-runner/engine';
+import type { PlayMode, Seat } from '@mtg-runner/engine';
 import { parseLocationInvite } from '../game/onlineInvite';
 import { BUNDLES, deckOptions } from '../game/setup';
 import type { TableSource } from '../game/useTable';
@@ -24,12 +24,14 @@ import { deckCard } from '../game/deckGallery';
 import { pickQuip } from '../game/quips';
 import { DeckPicker } from './DeckPicker';
 import { NetworkJoin } from './NetworkJoin';
+import { OnlineModePicker } from './OnlineModePicker';
+import { loadPlayModeChoice, savePlayModeChoice } from './PlayModePicker';
 import { Icon } from './Icon';
 import { Backdrop } from './frontdoor/Backdrop';
 import { useFx } from './frontdoor/useFx';
 import { Workshop } from './frontdoor/Workshop';
 
-type Screen = 'choose' | 'solo' | 'network' | 'workshop';
+type Screen = 'choose' | 'solo' | 'online-mode' | 'network' | 'workshop';
 
 const CYCLE_MS = 8000;
 
@@ -61,8 +63,9 @@ export function Lobby({
   skipInvite?: boolean;
 }) {
   const fx = useFx();
-  const [invite] = useState(() => (typeof window === 'undefined' ? null : parseLocationInvite(window.location.href)));
+  const [invite, setInvite] = useState(() => (typeof window === 'undefined' ? null : parseLocationInvite(window.location.href)));
   const [screen, setScreen] = useState<Screen>(invite && !skipInvite ? 'network' : 'choose');
+  const [play, setPlay] = useState<PlayMode>(loadPlayModeChoice);
   const [quip] = useState(pickQuip);
   const [claimedArt, setClaimedArt] = useState<string | undefined>();
   const cycling = useCyclingArt(fx.level !== 'off' && !claimedArt);
@@ -108,10 +111,30 @@ export function Lobby({
               onPlay={(customDeck, mode) => onSource({ mode: 'solo', yourDeckIndex: -1, customDeck, goldfish: mode === 'goldfish' })}
               onArt={onArt}
             />
+          ) : screen === 'online-mode' ? (
+            <OnlineModePicker
+              onBack={() => go('choose')}
+              initialInvite={initialNetwork?.url}
+              onInvite={(parsed) => {
+                if (parsed.kind === 'seat') {
+                  onSource({ mode: 'network', url: parsed.url, seat: parsed.seat });
+                } else {
+                  setInvite(parsed);
+                  go('network');
+                }
+              }}
+              onPick={(choice) => {
+                setInvite(null);
+                setPlay(choice);
+                savePlayModeChoice(choice);
+                go('network');
+              }}
+            />
           ) : screen === 'network' ? (
             <NetworkJoin
               onJoin={onSource}
-              onBack={() => go('choose')}
+              onBack={() => go('online-mode')}
+              initialPlay={play}
               initial={initialNetwork}
               initialInvite={invite}
               onArt={onArt}
@@ -130,7 +153,7 @@ export function Lobby({
                     <span>você e três bots</span>
                   </span>
                 </button>
-                <button type="button" className="landing__cta" onClick={() => go('network')}>
+                <button type="button" className="landing__cta" onClick={() => go('online-mode')}>
                   <span className="landing__cta-icon">
                     <Icon icon={Globe} size={22} />
                   </span>
@@ -145,7 +168,7 @@ export function Lobby({
                   </span>
                   <span className="landing__cta-text">
                     <strong>Oficina</strong>
-                    <span>monte e teste seus decks</span>
+                    <span>monte e teste seus decks (goldfish)</span>
                   </span>
                 </button>
               </div>

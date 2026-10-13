@@ -1204,6 +1204,10 @@ button:disabled {
   gap: 14px;
 }
 
+.online-mode__invite {
+  margin-top: 14px;
+}
+
 .joincard {
   display: flex;
   flex-direction: column;
