@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.38+44b06d2",
+    "date": "2026-10-13T14:27:13.517Z",
+    "highlights": [
+      "Add onboarding tutorial and training session features"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.37+7bb2d3d",
     "date": "2026-10-13T01:59:27.524Z",
     "highlights": [
@@ -246,14 +254,6 @@
     "date": "2026-10-07T03:11:56.830Z",
     "highlights": [
       "Campo organizado por tipo, com virados e anexos fáceis de ler"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.8+14d5488",
-    "date": "2026-10-07T02:10:59.971Z",
-    "highlights": [
-      "Stack, barra de cima, menus e decisões com a cara da mesa"
     ],
     "fixes": []
   }
