@@ -21,9 +21,13 @@ import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
 import { seatPlate } from './frontdoor/seatPlate';
 import { useFx } from './frontdoor/useFx';
+import { D20Svg } from './dice/D20Svg';
+import { Die3D, preloadDice } from './dice/Die3D';
 
 const SHUFFLE_S = 1.2;
 const SHUFFLE_TICK_MS = 110;
+/** Another seat's d20 tumbling on its plate, in seconds at speed 1 — inside its `startingRollMade` hold. */
+export const PLATE_TUMBLE_S = 1.0;
 
 /**
  * Seat that may click "Rolar d20". After you roll (or when you're out of a
@@ -42,6 +46,7 @@ export function FirstPlayerPanel({
   youSeat,
   firstPlayer,
   pending,
+  rollingSeat,
   onRoll,
 }: {
   view: PlayerView;
@@ -49,6 +54,8 @@ export function FirstPlayerPanel({
   firstPlayer: FirstPlayerState;
   /** the gated (drained) pending — only non-null once the board has settled enough to click "Rolar" */
   pending: Pending;
+  /** the seat whose `startingRollMade` is on screen right now — that roll is the one to animate */
+  rollingSeat: Seat | null;
   onRoll: () => void;
 }) {
   const fx = useFx();
@@ -56,6 +63,10 @@ export function FirstPlayerPanel({
   const mySeat = ownStartingRollSeat(pending, youSeat);
   const rolls = new Map(firstPlayer.rolls.filter((r) => r.round === firstPlayer.round).map((r) => [r.seat, r.result]));
   const seats = view.players.map((p) => p.seat);
+
+  useEffect(() => {
+    if (firstPlayer.rule === 'd20' && !still) void preloadDice().catch(() => undefined);
+  }, [firstPlayer.rule, still]);
 
   // 'random': walk the highlight around the table for a beat, then land on the pick
   const [shuffling, setShuffling] = useState(firstPlayer.rule === 'random' && !still);
@@ -135,13 +146,19 @@ export function FirstPlayerPanel({
                 )}
                 <div className="firstplayer__die-slot">
                   {firstPlayer.rule === 'random' ? (
-                    (chosen === null || isChosen) && <D20 value={isChosen ? '1º' : null} hot={isChosen || isLit} />
+                    (chosen === null || isChosen) && <D20Svg value={isChosen ? '1º' : null} hot={isChosen || isLit} />
                   ) : canRoll ? (
                     <button type="button" className="btn-hero firstplayer__roll" onClick={onRoll}>
                       Rolar d20
                     </button>
                   ) : (
-                    <D20 value={result ?? null} hot={isChosen} rolling={rolling && !still} key={result ?? 'idle'} still={still} />
+                    <Die3D
+                      sides={20}
+                      // your own roll plays on the centre stage (DieStage); your plate waits for it to land
+                      value={seat === youSeat && rollingSeat === youSeat ? null : (result ?? null)}
+                      tumble={seat === rollingSeat && seat !== youSeat ? { durationMs: fx.dur(PLATE_TUMBLE_S) * 1000, settle: 0.55 } : undefined}
+                      hot={isChosen}
+                    />
                   )}
                 </div>
                 <span className="firstplayer__label">
@@ -172,42 +189,6 @@ export function FirstPlayerPanel({
         )}
       </Frame>
     </div>
-  );
-}
-
-/**
- * A d20 seen face-on: the hexagonal silhouette with the front triangle and its
- * facets. `rolling` spins it (waiting for that seat's roll); a fresh `value`
- * pops in, since the caller keys the die by its result.
- */
-function D20({
-  value,
-  hot = false,
-  rolling = false,
-  still = false,
-}: {
-  value: number | string | null;
-  hot?: boolean;
-  rolling?: boolean;
-  still?: boolean;
-}) {
-  return (
-    <motion.span
-      className={['d20', hot ? 'is-hot' : '', rolling ? 'is-rolling' : '', value === null ? 'is-blank' : ''].filter(Boolean).join(' ')}
-      initial={still || value === null ? false : { scale: 0.4, rotate: -40, opacity: 0 }}
-      animate={{ scale: 1, rotate: 0, opacity: 1 }}
-      transition={{ duration: 0.45, ease: [0.2, 0.9, 0.3, 1.3] }}
-    >
-      <svg viewBox="0 0 100 100" aria-hidden>
-        <polygon className="d20__body" points="50,4 90,27 90,73 50,96 10,73 10,27" />
-        <polygon className="d20__face" points="50,24 77,68 23,68" />
-        <path
-          className="d20__facet"
-          d="M50,24 L50,4 M50,24 L10,27 M50,24 L90,27 M77,68 L90,27 M77,68 L90,73 M77,68 L50,96 M23,68 L10,27 M23,68 L10,73 M23,68 L50,96"
-        />
-      </svg>
-      <span className="d20__value">{value ?? '?'}</span>
-    </motion.span>
   );
 }
 

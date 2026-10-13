@@ -75,10 +75,13 @@ export function defaultDuration(e: GameEvent, view?: PlayerView | null): number 
       return 380;
     case 'gameEnded':
       return 800;
+    // the die tumbles before it shows the number (dice/DieStage.tsx): your own
+    // roll gets the centre stage, anyone else's a shorter compact one or their plate
     case 'dieRolled':
-      return 1100;
+      if (e.sides !== 2 && e.sides !== 6 && e.sides !== 20) return 1100;
+      return view && e.seat === view.viewer ? 2700 : 1700;
     case 'startingRollMade':
-      return 900;
+      return view && e.seat === view.viewer ? 2700 : 1500;
     case 'startingRollTied':
       return 1400;
     case 'startingPlayerChosen':

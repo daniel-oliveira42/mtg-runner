@@ -345,3 +345,21 @@ describe('AnimationQueue', () => {
     expect(defaultDuration({ type: 'modifierRemoved', objectId: 1, modifierId: 1 })).toBe(420);
   });
 });
+
+describe('defaultDuration for dice', () => {
+  const viewer0 = { viewer: 0 } as unknown as Parameters<typeof defaultDuration>[1];
+
+  it('holds your own roll long enough for the centre stage, and others a shorter beat', () => {
+    const own = defaultDuration({ type: 'dieRolled', seat: 0, sides: 20, result: 7 }, viewer0);
+    const theirs = defaultDuration({ type: 'dieRolled', seat: 1, sides: 20, result: 7 }, viewer0);
+    expect(own).toBeGreaterThan(theirs);
+    expect(theirs).toBeGreaterThan(1100);
+    const ownStart = defaultDuration({ type: 'startingRollMade', seat: 0, round: 1, result: 7 }, viewer0);
+    const theirStart = defaultDuration({ type: 'startingRollMade', seat: 1, round: 1, result: 7 }, viewer0);
+    expect(ownStart).toBeGreaterThan(theirStart);
+  });
+
+  it('keeps the quick number for a die with no 3D model', () => {
+    expect(defaultDuration({ type: 'dieRolled', seat: 0, sides: 8, result: 3 }, viewer0)).toBe(1100);
+  });
+});
