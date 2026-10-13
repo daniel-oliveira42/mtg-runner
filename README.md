@@ -77,6 +77,10 @@ pnpm build           # bundle de produção (Pages)
 
 Atacantes ficam destacados no combate. Para bloquear, arraste a criatura até o atacante e confirme na barra. O campo não se reorganiza à mão.
 
+Em **Configurações → Aviso do seu turno**, ajuste som, volume e notificação do sistema. Por padrão, o som toca só com a aba/janela em segundo plano; a notificação precisa ser ativada e permitida no navegador. O botão de teste funciona também em primeiro plano. A opção de título mostra “Seu turno” na aba até você voltar à mesa.
+
+O aviso acontece uma vez no começo do seu turno, incluindo turnos extras, com a mesa aberta no computador. Reconectar, mudar de fase ou reproduzir turnos já vistos ao voltar a fita não repete o aviso.
+
 ## Jogando em rede
 
 Ninguém hospeda em casa. A partida vive num Durable Object na Cloudflare (Workers Free). O Access protege o **Pages** (PIN + whitelist). HTTP do browser vai pelo proxy `/api/edge`; o WebSocket autentica com token de assento. O hostname do Worker fica sem Access.
