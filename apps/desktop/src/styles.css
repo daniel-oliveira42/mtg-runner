@@ -8073,6 +8073,11 @@ button.playerbar__crest:hover,
   font-size: 16px;
 }
 
+.flat-die__symbol {
+  width: 60%;
+  height: 60%;
+}
+
 .die-stage {
   position: fixed;
   inset: 0;

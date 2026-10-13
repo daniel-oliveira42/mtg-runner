@@ -48,6 +48,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildDie, restingQuaternion, type DieModel } from './diceFaces';
 import { accentOf, type DieSides } from './dieLabels';
 import { rollPath, rollTurns } from './rollPath';
+import { COIN_SYMBOLS } from './coinSymbols';
 
 export interface TumbleOptions {
   durationMs: number;
@@ -426,6 +427,16 @@ function paintAtlas(model: DieModel, body: string): CanvasTexture {
     g.shadowColor = 'rgba(0, 0, 0, 0.85)';
     g.shadowBlur = cell * 0.05;
     g.fillStyle = INK;
+    if (model.sides === 2) {
+      // the coin carries a face and a crown, not words
+      const size = cell * 0.62;
+      g.save();
+      g.translate(x - size / 2, y - size / 2);
+      g.scale(size / 100, size / 100);
+      g.fill(new Path2D(COIN_SYMBOLS[i === 0 ? 1 : 2]), 'evenodd');
+      g.restore();
+      return;
+    }
     const size = cell * model.labelScale * (label.length > 2 ? 0.62 : 1);
     g.font = `600 ${size}px Fraunces, Georgia, serif`;
     g.fillText(label, x, y);
