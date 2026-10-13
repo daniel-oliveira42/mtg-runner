@@ -46,6 +46,7 @@ export interface BuildDeck {
 }
 
 export const COMMANDER_DECK_SIZE = 100;
+export const MAX_COMMANDERS = 2;
 /** names a deck has before anyone named it — the first commander takes their place */
 export const PLACEHOLDER_NAMES = ['Deck novo', 'Lista colada', 'New deck', 'Pasted list'];
 const WUBRG: Color[] = ['W', 'U', 'B', 'R', 'G'];
@@ -140,16 +141,17 @@ export function removeCard(deck: BuildDeck, name: string, now: number): BuildDec
 
 /**
  * Into the command zone. A card already in the 99 moves rather than
- * duplicates. Two commanders is the most any pairing allows, so a third
- * replaces the first; a deck without a commander is named after its first one.
+ * duplicates. Once the command zone is full, adding another is a no-op.
+ * A deck without a commander is named after its first one.
  * Any card can go there — one that can't lead gets a warning, not a refusal.
  */
 export function setCommander(deck: BuildDeck, card: CardMeta | { name: string }, now: number): BuildDeck {
   const meta = 'typeLine' in card ? card : undefined;
   const key = keyOf(card.name);
   if (deck.commanders.some((c) => keyOf(c.name) === key)) return deck;
+  if (deck.commanders.length >= MAX_COMMANDERS) return deck;
   const entry = deck.cards.find((c) => keyOf(c.name) === key);
-  const commanders = [...deck.commanders, { name: entry?.name ?? card.name, count: 1, ...(entry?.print ? { print: entry.print } : {}) }].slice(-2);
+  const commanders = [...deck.commanders, { name: entry?.name ?? card.name, count: 1, ...(entry?.print ? { print: entry.print } : {}) }];
   const cards = entry
     ? entry.count > 1
       ? deck.cards.map((c) => (c === entry ? { ...c, count: c.count - 1 } : c))

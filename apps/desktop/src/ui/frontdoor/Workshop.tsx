@@ -1,26 +1,22 @@
 import { tr } from '../../i18n';
 /**
  * Oficina: the decks this browser has built, and the way into editing one.
- * A deck starts empty, from a pasted list, or as a copy of a catalog deck.
- * Saving is automatic (localStorage, `customDecks.ts`); playing one sends its
- * decklist to the edge to be resolved into a bundle the solo table can run.
+ * A deck starts empty or from a pasted list.
+ * Edits stay in a draft until the player explicitly saves to localStorage.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardPaste, CopyPlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { DeckBundle } from '../../game/deck';
-import { commanderIdentity, deckSize, emptyDeck, fromBundle, fromDecklistText, metaOf, toDecklistText, COMMANDER_DECK_SIZE, type BuildDeck } from '../../game/deckBuild';
-import { loadCustomDecks, newDeckId, saveCustomDecks, upsertDeck } from '../../game/customDecks';
+import { commanderIdentity, deckSize, emptyDeck, fromDecklistText, metaOf, toDecklistText, COMMANDER_DECK_SIZE, type BuildDeck } from '../../game/deckBuild';
 import { resolveDeckOnEdge } from '../../game/deckResolve';
-import { BUNDLES, hasRealDecks } from '../../game/setup';
+import { hasUnsavedDeckChanges, loadCustomDecks, newDeckId, saveCustomDecks, upsertDeck } from '../../game/customDecks';
 import { artCrop } from '../../game/deckGallery';
 import { Icon } from '../Icon';
 import { ColorPips } from './DeckTile';
 import { DeckBuilder, type PlayMode } from './DeckBuilder';
 import { Frame } from './Frame';
 
-const SAVE_DEBOUNCE_MS = 400;
-
-type Starting = null | 'paste' | 'copy';
+type Starting = null | 'paste';
 
 function heroOf(deck: BuildDeck): string | undefined {
   const first = deck.commanders[0];
@@ -37,28 +33,53 @@ export function Workshop({
   onArt?: (art: string | undefined) => void;
 }) {
   const [decks, setDecks] = useState<BuildDeck[]>(() => loadCustomDecks());
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [open, setOpen] = useState<BuildDeck | null>(null);
   const [starting, setStarting] = useState<Starting>(null);
   const [pasted, setPasted] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
 
-  const open = decks.find((d) => d.id === openId) ?? null;
+  const dirty = !!open && hasUnsavedDeckChanges(open, decks.find((d) => d.id === open.id));
 
   useEffect(() => {
-    const t = setTimeout(() => setSaveFailed(!saveCustomDecks(decks)), SAVE_DEBOUNCE_MS);
-    return () => clearTimeout(t);
-  }, [decks]);
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   useEffect(() => {
     onArt?.(open ? heroOf(open) : undefined);
   }, [onArt, open]);
 
-  const put = useCallback((deck: BuildDeck) => setDecks((all) => upsertDeck(all, deck)), []);
+  const put = useCallback((deck: BuildDeck) => setOpen(deck), []);
+
+  const persist = (next: BuildDeck[]) => {
+    if (!saveCustomDecks(next)) {
+      setSaveFailed(true);
+      return false;
+    }
+    setDecks(next);
+    setSaveFailed(false);
+    return true;
+  };
+
+  const save = () => {
+    if (open) persist(upsertDeck(decks, open));
+  };
+
+  const close = () => {
+    if (dirty && !window.confirm(tr("Há alterações não salvas. Sair e descartar essas alterações?"))) return;
+    setOpen(null);
+    setSaveFailed(false);
+  };
 
   const create = (deck: BuildDeck) => {
     put(deck);
-    setOpenId(deck.id);
+    setSaveFailed(false);
     setStarting(null);
     setPasted('');
   };
@@ -70,25 +91,22 @@ export function Workshop({
     create({ ...base, ...parsed, name: parsed.commanders[0]?.name ?? tr("Lista colada") });
   };
 
-  const play = useCallback(
-    async (deck: BuildDeck, mode: PlayMode) => {
-      const res = await resolveDeckOnEdge(toDecklistText(deck));
-      if (!res.ok) return { error: res.error, ...(res.missing ? { missing: res.missing } : {}) };
-      // the table is named after the deck the player gave it, not the resolver's guess
-      onPlay({ ...res.deck, name: deck.name }, mode);
-      return null;
-    },
-    [onPlay],
-  );
-
   const sorted = useMemo(() => [...decks].sort((a, b) => b.updatedAt - a.updatedAt), [decks]);
+
+  const play = async (deck: BuildDeck, mode: PlayMode) => {
+    if (dirty && !window.confirm(tr("Há alterações não salvas. Iniciar Goldfish sem salvar?"))) return null;
+    const res = await resolveDeckOnEdge(toDecklistText(deck));
+    if (!res.ok) return { error: res.error, ...(res.missing ? { missing: res.missing } : {}) };
+    onPlay({ ...res.deck, name: deck.name }, mode);
+    return null;
+  };
 
   if (open) {
     return (
       <Frame
         width="wide"
         className="workshop workshop--editing"
-        onBack={() => setOpenId(null)}
+        onBack={close}
         title={
           <input
             className="workshop__name"
@@ -97,24 +115,20 @@ export function Workshop({
             aria-label={tr("Nome do deck")}
           />
         }
-        subtitle={saveFailed ? tr("Não deu para salvar neste navegador: o deck vive só até fechar a aba.") : tr("Salvo neste navegador.")}
       >
-        <DeckBuilder deck={open} onChange={put} onPlay={play} />
+        <DeckBuilder deck={open} onChange={put} onSave={save} dirty={dirty} saveFailed={saveFailed} onPlay={play} />
       </Frame>
     );
   }
 
   return (
-    <Frame width="wide" className="workshop" onBack={onBack} title={tr("Oficina")} subtitle={tr("Monte decks com busca no Scryfall. Ficam salvos neste navegador.")}>
+    <Frame width="wide" className="workshop" onBack={onBack} title={tr("Oficina")} subtitle={tr("Monte decks com busca no Scryfall. Os decks ficam salvos apenas neste navegador e neste dispositivo.")}>
+      {saveFailed ? <p role="alert">{tr("Não deu para salvar neste navegador: o deck vive só até fechar a aba.")}</p> : null}
       <div className="workshop__start">
         <button type="button" className="btn-hero btn-hero--sm" onClick={() => create(emptyDeck(newDeckId(), Date.now()))}>
           <Icon icon={Plus} size={14} />{tr("Novo deck")}</button>
         <button type="button" className={`btn-ghost${starting === 'paste' ? ' btn--picked' : ''}`} onClick={() => setStarting(starting === 'paste' ? null : 'paste')}>
           <Icon icon={ClipboardPaste} size={14} />{tr("Colar lista")}</button>
-        {hasRealDecks ? (
-          <button type="button" className={`btn-ghost${starting === 'copy' ? ' btn--picked' : ''}`} onClick={() => setStarting(starting === 'copy' ? null : 'copy')}>
-            <Icon icon={CopyPlus} size={14} />{tr("Copiar um deck da caixa")}</button>
-        ) : null}
       </div>
 
       {starting === 'paste' ? (
@@ -131,20 +145,8 @@ export function Workshop({
         </div>
       ) : null}
 
-      {starting === 'copy' ? (
-        <ul className="workshop__catalog">
-          {BUNDLES.map((b) => (
-            <li key={b.name}>
-              <button type="button" className="btn-ghost" onClick={() => create(fromBundle(b, newDeckId(), Date.now()))}>
-                {b.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
       {sorted.length === 0 ? (
-        <p className="workshop__empty">{tr("Nenhum deck ainda. Comece um novo, cole uma lista do Moxfield ou copie um deck da caixa.")}</p>
+        <p className="workshop__empty">{tr("Nenhum deck ainda. Comece um novo ou cole uma lista do Moxfield.")}</p>
       ) : (
         <ul className="workshop__decks">
           {sorted.map((d) => {
@@ -152,7 +154,7 @@ export function Workshop({
             const hero = heroOf(d);
             return (
               <li key={d.id} className="workshop__deck" onMouseEnter={() => onArt?.(hero)}>
-                <button type="button" className="workshop__open" onClick={() => setOpenId(d.id)}>
+                <button type="button" className="workshop__open" onClick={() => { setOpen(d); setSaveFailed(false); }}>
                   <span className="workshop__thumb" style={hero ? { backgroundImage: `url("${hero}")` } : undefined} />
                   <span className="workshop__deck-text">
                     <strong>{d.name}</strong>
@@ -168,7 +170,7 @@ export function Workshop({
                     type="button"
                     className="btn-ghost btn--danger"
                     onClick={() => {
-                      setDecks((all) => all.filter((x) => x.id !== d.id));
+                      persist(decks.filter((x) => x.id !== d.id));
                       setConfirmDelete(null);
                     }}
                     onMouseLeave={() => setConfirmDelete(null)}

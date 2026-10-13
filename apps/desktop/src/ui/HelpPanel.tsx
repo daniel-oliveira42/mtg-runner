@@ -69,7 +69,6 @@ export function HelpPanel({ onClose, onTutorial, tableMode = false }: { onClose:
   const keys = tableMode ? KEYS.filter(k => !['E', 'B', 'R', 'H', tr('Espaço')].includes(k.key)) : KEYS;
   return (
     <Dialog title={tr("Ajuda")} eyebrow={tr("Gestos e atalhos")} width="wide" className="help-modal" onClose={onClose}>
-      {onTutorial && <button type="button" className="btn-primary" onClick={onTutorial}>{tr("Tutorial da mesa")}</button>}
       <div className="help-modal__body">
         <section className="help-section">
           <h3 className="help-section__title">{tr("Gestos")}</h3>
@@ -102,6 +101,12 @@ export function HelpPanel({ onClose, onTutorial, tableMode = false }: { onClose:
           </dl>
         </section>
       </div>
+      {onTutorial && (
+        <section className="help-section help-modal__tutorial" aria-labelledby="help-tutorial-title">
+          <h3 id="help-tutorial-title" className="help-section__title">{tr("Ajuda e aprendizado")}</h3>
+          <button type="button" className="btn-ghost" onClick={onTutorial}>{tr("Tutorial da mesa")}</button>
+        </section>
+      )}
     </Dialog>
   );
 }

@@ -3,11 +3,11 @@ import { tr } from '../../i18n';
  * Editing one workshop deck: Scryfall search on the left, the list and what
  * it adds up to on the right. Every change is a pure `deckBuild` step handed
  * up through `onChange`; the curves and warnings are derived on render, so
- * they follow each edit. Nothing here blocks a deck — warnings only.
+ * they follow each edit. Quantity controls follow the singleton exceptions.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Color } from '@mtg-runner/engine';
-import { Copy, Crown, Fish, Loader2, Minus, Play, Plus, Search, Trash2, Undo2 } from 'lucide-react';
+import { Copy, Crown, Fish, Loader2, Minus, Monitor, Save, Plus, Search, Trash2, Undo2 } from 'lucide-react';
 import {
   addCard,
   buildCurve,
@@ -27,6 +27,7 @@ import {
   toDecklistText,
   unsetCommander,
   COMMANDER_DECK_SIZE,
+  MAX_COMMANDERS,
   type BuildDeck,
   type CardMeta,
 } from '../../game/deckBuild';
@@ -89,9 +90,15 @@ export function DeckBuilder({
   deck,
   onChange,
   onPlay,
+  onSave,
+  dirty,
+  saveFailed = false,
 }: {
   deck: BuildDeck;
   onChange: (next: BuildDeck) => void;
+  onSave: () => void;
+  dirty: boolean;
+  saveFailed?: boolean;
   /** resolve on the edge and sit down with it; resolves to an error to show, or null once the table opens */
   onPlay: (deck: BuildDeck, mode: PlayMode) => Promise<{ error: string; missing?: string[] } | null>;
 }) {
@@ -105,6 +112,7 @@ export function DeckBuilder({
   const [playing, setPlaying] = useState<PlayMode | null>(null);
   const [playError, setPlayError] = useState<{ error: string; missing?: string[] } | null>(null);
   const [hydrating, setHydrating] = useState(false);
+  const [commanderLimitWarning, setCommanderLimitWarning] = useState(false);
 
   // `onChange` from a parent re-render must not restart the hydration below
   const deckRef = useRef(deck);
@@ -154,11 +162,30 @@ export function DeckBuilder({
 
   const edit = (next: BuildDeck) => {
     setPlayError(null);
+    setCommanderLimitWarning(false);
+    deckRef.current = next;
     onChange(next);
   };
 
-  const add = (m: CardMeta) => edit(addCard(deck, m, Date.now()));
-  const makeCommander = (card: CardMeta | { name: string }) => edit(setCommander(deck, card, Date.now()));
+  const add = (m: CardMeta) => {
+    const current = deckRef.current;
+    const present = [...current.cards, ...current.commanders].some((c) => keyOf(c.name) === keyOf(m.name));
+    if (present && !ignoresSingleton(m)) return;
+    edit(addCard(current, m, Date.now()));
+  };
+  const adjustCount = (name: string, delta: number) => {
+    const current = deckRef.current;
+    const count = current.cards.find((c) => keyOf(c.name) === keyOf(name))?.count ?? 0;
+    edit(setCount(current, name, count + delta, Date.now()));
+  };
+  const makeCommander = (card: CardMeta | { name: string }) => {
+    if (deck.commanders.some((c) => keyOf(c.name) === keyOf(card.name))) return;
+    if (deck.commanders.length >= MAX_COMMANDERS) {
+      setCommanderLimitWarning(true);
+      return;
+    }
+    edit(setCommander(deck, card, Date.now()));
+  };
   const remove = (name: string) => {
     setRemoved({ before: deck, name });
     edit(removeCard(deck, name, Date.now()));
@@ -198,11 +225,13 @@ export function DeckBuilder({
 
   const countIn = (name: string): number => deck.cards.find((c) => keyOf(c.name) === keyOf(name))?.count ?? 0;
   const isCommander = (name: string) => deck.commanders.some((c) => keyOf(c.name) === keyOf(name));
-  const shownPreview = preview ?? search.results[0] ?? null;
+  const defaultPreview = [...deck.commanders, ...deck.cards].map((c) => metaOf(deck, c.name)).find((m) => m?.image);
+  const shownPreview = preview ?? search.results[0] ?? defaultPreview ?? null;
 
   return (
     <div className="builder">
       <section className="builder__search" aria-label={tr("Buscar cartas")}>
+        <h2 className="builder__search-title">{tr("Adicionar cartas")}</h2>
         <label className="builder__query">
           <Icon icon={Search} size={14} />
           <input
@@ -223,10 +252,21 @@ export function DeckBuilder({
             <span>{tr("Escolha um comandante para filtrar pela identidade de cor.")}</span>
           )}
         </div>
+        {query.trim().length < 2 ? (
+          <div className="builder__search-guide">
+            <p>{tr("Busque pelo nome ou use um filtro rápido.")}</p>
+            <div className="builder__quick-filters">
+              <button type="button" onClick={() => setQuery('t:creature')}>{tr("Criaturas")}</button>
+              <button type="button" onClick={() => setQuery('t:land')}>{tr("Terrenos")}</button>
+              <button type="button" onClick={() => setQuery('o:draw')}>{tr("Compra de cartas")}</button>
+            </div>
+          </div>
+        ) : null}
         {search.error ? <p className="builder__error">{search.error}</p> : null}
-        <ul className="builder__results">
+        {query.trim().length >= 2 ? <ul className="builder__results">
           {search.results.map((m) => {
-            const n = countIn(m.name);
+            const n = countIn(m.name) + (isCommander(m.name) ? 1 : 0);
+            const alreadyInDeck = n > 0 && !ignoresSingleton(m);
             const off = !!identity && m.colorIdentity.some((c) => !identity.includes(c));
             return (
               <li key={m.name} className={`builder__result${off ? ' is-off' : ''}`} onMouseEnter={() => setPreview(m)}>
@@ -238,14 +278,16 @@ export function DeckBuilder({
                 <CostSymbols cost={m.manaCost} />
                 <span className="builder__result-actions">
                   {canBeCommander(m) && !isCommander(m.name) ? (
-                    <button type="button" className="btn-ghost btn--sm" onClick={() => makeCommander(m)} title={tr("Pôr como comandante")}>
+                    <button type="button" className="btn-ghost btn--sm" onClick={() => makeCommander(m)} title={tr("Pôr como comandante")} aria-label={tr("Pôr {0} como comandante", [m.name])}>
                       <Icon icon={Crown} size={14} />
                     </button>
                   ) : null}
-                  <button type="button" className="btn-ghost btn--sm" onClick={() => add(m)} title={tr("Adicionar ao deck")}>
+                  {alreadyInDeck ? <span className="builder__present">{tr("No deck")}</span> : (
+                  <button type="button" className="btn-ghost btn--sm" onClick={() => add(m)} title={tr("Adicionar ao deck")} aria-label={tr("Adicionar {0} ao deck", [m.name])}>
                     <Icon icon={Plus} size={14} />
                     {n > 0 ? <span className="builder__incount">{n}</span> : null}
                   </button>
+                  )}
                 </span>
               </li>
             );
@@ -253,12 +295,22 @@ export function DeckBuilder({
           {!search.busy && query.trim().length >= 2 && search.results.length === 0 && !search.error ? (
             <li className="builder__none">{tr("Nada encontrado.")}</li>
           ) : null}
-        </ul>
+        </ul> : null}
         {shownPreview?.image ? (
           <figure className="builder__preview">
             <img src={shownPreview.image} alt={shownPreview.name} draggable={false} />
           </figure>
         ) : null}
+        <div className="builder__storage">
+          <Icon icon={Monitor} size={16} />
+          <div>
+            <span className="builder__storage-title">{tr("Salvamento local")}</span>
+            <p role="status" className={saveFailed ? 'is-error' : dirty ? 'is-pending' : 'is-saved'}>
+              {saveFailed ? tr("Não deu para salvar. Suas alterações continuam no editor. Tente novamente.") : dirty ? tr("Alterações não salvas.") : tr("Salvo apenas neste navegador e neste dispositivo.")}
+            </p>
+            {dirty || saveFailed ? <p>{tr("Ao salvar, o deck fica apenas neste navegador e neste dispositivo.")}</p> : null}
+          </div>
+        </div>
       </section>
 
       <section className="builder__deck" aria-label={tr("O deck")}>
@@ -276,6 +328,10 @@ export function DeckBuilder({
           </div>
           <PipBreakdown pips={pips} />
         </div>
+
+        {commanderLimitWarning ? (
+          <p className="builder__error" role="alert">{tr("O deck já tem 2 comandantes. Remova um deles antes de adicionar outro.")}</p>
+        ) : null}
 
         {warnings.length ? (
           <ul className="builder__warnings">
@@ -307,24 +363,29 @@ export function DeckBuilder({
                       className={`builder__row${row.offIdentity ? ' is-off' : ''}${row.meta ? '' : ' is-unknown'}`}
                       onMouseEnter={() => row.meta && setPreview(row.meta)}
                     >
-                      <span className="builder__qty">
+                      {commander || unlimited || row.count > 1 ? (
+                      <span className={`builder__qty${!commander && unlimited ? ' builder__qty--stepper' : ' builder__qty--compact'}`}>
                         {commander ? (
                           <Icon icon={Crown} size={13} />
-                        ) : (
+                        ) : unlimited ? (
                           <>
-                            <button type="button" className="btn-ghost btn--sm" onClick={() => edit(setCount(deck, row.name, row.count - 1, Date.now()))} title={tr("Uma cópia a menos")}>
-                              <Icon icon={Minus} size={12} />
+                            <button type="button" className="builder__qty-button" onClick={() => adjustCount(row.name, -1)} title={tr("Uma cópia a menos")} aria-label={tr("Remover uma cópia de {0}", [row.name])}>
+                              <Icon icon={Minus} size={16} />
                             </button>
-                            <span className={row.count > 1 && !unlimited ? 'is-warn' : ''}>{row.count}</span>
-                            <button type="button" className="btn-ghost btn--sm" onClick={() => edit(setCount(deck, row.name, row.count + 1, Date.now()))} title={tr("Uma cópia a mais")}>
-                              <Icon icon={Plus} size={12} />
+                            <span className="builder__qty-value">{row.count}</span>
+                            <button type="button" className="builder__qty-button" onClick={() => adjustCount(row.name, 1)} title={tr("Uma cópia a mais")} aria-label={tr("Adicionar uma cópia de {0}", [row.name])}>
+                              <Icon icon={Plus} size={16} />
                             </button>
                           </>
-                        )}
+                        ) : <span className="is-warn" aria-label={tr("{0} cópias de {1}", [row.count, row.name])}>{row.count}×</span>}
                       </span>
+                      ) : null}
                       <span className="builder__name">{row.name}</span>
                       <CostSymbols cost={row.meta?.manaCost} />
                       <span className="builder__row-actions">
+                        {!commander && !unlimited && row.count > 1 ? (
+                          <button type="button" className="btn-ghost btn--sm builder__keep-one" onClick={() => edit(setCount(deckRef.current, row.name, 1, Date.now()))} aria-label={tr("Manter só uma cópia de {0}", [row.name])}>{tr("Manter só uma")}</button>
+                        ) : null}
                         {commander ? (
                           <button type="button" className="btn-ghost btn--sm" onClick={() => edit(unsetCommander(deck, row.name, Date.now()))} title={tr("Tirar do comando (volta para o deck)")}>{tr("Tirar do comando")}</button>
                         ) : (
@@ -333,11 +394,12 @@ export function DeckBuilder({
                             className={`btn-ghost btn--sm${row.meta && canBeCommander(row.meta) ? ' is-able' : ''}`}
                             onClick={() => makeCommander(row.meta ?? { name: row.name })}
                             title={tr("Pôr como comandante")}
+                            aria-label={tr("Pôr {0} como comandante", [row.name])}
                           >
                             <Icon icon={Crown} size={13} />
                           </button>
                         )}
-                        <button type="button" className="btn-ghost btn--sm" onClick={() => remove(row.name)} title={tr("Tirar do deck")}>
+                        <button type="button" className="btn-ghost btn--sm" onClick={() => remove(row.name)} title={tr("Tirar do deck")} aria-label={tr("Remover {0} do deck", [row.name])}>
                           <Icon icon={Trash2} size={13} />
                         </button>
                       </span>
@@ -377,8 +439,8 @@ export function DeckBuilder({
           <button type="button" className="btn-ghost" disabled={!!playing || size === 0} onClick={() => play('goldfish')}>
             <Icon icon={playing === 'goldfish' ? Loader2 : Fish} size={14} className={playing === 'goldfish' ? 'builder__spin' : undefined} /> Goldfish
           </button>
-          <button type="button" className="btn-hero btn-hero--sm" disabled={!!playing || size === 0} onClick={() => play('bots')}>
-            <Icon icon={playing === 'bots' ? Loader2 : Play} size={14} className={playing === 'bots' ? 'builder__spin' : undefined} />{tr("Jogar contra bots")}</button>
+          <button type="button" className="btn-hero btn-hero--sm" disabled={!!playing || !dirty} onClick={onSave}>
+            <Icon icon={Save} size={14} />{tr("Salvar")}</button>
         </footer>
       </section>
     </div>

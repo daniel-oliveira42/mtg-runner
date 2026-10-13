@@ -75,12 +75,25 @@ describe('editing', () => {
     expect(d.cards).toEqual([{ name: 'Vessa, Tidebinder', count: 1 }]);
   });
 
-  it('keeps at most two commanders, the newest ones', () => {
+  it('rejects a third commander without replacing either existing commander', () => {
     const a = meta('A', 'Legendary Creature', '{W}', 1, ['W']);
     const b = meta('B', 'Legendary Creature', '{U}', 1, ['U']);
     const c = meta('C', 'Legendary Creature', '{B}', 1, ['B']);
-    const d = setCommander(setCommander(setCommander(fresh(), a, T), b, T), c, T);
-    expect(d.commanders.map((x) => x.name)).toEqual(['B', 'C']);
+    const d = setCommander(setCommander(fresh(), a, T), b, T);
+    expect(setCommander(d, c, T + 1)).toBe(d);
+    expect(d.commanders.map((x) => x.name)).toEqual(['A', 'B']);
+    expect(d.meta['c']).toBeUndefined();
+  });
+
+  it('keeps a rejected commander in the deck and allows it after a slot is freed', () => {
+    const d = addCard(setCommander(setCommander(fresh(), LEADER, T), BEAR, T), ORB, T);
+    expect(setCommander(d, ORB, T + 1)).toBe(d);
+    expect(setCommander(d, { name: 'quiet orb' }, T + 1)).toBe(d);
+    expect(setCommander(d, { name: LEADER.name.toLowerCase() }, T + 1)).toBe(d);
+    expect(d.cards).toEqual([{ name: ORB.name, count: 1 }]);
+    const next = setCommander(unsetCommander(d, BEAR.name, T + 1), ORB, T + 2);
+    expect(next.commanders.map((x) => x.name)).toEqual([LEADER.name, ORB.name]);
+    expect(next.cards).toEqual([{ name: BEAR.name, count: 1 }]);
   });
 
   it('removeCard also clears a commander', () => {

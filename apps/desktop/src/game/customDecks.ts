@@ -64,6 +64,13 @@ export function upsertDeck(decks: readonly BuildDeck[], deck: BuildDeck): BuildD
   return [deck, ...rest];
 }
 
+/** Card data hydration and edit timestamps do not change the player's decklist. */
+export function hasUnsavedDeckChanges(draft: BuildDeck, saved?: BuildDeck): boolean {
+  if (!saved) return true;
+  const content = (deck: BuildDeck) => JSON.stringify([deck.name, deck.commanders, deck.cards]);
+  return content(draft) !== content(saved);
+}
+
 export function newDeckId(): string {
   try {
     return crypto.randomUUID();
