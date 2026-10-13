@@ -120,6 +120,9 @@ import { MarksDock, TableDragLayer } from './TableDragLayer';
 import { batchOutcome } from './tableGestures';
 import { isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 import { RotateCcw } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { DieStage } from './dice/DieStage';
+import type { DieSides } from './dice/dieLabels';
 import { Icon } from './Icon';
 
 const noop = () => {};
@@ -424,6 +427,19 @@ export function Table({
     onReorderStack: gesturesOn ? (stackId: number, position: number) => table.act({ type: 'manual.reorderStack', seat: youSeat, stackId, position }) : undefined,
   };
   const shufflingSeat = snapshot.event?.type === 'libraryShuffled' ? snapshot.event.seat : null;
+  // a manual roll of anyone's, or your own "quem começa?" d20 — the others roll on their plates
+  const rollEvent = snapshot.event;
+  const dieRoll: { key: string; sides: DieSides; value: number; seat: Seat } | null =
+    rollEvent?.type === 'dieRolled' && (rollEvent.sides === 2 || rollEvent.sides === 6 || rollEvent.sides === 20)
+      ? {
+          key: `${snapshot.epoch}-${narrative.turns.at(-1)?.facts.at(-1)?.id}`,
+          sides: rollEvent.sides,
+          value: rollEvent.result,
+          seat: rollEvent.seat,
+        }
+      : rollEvent?.type === 'startingRollMade' && rollEvent.seat === youSeat
+        ? { key: `start-${rollEvent.round}-${rollEvent.seat}`, sides: 20, value: rollEvent.result, seat: rollEvent.seat }
+        : null;
   const active = view.players[view.turn.active]?.name ?? '';
   const nSeats = view.players.length;
   const { opponents, triptych, columns: seatCols, seats: allSeats } =
@@ -814,13 +830,24 @@ export function Table({
         />
       )}
       {zoom.open && safeInspected && <CardZoom inspected={safeInspected} side={zoom.side} />}
-      {snapshot.event?.type === 'dieRolled' && (
+      <AnimatePresence>
+        {dieRoll && (
+          <DieStage
+            key={dieRoll.key}
+            sides={dieRoll.sides}
+            value={dieRoll.value}
+            seat={dieRoll.seat}
+            who={view.players[dieRoll.seat]?.name ?? `assento ${dieRoll.seat}`}
+            own={dieRoll.seat === youSeat}
+          />
+        )}
+      </AnimatePresence>
+      {/* a card's own odd die (d4, d8…) has no 3D model: just the number */}
+      {snapshot.event?.type === 'dieRolled' && !dieRoll && (
         <div className="dice-toast" key={`${snapshot.epoch}-${narrative.turns.at(-1)?.facts.at(-1)?.id}`}>
           <span className="dice-toast__who">{view.players[snapshot.event.seat]?.name}</span>
-          <span className="dice-toast__die">{snapshot.event.sides === 2 ? 'moeda' : `d${snapshot.event.sides}`}</span>
-          <b className="dice-toast__result">
-            {snapshot.event.sides === 2 ? (snapshot.event.result === 1 ? 'cara' : 'coroa') : snapshot.event.result}
-          </b>
+          <span className="dice-toast__die">d{snapshot.event.sides}</span>
+          <b className="dice-toast__result">{snapshot.event.result}</b>
         </div>
       )}
       {/* ADR-051: shown from the first roll/pick through the reveal, gone the moment hands start being dealt. */}
@@ -830,6 +857,7 @@ export function Table({
           youSeat={youSeat}
           firstPlayer={view.firstPlayer}
           pending={snapshot.pending}
+          rollingSeat={snapshot.event?.type === 'startingRollMade' ? snapshot.event.seat : null}
           onRoll={() => {
             const p = snapshot.pending;
             if (p && isFullDecision(p) && p.kind === 'startingRoll' && p.seat === youSeat) {
