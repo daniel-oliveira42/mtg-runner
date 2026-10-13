@@ -6509,7 +6509,7 @@ button.playerbar__crest:hover,
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 1px 7px 1px 2px;
+  padding: 0;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -6520,12 +6520,6 @@ button.playerbar__crest:hover,
 
 .playerbar__mana-toggle {
   cursor: pointer;
-}
-
-.playerbar__mana-toggle:hover,
-.playerbar__mana.is-open .playerbar__mana-toggle {
-  background: #ffffff0d;
-  box-shadow: inset 0 0 0 1px var(--gold-3);
 }
 
 .mana-orb {
@@ -6575,7 +6569,7 @@ button.playerbar__crest:hover,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 2px 7px 2px 3px;
+  padding: 2px 3px;
   border-radius: 999px;
   background: radial-gradient(ellipse at center, #f3d48a26, transparent 75%);
   box-shadow: 0 0 0 1px #f3d48a66, 0 0 10px #f3d48a55;
