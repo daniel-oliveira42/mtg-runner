@@ -1,6 +1,8 @@
 /**
- * Dice drawn in 3D: a dark metal body, gold edges and labels, lit warm from
- * above with a rim light in the seat's hue. Loaded on demand (Die3D.tsx
+ * Dice drawn in 3D, each in the roller's colour: a body in the seat's hue,
+ * gold edges and ivory labels, lit from just above the camera with a rim
+ * light in the same hue. The face that came up lights up unshaded once the die
+ * lands, so the number the table reads is the one the caption names. Loaded on demand (Die3D.tsx
  * `preloadDice`) so three.js never weighs on the first paint.
  *
  * ONE WebGL renderer serves every die on screen: each die keeps its own scene
@@ -18,6 +20,7 @@
 import {
   ACESFilmicToneMapping,
   AmbientLight,
+  BufferGeometry,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -26,7 +29,9 @@ import {
   Group,
   LineBasicMaterial,
   LineSegments,
+  Float32BufferAttribute,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   PMREMGenerator,
@@ -56,17 +61,27 @@ export interface DieScene {
   dispose(): void;
 }
 
-const BODY = '#1e2433';
+/** What the body is mixed toward from the roller's hue, so the labels keep their contrast. */
+const SHADE = '#10131a';
 const GOLD = '#f3d48a';
-const EDGE = '#d8a44a';
+const INK = '#fff6e2';
+const EDGE = '#f3d48a';
 const CRIT = '#ffd36b';
 const FUMBLE = '#ff4a3d';
 const CAMERA_Z = 5.4;
 const DOLLY_Z = 4.5;
 const RIM = 2;
 
-/** Resting a touch off face-on, so even the d6 and the coin read as solids. */
-const TILT = new Quaternion().setFromEuler(new Euler(-0.3, 0.34, 0));
+/**
+ * The d6 and the coin rest a touch off face-on so they read as solids; the
+ * d20 rests square to the camera — its neighbouring faces sit close enough
+ * that any tilt makes another number look like the result.
+ */
+const TILT: Record<DieSides, Quaternion> = {
+  2: new Quaternion().setFromEuler(new Euler(-0.32, 0.26, 0)),
+  6: new Quaternion().setFromEuler(new Euler(-0.32, 0.36, 0)),
+  20: new Quaternion(),
+};
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 
@@ -141,7 +156,7 @@ function draw(e: Engine, scene: Scene, camera: PerspectiveCamera, target: Canvas
   target.drawImage(e.renderer.domElement, 0, 0, w, h, 0, 0, w, h);
 }
 
-// ---------------------------------------------------------------- per-die assets, shared by every die of a size
+// ---------------------------------------------------------------- per-die assets, shared by every die of a size and colour
 
 interface Kit {
   model: DieModel;
@@ -149,33 +164,65 @@ interface Kit {
   material: MeshStandardMaterial;
   edges: EdgesGeometry;
   edgeMaterial: LineBasicMaterial;
+  /** the triangles of each face, for lighting up the result (faces[value - 1]) */
+  faces: BufferGeometry[];
 }
 
-const kits = new Map<DieSides, Kit>();
+const kits = new Map<string, Kit>();
 
-function kitFor(sides: DieSides): Kit {
-  let kit = kits.get(sides);
+/** Each seat rolls its own colour: the body is the seat's hue, darkened enough for the labels. */
+function kitFor(sides: DieSides, hue: string): Kit {
+  const id = `${sides}:${hue}`;
+  let kit = kits.get(id);
   if (!kit) {
     const model = buildDie(sides);
-    const atlas = paintAtlas(model);
+    const body = new Color(hue).lerp(new Color(SHADE), 0.52);
+    const atlas = paintAtlas(model, `#${body.getHexString()}`);
     kit = {
       model,
       atlas,
-      material: new MeshStandardMaterial({ map: atlas, metalness: 0.5, roughness: 0.38, flatShading: true }),
+      material: new MeshStandardMaterial({ map: atlas, metalness: 0.45, roughness: 0.4, flatShading: true }),
       edges: new EdgesGeometry(model.geometry, 20),
       edgeMaterial: new LineBasicMaterial({ color: EDGE }),
+      faces: model.faces.map((f) => faceGeometry(model, f.normal)),
     };
-    kits.set(sides, kit);
+    kits.set(id, kit);
   }
   return kit;
+}
+
+/** The triangles of `model` that face along `normal`, nudged out so they draw over the body. */
+function faceGeometry(model: DieModel, normal: Vector3): BufferGeometry {
+  const pos = model.geometry.getAttribute('position');
+  const uv = model.geometry.getAttribute('uv');
+  const p: number[] = [];
+  const t: number[] = [];
+  const a = new Vector3();
+  const b = new Vector3();
+  const c = new Vector3();
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i);
+    b.fromBufferAttribute(pos, i + 1);
+    c.fromBufferAttribute(pos, i + 2);
+    const n = new Vector3().subVectors(b, a).cross(new Vector3().subVectors(c, a)).normalize();
+    if (n.dot(normal) < 0.999) continue;
+    for (const [k, v] of [a, b, c].entries()) {
+      v.addScaledVector(normal, 0.004);
+      p.push(v.x, v.y, v.z);
+      t.push(uv.getX(i + k), uv.getY(i + k));
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(t, 2));
+  return g;
 }
 
 /** Build the renderer, the labels and the shaders now, so the first roll does not stall. */
 export async function warmDice(): Promise<void> {
   await loadFont();
   const e = getEngine();
-  const { scene, camera } = stageFor(kitFor(20), GOLD, e.env);
-  for (const sides of [2, 6] as const) kitFor(sides);
+  const { scene, camera } = stageFor(kitFor(20, GOLD), GOLD, e.env);
   await e.renderer.compileAsync(scene, camera);
 }
 
@@ -191,17 +238,21 @@ function stageFor(kit: Kit, hue: string, env: Texture) {
   camera.position.set(0, 0, CAMERA_Z);
   const mesh = new Mesh(kit.model.geometry, kit.material);
   mesh.add(new LineSegments(kit.edges, kit.edgeMaterial));
+  // the result face, drawn unlit over the body once the die lands (opacity 0 until then)
+  const glow = new Mesh(kit.faces[0], new MeshBasicMaterial({ map: kit.atlas, transparent: true, opacity: 0, depthWrite: false }));
+  mesh.add(glow);
   const lift = new Group();
   lift.add(mesh);
   scene.add(lift);
   scene.add(new AmbientLight(0xffffff, 0.25));
-  const key = new DirectionalLight(0xfff1d0, 2.4);
-  key.position.set(-3, 4, 5);
+  // from just above the camera: the face turned to the viewer is the brightest one
+  const key = new DirectionalLight(0xfff1d0, 1.9);
+  key.position.set(-1, 2, 6);
   scene.add(key);
   const rim = new PointLight(new Color(hue), RIM, 0, 0);
   rim.position.set(2.6, -2.2, 2.6);
   scene.add(rim);
-  return { scene, camera, mesh, lift, rim };
+  return { scene, camera, mesh, lift, rim, glow };
 }
 
 // ---------------------------------------------------------------- one die
@@ -209,11 +260,13 @@ function stageFor(kit: Kit, hue: string, env: Texture) {
 export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: DieSides; motion: 'full' | 'reduced' }): Promise<DieScene> {
   await loadFont();
   const e = getEngine();
-  const kit = kitFor(opts.sides);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('no 2d context');
   const hue = getComputedStyle(canvas).getPropertyValue('--hue').trim() || GOLD;
-  const { scene, camera, mesh, lift, rim } = stageFor(kit, hue, e.env);
+  const kit = kitFor(opts.sides, hue);
+  const { scene, camera, mesh, lift, rim, glow } = stageFor(kit, hue, e.env);
+  const glowMaterial = glow.material as MeshBasicMaterial;
+  let glowTarget = 0;
   const baseRim = rim.color.clone();
   mesh.quaternion.setFromAxisAngle(new Vector3(1, 0.4, 0.2).normalize(), 0.7);
 
@@ -285,6 +338,10 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
         tumble(now, dt);
         dirty = true;
       }
+      if (Math.abs(glowMaterial.opacity - glowTarget) > 0.005) {
+        glowMaterial.opacity += (glowTarget - glowMaterial.opacity) * Math.min(1, 0.15 * dt);
+        dirty = true;
+      }
       if (Math.abs(rim.intensity - rimTarget) > 0.01) {
         rim.intensity += (rimTarget - rim.intensity) * Math.min(1, 0.12 * dt);
         dirty = true;
@@ -301,6 +358,10 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
     rim.color.set(accent === 'crit' ? CRIT : accent === 'fumble' ? FUMBLE : baseRim);
     rim.intensity = accent ? 9 : 5;
     rimTarget = accent ? 4 : RIM;
+    glow.geometry = kit.faces[value - 1]!;
+    // brighter than any lit face, and never tinted: the number must stay legible
+    glowMaterial.color.setScalar(1.6);
+    glowTarget = 1;
     dirty = true;
   };
 
@@ -310,12 +371,13 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
       camera.position.z = CAMERA_Z;
       rim.color.copy(baseRim);
       rimTarget = RIM;
+      glowMaterial.opacity = glowTarget = 0;
       dirty = true;
       if (value === null) {
         mode = 'idle';
         return Promise.resolve();
       }
-      restingQuaternion(kit.model.faces[value - 1]!, target).premultiply(TILT);
+      restingQuaternion(kit.model.faces[value - 1]!, target).premultiply(TILT[opts.sides]);
       if (how === 'snap') {
         mesh.quaternion.copy(target);
         lift.position.y = 0;
@@ -350,6 +412,7 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
       done = null;
       observer.disconnect();
       e.dice.delete(die);
+      glowMaterial.dispose();
     },
   };
 }
@@ -358,14 +421,14 @@ function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 }
 
-/** The label atlas: the body colour everywhere, each value in gold in its own cell. */
-function paintAtlas(model: DieModel): CanvasTexture {
+/** The label atlas: the body colour everywhere, each value in ivory in its own cell. */
+function paintAtlas(model: DieModel, body: string): CanvasTexture {
   const cell = 256;
   const c = document.createElement('canvas');
   c.width = model.cols * cell;
   c.height = model.rows * cell;
   const g = c.getContext('2d')!;
-  g.fillStyle = BODY;
+  g.fillStyle = body;
   g.fillRect(0, 0, c.width, c.height);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -376,9 +439,9 @@ function paintAtlas(model: DieModel): CanvasTexture {
     const y = (row + 1 - model.anchor[1]) * cell;
     const size = cell * model.labelScale * (label.length > 2 ? 0.62 : 1);
     g.font = `600 ${size}px Fraunces, Georgia, serif`;
-    g.shadowColor = 'rgba(0, 0, 0, 0.75)';
-    g.shadowBlur = cell * 0.04;
-    g.fillStyle = GOLD;
+    g.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    g.shadowBlur = cell * 0.05;
+    g.fillStyle = INK;
     g.fillText(label, x, y);
     // 6 and 9 are underlined so they read the right way up
     if (label === '6' || label === '9') {
