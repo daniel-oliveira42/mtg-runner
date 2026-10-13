@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Narrowing a pile of cards in the card sheets (library search, graveyard,
  * exile): a text query over name, types and subtypes, and type chips with
@@ -12,14 +13,14 @@ export type TypeKey = 'Creature' | 'Land' | 'Instant' | 'Sorcery' | 'Artifact' |
 const ORDER: TypeKey[] = ['Creature', 'Land', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'other'];
 
 export const TYPE_LABEL: Record<TypeKey, string> = {
-  Creature: 'Criaturas',
-  Land: 'Terrenos',
-  Instant: 'Instantâneas',
-  Sorcery: 'Feitiços',
-  Artifact: 'Artefatos',
-  Enchantment: 'Encantamentos',
+  get Creature() { return tr("Criaturas"); },
+  get Land() { return tr("Terrenos"); },
+  get Instant() { return tr("Instantâneas"); },
+  get Sorcery() { return tr("Feitiços"); },
+  get Artifact() { return tr("Artefatos"); },
+  get Enchantment() { return tr("Encantamentos"); },
   Planeswalker: 'Planeswalkers',
-  other: 'Outras',
+  get other() { return tr("Outras"); },
 };
 
 export function matchesQuery(card: Filterable, query: string): boolean {

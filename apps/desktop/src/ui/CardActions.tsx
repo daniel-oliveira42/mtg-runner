@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Small manual-kit pieces shared across the table. Every button is a `manual.*`
  * action through the engine (ADR-004/027) — never a free client move. The
@@ -13,7 +14,7 @@ export function AssistButtons({ card, view, table }: { card: ObjectView; view: P
   if (!assists.length || !view.players[table.youSeat]?.manualAllowed) return null;
   return (
     <div className="assists">
-      <span className="assists__label">Atalhos</span>
+      <span className="assists__label">{tr("Atalhos")}</span>
       {assists.map((a) => (
         <button
           key={a.label}
@@ -78,7 +79,7 @@ export function manaButtons(table: Table, view: PlayerView, player: Seat) {
             <button
               type="button"
               disabled={locked || !(pool[pip] ?? 0)}
-              aria-label={`tirar ${pip}`}
+              aria-label={tr("tirar {0}", [pip])}
               onClick={(e) => (e.stopPropagation(), bump(pip, -1))}
             >
               −
@@ -86,7 +87,7 @@ export function manaButtons(table: Table, view: PlayerView, player: Seat) {
             <b className={pipClass(pip)} title={pip}>
               {pipGlyph(pip)}
             </b>
-            <button type="button" disabled={locked} aria-label={`pôr ${pip}`} onClick={(e) => (e.stopPropagation(), bump(pip, 1))}>
+            <button type="button" disabled={locked} aria-label={tr("pôr {0}", [pip])} onClick={(e) => (e.stopPropagation(), bump(pip, 1))}>
               +
             </button>
           </span>
@@ -102,7 +103,7 @@ export function manaButtons(table: Table, view: PlayerView, player: Seat) {
                 key={src.objectId}
                 type="button"
                 disabled={locked}
-                title={`Produzir de ${nameOf(src)}`}
+                title={tr("Produzir de {0}", [nameOf(src)])}
                 onClick={(e) => (
                   e.stopPropagation(),
                   table.act({ type: 'manual.produceMana', seat: you, objectId: src.objectId, pips: pips as (typeof MANA_TYPES)[number][] })

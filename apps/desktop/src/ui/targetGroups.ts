@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Sorts the legal targets the engine enumerated into readable groups for the
  * targets prompt: players first, then each battlefield by controller (yours
@@ -60,13 +61,13 @@ export function groupTargets(view: PlayerView, legal: readonly Target[], you: Se
   const groups: TargetGroup[] = [];
   if (players.length) {
     const seatOrder = (t: Target) => (t.kind === 'player' ? (t.seat === you ? -1 : t.seat) : 0);
-    groups.push({ key: 'players', label: 'Jogadores', targets: [...players].sort((a, b) => seatOrder(a) - seatOrder(b)) });
+    groups.push({ key: 'players', get label() { return tr("Jogadores"); }, targets: [...players].sort((a, b) => seatOrder(a) - seatOrder(b)) });
   }
   const seats = [...bySeat.keys()].sort((a, b) => (a === you ? -1 : b === you ? 1 : a - b));
   for (const seat of seats) {
     groups.push({
       key: `seat-${seat}`,
-      label: seat === you ? 'Seu campo' : `Campo de ${view.players[seat]?.name ?? `assento ${seat}`}`,
+      get label() { return seat === you ? tr("Seu campo") : tr("Campo de {0}", [view.players[seat]?.name ?? `assento ${seat}`]); },
       hue: seat,
       targets: bySeat.get(seat)!.sort(byTypeThenName).map((x) => x.target),
     });
@@ -74,7 +75,7 @@ export function groupTargets(view: PlayerView, legal: readonly Target[], you: Se
   if (elsewhere.length) {
     groups.push({
       key: 'elsewhere',
-      label: 'Outras zonas',
+      get label() { return tr("Outras zonas"); },
       targets: elsewhere
         .sort((a, b) => (a.obj?.name ?? '').localeCompare(b.obj?.name ?? '', 'pt-BR'))
         .map((x) => x.target),

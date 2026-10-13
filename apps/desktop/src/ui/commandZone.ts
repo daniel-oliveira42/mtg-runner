@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * One seat's commanders as the sidebar's command zone shows them: where each
  * one is right now, its tax (CR 903.8: {2} more per earlier cast from the
@@ -10,13 +11,13 @@ import type { CardId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 export type CommanderWhere = 'command' | 'battlefield' | 'stack' | 'graveyard' | 'exile' | 'hand' | 'library' | null;
 
 export const WHERE_LABEL: Record<Exclude<CommanderWhere, null>, string> = {
-  command: 'na zona de comando',
-  battlefield: 'no campo',
-  stack: 'na pilha',
-  graveyard: 'no cemitério',
-  exile: 'no exílio',
-  hand: 'na mão',
-  library: 'na biblioteca',
+  get command() { return tr("na zona de comando"); },
+  get battlefield() { return tr("no campo"); },
+  get stack() { return tr("na pilha"); },
+  get graveyard() { return tr("no cemitério"); },
+  get exile() { return tr("no exílio"); },
+  get hand() { return tr("na mão"); },
+  get library() { return tr("na biblioteca"); },
 };
 
 export interface CommanderDealt {
@@ -152,7 +153,7 @@ export function revealedCards(view: PlayerView, seat: Seat): RevealedCard[] {
   const library = peeking && seat === view.viewer ? [] : z.libraryRevealed;
   const hand = seat === view.viewer ? [] : z.hand.filter((c): c is ObjectView => !('hidden' in c));
   return [
-    ...hand.map((card) => ({ card, where: 'mão' })),
-    ...library.map(({ index, card }) => ({ card, where: index === 0 ? 'topo da biblioteca' : `biblioteca, ${index + 1}ª do topo` })),
+    ...hand.map((card) => ({ card, get where() { return tr("mão"); } })),
+    ...library.map(({ index, card }) => ({ card, get where() { return index === 0 ? tr("topo da biblioteca") : tr("biblioteca, {0}ª do topo", [index + 1]); } })),
   ];
 }

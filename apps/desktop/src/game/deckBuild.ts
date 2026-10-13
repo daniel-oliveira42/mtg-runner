@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The deck workshop's model (Oficina). A deck being built is a decklist by
  * NAME plus whatever Scryfall told us about each card — not a `DeckBundle`:
@@ -46,12 +47,12 @@ export interface BuildDeck {
 
 export const COMMANDER_DECK_SIZE = 100;
 /** names a deck has before anyone named it — the first commander takes their place */
-export const PLACEHOLDER_NAMES = ['Deck novo', 'Lista colada'];
+export const PLACEHOLDER_NAMES = ['Deck novo', 'Lista colada', 'New deck', 'Pasted list'];
 const WUBRG: Color[] = ['W', 'U', 'B', 'R', 'G'];
 
 export const keyOf = (name: string): string => name.trim().toLowerCase();
 
-export function emptyDeck(id: string, now: number, name = 'Deck novo'): BuildDeck {
+export function emptyDeck(id: string, now: number, name = tr("Deck novo")): BuildDeck {
   return { id, name, commanders: [], cards: [], meta: {}, updatedAt: now };
 }
 
@@ -232,7 +233,7 @@ export function fromBundle(bundle: DeckBundle, id: string, now: number): BuildDe
     if (name) counts.set(name, (counts.get(name) ?? 0) + c.count);
   }
   const cards = [...counts].map(([name, count]) => ({ name, count }));
-  return { id, name: `${bundle.name} (cópia)`, commanders, cards, meta, updatedAt: now };
+  return { id, name: tr("{0} (cópia)", [bundle.name]), commanders, cards, meta, updatedAt: now };
 }
 
 // ---------------------------------------------------------------- analysis
@@ -383,20 +384,19 @@ export function deckWarnings(deck: BuildDeck): DeckWarning[] {
     const diff = COMMANDER_DECK_SIZE - size;
     out.push({
       kind: 'size',
-      text:
-        diff > 0
-          ? `${plural(diff, 'Falta', 'Faltam')} ${diff} ${plural(diff, 'carta', 'cartas')} para 100.`
-          : `${plural(-diff, 'Sobra', 'Sobram')} ${-diff} ${plural(-diff, 'carta', 'cartas')} além de 100.`,
+      get text() { return diff > 0
+          ? tr("{0} {1} {2} para 100.", [plural(diff, 'Falta', 'Faltam'), diff, plural(diff, tr("carta"), tr("cartas"))])
+          : tr("{0} {1} {2} além de 100.", [plural(-diff, 'Sobra', 'Sobram'), -diff, plural(-diff, tr("carta"), tr("cartas"))]); },
     });
   }
-  if (deck.commanders.length === 0) out.push({ kind: 'no-commander', text: 'Sem comandante.' });
+  if (deck.commanders.length === 0) out.push({ kind: 'no-commander', get text() { return tr("Sem comandante."); } });
 
   const notCommander = deck.commanders.filter((c) => {
     const m = metaOf(deck, c.name);
     return m && !canBeCommander(m);
   });
   if (notCommander.length) {
-    out.push({ kind: 'not-commander', text: `${notCommander.map((c) => c.name).join(', ')} não pode ser comandante.`, cards: notCommander.map((c) => c.name) });
+    out.push({ kind: 'not-commander', get text() { return tr("{0} não pode ser comandante.", [notCommander.map((c) => c.name).join(', ')]); }, cards: notCommander.map((c) => c.name) });
   }
 
   const commanderKeys = new Set(deck.commanders.map((c) => keyOf(c.name)));
@@ -405,7 +405,7 @@ export function deckWarnings(deck: BuildDeck): DeckWarning[] {
     return c.count > 1 || commanderKeys.has(keyOf(c.name));
   });
   if (repeated.length) {
-    out.push({ kind: 'singleton', text: `Mais de uma cópia: ${repeated.map((c) => c.name).join(', ')}.`, cards: repeated.map((c) => c.name) });
+    out.push({ kind: 'singleton', get text() { return tr("Mais de uma cópia: {0}.", [repeated.map((c) => c.name).join(', ')]); }, cards: repeated.map((c) => c.name) });
   }
 
   const identity = commanderIdentity(deck);
@@ -414,7 +414,7 @@ export function deckWarnings(deck: BuildDeck): DeckWarning[] {
     if (off.length) {
       out.push({
         kind: 'identity',
-        text: `${off.length} ${plural(off.length, 'carta fora', 'cartas fora')} da identidade do comandante.`,
+        get text() { return tr("{0} {1} da identidade do comandante.", [off.length, plural(off.length, tr("carta fora"), tr("cartas fora"))]); },
         cards: off.map((c) => c.name),
       });
     }
@@ -424,7 +424,7 @@ export function deckWarnings(deck: BuildDeck): DeckWarning[] {
   if (unknown.length) {
     out.push({
       kind: 'unknown',
-      text: `${unknown.length} ${plural(unknown.length, 'carta sem dados', 'cartas sem dados')} do Scryfall: curva e avisos não contam com ${plural(unknown.length, 'ela', 'elas')}.`,
+      get text() { return tr("{0} {1} do Scryfall: curva e avisos não contam com {2}.", [unknown.length, plural(unknown.length, tr("carta sem dados"), tr("cartas sem dados")), plural(unknown.length, 'ela', 'elas')]); },
       cards: unknown.map((c) => c.name),
     });
   }

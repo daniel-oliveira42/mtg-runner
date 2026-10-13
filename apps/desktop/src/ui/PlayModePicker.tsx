@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The host picks, before the room starts, how the whole table plays: the
  * scripted game (the default — priority, stack, scripts, bots allowed) or the
@@ -13,9 +14,9 @@ const STORAGE_KEY = 'mtg-runner.playMode';
 
 export function loadPlayModeChoice(): PlayMode {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'table' ? 'table' : 'scripted';
+    return localStorage.getItem(STORAGE_KEY) === 'scripted' ? 'scripted' : 'table';
   } catch {
-    return 'scripted';
+    return 'table';
   }
 }
 
@@ -30,7 +31,7 @@ export function savePlayModeChoice(choice: PlayMode): void {
 export function PlayModePicker({ value, onChange }: { value: PlayMode; onChange: (choice: PlayMode) => void }) {
   return (
     <div className="firstplayerpicker">
-      <span className="firstplayerpicker__label">Regras</span>
+      <span className="firstplayerpicker__label">{tr("Regras")}</span>
       <div className="firstplayerpicker__options">
         <button
           type="button"
@@ -40,8 +41,8 @@ export function PlayModePicker({ value, onChange }: { value: PlayMode; onChange:
           <span className="firstplayerpicker__icon">
             <Icon icon={Sparkles} size={16} />
           </span>
-          <span className="firstplayerpicker__title">Mesa scripted</span>
-          <span className="firstplayerpicker__hint">A engine cuida de prioridade, pilha e combate; aceita bots</span>
+          <span className="firstplayerpicker__title">{tr("Mesa scripted")}</span>
+          <span className="firstplayerpicker__hint">{tr("A engine cuida de prioridade, pilha e combate; aceita bots")}</span>
         </button>
         <button
           type="button"
@@ -51,8 +52,8 @@ export function PlayModePicker({ value, onChange }: { value: PlayMode; onChange:
           <span className="firstplayerpicker__icon">
             <Icon icon={Hand} size={16} />
           </span>
-          <span className="firstplayerpicker__title">Mesa manual</span>
-          <span className="firstplayerpicker__hint">Tudo à mão, como no EDHPlay; só pessoas, sem bots</span>
+          <span className="firstplayerpicker__title">{tr("Mesa manual")}</span>
+          <span className="firstplayerpicker__hint">{tr("Tudo à mão, como no EDHPlay; só pessoas, sem bots")}</span>
         </button>
       </div>
     </div>

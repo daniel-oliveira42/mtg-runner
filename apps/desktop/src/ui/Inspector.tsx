@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * God view shows every seat's hidden zones (`project(state, 'god')`, ADR-007) —
  * the whole point is being able to ask "why didn't the bot attack?" or "is this
@@ -19,10 +20,10 @@ export function GodPanel({ view }: { view: PlayerView }) {
 
   return (
     <div className="godpanel">
-      <div className="godpanel__title">God view</div>
+      <div className="godpanel__title">{tr("God view")}</div>
       <input
         className="godpanel__search"
-        placeholder="buscar carta…"
+        placeholder={tr("buscar carta…")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -44,10 +45,10 @@ function SeatZones({ name, zone, matches }: { name: string; zone: ZoneView; matc
   return (
     <div className="godpanel__seat">
       <b>{name}</b>
-      <ZoneList label="Mão" items={hand} />
-      <ZoneList label="Biblioteca" items={library} />
-      <ZoneList label="Cemitério" items={graveyard} />
-      <ZoneList label="Exílio" items={exile} />
+      <ZoneList label={tr("Mão")} items={hand} />
+      <ZoneList label={tr("Biblioteca")} items={library} />
+      <ZoneList label={tr("Cemitério")} items={graveyard} />
+      <ZoneList label={tr("Exílio")} items={exile} />
     </div>
   );
 }

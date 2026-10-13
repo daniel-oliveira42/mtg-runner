@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Past reveals archived in the seat-scoped narrative — what the table can still
  * consult after an end-of-turn grant expires (RevealSheet). Each moment is
@@ -38,7 +39,7 @@ export function filterMoments(
       (!q ||
         fold(m.fact.text).includes(q) ||
         m.reveal.cards.some((c) => fold(c.name).includes(q)) ||
-        `turno ${m.turn.number}`.includes(q)),
+        tr("turno {0}", [m.turn.number]).includes(q)),
   );
 }
 
@@ -50,21 +51,21 @@ export function revealSeats(moments: readonly RevealMoment[]): { seat: Seat; car
 }
 
 const ZONE: Record<string, string> = {
-  hand: 'mão',
-  library: 'grimório',
-  exile: 'exílio',
-  graveyard: 'cemitério',
-  battlefield: 'campo',
-  command: 'comando',
-  stack: 'pilha',
+  get hand() { return tr("mão"); },
+  get library() { return tr("grimório"); },
+  get exile() { return tr("exílio"); },
+  get graveyard() { return tr("cemitério"); },
+  get battlefield() { return tr("campo"); },
+  get command() { return tr("comando"); },
+  get stack() { return tr("pilha"); },
 };
 
 /** Where the cards came from: "mão inteira", "topo do grimório", "mão + exílio"… */
 export function revealZoneLabel(reveal: FactReveal): string | null {
-  if (reveal.wholeHand) return 'mão inteira';
+  if (reveal.wholeHand) return tr("mão inteira");
   const zones = [...new Set(reveal.cards.map((c) => c.zone))];
   if (!zones.length) return null;
-  if (zones.length === 1 && zones[0] === 'library') return 'topo do grimório';
+  if (zones.length === 1 && zones[0] === 'library') return tr("topo do grimório");
   return zones.map((z) => ZONE[z] ?? z).join(' + ');
 }
 

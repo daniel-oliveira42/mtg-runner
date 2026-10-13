@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The topbar's "it's your move" dock: priority leftovers (multi-activate,
  * MDFC land face, reserved mana) and the attack/block confirmation step hang
@@ -47,14 +48,12 @@ export function PromptDock({
       <button
         type="button"
         className={['prompt-dock__cta', pop.open ? 'is-open' : 'is-glowing'].join(' ')}
-        title={pop.open ? 'Ocultar' : 'Sua vez — mostrar o que dá para fazer'}
+        title={pop.open ? tr("Ocultar") : tr("Sua vez — mostrar o que dá para fazer")}
         aria-expanded={pop.open}
         onClick={pop.open ? close : () => setOpen(true)}
-      >
-        Sua vez
-      </button>
+      >{tr("Sua vez")}</button>
       {prompt && (
-        <PopoverPanel pop={pop} keepOnOutside onDismiss={close} className="prompt-dock__panel" label="Sua vez">
+        <PopoverPanel pop={pop} keepOnOutside onDismiss={close} className="prompt-dock__panel" label={tr("Sua vez")}>
           {prompt}
         </PopoverPanel>
       )}

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The table's modal shell — ajuda, configurações, kit manual: the front
  * door's gold frame over a dimmed table, a Fraunces title and the same X
@@ -5,7 +6,7 @@
  * (useDismiss.ts — a card menu or popover opened over it closes first).
  */
 import { motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
 import { useDismiss } from './useDismiss';
@@ -27,10 +28,28 @@ export function Dialog({
   children: ReactNode;
 }) {
   const fx = useFx();
+  const panel = useRef<HTMLDivElement>(null);
   useDismiss(onClose);
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panel.current?.focus();
+    return () => { if (previous?.isConnected) previous.focus(); };
+  }, []);
   return (
     <div className="dialog" data-fx={fx.level} onClick={onClose}>
       <motion.div
+        ref={panel}
+        tabIndex={-1}
+        onKeyDown={e => {
+          if (e.key !== 'Escape') e.stopPropagation();
+          if (e.key !== 'Tab') return;
+          const controls = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')]
+            .filter(element => element.getClientRects().length > 0);
+          const first = controls[0]; const last = controls.at(-1);
+          if (!first) { e.preventDefault(); return; }
+          if (e.shiftKey && (document.activeElement === first || document.activeElement === e.currentTarget)) { e.preventDefault(); last?.focus(); }
+          else if (!e.shiftKey && (document.activeElement === last || document.activeElement === e.currentTarget)) { e.preventDefault(); first.focus(); }
+        }}
         className={`dialog__panel dialog__panel--${width}${className ? ` ${className}` : ''}`}
         role="dialog"
         aria-modal="true"
@@ -49,7 +68,7 @@ export function Dialog({
             {eyebrow && <span className="dialog__eyebrow">{eyebrow}</span>}
             <h2 className="dialog__title">{title}</h2>
           </div>
-          <button type="button" className="btn-ghost dialog__close" onClick={onClose} title="Fechar (Esc)" aria-label="Fechar">
+          <button type="button" className="btn-ghost dialog__close" onClick={onClose} title={tr("Fechar (Esc)")} aria-label={tr("Fechar")}>
             <Icon icon={X} size={16} />
           </button>
         </header>

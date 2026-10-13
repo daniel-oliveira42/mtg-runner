@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * How one seat's battlefield is organized on the table — pure, no React, so the
  * rules below are tested on their own (test/boardLayout.test.ts).
@@ -46,23 +47,23 @@ const GROUP_TYPE: Record<TypedGroup, string> = {
 };
 
 export const GROUP_LABEL: Record<PermanentGroup, string> = {
-  land: 'Terrenos',
-  creature: 'Criaturas',
+  get land() { return tr("Terrenos"); },
+  get creature() { return tr("Criaturas"); },
   planeswalker: 'Planeswalkers',
-  battle: 'Batalhas',
-  artifact: 'Artefatos',
-  enchantment: 'Encantamentos',
-  other: 'Outros',
+  get battle() { return tr("Batalhas"); },
+  get artifact() { return tr("Artefatos"); },
+  get enchantment() { return tr("Encantamentos"); },
+  get other() { return tr("Outros"); },
 };
 
 /** for "1 criatura" in a section's tooltip */
 export const GROUP_SINGULAR: Record<PermanentGroup, string> = {
-  land: 'terreno',
-  creature: 'criatura',
+  get land() { return tr("terreno"); },
+  get creature() { return tr("criatura"); },
   planeswalker: 'planeswalker',
-  battle: 'batalha',
-  artifact: 'artefato',
-  enchantment: 'encantamento',
+  get battle() { return tr("batalha"); },
+  get artifact() { return tr("artefato"); },
+  get enchantment() { return tr("encantamento"); },
   other: 'outro',
 };
 

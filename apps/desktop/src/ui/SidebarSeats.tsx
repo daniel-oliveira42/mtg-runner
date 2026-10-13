@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The seats in the sidebar, kept small so the inspector above keeps the room.
  *
@@ -63,7 +64,7 @@ function PileChips({
       <button
         type="button"
         className={`seatchip${pile.length === 0 ? ' is-empty' : ''}${live ? ' is-live' : ''}`}
-        title={live ? `${title} — tem carta que você pode usar agora` : title}
+        title={live ? tr("{0} — tem carta que você pode usar agora", [title]) : title}
         data-zone={zone}
         data-zone-seat={seat}
         onClick={() => onOpenZone?.(seat, zone)}
@@ -77,30 +78,25 @@ function PileChips({
       {onLookLibrary ? <button
         type="button"
         className={`seatchip${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}`}
-        title={`Olhar seu grimório: ${library} carta(s)`}
+        title={tr("Olhar seu grimório: {0} carta(s)", [library])}
         data-zone="library"
         data-zone-seat={seat}
         onClick={onLookLibrary}
-      >
-        Grim <b>{library}</b>
+      >{tr("Grim")}<b>{library}</b>
       </button> : <span
         className={`seatchip is-static${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}`}
-        title={`grimório: ${library} carta(s)`}
+        title={tr("grimório: {0} carta(s)", [library])}
         data-zone="library"
         data-zone-seat={seat}
-      >
-        Grim <b>{library}</b>
+      >{tr("Grim")}<b>{library}</b>
       </span>}
       {onDraw && (
-        <button type="button" className="seatchip seatchip--draw" title="Comprar 1 carta do grimório" disabled={library === 0} onClick={onDraw}>
-          Comprar 1
-        </button>
+        <button type="button" className="seatchip seatchip--draw" title={tr("Comprar 1 carta do grimório")} disabled={library === 0} onClick={onDraw}>{tr("Comprar 1")}</button>
       )}
-      {chip('graveyard', 'Cem', 'cemitério')}
-      {chip('exile', 'Exí', 'exílio')}
+      {chip('graveyard', tr("Cem"), tr("cemitério"))}
+      {chip('exile', tr("Exí"), tr("exílio"))}
       {!!revealed && (
-        <button type="button" className="seatchip is-reveal" title="cartas reveladas" data-reveal-seat={seat} onClick={onToggleRevealed}>
-          Rev <b>{revealed}</b>
+        <button type="button" className="seatchip is-reveal" title={tr("cartas reveladas")} data-reveal-seat={seat} onClick={onToggleRevealed}>{tr("Rev")}<b>{revealed}</b>
         </button>
       )}
     </span>
@@ -110,9 +106,9 @@ function PileChips({
 function Dealt({ slot }: { slot: CommanderSlot }) {
   if (slot.dealt.length === 0) return null;
   return (
-    <span className="cmd-dealt" title="dano de comandante causado (21 é letal — CR 903.10a)">
+    <span className="cmd-dealt" title={tr("dano de comandante causado (21 é letal — CR 903.10a)")}>
       {slot.dealt.map((d) => (
-        <b key={d.seat} data-hue={d.seat} className={d.lethal ? 'is-lethal' : undefined} title={`${d.damage} de ${slot.name} em ${d.name}`}>
+        <b key={d.seat} data-hue={d.seat} className={d.lethal ? 'is-lethal' : undefined} title={tr("{0} de {1} em {2}", [d.damage, slot.name, d.name])}>
           {d.name.split(' ')[0]} {d.damage}
         </b>
       ))}
@@ -168,7 +164,7 @@ export function YourCommand({
   const revealed = revealedCards(view, seat).length;
 
   return (
-    <section className="cmdzone" data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label="sua zona de comando">
+    <section className="cmdzone" data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label={tr("sua zona de comando")}>
       <header className="cmdzone__head">
         <span className="cmdzone__who">{p.name}</span>
         <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} onDraw={onDraw} onLookLibrary={onLookLibrary} />
@@ -201,19 +197,19 @@ export function YourCommand({
             )}
             <div className="cmdzone__info">
               <span className="cmdzone__name" title={slot.name}>{slot.name}</span>
-              <span className="cmdzone__where">{slot.where ? WHERE_LABEL[slot.where] : 'fora de vista'}</span>
+              <span className="cmdzone__where">{slot.where ? WHERE_LABEL[slot.where] : tr("fora de vista")}</span>
               <span
                 className={`cmdzone__tax${slot.tax === 0 ? ' is-zero' : ''}`}
-                title={`taxa de comandante: custa ${slot.tax} a mais vindo da zona de comando — conjurado ${slot.casts}× de lá (CR 903.8)`}
+                title={tr("taxa de comandante: custa {0} a mais vindo da zona de comando — conjurado {1}× de lá (CR 903.8)", [slot.tax, slot.casts])}
               >
-                <span className="cmdzone__tax-label">Taxa</span>
+                <span className="cmdzone__tax-label">{tr("Taxa")}</span>
                 <b>+{slot.tax}</b>
                 {onSetCasts && (
                   <span className="cmdzone__tax-step">
-                    <button type="button" aria-label="diminuir a taxa" disabled={slot.casts === 0} onClick={() => onSetCasts(slot.cardId, slot.casts - 1)}>
+                    <button type="button" aria-label={tr("diminuir a taxa")} disabled={slot.casts === 0} onClick={() => onSetCasts(slot.cardId, slot.casts - 1)}>
                       <Icon icon={Minus} size={11} />
                     </button>
-                    <button type="button" aria-label="aumentar a taxa" onClick={() => onSetCasts(slot.cardId, slot.casts + 1)}>
+                    <button type="button" aria-label={tr("aumentar a taxa")} onClick={() => onSetCasts(slot.cardId, slot.casts + 1)}>
                       <Icon icon={Plus} size={11} />
                     </button>
                   </span>
@@ -237,7 +233,7 @@ export function OpponentRow(props: SeatProps) {
   const revealed = revealedCards(view, seat).length;
 
   return (
-    <section className={`seatrow${p.lost ? ' is-out' : ''}`} data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label={`zonas de ${p.name}`}>
+    <section className={`seatrow${p.lost ? ' is-out' : ''}`} data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label={tr("zonas de {0}", [p.name])}>
       <div className="seatrow__line">
         <i className="seatrow__dot" />
         <span className="seatrow__who">{p.name}</span>
@@ -247,12 +243,12 @@ export function OpponentRow(props: SeatProps) {
         <div key={slot.cardId} className="seatrow__cmd">
           <span
             className="seatrow__cmd-name"
-            title={`${slot.name} — ${slot.where ? WHERE_LABEL[slot.where] : 'fora de vista'}`}
+            title={`${slot.name} — ${slot.where ? WHERE_LABEL[slot.where] : tr("fora de vista")}`}
             onMouseEnter={slot.object ? inspect(view, slot.object, onHoverCard) : undefined}
           >
-            {slot.object ? slot.name : 'comandante'}
+            {slot.object ? slot.name : tr("comandante")}
           </span>
-          <b className={`seatrow__tax${slot.tax === 0 ? ' is-zero' : ''}`} title={`taxa de comandante: +${slot.tax} (conjurado ${slot.casts}×)`}>
+          <b className={`seatrow__tax${slot.tax === 0 ? ' is-zero' : ''}`} title={tr("taxa de comandante: +{0} (conjurado {1}×)", [slot.tax, slot.casts])}>
             +{slot.tax}
           </b>
           <Dealt slot={slot} />
@@ -325,20 +321,18 @@ export function SeatsAccordion({
         className={`zones-acc__head${live ? ' is-live' : ''}`}
         aria-expanded={open}
         onClick={toggle}
-        title={open ? 'recolher as zonas' : live ? 'mostrar as zonas — tem carta que você pode usar agora' : 'mostrar as zonas'}
+        title={open ? tr("recolher as zonas") : live ? tr("mostrar as zonas — tem carta que você pode usar agora") : tr("mostrar as zonas")}
       >
-        <span className="zones-acc__title">Zonas</span>
+        <span className="zones-acc__title">{tr("Zonas")}</span>
         {!open && tax && (
-          <span className="zones-acc__pill" title="sua taxa de comandante">
-            Taxa <b>{tax}</b>
+          <span className="zones-acc__pill" title={tr("sua taxa de comandante")}>{tr("Taxa")}<b>{tax}</b>
           </span>
         )}
         {!open && revealed > 0 && (
-          <span className="zones-acc__pill" title="cartas reveladas na mesa">
-            Rev <b>{revealed}</b>
+          <span className="zones-acc__pill" title={tr("cartas reveladas na mesa")}>{tr("Rev")}<b>{revealed}</b>
           </span>
         )}
-        {!open && live && <i className="zones-acc__live" aria-label="tem carta que você pode usar agora" />}
+        {!open && live && <i className="zones-acc__live" aria-label={tr("tem carta que você pode usar agora")} />}
         <Icon icon={ChevronDown} size={13} />
       </button>
       {open && (
@@ -349,11 +343,11 @@ export function SeatsAccordion({
               type="button"
               className={`zones-acc__reveals${revealHistory > 0 ? ' has-some' : ''}`}
               onClick={onOpenReveals}
-              title="cartas reveladas nesta sessão, quem as mostrou e para quem"
+              title={tr("cartas reveladas nesta sessão, quem as mostrou e para quem")}
               data-reveal-archive
             >
               <Icon icon={Eye} size={13} />
-              <span>Revelações</span>
+              <span>{tr("Revelações")}</span>
               {revealHistory > 0 && <b key={revealHistory}>{revealHistory}</b>}
             </button>
           )}

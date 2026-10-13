@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
@@ -21,6 +22,10 @@ import { clockwiseOpponents } from './game/seatOrder';
 import { BUNDLES } from './game/setup';
 import { deckCard } from './game/deckGallery';
 import { useMediaQuery } from './ui/useMediaQuery';
+import { OnboardingInvite, TrainingGuide } from './ui/Onboarding';
+import { dismissOnboarding, onboardingDismissed } from './game/onboarding';
+import { parseLocationInvite } from './game/onlineInvite';
+import { useLanguage } from './i18n';
 
 /** matches the sidebar-drawer breakpoint in styles.css */
 const NARROW = '(max-width: 1200px)';
@@ -30,6 +35,9 @@ function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
 }
 
 export function App() {
+  const language = useLanguage();
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  const [tutorialOpen, setTutorialOpen] = useState(() => !onboardingDismissed() && !parseLocationInvite(window.location.href));
   const [source, setSource] = useState<TableSource | null>(null);
   // Survives setSource(null) (the "sair da partida" path) so a dropped connection's
   // invite URL can pre-fill NetworkJoin instead of making the player retype it (V1.2 passo 4).
@@ -37,6 +45,7 @@ export function App() {
   // Leaving a table with `?room=&lobby=` still in the URL must land on choose,
   // not auto-rejoin the waiting room (which would bounce back into the game).
   const [stayOnLanding, setStayOnLanding] = useState(false);
+  const training = source?.mode === 'solo' && !!source.training;
   const table = useTable(source);
   // Art of decklists other seats pasted (ADR-055) arrives after the first
   // paint, so the table subscribes and repaints when it lands.
@@ -102,6 +111,7 @@ export function App() {
   };
 
   const chooseSource = (s: TableSource) => {
+    setTutorialOpen(false);
     if (s.mode === 'network') setLastNetwork({ url: s.url, seat: s.seat });
     setSource(s);
     setStayOnLanding(false);
@@ -113,11 +123,20 @@ export function App() {
 
   const leaveTable = () => {
     setSource(null);
-    setStayOnLanding(true);
+    setStayOnLanding(!training);
+    setManual(false);
+    setHelp(false);
+    setSettingsOpen(false);
+  };
+  const closeTutorial = () => { dismissOnboarding(); setTutorialOpen(false); };
+  const openTutorial = () => { setManual(false); setHelp(false); setSettingsOpen(false); setTutorialOpen(true); };
+  const startTutorial = () => {
+    closeTutorial();
+    chooseSource({ mode: 'solo', yourDeckIndex: 0, training: true, trainingRun: 0 });
   };
 
   const requestRestart = () => {
-    if (table.mode === 'network' && !window.confirm('Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos.')) {
+    if (table.mode === 'network' && !window.confirm(tr("Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos."))) {
       return;
     }
     table.restart();
@@ -169,11 +188,11 @@ export function App() {
       log={table.log}
       seed={table.seed}
       diagnosticLines={table.diagnosticLines}
-      nameOf={view ? (seat) => view.players[seat]?.name ?? `assento ${seat}` : undefined}
+      nameOf={view ? (seat) => view.players[seat]?.name ?? tr("assento {0}", [seat]) : undefined}
     />
   );
 
-  const news = newsEntries.length > 0 && <Changelog entries={newsEntries} onClose={closeNews} />;
+  const news = !tutorialOpen && !training && !settingsOpen && newsEntries.length > 0 && <Changelog entries={newsEntries} onClose={closeNews} />;
 
   if (source === null) {
     return (
@@ -183,25 +202,33 @@ export function App() {
           initialNetwork={lastNetwork ?? undefined}
           onReport={openReport}
           onSettings={toggleSettings}
+          onHelp={toggleHelp}
           skipInvite={stayOnLanding}
         />
-        {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+        {settingsOpen && <SettingsPanel onClose={closeSettings} onTutorial={openTutorial} />}
+        {help && <HelpPanel onClose={closeHelp} onTutorial={openTutorial} tableMode />}
+        {tutorialOpen && <OnboardingInvite inGame={false} onClose={closeTutorial} onStart={startTutorial} />}
         {report}
         {news}
       </>
     );
   }
 
-  const bootBundle = source.mode === 'solo' ? (source.customDeck ?? BUNDLES[source.yourDeckIndex]) : undefined;
+  const bootBundle = source.mode === 'solo' && !training ? (source.customDeck ?? BUNDLES[source.yourDeckIndex]) : undefined;
   const bootArt = bootBundle ? deckCard(bootBundle).heroArt : undefined;
 
   const opponents = view
-    ? clockwiseOpponents(view.players.length, table.youSeat).map((seat) => ({ seat, name: view.players[seat]?.name ?? `assento ${seat}` }))
+    ? clockwiseOpponents(view.players.length, table.youSeat).map((seat) => ({ seat, name: view.players[seat]?.name ?? tr("assento {0}", [seat]) }))
     : [];
 
   return (
-    <>
+    <div className={training ? 'training-session' : 'app-shell'}>
+      {training && <TrainingGuide table={table} onExit={leaveTable} onReset={() => {
+        setManual(false); setHelp(false); setSettingsOpen(false);
+        setSource(s => s?.mode === 'solo' ? { ...s, trainingRun: (s.trainingRun ?? 0) + 1 } : s);
+      }} />}
       <Table
+        key={training && source.mode === 'solo' ? `training-${source.trainingRun ?? 0}` : 'game'}
         table={table}
         interaction={interaction}
         prompt={node}
@@ -210,6 +237,7 @@ export function App() {
         inspected={inspected}
         onHoverCard={setInspected}
         bootArt={bootArt}
+        skipIntro={training}
         asideOpen={asideOpen}
         asideDrawer={asideDrawer}
         onCloseAside={closeAside}
@@ -242,10 +270,11 @@ export function App() {
         aside={view && <GodPanel view={view} />}
       />
       {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} />}
-      {help && <HelpPanel onClose={closeHelp} />}
-      {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+      {help && <HelpPanel onClose={closeHelp} onTutorial={openTutorial} tableMode={view?.play === 'table'} />}
+      {settingsOpen && <SettingsPanel onClose={closeSettings} onTutorial={openTutorial} />}
+      {tutorialOpen && <OnboardingInvite inGame onClose={closeTutorial} onStart={startTutorial} />}
       {report}
       {news}
-    </>
+    </div>
   );
 }

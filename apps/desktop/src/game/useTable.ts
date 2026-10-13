@@ -17,6 +17,7 @@ import type { DeckBundle } from './deck';
 import { preloadOpeningArt } from './preloadOpeningArt';
 import { NarrativeStore, narrativeDiagnostics, type NarrativeSnapshot } from './narrative';
 import { pace } from './pacing';
+import { trainingConfig } from './onboarding';
 
 /** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
 const AWAY_GRACE_MS = 2_500;
@@ -70,7 +71,7 @@ export type TableSource =
   // `seed`: when set, the opening deal uses it; restart always rolls a fresh one.
   // `goldfish`: you alone at the hand-played table — no bots, no first-player rule.
   // `customDeck`: a workshop deck the edge resolved; wins over `yourDeckIndex`.
-  | { mode: 'solo'; yourDeckIndex: number; customDeck?: DeckBundle; firstPlayer?: StartingPlayerRule; seed?: number; goldfish?: boolean }
+  | { mode: 'solo'; yourDeckIndex: number; customDeck?: DeckBundle; firstPlayer?: StartingPlayerRule; seed?: number; goldfish?: boolean; training?: boolean; trainingRun?: number }
   | { mode: 'network'; url: string; seat: Seat };
 
 export interface Table {
@@ -378,11 +379,11 @@ export function useTable(source: TableSource | null): Table {
       // that is three of them, and with four it would be none.
       const seed = soloRestartSeed.current ?? source.seed ?? randomSeed();
       soloRestartSeed.current = null;
-      send({ type: 'bots', seats: source.goldfish ? [] : BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
+      send({ type: 'bots', seats: source.goldfish || source.training ? [] : BOT_SEATS.map((seat) => ({ seat, profile: 'linear' as const })) });
       send({ type: 'options', policy: wirePolicy(yieldPolicyRef.current), seat: YOU });
       const yours = source.customDeck ?? source.yourDeckIndex;
-      const config = source.goldfish ? goldfishConfig(seed, yours) : tableConfig(seed, yours, source.firstPlayer);
-      send({ type: 'create', config, viewer: YOU });
+      const config = source.training ? trainingConfig() : source.goldfish ? goldfishConfig(seed, yours) : tableConfig(seed, yours, source.firstPlayer);
+      worker.postMessage({ type: 'create', config, viewer: YOU, ...(source.training ? { training: true } : {}) });
     } else {
       // The host decides bots, options and the config — this Worker only relays.
       send({ type: 'connect', url: source.url });

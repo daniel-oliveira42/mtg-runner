@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Pure decisions for networkRelay.ts's auto-reconnect (I4, ADR-050): how long to
  * wait before the next attempt, and whether a close even deserves one. Split out
@@ -41,8 +42,8 @@ export function isTerminalClose(code: number, reason: string): boolean {
  * WebSocket close `code`, which is even less meaningful to show.
  */
 export function reasonCopy(reason: string): string {
-  if (reason === 'replaced') return 'outra aba ou dispositivo assumiu este assento';
-  if (reason === 'room expired') return 'a sala expirou';
+  if (reason === 'replaced') return tr("outra aba ou dispositivo assumiu este assento");
+  if (reason === 'room expired') return tr("a sala expirou");
   if (reason) return reason;
-  return 'a conexão caiu';
+  return tr("a conexão caiu");
 }

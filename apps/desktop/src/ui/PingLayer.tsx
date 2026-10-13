@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Pings on the table (usePing.ts → host → everyone): a frame in the pinger's
  * hue around what was pointed at, one wave going out of it, and a small plate
@@ -24,11 +25,11 @@ import { getSettings, subscribeSettings } from '../game/settings';
 import { objectEl, onScreen, pileAnchor } from './ImpactLayer';
 
 const ZONE_LABEL: Record<PingZone, string> = {
-  hand: 'Mão',
-  library: 'Grimório',
-  graveyard: 'Cemitério',
-  exile: 'Exílio',
-  command: 'Zona de comando',
+  get hand() { return tr("Mão"); },
+  get library() { return tr("Grimório"); },
+  get graveyard() { return tr("Cemitério"); },
+  get exile() { return tr("Exílio"); },
+  get command() { return tr("Zona de comando"); },
 };
 
 /** Breathing room between the frame and what it frames. */
@@ -42,7 +43,7 @@ interface Placed {
 }
 
 function seatName(view: PlayerView, seat: Seat, you: Seat): string {
-  return seat === you ? 'você' : (view.players[seat]?.name ?? `assento ${seat + 1}`);
+  return seat === you ? tr("você") : (view.players[seat]?.name ?? tr("assento {0}", [seat + 1]));
 }
 
 function findObject(view: PlayerView, id: number): ObjectView | null {
@@ -60,15 +61,15 @@ function findObject(view: PlayerView, id: number): ObjectView | null {
 
 /** Your own pile, with the possessive agreeing with it. */
 const YOUR_ZONE: Record<PingZone, string> = {
-  hand: 'sua mão',
-  library: 'seu grimório',
-  graveyard: 'seu cemitério',
-  exile: 'seu exílio',
-  command: 'sua zona de comando',
+  get hand() { return tr("sua mão"); },
+  get library() { return tr("seu grimório"); },
+  get graveyard() { return tr("seu cemitério"); },
+  get exile() { return tr("seu exílio"); },
+  get command() { return tr("sua zona de comando"); },
 };
 
 function pileName(view: PlayerView, seat: Seat, zone: PingZone, you: Seat): string {
-  return seat === you ? YOUR_ZONE[zone] : `${ZONE_LABEL[zone]} de ${seatName(view, seat, you)}`;
+  return seat === you ? YOUR_ZONE[zone] : tr("{0} de {1}", [ZONE_LABEL[zone], seatName(view, seat, you)]);
 }
 
 /** What the plate says is being pointed at. */
@@ -77,8 +78,8 @@ export function pingSubject(view: PlayerView, target: PingTarget, you: Seat): st
   if (target.kind === 'zone') return pileName(view, target.seat, target.zone, you);
   const obj = findObject(view, target.objectId);
   if (obj) return obj.name;
-  if (target.owner) return `uma carta — ${pileName(view, target.owner.seat, target.owner.zone, you)}`;
-  return 'uma carta';
+  if (target.owner) return tr("uma carta — {0}", [pileName(view, target.owner.seat, target.owner.zone, you)]);
+  return tr("uma carta");
 }
 
 /** The plate is centred on its target but never past the window's edge (max-width 280px in styles.css). */
@@ -144,7 +145,7 @@ export function PingLayer({ pings, view, youSeat }: { pings: readonly PingFx[]; 
   return (
     <div className="ping-layer" data-fx={level} aria-live="polite" style={{ '--ping-life': `${PING_LIFE_MS}ms` } as CSSProperties}>
       {placed.map(({ ping, box }) => {
-        const who = ping.by === youSeat ? 'Você' : (view.players[ping.by]?.name ?? `Assento ${ping.by + 1}`);
+        const who = ping.by === youSeat ? tr("Você") : (view.players[ping.by]?.name ?? tr("Assento {0}", [ping.by + 1]));
         const subject = pingSubject(view, ping.target, youSeat);
         if (!box) return null;
         const size = Math.max(box.width, box.height);
@@ -163,7 +164,7 @@ export function PingLayer({ pings, view, youSeat }: { pings: readonly PingFx[]; 
               role="status"
               style={{ left: plateX(box.left + box.width / 2), top: plateBelow ? box.top + box.height + 6 : box.top - 6 }}
             >
-              <b>{who}</b> {ping.by === youSeat ? 'apontou' : 'aponta'} <span className="ping-plate__subject">{subject}</span>
+              <b>{who}</b> {ping.by === youSeat ? tr("apontou") : tr("aponta")} <span className="ping-plate__subject">{subject}</span>
             </span>
           </div>
         );
@@ -172,8 +173,8 @@ export function PingLayer({ pings, view, youSeat }: { pings: readonly PingFx[]; 
         <div className="ping-strip">
           {unplaced.map(({ ping }) => (
             <span key={ping.id} className="ping ping-plate ping-plate--strip" data-hue={ping.by} role="status">
-              <b>{ping.by === youSeat ? 'Você' : (view.players[ping.by]?.name ?? `Assento ${ping.by + 1}`)}</b>{' '}
-              {ping.by === youSeat ? 'apontou' : 'aponta'} <span className="ping-plate__subject">{pingSubject(view, ping.target, youSeat)}</span>
+              <b>{ping.by === youSeat ? tr("Você") : (view.players[ping.by]?.name ?? tr("Assento {0}", [ping.by + 1]))}</b>{' '}
+              {ping.by === youSeat ? tr("apontou") : tr("aponta")} <span className="ping-plate__subject">{pingSubject(view, ping.target, youSeat)}</span>
             </span>
           ))}
         </div>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The stack as a floating call-to-action over the board instead of a sidebar
  * block: a "Stack" button in the corner of the field — naming what's on top,
@@ -42,13 +43,12 @@ export function StackDock(zones: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
   return (
     <div className="stack-dock">
       {open && (
-        <section className="stack-dock__panel" aria-label="Stack">
+        <section className="stack-dock__panel" aria-label={tr("Stack")}>
           <header className="stack-dock__head">
-            <span className="stack-dock__title">
-              Stack <b>{n}</b>
+            <span className="stack-dock__title">{tr("Stack")}<b>{n}</b>
             </span>
-            {n > 1 && zones.view.play !== 'table' && <span className="stack-dock__hint">resolve de cima para baixo</span>}
-            <button type="button" className="btn-icon stack-dock__close" title="Fechar (Esc)" aria-label="fechar stack" onClick={close}>
+            {n > 1 && zones.view.play !== 'table' && <span className="stack-dock__hint">{tr("resolve de cima para baixo")}</span>}
+            <button type="button" className="btn-icon stack-dock__close" title={tr("Fechar (Esc)")} aria-label={tr("fechar stack")} onClick={close}>
               <Icon icon={X} size={14} />
             </button>
           </header>
@@ -61,12 +61,12 @@ export function StackDock(zones: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'>) {
         type="button"
         className={['stack-dock__cta', n > 0 ? 'has-items' : '', open ? 'is-open' : ''].filter(Boolean).join(' ')}
         data-hue={top?.controller}
-        title={open ? 'Ocultar a stack' : 'Mostrar a stack'}
+        title={open ? tr("Ocultar a stack") : tr("Mostrar a stack")}
         aria-expanded={open}
         onClick={open ? close : reopen}
       >
         <Icon icon={Layers} size={14} />
-        <span className="stack-dock__label">{top ? top.name : 'Stack'}</span>
+        <span className="stack-dock__label">{top ? top.name : tr("Stack")}</span>
         <b>{n}</b>
       </button>
     </div>

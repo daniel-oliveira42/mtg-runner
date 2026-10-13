@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The table's seats and decks.
  *
@@ -66,7 +67,7 @@ export function deckOptions(): DeckOption[] {
     : FIXTURE_DECKS.map((d, index) => ({ index, name: d.name }));
 }
 
-const nameOf = (seat: Seat) => (seat === YOU ? 'Você' : `LinearBot ${seat}`);
+const nameOf = (seat: Seat) => (seat === YOU ? tr("Você") : `LinearBot ${seat}`);
 
 /**
  * `source` in seed-shuffled order, so with at least as many decks as seats

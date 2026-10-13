@@ -3833,8 +3833,74 @@ button:disabled {
 .card__tilt {
   position: absolute;
   inset: 0;
+  /* Carry the card's corners through the tap wrapper to the clipped face. */
+  border-radius: inherit;
   transform-style: preserve-3d;
   transition: transform 0.18s ease;
+}
+
+/* Tutorial overlays return the full height to the real table. */
+.app-shell, .training-session { height: 100%; }
+.training-session[data-tutorial-docked] { box-sizing: border-box; padding-bottom: var(--tutorial-dock-height); }
+.onboarding-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.language-select { appearance: auto; min-width: 160px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer; }
+.language-select:focus-visible { outline: 2px solid #d8a44a; outline-offset: 3px; }
+.language-select option { background: var(--panel-2); color: var(--text); }
+.settings-learning__button { display: inline-flex; align-items: center; gap: 8px; }
+.tutorial-layer { position: fixed; inset: 0; z-index: 10002; pointer-events: none; }
+.tutorial-layer[hidden] { display: none; }
+.tutorial-highlight { position: fixed; border: 2px solid #e0b565; border-radius: 9px; box-shadow: 0 0 0 4px rgb(224 181 101 / 12%); pointer-events: none; }
+.tutorial-highlight--destination { border-style: dashed; box-shadow: none; opacity: .7; }
+.tutorial-highlight--destination > span { position: absolute; left: 4px; top: -10px; padding: 1px 5px; border-radius: 4px; background: #1d2029; color: #e0b565; font-size: 10px; }
+.tutorial-bubble { position: fixed; left: 10px; top: 10px; width: 294px; max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); overflow: auto; border: 1px solid #b58b46; border-radius: 14px; padding: 14px 16px; background: #1d2029; color: var(--text); box-shadow: 0 12px 36px rgb(0 0 0 / 45%); pointer-events: auto; }
+.tutorial-bubble--panel { width: 242px; padding: 10px 13px; pointer-events: none; }
+.tutorial-bubble[data-side='dock'] { max-height: 35dvh; }
+.tutorial-bubble[data-side='dock'] .tutorial-gesture { display: none; }
+.tutorial-heading { display: flex; align-items: center; justify-content: space-between; min-height: 18px; color: #d8b16d; font-size: 11px; letter-spacing: .1em; }
+.tutorial-heading button { padding: 3px; line-height: 1; }
+.tutorial-bubble h2 { margin: 5px 0 8px; font-size: 18px; line-height: 1.2; }
+.tutorial-bubble p { margin: 0; font-size: 13px; line-height: 1.45; }
+.tutorial-bubble details { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.tutorial-bubble summary { cursor: pointer; color: #d8b16d; }
+.tutorial-bubble details p { margin-top: 8px; font-size: 12px; }
+.tutorial-nav { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-top: 12px; }
+.tutorial-bubble .btn-primary, .tutorial-modal .btn-primary, .onboarding-actions .btn-primary { background: #d8b16d; color: #1b1c22; border-color: #d8b16d; font-weight: 600; }
+.tutorial-bubble .btn-primary:disabled { opacity: .4; }
+.tutorial-nav button { padding: 7px 9px; font-size: 11px; white-space: nowrap; }
+.tutorial-skip { color: var(--muted); }
+.tutorial-success { display: flex; gap: 6px; align-items: center; color: #acd5a4; font-size: 11px; margin-top: 10px; }
+.tutorial-resume { position: fixed; bottom: 12px; left: 12px; z-index: 10002; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid #b58b46; border-radius: 24px; background: #1d2029; color: #e0b565; box-shadow: 0 4px 16px #0006; }
+.tutorial-modal__lead { font-size: 19px; line-height: 1.4; }
+.tutorial-modal .tutorial-gesture { height: 78px; margin: 0 0 20px; }
+.tutorial-gesture { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; height: 48px; margin-top: 12px; border-radius: 8px; background: rgb(224 181 101 / 6%); color: #d8b16d; pointer-events: none; }
+.tutorial-mini-card { display: block; width: 24px; height: 33px; border: 1px solid currentColor; border-radius: 3px; background: linear-gradient(145deg, #b58b4640, #b58b4610); box-shadow: inset 0 0 0 3px #1d2029; }
+.tutorial-mini-card--tap { transform: rotate(28deg); }
+.tutorial-mini-zone { display: grid; place-items: center; width: 38px; height: 34px; border: 1px dashed currentColor; border-radius: 4px; }
+.tutorial-counter, .tutorial-turn { padding: 4px 8px; border: 1px solid currentColor; border-radius: 5px; font-size: 12px; }
+.tutorial-gesture-inline { display: inline-flex; gap: 7px; align-items: center; color: #d8b16d; margin-top: 8px; }
+.tutorial-gesture-inline b { display: grid; place-items: center; min-width: 22px; height: 20px; border: 1px solid #b58b46; border-radius: 4px; font-size: 11px; }
+.tutorial-gesture__dots { font-size: 28px; line-height: 1; }
+.tutorial-gesture__cursor { position: absolute; left: calc(50% - 45px); top: 24px; animation: tutorial-drag 2.8s ease-in-out infinite; }
+@keyframes tutorial-drag { 0%, 15%, 100% { transform: translateX(0); } 65%, 80% { transform: translateX(88px); } }
+@media (prefers-reduced-motion: reduce) { .tutorial-gesture__cursor { animation: none; } }
+@media (max-width: 600px) {
+  .tutorial-bubble { width: 260px; padding: 10px 12px; }
+  .tutorial-bubble h2 { font-size: 16px; }
+  .tutorial-bubble p { font-size: 12px; }
+  .tutorial-gesture { height: 36px; margin-top: 8px; }
+  .tutorial-bubble--panel { width: 218px; }
+  .tutorial-bubble[data-side='dock'] .tutorial-gesture { display: none; }
+}
+@media (max-width: 900px) {
+  .table { --topbar-h: 92px; }
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 42px 42px; gap: 0 8px; }
+  .topbar__left { grid-column: 1 / -1; grid-row: 1; }
+  .topbar__center { grid-column: 1; grid-row: 2; justify-content: flex-start; overflow: hidden; }
+  .topbar__right { grid-column: 2; grid-row: 2; }
+  .topbar .turn-counter { min-width: 0; width: 100%; }
+  .topbar .turn-counter__tally, .topbar .turn-counter__active { flex-shrink: 0; }
+  .topbar .phasebar { min-width: 0; overflow-x: auto; }
+  .topbar .phasebar__step { padding: 0 7px; font-size: 11px; }
 }
 
 .card__inner {

@@ -89,8 +89,8 @@ describe('revealedCards', () => {
     v.zones[1]!.libraryRevealed.push({ index: 0, card: obj(61, 11, 'Topo', 'library', { owner: 1 }) }, { index: 2, card: obj(62, 12, 'Funda', 'library', { owner: 1 }) });
     expect(revealedCards(v, 1).map((r) => [r.card.name, r.where])).toEqual([
       ['Segredo', 'mão'],
-      ['Topo', 'topo da biblioteca'],
-      ['Funda', 'biblioteca, 3ª do topo'],
+      ['Topo', 'topo do grimório'],
+      ['Funda', 'grimório, 3ª do topo'],
     ]);
   });
 

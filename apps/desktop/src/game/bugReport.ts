@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Build playtest feedback (bugs, rules, UI, suggestions) and file it through the
  * edge Worker, which opens a GitHub issue and mirrors it into the Discord forum
@@ -14,9 +15,9 @@ export type ReportKind = (typeof REPORT_KINDS)[number];
 
 export const REPORT_KIND_LABEL: Record<ReportKind, string> = {
   bug: 'bug',
-  regra: 'regra',
+  get regra() { return tr("regra"); },
   ui: 'UI',
-  sugestão: 'sugestão',
+  get sugestão() { return tr("sugestão"); },
 };
 
 const LOG_LINES = 40;
@@ -78,7 +79,7 @@ export function seedFromLog(log: GameEvent[]): number | null {
 
 export function formatLogLines(
   log: GameEvent[],
-  nameOf: (seat: Seat) => string = (s) => `assento ${s}`,
+  nameOf: (seat: Seat) => string = (s) => tr("assento {0}", [s]),
   targetName: (t: Target) => string = (t) =>
     t.kind === 'player' ? nameOf(t.seat) : `#${t.objectId}`,
   limit = LOG_LINES,
@@ -110,29 +111,29 @@ function fence(body: string): string {
 export function buildFeedback(input: ReportInput): BuiltReport {
   const { kind, what, reporter, context } = input;
   const seed = context.seed === undefined ? seedFromLog(context.log) : context.seed;
-  const nameOf = context.nameOf ?? ((s: Seat) => `assento ${s}`);
+  const nameOf = context.nameOf ?? ((s: Seat) => tr("assento {0}", [s]));
   const logText = truncate(context.diagnosticLines === undefined ? formatLogLines(context.log, nameOf) :
     context.diagnosticLines.slice(-LOG_LINES).join('\n'), LOG_MAX);
-  const text = truncate(what.trim() || '(sem descrição)', WHAT_MAX);
+  const text = truncate(what.trim() || tr("(sem descrição)"), WHAT_MAX);
   const error = context.error ? truncate(context.error, ERROR_MAX) : null;
   const who = reporter?.trim() || null;
 
   const facts = [
-    `- tipo: ${REPORT_KIND_LABEL[kind]}`,
-    `- versão: \`${APP_VERSION}\``,
-    `- modo: ${context.mode ?? 'lobby'}`,
-    context.seat !== null ? `- assento: ${context.seat}` : null,
+    tr("- tipo: {0}", [REPORT_KIND_LABEL[kind]]),
+    tr("- versão: `{0}`", [APP_VERSION]),
+    tr("- modo: {0}", [context.mode ?? 'lobby']),
+    context.seat !== null ? tr("- assento: {0}", [context.seat]) : null,
     seed !== null ? `- seed: \`${seed}\`` : null,
-    who ? `- quem: ${who}` : null,
+    who ? tr("- quem: {0}", [who]) : null,
   ].filter((l): l is string => l !== null);
 
   const annex = [
     ...facts,
-    error ? `\n**erro na mesa**\n\n${fence(error)}` : null,
-    logText ? `\n**últimos eventos**\n\n${fence(logText)}` : null,
+    error ? tr("\n**erro na mesa**\n\n{0}", [fence(error)]) : null,
+    logText ? tr("\n**últimos eventos**\n\n{0}", [fence(logText)]) : null,
   ].filter((l): l is string => l !== null);
 
-  const body = [text, '', '<details>', '<summary>diagnóstico</summary>', '', ...annex, '', '</details>'].join('\n');
+  const body = [text, '', '<details>', tr("<summary>diagnóstico</summary>"), '', ...annex, '', '</details>'].join('\n');
 
   const markdown = [`**[${REPORT_KIND_LABEL[kind]}]** ${text}`, '', ...annex].join('\n');
 
@@ -156,10 +157,10 @@ export type SendResult =
   | { ok: false; error: string; copied: boolean };
 
 function errorFor(status: number): string {
-  if (status === 429) return 'muitos relatos seguidos — espere alguns minutos';
-  if (status === 401 || status === 302) return 'sessão do Access expirou — abra a mesa de novo';
-  if (status === 501) return 'o servidor de feedback não está configurado';
-  return `servidor respondeu ${status}`;
+  if (status === 429) return tr("muitos relatos seguidos — espere alguns minutos");
+  if (status === 401 || status === 302) return tr("sessão do Access expirou — abra a mesa de novo");
+  if (status === 501) return tr("o servidor de feedback não está configurado");
+  return tr("servidor respondeu {0}", [status]);
 }
 
 async function withClipboard(error: string, markdown: string): Promise<SendResult> {
@@ -175,7 +176,7 @@ export async function postFeedback(
   markdown: string,
 ): Promise<SendResult> {
   const base = edgeHttpBase();
-  if (!base) return withClipboard('feedback não configurado neste build', markdown);
+  if (!base) return withClipboard(tr("feedback não configurado neste build"), markdown);
   try {
     const res = await fetch(`${base}/feedback`, {
       method: 'POST',
@@ -190,7 +191,7 @@ export async function postFeedback(
       threadUrl?: string | null;
     };
     if (typeof data.issueNumber !== 'number' || !data.issueUrl) {
-      return withClipboard('resposta inesperada do servidor', markdown);
+      return withClipboard(tr("resposta inesperada do servidor"), markdown);
     }
     return {
       ok: true,

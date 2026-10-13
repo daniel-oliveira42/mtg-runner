@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * Editing one workshop deck: Scryfall search on the left, the list and what
  * it adds up to on the right. Every change is a pure `deckBuild` step handed
@@ -69,7 +70,7 @@ function useSearch(query: string, identity: Color[] | null) {
           setError(null);
         })
         .catch((e: unknown) => {
-          if (live) setError(e instanceof Error ? e.message : 'A busca falhou.');
+          if (live) setError(e instanceof Error ? e.message : tr("A busca falhou."));
         })
         .finally(() => {
           if (live) setBusy(false);
@@ -180,7 +181,7 @@ export function DeckBuilder({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      setPlayError({ error: 'O navegador não deixou copiar. Selecione a lista à mão.' });
+      setPlayError({ get error() { return tr("O navegador não deixou copiar. Selecione a lista à mão."); } });
     }
   };
 
@@ -201,14 +202,14 @@ export function DeckBuilder({
 
   return (
     <div className="builder">
-      <section className="builder__search" aria-label="Buscar cartas">
+      <section className="builder__search" aria-label={tr("Buscar cartas")}>
         <label className="builder__query">
           <Icon icon={Search} size={14} />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar no Scryfall: nome, t:creature, o:draw…"
+            placeholder={tr("Buscar no Scryfall: nome, t:creature, o:draw…")}
             autoFocus
           />
           {search.busy ? <Icon icon={Loader2} size={14} className="builder__spin" /> : null}
@@ -216,10 +217,10 @@ export function DeckBuilder({
         <div className="builder__filter">
           {identity ? (
             <label>
-              <input type="checkbox" checked={anyColor} onChange={(e) => setAnyColor(e.target.checked)} /> mostrar fora da identidade <ColorPips colors={identity} />
+              <input type="checkbox" checked={anyColor} onChange={(e) => setAnyColor(e.target.checked)} />{' '}{tr("mostrar fora da identidade")}{' '}<ColorPips colors={identity} />
             </label>
           ) : (
-            <span>Escolha um comandante para filtrar pela identidade de cor.</span>
+            <span>{tr("Escolha um comandante para filtrar pela identidade de cor.")}</span>
           )}
         </div>
         {search.error ? <p className="builder__error">{search.error}</p> : null}
@@ -237,11 +238,11 @@ export function DeckBuilder({
                 <CostSymbols cost={m.manaCost} />
                 <span className="builder__result-actions">
                   {canBeCommander(m) && !isCommander(m.name) ? (
-                    <button type="button" className="btn-ghost btn--sm" onClick={() => makeCommander(m)} title="Pôr como comandante">
+                    <button type="button" className="btn-ghost btn--sm" onClick={() => makeCommander(m)} title={tr("Pôr como comandante")}>
                       <Icon icon={Crown} size={14} />
                     </button>
                   ) : null}
-                  <button type="button" className="btn-ghost btn--sm" onClick={() => add(m)} title="Adicionar ao deck">
+                  <button type="button" className="btn-ghost btn--sm" onClick={() => add(m)} title={tr("Adicionar ao deck")}>
                     <Icon icon={Plus} size={14} />
                     {n > 0 ? <span className="builder__incount">{n}</span> : null}
                   </button>
@@ -250,7 +251,7 @@ export function DeckBuilder({
             );
           })}
           {!search.busy && query.trim().length >= 2 && search.results.length === 0 && !search.error ? (
-            <li className="builder__none">Nada encontrado.</li>
+            <li className="builder__none">{tr("Nada encontrado.")}</li>
           ) : null}
         </ul>
         {shownPreview?.image ? (
@@ -260,18 +261,18 @@ export function DeckBuilder({
         ) : null}
       </section>
 
-      <section className="builder__deck" aria-label="O deck">
+      <section className="builder__deck" aria-label={tr("O deck")}>
         <div className="builder__stats">
           <div className="builder__count">
             <strong className={size === COMMANDER_DECK_SIZE ? 'is-ok' : ''}>
               {size}/{COMMANDER_DECK_SIZE}
             </strong>
-            <span>cartas</span>
+            <span>{tr("cartas")}</span>
             {identity ? <ColorPips colors={identity} /> : null}
           </div>
           <div className="builder__curve">
             <ManaCurve curve={curve.curve} />
-            <span className="builder__avg">Média {curve.average.toFixed(2).replace('.', ',')}</span>
+            <span className="builder__avg">{tr("Média")}{' '}{curve.average.toFixed(2).replace('.', ',')}</span>
           </div>
           <PipBreakdown pips={pips} />
         </div>
@@ -281,16 +282,16 @@ export function DeckBuilder({
             {warnings.map((w) => (
               <li key={w.kind} title={w.cards?.join('\n')}>
                 {w.text}
-                {w.kind === 'unknown' && hydrating ? ' Buscando…' : ''}
+                {w.kind === 'unknown' && hydrating ? tr(" Buscando…") : ''}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="builder__allgood">Pronto para a mesa: 100 cartas, singleton, dentro da identidade.</p>
+          <p className="builder__allgood">{tr("Pronto para a mesa: 100 cartas, singleton, dentro da identidade.")}</p>
         )}
 
         <div className="builder__list">
-          {sections.length === 0 ? <p className="builder__empty">Busque cartas à esquerda. Comece pelo comandante.</p> : null}
+          {sections.length === 0 ? <p className="builder__empty">{tr("Busque cartas à esquerda. Comece pelo comandante.")}</p> : null}
           {sections.map((section) => (
             <section key={section.key} className="builder__section">
               <h3 className="deckviewer__section-title">
@@ -311,11 +312,11 @@ export function DeckBuilder({
                           <Icon icon={Crown} size={13} />
                         ) : (
                           <>
-                            <button type="button" className="btn-ghost btn--sm" onClick={() => edit(setCount(deck, row.name, row.count - 1, Date.now()))} title="Uma cópia a menos">
+                            <button type="button" className="btn-ghost btn--sm" onClick={() => edit(setCount(deck, row.name, row.count - 1, Date.now()))} title={tr("Uma cópia a menos")}>
                               <Icon icon={Minus} size={12} />
                             </button>
                             <span className={row.count > 1 && !unlimited ? 'is-warn' : ''}>{row.count}</span>
-                            <button type="button" className="btn-ghost btn--sm" onClick={() => edit(setCount(deck, row.name, row.count + 1, Date.now()))} title="Uma cópia a mais">
+                            <button type="button" className="btn-ghost btn--sm" onClick={() => edit(setCount(deck, row.name, row.count + 1, Date.now()))} title={tr("Uma cópia a mais")}>
                               <Icon icon={Plus} size={12} />
                             </button>
                           </>
@@ -325,20 +326,18 @@ export function DeckBuilder({
                       <CostSymbols cost={row.meta?.manaCost} />
                       <span className="builder__row-actions">
                         {commander ? (
-                          <button type="button" className="btn-ghost btn--sm" onClick={() => edit(unsetCommander(deck, row.name, Date.now()))} title="Tirar do comando (volta para o deck)">
-                            Tirar do comando
-                          </button>
+                          <button type="button" className="btn-ghost btn--sm" onClick={() => edit(unsetCommander(deck, row.name, Date.now()))} title={tr("Tirar do comando (volta para o deck)")}>{tr("Tirar do comando")}</button>
                         ) : (
                           <button
                             type="button"
                             className={`btn-ghost btn--sm${row.meta && canBeCommander(row.meta) ? ' is-able' : ''}`}
                             onClick={() => makeCommander(row.meta ?? { name: row.name })}
-                            title="Pôr como comandante"
+                            title={tr("Pôr como comandante")}
                           >
                             <Icon icon={Crown} size={13} />
                           </button>
                         )}
-                        <button type="button" className="btn-ghost btn--sm" onClick={() => remove(row.name)} title="Tirar do deck">
+                        <button type="button" className="btn-ghost btn--sm" onClick={() => remove(row.name)} title={tr("Tirar do deck")}>
                           <Icon icon={Trash2} size={13} />
                         </button>
                       </span>
@@ -352,10 +351,8 @@ export function DeckBuilder({
 
         {removed ? (
           <div className="builder__toast" role="status">
-            {removed.name} saiu do deck.
-            <button type="button" className="btn-ghost btn--sm" onClick={undo}>
-              <Icon icon={Undo2} size={13} /> Desfazer
-            </button>
+            {removed.name}{tr("saiu do deck.")}<button type="button" className="btn-ghost btn--sm" onClick={undo}>
+              <Icon icon={Undo2} size={13} />{tr("Desfazer")}</button>
           </div>
         ) : null}
 
@@ -374,15 +371,14 @@ export function DeckBuilder({
 
         <footer className="builder__actions">
           <button type="button" className="btn-ghost" onClick={copy}>
-            <Icon icon={Copy} size={14} /> {copied ? 'Copiada!' : 'Copiar lista'}
+            <Icon icon={Copy} size={14} /> {copied ? tr("Copiada!") : tr("Copiar lista")}
           </button>
           <span className="builder__spacer" />
           <button type="button" className="btn-ghost" disabled={!!playing || size === 0} onClick={() => play('goldfish')}>
             <Icon icon={playing === 'goldfish' ? Loader2 : Fish} size={14} className={playing === 'goldfish' ? 'builder__spin' : undefined} /> Goldfish
           </button>
           <button type="button" className="btn-hero btn-hero--sm" disabled={!!playing || size === 0} onClick={() => play('bots')}>
-            <Icon icon={playing === 'bots' ? Loader2 : Play} size={14} className={playing === 'bots' ? 'builder__spin' : undefined} /> Jogar contra bots
-          </button>
+            <Icon icon={playing === 'bots' ? Loader2 : Play} size={14} className={playing === 'bots' ? 'builder__spin' : undefined} />{tr("Jogar contra bots")}</button>
         </footer>
       </section>
     </div>

@@ -1,3 +1,5 @@
+import { errorMessage } from '../i18n/errors';
+import { tr } from '../i18n';
 /**
  * Join an online waiting room (`?room=&lobby=`, ADR-043 I2) or reconnect
  * straight to a seat with a `wss://…?seat=&token=` link. HTTP goes via
@@ -61,12 +63,12 @@ export function NetworkJoin({
 
   const createRoom = async () => {
     if (!onlineReady) {
-      setError('VITE_EDGE_URL não configurada neste build.');
+      setError(tr("VITE_EDGE_URL não configurada neste build."));
       return;
     }
     const seed = parseSeedInput(seedText);
     if (seed === 'invalid') {
-      setSeedError('Use só números, ou deixe vazia.');
+      setSeedError(tr("Use só números, ou deixe vazia."));
       return;
     }
     setSeedError(null);
@@ -86,7 +88,7 @@ export function NetworkJoin({
       }
       if (!res.ok) {
         setError(
-          `Falha ao criar sala (${res.status}). Confira o proxy /api/edge (EDGE_URL + service token ou EDGE_PROXY_SECRET no Pages).`,
+          tr("Falha ao criar sala ({0}). Confira o proxy /api/edge (EDGE_URL + service token ou EDGE_PROXY_SECRET no Pages).", [res.status]),
         );
         return;
       }
@@ -107,8 +109,8 @@ export function NetworkJoin({
       });
     } catch {
       setError(
-        'Não alcançou o edge via /api/edge. No Pages: EDGE_URL + CF_ACCESS_CLIENT_ID/SECRET (service token) ' +
-          'ou remova Access do Worker e use EDGE_PROXY_SECRET. Redeploy do Pages depois do env.',
+        tr("Não alcançou o edge via /api/edge. No Pages: EDGE_URL + CF_ACCESS_CLIENT_ID/SECRET (service token) ") +
+          tr("ou remova Access do Worker e use EDGE_PROXY_SECRET. Redeploy do Pages depois do env."),
       );
     } finally {
       setCreating(false);
@@ -139,21 +141,19 @@ export function NetworkJoin({
   }
 
   return (
-    <Frame title="Jogar online" subtitle={`${initialPlay === 'table' ? 'Mesa manual' : 'Mesa scripted'} · crie uma sala ou entre com convite`} onBack={onBack} width="normal">
+    <Frame title={tr("Jogar online")} subtitle={tr("{0} · crie uma sala ou entre com convite", [initialPlay === 'table' ? 'Mesa manual' : tr("Mesa scripted")])} onBack={onBack} width="normal">
       <div className="joincards">
         <section className="joincard">
           <span className="joincard__icon">
             <Icon icon={DoorOpen} size={22} />
           </span>
-          <h2 className="joincard__title">Criar sala</h2>
-          <p className="joincard__hint">{initialPlay === 'table' ? 'Você recebe o convite para chamar seus amigos. A mesa manual precisa de pelo menos duas pessoas.' : 'Você recebe o convite e escolhe quantos bots completam a mesa.'}</p>
+          <h2 className="joincard__title">{tr("Criar sala")}</h2>
+          <p className="joincard__hint">{initialPlay === 'table' ? tr("Você recebe o convite para chamar seus amigos. A mesa manual precisa de pelo menos duas pessoas.") : tr("Você recebe o convite e escolhe quantos bots completam a mesa.")}</p>
           {onlineReady ? (
             <>
               <details className="matchopts matchopts--inline">
                 <summary>
-                  <Icon icon={SlidersHorizontal} size={14} />
-                  Opções
-                  {seedText.trim() ? <span className="matchopts__peek">seed {seedText.trim()}</span> : null}
+                  <Icon icon={SlidersHorizontal} size={14} />{tr("Opções")}{seedText.trim() ? <span className="matchopts__peek">seed {seedText.trim()}</span> : null}
                 </summary>
                 <div className="matchopts__body">
                   <SeedField
@@ -167,11 +167,11 @@ export function NetworkJoin({
                 </div>
               </details>
               <button className="btn-hero joincard__cta" onClick={() => void createRoom()} disabled={creating}>
-                {creating ? 'Criando…' : 'Criar sala'}
+                {creating ? tr("Criando…") : tr("Criar sala")}
               </button>
             </>
           ) : (
-            <p className="banner">Este build não tem servidor configurado — só dá pra entrar com um convite.</p>
+            <p className="banner">{tr("Este build não tem servidor configurado — só dá pra entrar com um convite.")}</p>
           )}
         </section>
         <InviteJoin initial={initial?.url} onJoin={(parsed) => {
@@ -183,19 +183,16 @@ export function NetworkJoin({
           }
         }} />
       </div>
-      {error ? <p className="banner banner--error">{error}</p> : null}
+      {error ? <p className="banner banner--error">{errorMessage(error)}</p> : null}
       <details className="techdetails">
-        <summary>Detalhes técnicos</summary>
+        <summary>{tr("Detalhes técnicos")}</summary>
         {onlineReady ? (
-          <p>
-            HTTP passa pelo proxy same-origin (<code>/api/edge</code>). WebSocket usa{' '}
+          <p>{tr("HTTP passa pelo proxy same-origin (")}<code>/api/edge</code>{tr("). WebSocket usa")}{' '}
             <a href={workerUrl} target="_blank" rel="noreferrer">
               {workerUrl}
-            </a>
-            . Access no Pages; no Worker use service token no proxy (ou secret se o Access do Worker foi removido).
-          </p>
+            </a>{tr(". Access no Pages; no Worker use service token no proxy (ou secret se o Access do Worker foi removido).")}</p>
         ) : (
-          <p>VITE_EDGE_URL não configurada neste build.</p>
+          <p>{tr("VITE_EDGE_URL não configurada neste build.")}</p>
         )}
       </details>
     </Frame>

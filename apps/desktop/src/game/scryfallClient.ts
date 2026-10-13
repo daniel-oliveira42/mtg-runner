@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Live card search for the workshop, straight from the browser to Scryfall's
  * public API (same precedent as printings, ADR-055: ask Scryfall live instead
@@ -89,12 +90,12 @@ export function createScryfallClient(fetchImpl: typeof fetch = (...a) => fetch(.
         res = await fetchImpl(url, { ...init, signal: ctrl.signal, headers: { Accept: 'application/json', ...(init?.headers ?? {}) } });
       } catch {
         clearTimeout(timer);
-        throw new Error('Scryfall não respondeu. Verifique a conexão.');
+        throw new Error(tr("Scryfall não respondeu. Verifique a conexão."));
       }
       clearTimeout(timer);
       // a search with no hits is a 404 with an error body — an empty answer, not a failure
       if (res.status === 404) return { data: [] } as T;
-      if (!res.ok) throw new Error(`Scryfall respondeu ${res.status}.`);
+      if (!res.ok) throw new Error(tr("Scryfall respondeu {0}.", [res.status]));
       return (await res.json()) as T;
     };
     const p = queue.then(run, run);

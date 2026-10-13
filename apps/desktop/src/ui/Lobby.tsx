@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Front door: play solo (the deck gallery), connect to a friend's room
  * online (V1.2 passo 3c-ii), or build a deck in the workshop (Oficina) —
@@ -12,7 +13,7 @@
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Globe, Hammer, MessageSquareText, Settings, User } from 'lucide-react';
+import { CircleHelp, Globe, Hammer, MessageSquareText, Settings, User } from 'lucide-react';
 import type { PlayMode, Seat } from '@mtg-runner/engine';
 import { parseLocationInvite } from '../game/onlineInvite';
 import { BUNDLES, deckOptions } from '../game/setup';
@@ -52,6 +53,7 @@ export function Lobby({
   initialNetwork,
   onReport,
   onSettings,
+  onHelp,
   skipInvite,
 }: {
   onSource: (source: TableSource) => void;
@@ -59,6 +61,7 @@ export function Lobby({
   initialNetwork?: { url: string; seat: Seat };
   onReport: (opts?: { what?: string; kind?: ReportKind }) => void;
   onSettings?: () => void;
+  onHelp?: () => void;
   /** leaving a table must not auto-rejoin via `?room=&lobby=` still in the URL */
   skipInvite?: boolean;
 }) {
@@ -81,8 +84,9 @@ export function Lobby({
   return (
     <Backdrop art={claimedArt ?? cycling} className="lobby">
       <div className="lobby__corner">
+        {onHelp && <button type="button" className="btn-ghost lobby__icon" onClick={onHelp} title={tr('Ajuda')} aria-label={tr('Ajuda')}><Icon icon={CircleHelp} size={16} /></button>}
         {onSettings ? (
-          <button type="button" className="btn-ghost lobby__icon" onClick={onSettings} title="Configurações">
+          <button type="button" className="btn-ghost lobby__icon" onClick={onSettings} title={tr("Configurações")}>
             <Icon icon={Settings} size={16} />
           </button>
         ) : null}
@@ -141,16 +145,16 @@ export function Lobby({
             />
           ) : (
             <div className="landing">
-              <h1 className="landing__brand">Mesão</h1>
-              <p className="landing__quip">“{quip}”</p>
+              <h1 className="landing__brand">{tr("Mesão")}</h1>
+              <p className="landing__quip">“{tr(quip)}”</p>
               <div className="landing__actions">
                 <button type="button" className="landing__cta" onClick={() => go('solo')}>
                   <span className="landing__cta-icon">
                     <Icon icon={User} size={22} />
                   </span>
                   <span className="landing__cta-text">
-                    <strong>Jogar sozinho</strong>
-                    <span>você e três bots</span>
+                    <strong>{tr("Jogar sozinho")}</strong>
+                    <span>{tr("você e três bots")}</span>
                   </span>
                 </button>
                 <button type="button" className="landing__cta" onClick={() => go('online-mode')}>
@@ -158,8 +162,8 @@ export function Lobby({
                     <Icon icon={Globe} size={22} />
                   </span>
                   <span className="landing__cta-text">
-                    <strong>Jogar online</strong>
-                    <span>crie uma sala ou entre com convite</span>
+                    <strong>{tr("Jogar online")}</strong>
+                    <span>{tr("crie uma sala ou entre com convite")}</span>
                   </span>
                 </button>
                 <button type="button" className="landing__cta" onClick={() => go('workshop')}>
@@ -167,15 +171,13 @@ export function Lobby({
                     <Icon icon={Hammer} size={22} />
                   </span>
                   <span className="landing__cta-text">
-                    <strong>Oficina</strong>
-                    <span>monte e teste seus decks (goldfish)</span>
+                    <strong>{tr("Oficina")}</strong>
+                    <span>{tr("monte e teste seus decks (goldfish)")}</span>
                   </span>
                 </button>
               </div>
               <button type="button" className="btn-ghost landing__feedback" onClick={() => onReport({ kind: 'sugestão' })}>
-                <Icon icon={MessageSquareText} size={14} />
-                Enviar feedback
-              </button>
+                <Icon icon={MessageSquareText} size={14} />{tr("Enviar feedback")}</button>
             </div>
           )}
         </motion.div>

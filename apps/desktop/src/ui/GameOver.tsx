@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The end of the game, in the front door's language: the winner's commander
  * art behind a gold frame, "Vitória"/"Derrota"/"Empate" from your seat's point
@@ -14,7 +15,7 @@ import type { SeatPlate } from './frontdoor/seatPlate';
 import { useFx } from './frontdoor/useFx';
 import { gameOverSummary, reasonLabel, type Fall } from '../game/gameSummary';
 
-const TITLE = { win: 'Vitória', loss: 'Derrota', draw: 'Empate' } as const;
+const TITLE = { get win() { return tr("Vitória"); }, get loss() { return tr("Derrota"); }, get draw() { return tr("Empate"); } } as const;
 
 export function GameOver({
   view,
@@ -40,8 +41,8 @@ export function GameOver({
   const stageArt = winner?.art ?? plateOf(youSeat).art;
 
   const subtitle = winner
-    ? `${s.winner === youSeat ? 'Você venceu' : `${winner.name} venceu`}${s.endedOnTurn > 0 ? ` no turno ${s.endedOnTurn}` : ''}`
-    : `ninguém leva a mesa${s.endedOnTurn > 0 ? ` · turno ${s.endedOnTurn}` : ''}`;
+    ? `${s.winner === youSeat ? tr("Você venceu") : tr("{0} venceu", [winner.name])}${s.endedOnTurn > 0 ? tr(" no turno {0}", [s.endedOnTurn]) : ''}`
+    : tr("ninguém leva a mesa{0}", [s.endedOnTurn > 0 ? tr(" · turno {0}", [s.endedOnTurn]) : '']);
 
   return (
     <div className={`gameover gameover--${s.outcome}`} data-fx={fx.level} data-hue={s.winner ?? undefined} role="dialog" aria-label={TITLE[s.outcome]}>
@@ -77,15 +78,15 @@ export function GameOver({
           <p className="gameover__subtitle">{subtitle}</p>
         </div>
 
-        <ol className="gameover__standings" aria-label="Como a mesa terminou">
+        <ol className="gameover__standings" aria-label={tr("Como a mesa terminou")}>
           {s.standings.map((st, i) => {
             const plate = plateOf(st.seat);
             const fell = st.reason !== undefined || view.players[st.seat]?.lost;
             const fate = fell
-              ? [st.eliminatedOnTurn ? `caiu no turno ${st.eliminatedOnTurn}` : 'caiu', st.reason ? reasonLabel(st.reason) : null].filter(Boolean).join(' · ')
+              ? [st.eliminatedOnTurn ? tr("caiu no turno {0}", [st.eliminatedOnTurn]) : tr("caiu"), st.reason ? reasonLabel(st.reason) : null].filter(Boolean).join(' · ')
               : st.seat === s.winner
-                ? 'venceu'
-                : 'de pé até o fim';
+                ? tr("venceu")
+                : tr("de pé até o fim");
             return (
               <motion.li
                 key={st.seat}
@@ -102,7 +103,7 @@ export function GameOver({
                 <span className="gameover__seat-text">
                   <b>
                     {plate.name}
-                    {st.seat === youSeat && plate.name !== 'Você' && <em> (você)</em>}
+                    {st.seat === youSeat && plate.name !== tr("Você") && <em>{' '}{tr("(você)")}</em>}
                   </b>
                   <span>
                     {plate.commander ? `${plate.commander} · ` : ''}
@@ -118,16 +119,13 @@ export function GameOver({
         <div className="gameover__actions">
           {onRestart && (
             <button type="button" className="btn-hero" onClick={onRestart}>
-              <Icon icon={RotateCcw} size={16} /> Jogar de novo
-            </button>
+              <Icon icon={RotateCcw} size={16} />{tr("Jogar de novo")}</button>
           )}
           <button type="button" className="btn-ghost gameover__ghost" onClick={onDismiss}>
-            <Icon icon={Eye} size={15} /> Ver a mesa
-          </button>
+            <Icon icon={Eye} size={15} />{tr("Ver a mesa")}</button>
           {onLeave && (
             <button type="button" className="btn-ghost gameover__ghost" onClick={onLeave}>
-              <Icon icon={LogOut} size={15} /> Voltar ao início
-            </button>
+              <Icon icon={LogOut} size={15} />{tr("Voltar ao início")}</button>
           )}
         </div>
       </Frame>

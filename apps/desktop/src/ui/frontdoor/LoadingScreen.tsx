@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+import { errorMessage } from '../../i18n/errors';
 /**
  * Between "Jogar" and the first view: your commander behind a deck of card
  * backs riffling over and over, plus a table quip that changes every few
@@ -24,13 +26,11 @@ export function LoadingScreen({ art, error, onLeave }: { art?: string; error?: s
   if (error) {
     return (
       <Backdrop art={art} className="loading">
-        <Frame title="A mesa não subiu" width="narrow">
-          <p className="banner banner--error">{error}</p>
+        <Frame title={tr("A mesa não subiu")} width="narrow">
+          <p className="banner banner--error">{errorMessage(error)}</p>
           {onLeave ? (
             <div className="frame__actions">
-              <button type="button" className="btn-hero" onClick={onLeave}>
-                Voltar ao lobby
-              </button>
+              <button type="button" className="btn-hero" onClick={onLeave}>{tr("Voltar ao lobby")}</button>
             </div>
           ) : null}
         </Frame>
@@ -42,13 +42,11 @@ export function LoadingScreen({ art, error, onLeave }: { art?: string; error?: s
     <Backdrop art={art} className="loading">
       <div className="loading__stack">
         <ShuffleLoading />
-        <motion.p key={quip} className="loading__quip" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+        <motion.p key={tr(quip)} className="loading__quip" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
           “{quip}”
         </motion.p>
         {onLeave ? (
-          <button type="button" className="btn-ghost loading__leave" onClick={onLeave}>
-            Voltar ao lobby
-          </button>
+          <button type="button" className="btn-ghost loading__leave" onClick={onLeave}>{tr("Voltar ao lobby")}</button>
         ) : null}
       </div>
     </Backdrop>

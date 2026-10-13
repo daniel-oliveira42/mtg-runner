@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Topbar controls, in segments: how you play (hold priority, always pass on
  * someone else's turn, the F6 pass-the-turn as a button), the table (⚡ kit, vista, sidebar), then help,
@@ -48,6 +49,7 @@ function ToolButton({
   onClick,
   expanded,
   disabled,
+  tutorialTarget,
 }: {
   icon: LucideIcon;
   on?: boolean;
@@ -56,10 +58,12 @@ function ToolButton({
   onClick: () => void;
   expanded?: boolean;
   disabled?: boolean;
+  tutorialTarget?: string;
 }) {
   return (
     <button
       type="button"
+      data-tutorial={tutorialTarget}
       className={`btn-icon${on ? ' is-on' : ''}`}
       title={title}
       aria-label={label}
@@ -118,7 +122,7 @@ export function Controls({
   const canPassTableTurn = tableMode && !over && table.connected && snapshot.view!.turn.number > 0 && snapshot.view!.turn.active === youSeat;
   const canAdvance = !over && table.connected && canArmPassTurn(snapshot.pending, youSeat);
   const advancing = table.passTurn || table.skipAhead !== null;
-  const advanceLabel = table.passTurn ? 'Passe geral (F6)' : SKIP_AHEAD_OPTIONS.find((o) => o.mode === table.skipAhead)?.label;
+  const advanceLabel = table.passTurn ? tr("Passe geral (F6)") : SKIP_AHEAD_OPTIONS.find((o) => o.mode === table.skipAhead)?.label;
   // conceding is the one thing in here you can't take back: the first click arms it
   const [concedeArmed, setConcedeArmed] = useState(false);
   useEffect(() => {
@@ -135,7 +139,7 @@ export function Controls({
     pickVista({ kind: 'mesa' });
   };
   const vistaTitle =
-    vista.kind === 'mesa' ? (triptych ? 'Vista: triptych' : 'Vista: mesa') : vista.kind === 'you' ? 'Vista: só eu' : `Vista: ${opponents.find((o) => o.seat === vista.seat)?.name ?? 'foco'}`;
+    vista.kind === 'mesa' ? (triptych ? tr("Vista: triptych") : tr("Vista: mesa")) : vista.kind === 'you' ? tr("Vista: só eu") : tr("Vista: {0}", [opponents.find((o) => o.seat === vista.seat)?.name ?? tr("foco")]);
   const pickVista = (v: TableVista) => {
     onVista(v);
     vistaPop.setOpen(false);
@@ -151,9 +155,10 @@ export function Controls({
       <div className="toolbar__group">
         <ToolButton
           icon={SkipForward}
+          tutorialTarget="pass-turn"
           disabled={!canPassTableTurn}
-          label="passar turno"
-          title="Passar o turno (F6) — o próximo jogador começa no Desvirar. Nada acontece sozinho."
+          label={tr("passar turno")}
+          title={tr("Passar o turno (F6) — o próximo jogador começa no Desvirar. Nada acontece sozinho.")}
           onClick={table.startPassTurn}
         />
       </div>
@@ -162,8 +167,8 @@ export function Controls({
         <ToolButton
           icon={Pause}
           on={holdPriority}
-          label="segurar prioridade"
-          title="Segurar prioridade (H) — responder às próprias mágicas e parar em toda janela"
+          label={tr("segurar prioridade")}
+          title={tr("Segurar prioridade (H) — responder às próprias mágicas e parar em toda janela")}
           onClick={() => table.setHold(!holdPriority)}
         />
         <div className="popover-anchor" ref={autoPassPop.ref}>
@@ -171,24 +176,24 @@ export function Controls({
             <ToolButton
               icon={FastForward}
               on={yieldOthers}
-              label="sempre passar no turno alheio"
-              title="Sempre passar no turno alheio — se der ruim, Ctrl+Z volta a fita"
+              label={tr("sempre passar no turno alheio")}
+              title={tr("Sempre passar no turno alheio — se der ruim, Ctrl+Z volta a fita")}
               onClick={() => table.setYieldOthers(!yieldOthers)}
             />
             <button
               type="button"
               className={`btn-icon auto-pass-control__arrow${advancing ? ' is-on' : ''}`}
-              aria-label={advanceLabel ? `Auto-pass: ${advanceLabel}. Opções de avanço` : 'Auto-pass: opções de avanço'}
+              aria-label={advanceLabel ? tr("Auto-pass: {0}. Opções de avanço", [advanceLabel]) : tr("Auto-pass: opções de avanço")}
               aria-expanded={autoPassPop.open}
               aria-haspopup="dialog"
-              title={advanceLabel ? `${advanceLabel} — Esc para cancelar` : 'Auto-pass — avançar até… (E / B / R)'}
+              title={advanceLabel ? tr("{0} — Esc para cancelar", [advanceLabel]) : tr("Auto-pass — avançar até… (E / B / R)")}
               onClick={autoPassPop.toggle}
             >
               <Icon icon={ChevronDown} size={12} />
             </button>
           </div>
           <PopoverPanel pop={autoPassPop} className="menu" label="Auto-pass">
-            <MenuGroup label="Auto-pass — avançar até">
+            <MenuGroup label={tr("Auto-pass — avançar até")}>
               {SKIP_AHEAD_OPTIONS.map((option) => (
                 <MenuItem
                   key={option.mode}
@@ -203,11 +208,9 @@ export function Controls({
                 </MenuItem>
               ))}
             </MenuGroup>
-            {advancing && <div className="menu__row" role="status">Ativo: {advanceLabel}</div>}
+            {advancing && <div className="menu__row" role="status">{tr("Ativo:")}{' '}{advanceLabel}</div>}
             <MenuGroup>
-              <MenuItem icon={X} hint="Esc" disabled={!advancing} onClick={() => { table.cancelAdvance(); autoPassPop.setOpen(false); }}>
-                Cancelar avanço
-              </MenuItem>
+              <MenuItem icon={X} hint="Esc" disabled={!advancing} onClick={() => { table.cancelAdvance(); autoPassPop.setOpen(false); }}>{tr("Cancelar avanço")}</MenuItem>
             </MenuGroup>
           </PopoverPanel>
         </div>
@@ -215,39 +218,33 @@ export function Controls({
         <ToolButton
           icon={SkipForward}
           disabled={!canAdvance || table.skipAhead === 'nextTurn'}
-          label="passar turno"
-          title="Passar turno (F6 / Shift+Espaço) — passar o restante do turno atual até o início do próximo. Esc cancela."
+          label={tr("passar turno")}
+          title={tr("Passar turno (F6 / Shift+Espaço) — passar o restante do turno atual até o início do próximo. Esc cancela.")}
           onClick={table.startPassTurn}
         />
       </div>
       )}
       <span className="toolbar__sep" aria-hidden />
       <div className="toolbar__group">
-        <ToolButton icon={Zap} on={manual} label="kit manual" title="Kit manual da mesa (Z) — o que mexe numa carta está no botão direito dela" onClick={onToggleManual} />
+        <ToolButton icon={Zap} tutorialTarget="manual-tools" on={manual} label={tr("kit manual")} title={tr("Kit manual da mesa (Z) — o que mexe numa carta está no botão direito dela")} onClick={onToggleManual} />
         <div className="popover-anchor" ref={vistaPop.ref}>
           <ToolButton icon={LayoutGrid} on={vista.kind !== 'mesa'} expanded={vistaPop.open} label={vistaTitle} title={vistaTitle} onClick={vistaPop.toggle} />
-          <PopoverPanel pop={vistaPop} className="menu" label="Vista">
-            <MenuGroup label="Vista">
+          <PopoverPanel pop={vistaPop} className="menu" label={tr("Vista")}>
+            <MenuGroup label={tr("Vista")}>
               <MenuItem
                 icon={LayoutGrid}
                 checked={vista.kind === 'mesa' && !triptych}
                 onClick={() => (supportsTriptych ? pickTable('colunas') : pickVista({ kind: 'mesa' }))}
-              >
-                Mesa inteira
-              </MenuItem>
+              >{tr("Mesa inteira")}</MenuItem>
               {supportsTriptych && (
                 <MenuItem
                   icon={LayoutPanelTop}
                   checked={vista.kind === 'mesa' && triptych}
-                  title="Os oponentes em cima, o seu campo na largura inteira embaixo"
+                  title={tr("Os oponentes em cima, o seu campo na largura inteira embaixo")}
                   onClick={() => pickTable('triptych')}
-                >
-                  Triptych
-                </MenuItem>
+                >{tr("Triptych")}</MenuItem>
               )}
-              <MenuItem hue={youSeat} checked={vista.kind === 'you'} onClick={() => pickVista({ kind: 'you' })}>
-                Só o meu campo
-              </MenuItem>
+              <MenuItem hue={youSeat} checked={vista.kind === 'you'} onClick={() => pickVista({ kind: 'you' })}>{tr("Só o meu campo")}</MenuItem>
               {opponents.map((o) => (
                 <MenuItem
                   key={o.seat}
@@ -263,51 +260,48 @@ export function Controls({
         </div>
         <ToolButton
           icon={PanelRight}
+          tutorialTarget="sidebar"
           on={asideOpen}
-          label="painel lateral"
-          title={asideOpen ? 'Ocultar o painel lateral' : 'Mostrar o painel lateral'}
+          label={tr("painel lateral")}
+          title={asideOpen ? tr("Ocultar o painel lateral") : tr("Mostrar o painel lateral")}
           onClick={onToggleAside}
         />
       </div>
       <span className="toolbar__sep" aria-hidden />
       <div className="toolbar__group">
-        <ToolButton icon={CircleHelp} on={help} label="ajuda" title="Ajuda (?) — gestos e atalhos de teclado" onClick={onToggleHelp} />
-        <ToolButton icon={Settings} on={settingsOpen} label="configurações" title="Configurações — velocidade, efeitos, playmat" onClick={onToggleSettings} />
+        <ToolButton icon={CircleHelp} tutorialTarget="help" on={help} label={tr("ajuda")} title={tr("Ajuda (?) — gestos e atalhos de teclado")} onClick={onToggleHelp} />
+        <ToolButton icon={Settings} tutorialTarget="settings" on={settingsOpen} label={tr("configurações")} title={tr("Configurações — velocidade, efeitos, playmat")} onClick={onToggleSettings} />
         <div className="popover-anchor" ref={morePop.ref}>
-          <ToolButton icon={Ellipsis} expanded={morePop.open} on={morePop.open} label="mais opções" title="Mais opções" onClick={morePop.toggle} />
-          <PopoverPanel pop={morePop} className="menu" label="Mais opções">
-            <MenuGroup label="Partida">
+          <ToolButton icon={Ellipsis} expanded={morePop.open} on={morePop.open} label={tr("mais opções")} title={tr("Mais opções")} onClick={morePop.toggle} />
+          <PopoverPanel pop={morePop} className="menu" label={tr("Mais opções")}>
+            <MenuGroup label={tr("Partida")}>
               <MenuItem
                 icon={RotateCcw}
-                title={isNetwork ? 'Nova partida para todo mundo — mesmos decks, novas mãos' : 'Nova partida neste assento'}
+                title={isNetwork ? tr("Nova partida para todo mundo — mesmos decks, novas mãos") : tr("Nova partida neste assento")}
                 onClick={run(onRestart)}
-              >
-                Reiniciar
-              </MenuItem>
+              >{tr("Reiniciar")}</MenuItem>
               <MenuItem
                 icon={Repeat}
                 disabled={over || !snapshot.view?.canDeclareLoop || !snapshot.view.players[youSeat]?.manualAllowed}
-                title="Encerra a partida: empate ou vitória de alguém. Só disponível quando a pilha/gatilhos já cresceram demais"
+                title={tr("Encerra a partida: empate ou vitória de alguém. Só disponível quando a pilha/gatilhos já cresceram demais")}
                 onClick={run(() => table.act({ type: 'declareLoop', seat: youSeat }))}
-              >
-                Atalhar loop
-              </MenuItem>
+              >{tr("Atalhar loop")}</MenuItem>
               <MenuItem
                 icon={Flag}
                 danger
                 disabled={over}
-                title={concedeArmed ? 'Clique de novo para sair da partida' : 'Sair da partida — pede confirmação'}
+                title={concedeArmed ? tr("Clique de novo para sair da partida") : tr("Sair da partida — pede confirmação")}
                 onClick={
                   concedeArmed ? run(() => table.act({ type: 'concede', seat: youSeat })) : () => setConcedeArmed(true)
                 }
               >
-                {concedeArmed ? 'Confirmar: conceder' : 'Conceder'}
+                {concedeArmed ? tr("Confirmar: conceder") : tr("Conceder")}
               </MenuItem>
             </MenuGroup>
-            <MenuGroup label="Mesa">
-              <div className="menu__row" title="Velocidade da fila de animação">
-                <span className="menu__row-label">Velocidade</span>
-                <div className="seg" role="radiogroup" aria-label="Velocidade">
+            <MenuGroup label={tr("Mesa")}>
+              <div className="menu__row" title={tr("Velocidade da fila de animação")}>
+                <span className="menu__row-label">{tr("Velocidade")}</span>
+                <div className="seg" role="radiogroup" aria-label={tr("Velocidade")}>
                   {SPEEDS.map((s) => (
                     <button key={s} type="button" role="radio" aria-checked={speed === s} className={speed === s ? 'is-on' : ''} onClick={() => table.setSpeed(s)}>
                       {s}x
@@ -319,20 +313,14 @@ export function Controls({
                 <MenuItem
                   icon={Eye}
                   checked={god}
-                  title="Ver todas as mãos e bibliotecas (project(state, 'god'))"
+                  title={tr("Ver todas as mãos e bibliotecas (project(state, 'god'))")}
                   onClick={() => table.setViewer(god ? youSeat : 'god')}
-                >
-                  God view
-                </MenuItem>
+                >{tr("God view")}</MenuItem>
               )}
             </MenuGroup>
             <MenuGroup>
-              <MenuItem icon={MessageSquareWarning} title="Bug, regra, UI ou sugestão — vira um relato com acompanhamento" onClick={run(onReport)}>
-                Enviar feedback
-              </MenuItem>
-              <MenuItem icon={LogOut} onClick={run(onLeave)}>
-                Voltar ao lobby
-              </MenuItem>
+              <MenuItem icon={MessageSquareWarning} title={tr("Bug, regra, UI ou sugestão — vira um relato com acompanhamento")} onClick={run(onReport)}>{tr("Enviar feedback")}</MenuItem>
+              <MenuItem icon={LogOut} onClick={run(onLeave)}>{tr("Voltar ao lobby")}</MenuItem>
             </MenuGroup>
           </PopoverPanel>
         </div>

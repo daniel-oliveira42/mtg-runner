@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Sidebar preview of the card currently under the mouse — the only place on
  * the table where rules text is legible without holding Alt (CardZoom.tsx
@@ -73,7 +74,7 @@ export function CardInspector({
 
   const attachments = inspected?.attachments ?? [];
   const peekName = inspected
-    ? `${inspected.def?.faces[inspected.card.faceIndex]?.name ?? inspected.card.name}${attachments.length ? ` · ${attachments.length} anexo${attachments.length === 1 ? '' : 's'}` : ''}`
+    ? `${inspected.def?.faces[inspected.card.faceIndex]?.name ?? inspected.card.name}${attachments.length ? tr(" · {0} anexo{1}", [attachments.length, attachments.length === 1 ? '' : 's']) : ''}`
     : null;
 
   if (!cardOpen) {
@@ -83,10 +84,10 @@ export function CardInspector({
           type="button"
           className="inspector__restore"
           onClick={toggleCard}
-          title="mostrar carta"
+          title={tr("mostrar carta")}
           aria-expanded={false}
         >
-          <span className="inspector__peek">{peekName ?? 'mostrar carta'}</span>
+          <span className="inspector__peek">{peekName ?? tr("mostrar carta")}</span>
           <Icon icon={ChevronDown} size={14} />
         </button>
       </div>
@@ -97,7 +98,7 @@ export function CardInspector({
     <div className="inspector__chrome">
       {inspected ? (
         <span className="inspector__zoomhint">
-          <kbd>Alt</kbd> amplia{manual && ' · botão direito: ações'}
+          <kbd>Alt</kbd>{' '}{tr("amplia")}{manual && tr(" · botão direito: ações")}
         </span>
       ) : (
         <span className="inspector__chrome-spacer" />
@@ -106,8 +107,8 @@ export function CardInspector({
         type="button"
         className="inspector__collapse btn--icon"
         onClick={toggleCard}
-        title="esconder carta — ver cemitério, exílio e comando"
-        aria-label="esconder carta"
+        title={tr("esconder carta — ver cemitério, exílio e comando")}
+        aria-label={tr("esconder carta")}
         aria-expanded={true}
       >
         <Icon icon={ChevronUp} size={14} />
@@ -119,9 +120,7 @@ export function CardInspector({
     return (
       <div className="inspector inspector--empty">
         {chrome}
-        <span className="inspector__hint">
-          passe o mouse sobre uma carta para ver os detalhes — segure <kbd>Alt</kbd> para ampliar
-          {manual && ', botão direito para mexer nela'}
+        <span className="inspector__hint">{tr("passe o mouse sobre uma carta para ver os detalhes — segure")}<kbd>Alt</kbd>{tr("para ampliar")}{manual && tr(", botão direito para mexer nela")}
         </span>
       </div>
     );
@@ -145,7 +144,7 @@ export function CardInspector({
         {/* above the details, so it never moves while the pointer runs down it */}
         {attachments.length > 0 && (
           <div className="inspector__attachments">
-            <span className="inspector__effects-label">Anexos ({attachments.length})</span>
+            <span className="inspector__effects-label">{tr("Anexos (")}{attachments.length})</span>
             <ul onMouseLeave={() => setPreview(null)}>
               {attachments.map((a) => (
                 <li
@@ -170,7 +169,7 @@ export function CardInspector({
             </ul>
           </div>
         )}
-        {previewed && <div className="inspector__attached-to">anexado a {host.name}</div>}
+        {previewed && <div className="inspector__attached-to">{tr("anexado a")}{' '}{host.name}</div>}
         <CardDetails
           card={shown}
           def={def}
@@ -234,7 +233,7 @@ export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardD
       {/* a manualOnly card is papelão AND carries its how-to (ADR-034): show both */}
       {(paper || !!manualText.length) && (
         <div className="inspector__paper">
-          {scriptSplit && (card.scripted ? 'automático em parte — fica com a mesa:' : 'papelão — sem script, resolva manualmente')}
+          {scriptSplit && (card.scripted ? tr("automático em parte — fica com a mesa:") : tr("papelão — sem script, resolva manualmente"))}
           {!!manualText.length && (
             <ul className="inspector__manual">
               {manualText.map((t) => (
@@ -253,7 +252,7 @@ function EffectsBlock({ card }: { card: ObjectView }) {
   if (items.length === 0 && card.modifiers.length === 0) return null;
   return (
     <div className="inspector__effects">
-      <span className="inspector__effects-label">Efeitos</span>
+      <span className="inspector__effects-label">{tr("Efeitos")}</span>
       {items.length > 0 && (
         <ul className="inspector__effects-list">
           {items.map((item) => (

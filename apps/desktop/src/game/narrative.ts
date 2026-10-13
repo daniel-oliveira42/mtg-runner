@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { withLanguage, type Language, type MessageDescriptor } from '../i18n';
 /** Seat-scoped, client-only facts. Views are used at arrival, never archived. */
 import type { CardDefinition, GameEvent, ObjectView, PlayerView, Seat, Target, Viewer, Zone } from '@mtg-runner/engine';
 import type { ViewStep } from './protocol';
@@ -32,6 +34,7 @@ export interface FactReveal {
 }
 
 export interface Fact {
+  translations?: Record<Language, { text: string; spans?: readonly FactSpan[] }>;
   id: number;
   seq: number;
   /** Host sequence numbers restart after restore; epochs are client-only. */
@@ -142,17 +145,23 @@ export function revealsWholeHand(e: Extract<GameEvent, { type: 'revealed' }>, vi
 }
 
 const zones: Record<string, string> = {
-  library: 'biblioteca', hand: 'mão', battlefield: 'campo', graveyard: 'cemitério',
-  exile: 'exílio', command: 'comando', stack: 'pilha',
+  get library() { return tr("biblioteca"); }, get hand() { return tr("mão"); }, get battlefield() { return tr("campo"); }, get graveyard() { return tr("cemitério"); },
+  get exile() { return tr("exílio"); }, get command() { return tr("comando"); }, get stack() { return tr("pilha"); },
 };
 const reasons: Record<string, string> = {
-  destroy: 'destruída', sba: 'ação baseada no estado', exile: 'exilada', bounce: 'devolvida',
-  sacrifice: 'sacrificada', commanderReturn: 'retorno do comandante', manual: 'manual',
-  discard: 'descartada', mill: 'moída', search: 'busca', mulligan: 'mulligan',
+  get destroy() { return tr("destruída"); }, get sba() { return tr("ação baseada no estado"); }, get exile() { return tr("exilada"); }, get bounce() { return tr("devolvida"); },
+  get sacrifice() { return tr("sacrificada"); }, get commanderReturn() { return tr("retorno do comandante"); }, manual: 'manual',
+  get discard() { return tr("descartada"); }, get mill() { return tr("moída"); }, get search() { return tr("busca"); }, mulligan: 'mulligan',
 };
 
 /** Text is fixed to exactly what this observer knew at this step. */
 export function resolveFact(e: GameEvent, view: PlayerView | null, previous: PlayerView | null,
+  known: ReadonlyMap<number, KnownCard> = new Map(), language: Language = 'pt-BR',
+): { text: string; spans: FactSpan[]; seat: Seat | null; reveal?: FactReveal } | null {
+  return withLanguage(language, () => resolveFactInLanguage(e, view, previous, known));
+}
+
+function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: PlayerView | null,
   known: ReadonlyMap<number, KnownCard> = new Map(),
 ): { text: string; spans: FactSpan[]; seat: Seat | null; reveal?: FactReveal } | null {
   const now = visibleObjects(view);
@@ -184,8 +193,8 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
     }
     return label;
   };
-  const labelOf = (id: number): string | FactCard => cardOf(id) ?? object(id)?.name ?? 'uma carta';
-  const player = (seat: Seat) => view?.players[seat]?.name ?? previous?.players[seat]?.name ?? `Assento ${seat}`;
+  const labelOf = (id: number): string | FactCard => cardOf(id) ?? object(id)?.name ?? tr("uma carta");
+  const player = (seat: Seat) => view?.players[seat]?.name ?? previous?.players[seat]?.name ?? tr("Assento {0}", [seat]);
   const target = (t: Target): string | FactCard => (t.kind === 'player' ? player(t.seat) : labelOf(t.objectId));
   const targetName = (t: Target) => {
     const part = target(t);
@@ -201,7 +210,7 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
     case 'tapped':
       if (!e.manual) return null;
       seat = object(e.objectId)?.controller ?? null;
-      built = factLine([labelOf(e.objectId), e.tapped ? ' é virada (manual)' : ' é desvirada (manual)']);
+      built = factLine([labelOf(e.objectId), e.tapped ? tr(" é virada (manual)") : tr(" é desvirada (manual)")]);
       break;
     case 'cardMoved': {
       // These have a named semantic event; don't narrate the same act twice.
@@ -209,62 +218,62 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
           (e.from === 'stack' && ['resolve', 'counter', 'fizzle'].includes(e.reason))) return null;
       // A new hidden object must not inherit a name via a physical card ID.
       const card = now.get(e.newObjectId) ?? (e.oldObjectId === null ? undefined : before.get(e.oldObjectId) ?? known.get(e.oldObjectId));
-      const label: string | FactCard = card ? factCard(card) : 'uma carta';
+      const label: string | FactCard = card ? factCard(card) : tr("uma carta");
       if (e.reason === 'draw') {
         const drawn = now.get(e.newObjectId);
-        built = factLine([`${player(e.owner)} compra `, drawn ? factCard(drawn) : 'uma carta']);
+        built = factLine([tr("{0} compra ", [player(e.owner)]), drawn ? factCard(drawn) : tr("uma carta")]);
         seat = e.owner;
       } else if (e.reason === 'token' && e.from === null) {
-        built = factLine([`${player(e.controller)} cria a ficha `, label]);
+        built = factLine([tr("{0} cria a ficha ", [player(e.controller)]), label]);
       } else {
         built = factLine([
           `${player(e.controller)}: `, label, ' ',
           e.ceased
-            ? 'deixa o campo e deixa de existir'
-            : `${e.from ? `sai de ${zones[e.from]} e ` : ''}vai para ${zones[e.to]}`,
+            ? tr("deixa o campo e deixa de existir")
+            : tr("{0}vai para {1}", [e.from ? tr("sai de {0} e ", [zones[e.from]]) : '', zones[e.to]]),
           reasons[e.reason] ? ` (${reasons[e.reason]})` : '',
         ]);
       }
       break;
     }
     case 'landPlayed':
-      built = factLine([`${player(e.seat)} joga `, labelOf(e.objectId)]);
+      built = factLine([tr("{0} joga ", [player(e.seat)]), labelOf(e.objectId)]);
       break;
     case 'spellCast':
       built = factLine([
-        `${player(e.seat)} conjura `, named(e.name, e.objectId),
+        tr("{0} conjura ", [player(e.seat)]), named(e.name, e.objectId),
         e.modeLabels?.length ? ` (${e.modeLabels.join(' + ')})` : '',
         ...e.targets.flatMap((t, i) => [i === 0 ? ' → ' : ', ', target(t)]),
       ]);
       break;
     case 'abilityActivated':
       built = factLine([
-        `${player(e.seat)} ativa `, named(e.name, e.objectId),
+        tr("{0} ativa ", [player(e.seat)]), named(e.name, e.objectId),
         ...e.targets.flatMap((t, i) => [i === 0 ? ' → ' : ', ', target(t)]),
       ]);
       break;
     case 'spellResolved': case 'abilityResolved':
-      built = factLine([`${player(e.controller)}: `, named(e.name), ' resolve']);
+      built = factLine([`${player(e.controller)}: `, named(e.name), tr(" resolve")]);
       break;
     case 'unscriptedResolved':
-      built = factLine([`${player(e.controller)}: `, named(e.name), ' resolve como papelão. Resolva manualmente']);
+      built = factLine([`${player(e.controller)}: `, named(e.name), tr(" resolve como papelão. Resolva manualmente")]);
       break;
     case 'spellFizzled':
-      built = factLine([named(e.name), ' é anulada (alvo ilegal)']);
+      built = factLine([named(e.name), tr(" é anulada (alvo ilegal)")]);
       break;
     case 'spellCountered':
-      built = factLine([named(e.name), ' é anulada']);
+      built = factLine([named(e.name), tr(" é anulada")]);
       break;
     case 'triggerPushed':
       built = factLine([
-        `${player(e.controller)}: gatilho de `, named(e.name, e.sourceObjectId),
+        tr("{0}: gatilho de ", [player(e.controller)]), named(e.name, e.sourceObjectId),
         ` — ${e.description}`,
         ...e.targets.flatMap((t, i) => [i === 0 ? ' → ' : ', ', target(t)]),
       ]);
       break;
     case 'attackersDeclared': {
       if (!e.attackers.length) return null;
-      const parts: Array<string | FactCard> = [`${player(e.seat)} ataca: `];
+      const parts: Array<string | FactCard> = [tr("{0} ataca: ", [player(e.seat)])];
       e.attackers.forEach((a, i) => {
         if (i) parts.push('; ');
         parts.push(labelOf(a.objectId), ' → ', a.planeswalker === undefined ? player(a.defender) : labelOf(a.planeswalker));
@@ -274,7 +283,7 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
     }
     case 'blockersDeclared': {
       if (!e.blockers.length) return null;
-      const parts: Array<string | FactCard> = [`${player(e.seat)} bloqueia: `];
+      const parts: Array<string | FactCard> = [tr("{0} bloqueia: ", [player(e.seat)])];
       e.blockers.forEach((b, i) => {
         if (i) parts.push('; ');
         parts.push(labelOf(b.blocker), ' → ', labelOf(b.attacker));
@@ -286,10 +295,10 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
       seat = e.source === null ? null : object(e.source)?.controller ?? null;
       built = factLine([
         seat === null ? '' : `${player(seat)}: `,
-        e.source === null ? 'Uma fonte' : labelOf(e.source),
-        ` causa ${e.amount} de dano${e.combat ? ' de combate' : ''} a `,
+        e.source === null ? tr("Uma fonte") : labelOf(e.source),
+        tr(" causa {0} de dano{1} a ", [e.amount, e.combat ? tr(" de combate") : '']),
         target(e.target),
-        e.lifeAfter === undefined ? '' : ` (vida: ${e.lifeAfter})`,
+        e.lifeAfter === undefined ? '' : tr(" (vida: {0})", [e.lifeAfter]),
       ]);
       break;
     }
@@ -301,31 +310,31 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
       const cards = shown.map((o) => ({ ...factCard(o), zone: o.zone as Zone }));
       const wholeHand = revealsWholeHand(e, view);
       reveal = { by: e.by, cards, hidden: e.objectIds.length - cards.length, to: e.to, until: e.until, wholeHand };
-      const toWhom = e.to === 'all' ? '' : ` a ${e.to.map((s) => (s === view?.viewer ? 'você' : player(s))).join(', ')}`;
-      const count = (n: number) => (n === 1 ? '1 carta' : `${n} cartas`);
+      const toWhom = e.to === 'all' ? '' : tr(" a {0}", [e.to.map((s) => (s === view?.viewer ? tr("você") : player(s))).join(', ')]);
+      const count = (n: number) => (n === 1 ? tr("1 carta") : tr("{0} cartas", [n]));
       const what = wholeHand
-        ? ' a mão'
+        ? tr(" a mão")
         : cards.length && cards.every((c) => c.zone === 'library')
-          ? cards.length === 1 ? ' o topo do grimório' : ` ${count(cards.length)} do topo do grimório`
+          ? cards.length === 1 ? tr(" o topo do grimório") : tr(" {0} do topo do grimório", [count(cards.length)])
           : '';
-      const who = `${player(e.by)} revelou`;
+      const who = tr("{0} revelou", [player(e.by)]);
       built = cards.length
         ? factLine([`${who}${what}${toWhom}: `, ...shown.flatMap((o, i) => (i ? [', ', factCard(o)] : [factCard(o)]))])
-        : factLine([`${who}${wholeHand ? ` a mão (${count(e.objectIds.length)})` : ` ${count(e.objectIds.length)}`}${toWhom}`]);
+        : factLine([`${who}${wholeHand ? tr(" a mão ({0})", [count(e.objectIds.length)]) : ` ${count(e.objectIds.length)}`}${toWhom}`]);
       break;
     }
     case 'attached':
       built = e.to === null
-        ? factLine([labelOf(e.objectId), ' é desanexada'])
-        : factLine([labelOf(e.objectId), ' é anexada a ', labelOf(e.to)]);
+        ? factLine([labelOf(e.objectId), tr(" é desanexada")])
+        : factLine([labelOf(e.objectId), tr(" é anexada a "), labelOf(e.to)]);
       break;
     case 'controllerChanged':
-      built = factLine([`${player(e.controller)} passa a controlar `, labelOf(e.objectId)]);
+      built = factLine([tr("{0} passa a controlar ", [player(e.controller)]), labelOf(e.objectId)]);
       break;
     case 'playPermissionChanged':
       built = e.seat === null
-        ? factLine(['Permissão de jogar ', labelOf(e.objectId), ' removida'])
-        : factLine([`${player(e.seat)} pode jogar `, labelOf(e.objectId), ' de outra zona']);
+        ? factLine([tr("Permissão de jogar "), labelOf(e.objectId), tr(" removida")])
+        : factLine([tr("{0} pode jogar ", [player(e.seat)]), labelOf(e.objectId), tr(" de outra zona")]);
       break;
     case 'countersChanged':
       built = factLine([
@@ -334,17 +343,17 @@ export function resolveFact(e: GameEvent, view: PlayerView | null, previous: Pla
       ]);
       break;
     case 'modifierAdded':
-      built = factLine([labelOf(e.objectId), ` ganha ${describeModifier(e.modifier)}`]);
+      built = factLine([labelOf(e.objectId), tr(" ganha {0}", [describeModifier(e.modifier)])]);
       break;
     case 'transformed':
-      built = factLine(['Transforma: ', named(e.name)]);
+      built = factLine([tr("Transforma: "), named(e.name)]);
       break;
     case 'marksAdded': {
       // table arrows: "A marca: Urso → Bia; Lobo bloqueia Urso"
-      const parts: Array<string | FactCard> = [`${player(e.by)} marca: `];
+      const parts: Array<string | FactCard> = [tr("{0} marca: ", [player(e.by)])];
       e.marks.forEach((m, i) => {
         if (i) parts.push('; ');
-        parts.push(labelOf(m.source), m.kind === 'attack' ? ' ataca ' : ' bloqueia ', target(m.target));
+        parts.push(labelOf(m.source), m.kind === 'attack' ? tr(" ataca ") : tr(" bloqueia "), target(m.target));
       });
       built = factLine(parts);
       break;
@@ -427,7 +436,7 @@ export class NarrativeStore {
     }
     r.turn = view.turn.number;
     r.active = view.turn.active;
-    if (gap) this.notice('gap', 'Histórico parcial: este intervalo não foi recebido', view);
+    if (gap) this.notice('gap', { key: 'Histórico parcial: este intervalo não foi recebido' }, view);
     else {
       r.snapshot = { ...r.snapshot, defs: { ...r.defs } };
       this.emit();
@@ -451,13 +460,16 @@ export class NarrativeStore {
       if (e.type === 'turnBegan') { r.turn = e.turn; r.active = e.active; }
       else if (view) { r.turn = view.turn.number; r.active = view.turn.active; }
       const line = resolveFact(e, view, r.previous, r.known);
+      // Both variants use the same observer projection now, never a later board.
+      const english = resolveFact(e, view, r.previous, r.known, 'en');
       for (const [id, o] of visibleObjects(view)) {
         r.known.set(id, { name: o.name, controller: o.controller, oracleId: o.oracleId, ...(o.printId ? { printId: o.printId } : {}), faceIndex: o.faceIndex });
       }
       r.prepared.set(s.seq, {
         event: e, turn: r.turn, active: r.active,
-        name: r.active === null ? '' : view?.players[r.active]?.name ?? final.players[r.active]?.name ?? `Assento ${r.active}`,
-        fact: line ? { id: this.nextId++, seq: s.seq, epoch: this.epoch, turn: r.turn, kind: e.type, ...line } : null,
+        name: r.active === null ? '' : view?.players[r.active]?.name ?? final.players[r.active]?.name ?? tr("Assento {0}", [r.active]),
+        fact: line ? { id: this.nextId++, seq: s.seq, epoch: this.epoch, turn: r.turn, kind: e.type, ...line,
+          translations: { 'pt-BR': { text: line.text, spans: line.spans }, en: { text: english!.text, spans: english!.spans } } } : null,
       });
       if (s.view) r.previous = s.view;
     }
@@ -495,7 +507,7 @@ export class NarrativeStore {
     return consumed;
   }
   rewind(to: number, by: Seat) {
-    const actor = this.record().previous?.players[by]?.name ?? `Assento ${by}`;
+    const actor = this.record().previous?.players[by]?.name ?? tr("Assento {0}", [by]);
     // The board may still be behind the host's rewind anchor. Preserve the
     // unpainted prefix that remains true, and discard only the invalid suffix.
     this.consume(this.pendingBefore(to));
@@ -509,13 +521,14 @@ export class NarrativeStore {
         ...t, facts: t.facts.map((f) => f.epoch === this.epoch && f.seq >= to ? { ...f, undone: true } : f),
       })) };
     }
-    this.notice('rewind', `${actor} voltou a fita`, null);
+    this.notice('rewind', { key: '{0} voltou a fita', args: [actor] }, null);
   }
   private pendingBefore(seq: number): ViewStep[] {
     return [...this.record().prepared.entries()].filter(([n]) => n < seq)
       .sort(([a], [b]) => a - b).map(([n, p]) => ({ seq: n, event: p.event }));
   }
-  private notice(kind: 'gap' | 'rewind', text: string, view: PlayerView | null) {
+  private notice(kind: 'gap' | 'rewind', message: MessageDescriptor, view: PlayerView | null) {
+    const text = tr(message.key, message.args, 'pt-BR');
     const r = this.record();
     rememberDefs(r.defs, view);
     const turns = [...r.snapshot.turns];
@@ -526,7 +539,8 @@ export class NarrativeStore {
         name: view ? view.players[view.turn.active]?.name ?? '' : '', complete: false, facts: [] };
       turns.push(t);
     }
-    const fact: Fact = { id: this.nextId++, seq: -1, epoch: this.epoch, turn: t.number, seat: null, kind, text, spans: [{ kind: 'text', text }] };
+    const fact: Fact = { id: this.nextId++, seq: -1, epoch: this.epoch, turn: t.number, seat: null, kind, text, spans: [{ kind: 'text', text }],
+      get translations() { return { 'pt-BR': { text }, get en() { return { get text() { return tr(message.key, message.args, 'en'); } }; } }; } };
     turns[turns.length - 1] = { ...t, facts: [...t.facts, fact] };
     r.snapshot = { ...r.snapshot, turns, defs: { ...r.defs } };
     this.emit();
@@ -540,7 +554,7 @@ export function narrativeDiagnostics(snapshot: NarrativeSnapshot): string[] {
     const turn = snapshot.turns[t]!;
     for (let i = turn.facts.length - 1; i >= 0 && lines.length < 40; i--) {
       const f = turn.facts[i]!;
-      lines.push(`Turno ${f.turn}: ${f.undone ? '[Desfeito] ' : ''}${f.text}`);
+      lines.push(tr("Turno {0}: {1}{2}", [f.turn, f.undone ? '[Desfeito] ' : '', f.text]));
     }
   }
   return lines.reverse();

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * MTGA-style phase strip: click a phase to stop when you have priority there.
  * Does not look at Instant/Flash — a stop is an explicit player choice.
@@ -23,11 +24,11 @@ const COMBAT_STEPS: readonly Step[] = [
 
 /** shorter names: in combat the sub-steps share the strip with the phases still ahead */
 const SUBSTEP_LABEL: Partial<Record<Step, string>> = {
-  beginCombat: 'Início',
-  declareAttackers: 'Atacantes',
-  declareBlockers: 'Bloqueadores',
-  combatDamage: 'Dano',
-  endCombat: 'Fim',
+  get beginCombat() { return tr("Início"); },
+  get declareAttackers() { return tr("Atacantes"); },
+  get declareBlockers() { return tr("Bloqueadores"); },
+  get combatDamage() { return tr("Dano"); },
+  get endCombat() { return tr("Fim"); },
 };
 
 type CombatCell = { key: string; label: string; title: string; active: boolean };
@@ -38,18 +39,18 @@ function combatCells(step: Step, substep: 'first' | 'regular' | null): CombatCel
     const label = SUBSTEP_LABEL[s] ?? STEP_LABEL[s];
     if (s !== 'combatDamage' || !splitDamage) return [{ key: s, label, title: STEP_LABEL[s], active: step === s }];
     return [
-      { key: 'combatDamage-first', label: 'Dano 1º', title: 'Dano (iniciativa)', active: substep === 'first' },
-      { key: 'combatDamage-regular', label: 'Dano', title: 'Dano de combate', active: substep === 'regular' },
+      { key: 'combatDamage-first', get label() { return tr("Dano 1º"); }, get title() { return tr("Dano (iniciativa)"); }, active: substep === 'first' },
+      { key: 'combatDamage-regular', get label() { return tr("Dano"); }, get title() { return tr("Dano de combate"); }, active: substep === 'regular' },
     ];
   });
 }
 
 const stopTitle = (phase: Phase) =>
   phase === 'main1'
-    ? '1ª principal — parar quando você tiver prioridade aqui'
+    ? tr("1ª principal — parar quando você tiver prioridade aqui")
     : phase === 'main2'
-      ? '2ª principal — parar quando você tiver prioridade aqui'
-      : 'parar quando você tiver prioridade aqui';
+      ? tr("2ª principal — parar quando você tiver prioridade aqui")
+      : tr("parar quando você tiver prioridade aqui");
 
 export function PhaseBar({
   step,
@@ -68,7 +69,7 @@ export function PhaseBar({
   const inCombat = current === 'combat';
   const combatAt = PHASES.indexOf('combat');
   return (
-    <nav className={`phasebar${inCombat ? ' is-combat' : ''}`} aria-label="paradas de fase">
+    <nav className={`phasebar${inCombat ? ' is-combat' : ''}`} aria-label={tr("paradas de fase")}>
       <div className="phasebar__row">
         {PHASES.map((phase, i) => {
           if (inCombat && i < combatAt) return null;
@@ -120,13 +121,13 @@ export function PhaseBar({
 }
 
 const TABLE_STEP_LABEL: Record<TableStep, string> = {
-  untap: 'Desvirar',
-  upkeep: 'Manutenção',
-  draw: 'Compra',
-  main1: 'Principal',
-  beginCombat: 'Combate',
-  main2: 'Principal',
-  end: 'Final',
+  get untap() { return tr("Desvirar"); },
+  get upkeep() { return tr("Manutenção"); },
+  get draw() { return tr("Compra"); },
+  get main1() { return tr("Principal"); },
+  get beginCombat() { return tr("Combate"); },
+  get main2() { return tr("Principal"); },
+  get end() { return tr("Final"); },
 };
 
 /**
@@ -136,14 +137,14 @@ const TABLE_STEP_LABEL: Record<TableStep, string> = {
  */
 export function TableStepBar({ step, canMove, onSet }: { step: Step; canMove: boolean; onSet: (step: TableStep) => void }) {
   return (
-    <nav className="phasebar" aria-label="fase do turno">
+    <nav className="phasebar" aria-label={tr("fase do turno")}>
       <div className="phasebar__row">
         {TABLE_STEPS.map((s) => (
           <button
             key={s}
             type="button"
             className={['phasebar__step', step === s ? 'is-current' : '', canMove && step === s ? 'is-your-priority' : ''].filter(Boolean).join(' ')}
-            title={canMove ? `Marcar ${TABLE_STEP_LABEL[s]} — só o marcador muda` : 'Só quem está no turno move a fase'}
+            title={canMove ? tr("Marcar {0} — só o marcador muda", [TABLE_STEP_LABEL[s]]) : tr("Só quem está no turno move a fase")}
             disabled={!canMove}
             onClick={() => onSet(s)}
           >

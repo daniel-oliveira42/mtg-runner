@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The hand-played table's pointer gestures, without the pointer: what a drop
  * means, which cards a drag carries, and what to tell the player afterwards.
@@ -22,15 +23,15 @@ export interface ZoneDrop {
 }
 
 export const ZONE_DROPS: readonly ZoneDrop[] = [
-  { key: 'battlefield', zone: 'battlefield', label: 'Campo' },
-  { key: 'hand', zone: 'hand', label: 'Mão' },
-  { key: 'graveyard', zone: 'graveyard', label: 'Cemitério' },
-  { key: 'exile', zone: 'exile', label: 'Exílio' },
-  { key: 'exile-down', zone: 'exile', faceDown: true, label: 'Exílio, virada para baixo' },
-  { key: 'command', zone: 'command', label: 'Comando' },
-  { key: 'library-top', zone: 'library', position: 'top', label: 'Topo do grimório' },
-  { key: 'library-bottom', zone: 'library', position: 'bottom', label: 'Fundo do grimório' },
-  { key: 'stack', zone: 'stack', label: 'Pilha' },
+  { key: 'battlefield', zone: 'battlefield', get label() { return tr("Campo"); } },
+  { key: 'hand', zone: 'hand', get label() { return tr("Mão"); } },
+  { key: 'graveyard', zone: 'graveyard', get label() { return tr("Cemitério"); } },
+  { key: 'exile', zone: 'exile', get label() { return tr("Exílio"); } },
+  { key: 'exile-down', zone: 'exile', faceDown: true, get label() { return tr("Exílio, virada para baixo"); } },
+  { key: 'command', zone: 'command', get label() { return tr("Comando"); } },
+  { key: 'library-top', zone: 'library', position: 'top', get label() { return tr("Topo do grimório"); } },
+  { key: 'library-bottom', zone: 'library', position: 'bottom', get label() { return tr("Fundo do grimório"); } },
+  { key: 'stack', zone: 'stack', get label() { return tr("Pilha"); } },
 ];
 
 export function zoneDrop(key: string | undefined | null): ZoneDrop | undefined {
@@ -92,7 +93,7 @@ export function dragSources(
 
 function names(view: PlayerView, seats: Map<Seat, number>, you: Seat): string {
   return [...seats]
-    .map(([seat, n]) => `${seat === you ? 'sua' : `de ${view.players[seat]?.name ?? `assento ${seat}`}`}${seats.size > 1 ? ` (${n})` : ''}`)
+    .map(([seat, n]) => `${seat === you ? tr("sua") : tr("de {0}", [view.players[seat]?.name ?? `assento ${seat}`])}${seats.size > 1 ? ` (${n})` : ''}`)
     .join(', ');
 }
 
@@ -104,22 +105,22 @@ function names(view: PlayerView, seats: Map<Seat, number>, you: Seat): string {
 export function transferSummary(view: PlayerView, you: Seat, cards: readonly ObjectView[], drop: ZoneDrop): string {
   const moving = cards.filter((c) => !alreadyThere(c, drop));
   const stay = cards.length - moving.length;
-  const what = cards.length === 1 ? cards[0]!.name : `${moving.length} carta${moving.length === 1 ? '' : 's'}`;
-  if (moving.length === 0) return cards.length === 1 ? `${what} já está aí` : 'todas já estão aí';
+  const what = cards.length === 1 ? cards[0]!.name : tr("{0} carta{1}", [moving.length, moving.length === 1 ? '' : 's']);
+  if (moving.length === 0) return cards.length === 1 ? tr("{0} já está aí", [what]) : tr("todas já estão aí");
   let where = drop.label;
-  if (drop.zone === 'battlefield') where = cards.length === 1 ? `Campo · ${bandLabel(moving[0]!)}` : 'Campo, sob seu controle';
-  else if (drop.zone === 'stack') where = 'Pilha, sob seu controle';
+  if (drop.zone === 'battlefield') where = cards.length === 1 ? tr("Campo · {0}", [bandLabel(moving[0]!)]) : tr("Campo, sob seu controle");
+  else if (drop.zone === 'stack') where = tr("Pilha, sob seu controle");
   else {
     const owners = new Map<Seat, number>();
     for (const c of moving) owners.set(c.owner, (owners.get(c.owner) ?? 0) + 1);
     if (owners.size > 1 || !owners.has(you)) where = `${drop.label} — ${names(view, owners, you)}`;
   }
-  return `${what} → ${where}${stay > 0 ? ` · ${stay} já está${stay === 1 ? '' : 'ão'} aí` : ''}`;
+  return `${what} → ${where}${stay > 0 ? tr(" · {0} já está{1} aí", [stay, stay === 1 ? '' : tr("ão")]) : ''}`;
 }
 
 const MOVE_REASON: Record<string, string> = {
-  gone: 'saiu antes',
-  alreadyThere: 'já estava lá',
+  get gone() { return tr("saiu antes"); },
+  get alreadyThere() { return tr("já estava lá"); },
 };
 
 /** The toast after a batch of yours came back with some cards left behind; null when everything moved. */
@@ -127,11 +128,11 @@ export function batchOutcome(e: Extract<GameEvent, { type: 'cardsMovedBatch' }>)
   if (e.failed.length === 0) return null;
   const why = new Map<string, number>();
   for (const f of e.failed) {
-    const r = MOVE_REASON[f.reason] ?? 'recusada pela mesa';
+    const r = MOVE_REASON[f.reason] ?? tr("recusada pela mesa");
     why.set(r, (why.get(r) ?? 0) + 1);
   }
   const reasons = [...why].map(([r, n]) => `${n} ${r}`).join(', ');
-  return `${e.moved.length} de ${e.moved.length + e.failed.length} cartas movidas — ${reasons}`;
+  return tr("{0} de {1} cartas movidas — {2}", [e.moved.length, e.moved.length + e.failed.length, reasons]);
 }
 
 // ---------------------------------------------------------------------------
@@ -193,4 +194,4 @@ export function markToggle(specs: readonly MarkSpec[], marks: readonly MarkSpec[
   return missing.length === 0 ? { op: 'remove', marks: [...specs] } : { op: 'add', marks: missing };
 }
 
-export const MARK_DROP_LABEL: Record<MarkDrop['kind'], string> = { attack: 'Atacar', block: 'Bloquear' };
+export const MARK_DROP_LABEL: Record<MarkDrop['kind'], string> = { get attack() { return tr("Atacar"); }, get block() { return tr("Bloquear"); } };

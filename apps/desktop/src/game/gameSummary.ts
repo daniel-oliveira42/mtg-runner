@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The end-of-game story (ui/GameOver.tsx): who won, and how every other seat fell
  * — on which turn and to what. All of it is public: `view.over`, each seat's
@@ -46,15 +47,15 @@ export interface GameOverSummary {
 }
 
 const REASON: Record<string, string> = {
-  life: 'vida a zero',
-  commanderDamage: 'dano de comandante',
-  poison: 'veneno',
-  drewFromEmptyLibrary: 'grimório vazio',
-  concede: 'concedeu',
+  get life() { return tr("vida a zero"); },
+  get commanderDamage() { return tr("dano de comandante"); },
+  get poison() { return tr("veneno"); },
+  get drewFromEmptyLibrary() { return tr("grimório vazio"); },
+  get concede() { return tr("concedeu"); },
 };
 
 export function reasonLabel(reason: string | undefined): string {
-  return (reason && REASON[reason]) ?? 'eliminado';
+  return (reason && REASON[reason]) ?? tr("eliminado");
 }
 
 export function gameOverSummary(view: PlayerView, falls: readonly Fall[], youSeat: Seat): GameOverSummary {

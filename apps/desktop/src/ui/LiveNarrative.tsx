@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { HorizontalScroll } from './HorizontalScroll';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, Eye, ScrollText, X } from 'lucide-react';
@@ -25,31 +26,31 @@ export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHove
   }, [current, recap, pop.open]);
 
   return <div className="live-narrative popover-anchor" ref={pop.ref} data-hue={showing?.active ?? undefined}>
-    <button type="button" className="btn-ghost live-narrative__trigger" aria-label="Relato da partida"
-      aria-haspopup="dialog" aria-expanded={pop.open} title="Relato da partida e resumos dos turnos"
+    <button type="button" className="btn-ghost live-narrative__trigger" aria-label={tr("Relato da partida")}
+      aria-haspopup="dialog" aria-expanded={pop.open} title={tr("Relato da partida e resumos dos turnos")}
       onClick={pop.toggle}>
-      <BookOpen size={16} aria-hidden="true" /><span>Relato</span>
+      <BookOpen size={16} aria-hidden="true" /><span>{tr("Relato")}</span>
       <ChevronDown size={12} aria-hidden="true" className="live-narrative__caret" />
     </button>
-    <PopoverPanel pop={pop} className="live-narrative__panel" label="Relato da partida">
+    <PopoverPanel pop={pop} className="live-narrative__panel" label={tr("Relato da partida")}>
       <div className="live-narrative__head">
-        <strong>Relato da partida</strong>
-        <button type="button" className="btn-ghost" aria-label="Fechar relato" title="Fechar (Esc)"
+        <strong>{tr("Relato da partida")}</strong>
+        <button type="button" className="btn-ghost" aria-label={tr("Fechar relato")} title={tr("Fechar (Esc)")}
           onClick={() => pop.setOpen(false)}><X size={16} aria-hidden="true" /></button>
       </div>
-      <div className="live-narrative__turn">{showing ? turnLabel(showing) : 'Aguardando a partida'}</div>
+      <div className="live-narrative__turn">{showing ? turnLabel(showing) : tr("Aguardando a partida")}</div>
       {recap ? <button type="button" className="btn-ghost live-narrative__return" onClick={() => {
         setSelected(null); follow.current = true;
-      }}>Voltar ao relato ao vivo</button> : <span className="live-narrative__mode">Ao vivo</span>}
+      }}>{tr("Voltar ao relato ao vivo")}</button> : <span className="live-narrative__mode">{tr("Ao vivo")}</span>}
       <div className="live-narrative__scroll" ref={scroll} onScroll={() => {
         const el = scroll.current;
         if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
       }}>
         {showing?.facts.length ? <FactLines facts={showing.facts} onHoverCard={onHoverCard} /> :
-          <p className="live-narrative__empty">Sem fatos neste turno</p>}
+          <p className="live-narrative__empty">{tr("Sem fatos neste turno")}</p>}
       </div>
-      {!!summaries.length && <HorizontalScroll label="Resumos dos turnos alheios"><div className="live-narrative__summaries" aria-label="Resumos dos turnos alheios">
-        <span>Resumo do turno</span>
+      {!!summaries.length && <HorizontalScroll label={tr("Resumos dos turnos alheios")}><div className="live-narrative__summaries" aria-label={tr("Resumos dos turnos alheios")}>
+        <span>{tr("Resumo do turno")}</span>
         {summaries.map((t) => <button type="button" key={t.id} className="btn-ghost" data-hue={t.active ?? undefined}
           aria-pressed={recap?.id === t.id} onClick={() => { setSelected(t.id); follow.current = false; }}>
           {turnLabel(t)}
@@ -60,8 +61,8 @@ export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHove
       }}>
         <ScrollText size={18} aria-hidden="true" className="live-narrative__history-icon" />
         <span className="live-narrative__history-text">
-          <strong>Histórico da partida</strong>
-          <small>todos os turnos, desde o começo</small>
+          <strong>{tr("Histórico da partida")}</strong>
+          <small>{tr("todos os turnos, desde o começo")}</small>
         </span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
@@ -71,8 +72,8 @@ export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHove
         }}>
           <Eye size={18} aria-hidden="true" className="live-narrative__history-icon" />
           <span className="live-narrative__history-text">
-            <strong>Revelações</strong>
-            <small>cartas reveladas e quem as mostrou</small>
+            <strong>{tr("Revelações")}</strong>
+            <small>{tr("cartas reveladas e quem as mostrou")}</small>
           </span>
           <ChevronRight size={16} aria-hidden="true" />
         </button>

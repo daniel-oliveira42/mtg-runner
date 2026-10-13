@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * Who sits at a seat, as the pregame stages show it: the player's name and
  * their commander's illustration (`art_crop`), painted in the seat's hue by
@@ -20,7 +21,7 @@ export function seatPlate(view: PlayerView, seat: Seat): SeatPlate {
   const cmd = view.zones[seat]?.command[0];
   return {
     seat,
-    name: view.players[seat]?.name ?? `assento ${seat}`,
+    name: view.players[seat]?.name ?? tr("assento {0}", [seat]),
     commander: cmd?.name,
     art: cmd ? artCrop(artOf(cmd.oracleId, cmd.faceIndex, cmd.printId)) : undefined,
   };
@@ -41,7 +42,7 @@ export function useSeatPlates(view: PlayerView | null): (seat: Seat) => SeatPlat
     }
   }
   return (seat) => {
-    const live = view ? seatPlate(view, seat) : { seat, name: `assento ${seat}` };
+    const live = view ? seatPlate(view, seat) : { seat, name: tr("assento {0}", [seat]) };
     if (live.art) return live;
     const old = seen.current.get(seat);
     return old ? { ...old, name: live.name } : live;

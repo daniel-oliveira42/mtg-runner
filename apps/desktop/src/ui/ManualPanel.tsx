@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The EDHPlay kit (ADR-027, ADR-029) as its own modal behind the ⚡ button:
  * everything a player does with the table by hand that isn't about one specific
@@ -21,10 +22,10 @@ import { Dialog } from './Dialog';
 import { LibraryControls } from './LibraryControls';
 
 const TOKENS = [
-  { spec: TREASURE_TOKEN, label: 'Treasure' },
-  { spec: INSECT_TOKEN, label: 'Inseto 1/1' },
-  { spec: ZOMBIE_DRUID_TOKEN, label: 'Zumbi 2/2' },
-  { spec: BEAR_TOKEN, label: 'Urso 2/2' },
+  { spec: TREASURE_TOKEN, get label() { return tr("Treasure"); } },
+  { spec: INSECT_TOKEN, get label() { return tr("Inseto 1/1"); } },
+  { spec: ZOMBIE_DRUID_TOKEN, get label() { return tr("Zumbi 2/2"); } },
+  { spec: BEAR_TOKEN, get label() { return tr("Urso 2/2"); } },
 ];
 
 const PLAYER_COUNTERS = ['poison', 'energy', 'experience'] as const;
@@ -55,64 +56,59 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
     act({ type: 'manual.setDesignation', seat: you, designation, player: view.designations[designation] === player ? null : player });
 
   return (
-    <Dialog title="Kit manual" eyebrow="Atalhos da mesa · Z" width="wide" className="manual-modal" onClose={onClose}>
-      {locked && <div className="manual__warn">Indisponível enquanto você escolhe — termine a decisão primeiro</div>}
+    <Dialog title={tr("Kit manual")} eyebrow={tr("Atalhos da mesa · Z")} width="wide" className="manual-modal" onClose={onClose}>
+      {locked && <div className="manual__warn">{tr("Indisponível enquanto você escolhe — termine a decisão primeiro")}</div>}
 
       <fieldset className="manual" disabled={locked}>
-        <Section title="Grimório">
+        <Section title={tr("Grimório")}>
           <LibraryControls table={table} view={view} onClose={onClose} />
         </Section>
 
-        <Section title="Mão">
+        <Section title={tr("Mão")}>
           <div className="manual__row">
-            <button onClick={() => once({ type: 'manual.revealHand', seat: you, to: 'all' })}>Revelar a mão para a mesa</button>
+            <button onClick={() => once({ type: 'manual.revealHand', seat: you, to: 'all' })}>{tr("Revelar a mão para a mesa")}</button>
           </div>
         </Section>
 
-        <Section title="Fichas">
+        <Section title={tr("Fichas")}>
           <div className="manual__row">
             {TOKENS.map((t) => (
-              <button key={t.label} onClick={() => act({ type: 'manual.createToken', seat: you, token: t.spec })}>
+              <button data-tutorial={t.spec === BEAR_TOKEN ? 'token-bear' : undefined} key={t.spec.name} onClick={() => act({ type: 'manual.createToken', seat: you, token: t.spec })}>
                 {t.label}
               </button>
             ))}
           </div>
         </Section>
 
-        <Section title="Mesa">
+        <Section title={tr("Mesa")}>
           <div className="manual__row">
-            <button onClick={() => once({ type: 'manual.untapAll', seat: you, player: you })}>Desvirar tudo</button>
+            <button onClick={() => once({ type: 'manual.untapAll', seat: you, player: you })}>{tr("Desvirar tudo")}</button>
             {view.play !== 'table' && (
-              <button onClick={() => once({ type: 'manual.addCombat', seat: you })} title="mais uma fase de combate depois desta">
-                Combate extra
-              </button>
+              <button onClick={() => once({ type: 'manual.addCombat', seat: you })} title={tr("mais uma fase de combate depois desta")}>{tr("Combate extra")}</button>
             )}
           </div>
           <div className="manual__row">
             <button onClick={() => once({ type: 'manual.roll', seat: you, sides: 6 })}>d6</button>
             <button onClick={() => once({ type: 'manual.roll', seat: you, sides: 20 })}>d20</button>
-            <button onClick={() => once({ type: 'manual.roll', seat: you, sides: 2 })}>Moeda</button>
+            <button onClick={() => once({ type: 'manual.roll', seat: you, sides: 2 })}>{tr("Moeda")}</button>
           </div>
         </Section>
 
-        <Section title="Emblema">
+        <Section title={tr("Emblema")}>
           <div className="manual__row manual__emblem">
-            <input placeholder="nome" value={emblem.name} onChange={(e) => setEmblem({ ...emblem, name: e.target.value })} />
-            <input placeholder="texto" value={emblem.text} onChange={(e) => setEmblem({ ...emblem, text: e.target.value })} />
+            <input placeholder={tr("nome")} value={emblem.name} onChange={(e) => setEmblem({ ...emblem, name: e.target.value })} />
+            <input placeholder={tr("texto")} value={emblem.text} onChange={(e) => setEmblem({ ...emblem, text: e.target.value })} />
             <button
               disabled={!emblem.name.trim()}
               onClick={() => once({ type: 'manual.createEmblem', seat: you, name: emblem.name, text: emblem.text })}
-            >
-              Criar
-            </button>
+            >{tr("Criar")}</button>
           </div>
         </Section>
 
-        <Section title="Vida" wide>
+        <Section title={tr("Vida")} wide>
           <div className="manual__row">
-            <Stepper label="de vida" value={amount} min={1} max={99} onChange={setLife} />
-            <button onClick={() => drain(amount)} title="cada oponente perde, você ganha o total">
-              Drenar {amount}
+            <Stepper label={tr("de vida")} value={amount} min={1} max={99} onChange={setLife} />
+            <button onClick={() => drain(amount)} title={tr("cada oponente perde, você ganha o total")}>{tr("Drenar")}{amount}
             </button>
           </div>
           <div className="manual__players">
@@ -127,7 +123,7 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
           </div>
         </Section>
 
-        <Section title="Marcadores" wide>
+        <Section title={tr("Marcadores")} wide>
           <div className="manual__markers">
             {alive.map((p) => (
               <div key={p.seat} className="manual__marker-row" data-hue={p.seat}>
@@ -145,18 +141,15 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
                 ))}
                 <button
                   className={view.designations.monarch === p.seat ? 'is-on' : ''}
-                  title="monarca"
+                  title={tr("monarca")}
                   onClick={() => setDesignation('monarch', p.seat)}
                 >
-                  <Icon icon={Crown} size={13} /> monarca
-                </button>
+                  <Icon icon={Crown} size={13} />{tr("monarca")}</button>
                 <button
                   className={view.designations.initiative === p.seat ? 'is-on' : ''}
-                  title="iniciativa"
+                  title={tr("iniciativa")}
                   onClick={() => setDesignation('initiative', p.seat)}
-                >
-                  iniciativa
-                </button>
+                >{tr("iniciativa")}</button>
               </div>
             ))}
           </div>
@@ -179,11 +172,11 @@ function Section({ title, wide, children }: { title: string; wide?: boolean; chi
 function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   return (
     <span className="manual__stepper">
-      <button type="button" aria-label={`menos ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
+      <button type="button" aria-label={tr("menos {0}", [label])} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
         −
       </button>
       <b>{value}</b>
-      <button type="button" aria-label={`mais ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
+      <button type="button" aria-label={tr("mais {0}", [label])} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
         +
       </button>
       <span>{label}</span>

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * The ornate panel every front-door screen sits in: a bevelled dark slab with
  * a gold hairline and corner filigree (CSS only), a Fraunces title and an
@@ -40,9 +41,9 @@ export function Frame({
       {(title || onBack) && (
         <header className="frame__head">
           {onBack ? (
-            <button type="button" className="frame__back btn-ghost" onClick={onBack} title="voltar">
+            <button type="button" className="frame__back btn-ghost" onClick={onBack} title={tr("voltar")}>
               <Icon icon={ChevronLeft} size={16} />
-              <span>Voltar</span>
+              <span>{tr("Voltar")}</span>
             </button>
           ) : null}
           {title ? <h1 className="frame__title">{title}</h1> : null}

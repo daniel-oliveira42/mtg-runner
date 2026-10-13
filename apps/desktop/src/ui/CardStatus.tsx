@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Persistent keyword/flag/counter chips on a card, plus the overflow popover
  * and the flyover that plays when P/T, keywords or counters change.
@@ -104,8 +105,8 @@ export function CardStatus({ card, compact }: { card: ObjectView; compact?: bool
         <button
           type="button"
           className="card-status__more"
-          title={`${overflow} mais — ${items.map((i) => i.label).join(', ')}`}
-          aria-label={`${overflow} efeitos a mais`}
+          title={tr("{0} mais — {1}", [overflow, items.map((i) => i.label).join(', ')])}
+          aria-label={tr("{0} efeitos a mais", [overflow])}
           onMouseEnter={() => setOpen(true)}
           onMouseLeave={() => setOpen(false)}
           onClick={block}
@@ -221,7 +222,7 @@ export function useCardFx(card: ObjectView): { flies: Fly[]; dismiss: (id: numbe
     // number already lands on the card — two "−3"s read as six damage
 
     const loy = snap.loyalty - last.loyalty;
-    if (loy !== 0) next.push({ id: ++flySeq, text: `lealdade ${loy > 0 ? '+' : ''}${loy}`, tone: loy > 0 ? 'good' : 'bad' });
+    if (loy !== 0) next.push({ id: ++flySeq, get text() { return tr("lealdade {0}{1}", [loy > 0 ? '+' : '', loy]); }, tone: loy > 0 ? 'good' : 'bad' });
 
     for (const [name, n] of Object.entries(snap.others)) {
       const d = n - (last.others[name] ?? 0);

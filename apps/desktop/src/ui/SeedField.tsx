@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Optional RNG seed for a new table. Empty = the app rolls one (same as
  * before). Solo: `DeckPicker`. Online: `NetworkJoin` when creating a room
@@ -32,7 +33,7 @@ export function SeedField({
         spellCheck={false}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="vazia = aleatória"
+        placeholder={tr("vazia = aleatória")}
       />
       {error ? <span className="seedfield__error">{error}</span> : null}
     </label>

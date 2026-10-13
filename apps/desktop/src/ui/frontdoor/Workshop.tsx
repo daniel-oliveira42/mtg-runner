@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * Oficina: the decks this browser has built, and the way into editing one.
  * A deck starts empty, from a pasted list, or as a copy of a catalog deck.
@@ -66,7 +67,7 @@ export function Workshop({
     const parsed = fromDecklistText(pasted);
     if (parsed.cards.length + parsed.commanders.length === 0) return;
     const base = emptyDeck(newDeckId(), Date.now());
-    create({ ...base, ...parsed, name: parsed.commanders[0]?.name ?? 'Lista colada' });
+    create({ ...base, ...parsed, name: parsed.commanders[0]?.name ?? tr("Lista colada") });
   };
 
   const play = useCallback(
@@ -93,10 +94,10 @@ export function Workshop({
             className="workshop__name"
             value={open.name}
             onChange={(e) => put({ ...open, name: e.target.value, updatedAt: Date.now() })}
-            aria-label="Nome do deck"
+            aria-label={tr("Nome do deck")}
           />
         }
-        subtitle={saveFailed ? 'Não deu para salvar neste navegador: o deck vive só até fechar a aba.' : 'Salvo neste navegador.'}
+        subtitle={saveFailed ? tr("Não deu para salvar neste navegador: o deck vive só até fechar a aba.") : tr("Salvo neste navegador.")}
       >
         <DeckBuilder deck={open} onChange={put} onPlay={play} />
       </Frame>
@@ -104,18 +105,15 @@ export function Workshop({
   }
 
   return (
-    <Frame width="wide" className="workshop" onBack={onBack} title="Oficina" subtitle="Monte decks com busca no Scryfall. Ficam salvos neste navegador.">
+    <Frame width="wide" className="workshop" onBack={onBack} title={tr("Oficina")} subtitle={tr("Monte decks com busca no Scryfall. Ficam salvos neste navegador.")}>
       <div className="workshop__start">
         <button type="button" className="btn-hero btn-hero--sm" onClick={() => create(emptyDeck(newDeckId(), Date.now()))}>
-          <Icon icon={Plus} size={14} /> Novo deck
-        </button>
+          <Icon icon={Plus} size={14} />{tr("Novo deck")}</button>
         <button type="button" className={`btn-ghost${starting === 'paste' ? ' btn--picked' : ''}`} onClick={() => setStarting(starting === 'paste' ? null : 'paste')}>
-          <Icon icon={ClipboardPaste} size={14} /> Colar lista
-        </button>
+          <Icon icon={ClipboardPaste} size={14} />{tr("Colar lista")}</button>
         {hasRealDecks ? (
           <button type="button" className={`btn-ghost${starting === 'copy' ? ' btn--picked' : ''}`} onClick={() => setStarting(starting === 'copy' ? null : 'copy')}>
-            <Icon icon={CopyPlus} size={14} /> Copiar um deck da caixa
-          </button>
+            <Icon icon={CopyPlus} size={14} />{tr("Copiar um deck da caixa")}</button>
         ) : null}
       </div>
 
@@ -126,12 +124,10 @@ export function Workshop({
             onChange={(e) => setPasted(e.target.value)}
             rows={10}
             spellCheck={false}
-            placeholder={'// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n35 Island'}
+            placeholder={tr("// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n35 Island")}
             autoFocus
           />
-          <button type="button" className="btn-hero btn-hero--sm" disabled={!pasted.trim()} onClick={fromPaste}>
-            Abrir na Oficina
-          </button>
+          <button type="button" className="btn-hero btn-hero--sm" disabled={!pasted.trim()} onClick={fromPaste}>{tr("Abrir na Oficina")}</button>
         </div>
       ) : null}
 
@@ -148,7 +144,7 @@ export function Workshop({
       ) : null}
 
       {sorted.length === 0 ? (
-        <p className="workshop__empty">Nenhum deck ainda. Comece um novo, cole uma lista do Moxfield ou copie um deck da caixa.</p>
+        <p className="workshop__empty">{tr("Nenhum deck ainda. Comece um novo, cole uma lista do Moxfield ou copie um deck da caixa.")}</p>
       ) : (
         <ul className="workshop__decks">
           {sorted.map((d) => {
@@ -161,7 +157,7 @@ export function Workshop({
                   <span className="workshop__deck-text">
                     <strong>{d.name}</strong>
                     <span>
-                      {d.commanders.map((c) => c.name).join(' + ') || 'sem comandante'} · <b className={size === COMMANDER_DECK_SIZE ? 'is-ok' : ''}>{size}/{COMMANDER_DECK_SIZE}</b>
+                      {d.commanders.map((c) => c.name).join(' + ') || tr("sem comandante")} · <b className={size === COMMANDER_DECK_SIZE ? 'is-ok' : ''}>{size}/{COMMANDER_DECK_SIZE}</b>
                     </span>
                   </span>
                   {commanderIdentity(d) ? <ColorPips colors={commanderIdentity(d)!} /> : null}
@@ -176,11 +172,9 @@ export function Workshop({
                       setConfirmDelete(null);
                     }}
                     onMouseLeave={() => setConfirmDelete(null)}
-                  >
-                    Apagar mesmo?
-                  </button>
+                  >{tr("Apagar mesmo?")}</button>
                 ) : (
-                  <button type="button" className="btn-ghost" onClick={() => setConfirmDelete(d.id)} title="Apagar deck">
+                  <button type="button" className="btn-ghost" onClick={() => setConfirmDelete(d.id)} title={tr("Apagar deck")}>
                     <Icon icon={Trash2} size={14} />
                   </button>
                 )}

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * ADR-051: the "quem começa?" moment before the very first mulligan hand is
  * even dealt. Driven only by `view.firstPlayer`/`view.waiting` — the same
@@ -83,26 +84,25 @@ export function FirstPlayerPanel({
   }, [shuffling]);
 
   const chosen = shuffling ? null : firstPlayer.chosen;
-  const chosenName = chosen !== null ? (view.players[chosen]?.name ?? `assento ${chosen}`) : null;
+  const chosenName = chosen !== null ? (view.players[chosen]?.name ?? tr("assento {0}", [chosen])) : null;
 
   const title =
     chosen !== null ? (
       <span data-hue={chosen} className="firstplayer__winner">
-        {chosenName} começa!
-      </span>
+        {chosenName}{tr("começa!")}</span>
     ) : firstPlayer.rule === 'random' ? (
-      'Sorteando quem começa…'
+      tr("Sorteando quem começa…")
     ) : firstPlayer.round > 1 ? (
-      'Empate! Rolando de novo…'
+      tr("Empate! Rolando de novo…")
     ) : (
-      'Quem começa?'
+      tr("Quem começa?")
     );
   const subtitle =
     chosen !== null
-      ? 'o turno passa no sentido horário'
+      ? tr("o turno passa no sentido horário")
       : firstPlayer.rule === 'random'
-        ? 'o app sorteia um assento'
-        : 'cada um rola um d20 — o maior começa';
+        ? tr("o app sorteia um assento")
+        : tr("cada um rola um d20 — o maior começa");
 
   return (
     <div className="firstplayer" role="status" aria-live="polite">
@@ -148,9 +148,7 @@ export function FirstPlayerPanel({
                   {firstPlayer.rule === 'random' ? (
                     (chosen === null || isChosen) && <D20Svg value={isChosen ? '1º' : null} hot={isChosen || isLit} />
                   ) : canRoll ? (
-                    <button type="button" className="btn-hero firstplayer__roll" onClick={onRoll}>
-                      Rolar d20
-                    </button>
+                    <button type="button" className="btn-hero firstplayer__roll" onClick={onRoll}>{tr("Rolar d20")}</button>
                   ) : (
                     <Die3D
                       sides={20}
@@ -163,7 +161,7 @@ export function FirstPlayerPanel({
                 </div>
                 <span className="firstplayer__label">
                   <b>{plate.name}</b>
-                  <span>{out && chosen === null ? 'fora do desempate' : canRoll ? 'sua vez de rolar' : rolling ? 'rolando…' : (plate.commander ?? '')}</span>
+                  <span>{out && chosen === null ? tr("fora do desempate") : canRoll ? tr("sua vez de rolar") : rolling ? tr("rolando…") : (plate.commander ?? '')}</span>
                 </span>
               </motion.div>
             );
@@ -172,7 +170,7 @@ export function FirstPlayerPanel({
         {chosen !== null && (
           <motion.ol
             className="firstplayer__order"
-            aria-label="ordem dos turnos"
+            aria-label={tr("ordem dos turnos")}
             initial={still ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: fx.dur(0.35), delay: still ? 0 : fx.dur(0.3) }}
@@ -181,7 +179,7 @@ export function FirstPlayerPanel({
               <li key={seat} data-hue={seat} className="firstplayer__step">
                 {i > 0 && <Icon icon={ChevronRight} size={14} />}
                 <span className="firstplayer__chip">
-                  <em>{i + 1}º</em> {view.players[seat as Seat]?.name ?? `assento ${seat}`}
+                  <em>{i + 1}º</em> {view.players[seat as Seat]?.name ?? tr("assento {0}", [seat])}
                 </span>
               </li>
             ))}

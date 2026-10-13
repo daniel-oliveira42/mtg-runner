@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { withLanguage, type Language } from '../i18n';
 /** Presentation helpers: no rules here, only how things read on screen. */
 import type { GameEvent, ManaSource, PlayerView, Seat, Step, Target } from '@mtg-runner/engine';
 import { describeModifier } from './statusItems';
@@ -48,177 +50,181 @@ export function pipGlyph(symbol: string): string {
 }
 
 export const STEP_LABEL: Record<Step, string> = {
-  untap: 'Desvirar',
-  upkeep: 'Manutenção',
-  draw: 'Compra',
-  main1: 'Principal 1',
-  beginCombat: 'Início do combate',
-  declareAttackers: 'Atacantes',
-  declareBlockers: 'Bloqueadores',
-  combatDamage: 'Dano de combate',
-  endCombat: 'Fim do combate',
-  main2: 'Principal 2',
-  end: 'Final',
-  cleanup: 'Limpeza',
+  get untap() { return tr("Desvirar"); },
+  get upkeep() { return tr("Manutenção"); },
+  get draw() { return tr("Compra"); },
+  get main1() { return tr("Principal 1"); },
+  get beginCombat() { return tr("Início do combate"); },
+  get declareAttackers() { return tr("Atacantes"); },
+  get declareBlockers() { return tr("Bloqueadores"); },
+  get combatDamage() { return tr("Dano de combate"); },
+  get endCombat() { return tr("Fim do combate"); },
+  get main2() { return tr("Principal 2"); },
+  get end() { return tr("Final"); },
+  get cleanup() { return tr("Limpeza"); },
 };
 
 const ZONE_LABEL: Record<string, string> = {
-  library: 'biblioteca',
-  hand: 'mão',
-  battlefield: 'campo',
-  graveyard: 'cemitério',
-  exile: 'exílio',
-  command: 'comando',
+  get library() { return tr("biblioteca"); },
+  get hand() { return tr("mão"); },
+  get battlefield() { return tr("campo"); },
+  get graveyard() { return tr("cemitério"); },
+  get exile() { return tr("exílio"); },
+  get command() { return tr("comando"); },
   stack: 'stack',
 };
 
 /** One line for the event feed. `null` = not worth a line. */
-export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targetName: (t: Target) => string): string | null {
+export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targetName: (t: Target) => string, language?: Language): string | null {
+  // Omitted locale inherits the surrounding synchronous formatting scope.
+  return language ? withLanguage(language, () => describeEventText(e, nameOf, targetName)) : describeEventText(e, nameOf, targetName);
+}
+function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetName: (t: Target) => string): string | null {
   switch (e.type) {
     case 'gameStarted':
-      return `partida iniciada (seed ${e.seed})`;
+      return tr("partida iniciada (seed {0})", [e.seed]);
     case 'startingRollMade':
-      return `${nameOf(e.seat)} rola d20 para começar: ${e.result}`;
+      return tr("{0} rola d20 para começar: {1}", [nameOf(e.seat), e.result]);
     case 'startingRollTied':
-      return `empate no dado — ${e.seats.map(nameOf).join(' e ')} rolam de novo`;
+      return tr("empate no dado — {0} rolam de novo", [e.seats.map(nameOf).join(' e ')]);
     case 'startingPlayerChosen':
-      return e.rule === 'd20' ? `${nameOf(e.seat)} tira o maior dado e começa` : `${nameOf(e.seat)} foi sorteado para começar`;
+      return e.rule === 'd20' ? tr("{0} tira o maior dado e começa", [nameOf(e.seat)]) : tr("{0} foi sorteado para começar", [nameOf(e.seat)]);
     case 'turnBegan':
-      return `— turno ${e.turn}: ${nameOf(e.active)}`;
+      return tr("— turno {0}: {1}", [e.turn, nameOf(e.active)]);
     case 'stepBegan':
       return null;
     case 'priorityPassed':
       return null;
     case 'cardMoved':
-      if (e.reason === 'draw') return `${nameOf(e.owner)} compra`;
+      if (e.reason === 'draw') return tr("{0} compra", [nameOf(e.owner)]);
       if (e.from === 'stack' && e.to === 'battlefield') return null; // spellResolved já contou
       return `${ZONE_LABEL[e.from ?? 'stack'] ?? e.from} → ${ZONE_LABEL[e.to] ?? e.to} (${e.reason})`;
     case 'landPlayed':
-      return `${nameOf(e.seat)} joga um terreno`;
+      return tr("{0} joga um terreno", [nameOf(e.seat)]);
     case 'spellCast':
-      return `${nameOf(e.seat)} conjura ${e.name}${e.modeLabels?.length ? ` (${e.modeLabels.join(' + ')})` : ''}${e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : ''}`;
+      return tr("{0} conjura {1}{2}{3}", [nameOf(e.seat), e.name, e.modeLabels?.length ? ` (${e.modeLabels.join(' + ')})` : '', e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : '']);
     case 'spellResolved':
-      return `${e.name} resolve`;
+      return tr("{0} resolve", [e.name]);
     case 'unscriptedResolved':
-      return `${e.name} resolve (sem script — resolva na mão)`;
+      return tr("{0} resolve (sem script — resolva na mão)", [e.name]);
     case 'spellFizzled':
-      return `${e.name} é anulada (alvo ilegal)`;
+      return tr("{0} é anulada (alvo ilegal)", [e.name]);
     case 'triggerPushed':
-      return `gatilho: ${e.name} — ${e.description}`;
+      return tr("gatilho: {0} — {1}", [e.name, e.description]);
     case 'abilityActivated':
-      return `${nameOf(e.seat)} ativa ${e.name}${e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : ''}`;
+      return tr("{0} ativa {1}{2}", [nameOf(e.seat), e.name, e.targets.length ? ' → ' + e.targets.map(targetName).join(', ') : '']);
     case 'abilityResolved':
-      return `${e.name} resolve`;
+      return tr("{0} resolve", [e.name]);
     case 'manaPaid':
       return null;
     case 'manaChanged':
       return `${nameOf(e.seat)}: ${e.delta > 0 ? '+' : ''}${e.delta} ${e.pip} (${e.total})`;
     case 'manaEmptied':
-      return `${nameOf(e.seat)}: mana não usado esvaziou`;
+      return tr("{0}: mana não usado esvaziou", [nameOf(e.seat)]);
     case 'tapped':
       return null;
     case 'damageDealt':
-      return `${e.amount} de dano → ${targetName(e.target)}${e.lifeAfter !== undefined ? ` (${e.lifeAfter})` : ''}`;
+      return tr("{0} de dano → {1}{2}", [e.amount, targetName(e.target), e.lifeAfter !== undefined ? ` (${e.lifeAfter})` : '']);
     case 'lifeChanged':
-      return `${nameOf(e.seat)}: ${e.delta > 0 ? '+' : ''}${e.delta} de vida (${e.life})`;
+      return tr("{0}: {1}{2} de vida ({3})", [nameOf(e.seat), e.delta > 0 ? '+' : '', e.delta, e.life]);
     case 'countersChanged':
       return `${targetName({ kind: 'object', objectId: e.objectId })}: ${e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (total ${e.total})`;
     case 'modifierAdded':
-      return `${targetName({ kind: 'object', objectId: e.objectId })} ganha ${describeModifier(e.modifier)}`;
+      return tr("{0} ganha {1}", [targetName({ kind: 'object', objectId: e.objectId }), describeModifier(e.modifier)]);
     case 'modifierRemoved':
-      return `${targetName({ kind: 'object', objectId: e.objectId })} perde um efeito`;
+      return tr("{0} perde um efeito", [targetName({ kind: 'object', objectId: e.objectId })]);
     case 'attackersDeclared':
-      return e.attackers.length ? `${nameOf(e.seat)} ataca com ${e.attackers.length}` : `${nameOf(e.seat)} não ataca`;
+      return e.attackers.length ? tr("{0} ataca com {1}", [nameOf(e.seat), e.attackers.length]) : tr("{0} não ataca", [nameOf(e.seat)]);
     case 'blockersDeclared':
-      return e.blockers.length ? `${nameOf(e.seat)} bloqueia ${e.blockers.length}` : `${nameOf(e.seat)} não bloqueia`;
+      return e.blockers.length ? tr("{0} bloqueia {1}", [nameOf(e.seat), e.blockers.length]) : tr("{0} não bloqueia", [nameOf(e.seat)]);
     case 'combatEnded':
       return null;
     case 'revealed':
-      return `${nameOf(e.by)} revelou ${e.objectIds.length} carta(s)`;
+      return tr("{0} revelou {1} carta(s)", [nameOf(e.by), e.objectIds.length]);
     case 'drewFromEmptyLibrary':
-      return `${nameOf(e.seat)} compra de uma biblioteca vazia`;
+      return tr("{0} compra de uma biblioteca vazia", [nameOf(e.seat)]);
     case 'playerLost':
-      return `${nameOf(e.seat)} perdeu (${reasonLabel(e.reason)})`;
+      return tr("{0} perdeu ({1})", [nameOf(e.seat), reasonLabel(e.reason)]);
     case 'gameEnded':
-      return e.winner === null ? '=== empate' : `=== vitória de ${nameOf(e.winner)}`;
+      return e.winner === null ? tr("=== empate") : tr("=== vitória de {0}", [nameOf(e.winner)]);
     case 'mulliganDecided':
       return e.keep
         ? e.mulligans > 0
-          ? `${nameOf(e.seat)} fica com a mão (${e.mulligans}x mulligan)`
-          : `${nameOf(e.seat)} fica com a mão inicial`
-        : `${nameOf(e.seat)} dá mulligan`;
+          ? tr("{0} fica com a mão ({1}x mulligan)", [nameOf(e.seat), e.mulligans])
+          : tr("{0} fica com a mão inicial", [nameOf(e.seat)])
+        : tr("{0} dá mulligan", [nameOf(e.seat)]);
     case 'cardsBottomed':
-      return `${nameOf(e.seat)} põe ${e.objectIds.length} carta(s) no fundo`;
+      return tr("{0} põe {1} carta(s) no fundo", [nameOf(e.seat), e.objectIds.length]);
     case 'discarded':
-      return `${nameOf(e.seat)} descarta ${e.objectIds.length} carta(s) (limite de mão)`;
+      return tr("{0} descarta {1} carta(s) (limite de mão)", [nameOf(e.seat), e.objectIds.length]);
     case 'spellCountered':
-      return `${e.name} é anulada`;
+      return tr("{0} é anulada", [e.name]);
     case 'attached':
-      return e.to === null ? 'desanexou' : 'anexou';
+      return e.to === null ? tr("desanexou") : tr("anexou");
     case 'controllerChanged':
-      return `controle → ${nameOf(e.controller)}`;
+      return tr("controle → {0}", [nameOf(e.controller)]);
     case 'milled':
-      return `${nameOf(e.seat)} moe ${e.objectIds.length}`;
+      return tr("{0} moe {1}", [nameOf(e.seat), e.objectIds.length]);
     case 'libraryOpened':
-      if (e.look === 'all') return `${nameOf(e.seat)} olha o grimório inteiro (${e.count} cartas)`;
+      if (e.look === 'all') return tr("{0} olha o grimório inteiro ({1} cartas)", [nameOf(e.seat), e.count]);
       return e.look === 'search'
-        ? `${nameOf(e.seat)} abre a biblioteca${e.player !== e.seat ? ` de ${nameOf(e.player)}` : ''}`
-        : `${nameOf(e.seat)} olha as ${e.count} carta(s) do topo`;
+        ? tr("{0} abre a biblioteca{1}", [nameOf(e.seat), e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : ''])
+        : tr("{0} olha as {1} carta(s) do topo", [nameOf(e.seat), e.count]);
     case 'libraryShuffled':
-      return `${nameOf(e.seat)} embaralha a biblioteca`;
+      return tr("{0} embaralha a biblioteca", [nameOf(e.seat)]);
     case 'librarySearched':
-      return `${nameOf(e.seat)} procura na biblioteca${e.player !== e.seat ? ` de ${nameOf(e.player)}` : ''} e tira ${e.found} carta(s)`;
+      return tr("{0} procura na biblioteca{1} e tira {2} carta(s)", [nameOf(e.seat), e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : '', e.found]);
     case 'libraryArranged':
-      return `${nameOf(e.seat)} olha o topo: ${e.top} no topo, ${e.bottom} no fundo`;
+      return tr("{0} olha o topo: {1} no topo, {2} no fundo", [nameOf(e.seat), e.top, e.bottom]);
     case 'libraryClosed':
-      return `${nameOf(e.seat)} ${e.cancelled ? 'cancela' : 'conclui'} a visualização do grimório`;
+      return tr("{0} {1} a visualização do grimório", [nameOf(e.seat), e.cancelled ? 'cancela' : 'conclui']);
     case 'playerCounterChanged':
       return `${nameOf(e.seat)}: ${COUNTER_LABEL[e.counter] ?? e.counter} ${e.delta > 0 ? '+' : ''}${e.delta} (${e.total})`;
     case 'commanderCastsChanged':
-      return `${nameOf(e.seat)} ajusta a taxa de comandante: +${2 * e.count}`;
+      return tr("{0} ajusta a taxa de comandante: +{1}", [nameOf(e.seat), 2 * e.count]);
     case 'commanderDamageChanged':
-      return `${nameOf(e.seat)}: dano de comandante ${e.delta > 0 ? '+' : ''}${e.delta} (${e.total})`;
+      return tr("{0}: dano de comandante {1}{2} ({3})", [nameOf(e.seat), e.delta > 0 ? '+' : '', e.delta, e.total]);
     case 'designationChanged':
       return e.seat === null
-        ? `ninguém mais tem ${e.designation === 'monarch' ? 'a coroa' : 'a iniciativa'}`
-        : `${nameOf(e.seat)} ${e.designation === 'monarch' ? 'se torna o monarca' : 'toma a iniciativa'}`;
+        ? tr("ninguém mais tem {0}", [e.designation === 'monarch' ? 'a coroa' : tr("a iniciativa")])
+        : `${nameOf(e.seat)} ${e.designation === 'monarch' ? tr("se torna o monarca") : tr("toma a iniciativa")}`;
     case 'dieRolled':
-      return `${nameOf(e.seat)} ${e.sides === 2 ? `joga a moeda: ${e.result === 1 ? 'cara' : 'coroa'}` : `rola d${e.sides}: ${e.result}`}`;
+      return `${nameOf(e.seat)} ${e.sides === 2 ? tr("joga a moeda: {0}", [e.result === 1 ? 'cara' : 'coroa']) : tr("rola d{0}: {1}", [e.sides, e.result])}`;
     case 'playPermissionChanged':
-      return e.seat === null ? 'permissão de jogar a carta removida' : `${nameOf(e.seat)} pode jogar uma carta de outra zona`;
+      return e.seat === null ? tr("permissão de jogar a carta removida") : tr("{0} pode jogar uma carta de outra zona", [nameOf(e.seat)]);
     case 'combatAdded':
-      return `${nameOf(e.seat)} adiciona uma fase de combate`;
+      return tr("{0} adiciona uma fase de combate", [nameOf(e.seat)]);
     case 'emblemCreated':
-      return `${nameOf(e.emblem.controller)} ganha o emblema ${e.emblem.name}`;
+      return tr("{0} ganha o emblema {1}", [nameOf(e.emblem.controller), e.emblem.name]);
     case 'emblemRemoved':
-      return 'emblema removido';
+      return tr("emblema removido");
     case 'transformed':
-      return `transforma: ${e.name}`;
+      return tr("transforma: {0}", [e.name]);
     case 'cardsMovedBatch':
       return e.failed.length === 0
         ? null
-        : `${nameOf(e.seat)} move ${e.moved.length} carta(s) para ${ZONE_LABEL[e.to] ?? e.to}; ${e.failed.length} ficaram onde estavam`;
+        : tr("{0} move {1} carta(s) para {2}; {3} ficaram onde estavam", [nameOf(e.seat), e.moved.length, ZONE_LABEL[e.to] ?? e.to, e.failed.length]);
     case 'marksAdded':
-      return `${nameOf(e.by)} marca ${e.marks.length} ${e.marks.every((m) => m.kind === 'block') ? 'bloqueio(s)' : 'ataque(s)'}`;
+      return tr("{0} marca {1} {2}", [nameOf(e.by), e.marks.length, e.marks.every((m) => m.kind === 'block') ? tr("bloqueio(s)") : tr("ataque(s)")]);
     case 'marksRemoved':
-      return e.by === null ? null : `${nameOf(e.by)} apaga ${e.marks.length} seta(s)`;
+      return e.by === null ? null : tr("{0} apaga {1} seta(s)", [nameOf(e.by), e.marks.length]);
     case 'marksCleared':
-      return e.by === null ? null : `${nameOf(e.by)} limpa as setas da mesa`;
+      return e.by === null ? null : tr("{0} limpa as setas da mesa", [nameOf(e.by)]);
     case 'stackReordered':
-      return `${nameOf(e.seat)} põe ${e.name} na posição ${e.position + 1} da pilha`;
+      return tr("{0} põe {1} na posição {2} da pilha", [nameOf(e.seat), e.name, e.position + 1]);
   }
 }
 
 export const COUNTER_LABEL: Record<string, string> = {
-  poison: 'veneno',
-  energy: 'energia',
-  experience: 'experiência',
-  'mana:W': 'mana W',
-  'mana:U': 'mana U',
-  'mana:B': 'mana B',
-  'mana:R': 'mana R',
-  'mana:G': 'mana G',
-  'mana:C': 'mana C',
+  get poison() { return tr("veneno"); },
+  get energy() { return tr("energia"); },
+  get experience() { return tr("experiência"); },
+  get 'mana:W'() { return tr("mana W"); },
+  get 'mana:U'() { return tr("mana U"); },
+  get 'mana:B'() { return tr("mana B"); },
+  get 'mana:R'() { return tr("mana R"); },
+  get 'mana:G'() { return tr("mana G"); },
+  get 'mana:C'() { return tr("mana C"); },
 };
 
 /**
@@ -231,6 +237,6 @@ export function manaPoolOf(view: PlayerView, seat: Seat): Partial<Record<string,
   if (!p) return {};
   if (view.play !== 'table') return p.mana ?? {};
   const out: Record<string, number> = {};
-  for (const [counter, n] of Object.entries(p.counters)) if (counter.startsWith('mana:') && n > 0) out[counter.slice(5)] = n;
+  for (const [counter, n] of Object.entries(p.counters)) if (counter.startsWith(tr("mana:")) && n > 0) out[counter.slice(5)] = n;
   return out;
 }

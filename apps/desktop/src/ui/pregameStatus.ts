@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Where each seat stands in the simultaneous mulligan (ADR-051), for the
  * opening-hand table strip. Everything here is public: who still has a
@@ -44,8 +45,8 @@ export function seatStatuses(view: PlayerView, log: readonly GameEvent[]): SeatS
 
 export function statusLabel(s: SeatStatus): string {
   const taken = s.mulligans > 0 ? `mulligan ${s.mulligans}x` : '';
-  if (s.state === 'out') return 'fora';
-  if (s.state === 'dealing') return 'comprando…';
-  if (s.state === 'deciding') return taken ? `${taken} · decidindo…` : 'decidindo…';
-  return taken ? `ficou com ${s.handSize} · ${taken}` : `ficou com ${s.handSize}`;
+  if (s.state === 'out') return tr("fora");
+  if (s.state === 'dealing') return tr("comprando…");
+  if (s.state === 'deciding') return taken ? tr("{0} · decidindo…", [taken]) : tr("decidindo…");
+  return taken ? tr("ficou com {0} · {1}", [s.handSize, taken]) : tr("ficou com {0}", [s.handSize]);
 }

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Icon } from './Icon';
@@ -72,7 +73,7 @@ export function HorizontalScroll({ children, label, className = '' }: {
       return <div key={direction}
         className={`horizontal-scroll__edge horizontal-scroll__edge--${direction === -1 ? 'start' : 'end'}`}>
         <button type="button" className="horizontal-scroll__arrow"
-          aria-label={`${label}: rolar para a ${direction === -1 ? 'esquerda' : 'direita'}`}
+          aria-label={tr("{0}: rolar para a {1}", [label, direction === -1 ? tr('esquerda') : tr('direita')])}
           aria-disabled={!available} onFocus={() => setFocused(direction)} onBlur={() => setFocused(null)}
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => {

@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { errorMessage } from '../i18n/errors';
 /**
  * Layout: every seat, you included, is one equal-size quadrant of the same
  * grid (ADR-023) — `.seats--N` sizes N tracks (2 seats: two rows; 3 seats: one
@@ -129,8 +131,8 @@ const noop = () => {};
 
 function joinPt(names: string[]): string {
   if (names.length <= 1) return names[0] ?? '';
-  if (names.length === 2) return `${names[0]} e ${names[1]}`;
-  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+  if (names.length === 2) return tr("{0} e {1}", [names[0], names[1]]);
+  return tr("{0} e {1}", [names.slice(0, -1).join(', '), names[names.length - 1]]);
 }
 
 export interface TableProps {
@@ -162,6 +164,8 @@ export interface TableProps {
   onHoverCard: (info: InspectedCard) => void;
   /** your commander's illustration for the loading screen, when known before the first view (solo) */
   bootArt?: string;
+  /** Practice begins immediately, without the versus presentation. */
+  skipIntro?: boolean;
 }
 
 export function Table({
@@ -185,6 +189,7 @@ export function Table({
   inspected,
   onHoverCard: setInspected,
   bootArt,
+  skipIntro = false,
 }: TableProps) {
   const {
     snapshot,
@@ -271,7 +276,7 @@ export function Table({
       if (line) setNotice(line);
     }
     if (event?.type === 'marksAdded' && event.by === youSeat && event.skipped?.length) {
-      setNotice(`${event.skipped.length} permanente${event.skipped.length === 1 ? '' : 's'} já tinha saído do campo`);
+      setNotice(tr("{0} permanente{1} já tinha saído do campo", [event.skipped.length, event.skipped.length === 1 ? '' : 's']));
     }
   }, [event, youSeat]);
   const { onPointerDown: onMarqueePointerDown, marqueeRect } = useMarqueeSelect(
@@ -331,15 +336,15 @@ export function Table({
   // The versus beat plays once per table, on the first view of a fresh game —
   // not on a restart (same mount) nor on a reconnect into a game under way.
   const [introView, setIntroView] = useState<PlayerView | null>(null);
-  const introSeen = useRef(false);
+  const introSeen = useRef(skipIntro);
   // Gate the very first render too, before the effect captures the intro view.
-  const introActive = !!introView || (!introSeen.current && !!view && view.turn.number <= 1 && fx.level !== 'off');
+  const introActive = !skipIntro && (!!introView || (!introSeen.current && !!view && view.turn.number <= 1 && fx.level !== 'off'));
   const completeIntro = useCallback(() => setIntroView(null), []);
   useEffect(() => {
-    if (!view || introSeen.current) return;
+    if (skipIntro || !view || introSeen.current) return;
     introSeen.current = true;
     if (view.turn.number <= 1 && fx.level !== 'off') setIntroView(view);
-  }, [view, fx.level]);
+  }, [view, fx.level, skipIntro]);
 
   if (!view) {
     return <LoadingScreen art={bootArt} error={error} onLeave={onLeave} />;
@@ -517,21 +522,16 @@ export function Table({
               }
             />
           ) : (
-            <span className="turn-counter turn-counter--pregame">
-              preparando a mesa…
-            </span>
+            <span className="turn-counter turn-counter--pregame">{tr("preparando a mesa…")}</span>
           )}
         </div>
         <div className="topbar__center">
           {view.over ? (
             <span className="topbar__over">
-              <button type="button" className="btn-ghost topbar__result" onClick={() => setOverDismissed(false)} title="Ver o resultado">
-                Fim — {view.over.winner === null ? 'empate' : `${view.players[view.over.winner]?.name} venceu`}
+              <button type="button" className="btn-ghost topbar__result" onClick={() => setOverDismissed(false)} title={tr("Ver o resultado")}>{tr("Fim —")}{view.over.winner === null ? tr("empate") : tr("{0} venceu", [view.players[view.over.winner]?.name])}
               </button>
               {onRestart && (
-                <button type="button" className="btn-hero btn-hero--sm" onClick={onRestart}>
-                  Reiniciar
-                </button>
+                <button type="button" className="btn-hero btn-hero--sm" onClick={onRestart}>{tr("Reiniciar")}</button>
               )}
             </span>
           ) : (
@@ -539,8 +539,8 @@ export function Table({
           )}
           {minimized && snapshot.pending && prompt && <PromptPill pending={snapshot.pending} hue={youSeat} onRestore={() => setMinimizedFor(null)} />}
           {snapshot.queued > 0 && (
-            <button type="button" className="topbar__queue" onClick={() => table.flush()} title="Pular as animações enfileiradas (F)">
-              {snapshot.queued} na fila <kbd>F</kbd>
+            <button type="button" className="topbar__queue" onClick={() => table.flush()} title={tr("Pular as animações enfileiradas (F)")}>
+              {snapshot.queued}{' '}{tr("na fila")}{' '}<kbd>F</kbd>
             </button>
           )}
         </div>
@@ -565,11 +565,9 @@ export function Table({
 
       {error && (
         <div className="banner banner--error">
-          <span>{error}</span>
+          <span>{errorMessage(error)}</span>
           {onReportError && (
-            <button type="button" className="banner__report" onClick={() => onReportError(error)}>
-              Reportar
-            </button>
+            <button type="button" className="banner__report" onClick={() => onReportError(error)}>{tr("Reportar")}</button>
           )}
         </div>
       )}
@@ -582,23 +580,18 @@ export function Table({
         <div className="reconnect-overlay" role="status" aria-live="polite">
           <div className="reconnect-overlay__panel">
             <span className="reconnect-overlay__spinner" aria-hidden="true" />
-            <span>
-              reconectando ao host{reconnectAttempt > 0 ? ` — tentativa ${reconnectAttempt} de ${maxReconnectAttempts}` : ''}…
+            <span>{tr("reconectando ao host")}{reconnectAttempt > 0 ? tr(" — tentativa {0} de {1}", [reconnectAttempt, maxReconnectAttempts]) : ''}…
             </span>
           </div>
         </div>
       )}
       {mode === 'network' && !connected && !retrying && (
         <div className="banner banner--warning">
-          <span>desconectado do host{disconnectReason ? ` — ${disconnectReason}` : ''}</span>
+          <span>{tr("desconectado do host")}{disconnectReason ? ` — ${errorMessage(disconnectReason)}` : ''}</span>
           <span className="banner__actions">
-            <button type="button" className="banner__report" onClick={() => table.reconnect()}>
-              Reconectar
-            </button>
+            <button type="button" className="banner__report" onClick={() => table.reconnect()}>{tr("Reconectar")}</button>
             {onLeave && (
-              <button type="button" className="banner__report" onClick={onLeave}>
-                Voltar ao lobby
-              </button>
+              <button type="button" className="banner__report" onClick={onLeave}>{tr("Voltar ao lobby")}</button>
             )}
           </span>
         </div>
@@ -606,19 +599,18 @@ export function Table({
       {mode === 'network' && connected && visibleAway.length > 0 && (
         <div className="banner banner--warning">
           <span>
-            {joinPt(visibleAway.map((s) => view.players[s]?.name ?? `assento ${s}`))}{' '}
-            {visibleAway.length === 1 ? 'está ausente' : 'estão ausentes'} — esperando reconectar
-          </span>
+            {joinPt(visibleAway.map((s) => view.players[s]?.name ?? tr("assento {0}", [s])))}{' '}
+            {visibleAway.length === 1 ? tr("está ausente") : tr("estão ausentes")}{tr("— esperando reconectar")}</span>
           <span className="banner__actions">
             {visibleAway.map((seat) => {
-              const name = view.players[seat]?.name ?? `assento ${seat}`;
+              const name = view.players[seat]?.name ?? tr("assento {0}", [seat]);
               const tableMode = view.play === 'table';
               const canPass = tableMode ? view.turn.number > 0 && view.turn.active === seat : deciding?.seat === seat && deciding.kind === 'priority';
               return (
                 <span key={seat} className="banner__away-ops">
                   {canPass && (
                     <button type="button" className="banner__report" onClick={() => table.awayAct(seat, 'pass')}>
-                      {tableMode ? 'Passar o turno' : 'Passar prioridade'}
+                      {tableMode ? tr("Passar o turno") : tr("Passar prioridade")}
                     </button>
                   )}
                   {!tableMode && (
@@ -626,25 +618,21 @@ export function Table({
                     type="button"
                     className="banner__report"
                     onClick={() => {
-                      if (window.confirm(`${name} passa a ser jogado por um bot. Continuar?`)) {
+                      if (window.confirm(tr("{0} passa a ser jogado por um bot. Continuar?", [name]))) {
                         table.awayAct(seat, 'bot');
                       }
                     }}
-                  >
-                    Bot no lugar
-                  </button>
+                  >{tr("Bot no lugar")}</button>
                   )}
                   <button
                     type="button"
                     className="banner__report"
                     onClick={() => {
-                      if (window.confirm(`Eliminar ${name} da partida (concede). Continuar?`)) {
+                      if (window.confirm(tr("Eliminar {0} da partida (concede). Continuar?", [name]))) {
                         table.awayAct(seat, 'concede');
                       }
                     }}
-                  >
-                    Eliminar
-                  </button>
+                  >{tr("Eliminar")}</button>
                 </span>
               );
             })}
@@ -654,25 +642,20 @@ export function Table({
       {table.rewound && (
         <div className="banner banner--warning">
           <span>
-            {view.players[table.rewound.by]?.name ?? `assento ${table.rewound.by}`} voltou a fita — desfez{' '}
-            {table.rewound.undone.length} {table.rewound.undone.length === 1 ? 'evento' : 'eventos'}
+            {view.players[table.rewound.by]?.name ?? tr("assento {0}", [table.rewound.by])}{' '}{tr("voltou a fita — desfez")}{' '}
+            {table.rewound.undone.length} {table.rewound.undone.length === 1 ? tr("evento") : tr("eventos")}
           </span>
           <span className="banner__actions">
-            <button type="button" className="banner__report" onClick={() => table.clearRewound()}>
-              Ok
-            </button>
+            <button type="button" className="banner__report" onClick={() => table.clearRewound()}>{tr("Ok")}</button>
           </span>
         </div>
       )}
       {table.restarted && (
         <div className="banner banner--warning">
           <span>
-            {view.players[table.restarted.by]?.name ?? `assento ${table.restarted.by}`} reiniciou a partida
-          </span>
+            {view.players[table.restarted.by]?.name ?? tr("assento {0}", [table.restarted.by])}{tr("reiniciou a partida")}</span>
           <span className="banner__actions">
-            <button type="button" className="banner__report" onClick={() => table.clearRestarted()}>
-              Ok
-            </button>
+            <button type="button" className="banner__report" onClick={() => table.clearRestarted()}>{tr("Ok")}</button>
           </span>
         </div>
       )}
@@ -686,7 +669,7 @@ export function Table({
           const host = view.battlefield.find((o) => o.objectId === attachmentDrag.hover);
           return <div className="attachment-ghost" style={{ left: attachmentDrag.x, top: attachmentDrag.y, width: attachmentDrag.width, height: attachmentDrag.height }}>
             {art ? <img src={art} alt="" draggable={false} /> : <div className="attachment-ghost__fallback">{card.name}</div>}
-            <span role="status">{host ? `Encaixar em ${host.name}` : attachmentDrag.detach ? 'Soltar equipamento' : 'Arraste até uma criatura'}</span>
+            <span role="status">{host ? tr("Encaixar em {0}", [host.name]) : attachmentDrag.detach ? tr("Soltar equipamento") : tr("Arraste até uma criatura")}</span>
           </div>;
         })(), document.body)}
         <div
@@ -752,7 +735,7 @@ export function Table({
       )}
 
       <aside className="sidebar" data-fx={fx.level}>
-        <header className="sidebar__head"><span>Referência</span><h2>Cartas e zonas</h2></header>
+        <header className="sidebar__head"><span>{tr("Referência")}</span><h2>{tr("Cartas e zonas")}</h2></header>
         <CardInspector inspected={safeInspected} manual={manual} onCardMenu={onCardMenu} />
         {aside}
 
@@ -788,7 +771,7 @@ export function Table({
         <RevealSheet
           narrative={narrative}
           youSeat={youSeat}
-          nameOf={(seat) => view.players[seat]?.name ?? `Assento ${seat}`}
+          nameOf={(seat) => view.players[seat]?.name ?? tr("Assento {0}", [seat])}
           onClose={() => setRevealsOpen(false)}
           onHoverCard={hoverFactCard}
         />
@@ -837,7 +820,7 @@ export function Table({
             sides={dieRoll.sides}
             value={dieRoll.value}
             seat={dieRoll.seat}
-            who={view.players[dieRoll.seat]?.name ?? `assento ${dieRoll.seat}`}
+            who={view.players[dieRoll.seat]?.name ?? tr("assento {0}", [dieRoll.seat])}
             own={dieRoll.seat === youSeat}
           />
         )}
@@ -968,15 +951,14 @@ function SeatPanel({
           <button
             type="button"
             className="playerbar__tool"
-            title="Desvirar todas as suas permanentes"
+            title={tr("Desvirar todas as suas permanentes")}
             disabled={!table.connected || !view.battlefield.some((o) => o.controller === seat && o.tapped)}
             onClick={(e) => {
               e.stopPropagation();
               table.act({ type: 'manual.untapAll', seat: table.youSeat, player: seat });
             }}
           >
-            <Icon icon={RotateCcw} size={12} /> Desvirar tudo
-          </button>
+            <Icon icon={RotateCcw} size={12} />{tr("Desvirar tudo")}</button>
         ) : undefined
       }
     />
@@ -1003,7 +985,7 @@ function SeatPanel({
   } as CSSProperties;
   const field =
     fieldRows.length > 0 ? (
-      <HorizontalScroll label="Permanentes" className="horizontal-scroll--field">
+      <HorizontalScroll label={tr("Permanentes")} className="horizontal-scroll--field">
         <div className="zone zone--board zone--field" style={fieldFit}>
           {front.groups.length > 0 && <Battlefield {...zones} seat={seat} row="front" />}
           {middle.groups.length > 0 && <Battlefield {...zones} seat={seat} row="middle" />}
@@ -1012,7 +994,7 @@ function SeatPanel({
     ) : null;
   const back =
     lands.groups.length > 0 ? (
-      <HorizontalScroll label="Terrenos" className="horizontal-scroll--lands">
+      <HorizontalScroll label={tr("Terrenos")} className="horizontal-scroll--lands">
         <div className="zone zone--board zone--back">
           <Battlefield {...zones} seat={seat} row="back" />
         </div>
@@ -1048,8 +1030,8 @@ function SeatPanel({
         </>
       )}
       {/* local seat's plain priority window now lives in the topbar phase strip (PhaseBar's is-your-priority glow) */}
-      {!you && cue === 'priority' && <span className="seat__cue seat__cue--prio">Prioridade</span>}
-      {cue === 'yours' && <span className="seat__cue seat__cue--prio">Sua vez</span>}
+      {!you && cue === 'priority' && <span className="seat__cue seat__cue--prio">{tr("Prioridade")}</span>}
+      {cue === 'yours' && <span className="seat__cue seat__cue--prio">{tr("Sua vez")}</span>}
     </section>
   );
 }

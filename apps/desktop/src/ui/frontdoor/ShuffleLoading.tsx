@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { motion } from 'motion/react';
 import cardBack from '../../assets/card-back.jpg?inline';
 import { useFx } from './useFx';
@@ -41,7 +42,7 @@ export function ShuffleLoading() {
           );
         })}
       </div>
-      <div className="loading__caption" role="status">Embaralhando…</div>
+      <div className="loading__caption" role="status">{tr("Embaralhando…")}</div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Settings overlay opened from the topbar gear button (and the landing):
  * visual/performance preferences, all client-only
@@ -5,7 +6,9 @@
  * any of it. Same Dialog.tsx shell as the help.
  */
 import { useSyncExternalStore } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { Dialog } from './Dialog';
+import { LanguagePicker } from './Onboarding';
 import {
   getSettings,
   subscribeSettings,
@@ -18,31 +21,33 @@ import {
 const ANIMATION_SPEEDS: AnimationSpeed[] = [0.5, 1, 2, 4];
 
 const EFFECT_INTENSITIES: { value: EffectIntensity; label: string; body: string }[] = [
-  { value: 'full', label: 'Completa', body: 'Brilhos pulsantes e textos flutuantes de dano/+1/+1.' },
-  { value: 'reduced', label: 'Reduzida', body: 'Anéis estáticos, sem pulso; textos flutuantes mais curtos.' },
-  { value: 'off', label: 'Desligada', body: 'Sem brilhos extras nem textos flutuantes — só o essencial (tapped, vida, P/T).' },
+  { value: 'full', get label() { return tr("Completa"); }, get body() { return tr("Brilhos pulsantes e textos flutuantes de dano/+1/+1."); } },
+  { value: 'reduced', get label() { return tr("Reduzida"); }, get body() { return tr("Anéis estáticos, sem pulso; textos flutuantes mais curtos."); } },
+  { value: 'off', get label() { return tr("Desligada"); }, get body() { return tr("Sem brilhos extras nem textos flutuantes — só o essencial (tapped, vida, P/T)."); } },
 ];
 
 const PLAYMATS: { value: Playmat; label: string }[] = [
-  { value: 'padrao', label: 'Padrão' },
-  { value: 'verde-floresta', label: 'Verde floresta' },
-  { value: 'azul-gelo', label: 'Azul gelo' },
-  { value: 'roxo-arcano', label: 'Roxo arcano' },
-  { value: 'carvao', label: 'Carvão' },
+  { value: 'padrao', get label() { return tr("Padrão"); } },
+  { value: 'verde-floresta', get label() { return tr("Verde floresta"); } },
+  { value: 'azul-gelo', get label() { return tr("Azul gelo"); } },
+  { value: 'roxo-arcano', get label() { return tr("Roxo arcano"); } },
+  { value: 'carvao', get label() { return tr("Carvão"); } },
 ];
 
-export function SettingsPanel({ onClose }: { onClose: () => void }) {
+export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; onTutorial?: () => void }) {
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
 
   return (
-    <Dialog title="Configurações" eyebrow="Só neste aparelho" className="settings-modal" onClose={onClose}>
+    <Dialog title={tr("Configurações")} eyebrow={tr("Só neste aparelho")} className="settings-modal" onClose={onClose}>
       <div className="help-modal__body help-modal__body--stack">
         <section className="help-section">
-          <h3 className="help-section__title">Velocidade de animação</h3>
-          <p className="settings-section__hint">
-            O mesmo controle do menu ⋯ da mesa. Só muda quanto tempo cada evento fica na tela, nunca a regra.
-          </p>
-          <div className="seg seg--lg" role="radiogroup" aria-label="Velocidade de animação">
+          <h3 className="help-section__title">{tr("Idioma")}</h3>
+          <LanguagePicker />
+        </section>
+        <section className="help-section">
+          <h3 className="help-section__title">{tr("Velocidade de animação")}</h3>
+          <p className="settings-section__hint">{tr("O mesmo controle do menu ⋯ da mesa. Só muda quanto tempo cada evento fica na tela, nunca a regra.")}</p>
+          <div className="seg seg--lg" role="radiogroup" aria-label={tr("Velocidade de animação")}>
             {ANIMATION_SPEEDS.map((s) => (
               <button
                 key={s}
@@ -59,8 +64,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         </section>
 
         <section className="help-section">
-          <h3 className="help-section__title">Intensidade de efeito</h3>
-          <div className="settings-cards" role="radiogroup" aria-label="Intensidade de efeito">
+          <h3 className="help-section__title">{tr("Intensidade de efeito")}</h3>
+          <div className="settings-cards" role="radiogroup" aria-label={tr("Intensidade de efeito")}>
             {EFFECT_INTENSITIES.map((opt) => (
               <label key={opt.value} className={`settings-card${settings.effectIntensity === opt.value ? ' is-on' : ''}`}>
                 <input
@@ -77,20 +82,20 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         </section>
 
         <section className="help-section">
-          <h3 className="help-section__title">Nome da carta na mesa</h3>
+          <h3 className="help-section__title">{tr("Nome da carta na mesa")}</h3>
           <label className="settings-option">
             <input
               type="checkbox"
               checked={settings.showCardNameOverlay}
               onChange={(e) => updateSettings({ showCardNameOverlay: e.target.checked })}
             />
-            <span>Mostrar um rótulo com o nome sobre cada carta com arte</span>
+            <span>{tr("Mostrar um rótulo com o nome sobre cada carta com arte")}</span>
           </label>
         </section>
 
         <section className="help-section">
-          <h3 className="help-section__title">Playmat do seu campo</h3>
-          <p className="settings-section__hint">Só no seu cliente — ninguém mais na mesa vê essa escolha.</p>
+          <h3 className="help-section__title">{tr("Playmat do seu campo")}</h3>
+          <p className="settings-section__hint">{tr("Só no seu cliente — ninguém mais na mesa vê essa escolha.")}</p>
           <div className="settings-row settings-row--swatches" role="radiogroup" aria-label="Playmat">
             {PLAYMATS.map((pm) => (
               <button
@@ -107,6 +112,11 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </section>
+        {onTutorial && <section className="help-section settings-learning">
+          <h3 className="help-section__title">{tr("Ajuda e aprendizado")}</h3>
+          <p className="settings-section__hint">{tr("Pratique os controles numa mesa local. Você pode repetir o treino quando quiser.")}</p>
+          <button type="button" className="btn-ghost settings-learning__button" onClick={onTutorial}><RotateCcw size={15} />{tr("Refazer tutorial")}</button>
+        </section>}
       </div>
     </Dialog>
   );

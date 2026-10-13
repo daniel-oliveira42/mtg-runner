@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Modal for playtest feedback: bugs, rules quirks, UI issues, or suggestions.
  * Free-text "o que aconteceu" is required; diagnostics (seed/log) are an annex.
@@ -134,28 +135,24 @@ export function ReportBug({
     } else {
       setStatus(
         result.copied
-          ? `Não deu para registrar (${result.error}) — relatório copiado, cole no Discord`
-          : `Não deu para registrar (${result.error}) — use Copiar`,
+          ? tr("Não deu para registrar ({0}) — relatório copiado, cole no Discord", [result.error])
+          : tr("Não deu para registrar ({0}) — use Copiar", [result.error]),
       );
     }
   };
 
   const onCopy = async () => {
     const ok = await copyMarkdown(built.markdown);
-    setStatus(ok ? 'Copiado' : 'Não deu para copiar — selecione o texto do diagnóstico');
+    setStatus(ok ? tr("Copiado") : tr("Não deu para copiar — selecione o texto do diagnóstico"));
   };
 
   return (
-    <Dialog eyebrow="Feedback" title="Enviar feedback" className="report-bug" onClose={onClose}>
+    <Dialog eyebrow="Feedback" title={tr("Enviar feedback")} className="report-bug" onClose={onClose}>
         <div className="report-bug__body">
           {filed ? (
             <div className="report-bug__filed">
-              <p>
-                Registrado como <strong>#{filed.issueNumber}</strong> — obrigado!
-              </p>
-              <p className="report-bug__hint">
-                Você é avisado no Discord quando isto for corrigido.
-              </p>
+              <p>{tr("Registrado como")}<strong>#{filed.issueNumber}</strong>{tr("— obrigado!")}</p>
+              <p className="report-bug__hint">{tr("Você é avisado no Discord quando isto for corrigido.")}</p>
               <div className="report-bug__actions">
                 {filed.threadUrl && (
                   <a
@@ -163,19 +160,15 @@ export function ReportBug({
                     href={filed.threadUrl}
                     target="_blank"
                     rel="noreferrer"
-                  >
-                    Abrir no Discord
-                  </a>
+                  >{tr("Abrir no Discord")}</a>
                 )}
-                <button type="button" className="btn-ghost" onClick={onClose}>
-                  Fechar
-                </button>
+                <button type="button" className="btn-ghost" onClick={onClose}>{tr("Fechar")}</button>
               </div>
             </div>
           ) : (
             <>
               <label className="report-bug__field">
-                <span>Tipo</span>
+                <span>{tr("Tipo")}</span>
                 <select value={kind} onChange={(e) => setKind(e.target.value as ReportKind)}>
                   {REPORT_KINDS.map((k) => (
                     <option key={k} value={k}>
@@ -186,30 +179,28 @@ export function ReportBug({
               </label>
 
               <label className="report-bug__field">
-                <span>O que aconteceu ou sua ideia</span>
+                <span>{tr("O que aconteceu ou sua ideia")}</span>
                 <textarea
                   value={what}
                   onChange={(e) => setWhat(e.target.value)}
                   rows={5}
                   placeholder={
-                    kind === 'sugestão'
-                      ? 'O que você gostaria que existisse ou mudasse…'
-                      : 'Descreva o que aconteceu (ex.: bloqueei com 2 e o dano não passou)…'
+                    kind === tr("sugestão")
+                      ? tr("O que você gostaria que existisse ou mudasse…")
+                      : tr("Descreva o que aconteceu (ex.: bloqueei com 2 e o dano não passou)…")
                   }
                   autoFocus
                 />
               </label>
 
               <label className="report-bug__field">
-                <span>Seu nome</span>
+                <span>{tr("Seu nome")}</span>
                 <input
                   value={reporter}
                   onChange={(e) => setReporter(e.target.value)}
-                  placeholder="Seu nome"
+                  placeholder={tr("Seu nome")}
                 />
-                <small className="report-bug__hint">
-                  Fica salvo neste navegador; é como você é avisado quando for corrigido
-                </small>
+                <small className="report-bug__hint">{tr("Fica salvo neste navegador; é como você é avisado quando for corrigido")}</small>
               </label>
 
               <details
@@ -217,14 +208,14 @@ export function ReportBug({
                 open={diagOpen}
                 onToggle={(e) => setDiagOpen((e.target as HTMLDetailsElement).open)}
               >
-                <summary>Diagnóstico anexado</summary>
+                <summary>{tr("Diagnóstico anexado")}</summary>
                 <pre className="report-bug__pre">
                   {[
-                    `versão ${APP_VERSION}`,
-                    built.seed !== null ? `seed ${built.seed}` : 'sem seed',
-                    `modo ${mode ?? 'lobby'}`,
-                    seat !== null ? `assento ${seat}` : null,
-                    frozenError ? `erro: ${frozenError}` : null,
+                    tr("versão {0}", [APP_VERSION]),
+                    built.seed !== null ? `seed ${built.seed}` : tr("sem seed"),
+                    tr("modo {0}", [mode ?? 'lobby']),
+                    seat !== null ? tr("assento {0}", [seat]) : null,
+                    frozenError ? tr("erro: {0}", [frozenError]) : null,
                     built.logText || null,
                   ]
                     .filter(Boolean)
@@ -236,14 +227,10 @@ export function ReportBug({
 
               <div className="report-bug__actions">
                 <button type="button" className="btn-gold" disabled={!canSend} onClick={onSend}>
-                  {busy ? 'Enviando…' : 'Enviar'}
+                  {busy ? tr("Enviando…") : tr("Enviar")}
                 </button>
-                <button type="button" className="btn-ghost" disabled={!what.trim() || busy} onClick={onCopy}>
-                  Copiar
-                </button>
-                <button type="button" className="btn-ghost" onClick={onClose}>
-                  Cancelar
-                </button>
+                <button type="button" className="btn-ghost" disabled={!what.trim() || busy} onClick={onCopy}>{tr("Copiar")}</button>
+                <button type="button" className="btn-ghost" onClick={onClose}>{tr("Cancelar")}</button>
               </div>
             </>
           )}

@@ -12,6 +12,7 @@ export type Playmat = 'padrao' | 'verde-floresta' | 'azul-gelo' | 'roxo-arcano' 
 export type ThreeSeatLayout = 'colunas' | 'triptych';
 
 export interface Settings {
+  language: 'pt-BR' | 'en';
   animationSpeed: AnimationSpeed;
   effectIntensity: EffectIntensity;
   showCardNameOverlay: boolean;
@@ -20,6 +21,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: 'pt-BR',
   animationSpeed: 1,
   effectIntensity: 'full',
   showCardNameOverlay: false,
@@ -40,6 +42,7 @@ export function loadSettings(): Settings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<Settings>;
     return {
+      language: parsed.language === 'en' ? 'en' : 'pt-BR',
       animationSpeed: ANIMATION_SPEEDS.includes(parsed.animationSpeed as AnimationSpeed)
         ? (parsed.animationSpeed as AnimationSpeed)
         : DEFAULT_SETTINGS.animationSpeed,

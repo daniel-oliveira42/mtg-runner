@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * A die on the table: the 3D scene (diceScene.ts) once its chunk has loaded,
  * the flat die (D20Svg.tsx) until then, when WebGL fails, or with effects off.
@@ -124,7 +125,7 @@ export function Die3D({
     );
   }
   return (
-    <span className={classes} role="img" aria-label={landed === null ? 'dado' : dieLabel(sides, landed)}>
+    <span className={classes} role="img" aria-label={landed === null ? tr("dado") : dieLabel(sides, landed)}>
       {!scene && <FlatDie sides={sides} value={null} hot={hot} />}
       <canvas ref={canvas} className="die3d__canvas" />
     </span>

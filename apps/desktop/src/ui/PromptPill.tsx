@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * A minimized decision (PromptPanel/PromptModal's "—"): a glowing pill in the
  * topbar's center that brings the panel back. The decision is still pending and the
@@ -13,7 +14,7 @@ function pillLabel(pending: DecisionRequest | PendingSummary): string {
   if (!isFullDecision(pending)) return KIND_LABEL[pending.kind];
   switch (pending.kind) {
     case 'targets':
-      return `${pending.legal.length === 1 ? 'Escolha o alvo' : `Escolha ${pending.legal.length} alvos`} · ${pending.context.name}`;
+      return `${pending.legal.length === 1 ? tr("Escolha o alvo") : tr("Escolha {0} alvos", [pending.legal.length])} · ${pending.context.name}`;
     case 'chooseModes':
     case 'chooseX':
     case 'payment':
@@ -29,7 +30,7 @@ function pillLabel(pending: DecisionRequest | PendingSummary): string {
 
 export function PromptPill({ pending, hue, onRestore }: { pending: DecisionRequest | PendingSummary; hue: number; onRestore: () => void }) {
   return (
-    <button type="button" className="prompt-pill" data-hue={hue} onClick={onRestore} title="Mostrar a decisão de novo">
+    <button type="button" className="prompt-pill" data-hue={hue} onClick={onRestore} title={tr("Mostrar a decisão de novo")}>
       <span className="prompt-pill__text">{pillLabel(pending)}</span>
       <Icon icon={Maximize2} size={13} />
     </button>
@@ -39,7 +40,7 @@ export function PromptPill({ pending, hue, onRestore }: { pending: DecisionReque
 /** The "—" in a decision panel's corner that tucks it into a PromptPill. */
 export function MinimizeButton({ onMinimize }: { onMinimize: () => void }) {
   return (
-    <button type="button" className="prompt-minimize" onClick={onMinimize} title="Minimizar — a mesa continua aceitando a escolha" aria-label="Minimizar">
+    <button type="button" className="prompt-minimize" onClick={onMinimize} title={tr("Minimizar — a mesa continua aceitando a escolha")} aria-label={tr("Minimizar")}>
       <Icon icon={Minus} size={14} />
     </button>
   );

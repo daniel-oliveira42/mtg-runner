@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The stack as the dock reads it (StackDock.tsx): top first, each item with
  * its position, who controls it, what kind of thing it is, what it targets
@@ -8,9 +9,9 @@ import type { ObjectId, ObjectView, PlayerView, Seat, StackItem } from '@mtg-run
 export type StackKind = StackItem['kind'];
 
 export const STACK_KIND_LABEL: Record<StackKind, string> = {
-  spell: 'Mágica',
-  triggered: 'Gatilho',
-  activated: 'Habilidade',
+  get spell() { return tr("Mágica"); },
+  get triggered() { return tr("Gatilho"); },
+  get activated() { return tr("Habilidade"); },
 };
 
 export interface StackTarget {
@@ -51,7 +52,7 @@ function everyObject(view: PlayerView): ObjectView[] {
 export function stackEntries(view: PlayerView): StackEntry[] {
   const objects = everyObject(view);
   const byObject = (id: ObjectId) => objects.find((o) => o.objectId === id) ?? null;
-  const nameOf = (seat: Seat) => view.players[seat]?.name ?? `assento ${seat}`;
+  const nameOf = (seat: Seat) => view.players[seat]?.name ?? tr("assento {0}", [seat]);
   return [...view.stack].reverse().map((item, i): StackEntry => {
     const source =
       item.kind === 'spell'

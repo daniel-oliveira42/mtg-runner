@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * What a gesture at the hand-played table shows while it is in the air, all of
  * it local: the dragged card (with how many and where they would land), the
@@ -50,7 +51,7 @@ function useBoardHighlights(view: PlayerView, you: Seat, gesture: TableGesture |
     if (hoverZone === 'battlefield' && field) {
       mark(field, 'is-drop-hover');
       field.setAttribute('data-drop-band', band ?? '');
-      field.setAttribute('data-drop-label', `Campo · ${bandName}`);
+      field.setAttribute('data-drop-label', tr("Campo · {0}", [bandName]));
     }
     if (hoverZone === 'hand') mark(document.querySelector(`.row--hand[data-zone-seat="${you}"]`), 'is-drop-hover');
     if (hoverZone && hoverZone !== 'battlefield' && hoverZone !== 'hand') {
@@ -88,12 +89,12 @@ export function TableDragLayer({ view, you, gesture }: { view: PlayerView; you: 
     drop?.kind === 'zone'
       ? transferSummary(view, you, cards, drop.drop)
       : drop?.kind === 'attach'
-        ? `Encaixar em ${host?.name ?? 'criatura'}`
+        ? tr("Encaixar em {0}", [host?.name ?? tr("criatura")])
         : drop?.kind === 'detach'
-          ? 'Soltar equipamento'
+          ? tr("Soltar equipamento")
           : cards.length > 1
-            ? `${cards.length} cartas — solte numa zona`
-            : 'Solte numa zona';
+            ? tr("{0} cartas — solte numa zona", [cards.length])
+            : tr("Solte numa zona");
   return createPortal(
     <>
       <div className="table-ghost" style={{ left: gesture.x, top: gesture.y, width: gesture.width, height: gesture.height }}>
@@ -103,7 +104,7 @@ export function TableDragLayer({ view, you, gesture }: { view: PlayerView; you: 
           {label}
         </span>
       </div>
-      <nav className="drop-dock" aria-label="Soltar em">
+      <nav className="drop-dock" aria-label={tr("Soltar em")}>
         {ZONE_DROPS.map((d) => {
           const live = dropMovesAny(cards, d);
           const hover = drop?.kind === 'zone' && drop.drop.key === d.key;
@@ -112,7 +113,7 @@ export function TableDragLayer({ view, you, gesture }: { view: PlayerView; you: 
               key={d.key}
               data-drop-zone={live ? d.key : undefined}
               className={`drop-dock__pad${hover ? ' is-hover' : ''}${live ? '' : ' is-off'}`}
-              title={live ? d.label : `${d.label} — já está aí`}
+              title={live ? d.label : tr("{0} — já está aí", [d.label])}
             >
               {d.label}
             </span>
@@ -156,12 +157,11 @@ export function MarksDock({ count, onClear }: { count: number; onClear?: () => v
     <div className="marks-dock" role="status">
       <Icon icon={MoveRight} size={13} />
       <span className="marks-dock__count">
-        {count} seta{count === 1 ? '' : 's'}
+        {count}{' '}{tr("seta")}{count === 1 ? '' : 's'}
       </span>
       {onClear && (
-        <button type="button" className="marks-dock__clear" onClick={onClear} title="Apagar todas as setas da mesa">
-          <Icon icon={Eraser} size={12} /> Limpar
-        </button>
+        <button type="button" className="marks-dock__clear" onClick={onClear} title={tr("Apagar todas as setas da mesa")}>
+          <Icon icon={Eraser} size={12} />{tr("Limpar")}</button>
       )}
     </div>
   );

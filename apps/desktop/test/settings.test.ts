@@ -18,6 +18,13 @@ function memoryStorage(): Storage {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('loadSettings / saveSettings', () => {
+  it('migrates old settings to Portuguese and rejects invalid language choices', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 2 }));
+    expect(loadSettings()).toMatchObject({ language: 'pt-BR', animationSpeed: 2 });
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ language: 'fr' }));
+    expect(loadSettings().language).toBe('pt-BR');
+  });
   it('defaults to DEFAULT_SETTINGS when nothing is stored', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
@@ -25,7 +32,7 @@ describe('loadSettings / saveSettings', () => {
 
   it('round-trips a full settings object through localStorage', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    const custom = { animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', threeSeatLayout: 'triptych' } as const;
+    const custom = { language: 'en', animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', threeSeatLayout: 'triptych' } as const;
     saveSettings(custom);
     expect(loadSettings()).toEqual(custom);
   });

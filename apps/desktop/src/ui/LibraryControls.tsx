@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState } from 'react';
 import type { Action, PlayerView } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
@@ -18,25 +19,25 @@ export function LibraryControls({ table, view, onClose }: { table: Table; view: 
 
   return (
     <fieldset className="manual library-controls" disabled={!allowed}>
-      {size === 0 && <p className="sheet__empty">Seu grimório está vazio</p>}
+      {size === 0 && <p className="sheet__empty">{tr("Seu grimório está vazio")}</p>}
       <div className="manual__row">
-        <button type="button" disabled={size === 0} onClick={() => once({ type: 'manual.lookLibrary', seat: you })}>Ver grimório inteiro</button>
-        <button type="button" onClick={() => once({ type: 'manual.searchLibrary', seat: you })} title="ver sua biblioteca inteira e tirar cartas dela">Buscar</button>
-        <button type="button" onClick={() => once({ type: 'manual.shuffle', seat: you, player: you })}>Embaralhar</button>
+        <button data-tutorial="library-look" type="button" disabled={size === 0} onClick={() => once({ type: 'manual.lookLibrary', seat: you })}>{tr("Ver grimório inteiro")}</button>
+        <button data-tutorial="library-search" type="button" onClick={() => once({ type: 'manual.searchLibrary', seat: you })} title={tr("ver sua biblioteca inteira e tirar cartas dela")}>{tr("Buscar")}</button>
+        <button data-tutorial="library-shuffle" type="button" onClick={() => once({ type: 'manual.shuffle', seat: you, player: you })}>{tr("Embaralhar")}</button>
       </div>
       <div className="manual__row">
         <span className="manual__stepper">
-          <button type="button" aria-label="menos cartas" disabled={count <= 1} onClick={() => setCount(Math.max(1, count - 1))}>−</button>
+          <button type="button" aria-label={tr("menos cartas")} disabled={count <= 1} onClick={() => setCount(Math.max(1, count - 1))}>−</button>
           <b>{count}</b>
-          <button type="button" aria-label="mais cartas" disabled={count >= 20} onClick={() => setCount(Math.min(20, count + 1))}>+</button>
-          <span>cartas</span>
+          <button type="button" aria-label={tr("mais cartas")} disabled={count >= 20} onClick={() => setCount(Math.min(20, count + 1))}>+</button>
+          <span>{tr("cartas")}</span>
         </span>
       </div>
       <div className="manual__row">
-        <button type="button" disabled={size === 0} onClick={() => once({ type: 'manual.lookTop', seat: you, count: topCount })} title="olhar, vidência, vigiar: você decide para onde vai cada carta">Olhar {topCount} do topo</button>
-        <button type="button" onClick={() => once({ type: 'manual.revealTop', seat: you, count })}>Revelar {count}</button>
-        <button type="button" onClick={() => once({ type: 'manual.mill', seat: you, player: you, count })}>Moer {count}</button>
-        <button type="button" onClick={() => once({ type: 'manual.draw', seat: you, player: you, count })}>Comprar {count}</button>
+        <button type="button" disabled={size === 0} onClick={() => once({ type: 'manual.lookTop', seat: you, count: topCount })} title={tr("olhar, vidência, vigiar: você decide para onde vai cada carta")}>{tr("Olhar")}{' '}{topCount}{' '}{tr("do topo")}</button>
+        <button type="button" onClick={() => once({ type: 'manual.revealTop', seat: you, count })}>{tr("Revelar")}{' '}{count}</button>
+        <button type="button" onClick={() => once({ type: 'manual.mill', seat: you, player: you, count })}>{tr("Moer")}{' '}{count}</button>
+        <button data-tutorial="library-draw" type="button" onClick={() => once({ type: 'manual.draw', seat: you, player: you, count })}>{tr("Comprar")}{' '}{count}</button>
       </div>
     </fieldset>
   );

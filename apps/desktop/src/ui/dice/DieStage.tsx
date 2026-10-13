@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * A roll worth watching. Your own roll takes the centre of the screen — the
  * room dims, the die tumbles big, the camera leans in as it slows, and the
@@ -35,9 +36,9 @@ export function DieStage({
   const fx = useFx();
   const [landed, setLanded] = useState(false);
   const accent = landed ? accentOf(sides, value) : null;
-  const die = sides === 2 ? 'moeda' : `d${sides}`;
+  const die = sides === 2 ? tr("moeda") : `d${sides}`;
   const result =
-    accent === 'crit' ? '20 natural!' : accent === 'fumble' ? '1 natural' : sides === 2 ? capitalize(dieLabel(2, value)) : String(value);
+    accent === 'crit' ? tr("20 natural!") : accent === 'fumble' ? tr("1 natural") : sides === 2 ? capitalize(dieLabel(2, value)) : String(value);
   return (
     <motion.div
       className={['die-stage', own ? '' : 'die-stage--compact', accent ? `is-${accent}` : '', landed ? 'is-landed' : ''].filter(Boolean).join(' ')}
@@ -60,9 +61,9 @@ export function DieStage({
       </div>
       <div className="die-stage__caption">
         <span className="die-stage__who">
-          {own ? 'Você' : who} · {die}
+          {own ? tr("Você") : who} · {die}
         </span>
-        <b className="die-stage__result">{landed ? result : 'rolando…'}</b>
+        <b className="die-stage__result">{landed ? result : tr("rolando…")}</b>
       </div>
     </motion.div>
   );

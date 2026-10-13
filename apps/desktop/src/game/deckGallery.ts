@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * What the front door (deck gallery, deck viewer, waiting-room plinths) reads
  * out of a deck bundle. Pure: everything comes from the bundle JSON, nothing
@@ -67,15 +68,15 @@ export type SectionKey =
   | 'other';
 
 export const SECTION_LABEL: Record<SectionKey, string> = {
-  commander: 'Comandante',
-  creature: 'Criaturas',
+  get commander() { return tr("Comandante"); },
+  get creature() { return tr("Criaturas"); },
   planeswalker: 'Planeswalkers',
-  instant: 'Instantâneas',
-  sorcery: 'Feitiços',
-  artifact: 'Artefatos',
-  enchantment: 'Encantamentos',
-  land: 'Terrenos',
-  other: 'Outros',
+  get instant() { return tr("Instantâneas"); },
+  get sorcery() { return tr("Feitiços"); },
+  get artifact() { return tr("Artefatos"); },
+  get enchantment() { return tr("Encantamentos"); },
+  get land() { return tr("Terrenos"); },
+  get other() { return tr("Outros"); },
 };
 
 const SECTION_ORDER: SectionKey[] = ['commander', 'creature', 'planeswalker', 'instant', 'sorcery', 'artifact', 'enchantment', 'land', 'other'];

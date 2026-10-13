@@ -1,3 +1,5 @@
+import { errorMessage } from '../i18n/errors';
+import { tr } from '../i18n';
 /**
  * Online waiting room (V1.2.1 I2): auto-seat on join, mini deck picker from the
  * seven scripted Commander bundles, start fills empty seats with LinearBots.
@@ -209,7 +211,7 @@ export function WaitingRoom({
     (mine: ClaimedSeat) => {
       if (joined.current || intentionalClose.current) return;
       if (!workerUrl) {
-        setError('VITE_EDGE_URL não configurada neste build.');
+        setError(tr("VITE_EDGE_URL não configurada neste build."));
         return;
       }
       try {
@@ -278,24 +280,24 @@ export function WaitingRoom({
           const body = (await res.json().catch(() => ({}))) as { error?: string };
           setError(
             body.error === 'full'
-              ? 'Sala cheia — os quatro assentos já estão ocupados.'
+              ? tr("Sala cheia — os quatro assentos já estão ocupados.")
               : body.error === 'taken'
-                ? 'Esse assento já está ocupado.'
+                ? tr("Esse assento já está ocupado.")
                 : body.error === 'fixed-seat'
-                  ? 'Seu assento já está fixo nesta sala.'
-                  : 'Não foi possível sentar agora.',
+                  ? tr("Seu assento já está fixo nesta sala.")
+                  : tr("Não foi possível sentar agora."),
           );
           return null;
         }
         if (res.status === 422) {
           const body = (await res.json().catch(() => ({}))) as { deckError?: DeckError };
           setDeckError(
-            body.deckError ?? { error: 'não deu pra resolver a decklist' },
+            body.deckError ?? { get error() { return tr("não deu pra resolver a decklist"); } },
           );
           return null;
         }
         if (!res.ok) {
-          setError(`Não foi possível sentar (${res.status}).`);
+          setError(tr("Não foi possível sentar ({0}).", [res.status]));
           return null;
         }
         const data = (await res.json()) as ClaimedSeat & { deckIndex?: number | null };
@@ -382,21 +384,21 @@ export function WaitingRoom({
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         setError(
           body.error?.includes('table mode')
-            ? 'A mesa à mão precisa de pelo menos 2 pessoas, sem bots.'
+            ? tr("A mesa à mão precisa de pelo menos 2 pessoas, sem bots.")
             : body.error?.includes('two players')
-            ? 'Precisa de pelo menos 2 jogadores (pessoas + bots).'
+            ? tr("Precisa de pelo menos 2 jogadores (pessoas + bots).")
             : body.error?.includes('occupied')
-              ? 'Alguém precisa estar na sala antes de começar.'
+              ? tr("Alguém precisa estar na sala antes de começar.")
               : body.error === 'invalid botCount'
-                ? 'Quantidade de bots inválida.'
+                ? tr("Quantidade de bots inválida.")
                 : body.error === 'need-decks'
-                  ? 'Todo mundo na sala precisa escolher um deck.'
-                  : 'Não deu para começar com essa configuração.',
+                  ? tr("Todo mundo na sala precisa escolher um deck.")
+                  : tr("Não deu para começar com essa configuração."),
         );
         return;
       }
       if (!res.ok) {
-        setError(`Falha ao começar (${res.status}).`);
+        setError(tr("Falha ao começar ({0}).", [res.status]));
         return;
       }
       const data = (await res.json()) as LobbyState;
@@ -412,7 +414,7 @@ export function WaitingRoom({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      setError('Não deu para copiar — copie o link na barra do navegador.');
+      setError(tr("Não deu para copiar — copie o link na barra do navegador."));
     }
   };
 
@@ -453,7 +455,7 @@ export function WaitingRoom({
   const locked = lobby.phase !== 'lobby';
 
   return (
-    <Frame title="Sala de espera" subtitle="todo mundo escolhe um deck; quem apertar Começar sobe a mesa" onBack={onBack} width="wide">
+    <Frame title={tr("Sala de espera")} subtitle={tr("todo mundo escolhe um deck; quem apertar Começar sobe a mesa")} onBack={onBack} width="wide">
       <div className="plinths">
         {SEATS.map((seat) => {
           const row = lobby.occupancy.find((s) => s.seat === seat);
@@ -464,7 +466,7 @@ export function WaitingRoom({
           const bundle = occupied ? bundleByName(label) : undefined;
           const art = bundle ? deckCard(bundle).heroArt : undefined;
           const custom = occupied && !bundle && label !== '—';
-          const status = mine ? 'você' : occupied ? 'na sala' : bot ? 'bot entra aqui' : 'vazio';
+          const status = mine ? tr("você") : occupied ? tr("na sala") : bot ? tr("bot entra aqui") : tr("vazio");
           const state = mine ? 'is-you' : occupied ? 'is-taken' : bot ? 'is-bot' : 'is-empty';
           return (
             <div key={`${seat}-${occupied ? 'in' : 'out'}`} className={`plinth ${state}`} data-hue={gameHue(seat)}>
@@ -476,8 +478,8 @@ export function WaitingRoom({
                 )}
               </span>
               <span className="plinth__body">
-                <span className="plinth__seat">Assento {seat}</span>
-                <span className="plinth__deck">{occupied ? (label === '—' ? 'escolhendo deck…' : label) : bot ? 'LinearBot' : 'aguardando'}</span>
+                <span className="plinth__seat">{tr("Assento")}{' '}{seat}</span>
+                <span className="plinth__deck">{occupied ? (label === '—' ? tr("escolhendo deck…") : label) : bot ? 'LinearBot' : tr("aguardando")}</span>
                 <span className="plinth__status">{status}</span>
               </span>
             </div>
@@ -488,16 +490,16 @@ export function WaitingRoom({
       <div className="waiting__bar">
         <button type="button" className={`invitechip${copied ? ' is-copied' : ''}`} onClick={() => void copyInvite()} title={roomInvite}>
           <Icon icon={copied ? Check : Link2} size={15} />
-          {copied ? 'Convite copiado' : 'Copiar convite da sala'}
+          {copied ? tr("Convite copiado") : tr("Copiar convite da sala")}
         </button>
         {play === 'table' ? null : (
         <div className="stepper" aria-label="Bots">
           <span className="stepper__label">Bots</span>
-          <button type="button" className="stepper__btn" disabled={locked || botsChosen <= 0} onClick={() => setBotCount(botsChosen - 1)} aria-label="menos um bot">
+          <button type="button" className="stepper__btn" disabled={locked || botsChosen <= 0} onClick={() => setBotCount(botsChosen - 1)} aria-label={tr("menos um bot")}>
             <Icon icon={Minus} size={14} />
           </button>
           <span className="stepper__value">{botsChosen}</span>
-          <button type="button" className="stepper__btn" disabled={locked || botsChosen >= emptyCount} onClick={() => setBotCount(botsChosen + 1)} aria-label="mais um bot">
+          <button type="button" className="stepper__btn" disabled={locked || botsChosen >= emptyCount} onClick={() => setBotCount(botsChosen + 1)} aria-label={tr("mais um bot")}>
             <Icon icon={Plus} size={14} />
           </button>
         </div>
@@ -507,19 +509,17 @@ export function WaitingRoom({
           className="btn-hero waiting__start"
           onClick={() => void start()}
           disabled={starting || claiming || !canStart}
-          title={!allDecksPicked ? 'Todo mundo na sala precisa escolher um deck' : tableSize < 2 ? 'Precisa de pelo menos 2 jogadores' : undefined}
+          title={!allDecksPicked ? tr("Todo mundo na sala precisa escolher um deck") : tableSize < 2 ? tr("Precisa de pelo menos 2 jogadores") : undefined}
         >
           <Icon icon={Play} size={16} />
-          {starting ? 'Subindo…' : `Começar (${tableSize} jogador${tableSize === 1 ? '' : 'es'})`}
+          {starting ? tr("Subindo…") : tr("Começar ({0} jogador{1})", [tableSize, tableSize === 1 ? '' : 'es'])}
         </button>
       </div>
 
       <details className="matchopts matchopts--bare">
         <summary>
-          <Icon icon={SlidersHorizontal} size={14} />
-          Regras e quem começa
-          <span className="matchopts__peek">
-            {play === 'table' ? 'mesa à mão' : 'scriptada'} · {firstPlayer === 'd20' ? 'd20 decide' : 'o app sorteia'}
+          <Icon icon={SlidersHorizontal} size={14} />{tr("Regras e quem começa")}<span className="matchopts__peek">
+            {play === 'table' ? tr("mesa à mão") : tr("scriptada")} · {firstPlayer === 'd20' ? tr("d20 decide") : tr("o app sorteia")}
           </span>
         </summary>
         <div className="matchopts__body">
@@ -538,8 +538,7 @@ export function WaitingRoom({
               <span className="customdeck__body">
                 <strong>{myCustomDeck.name}</strong>
                 <span>
-                  {myCustomDeck.stats.total} cartas · {myCustomDeck.stats.scripted} scriptadas
-                </span>
+                  {myCustomDeck.stats.total}{' '}{tr("cartas ·")}{' '}{myCustomDeck.stats.scripted}{tr("scriptadas")}</span>
               </span>
               <button
                 type="button"
@@ -550,23 +549,15 @@ export function WaitingRoom({
                   setDecklistText('');
                   setDeckError(null);
                 }}
-              >
-                Trocar
-              </button>
+              >{tr("Trocar")}</button>
             </div>
           ) : (
             <>
               <div className="segmented" role="tablist">
-                <button type="button" role="tab" aria-selected={deckMode === 'catalog'} className={deckMode === 'catalog' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('catalog')}>
-                  Escolher da lista
-                </button>
-                <button type="button" role="tab" aria-selected={deckMode === 'paste'} className={deckMode === 'paste' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('paste')}>
-                  Colar decklist
-                </button>
+                <button type="button" role="tab" aria-selected={deckMode === 'catalog'} className={deckMode === 'catalog' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('catalog')}>{tr("Escolher da lista")}</button>
+                <button type="button" role="tab" aria-selected={deckMode === 'paste'} className={deckMode === 'paste' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('paste')}>{tr("Colar decklist")}</button>
                 {myDecks.length ? (
-                  <button type="button" role="tab" aria-selected={deckMode === 'mine'} className={deckMode === 'mine' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('mine')}>
-                    Meus decks
-                  </button>
+                  <button type="button" role="tab" aria-selected={deckMode === 'mine'} className={deckMode === 'mine' ? 'is-on' : ''} disabled={locked} onClick={() => setDeckMode('mine')}>{tr("Meus decks")}</button>
                 ) : null}
               </div>
               {deckMode === 'catalog' ? (
@@ -584,7 +575,7 @@ export function WaitingRoom({
                           card={card}
                           hue={myHue}
                           selected={myDeck === opt.index}
-                          taken={owner === undefined ? undefined : { hue: gameHue(owner), label: `assento ${owner}` }}
+                          taken={owner === undefined ? undefined : { hue: gameHue(owner), get label() { return tr("assento {0}", [owner]); } }}
                           disabled={claiming || locked}
                           onSelect={() => pickDeck(opt.index)}
                           onView={bundle ? () => setViewing(opt.index) : undefined}
@@ -593,7 +584,7 @@ export function WaitingRoom({
                     })}
                   </div>
                 ) : (
-                  <p className="banner">Carregando os decks…</p>
+                  <p className="banner">{tr("Carregando os decks…")}</p>
                 )
               ) : deckMode === 'mine' ? (
                 <ul className="mydecks">
@@ -601,7 +592,7 @@ export function WaitingRoom({
                     <li key={d.id}>
                       <button type="button" className="btn-ghost" disabled={claiming || locked} onClick={() => void claim({ decklistText: toDecklistText(d) })}>
                         <strong>{d.name}</strong>
-                        <span>{deckSize(d)} cartas</span>
+                        <span>{deckSize(d)}{' '}{tr("cartas")}</span>
                       </button>
                     </li>
                   ))}
@@ -614,13 +605,13 @@ export function WaitingRoom({
                     value={decklistText}
                     disabled={claiming || locked}
                     onChange={(e) => setDecklistText(e.target.value)}
-                    placeholder={'// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n...'}
-                    aria-label={`Sua decklist (assento ${claimed.seat})`}
+                    placeholder={tr("// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n...")}
+                    aria-label={tr("Sua decklist (assento {0})", [claimed.seat])}
                   />
                   <div className="pastedeck__foot">
-                    <span className="pastedeck__hint">Export do Moxfield/Archidekt com (SET) número traz a arte daquela impressão.</span>
+                    <span className="pastedeck__hint">{tr("Export do Moxfield/Archidekt com (SET) número traz a arte daquela impressão.")}</span>
                     <button type="button" className="btn-hero" disabled={claiming || locked || !decklistText.trim()} onClick={resolveDecklistText}>
-                      {claiming ? 'Resolvendo…' : 'Resolver decklist'}
+                      {claiming ? tr("Resolvendo…") : tr("Resolver decklist")}
                     </button>
                   </div>
                 </div>
@@ -628,20 +619,18 @@ export function WaitingRoom({
               {deckError ? (
                 <div className="banner banner--error">
                   {deckError.error === 'missing' && deckError.missing ? (
-                    <>
-                      Cartas não encontradas:
-                      <ul className="pastedeck__missing">
+                    <>{tr("Cartas não encontradas:")}<ul className="pastedeck__missing">
                         {deckError.missing.map((name) => (
                           <li key={name}>{name}</li>
                         ))}
                       </ul>
                     </>
                   ) : deckError.error === 'unconfigured' ? (
-                    'Import de decklist não está configurado nesta implantação.'
+                    tr("Import de decklist não está configurado nesta implantação.")
                   ) : deckError.error === 'empty' ? (
-                    'Decklist vazia.'
+                    tr("Decklist vazia.")
                   ) : (
-                    'Não deu pra resolver a decklist.'
+                    tr("Não deu pra resolver a decklist.")
                   )}
                 </div>
               ) : null}
@@ -649,10 +638,10 @@ export function WaitingRoom({
           )}
         </div>
       ) : (
-        <p className="banner">{claiming ? 'Sentando…' : 'Atribuindo assento…'}</p>
+        <p className="banner">{claiming ? tr("Sentando…") : tr("Atribuindo assento…")}</p>
       )}
 
-      {error ? <div className="banner banner--error">{error}</div> : null}
+      {error ? <div className="banner banner--error">{errorMessage(error)}</div> : null}
       {viewingBundle ? <DeckViewer bundle={viewingBundle} onClose={() => setViewing(null)} /> : null}
     </Frame>
   );

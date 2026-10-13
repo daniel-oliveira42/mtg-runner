@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Bulk gestures on more than one card at once. A card joins the selection by
  * ctrl/cmd-click (CardBox.tsx) or the "+ selecionar" toggle in its own
@@ -44,12 +45,10 @@ export function BatchDock({
   return (
     <div className="batch-dock">
       <span className="batch-dock__count">
-        {count} {count === 1 ? 'selecionada' : 'selecionadas'}
+        {count} {count === 1 ? tr("selecionada") : tr("selecionadas")}
       </span>
-      <button type="button" className="batch-dock__cta" onClick={onAct}>
-        Ações
-      </button>
-      <button type="button" className="batch-dock__clear btn--quiet" title="limpar seleção" onClick={onClear}>
+      <button type="button" className="batch-dock__cta" onClick={onAct}>{tr("Ações")}</button>
+      <button type="button" className="batch-dock__clear btn--quiet" title={tr("limpar seleção")} onClick={onClear}>
         <Icon icon={X} size={14} />
       </button>
     </div>
@@ -179,7 +178,7 @@ export function BatchMenu({
         aria-expanded={sub?.key === key}
         className={`card-menu__item card-menu__item--sub ${sub?.key === key ? 'is-open' : ''}`}
         onMouseEnter={(e) => openSub(key, e)}
-        onClick={(e) => (sub?.key === key ? setSub(null) : openSub(key, e))}
+        onClick={(e) => openSub(key, e)}
       >
         <span>{label}</span>
         <em className="card-menu__chevron">▸</em>
@@ -198,29 +197,29 @@ export function BatchMenu({
     >
       <div className="card-menu__head">
         <span className="card-menu__head-row">
-          <span className="card-menu__name">{cards.length} cartas selecionadas</span>
-          <button type="button" className="card-menu__close" aria-label="Fechar" title="Fechar (Esc)" onClick={onClose}>
+          <span className="card-menu__name">{cards.length}{' '}{tr("cartas selecionadas")}</span>
+          <button type="button" className="card-menu__close" aria-label={tr("Fechar")} title={tr("Fechar (Esc)")} onClick={onClose}>
             ✕
           </button>
         </span>
         <span className="card-menu__where">
-          {[...zonesSeen].length > 1 ? 'múltiplas zonas' : ZONE_NAME[cards[0].zone] ?? cards[0].zone}
+          {[...zonesSeen].length > 1 ? tr("múltiplas zonas") : ZONE_NAME[cards[0].zone] ?? cards[0].zone}
         </span>
       </div>
-      {locked && <em className="card-menu__warn">Indisponível enquanto você escolhe alvos</em>}
+      {locked && <em className="card-menu__warn">{tr("Indisponível enquanto você escolhe alvos")}</em>}
 
       <fieldset className="card-menu__body" disabled={locked}>
         {onBf.length > 0 && (
           <div className="card-menu__group">
             {onBf.some((c) => !c.tapped) &&
-              item('tap-all', `Virar (${onBf.filter((c) => !c.tapped).length})`, () =>
+              item('tap-all', tr("Virar ({0})", [onBf.filter((c) => !c.tapped).length]), () =>
                 once((c) => (c.zone === 'battlefield' && !c.tapped ? { type: 'manual.tap', seat: you, objectId: c.objectId, tapped: true } : undefined)),
               )}
             {onBf.some((c) => c.tapped) &&
-              item('untap-all', `Desvirar (${onBf.filter((c) => c.tapped).length})`, () =>
+              item('untap-all', tr("Desvirar ({0})", [onBf.filter((c) => c.tapped).length]), () =>
                 once((c) => (c.zone === 'battlefield' && c.tapped ? { type: 'manual.tap', seat: you, objectId: c.objectId, tapped: false } : undefined)),
               )}
-            {item('pump', `+2/+2 até o fim do turno (${onBf.length})`, () =>
+            {item('pump', tr("+2/+2 até o fim do turno ({0})", [onBf.length]), () =>
               once((c) =>
                 c.zone === 'battlefield'
                   ? { type: 'manual.addModifier', seat: you, objectId: c.objectId, modifier: { power: 2, toughness: 2, until: 'endOfTurn', note: 'manual +2/+2' } }
@@ -228,7 +227,7 @@ export function BatchMenu({
               ),
             )}
             {onBf.some((c) => !stuckIds.has(c.objectId)) &&
-              item('stuck', 'Não desvira', () =>
+              item('stuck', tr("Não desvira"), () =>
                 once((c) =>
                   c.zone === 'battlefield' && !stuckIds.has(c.objectId)
                     ? { type: 'manual.addModifier', seat: you, objectId: c.objectId, modifier: { flags: ['doesntUntap'], until: null, note: 'does not untap' } }
@@ -236,7 +235,7 @@ export function BatchMenu({
                 ),
               )}
             {stuckIds.size > 0 &&
-              item('unstuck', 'Pode desvirar de novo', () =>
+              item('unstuck', tr("Pode desvirar de novo"), () =>
                 once((c) => {
                   const m = c.modifiers.find((m) => m.flags?.includes('doesntUntap'));
                   return m ? { type: 'manual.removeModifier', seat: you, objectId: c.objectId, modifierId: m.id } : undefined;
@@ -247,14 +246,14 @@ export function BatchMenu({
 
         {counterKinds.length > 0 && (
           <div className="card-menu__group" onMouseEnter={() => setSub(null)}>
-            <span className="card-menu__label">Marcadores</span>
+            <span className="card-menu__label">{tr("Marcadores")}</span>
             {counterKinds.map((k) => (
               <div key={k} className="card-menu__stepper">
                 <span>{COUNTER_LABEL[k] ?? k}</span>
-                <button type="button" aria-label={`tirar ${k} de cada`} onClick={() => bump(k, -1)}>
+                <button type="button" aria-label={tr("tirar {0} de cada", [k])} onClick={() => bump(k, -1)}>
                   −
                 </button>
-                <button type="button" aria-label={`pôr ${k} em cada`} onClick={() => bump(k, 1)}>
+                <button type="button" aria-label={tr("pôr {0} em cada", [k])} onClick={() => bump(k, 1)}>
                   +
                 </button>
               </div>
@@ -266,7 +265,7 @@ export function BatchMenu({
           <div className="card-menu__group">
             {item(
               'reveal',
-              `Revelar selecionadas (${cards.length})`,
+              tr("Revelar selecionadas ({0})", [cards.length]),
               () => {
                 table.act({
                   type: 'manual.reveal',
@@ -277,17 +276,17 @@ export function BatchMenu({
                 });
                 onClose();
               },
-              { title: 'mostra estas cartas para a mesa até o fim do turno' },
+              { get title() { return tr("mostra estas cartas para a mesa até o fim do turno"); } },
             )}
             {cards.every((c) => c.zone === 'hand') &&
               item(
                 'reveal-hand',
-                'Revelar a mão',
+                tr("Revelar a mão"),
                 () => {
                   table.act({ type: 'manual.revealHand', seat: you, to: 'all' });
                   onClose();
                 },
-                { title: 'mostra todas as cartas da sua mão para a mesa até o fim do turno' },
+                { get title() { return tr("mostra todas as cartas da sua mão para a mesa até o fim do turno"); } },
               )}
           </div>
         )}
@@ -295,7 +294,7 @@ export function BatchMenu({
         <div className="card-menu__group">
           {submenu(
             'move',
-            'Mover para',
+            tr("Mover para"),
             MOVES.map((m) =>
               item(
                 m.label,
@@ -319,12 +318,12 @@ export function BatchMenu({
           )}
 
           {transformable.length > 0 &&
-            item('transform', `Transformar (${transformable.length})`, () =>
+            item('transform', tr("Transformar ({0})", [transformable.length]), () =>
               once((c) => ((view.defs[c.oracleId]?.faces.length ?? 1) > 1 ? { type: 'manual.transform', seat: you, objectId: c.objectId } : undefined)),
             )}
 
           {creatures.filter((c) => c.zone !== 'hand').length > 0 &&
-            item('copy', `Criar ficha cópia (${creatures.filter((c) => c.zone !== 'hand').length})`, () =>
+            item('copy', tr("Criar ficha cópia ({0})", [creatures.filter((c) => c.zone !== 'hand').length]), () =>
               once((c) => (c.types.includes('Creature') && c.zone !== 'hand' ? { type: 'manual.copyToken', seat: you, objectId: c.objectId } : undefined)),
             )}
 
@@ -332,7 +331,7 @@ export function BatchMenu({
             alive.length > 1 &&
             submenu(
               'control',
-              'Dar controle de todas a',
+              tr("Dar controle de todas a"),
               alive.map((p) =>
                 item(
                   String(p.seat),
@@ -353,7 +352,7 @@ export function BatchMenu({
             alive.length > 1 &&
             submenu(
               'mayPlay',
-              'Pode jogar todas',
+              tr("Pode jogar todas"),
               alive.map((p) =>
                 item(
                   String(p.seat),
@@ -366,7 +365,7 @@ export function BatchMenu({
         </div>
 
         <div className="card-menu__group">
-          {item('clear', 'Limpar seleção', () => {
+          {item('clear', tr("Limpar seleção"), () => {
             onClear();
             onClose();
           })}
@@ -377,9 +376,9 @@ export function BatchMenu({
 }
 
 const ZONE_NAME: Record<string, string> = {
-  battlefield: 'no campo',
-  hand: 'na mão',
-  graveyard: 'no cemitério',
-  exile: 'no exílio',
-  command: 'na zona de comando',
+  get battlefield() { return tr("no campo"); },
+  get hand() { return tr("na mão"); },
+  get graveyard() { return tr("no cemitério"); },
+  get exile() { return tr("no exílio"); },
+  get command() { return tr("na zona de comando"); },
 };

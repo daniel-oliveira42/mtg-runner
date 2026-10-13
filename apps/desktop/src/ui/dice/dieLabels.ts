@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * What a roll reads as, with no three.js attached — the table imports this
  * eagerly, while the 3D model (diceFaces.ts) only arrives with the dice chunk.
@@ -5,7 +6,7 @@
 export type DieSides = 2 | 6 | 20;
 
 export function dieLabel(sides: DieSides, value: number): string {
-  if (sides === 2) return value === 1 ? 'cara' : 'coroa';
+  if (sides === 2) return value === 1 ? tr("cara") : tr("coroa");
   return String(value);
 }
 

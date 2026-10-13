@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The hand-played table's pointer, in one place: one gesture at a time, and
  * one action per gesture. A press on a card becomes, by modifiers and by
@@ -241,8 +242,8 @@ export function useTableGestures(opts: {
       if (!drop) return;
       const still = g.sources.filter((id) => menuCard(view, id));
       const lost = g.sources.length - still.length;
-      if (still.length === 0) return notify('as cartas saíram antes de soltar');
-      if (lost > 0) notify(`${lost} carta${lost === 1 ? '' : 's'} saiu antes de soltar`);
+      if (still.length === 0) return notify(tr("as cartas saíram antes de soltar"));
+      if (lost > 0) notify(tr("{0} carta{1} saiu antes de soltar", [lost, lost === 1 ? '' : 's']));
       if (drop.kind === 'attach' || drop.kind === 'detach') {
         const to = drop.kind === 'attach' ? drop.host : null;
         if (to !== null && !view.battlefield.some((o) => o.objectId === to)) return;
@@ -261,11 +262,11 @@ export function useTableGestures(opts: {
     }
     const drop = g.drop;
     if (!drop) return;
-    if (!markDropAlive(view, drop)) return notify('o alvo da seta saiu da mesa');
+    if (!markDropAlive(view, drop)) return notify(tr("o alvo da seta saiu da mesa"));
     const still = g.sources.filter((id) => view.battlefield.some((o) => o.objectId === id));
     const lost = g.sources.length - still.length;
-    if (still.length === 0) return notify('as permanentes saíram antes de soltar');
-    if (lost > 0) notify(`${lost} permanente${lost === 1 ? '' : 's'} saiu antes de soltar`);
+    if (still.length === 0) return notify(tr("as permanentes saíram antes de soltar"));
+    if (lost > 0) notify(tr("{0} permanente{1} saiu antes de soltar", [lost, lost === 1 ? '' : 's']));
     const toggle = markToggle(markSpecs(still, drop), view.marks);
     if (!toggle) return;
     act({ type: toggle.op === 'add' ? 'manual.addMarks' : 'manual.removeMarks', seat: you, turn, marks: toggle.marks });

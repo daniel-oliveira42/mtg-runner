@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * ADR-051: the host picks, up front, how the first player is decided —
  * everyone rolls a d20, or the app just picks. Solo: `DeckPicker.tsx`, above
@@ -35,7 +36,7 @@ export function FirstPlayerPicker({
 }) {
   return (
     <div className="firstplayerpicker">
-      <span className="firstplayerpicker__label">Quem começa</span>
+      <span className="firstplayerpicker__label">{tr("Quem começa")}</span>
       <div className="firstplayerpicker__options">
         <button
           type="button"
@@ -45,8 +46,8 @@ export function FirstPlayerPicker({
           <span className="firstplayerpicker__icon">
             <Icon icon={Dices} size={16} />
           </span>
-          <span className="firstplayerpicker__title">Cada um rola um dado</span>
-          <span className="firstplayerpicker__hint">Maior no d20 começa; empate rola de novo</span>
+          <span className="firstplayerpicker__title">{tr("Cada um rola um dado")}</span>
+          <span className="firstplayerpicker__hint">{tr("Maior no d20 começa; empate rola de novo")}</span>
         </button>
         <button
           type="button"
@@ -56,8 +57,8 @@ export function FirstPlayerPicker({
           <span className="firstplayerpicker__icon">
             <Icon icon={Shuffle} size={16} />
           </span>
-          <span className="firstplayerpicker__title">Sorteio</span>
-          <span className="firstplayerpicker__hint">O app sorteia quem começa</span>
+          <span className="firstplayerpicker__title">{tr("Sorteio")}</span>
+          <span className="firstplayerpicker__hint">{tr("O app sorteia quem começa")}</span>
         </button>
       </div>
     </div>

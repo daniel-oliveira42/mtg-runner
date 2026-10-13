@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState } from 'react';
 import { Ticket } from 'lucide-react';
 import { edgeHttpBase, edgeWorkerUrl } from '../game/edgeBase';
@@ -14,28 +15,28 @@ export function InviteJoin({ initial = '', onJoin }: { initial?: string; onJoin:
       if (!invite.trim()) return;
       const parsed = parseOnlineInvite(invite);
       if (!parsed) {
-        setError('Convite inválido — cole o link da sala ou um link de assento.');
+        setError(tr("Convite inválido — cole o link da sala ou um link de assento."));
         return;
       }
       if (parsed.kind === 'lobby' && !(edgeWorkerUrl() && edgeHttpBase())) {
-        setError('Este build não tem servidor configurado para entrar na sala.');
+        setError(tr("Este build não tem servidor configurado para entrar na sala."));
         return;
       }
       setError(null);
       onJoin(parsed);
     }}>
       <span className="joincard__icon"><Icon icon={Ticket} size={22} /></span>
-      <h2 className="joincard__title">Já tem um convite?</h2>
-      <p className="joincard__hint">Cole o link para entrar direto. A partida segue o modo definido por quem iniciar a sala.</p>
+      <h2 className="joincard__title">{tr("Já tem um convite?")}</h2>
+      <p className="joincard__hint">{tr("Cole o link para entrar direto. A partida segue o modo definido por quem iniciar a sala.")}</p>
       <input
         className="field-input"
         value={invite}
         onChange={(event) => { setInvite(event.target.value); setError(null); }}
-        placeholder="cole o convite da sala"
-        aria-label="Convite da sala ou link de assento"
+        placeholder={tr("cole o convite da sala")}
+        aria-label={tr("Convite da sala ou link de assento")}
         aria-invalid={!!error}
       />
-      <button type="submit" className="btn-hero joincard__cta" disabled={!invite.trim()}>Entrar</button>
+      <button type="submit" className="btn-hero joincard__cta" disabled={!invite.trim()}>{tr("Entrar")}</button>
       {error ? <p className="banner banner--error" role="alert">{error}</p> : null}
     </form>
   );

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The shell every card sheet sits in — library search, arranging the top,
  * graveyard/exile and the history: a dimmed, blurred table behind a gold-framed
@@ -87,12 +88,12 @@ export function CardSheet({
           <div className="sheet__tools">
             {tools}
             {onMinimize && (
-              <button type="button" className="btn-ghost sheet__icon" onClick={onMinimize} title={onClose ? 'Minimizar' : 'Minimizar (Esc)'} aria-label="Minimizar">
+              <button type="button" className="btn-ghost sheet__icon" onClick={onMinimize} title={onClose ? tr("Minimizar") : tr("Minimizar (Esc)")} aria-label={tr("Minimizar")}>
                 <Icon icon={Minus} size={16} />
               </button>
             )}
             {onClose && (
-              <button type="button" className="btn-ghost sheet__icon" onClick={onClose} title="Fechar (Esc)" aria-label="Fechar">
+              <button type="button" className="btn-ghost sheet__icon" data-tutorial="sheet-close" onClick={onClose} title={tr("Fechar (Esc)")} aria-label={tr("Fechar")}>
                 <Icon icon={X} size={16} />
               </button>
             )}
@@ -114,7 +115,7 @@ export function SheetFilter({
   onType,
   autoFocus,
   onEnter,
-  placeholder = 'Filtrar por nome ou tipo…',
+  placeholder = tr("Filtrar por nome ou tipo…"),
 }: {
   query: string;
   onQuery: (q: string) => void;
@@ -147,10 +148,8 @@ export function SheetFilter({
         />
       </label>
       {buckets && onType && (buckets.length > 1 || type) && (
-        <div className="sheet__chips" role="group" aria-label="Filtrar por tipo">
-          <button type="button" className={`sheet__chip${type === null ? ' is-on' : ''}`} onClick={() => onType(null)}>
-            Todas
-          </button>
+        <div className="sheet__chips" role="group" aria-label={tr("Filtrar por tipo")}>
+          <button type="button" className={`sheet__chip${type === null ? ' is-on' : ''}`} onClick={() => onType(null)}>{tr("Todas")}</button>
           {buckets.map((b) => (
             <button
               key={b.key}
@@ -173,7 +172,7 @@ export function SheetDetail({ card, view }: { card: ObjectView | null; view: Pla
   if (!card) {
     return (
       <aside className="deckviewer__detail sheet__detail sheet__detail--empty">
-        <span>passe o mouse numa carta para ler</span>
+        <span>{tr("passe o mouse numa carta para ler")}</span>
       </aside>
     );
   }

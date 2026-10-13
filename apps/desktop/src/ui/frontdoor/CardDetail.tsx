@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * One card shown big with its rules: image, cost, type line, oracle text, and
  * what the table does by hand when the script doesn't (`manualText`). The deck
@@ -47,7 +48,7 @@ export function CardDetail({
       </div>
       {face?.typeLine && <div className="deckviewer__detail-type">{face.typeLine}</div>}
       {face?.oracleText && <p className="deckviewer__detail-text">{face.oracleText}</p>}
-      {manual && <span className="deckviewer__chip">papelão — você executa o efeito à mão</span>}
+      {manual && <span className="deckviewer__chip">{tr("papelão — você executa o efeito à mão")}</span>}
       {manualText.length > 0 && (
         <ul className="deckviewer__manual">
           {manualText.map((t, i) => (

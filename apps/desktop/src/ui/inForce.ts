@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * "Em vigor": what is in force on the table right now and goes away by itself
  * — pumps until end of turn, cards someone may play from another zone, who
@@ -11,10 +12,10 @@ import { describeModifier } from './statusItems';
 export type EffectKind = 'turn' | 'play' | 'designation' | 'lasting';
 
 export const EFFECT_GROUP_LABEL: Record<EffectKind, string> = {
-  turn: 'Até o fim do turno',
-  play: 'Pode jogar de outra zona',
-  designation: 'Mesa',
-  lasting: 'Duradouro',
+  get turn() { return tr("Até o fim do turno"); },
+  get play() { return tr("Pode jogar de outra zona"); },
+  get designation() { return tr("Mesa"); },
+  get lasting() { return tr("Duradouro"); },
 };
 
 const ORDER: EffectKind[] = ['turn', 'play', 'designation', 'lasting'];
@@ -30,11 +31,11 @@ export interface ActiveEffect {
 }
 
 const FROM_ZONE: Record<string, string> = {
-  exile: 'do exílio',
-  graveyard: 'do cemitério',
-  library: 'da biblioteca',
-  hand: 'da mão',
-  command: 'da zona de comando',
+  get exile() { return tr("do exílio"); },
+  get graveyard() { return tr("do cemitério"); },
+  get library() { return tr("da biblioteca"); },
+  get hand() { return tr("da mão"); },
+  get command() { return tr("da zona de comando"); },
 };
 
 function modifierText(mods: Modifier[]): string {
@@ -44,7 +45,7 @@ function modifierText(mods: Modifier[]): string {
 
 export function activeEffects(view: PlayerView): ActiveEffect[] {
   const out: ActiveEffect[] = [];
-  const nameOf = (seat: Seat) => view.players[seat]?.name ?? `assento ${seat}`;
+  const nameOf = (seat: Seat) => view.players[seat]?.name ?? tr("assento {0}", [seat]);
 
   for (const o of view.battlefield) {
     const turn = o.modifiers.filter((m) => m.until === 'endOfTurn');
@@ -57,16 +58,18 @@ export function activeEffects(view: PlayerView): ActiveEffect[] {
     for (const c of [...z.exile, ...z.graveyard, ...z.hand, ...z.command]) {
       if ('hidden' in c || !c.mayPlay) continue;
       const { seat, until } = c.mayPlay;
-      const when = until === 'endOfTurn' ? ' · até o fim do turno' : until === 'yourNextTurn' ? ` · até o próximo turno de ${nameOf(seat)}` : '';
-      out.push({ key: `p${c.objectId}`, kind: 'play', label: c.name, detail: `${nameOf(seat)} pode jogar ${FROM_ZONE[c.zone] ?? ''}${when}`, card: c, hue: seat });
+      const when = until === 'endOfTurn' ? tr(" · até o fim do turno") : until === 'yourNextTurn' ? tr(" · até o próximo turno de {0}", [nameOf(seat)]) : '';
+      out.push({ key: `p${c.objectId}`, kind: 'play', label: c.name, get detail() { return tr("{0} pode jogar {1}{2}", [nameOf(seat), FROM_ZONE[c.zone] ?? '', when]); }, card: c, hue: seat });
     }
   }
 
   if (view.designations.monarch !== null) {
-    out.push({ key: 'monarch', kind: 'designation', label: `${nameOf(view.designations.monarch)} é o monarca`, detail: 'compra um card na própria etapa final', hue: view.designations.monarch });
+    const monarch = view.designations.monarch;
+    out.push({ key: 'monarch', kind: 'designation', get label() { return tr("{0} é o monarca", [nameOf(monarch)]); }, get detail() { return tr("compra um card na própria etapa final"); }, hue: monarch });
   }
   if (view.designations.initiative !== null) {
-    out.push({ key: 'initiative', kind: 'designation', label: `${nameOf(view.designations.initiative)} tem a iniciativa`, detail: 'explora o Undercity na própria manutenção', hue: view.designations.initiative });
+    const initiative = view.designations.initiative;
+    out.push({ key: 'initiative', kind: 'designation', get label() { return tr("{0} tem a iniciativa", [nameOf(initiative)]); }, get detail() { return tr("explora o Undercity na própria manutenção"); }, hue: initiative });
   }
 
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));

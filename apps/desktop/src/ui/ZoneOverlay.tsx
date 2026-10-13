@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * A whole graveyard or exile pile, as a card sheet: newest first, a filter and
  * type chips, the card under the pointer big at the side, and tabs to hop to
@@ -19,7 +20,7 @@ import type { Interaction } from './interaction';
 
 export type PileZone = 'graveyard' | 'exile';
 
-const LABEL: Record<PileZone, string> = { graveyard: 'Cemitério', exile: 'Exílio' };
+const LABEL: Record<PileZone, string> = { get graveyard() { return tr("Cemitério"); }, get exile() { return tr("Exílio"); } };
 
 export function ZoneOverlay({
   view,
@@ -76,7 +77,7 @@ export function ZoneOverlay({
       : undefined;
 
   const tools = (
-    <div className="sheet__tabs" role="tablist" aria-label="Zona">
+    <div className="sheet__tabs" role="tablist" aria-label={tr("Zona")}>
       {(['graveyard', 'exile'] as const).map((z) => (
         <button key={z} type="button" role="tab" aria-selected={z === zone} className={z === zone ? 'is-on' : ''} onClick={() => onPick(seat, z)}>
           {LABEL[z]} <span>{view.zones[seat]?.[z].length ?? 0}</span>
@@ -90,7 +91,7 @@ export function ZoneOverlay({
       className="zone-sheet"
       eyebrow={LABEL[zone]}
       title={plate.name}
-      count={`${pile.length} carta${pile.length === 1 ? '' : 's'}`}
+      count={tr("{0} carta{1}", [pile.length, pile.length === 1 ? '' : 's'])}
       hue={seat}
       art={plate.art}
       tools={tools}
@@ -101,7 +102,7 @@ export function ZoneOverlay({
           <div className="sheet__toolbar">
             <SheetFilter query={query} onQuery={setQuery} buckets={typeBuckets(visible)} type={type} onType={setType} />
             {seats.length > 1 && (
-              <div className="sheet__seats" role="tablist" aria-label="Jogador">
+              <div className="sheet__seats" role="tablist" aria-label={tr("Jogador")}>
                 {seats.map((s) => {
                   const other = plateOf(s);
                   return (
@@ -124,16 +125,16 @@ export function ZoneOverlay({
               </div>
             )}
           </div>
-          {onCardMenu && visible.length > 0 && <p className="sheet__hint sheet__hint--top">clique numa carta para mexer nela · a mais recente vem primeiro</p>}
+          {onCardMenu && visible.length > 0 && <p className="sheet__hint sheet__hint--top">{tr("clique numa carta para mexer nela · a mais recente vem primeiro")}</p>}
           {pile.length === 0 ? (
-            <p className="sheet__empty sheet__empty--big">{zone === 'graveyard' ? 'Nenhuma carta no cemitério' : 'Nada exilado'}</p>
+            <p className="sheet__empty sheet__empty--big">{zone === 'graveyard' ? tr("Nenhuma carta no cemitério") : tr("Nada exilado")}</p>
           ) : (
             <div className="sheet__grid">
               {shown.map((card) =>
                 'hidden' in card ? (
                   <div key={card.objectId} className="sheet__cell is-facedown">
                     <HiddenBox layoutId={`overlay-hidden-${card.objectId}`} />
-                    <span className="sheet__note">virada para baixo</span>
+                    <span className="sheet__note">{tr("virada para baixo")}</span>
                   </div>
                 ) : (
                   <div
@@ -151,12 +152,12 @@ export function ZoneOverlay({
                       choosable={!!choose(card)}
                       onHover={onHover ? () => onHover(card) : undefined}
                     />
-                    {card.faceDown && <span className="sheet__note">virada para baixo — só você vê</span>}
-                    {card.mayPlay && <span className="sheet__note">pode ser jogada por {view.players[card.mayPlay.seat]?.name}</span>}
+                    {card.faceDown && <span className="sheet__note">{tr("virada para baixo — só você vê")}</span>}
+                    {card.mayPlay && <span className="sheet__note">{tr("pode ser jogada por")}{' '}{view.players[card.mayPlay.seat]?.name}</span>}
                   </div>
                 ),
               )}
-              {shown.length === 0 && <p className="sheet__empty">Nada com esse filtro{hidden > 0 ? ` (${hidden} virada${hidden === 1 ? '' : 's'} para baixo)` : ''}</p>}
+              {shown.length === 0 && <p className="sheet__empty">{tr("Nada com esse filtro")}{hidden > 0 ? tr(" ({0} virada{1} para baixo)", [hidden, hidden === 1 ? '' : 's']) : ''}</p>}
             </div>
           )}
         </div>

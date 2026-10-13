@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Every reveal this seat saw, one moment at a time, newest first: who showed
  * what, from where, to whom and when — with the cards themselves, so a hand
@@ -19,8 +20,8 @@ import { filterMoments, revealCardCount, revealMoments, revealSeats, revealZoneL
 const MAX_BACKS = 10;
 
 function toLabel(reveal: FactReveal, youSeat: Seat, nameOf: (seat: Seat) => string): string {
-  if (reveal.to === 'all') return 'para a mesa';
-  return `para ${reveal.to.map((s) => (s === youSeat ? 'você' : nameOf(s))).join(', ')}`;
+  if (reveal.to === 'all') return tr("para a mesa");
+  return tr("para {0}", [reveal.to.map((s) => (s === youSeat ? tr("você") : nameOf(s))).join(', ')]);
 }
 
 function Moment({
@@ -51,19 +52,17 @@ function Moment({
   return (
     <article className="reveal-moment" data-hue={reveal.by} style={{ '--i': Math.min(index, 8) } as CSSProperties}>
       <header className="reveal-moment__head">
-        <span className="reveal-moment__who">{reveal.by === youSeat ? 'Você' : nameOf(reveal.by)}</span>
-        <span className="reveal-moment__verb">{reveal.wholeHand ? 'revelou a mão' : 'revelou'}</span>
+        <span className="reveal-moment__who">{reveal.by === youSeat ? tr("Você") : nameOf(reveal.by)}</span>
+        <span className="reveal-moment__verb">{reveal.wholeHand ? tr("revelou a mão") : tr("revelou")}</span>
         {live && (
-          <span className="reveal-moment__live" title="a revelação vale até o fim deste turno">
-            à mostra
-          </span>
+          <span className="reveal-moment__live" title={tr("a revelação vale até o fim deste turno")}>{tr("à mostra")}</span>
         )}
-        <span className="reveal-moment__turn">{turn.number === 0 ? 'Antes do 1º turno' : `Turno ${turn.number}`}</span>
+        <span className="reveal-moment__turn">{turn.number === 0 ? tr("Antes do 1º turno") : tr("Turno {0}", [turn.number])}</span>
       </header>
       <div className="reveal-moment__meta">
         {zone && <span>{zone}</span>}
         <span>{toLabel(reveal, youSeat, nameOf)}</span>
-        <span>{reveal.cards.length + reveal.hidden === 1 ? '1 carta' : `${reveal.cards.length + reveal.hidden} cartas`}</span>
+        <span>{reveal.cards.length + reveal.hidden === 1 ? tr("1 carta") : tr("{0} cartas", [reveal.cards.length + reveal.hidden])}</span>
       </div>
       <ul className="reveal-moment__cards">
         {reveal.cards.map((card, j) => {
@@ -88,7 +87,7 @@ function Moment({
         })}
         {Array.from({ length: backs }, (_, j) => (
           <li key={`h${j}`} style={{ '--j': reveal.cards.length + j } as CSSProperties}>
-            <span className="reveal-card is-hidden" title="você não viu esta carta">
+            <span className="reveal-card is-hidden" title={tr("você não viu esta carta")}>
               <img src="/card-back.jpg" alt="" draggable={false} />
             </span>
           </li>
@@ -135,8 +134,8 @@ export function RevealSheet({
   return (
     <CardSheet
       className="history-sheet reveal-sheet"
-      eyebrow="Partida"
-      title="Revelações"
+      eyebrow={tr("Partida")}
+      title={tr("Revelações")}
       count={revealCardCount(moments) || undefined}
       size="log"
       onClose={onClose}
@@ -145,9 +144,8 @@ export function RevealSheet({
         <div className="history__main">
           <div className="history__toolbar reveal-sheet__toolbar">
             {seats.length > 1 && (
-              <div className="sheet__chips" role="group" aria-label="quem revelou">
-                <button type="button" className={`sheet__chip${seat === null ? ' is-on' : ''}`} onClick={() => setSeat(null)}>
-                  Todos <span>{revealCardCount(moments)}</span>
+              <div className="sheet__chips" role="group" aria-label={tr("quem revelou")}>
+                <button type="button" className={`sheet__chip${seat === null ? ' is-on' : ''}`} onClick={() => setSeat(null)}>{tr("Todos")}<span>{revealCardCount(moments)}</span>
                 </button>
                 {seats.map((s) => (
                   <button
@@ -157,12 +155,12 @@ export function RevealSheet({
                     className={`sheet__chip reveal-sheet__seat${seat === s.seat ? ' is-on' : ''}`}
                     onClick={() => setSeat((was) => (was === s.seat ? null : s.seat))}
                   >
-                    {s.seat === youSeat ? 'Você' : nameOf(s.seat)} <span>{s.cards}</span>
+                    {s.seat === youSeat ? tr("Você") : nameOf(s.seat)} <span>{s.cards}</span>
                   </button>
                 ))}
               </div>
             )}
-            <SheetFilter query={query} onQuery={setQuery} placeholder="Procurar carta revelada…" />
+            <SheetFilter query={query} onQuery={setQuery} placeholder={tr("Procurar carta revelada…")} />
           </div>
           <div className="history__scroll reveal-sheet__scroll">
             {shown.map((m, i) => (
@@ -181,13 +179,13 @@ export function RevealSheet({
             {!shown.length && (
               <div className="reveal-sheet__empty">
                 <Icon icon={Eye} size={28} />
-                <p>{moments.length ? 'Nada com essa busca' : 'Nenhuma carta revelada ainda'}</p>
-                {!moments.length && <small>o que alguém mostrar à mesa fica guardado aqui até o fim da sessão</small>}
+                <p>{moments.length ? tr("Nada com essa busca") : tr("Nenhuma carta revelada ainda")}</p>
+                {!moments.length && <small>{tr("o que alguém mostrar à mesa fica guardado aqui até o fim da sessão")}</small>}
               </div>
             )}
           </div>
         </div>
-        <FactCardDetail card={detail} defs={narrative.defs} empty="passe o mouse numa carta" />
+        <FactCardDetail card={detail} defs={narrative.defs} empty={tr("passe o mouse numa carta")} />
       </div>
     </CardSheet>
   );

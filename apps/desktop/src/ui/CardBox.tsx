@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * A card. With art it is the real thing at the real aspect ratio (5:7); the
  * printed name is already in the scan, so the overlay name lives only in the
@@ -142,10 +143,25 @@ export function CardBox({
       layoutId={layoutId}
       className={cls}
       data-object-id={card.objectId}
+      data-card-id={card.cardId}
+      data-card-creature={card.types.includes('Creature') ? '' : undefined}
       data-reference-card={reference ? '' : undefined}
       data-hue={hue}
       onClick={onClick || onToggleBatch || onTap ? handleClick : undefined}
       onMouseEnter={onHover}
+      onFocus={onHover}
+      tabIndex={onHover || onContextMenu || onClick || onTap ? 0 : undefined}
+      onKeyDown={e => {
+        if (onContextMenu && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) {
+          e.preventDefault(); e.stopPropagation();
+          const bounds = e.currentTarget.getBoundingClientRect();
+          onContextMenu({ preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation(),
+            clientX: bounds.left + 16, clientY: bounds.top + 16 } as MouseEvent);
+        } else if ((e.key === 'Enter' || e.key === ' ') && (onClick || onTap)) {
+          e.preventDefault(); e.stopPropagation();
+          if (onClick) onClick(); else onTap?.();
+        }
+      }}
       onContextMenu={onContextMenu}
       transition={{ duration: 0.22 }}
       title={statusTitle(card)}
@@ -198,19 +214,19 @@ export function CardBox({
           </span>
         )}
         {walker && loyalty !== undefined && (
-          <span className="card__loyalty" title="lealdade">
+          <span className="card__loyalty" title={tr("lealdade")}>
             {loyalty}
           </span>
         )}
         <CardStatus card={card} compact={compact} />
-        {card.isToken && <span className="card__tag">ficha</span>}
-        {!card.scripted && scriptSplit && <span className="card__tag card__tag--paper">papelão</span>}
+        {card.isToken && <span className="card__tag">{tr("ficha")}</span>}
+        {!card.scripted && scriptSplit && <span className="card__tag card__tag--paper">{tr("papelão")}</span>}
         {!reference && card.tapped && card.zone === 'battlefield' && (
-          <span className="card__tapmark" aria-label="virado">
+          <span className="card__tapmark" aria-label={tr("virado")}>
             <Icon icon={RotateCw} size={compact ? 9 : 11} />
           </span>
         )}
-        {card.summoningSick && creature && <span className="card__sick" title="enjoo de invocação" />}
+        {card.summoningSick && creature && <span className="card__sick" title={tr("enjoo de invocação")} />}
         {badge && <div className="card__badge">{badge}</div>}
         {onAdjustCounter && !reference && <CounterSteppers card={card} onAdjust={onAdjustCounter} />}
         </motion.div>
@@ -222,7 +238,7 @@ export function CardBox({
   );
 }
 
-const COUNTER_SHORT: Record<string, string> = { '+1/+1': '+1/+1', '-1/-1': '−1/−1', loyalty: 'lealdade' };
+const COUNTER_SHORT: Record<string, string> = { '+1/+1': '+1/+1', '-1/-1': '−1/−1', get loyalty() { return tr("lealdade"); } };
 
 /**
  * The counters already on a card, each with its own −/+ (shown on hover).
@@ -244,13 +260,13 @@ function CounterSteppers({ card, onAdjust }: { card: ObjectView; onAdjust: (coun
         const label = COUNTER_SHORT[counter] ?? counter;
         return (
           <span key={counter} className="card-counters__row" title={`${label}: ${n}`}>
-            <button type="button" aria-label={`tirar um marcador ${label}`} onClick={step(counter, -1)}>
+            <button type="button" aria-label={tr("tirar um marcador {0}", [label])} onClick={step(counter, -1)}>
               <Icon icon={Minus} size={9} />
             </button>
             <span className="card-counters__label">
               {label} <b>{n}</b>
             </span>
-            <button type="button" aria-label={`pôr um marcador ${label}`} onClick={step(counter, 1)}>
+            <button type="button" aria-label={tr("pôr um marcador {0}", [label])} onClick={step(counter, 1)}>
               <Icon icon={Plus} size={9} />
             </button>
           </span>

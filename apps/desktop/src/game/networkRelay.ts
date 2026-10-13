@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The browser side of the online transport (ADR-021, ADR-043): relays
  * ToWorker/FromWorker over a real WebSocket to the edge Worker's `Room`
@@ -147,13 +148,13 @@ export class NetworkRelay {
       try {
         this.deps.post(JSON.parse(raw) as FromWorker);
       } catch {
-        this.deps.post({ type: 'error', message: 'network: mensagem inválida do host' });
+        this.deps.post({ type: 'error', get message() { return tr("network: mensagem inválida do host"); } });
       }
     };
     // onclose follows onerror for a genuine connection failure and is the one
     // source of truth for retry scheduling (handleClose); this only surfaces
     // the failure for anything that only looks at 'disconnected'.
-    socket.onerror = () => this.deps.post({ type: 'disconnected', reason: 'erro de conexão com o host' });
+    socket.onerror = () => this.deps.post({ type: 'disconnected', get reason() { return tr("erro de conexão com o host"); } });
     socket.onclose = (ev) => {
       if (this.intentionalClose) return;
       this.clearTimers();

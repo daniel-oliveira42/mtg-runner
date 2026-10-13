@@ -118,13 +118,13 @@ describe('seat-visible facts', () => {
     expect(resolveFact({ type: 'tapped', objectId: own.objectId, tapped: true }, viewFor(), null)).toBeNull();
     expect(resolveFact({ type: 'tapped', objectId: own.objectId, tapped: true, manual: true }, viewFor(), null)?.text).toContain('manual');
     expect(resolveFact({ type: 'unscriptedResolved', controller: 1, stackId: 1, name: 'Mystery' }, viewFor(), null)?.text)
-      .toBe('Beto: Mystery resolve como papelão. Resolva manualmente');
+      .toBe('Beto: Mystery resolve sem automação. Resolva os efeitos manualmente');
   });
   it('records named discard, search, token and manual moves without duplicate cast moves', () => {
     for (const reason of ['discard', 'search', 'manual'] as const) {
       expect(resolveFact({ ...draw(own) as Extract<GameEvent, { type: 'cardMoved' }>, reason, from: 'hand' }, viewFor(), null)?.text).toContain(own.name);
     }
-    expect(resolveFact({ ...draw(own) as Extract<GameEvent, { type: 'cardMoved' }>, reason: 'token', from: null }, viewFor(), null)?.text).toContain('cria a ficha');
+    expect(resolveFact({ ...draw(own) as Extract<GameEvent, { type: 'cardMoved' }>, reason: 'token', from: null }, viewFor(), null)?.text).toContain('cria o token');
     expect(resolveFact({ ...draw(own) as Extract<GameEvent, { type: 'cardMoved' }>, reason: 'cast' }, viewFor(), null)).toBeNull();
   });
 });

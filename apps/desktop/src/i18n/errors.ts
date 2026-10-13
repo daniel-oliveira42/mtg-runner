@@ -1,0 +1,34 @@
+import { tr, type Language, type MessageKey } from './index';
+import { getSettings } from '../game/settings';
+import { en } from './en';
+import { pt } from './pt';
+
+const known: Record<string, MessageKey> = {
+  'game is over': 'A partida terminou.',
+  'player has lost': 'Você já saiu da partida.',
+  'stale decision': 'A decisão mudou. Confira as opções atuais.',
+  'not your decision': 'Aguarde sua vez de decidir.',
+  'no pending decision': 'Não há uma decisão pendente.',
+  'manual actions are not allowed for this seat': 'Ações manuais não estão disponíveis neste assento.',
+};
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const patterns = (Object.keys(en) as MessageKey[]).flatMap(key => [pt[key], en[key]].map(template => ({
+  key,
+  // Only application error messages go through this lookup, never card/player/user content.
+  pattern: new RegExp('^' + template.split(/\{\d+\}/).map(escape).join('(.*?)') + '$', 's'),
+  slots: [...template.matchAll(/\{(\d+)\}/g)].map(match => Number(match[1])),
+})));
+
+export function errorMessage(raw: string, language: Language = getSettings().language): string {
+  if (known[raw]) return tr(known[raw], [], language);
+  if (/unknown object|no object|object .* not found|not on battlefield/i.test(raw)) return tr('Esta carta não está mais disponível.', [], language);
+  if (/not your (card|object|permanent)|not controlled/i.test(raw)) return tr('Não é sua carta para esta ação.', [], language);
+  for (const entry of patterns) {
+    const match = entry.pattern.exec(raw);
+    if (!match) continue;
+    const args: string[] = [];
+    entry.slots.forEach((slot, index) => { args[slot] = match[index + 1]!; });
+    return tr(entry.key, args, language);
+  }
+  return tr('Não foi possível executar a ação. Tente novamente.', [], language);
+}

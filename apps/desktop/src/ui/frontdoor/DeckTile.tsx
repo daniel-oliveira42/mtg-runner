@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * A deck as a commander card: illustration, name, colour identity and how
  * much of it the engine automates. Used by the solo picker and the online
@@ -65,7 +66,7 @@ export function DeckTile({
           <span className="decktile__name">{card.name}</span>
           <span className="decktile__meta">
             <ColorPips colors={card.colorIdentity} />
-            <span className="decktile__stats">{card.stats.scripted} scriptadas</span>
+            <span className="decktile__stats">{card.stats.scripted}{' '}{tr("scriptadas")}</span>
           </span>
         </span>
       </button>
@@ -75,9 +76,9 @@ export function DeckTile({
         </span>
       ) : null}
       {onView ? (
-        <button type="button" className="decktile__view" onClick={onView} title="Ver as cartas do deck">
+        <button type="button" className="decktile__view" onClick={onView} title={tr("Ver as cartas do deck")}>
           <Icon icon={Eye} size={13} />
-          <span>Ver deck</span>
+          <span>{tr("Ver deck")}</span>
         </button>
       ) : null}
     </div>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Looking through a library (ADR-029), MTGA-style: a full-screen sheet of the
  * cards the engine granted to you, quiet until you point at one — the legal
@@ -30,20 +31,20 @@ import { usePromptPrimary } from './promptShortcuts';
 import { artOf } from '../game/setup';
 
 const SEARCH_LABEL: Record<SearchDestination, string> = {
-  hand: 'mão',
-  battlefield: 'campo',
-  graveyard: 'cemitério',
-  exile: 'exílio',
-  top: 'topo',
+  get hand() { return tr("mão"); },
+  get battlefield() { return tr("campo"); },
+  get graveyard() { return tr("cemitério"); },
+  get exile() { return tr("exílio"); },
+  get top() { return tr("topo"); },
 };
 
 const ARRANGE_LABEL: Record<ArrangeDestination, string> = {
-  top: 'Topo',
-  bottom: 'Fundo',
-  graveyard: 'Cemitério',
-  exile: 'Exílio',
-  hand: 'Mão',
-  battlefield: 'Campo',
+  get top() { return tr("Topo"); },
+  get bottom() { return tr("Fundo"); },
+  get graveyard() { return tr("Cemitério"); },
+  get exile() { return tr("Exílio"); },
+  get hand() { return tr("Mão"); },
+  get battlefield() { return tr("Campo"); },
 };
 
 /** cells that get an entrance; the rest of a 90-card library just appears */
@@ -62,7 +63,7 @@ function sourceName(view: PlayerView, origin: 'manual' | 'effect' | undefined): 
 /** the minimized sheet's way back, in the topbar's middle — where the table says what it waits on */
 function Restore({ label, onClick }: { label: string; onClick: () => void }) {
   const button = (
-    <button type="button" className="btn-hero btn-hero--sm sheet__restore" onClick={onClick}>
+    <button type="button" data-tutorial="library-restore" className="btn-hero btn-hero--sm sheet__restore" onClick={onClick}>
       <Icon icon={Maximize2} size={14} /> {label}
     </button>
   );
@@ -72,7 +73,7 @@ function Restore({ label, onClick }: { label: string; onClick: () => void }) {
 
 function SourceChip({ name }: { name: string | null }) {
   if (!name) return null;
-  return <span className="sheet__source">por {name}</span>;
+  return <span className="sheet__source">{tr("por")}{' '}{name}</span>;
 }
 
 type Pick = { to: SearchDestination; tapped: boolean };
@@ -111,7 +112,7 @@ export function LibrarySearchOverlay({
     });
   usePromptPrimary(minimized ? null : confirm);
 
-  if (minimized) return <Restore label="Voltar à biblioteca" onClick={() => setMinimized(false)} />;
+  if (minimized) return <Restore label={tr("Voltar à biblioteca")} onClick={() => setMinimized(false)} />;
 
   const shown = cards
     .filter((c) => matchesQuery(c, query) && matchesType(c, type))
@@ -136,14 +137,14 @@ export function LibrarySearchOverlay({
   const full = !anyAmount && livePicks.length >= p.max;
   const dests = new Set(livePicks.map(([, x]) => x.to));
   const primaryLabel = livePicks.length
-    ? `Pegar ${livePicks.length}${dests.size === 1 ? ` → ${SEARCH_LABEL[[...dests][0]!]}` : ''}`
-    : 'Não pegar nada';
+    ? tr("Pegar {0}{1}", [livePicks.length, dests.size === 1 ? ` → ${SEARCH_LABEL[[...dests][0]!]}` : ''])
+    : tr("Não pegar nada");
   const legalCount = cards.filter((c) => candidates.has(c.objectId)).length;
   return (
     <CardSheet
-      eyebrow={`Biblioteca · ${plate.name}`}
-      title={p.fromTop ? 'Olhar o topo' : 'Buscar no grimório'}
-      count={`${legalCount === cards.length ? cards.length : `${legalCount} de ${cards.length}`} cartas`}
+      eyebrow={tr("Biblioteca · {0}", [plate.name])}
+      title={p.fromTop ? tr("Olhar o topo") : tr("Buscar no grimório")}
+      count={tr("{0} cartas", [legalCount === cards.length ? cards.length : tr("{0} de {1}", [legalCount, cards.length])])}
       hue={p.player}
       art={plate.art}
       hero="compact"
@@ -151,13 +152,13 @@ export function LibrarySearchOverlay({
       onMinimize={() => setMinimized(true)}
       footer={
         <>
-          <HorizontalScroll label="Cartas escolhidas" className="horizontal-scroll--tray">
+          <HorizontalScroll label={tr("Cartas escolhidas")} className="horizontal-scroll--tray">
             <div className="sheet__tray">
               <span className="sheet__tally">
-                {anyAmount ? `${livePicks.length} escolhida${livePicks.length === 1 ? '' : 's'}` : `${livePicks.length} de ${p.max}`}
+                {anyAmount ? `${livePicks.length} escolhida${livePicks.length === 1 ? '' : 's'}` : tr("{0} de {1}", [livePicks.length, p.max])}
               </span>
               {livePicks.length === 0 ? (
-                <span className="sheet__hint">{p.max === 1 ? 'clique numa carta para pegar' : `clique para pegar ${anyAmount ? 'quantas quiser' : `até ${p.max}`}`}</span>
+                <span className="sheet__hint">{p.max === 1 ? tr("clique numa carta para pegar") : tr("clique para pegar {0}", [anyAmount ? 'quantas quiser' : tr("até {0}", [p.max])])}</span>
               ) : (
                 livePicks.map(([id, x]) => {
                   const c = byId.get(id);
@@ -167,7 +168,7 @@ export function LibrarySearchOverlay({
                       key={id}
                       type="button"
                       className="sheet__pick"
-                      title={`${c?.name ?? ''} → ${SEARCH_LABEL[x.to]} — clique para devolver`}
+                      title={tr("{0} → {1} — clique para devolver", [c?.name ?? '', SEARCH_LABEL[x.to]])}
                       onClick={() => unpick(id)}
                       onMouseEnter={() => c && setFocus(c)}
                     >
@@ -183,7 +184,7 @@ export function LibrarySearchOverlay({
           {!p.fromTop && (
             <label className="sheet__check">
               <input type="checkbox" checked={p.mustShuffle || shuffle} disabled={p.mustShuffle} onChange={(e) => setShuffle(e.target.checked)} />
-              Embaralhar depois
+              {tr('Embaralhar depois')}
             </label>
           )}
           <button type="button" className="btn-hero" onClick={confirm}>
@@ -197,8 +198,8 @@ export function LibrarySearchOverlay({
           <div className="sheet__toolbar">
             <SheetFilter query={query} onQuery={setQuery} buckets={typeBuckets(cards)} type={type} onType={setType} autoFocus onEnter={confirm} />
             <div className="sheet__dests">
-              <span className="sheet__hint">mandar para</span>
-              <div className="sheet__seg" role="radiogroup" aria-label="Destino">
+              <span className="sheet__hint">{tr("mandar para")}</span>
+              <div className="sheet__seg" role="radiogroup" aria-label={tr("Destino")}>
                 {p.destinations.map((d) => (
                   <button key={d} type="button" role="radio" aria-checked={dest === d} className={dest === d ? 'is-on' : ''} onClick={() => setDest(d)}>
                     {SEARCH_LABEL[d]}
@@ -207,8 +208,7 @@ export function LibrarySearchOverlay({
               </div>
               {dest === 'battlefield' && (
                 <label className="sheet__check">
-                  <input type="checkbox" checked={tapped} onChange={(e) => setTapped(e.target.checked)} /> Virada
-                </label>
+                  <input type="checkbox" checked={tapped} onChange={(e) => setTapped(e.target.checked)} />{tr("Virada")}</label>
               )}
             </div>
           </div>
@@ -237,13 +237,13 @@ export function LibrarySearchOverlay({
                   {pick && (
                     <span className="sheet__ribbon">
                       {SEARCH_LABEL[pick.to]}
-                      {pick.tapped ? ' · virada' : ''}
+                      {pick.tapped ? tr(" · virada") : ''}
                     </span>
                   )}
                 </motion.div>
               );
             })}
-            {shown.length === 0 && <p className="sheet__empty">Nada com esse filtro</p>}
+            {shown.length === 0 && <p className="sheet__empty">{tr("Nada com esse filtro")}</p>}
           </div>
         </div>
         <SheetDetail card={focus ?? shown.find((c) => candidates.has(c.objectId)) ?? shown[0] ?? null} view={view} />
@@ -254,9 +254,9 @@ export function LibrarySearchOverlay({
 
 function arrangeTitle(destinations: readonly ArrangeDestination[]): string {
   const set = [...destinations].sort().join(',');
-  if (set === 'bottom,top') return 'Vidência';
-  if (set === 'graveyard,top') return 'Vigiar';
-  return 'Olhar o topo';
+  if (set === 'bottom,top') return tr("Vidência");
+  if (set === 'graveyard,top') return tr("Vigiar");
+  return tr("Olhar o topo");
 }
 
 export function ArrangeTopOverlay({
@@ -289,7 +289,7 @@ export function ArrangeTopOverlay({
   const cancel = () => decide({ kind: 'cancel' });
   usePromptPrimary(minimized ? null : confirm);
 
-  if (minimized) return <Restore label={whole ? 'Voltar ao grimório' : 'Voltar ao topo da biblioteca'} onClick={() => setMinimized(false)} />;
+  if (minimized) return <Restore label={whole ? tr("Voltar ao grimório") : tr("Voltar ao topo da biblioteca")} onClick={() => setMinimized(false)} />;
 
   const cards = libraryCards(view, p.player, p.cards);
   const byId = new Map(cards.map((c) => [c.objectId, c]));
@@ -307,7 +307,7 @@ export function ArrangeTopOverlay({
     const ordered = ORDERED.includes(lane);
     return (
       <>
-        {ordered && <span className="arrange__pos" title={`${i + 1}ª carta nesta fila`}>{i + 1}</span>}
+        {ordered && <span className="arrange__pos" title={tr("{0}ª carta nesta fila", [i + 1])}>{i + 1}</span>}
         <div className="arrange__card">
           <CardBox card={c} def={view.defs[c.oracleId]} art={artOf(c.oracleId, c.faceIndex, c.printId)} layoutId={`top-${c.cardId}`} onHover={() => hover(c)} />
           {ordered && n > 1 && (
@@ -317,8 +317,8 @@ export function ArrangeTopOverlay({
                 className="arrange__nudge arrange__nudge--prev"
                 disabled={i === 0}
                 onClick={() => setLanes(nudge(lanes, id, -1))}
-                title="Mais para cima"
-                aria-label={`${c.name} mais para cima`}
+                title={tr("Mais para cima")}
+                aria-label={tr("{0} mais para cima", [c.name])}
               >
                 <Icon icon={manual ? ChevronUp : ChevronLeft} size={14} />
               </button>
@@ -327,8 +327,8 @@ export function ArrangeTopOverlay({
                 className="arrange__nudge arrange__nudge--next"
                 disabled={i === n - 1}
                 onClick={() => setLanes(nudge(lanes, id, 1))}
-                title="Mais para baixo"
-                aria-label={`${c.name} mais para baixo`}
+                title={tr("Mais para baixo")}
+                aria-label={tr("{0} mais para baixo", [c.name])}
               >
                 <Icon icon={manual ? ChevronDown : ChevronRight} size={14} />
               </button>
@@ -337,14 +337,14 @@ export function ArrangeTopOverlay({
         </div>
         {manual && <div className="arrange__info">
           <strong>{c.name}</strong>
-          <span>Posição atual: {originalPositions.get(id)}ª do topo{originalPositions.get(id) === 1 ? ' · Topo' : originalPositions.get(id) === view.zones[p.player]?.librarySize ? ' · Fundo' : ''}</span>
-          {ordered && <span>{lane === 'top' && i === 0 ? 'Próxima compra' : lane === 'bottom' && i === n - 1 ? 'Fundo do grimório' : `${i + 1}ª na fila ${ARRANGE_LABEL[lane].toLowerCase()}`}</span>}
+          <span>{tr("Posição atual:")}{' '}{originalPositions.get(id)}{tr("ª do topo")}{originalPositions.get(id) === 1 ? tr(" · Topo") : originalPositions.get(id) === view.zones[p.player]?.librarySize ? tr(" · Fundo") : ''}</span>
+          {ordered && <span>{lane === 'top' && i === 0 ? tr("Próxima compra") : lane === 'bottom' && i === n - 1 ? tr("Fundo do grimório") : tr("{0}ª na fila {1}", [i + 1, ARRANGE_LABEL[lane].toLowerCase()])}</span>}
         </div>}
         <div className="arrange__acts" onPointerDown={(e) => e.stopPropagation()}>
           {p.destinations
             .filter((d) => d !== laneOf(lanes, id))
             .map((d) => (
-              <button key={d} type="button" className="arrange__send" data-dest={d} onClick={() => setLanes(moveTo(lanes, id, d))} title={`Mandar ${c.name} para ${ARRANGE_LABEL[d].toLowerCase()}`}>
+              <button key={d} type="button" className="arrange__send" data-dest={d} onClick={() => setLanes(moveTo(lanes, id, d))} title={tr("Mandar {0} para {1}", [c.name, ARRANGE_LABEL[d].toLowerCase()])}>
                 {ARRANGE_LABEL[d]}
               </button>
             ))}
@@ -353,8 +353,7 @@ export function ArrangeTopOverlay({
               const next = new Set(tapped);
               if (e.target.checked) next.add(id); else next.delete(id);
               setTapped(next);
-            }} /> Entrar virada
-          </label>}
+            }} />{tr("Entrar virada")}</label>}
         </div>
       </>
     );
@@ -363,9 +362,9 @@ export function ArrangeTopOverlay({
   return (
     <CardSheet
       className={manual ? 'library-arrange' : undefined}
-      eyebrow={`${whole ? 'Grimório' : 'Topo da biblioteca'} · ${plate.name}${manual ? ' · só você vê' : ''}`}
-      title={whole ? 'Ver grimório inteiro' : arrangeTitle(p.destinations)}
-      count={`${p.cards.length} carta${p.cards.length === 1 ? '' : 's'}`}
+      eyebrow={`${whole ? tr("Grimório") : tr("Topo da biblioteca")} · ${plate.name}${manual ? tr(" · só você vê") : ''}`}
+      title={whole ? tr("Ver grimório inteiro") : arrangeTitle(p.destinations)}
+      count={tr("{0} carta{1}", [p.cards.length, p.cards.length === 1 ? '' : 's'])}
       hue={p.player}
       art={plate.art}
       size={manual ? 'wide' : 'narrow'}
@@ -376,14 +375,12 @@ export function ArrangeTopOverlay({
       footer={
         <>
           <span className="sheet__hint">
-            em cada fila, a {manual ? 'primeira' : 'da esquerda'} fica mais em cima · {still ? 'use as setas' : 'arraste'} para reordenar
-          </span>
+            {tr('A primeira carta de cada fila fica por cima. {0} para reordenar.', [still ? tr('Use as setas') : tr('Arraste')])}</span>
           {manual && <>
-            <label className="sheet__shuffle"><input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} /> Embaralhar ao confirmar</label>
-            <button type="button" className="btn-ghost" onClick={cancel}>Cancelar</button>
+            <label className="sheet__shuffle"><input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} />{' '}{tr("Embaralhar ao confirmar")}</label>
+            <button type="button" className="btn-ghost" onClick={cancel}>{tr("Cancelar")}</button>
           </>}
-          <button type="button" className="btn-hero" onClick={confirm}>
-            Confirmar <kbd>Enter</kbd>
+          <button type="button" className="btn-hero" onClick={confirm}>{tr("Confirmar")}<kbd>Enter</kbd>
           </button>
         </>
       }
@@ -397,11 +394,11 @@ export function ArrangeTopOverlay({
               <header className="lane__head">
                 <span className="lane__name">{ARRANGE_LABEL[d]}</span>
                 <span className="lane__count">{ids.length}</span>
-                {d === 'top' && ids.length > 0 && <span className="lane__hint">Topo → fundo · a primeira é a próxima compra</span>}
-                {d === 'bottom' && ids.length > 1 && <span className="lane__hint">a última vai para o fundo de tudo</span>}
+                {d === 'top' && ids.length > 0 && <span className="lane__hint">{tr("Topo → fundo · a primeira é a próxima compra")}</span>}
+                {d === 'bottom' && ids.length > 1 && <span className="lane__hint">{tr("a última vai para o fundo de tudo")}</span>}
               </header>
               {ids.length === 0 ? (
-                <p className="lane__empty">nenhuma carta aqui</p>
+                <p className="lane__empty">{tr("nenhuma carta aqui")}</p>
               ) : ORDERED.includes(d) ? (
                 <HorizontalScroll label={ARRANGE_LABEL[d]} className={manual ? "horizontal-scroll--vertical" : undefined}>
                   <Reorder.Group layoutScroll axis={manual ? 'y' : 'x'} values={ids} onReorder={(next: ObjectId[]) => setLanes({ ...lanes, [d]: next })} className="lane__cards">

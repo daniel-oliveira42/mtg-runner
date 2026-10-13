@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The opening-hand stage (ADR-051's simultaneous mulligan): from the first
  * card dealt until the game proper begins, your hand is fanned out big inside
@@ -143,27 +144,27 @@ export function OpeningHand({
 
   const title = mull
     ? mull.mulligans === 0
-      ? 'Sua mão de abertura'
-      : 'Mão nova'
+      ? tr("Sua mão de abertura")
+      : tr("Mão nova")
     : bottom
-      ? `${bottom.count} para o fundo`
+      ? tr("{0} para o fundo", [bottom.count])
       : myState === 'kept'
-        ? 'Aguardando a mesa…'
-        : 'Distribuindo as mãos…';
-  const cards = (k: number) => `${k} carta${k > 1 ? 's' : ''}`;
-  const keepCost = mull && mull.mulligans > 0 ? (keepBottom === 0 ? 'ficar com ela não custa carta' : `ficar com ela: ${cards(keepBottom)} no fundo`) : '';
+        ? tr("Aguardando a mesa…")
+        : tr("Distribuindo as mãos…");
+  const cards = (k: number) => tr("{0} carta{1}", [k, k > 1 ? 's' : '']);
+  const keepCost = mull && mull.mulligans > 0 ? (keepBottom === 0 ? tr("ficar com ela não custa carta") : tr("ficar com ela: {0} no fundo", [cards(keepBottom)])) : '';
   const redrawCost = !mull?.canMulligan
-    ? 'limite de mulligans — só dá para manter'
+    ? tr("limite de mulligans — só dá para manter")
     : nextBottom === 0
-      ? 'o primeiro mulligan é grátis: mão nova sem pôr carta no fundo'
-      : `outro mulligan: mão nova e ${cards(nextBottom)} no fundo`;
+      ? tr("o primeiro mulligan é grátis: mão nova sem pôr carta no fundo")
+      : tr("outro mulligan: mão nova e {0} no fundo", [cards(nextBottom)]);
   const subtitle = mull
     ? [keepCost, redrawCost].filter(Boolean).join(' · ')
     : bottom
-      ? `clique nas cartas que vão para o fundo do grimório — ${picked.size}/${bottom.count}`
+      ? tr("clique nas cartas que vão para o fundo do grimório — {0}/{1}", [picked.size, bottom.count])
       : myState === 'kept'
-        ? 'sua mão está guardada — o jogo começa quando todo mundo decidir'
-        : 'embaralhando e comprando';
+        ? tr("sua mão está guardada — o jogo começa quando todo mundo decidir")
+        : tr("embaralhando e comprando");
 
   const n = hand.length;
   const spread = n > 1 ? Math.min(5, 34 / (n - 1)) : 0;
@@ -231,7 +232,7 @@ export function OpeningHand({
                     aria-disabled={!ready || (!choosable && !!bottom)}
                     tabIndex={ready && (choosable || !bottom) ? 0 : -1}
                     aria-pressed={choosable ? isPicked : !bottom ? isPinned : undefined}
-                    title={bottom ? undefined : isPinned ? 'clique para soltar' : 'clique para fixar o texto ao lado'}
+                    title={bottom ? undefined : isPinned ? tr("clique para soltar") : tr("clique para fixar o texto ao lado")}
                     aria-label={card.name}
                     onClick={() => toggle(card.objectId)}
                     onMouseEnter={() => { if (ready) setHoveredId(card.objectId); }}
@@ -241,7 +242,7 @@ export function OpeningHand({
                     transition={{ duration: still ? 0 : fx.dur(0.16), delay: 0, ease: [0.2, 0.8, 0.2, 1] }}
                   >
                     <OpeningArt art={art} name={card.name} phase={displayed.phase} />
-                    {isPicked && <span className="opening__ribbon">fundo</span>}
+                    {isPicked && <span className="opening__ribbon">{tr("fundo")}</span>}
                   </motion.button>
                   </motion.div>
                 );
@@ -254,8 +255,7 @@ export function OpeningHand({
           <div className="opening__actions">
             {mull && (
               <>
-                <button type="button" className="btn-hero" disabled={!canAct} onClick={keep!}>
-                  Ficar com a mão <kbd>Enter</kbd>
+                <button type="button" className="btn-hero" disabled={!canAct} onClick={keep!}>{tr("Ficar com a mão")}<kbd>Enter</kbd>
                 </button>
                 {redraw && (
                   <button type="button" className="btn-ghost opening__mulligan" disabled={!canAct} onClick={redraw}>
@@ -265,13 +265,12 @@ export function OpeningHand({
               </>
             )}
             {bottom && (
-              <button type="button" className="btn-hero" disabled={!canAct || picked.size !== bottom.count} onClick={confirmBottom!}>
-                Confirmar <kbd>Enter</kbd>
+              <button type="button" className="btn-hero" disabled={!canAct || picked.size !== bottom.count} onClick={confirmBottom!}>{tr("Confirmar")}<kbd>Enter</kbd>
               </button>
             )}
           </div>
   
-          <ul className="opening__seats" aria-label="a mesa">
+          <ul className="opening__seats" aria-label={tr("a mesa")}>
             {statuses.map((s) => {
               const plate = seatPlate(view, s.seat);
               return (
@@ -305,10 +304,8 @@ export function OpeningHand({
                   transition={{ duration: fx.dur(0.16) }}
                 >
                   {pinned && (
-                    <button type="button" className="opening__pin" onClick={() => setPinnedId(null)} title="soltar — o painel volta a seguir o mouse">
-                      <Icon icon={Pin} size={12} />
-                      fixada
-                      <Icon icon={X} size={12} />
+                    <button type="button" className="opening__pin" onClick={() => setPinnedId(null)} title={tr("soltar — o painel volta a seguir o mouse")}>
+                      <Icon icon={Pin} size={12} />{tr("fixada")}<Icon icon={X} size={12} />
                     </button>
                   )}
                   <OpeningDetail
@@ -320,7 +317,7 @@ export function OpeningHand({
               ) : (
                 <motion.div key="empty" className="opening__detail opening__detail--empty" exit={{ opacity: 0 }}>
                   <span className="opening__detail-slot" aria-hidden />
-                  <p>passe o mouse sobre uma carta para ler o texto dela{mull ? ' — clique para fixar' : ''}</p>
+                  <p>{tr("passe o mouse sobre uma carta para ler o texto dela")}{mull ? tr(" — clique para fixar") : ''}</p>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -376,7 +373,7 @@ function OpeningDetail({ card, def, art }: { card: ObjectView; def?: CardDefinit
         {face?.oracleText && <p className="opening__detail-text">{face.oracleText}</p>}
         {((scriptSplit && !card.scripted) || manualText.length > 0) && (
           <div className="opening__detail-paper">
-            {scriptSplit && (card.scripted ? 'em parte com a mesa' : 'papelão — você executa o efeito à mão')}
+            {scriptSplit && (card.scripted ? tr("em parte com a mesa") : tr("papelão — você executa o efeito à mão"))}
             {manualText.length > 0 && (
               <ul>
                 {manualText.map((t) => (

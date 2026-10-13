@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Right click on a card: every EDHPlay-style gesture on that one card, each a
  * `manual.*` action through the engine (ADR-004/027) — never a free client
@@ -48,33 +49,33 @@ export function canOpenCardMenu(view: PlayerView, seat: Seat, card: ObjectView):
 }
 
 /** The hand-played table only: put a card on the stack by hand — nothing resolves it. */
-export const STACK_MOVE: { label: string; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean } = { label: 'Pilha', to: 'stack' };
+export const STACK_MOVE: { label: string; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean } = { get label() { return tr("Pilha"); }, to: 'stack' };
 
 export const MOVES: { label: string; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }[] = [
-  { label: 'Campo', to: 'battlefield' },
-  { label: 'Mão', to: 'hand' },
-  { label: 'Cemitério', to: 'graveyard' },
-  { label: 'Exílio', to: 'exile' },
-  { label: 'Exílio, virada para baixo', to: 'exile', faceDown: true },
-  { label: 'Zona de comando', to: 'command' },
-  { label: 'Topo do grimório', to: 'library', position: 'top' },
-  { label: 'Fundo do grimório', to: 'library', position: 'bottom' },
+  { get label() { return tr("Campo"); }, to: 'battlefield' },
+  { get label() { return tr("Mão"); }, to: 'hand' },
+  { get label() { return tr("Cemitério"); }, to: 'graveyard' },
+  { get label() { return tr("Exílio"); }, to: 'exile' },
+  { get label() { return tr("Exílio, virada para baixo"); }, to: 'exile', faceDown: true },
+  { get label() { return tr("Zona de comando"); }, to: 'command' },
+  { get label() { return tr("Topo do grimório"); }, to: 'library', position: 'top' },
+  { get label() { return tr("Fundo do grimório"); }, to: 'library', position: 'bottom' },
 ];
 
 /** Zone name and its possessive when the zone is yours ("sua mão", "seu cemitério"). */
 const ZONE_LABEL: Record<string, [string, string]> = {
-  battlefield: ['campo', 'seu campo'],
-  hand: ['mão', 'sua mão'],
-  graveyard: ['cemitério', 'seu cemitério'],
-  exile: ['exílio', 'seu exílio'],
-  command: ['zona de comando', 'sua zona de comando'],
+  get battlefield(): [string, string] { return [tr("campo"), tr("seu campo")]; },
+  get hand(): [string, string] { return [tr("mão"), tr("sua mão")]; },
+  get graveyard(): [string, string] { return [tr("cemitério"), tr("seu cemitério")]; },
+  get exile(): [string, string] { return [tr("exílio"), tr("seu exílio")]; },
+  get command(): [string, string] { return [tr("zona de comando"), tr("sua zona de comando")]; },
 };
 
 function whereLabel(view: PlayerView, you: Seat, card: ObjectView): string {
   // on the battlefield it is the controller's side that matters, anywhere else the owner's zone
   const seat = card.zone === 'battlefield' ? card.controller : card.owner;
   const [zone, yours] = ZONE_LABEL[card.zone] ?? [card.zone, card.zone];
-  return seat === you ? yours : `${zone} de ${view.players[seat]?.name ?? `assento ${seat}`}`;
+  return seat === you ? yours : tr("{0} de {1}", [zone, view.players[seat]?.name ?? `assento ${seat}`]);
 }
 
 type Sub = { key: string; anchor: DOMRect };
@@ -179,14 +180,14 @@ export function CardMenu({
     if (tableMode || !onBf || !src || src.debt) return null;
     const fixed = fixedProducePips(src);
     if (fixed) {
-      return item('produce', 'Produzir mana', () =>
+      return item('produce', tr("Produzir mana"), () =>
         once({ type: 'manual.produceMana', seat: you, objectId: id, pips: fixed as (typeof MANA_TYPES)[number][] }),
       );
     }
     if (src.mana.length === 1) {
       return submenu(
         'produce',
-        'Produzir mana',
+        tr("Produzir mana"),
         src.mana[0]!.map((pip) =>
           item(
             `produce-${pip}`,
@@ -206,6 +207,7 @@ export function CardMenu({
   const item = (key: string, label: ReactNode, onClick: () => void, opts: ItemOpts = {}) => (
     <button
       key={key}
+      data-tutorial={`card-${key}`}
       type="button"
       role="menuitem"
       className={['card-menu__item', opts.className].filter(Boolean).join(' ')}
@@ -223,11 +225,12 @@ export function CardMenu({
       <button
         type="button"
         role="menuitem"
+        data-tutorial={`card-${key}`}
         aria-haspopup="menu"
         aria-expanded={sub?.key === key}
         className={`card-menu__item card-menu__item--sub ${sub?.key === key ? 'is-open' : ''}`}
         onMouseEnter={(e) => openSub(key, e)}
-        onClick={(e) => (sub?.key === key ? setSub(null) : openSub(key, e))}
+        onClick={(e) => openSub(key, e)}
       >
         <span>{label}</span>
         <em className="card-menu__chevron">▸</em>
@@ -250,29 +253,29 @@ export function CardMenu({
           {onToggleBatch && (
             <button
               type="button"
-              className={`card-menu__batch-toggle ${batchSelect?.has(id) ? 'is-on' : ''}`}
-              title="ctrl/cmd-clique na carta faz o mesmo — junte várias para agir em lote (BatchMenu)"
+              data-tutorial="card-select" className={`card-menu__batch-toggle ${batchSelect?.has(id) ? 'is-on' : ''}`}
+              title={tr("ctrl/cmd-clique na carta faz o mesmo — junte várias para agir em lote (BatchMenu)")}
               onClick={() => onToggleBatch(id)}
             >
-              {batchSelect?.has(id) ? '✓ selecionada' : '+ selecionar'}
+              {batchSelect?.has(id) ? tr("✓ selecionada") : tr("+ selecionar")}
             </button>
           )}
-          <button type="button" className="card-menu__close" aria-label="Fechar" title="Fechar (Esc)" onClick={onClose}>
+          <button type="button" data-tutorial="card-close" className="card-menu__close" aria-label={tr("Fechar")} title={tr("Fechar (Esc)")} onClick={onClose}>
             ✕
           </button>
         </span>
         <span className="card-menu__where">
           {whereLabel(view, you, card)}
-          {card.faceDown ? ' · virada para baixo' : ''}
-          {card.isToken ? ' · ficha' : ''}
+          {card.faceDown ? tr(" · virada para baixo") : ''}
+          {card.isToken ? tr(" · ficha") : ''}
         </span>
       </div>
-      {locked && <em className="card-menu__warn">Indisponível enquanto você escolhe alvos</em>}
+      {locked && <em className="card-menu__warn">{tr("Indisponível enquanto você escolhe alvos")}</em>}
 
       <fieldset className="card-menu__body" disabled={locked}>
         {assists.length > 0 && (
           <div className="card-menu__group">
-            <span className="card-menu__label">Atalhos da carta</span>
+            <span className="card-menu__label">{tr("Atalhos da carta")}</span>
             {assists.map((a) =>
               item(a.label, a.label, () => once(...expandAssist(view, you, id, a)), { className: 'card-menu__item--assist' }),
             )}
@@ -281,12 +284,12 @@ export function CardMenu({
 
         {onBf && (
           <div className="card-menu__group">
-            {item('tap', card.tapped ? 'Desvirar' : 'Virar', () =>
+            {item('tap', card.tapped ? tr("Desvirar") : tr("Virar"), () =>
               once({ type: 'manual.tap', seat: you, objectId: id, tapped: !card.tapped }),
             )}
             {produceItem()}
-            {(def?.faces.length ?? 1) > 1 && item('transform', 'Transformar', () => once({ type: 'manual.transform', seat: you, objectId: id }))}
-            {item('pump', '+2/+2 até o fim do turno', () =>
+            {(def?.faces.length ?? 1) > 1 && item('transform', tr("Transformar"), () => once({ type: 'manual.transform', seat: you, objectId: id }))}
+            {item('pump', tr("+2/+2 até o fim do turno"), () =>
               once({
                 type: 'manual.addModifier',
                 seat: you,
@@ -295,10 +298,10 @@ export function CardMenu({
               }),
             )}
             {stuck.length > 0
-              ? item('untap', 'Pode desvirar de novo', () =>
+              ? item('untap', tr("Pode desvirar de novo"), () =>
                   once(...stuck.map((m): Action => ({ type: 'manual.removeModifier', seat: you, objectId: id, modifierId: m.id }))),
                 )
-              : item('stuck', 'Não desvira', () =>
+              : item('stuck', tr("Não desvira"), () =>
                   once({
                     type: 'manual.addModifier',
                     seat: you,
@@ -311,17 +314,17 @@ export function CardMenu({
 
         {counterKinds.length > 0 && (
           <div className="card-menu__group" onMouseEnter={() => setSub(null)}>
-            <span className="card-menu__label">Marcadores</span>
+            <span className="card-menu__label">{tr("Marcadores")}</span>
             {counterKinds.map((k) => {
               const n = card.counters[k] ?? 0;
               return (
                 <div key={k} className="card-menu__stepper">
                   <span>{COUNTER_LABEL[k] ?? k}</span>
-                  <button type="button" aria-label={`tirar ${k}`} disabled={n === 0} onClick={() => stepCounter(k, n, -1)}>
+                  <button type="button" aria-label={tr("tirar {0}", [k])} disabled={n === 0} onClick={() => stepCounter(k, n, -1)}>
                     −
                   </button>
                   <b>{n}</b>
-                  <button type="button" aria-label={`pôr ${k}`} onClick={() => stepCounter(k, n, 1)}>
+                  <button type="button" data-tutorial={k === '+1/+1' ? 'card-counter' : undefined} aria-label={tr("pôr {0}", [k])} onClick={() => stepCounter(k, n, 1)}>
                     +
                   </button>
                 </div>
@@ -332,13 +335,13 @@ export function CardMenu({
 
         {(card.zone === 'hand' || (card.zone === 'exile' && card.faceDown)) && card.owner === you && (
           <div className="card-menu__group">
-            {item('reveal', 'Revelar', () =>
+            {item('reveal', tr("Revelar"), () =>
               once({ type: 'manual.reveal', seat: you, objectIds: [id], to: 'all', until: 'endOfTurn' }),
-              { title: 'mostra esta carta para a mesa até o fim do turno' },
+              { get title() { return tr("mostra esta carta para a mesa até o fim do turno"); } },
             )}
             {card.zone === 'hand' &&
-              item('reveal-hand', 'Revelar a mão', () => once({ type: 'manual.revealHand', seat: you, to: 'all' }), {
-                title: 'mostra todas as cartas da sua mão para a mesa até o fim do turno',
+              item('reveal-hand', tr("Revelar a mão"), () => once({ type: 'manual.revealHand', seat: you, to: 'all' }), {
+                get title() { return tr("mostra todas as cartas da sua mão para a mesa até o fim do turno"); },
               })}
           </div>
         )}
@@ -346,10 +349,10 @@ export function CardMenu({
         <div className="card-menu__group">
           {submenu(
             'move',
-            'Mover para',
+            tr("Mover para"),
             [...MOVES, ...(view.play === 'table' ? [STACK_MOVE] : [])].filter((m) => m.to !== card.zone).map((m) =>
               item(
-                m.label,
+                `move-${m.to}${m.faceDown ? '-facedown' : ''}${m.position ? `-${m.position}` : ''}`,
                 m.label,
                 () =>
                   once({
@@ -368,10 +371,10 @@ export function CardMenu({
           {hosts.length > 0 &&
             submenu(
               'attach',
-              card.attachedTo === null ? 'Anexar a' : 'Anexada a',
+              card.attachedTo === null ? tr("Anexar a") : tr("Anexada a"),
               <>
                 {card.attachedTo !== null &&
-                  item('detach', 'Soltar', () => once({ type: 'manual.attach', seat: you, objectId: id, to: null }), { inSub: true })}
+                  item('detach', tr("Soltar"), () => once({ type: 'manual.attach', seat: you, objectId: id, to: null }), { inSub: true })}
                 {hosts.map((h) =>
                   item(String(h.objectId), h.name, () => once({ type: 'manual.attach', seat: you, objectId: id, to: h.objectId }), {
                     inSub: true,
@@ -386,7 +389,7 @@ export function CardMenu({
             alive.length > 1 &&
             submenu(
               'control',
-              'Dar o controle a',
+              tr("Dar o controle a"),
               alive
                 .filter((p) => p.seat !== card.controller)
                 .map((p) =>
@@ -400,12 +403,12 @@ export function CardMenu({
             (creature
               ? submenu(
                   'copy',
-                  'Criar cópia',
+                  tr("Criar cópia"),
                   <>
-                    {item('copy', 'Ficha cópia', () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { inSub: true })}
+                    {item('copy', tr("Ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { inSub: true })}
                     {item(
                       'insect',
-                      'Cópia 1/1 Inseto',
+                      tr("Cópia 1/1 Inseto"),
                       () =>
                         once({
                           type: 'manual.copyToken',
@@ -413,18 +416,18 @@ export function CardMenu({
                           objectId: id,
                           overrides: { power: 1, toughness: 1, colors: ['B', 'G'], subtypes: ['Insect'] },
                         }),
-                      { inSub: true, title: 'uma cópia que é 1/1 Inseto preto e verde (Grist)' },
+                      { inSub: true, get title() { return tr("uma cópia que é 1/1 Inseto preto e verde (Grist)"); } },
                     )}
                   </>,
                 )
-              : item('copy', 'Criar ficha cópia', () => once({ type: 'manual.copyToken', seat: you, objectId: id })))}
+              : item('copy', tr("Criar ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id })))}
 
           {(card.zone === 'exile' || card.zone === 'graveyard') &&
             !tableMode &&
             alive.length > 1 &&
             submenu(
               'mayPlay',
-              'Pode jogar',
+              tr("Pode jogar"),
               alive.map((p) => {
                 const granted = card.mayPlay?.seat === p.seat;
                 return item(
@@ -440,9 +443,9 @@ export function CardMenu({
                     }),
                   {
                     inSub: true,
-                    hint: granted ? 'tirar' : undefined,
+                    get hint() { return granted ? tr("tirar") : undefined; },
                     className: granted ? 'is-picked' : undefined,
-                    title: 'até o fim do próximo turno desse jogador',
+                    get title() { return tr("até o fim do próximo turno desse jogador"); },
                   },
                 );
               }),

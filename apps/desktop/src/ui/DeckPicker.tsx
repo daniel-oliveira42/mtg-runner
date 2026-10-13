@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The solo deck gallery: pick which deck YOU play before a match exists. Bots
  * get whatever is left of the pool, assigned by `assignBotDecks` once a seed
@@ -78,7 +79,7 @@ export function DeckPicker({
   const commit = (index: number, goldfish = false) => {
     const seed = parseSeedInput(seedText);
     if (seed === 'invalid') {
-      setSeedError('Use só números, ou deixe vazia.');
+      setSeedError(tr("Use só números, ou deixe vazia."));
       return;
     }
     setSeedError(null);
@@ -117,18 +118,17 @@ export function DeckPicker({
   const viewingBundle = viewing === null ? undefined : bundles[viewing];
 
   return (
-    <Frame title="Escolha seu deck" subtitle="você contra três bots — eles ficam com o que sobrar" onBack={onBack} width="wide">
+    <Frame title={tr("Escolha seu deck")} subtitle={tr("você contra três bots — eles ficam com o que sobrar")} onBack={onBack} width="wide">
       {chosen ? (
         <div className="deckhero">
           <div className="deckhero__art" style={chosen.heroArt ? { backgroundImage: `url("${chosen.heroArt}")` } : undefined} />
           <div className="deckhero__body">
-            <span className="deckhero__eyebrow">Seu comandante</span>
+            <span className="deckhero__eyebrow">{tr("Seu comandante")}</span>
             <h2 className="deckhero__name">{chosen.name}</h2>
             <div className="deckhero__facts">
               <ColorPips colors={chosen.colorIdentity} />
               <span>
-                {chosen.stats.total} cartas · {chosen.stats.scripted} scriptadas
-              </span>
+                {chosen.stats.total}{' '}{tr("cartas ·")}{' '}{chosen.stats.scripted}{tr("scriptadas")}</span>
             </div>
           </div>
           {chosenBundle ? (
@@ -139,15 +139,13 @@ export function DeckPicker({
           <div className="deckhero__actions">
             {chosenBundle ? (
               <button type="button" className="btn-ghost" onClick={() => setViewing(options[selected]!.index)}>
-                <Icon icon={Eye} size={14} />
-                Ver deck
-              </button>
+                <Icon icon={Eye} size={14} />{tr("Ver deck")}</button>
             ) : null}
             {onGoldfish ? (
               <button
                 type="button"
                 className="btn-ghost"
-                title="Só você e o deck, na mesa à mão: sem bot, sem oponente"
+                title={tr("Só você e o deck, na mesa à mão: sem bot, sem oponente")}
                 onClick={() => commit(options[selected]!.index, true)}
               >
                 <Icon icon={Fish} size={14} />
@@ -155,9 +153,7 @@ export function DeckPicker({
               </button>
             ) : null}
             <button type="button" className="btn-hero" onClick={() => commit(options[selected]!.index)}>
-              <Icon icon={Play} size={16} />
-              Jogar
-            </button>
+              <Icon icon={Play} size={16} />{tr("Jogar")}</button>
           </div>
         </div>
       ) : null}
@@ -178,10 +174,8 @@ export function DeckPicker({
 
       <details className="matchopts">
         <summary>
-          <Icon icon={SlidersHorizontal} size={14} />
-          Opções da partida
-          <span className="matchopts__peek">
-            {firstPlayer === 'd20' ? 'd20 decide quem começa' : 'o app sorteia quem começa'}
+          <Icon icon={SlidersHorizontal} size={14} />{tr("Opções da partida")}<span className="matchopts__peek">
+            {firstPlayer === 'd20' ? tr("d20 decide quem começa") : tr("o app sorteia quem começa")}
             {seedText.trim() ? ` · seed ${seedText.trim()}` : ''}
           </span>
         </summary>

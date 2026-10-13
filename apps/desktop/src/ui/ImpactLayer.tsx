@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The table's impacts: one full-screen overlay (pointer-events: none) that
  * turns the events the AnimationQueue is already playing into something worth
@@ -153,7 +154,7 @@ export function pileAnchor(seat: Seat, zone: string): Element | null {
 function sidebarFallback(): Element | null {
   const head = document.querySelector('.sidebar .zones-acc:not(.is-open) .zones-acc__head');
   if (onScreen(head)) return head;
-  const toggle = document.querySelector('[aria-label="painel lateral"]');
+  const toggle = document.querySelector('[data-tutorial="sidebar"]');
   return onScreen(toggle) ? toggle : null;
 }
 
@@ -330,10 +331,10 @@ function revealFx(e: Extract<GameEvent, { type: 'revealed' }>, id: number, view:
   });
   const seen = e.objectIds.flatMap((objectId) => objects.get(objectId) ?? []);
   const toWhom =
-    e.to === 'all' ? '' : ` a ${e.to.map((s) => (s === view.viewer ? 'você' : (view.players[s]?.name ?? `Assento ${s}`))).join(', ')}`;
-  const count = e.objectIds.length === 1 ? '1 carta' : `${e.objectIds.length} cartas`;
+    e.to === 'all' ? '' : tr(" a {0}", [e.to.map((s) => (s === view.viewer ? tr("você") : (view.players[s]?.name ?? tr("Assento {0}", [s])))).join(', ')]);
+  const count = e.objectIds.length === 1 ? tr("1 carta") : tr("{0} cartas", [e.objectIds.length]);
   const name = revealsWholeHand(e, view)
-    ? `a mão${toWhom}`
+    ? tr("a mão{0}", [toWhom])
     : seen.length === e.objectIds.length && seen.length <= 2
       ? seen.map((o) => o.name).join(' · ')
       : `${count}${toWhom}`;
@@ -418,7 +419,7 @@ function impactFor(e: GameEvent, id: number, active: Seat, view: PlayerView, mem
         hue: e.seat,
         origin,
         plate: { x: seat.left + seat.width / 2, y: seat.top + seat.height * 0.42 },
-        verb: 'conjura',
+        get verb() { return tr("conjura"); },
         name: e.name,
         shots,
         small: false,
@@ -426,14 +427,14 @@ function impactFor(e: GameEvent, id: number, active: Seat, view: PlayerView, mem
       };
     }
     case 'abilityActivated':
-      return abilityFx(id, e.seat, e.objectId, 'ativa', e.name, e.targets);
+      return abilityFx(id, e.seat, e.objectId, tr("ativa"), e.name, e.targets);
     case 'triggerPushed': {
       // the plate tells the table what this trigger is; a card firing again
       // the same turn already told it — ring and streaks are enough
       const key = triggerKey(e, view.turn.number);
       const first = !memory.triggers.has(key);
       memory.triggers.add(key);
-      return abilityFx(id, e.controller, e.sourceObjectId, 'gatilho', e.name, e.targets, first);
+      return abilityFx(id, e.controller, e.sourceObjectId, tr("gatilho"), e.name, e.targets, first);
     }
     case 'spellResolved':
     case 'abilityResolved': {
@@ -1146,7 +1147,7 @@ function RevealFx({ fx, speed, intensity }: FxProps<'reveal'>) {
         animate={{ opacity: [0, 0, 1, 1, 0], scale: [0.86, 0.86, 1.08, 1, 0.98], y: [travel, travel, -3, 0, -travel / 2] }}
         transition={{ duration: plateLife / 1000, times: at(plateLife, 0, rise * 0.5, rise + 90 / speed, hold, plateLife), ease: 'easeOut' }}
       >
-        <span className="impact-plate__verb">revela</span>
+        <span className="impact-plate__verb">{tr("revela")}</span>
         <span className="impact-plate__name">{fx.name}</span>
       </motion.div>
     </div>

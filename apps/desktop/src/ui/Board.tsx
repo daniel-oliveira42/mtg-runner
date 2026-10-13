@@ -1,3 +1,4 @@
+import { plural, tr } from '../i18n';
 /**
  * The zones. Everything here renders `view` — the PlayerView of the event being
  * animated — and reports clicks upward; none of it knows a rule.
@@ -150,14 +151,10 @@ export function cardProps(
   };
 }
 
-/** "criaturas viradas", "terrenos virados" */
-const FEMININE: ReadonlySet<PermanentGroup> = new Set(['creature', 'battle']);
-
 function groupTitle(id: PermanentGroup, count: number, tapped: number): string {
   const label = count === 1 ? GROUP_SINGULAR[id] : GROUP_LABEL[id].toLowerCase();
   if (tapped === 0) return `${count} ${label}`;
-  const word = (stem: string, n: number) => `${n} ${stem}${FEMININE.has(id) ? 'a' : 'o'}${n === 1 ? '' : 's'}`;
-  return `${count} ${label} — ${word('virad', tapped)}, ${word('desvirad', count - tapped)}`;
+  return `${count} ${label} — ${tr('Viradas: {0} · Desviradas: {1}', [tapped, count - tapped])}`;
 }
 
 /**
@@ -241,7 +238,7 @@ export function Battlefield({
             {shown.map(box)}
             <span
               className="card-stack__more"
-              title={`mais ${tucked.length} anexo${tucked.length === 1 ? '' : 's'}: ${tucked.map((a) => a.name).join(', ')}`}
+              title={tr("mais {0} anexo{1}: {2}", [tucked.length, tucked.length === 1 ? '' : 's', tucked.map((a) => a.name).join(', ')])}
               onMouseEnter={hostProps.onHover}
             >
               <Icon icon={Link} size={9} />+{tucked.length}
@@ -253,7 +250,7 @@ export function Battlefield({
     );
   };
   return (
-    <HorizontalScroll label="Campo de batalha" className="horizontal-scroll--board">
+    <HorizontalScroll label={tr("Campo de batalha")} className="horizontal-scroll--board">
       <div
         className={`row row--board row--${row}`}
         style={{ '--n': metrics.n, '--gutter': `${metrics.gutter}px`, '--stackh': metrics.stackh } as CSSProperties}
@@ -392,7 +389,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
   };
 
   return (
-    <HorizontalScroll label="Mão" className="horizontal-scroll--hand">
+    <HorizontalScroll label={tr("Mão")} className="horizontal-scroll--hand">
       <div
         ref={rowRef}
         className="row row--hand"
@@ -414,7 +411,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
             </div>
           ),
         )}
-        {hand.length === 0 && <span className="row__empty">mão vazia</span>}
+        {hand.length === 0 && <span className="row__empty">{tr("mão vazia")}</span>}
       </div>
     </HorizontalScroll>
   );
@@ -439,7 +436,7 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
   const base = stackEntries(view);
   const byId = new Map(base.map((e) => [e.stackId, e]));
   const entries = preview ? preview.map((id) => byId.get(id)).filter((e): e is (typeof base)[number] => !!e) : base;
-  if (entries.length === 0) return <p className="stack stack--empty">Nada na stack</p>;
+  if (entries.length === 0) return <p className="stack stack--empty">{tr("Nada na stack")}</p>;
 
   // A grip on each item: drag it up or down the list. The click after it is the end of the drag.
   const startReorder = (ev: ReactPointerEvent, stackId: number) => {
@@ -512,15 +509,15 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
                 className="stack__grip"
                 data-no-gesture
                 role="button"
-                title="Arraste para mudar a ordem na pilha"
-                aria-label={`mover ${e.name} na pilha — posição ${i + 1}`}
+                title={tr("Arraste para mudar a ordem na pilha")}
+                aria-label={tr("mover {0} na pilha — posição {1}", [e.name, i + 1])}
                 onPointerDown={(ev) => startReorder(ev, e.stackId)}
               >
                 <Icon icon={GripVertical} size={12} />
                 <b>{i + 1}</b>
               </span>
             ) : (
-              <span className="stack__pos" aria-label={`posição ${e.position}`}>
+              <span className="stack__pos" aria-label={tr("posição {0}", [e.position])}>
                 {e.position}
               </span>
             )}
@@ -539,11 +536,11 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
                 <span className="stack__kind">{STACK_KIND_LABEL[e.kind]}</span>
                 <span className="stack__who">{e.controllerName}</span>
                 {/* the hand-played table resolves nothing: the order is only what the table agreed */}
-                {e.resolvesNext && view.play !== 'table' && <span className="stack__next">Resolve primeiro</span>}
+                {e.resolvesNext && view.play !== 'table' && <span className="stack__next">{tr("Resolve primeiro")}</span>}
               </div>
               <div className="stack__title">
                 {e.name}
-                {!e.scripted && view.play !== 'table' && <em className="stack__paper">papelão</em>}
+                {!e.scripted && view.play !== 'table' && <em className="stack__paper">{tr("papelão")}</em>}
               </div>
               {e.description && <div className="stack__desc">{e.description}</div>}
               {(e.targets.length > 0 || e.x > 0) && (
@@ -562,8 +559,8 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
               <button
                 type="button"
                 className="btn-icon stack__counter"
-                title={`Anular ${e.name} — sai da stack sem resolver`}
-                aria-label={`anular ${e.name}`}
+                title={tr("Anular {0} — sai da stack sem resolver", [e.name])}
+                aria-label={tr("anular {0}", [e.name])}
                 onClick={() => onCounterStack(e.stackId)}
               >
                 <Icon icon={Ban} size={14} />
@@ -613,12 +610,12 @@ function ManaPips({ pips, float }: { pips: [string, number][]; float: [string, n
   return (
     <>
       {pips.map(([symbol, n]) => (
-        <ManaOrb key={`s${symbol}`} symbol={symbol} n={n} title={`${n} de ${symbol === ANY_MANA ? 'qualquer cor' : symbol} no campo`} />
+        <ManaOrb key={`s${symbol}`} symbol={symbol} n={n} title={tr("{0} de {1} no campo", [n, symbol === ANY_MANA ? tr("qualquer cor") : symbol])} />
       ))}
       {float.length > 0 && (
-        <span className="playerbar__mana-float" title="mana flutuante">
+        <span className="playerbar__mana-float" title={tr("mana flutuante")}>
           {float.map(([symbol, n]) => (
-            <ManaOrb key={`f${symbol}`} symbol={symbol} n={n} title={`${n} ${symbol} flutuante`} />
+            <ManaOrb key={`f${symbol}`} symbol={symbol} n={n} title={tr("{0} {1} flutuante", [n, symbol])} />
           ))}
         </span>
       )}
@@ -654,8 +651,8 @@ function CommanderHits({ view, seat, onAdjust }: { view: PlayerView; seat: Seat;
             data-hue={h.owner ?? undefined}
             title={
               onAdjust
-                ? `${h.damage} de dano de comandante de ${h.name} — clique soma 1, botão direito tira 1. Ninguém sai da mesa por isso.`
-                : `${h.damage} de dano de comandante de ${h.name} — 21 do mesmo comandante é letal`
+                ? tr("{0} de dano de comandante de {1} — clique soma 1, botão direito tira 1. Ninguém sai da mesa por isso.", [h.damage, h.name])
+                : tr("{0} de dano de comandante de {1} — 21 do mesmo comandante é letal", [h.damage, h.name])
             }
             {...(onAdjust
               ? {
@@ -729,6 +726,7 @@ export function PlayerBar({
 }) {
   const [open, setOpen] = useState<'life' | 'mana' | null>(null);
   const vitalsRef = useRef<HTMLDivElement>(null);
+  useDismiss(open ? () => setOpen(null) : null);
   const p = view.players[seat];
   const z = view.zones[seat];
 
@@ -747,7 +745,7 @@ export function PlayerBar({
   const monarch = view.designations.monarch === seat;
   const initiative = view.designations.initiative === seat;
   // `mana:*` counters are the hand-played table's pool — shown with the mana, not as marks
-  const counters = Object.entries(p.counters).filter(([c, v]) => v > 0 && !c.startsWith('mana:'));
+  const counters = Object.entries(p.counters).filter(([c, v]) => v > 0 && !c.startsWith(tr("mana:")));
   const emblems = view.emblems.filter((e) => e.controller === seat);
   const players = interaction?.players;
   const attack = interaction?.attack;
@@ -767,8 +765,9 @@ export function PlayerBar({
   const floatTotal = float.reduce((n, [, c]) => n + c, 0);
   const noMana = total === 0 && floatTotal === 0;
   const manaTitle = noMana
-    ? 'sem mana disponível'
-    : `${total} mana no campo${floatTotal ? `, ${floatTotal} flutuante` : ''} — ${lands} terreno(s) + ${creatures} criatura(s)`;
+    ? tr("sem mana disponível")
+    : tr('{0} mana no campo{1} — {2} + {3}', [total, floatTotal ? tr(', {0} flutuante', [floatTotal]) : '',
+      plural(lands, '{0} terreno', '{0} terrenos'), plural(creatures, '{0} criatura', '{0} criaturas')]);
   const toggle = (which: 'life' | 'mana') => (e: MouseEvent) => {
     e.stopPropagation();
     setOpen((cur) => (cur === which ? null : which));
@@ -801,15 +800,15 @@ export function PlayerBar({
       }
       title={
         clickable
-          ? 'atacar este jogador'
+          ? tr("atacar este jogador")
           : droppable
-            ? 'solte aqui para atacar'
+            ? tr("solte aqui para atacar")
             : focusable
               ? focused
-                ? 'voltar à mesa (Esc)'
+                ? tr("voltar à mesa (Esc)")
                 : you
-                  ? 'focar: só eu'
-                  : `focar ${p.name}`
+                  ? tr("focar: só eu")
+                  : tr("focar {0}", [p.name])
               : undefined
       }
     >
@@ -819,15 +818,15 @@ export function PlayerBar({
             <button
               type="button"
               className="playerbar__crest"
-              title="vida — clique para ajustar"
+              title={tr("vida — clique para ajustar")}
               aria-expanded={open === 'life'}
-              aria-label={`vida ${p.life}, ajustar`}
+              aria-label={tr("vida {0}, ajustar", [p.life])}
               onClick={toggle('life')}
             >
               <LifeCount value={p.life} />
             </button>
           ) : (
-            <span className="playerbar__crest" title="vida">
+            <span className="playerbar__crest" title={tr("vida")}>
               <LifeCount value={p.life} />
             </span>
           )}
@@ -841,7 +840,7 @@ export function PlayerBar({
         <span className="playerbar__who">
           <span className="playerbar__name">
             {p.name}
-            {you && p.name !== 'Você' && <em className="playerbar__you">você</em>}
+            {you && p.name !== tr("Você") && <em className="playerbar__you">{tr("você")}</em>}
           </span>
           <span className="playerbar__line">
             <CommanderHits view={view} seat={seat} onAdjust={onCommanderDamage} />
@@ -852,7 +851,7 @@ export function PlayerBar({
                   <button
                     type="button"
                     className="playerbar__mana-toggle"
-                    title={`${manaTitle} — clique para ajustar`}
+                    title={tr("{0} — clique para ajustar", [manaTitle])}
                     aria-expanded={open === 'mana'}
                     aria-label={manaTitle}
                     onClick={toggle('mana')}
@@ -875,26 +874,26 @@ export function PlayerBar({
             {(monarch || initiative || counters.length > 0 || emblems.length > 0) && (
               <span className="playerbar__marks">
                 {monarch && (
-                  <b className="playerbar__crown" title="monarca: compra um card no começo da própria etapa final">
+                  <b className="playerbar__crown" title={tr("monarca: compra um card no começo da própria etapa final")}>
                     <Icon icon={Crown} size={13} />
                   </b>
                 )}
                 {initiative && (
-                  <b className="playerbar__initiative" title="tem a iniciativa">
+                  <b className="playerbar__initiative" title={tr("tem a iniciativa")}>
                     <Icon icon={Castle} size={13} />
                   </b>
                 )}
                 {counters.map(([c, v]) => (
-                  <b key={c} className={`playerbar__counter playerbar__counter--${c}`} title={`${v} de ${COUNTER_LABEL[c] ?? c}`}>
+                  <b key={c} className={`playerbar__counter playerbar__counter--${c}`} title={tr("{0} de {1}", [v, COUNTER_LABEL[c] ?? c])}>
                     <Icon icon={COUNTER_ICON[c] ?? Sparkles} size={12} />
                     {v}
                   </b>
                 ))}
                 {emblems.map((e) => (
-                  <b key={e.id} className="playerbar__emblem" title={`emblema ${e.name}${e.text ? ` — ${e.text}` : ''}`}>
+                  <b key={e.id} className="playerbar__emblem" title={tr("emblema {0}{1}", [e.name, e.text ? ` — ${e.text}` : ''])}>
                     <Icon icon={Award} size={13} />
                     {onRemoveEmblem && (
-                      <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title="remover emblema">
+                      <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title={tr("remover emblema")}>
                         <Icon icon={X} size={10} />
                       </button>
                     )}
@@ -903,7 +902,7 @@ export function PlayerBar({
               </span>
             )}
 
-            <span className="playerbar__hand" title={`${p.handSize} carta(s) na mão`} data-zone="hand" data-zone-seat={seat}>
+            <span className="playerbar__hand" title={tr("{0} carta(s) na mão", [p.handSize])} data-zone="hand" data-zone-seat={seat}>
               <HandGlyph />
               <b>{p.handSize}</b>
             </span>
@@ -914,8 +913,8 @@ export function PlayerBar({
 
       {(away || p.lost) && (
         <span className="playerbar__cues">
-          {away && <span className="playerbar__seal playerbar__seal--away">ausente</span>}
-          {p.lost && <span className="playerbar__seal playerbar__seal--lost">Perdeu</span>}
+          {away && <span className="playerbar__seal playerbar__seal--away">{tr("ausente")}</span>}
+          {p.lost && <span className="playerbar__seal playerbar__seal--lost">{tr("Perdeu")}</span>}
         </span>
       )}
       <PlayerTimers timing={view.timing} seat={seat} name={p.name} />

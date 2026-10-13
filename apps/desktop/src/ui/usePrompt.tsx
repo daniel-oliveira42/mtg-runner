@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Prompts are built ONLY from the options the engine enumerated (ADR-003): this
  * file never decides what is legal, it just renders `pending` and sends back a
@@ -46,24 +47,24 @@ const FILTER_FROM = 10;
 const objectIdOf = (t: Target): ObjectId | null => (t.kind === 'object' ? t.objectId : null);
 
 export const KIND_LABEL: Record<DecisionRequest['kind'], string> = {
-  startingRoll: 'quem começa',
-  priority: 'prioridade',
-  targets: 'alvos',
-  chooseModes: 'escolher modos',
-  chooseX: 'escolher X',
-  payment: 'pagamento',
-  attackers: 'atacantes',
-  blockers: 'bloqueadores',
+  get startingRoll() { return tr("quem começa"); },
+  get priority() { return tr("prioridade"); },
+  get targets() { return tr("alvos"); },
+  get chooseModes() { return tr("escolher modos"); },
+  get chooseX() { return tr("escolher X"); },
+  get payment() { return tr("pagamento"); },
+  get attackers() { return tr("atacantes"); },
+  get blockers() { return tr("bloqueadores"); },
   mulligan: 'mulligan',
-  bottom: 'fundo',
-  order: 'ordem',
-  discard: 'descarte',
-  enterUntapped: 'entrar desvirado',
-  chooseObjects: 'escolher',
-  optional: 'opcional',
-  librarySearch: 'biblioteca',
-  arrangeTop: 'topo',
-  resolveUnscripted: 'papelão',
+  get bottom() { return tr("fundo"); },
+  get order() { return tr("ordem"); },
+  get discard() { return tr("descarte"); },
+  get enterUntapped() { return tr("entrar desvirado"); },
+  get chooseObjects() { return tr("escolher"); },
+  get optional() { return tr("opcional"); },
+  get librarySearch() { return tr("biblioteca"); },
+  get arrangeTop() { return tr("topo"); },
+  get resolveUnscripted() { return tr("papelão"); },
   loopBreak: 'loop',
 };
 
@@ -148,26 +149,25 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
   if (!pending) {
     // the hand-played table asks nothing between gestures: say whose turn it is, not "wait"
     const tableTurn = view.play === 'table' && view.turn.number > 0 && !view.over;
-    const turnOf = view.players[view.turn.active]?.name ?? `assento ${view.turn.active}`;
+    const turnOf = view.players[view.turn.active]?.name ?? tr("assento {0}", [view.turn.active]);
     return {
-      node: (
+      get node() { return (
         <span className="prompt__idle">
           {snapshot.queued > 0 ? (
-            'Animando…'
+            tr("Animando…")
           ) : tableTurn ? (
             view.turn.active === youSeat ? (
-              'Seu turno — jogue à mão; F6 passa o turno'
+              tr("Seu turno — jogue à mão; F6 passa o turno")
             ) : (
-              <>
-                Turno de <b data-hue={view.turn.active}>{turnOf}</b>
-                {awaySeats.has(view.turn.active) ? ' (ausente)' : ''}
+              <>{tr("Turno de")}<b data-hue={view.turn.active}>{turnOf}</b>
+                {awaySeats.has(view.turn.active) ? tr(" (ausente)") : ''}
               </>
             )
           ) : (
-            'Aguarde…'
+            tr("Aguarde…")
           )}
         </span>
-      ),
+      ); },
       interaction: NO_INTERACTION,
       yourMove: false,
       dockStartsOpen: false,
@@ -175,29 +175,28 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
   }
 
   if (!isFullDecision(pending) || pending.seat !== youSeat) {
-    const who = view.players[pending.seat]?.name ?? `assento ${pending.seat}`;
+    const who = view.players[pending.seat]?.name ?? tr("assento {0}", [pending.seat]);
     const away = awaySeats.has(pending.seat);
     if (pending.kind === 'loopBreak') {
       return {
-        node: (
+        get node() { return (
           <div className="loop-modal" role="dialog" aria-modal="true">
-            <Frame width="narrow" title="Loop atingiu o limite" subtitle={`Aguardando ${who} declarar o resultado`}>
+            <Frame width="narrow" title={tr("Loop atingiu o limite")} subtitle={tr("Aguardando {0} declarar o resultado", [who])}>
               {null}
             </Frame>
           </div>
-        ),
+        ); },
         interaction: NO_INTERACTION,
         yourMove: false,
         dockStartsOpen: false,
       };
     }
     return {
-      node: (
-        <span className="prompt__idle">
-          Aguardando <b data-hue={pending.seat}>{who}</b>
-          {away ? ' (ausente)' : ''} — {KIND_LABEL[pending.kind]}
+      get node() { return (
+        <span className="prompt__idle">{tr("Aguardando")}<b data-hue={pending.seat}>{who}</b>
+          {away ? tr(" (ausente)") : ''} — {KIND_LABEL[pending.kind]}
         </span>
-      ),
+      ); },
       interaction: NO_INTERACTION,
       yourMove: false,
       dockStartsOpen: false,
@@ -245,24 +244,22 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
       return { ...chooseObjectsPrompt(pending, ctx, discardPicks, setDiscardPicks), yourMove: true, dockStartsOpen: false };
     case 'optional':
       return {
-        node: (
+        get node() { return (
           <DecisionCard
-            eyebrow="Opcional"
+            eyebrow={tr("Opcional")}
             title={pending.prompt}
             hue={youSeat}
             progress={pending.cost ? <Cost cost={pending.cost} /> : undefined}
             actions={
-              <button type="button" className="btn-ghost" onClick={() => decide({ kind: 'optional', accept: false })}>
-                Não
-              </button>
+              <button type="button" className="btn-ghost" onClick={() => decide({ kind: 'optional', accept: false })}>{tr("Não")}</button>
             }
             primary={
               <PrimaryButton onClick={() => decide({ kind: 'optional', accept: true })}>
-                {pending.cost ? 'Sim, pagar' : 'Sim'}
+                {pending.cost ? tr("Sim, pagar") : tr("Sim")}
               </PrimaryButton>
             }
           />
-        ),
+        ); },
         interaction: NO_INTERACTION,
         yourMove: true,
         dockStartsOpen: false,
@@ -314,11 +311,9 @@ interface Ctx {
 function loopBreakPrompt(p: Extract<DecisionRequest, { kind: 'loopBreak' }>, { view, decide }: Ctx): ReactNode {
   return (
     <div className="loop-modal" role="dialog" aria-modal="true">
-      <Frame width="narrow" title="Loop atingiu o limite" subtitle="A partida não pode continuar crescendo. Empate, ou indique quem venceu.">
+      <Frame width="narrow" title={tr("Loop atingiu o limite")} subtitle={tr("A partida não pode continuar crescendo. Empate, ou indique quem venceu.")}>
         <div className="loop-modal__actions">
-          <button type="button" className="btn-hero btn-hero--sm" onClick={() => decide({ kind: 'loopBreak', result: { kind: 'draw' } })}>
-            Empate
-          </button>
+          <button type="button" className="btn-hero btn-hero--sm" onClick={() => decide({ kind: 'loopBreak', result: { kind: 'draw' } })}>{tr("Empate")}</button>
           {p.alive.map((seat) => (
             <button
               key={seat}
@@ -327,8 +322,7 @@ function loopBreakPrompt(p: Extract<DecisionRequest, { kind: 'loopBreak' }>, { v
               onClick={() => decide({ kind: 'loopBreak', result: { kind: 'winner', seat } })}
             >
               <i className="chip__dot" data-hue={seat} />
-              {view.players[seat]?.name ?? `assento ${seat}`} venceu
-            </button>
+              {view.players[seat]?.name ?? tr("assento {0}", [seat])}{tr("venceu")}</button>
           ))}
         </div>
       </Frame>
@@ -355,7 +349,7 @@ function Cost({ cost }: { cost: string | undefined }) {
   return <Pips symbols={manaSymbols(cost)} />;
 }
 
-function CancelButton({ decide, label = 'Cancelar' }: { decide: (c: Choice) => void; label?: string }) {
+function CancelButton({ decide, label = tr("Cancelar") }: { decide: (c: Choice) => void; label?: string }) {
   return (
     <button type="button" className="btn-ghost" onClick={() => decide({ kind: 'cancel' })}>
       {label}
@@ -489,15 +483,15 @@ function priorityPrompt(
         if (reservable.has(objectId)) toggleReserve(objectId);
       },
     },
-    node: (
+    get node() { return (
       <DecisionCard
         compact
         hue={youSeat}
-        eyebrow={top ? 'Responder' : 'Sua vez'}
+        eyebrow={top ? tr("Responder") : tr("Sua vez")}
         title={
           top ? (
             <>
-              {top.name} <span className="decision__by" data-hue={top.controller}>de {view.players[top.controller]?.name ?? `assento ${top.controller}`}</span>
+              {top.name} <span className="decision__by" data-hue={top.controller}>{tr("de")}{' '}{view.players[top.controller]?.name ?? tr("assento {0}", [top.controller])}</span>
             </>
           ) : (
             STEP_LABEL[p.step]
@@ -505,10 +499,8 @@ function priorityPrompt(
         }
         note={
           <>
-            <kbd className="prompt-kbd">Espaço</kbd> passar
-            <span title="Passar o restante do turno atual até o início do próximo turno">
-              <kbd className="prompt-kbd">Shift+Espaço</kbd> passar o turno
-            </span>
+            <kbd className="prompt-kbd">{tr("Espaço")}</kbd>{tr("passar")}<span title={tr("Passar o restante do turno atual até o início do próximo turno")}>
+              <kbd className="prompt-kbd">{tr("Shift+Espaço")}</kbd>{tr("passar o turno")}</span>
           </>
         }
       >
@@ -521,14 +513,12 @@ function priorityPrompt(
                   type="button"
                   className="btn-chip"
                   onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
-                >
-                  Jogar {o.name}
+                >{tr("Jogar")}{o.name}
                 </button>
               ) : o.kind === 'cast' ? (
-                <button key={`c${o.objectId}`} type="button" className="btn-chip" onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>
-                  Conjurar {o.name}
-                  {o.needsTargets && <em className="prompt__hint">alvo</em>}
-                  {!o.scripted && <em className="prompt__hint">papelão</em>}
+                <button key={`c${o.objectId}`} type="button" className="btn-chip" onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>{tr("Conjurar")}{o.name}
+                  {o.needsTargets && <em className="prompt__hint">{tr("alvo")}</em>}
+                  {!o.scripted && <em className="prompt__hint">{tr("papelão")}</em>}
                 </button>
               ) : (
                 <button
@@ -541,10 +531,9 @@ function priorityPrompt(
                     <b className={`prompt__loyalty ${o.loyalty > 0 ? 'is-up' : o.loyalty < 0 ? 'is-down' : ''}`}>
                       {o.loyalty > 0 ? `+${o.loyalty}` : o.loyalty === 0 ? '0' : `−${-o.loyalty}`}
                     </b>
-                  )}
-                  Ativar {o.name}
+                  )}{tr("Ativar")}{o.name}
                   <Cost cost={o.manaCost} />
-                  {o.needsTargets && <em className="prompt__hint">alvo</em>}
+                  {o.needsTargets && <em className="prompt__hint">{tr("alvo")}</em>}
                 </button>
               ),
             )}
@@ -552,19 +541,17 @@ function priorityPrompt(
         )}
         {reserved.length > 0 && (
           <div className="decision__reserve">
-            <span className="decision__reserve-label">Reservado</span>
+            <span className="decision__reserve-label">{tr("Reservado")}</span>
             {reserved.map((id) => {
               const src = sources.find((s) => s.objectId === id);
               return <Pips key={id} symbols={src ? manaSourceSymbols(src) : []} />;
             })}
-            <em className="prompt__hint">clique de novo na fonte para soltar</em>
-            <button type="button" className="btn-ghost btn--sm" onClick={() => setReserved([])}>
-              Limpar
-            </button>
+            <em className="prompt__hint">{tr("clique de novo na fonte para soltar")}</em>
+            <button type="button" className="btn-ghost btn--sm" onClick={() => setReserved([])}>{tr("Limpar")}</button>
           </div>
         )}
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -585,7 +572,7 @@ function targetsPrompt(
   const done = p.legal.filter((_, i) => !!chosen[i]).length;
 
   const label = (t: Target) =>
-    t.kind === 'player' ? (view.players[t.seat]?.name ?? `assento ${t.seat}`) : (targetObject(view, t.objectId)?.name ?? `#${t.objectId}`);
+    t.kind === 'player' ? (view.players[t.seat]?.name ?? tr("assento {0}", [t.seat])) : (targetObject(view, t.objectId)?.name ?? `#${t.objectId}`);
 
   const pick = (i: number, t: Target) => {
     const next = [...chosen];
@@ -617,26 +604,24 @@ function targetsPrompt(
         if (t) pick(current, t);
       },
     },
-    node: (
+    get node() { return (
       <DecisionCard
-        eyebrow={p.legal.length === 1 ? 'Escolha o alvo' : `Escolha ${p.legal.length} alvos`}
+        eyebrow={p.legal.length === 1 ? tr("Escolha o alvo") : tr("Escolha {0} alvos", [p.legal.length])}
         title={p.context.name}
         art={objectArt(view, p.context.objectId)}
         hue={youSeat}
         progress={p.legal.length > 1 ? <Progress done={done} total={p.legal.length} /> : undefined}
-        note="ou clique no alvo na mesa"
+        note={tr("ou clique no alvo na mesa")}
         actions={p.context.kind !== 'trigger' && <CancelButton decide={decide} />}
         primary={
-          <PrimaryButton onClick={confirm} disabled={!complete}>
-            Confirmar
-          </PrimaryButton>
+          <PrimaryButton onClick={confirm} disabled={!complete}>{tr("Confirmar")}</PrimaryButton>
         }
       >
         {showFilter && (
           <input
             type="search"
             className="decision__filter"
-            placeholder={`Filtrar ${legalNow.length} alvos pelo nome`}
+            placeholder={tr("Filtrar {0} alvos pelo nome", [legalNow.length])}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -648,8 +633,8 @@ function targetsPrompt(
           const groups = groupTargets(view, shown, youSeat);
           return (
             <div key={i} className={`decision__slot${i === current ? ' is-current' : ''}`}>
-              {p.legal.length > 1 && <span className="decision__slot-label">Alvo {i + 1}</span>}
-              {groups.length === 0 && <em className="prompt__hint">nenhum alvo com esse nome</em>}
+              {p.legal.length > 1 && <span className="decision__slot-label">{tr("Alvo")}{' '}{i + 1}</span>}
+              {groups.length === 0 && <em className="prompt__hint">{tr("nenhum alvo com esse nome")}</em>}
               {groups.map((g) => (
                 <div key={g.key} className="decision__group">
                   {(groups.length > 1 || g.key !== 'players') && (
@@ -692,7 +677,7 @@ function targetsPrompt(
           );
         })}
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -719,13 +704,13 @@ function chooseModesPrompt(
     else if (next.size < p.max) next.add(i);
     setPicked(next);
   };
-  const count = p.min !== p.max ? `de ${p.min} a ${p.max} modos` : p.min === 1 ? 'um modo' : `${p.min} modos`;
+  const count = p.min !== p.max ? tr("de {0} a {1} modos", [p.min, p.max]) : p.min === 1 ? tr("um modo") : tr("{0} modos", [p.min]);
   const confirm = () => decide({ kind: 'chooseModes', modes: [...picked].sort((a, b) => a - b) });
   return {
     interaction: NO_INTERACTION,
-    node: (
+    get node() { return (
       <DecisionCard
-        eyebrow={`Escolha ${count}`}
+        eyebrow={tr("Escolha {0}", [count])}
         title={p.context.name}
         art={objectArt(view, p.context.objectId)}
         hue={youSeat}
@@ -733,9 +718,7 @@ function chooseModesPrompt(
         actions={<CancelButton decide={decide} />}
         primary={
           !single && (
-            <PrimaryButton onClick={confirm} disabled={picked.size < p.min || picked.size > p.max}>
-              Confirmar
-            </PrimaryButton>
+            <PrimaryButton onClick={confirm} disabled={picked.size < p.min || picked.size > p.max}>{tr("Confirmar")}</PrimaryButton>
           )
         }
       >
@@ -746,17 +729,17 @@ function chooseModesPrompt(
               type="button"
               className={`btn-chip decision__row${picked.has(i) ? ' is-on' : ''}`}
               disabled={!m.legal || (!single && !picked.has(i) && picked.size >= p.max)}
-              title={m.legal ? undefined : 'sem alvo legal agora'}
+              title={m.legal ? undefined : tr("sem alvo legal agora")}
               onClick={() => toggle(i)}
             >
               <span className={`decision__check${single ? ' is-radio' : ''}`} aria-hidden />
               <span className="decision__row-text">{m.label}</span>
-              {!m.legal && <em className="prompt__hint">sem alvo legal</em>}
+              {!m.legal && <em className="prompt__hint">{tr("sem alvo legal")}</em>}
             </button>
           ))}
         </div>
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -772,14 +755,14 @@ function chooseModesPrompt(
 function chooseXPrompt(p: Extract<DecisionRequest, { kind: 'chooseX' }>, { view, decide, youSeat }: Ctx): { node: ReactNode; interaction: Interaction } {
   return {
     interaction: NO_INTERACTION,
-    node: (
+    get node() { return (
       <DecisionCard
-        eyebrow="Escolha X"
+        eyebrow={tr("Escolha X")}
         title={p.context.name}
         art={objectArt(view, p.context.objectId)}
         hue={youSeat}
         progress={<Cost cost={p.cost} />}
-        note="só aparecem os valores que você consegue pagar"
+        note={tr("só aparecem os valores que você consegue pagar")}
         actions={<CancelButton decide={decide} />}
       >
         <div className="decision__options">
@@ -790,7 +773,7 @@ function chooseXPrompt(p: Extract<DecisionRequest, { kind: 'chooseX' }>, { view,
           ))}
         </div>
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -829,22 +812,22 @@ function paymentPrompt(
       dim: true,
       onCard: toggle,
     },
-    node: (
+    get node() { return (
       <DecisionCard
-        eyebrow="Pagamento"
+        eyebrow={tr("Pagamento")}
         title={p.context.name}
         art={objectArt(view, p.context.objectId)}
         hue={youSeat}
         progress={<Cost cost={p.cost} />}
         note={
           <span className={complete ? 'decision__ok' : 'decision__short'}>
-            {complete ? 'Paga o custo' : 'Ainda não paga o custo'} · o automático usaria {p.suggested.map(nameOf).join(', ')}
+            {complete ? tr("Paga o custo") : tr("Ainda não paga o custo")}{' '}{tr("· o automático usaria")}{' '}{p.suggested.map(nameOf).join(', ')}
           </span>
         }
         actions={<CancelButton decide={decide} />}
         primary={
           <PrimaryButton onClick={confirm} disabled={!complete}>
-            Pagar
+            {tr('Pagar')}
           </PrimaryButton>
         }
       >
@@ -857,12 +840,12 @@ function paymentPrompt(
               onClick={() => toggle(s.objectId)}
             >
               {nameOf(s.objectId)} <Pips symbols={manaSourceSymbols(s)} />
-              {s.creature && <em className="prompt__hint">criatura</em>}
+              {s.creature && <em className="prompt__hint">{tr("criatura")}</em>}
             </button>
           ))}
         </div>
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -910,7 +893,7 @@ function attackersPrompt(
   };
 
   const nameOf = (objectId: ObjectId) => p.candidates.find((c) => c.objectId === objectId)?.name ?? `#${objectId}`;
-  const whoIs = (seat: Seat) => view.players[seat]?.name ?? `assento ${seat}`;
+  const whoIs = (seat: Seat) => view.players[seat]?.name ?? tr("assento {0}", [seat]);
   const walkerName = (id: ObjectId) => pwList.find((w) => w.objectId === id)?.name ?? `#${id}`;
   const send = () =>
     decide({
@@ -935,18 +918,18 @@ function attackersPrompt(
         onAssign: assign,
       },
     },
-    node: (
+    get node() { return (
       <DecisionCard
         compact
         hue={youSeat}
-        eyebrow="Combate"
-        title={p.candidates.length === 0 ? 'Nenhum atacante possível' : armed ? `Atacar com ${nameOf(armed)}` : 'Declare atacantes'}
+        eyebrow={tr("Combate")}
+        title={p.candidates.length === 0 ? tr("Nenhum atacante possível") : armed ? tr("Atacar com {0}", [nameOf(armed)]) : tr("Declare atacantes")}
         note={
           p.candidates.length === 0
             ? undefined
             : armed
-              ? 'clique ou solte no oponente'
-              : 'arraste uma criatura até a barra do oponente'
+              ? tr("clique ou solte no oponente")
+              : tr("arraste uma criatura até a barra do oponente")
         }
         actions={
           picked.size > 0 && (
@@ -958,17 +941,15 @@ function attackersPrompt(
                 setWalkers(new Map());
                 setArmed(null);
               }}
-            >
-              Limpar
-            </button>
+            >{tr("Limpar")}</button>
           )
         }
-        primary={<PrimaryButton onClick={send}>{picked.size ? `Atacar com ${picked.size}` : 'Não atacar'}</PrimaryButton>}
+        primary={<PrimaryButton onClick={send}>{picked.size ? tr("Atacar com {0}", [picked.size]) : tr("Não atacar")}</PrimaryButton>}
       >
         {picked.size > 0 && (
           <div className="decision__options">
             {[...picked.entries()].map(([objectId, defender]) => (
-              <button key={objectId} type="button" className="btn-chip decision__pair" data-hue={defender} title="Remover este atacante" onClick={() => assign(objectId, null)}>
+              <button key={objectId} type="button" className="btn-chip decision__pair" data-hue={defender} title={tr("Remover este atacante")} onClick={() => assign(objectId, null)}>
                 {nameOf(objectId)} <span className="decision__arrow">→</span>{' '}
                 <b>{walkers.has(objectId) ? `⛨ ${walkerName(walkers.get(objectId)!)}` : whoIs(defender)}</b>
                 <Icon icon={X} size={12} />
@@ -977,7 +958,7 @@ function attackersPrompt(
           </div>
         )}
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -1026,13 +1007,13 @@ function blockersPrompt(
         onAssign: assign,
       },
     },
-    node: (
+    get node() { return (
       <DecisionCard
         compact
         hue={youSeat}
-        eyebrow="Combate"
-        title={p.candidates.length === 0 ? 'Nenhum bloqueador possível' : armed ? `Bloquear com ${nameOf(armed)}` : 'Declare bloqueadores'}
-        note={p.candidates.length === 0 ? undefined : armed ? 'clique ou solte no atacante' : 'arraste uma criatura até um atacante'}
+        eyebrow={tr("Combate")}
+        title={p.candidates.length === 0 ? tr("Nenhum bloqueador possível") : armed ? tr("Bloquear com {0}", [nameOf(armed)]) : tr("Declare bloqueadores")}
+        note={p.candidates.length === 0 ? undefined : armed ? tr("clique ou solte no atacante") : tr("arraste uma criatura até um atacante")}
         actions={
           blocks.size > 0 && (
             <button
@@ -1042,20 +1023,18 @@ function blockersPrompt(
                 setBlocks(new Map());
                 setArmed(null);
               }}
-            >
-              Limpar
-            </button>
+            >{tr("Limpar")}</button>
           )
         }
         primary={
           <PrimaryButton onClick={send}>
-            {blocks.size ? `Confirmar ${blocks.size} bloqueio${blocks.size > 1 ? 's' : ''}` : 'Não bloquear'}
+            {blocks.size ? tr("Confirmar {0} bloqueio{1}", [blocks.size, blocks.size > 1 ? 's' : '']) : tr("Não bloquear")}
           </PrimaryButton>
         }
       >
         {p.attackers.length > 0 && (
           <div className="decision__incoming">
-            <span className="decision__slot-label">Chegando</span>
+            <span className="decision__slot-label">{tr("Chegando")}</span>
             {p.attackers.map((a) => (
               <span key={a.objectId} className="decision__tag" data-hue={controllerOf(a.objectId)}>
                 {a.name}
@@ -1071,7 +1050,7 @@ function blockersPrompt(
                 type="button"
                 className="btn-chip decision__pair"
                 data-hue={controllerOf(attacker)}
-                title="Remover este bloqueio"
+                title={tr("Remover este bloqueio")}
                 onClick={() => assign(blocker, null)}
               >
                 {nameOf(blocker)} <span className="decision__arrow">→</span> <b>{nameOf(attacker)}</b>
@@ -1081,7 +1060,7 @@ function blockersPrompt(
           </div>
         )}
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -1099,24 +1078,20 @@ function orderPrompt(
 
   return {
     interaction: NO_INTERACTION,
-    node: (
+    get node() { return (
       <DecisionCard
-        eyebrow="Ordem dos gatilhos"
-        title="Suas habilidades dispararam juntas"
+        eyebrow={tr("Ordem dos gatilhos")}
+        title={tr("Suas habilidades dispararam juntas")}
         hue={youSeat}
         progress={<Progress done={picked.length} total={p.items.length} />}
-        note="clique na ordem em que devem resolver"
+        note={tr("clique na ordem em que devem resolver")}
         actions={
           picked.length > 0 && (
-            <button type="button" className="btn-ghost" onClick={() => setPicked([])}>
-              Limpar
-            </button>
+            <button type="button" className="btn-ghost" onClick={() => setPicked([])}>{tr("Limpar")}</button>
           )
         }
         primary={
-          <PrimaryButton onClick={() => decide({ kind: 'order', order: picked })} disabled={!complete}>
-            Confirmar
-          </PrimaryButton>
+          <PrimaryButton onClick={() => decide({ kind: 'order', order: picked })} disabled={!complete}>{tr("Confirmar")}</PrimaryButton>
         }
       >
         <div className="decision__rows">
@@ -1126,13 +1101,13 @@ function orderPrompt(
               <button key={it.id} type="button" className={`btn-chip decision__row${pos !== -1 ? ' is-on' : ''}`} onClick={() => toggle(it.id)}>
                 <span className="decision__num">{pos !== -1 ? pos + 1 : ''}</span>
                 <span className="decision__row-text">{it.label}</span>
-                {pos === 0 && <em className="prompt__hint">resolve primeiro</em>}
+                {pos === 0 && <em className="prompt__hint">{tr("resolve primeiro")}</em>}
               </button>
             );
           })}
         </div>
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -1162,15 +1137,15 @@ function discardPrompt(
       dim: true,
       onCard: toggle,
     },
-    node: (
+    get node() { return (
       <DecisionCard
-        eyebrow="Descarte"
-        title={`Mão acima do limite — descarte ${p.count} carta${p.count > 1 ? 's' : ''}`}
+        eyebrow={tr("Descarte")}
+        title={tr("Mão acima do limite — descarte {0} carta{1}", [p.count, p.count > 1 ? 's' : ''])}
         hue={youSeat}
         progress={<Progress done={picked.size} total={p.count} />}
         primary={
           <PrimaryButton onClick={() => decide({ kind: 'discard', objectIds: [...picked] })} disabled={picked.size !== p.count}>
-            Descartar
+            {tr('Descartar')}
           </PrimaryButton>
         }
       >
@@ -1192,17 +1167,17 @@ function discardPrompt(
           })}
         </div>
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
 // ---------------------------------------------------------------- choose objects
 
 const PURPOSE_LABEL: Record<Extract<DecisionRequest, { kind: 'chooseObjects' }>['purpose'], string> = {
-  sacrifice: 'Sacrifique',
-  tap: 'Vire',
-  move: 'Escolha',
-  discard: 'Descarte',
+  get sacrifice() { return tr("Sacrifique"); },
+  get tap() { return tr("Vire"); },
+  get move() { return tr("Escolha"); },
+  get discard() { return tr("Descarte"); },
 };
 
 /** A resolving effect asks for cards to discard or permanents to sacrifice (ADR-030): click them on the table. */
@@ -1224,19 +1199,17 @@ function chooseObjectsPrompt(
   const ok = picked.size >= p.min && picked.size <= p.max;
   return {
     interaction: { choosable: new Set(p.candidates), selected: picked, dim: true, onCard: toggle },
-    node: (
+    get node() { return (
       <DecisionCard
         eyebrow={PURPOSE_LABEL[p.purpose]}
         title={p.label}
         art={p.forCost ? objectArt(view, p.forCost.objectId) : undefined}
         hue={youSeat}
         progress={<Progress done={picked.size} total={p.max} />}
-        note={p.min !== p.max ? `de ${p.min} a ${p.max}` : undefined}
+        note={p.min !== p.max ? tr("de {0} a {1}", [p.min, p.max]) : undefined}
         actions={p.forCost && <CancelButton decide={decide} />}
         primary={
-          <PrimaryButton onClick={() => decide({ kind: 'chooseObjects', objectIds: [...picked] })} disabled={!ok}>
-            Confirmar
-          </PrimaryButton>
+          <PrimaryButton onClick={() => decide({ kind: 'chooseObjects', objectIds: [...picked] })} disabled={!ok}>{tr("Confirmar")}</PrimaryButton>
         }
       >
         <div className="decision__cards">
@@ -1257,7 +1230,7 @@ function chooseObjectsPrompt(
           })}
         </div>
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -1275,21 +1248,21 @@ function enterUntappedPrompt(p: Extract<DecisionRequest, { kind: 'enterUntapped'
         if (reveal.includes(id)) decide({ kind: 'enterUntapped', with: { reveal: id } });
       },
     },
-    node: (
+    get node() { return (
       <DecisionCard
-        eyebrow="Entrou virado"
+        eyebrow={tr("Entrou virado")}
         title={p.name}
         art={objectArt(view, p.objectId)}
         hue={youSeat}
-        note={reveal.length > 0 ? 'revele uma carta da mão para desvirar' : 'quer que ele entre desvirado?'}
+        note={reveal.length > 0 ? tr("revele uma carta da mão para desvirar") : 'quer que ele entre desvirado?'}
         actions={
           <button type="button" className="btn-ghost" onClick={() => decide({ kind: 'enterUntapped', with: 'decline' })}>
-            Deixar virado
+            {tr('Deixar virado')}
           </button>
         }
         primary={
           p.payLife !== undefined && (
-            <PrimaryButton onClick={() => decide({ kind: 'enterUntapped', with: 'payLife' })}>Pagar {p.payLife} de vida</PrimaryButton>
+            <PrimaryButton onClick={() => decide({ kind: 'enterUntapped', with: 'payLife' })}>{tr('Pagar')} {p.payLife}{' '}{tr("de vida")}</PrimaryButton>
           )
         }
       >
@@ -1304,15 +1277,13 @@ function enterUntappedPrompt(p: Extract<DecisionRequest, { kind: 'enterUntapped'
                   name={card?.name ?? `#${id}`}
                   def={card ? view.defs[card.oracleId] : undefined}
                   inspect={inspect}
-                  onClick={() => decide({ kind: 'enterUntapped', with: { reveal: id } })}>
-                  Revelar
-                </CardChip>
+                  onClick={() => decide({ kind: 'enterUntapped', with: { reveal: id } })}>{tr("Revelar")}</CardChip>
               );
             })}
           </div>
         )}
       </DecisionCard>
-    ),
+    ); },
   };
 }
 
@@ -1332,26 +1303,26 @@ function resolveUnscriptedPrompt(
         );
   return {
     interaction: NO_INTERACTION,
-    node: (
+    get node() { return (
       <DecisionCard
-        eyebrow="Papelão — resolva à mão"
+        eyebrow={tr("Papelão — resolva à mão")}
         title={
           <>
             {p.name}
-            {p.permanent && <span className="decision__by"> entrou no campo</span>}
+            {p.permanent && <span className="decision__by">{' '}{tr("entrou no campo")}</span>}
           </>
         }
         art={objectArt(view, p.objectId)}
         hue={youSeat}
-        note="faça o que a carta diz com o kit (⚡) e o botão direito"
+        note={tr("faça o que a carta diz com o kit (⚡) e o botão direito")}
         actions={
           top && (
             <button type="button" className="btn-ghost" onClick={() => act({ type: 'manual.counter', seat: youSeat, stackId: top.stackId })}>
-              Anular {top.name}
+              {tr('Anular')} {top.name}
             </button>
           )
         }
-        primary={<PrimaryButton onClick={() => decide({ kind: 'done' })}>Feito</PrimaryButton>}
+        primary={<PrimaryButton onClick={() => decide({ kind: 'done' })}>{tr("Feito")}</PrimaryButton>}
       >
         {p.oracleText && <p className="decision__oracle">{p.oracleText}</p>}
         {/* the card's own how-to and shortcuts, never a generic row that could pass for its options (ADR-034/ADR-042) */}
@@ -1364,6 +1335,6 @@ function resolveUnscriptedPrompt(
         )}
         {resolvedCard && <AssistButtons card={resolvedCard} view={view} table={table} />}
       </DecisionCard>
-    ),
+    ); },
   };
 }

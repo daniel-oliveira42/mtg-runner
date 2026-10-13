@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { withLanguage, type Language } from '../i18n';
 /**
  * What a permanent is showing right now: computed keywords, modifier flags,
  * temporary pumps and counters that are not already a keyword. Pure — the
@@ -21,29 +23,29 @@ export const STATUS_MAX = 4;
 export const STATUS_MAX_COMPACT = 2;
 
 export const KEYWORD_LABEL: Record<string, string> = {
-  flying: 'voar',
-  reach: 'alcance',
-  deathtouch: 'toque mortal',
-  lifelink: 'vínculo com a vida',
-  haste: 'ímpeto',
-  vigilance: 'vigilância',
-  defender: 'defensor',
-  flash: 'lampejo',
-  trample: 'atropelar',
-  'first strike': 'iniciativa',
-  'double strike': 'golpe duplo',
-  menace: 'ameaça',
-  indestructible: 'indestrutível',
-  hexproof: 'resistência a magia',
-  shroud: 'manto',
+  get flying() { return tr("voar"); },
+  get reach() { return tr("alcance"); },
+  get deathtouch() { return tr("toque mortal"); },
+  get lifelink() { return tr("vínculo com a vida"); },
+  get haste() { return tr("ímpeto"); },
+  get vigilance() { return tr("vigilância"); },
+  get defender() { return tr("defensor"); },
+  get flash() { return tr("lampejo"); },
+  get trample() { return tr("atropelar"); },
+  get 'first strike'() { return tr("iniciativa"); },
+  get 'double strike'() { return tr("golpe duplo"); },
+  get menace() { return tr("ameaça"); },
+  get indestructible() { return tr("indestrutível"); },
+  get hexproof() { return tr("resistência a magia"); },
+  get shroud() { return tr("manto"); },
 };
 
 export const FLAG_LABEL: Record<ModifierFlag, string> = {
-  doesntUntap: 'não desvira',
-  cantAttack: 'não ataca',
-  cantBlock: 'não bloqueia',
-  losesAbilities: 'perde habilidades',
-  unblockable: 'não pode ser bloqueado',
+  get doesntUntap() { return tr("não desvira"); },
+  get cantAttack() { return tr("não ataca"); },
+  get cantBlock() { return tr("não bloqueia"); },
+  get losesAbilities() { return tr("perde habilidades"); },
+  get unblockable() { return tr("não pode ser bloqueado"); },
 };
 
 const FLAG_ORDER: ModifierFlag[] = ['doesntUntap', 'cantAttack', 'cantBlock', 'losesAbilities', 'unblockable'];
@@ -54,13 +56,16 @@ export function formatPump(power: number, toughness: number): string {
   return `${fmt(power)}/${fmt(toughness)}`;
 }
 
-export function describeModifier(m: Modifier): string {
+export function describeModifier(m: Modifier, language?: Language): string {
+  return language ? withLanguage(language, () => describeModifierText(m)) : describeModifierText(m);
+}
+function describeModifierText(m: Modifier): string {
   const bits: string[] = [];
   if (m.power !== undefined || m.toughness !== undefined) bits.push(formatPump(m.power ?? 0, m.toughness ?? 0));
   for (const k of m.keywords ?? []) bits.push(KEYWORD_LABEL[k.toLowerCase()] ?? k);
   for (const f of m.flags ?? []) bits.push(FLAG_LABEL[f]);
-  const body = bits.join(', ') || m.note || 'efeito';
-  return m.until === 'endOfTurn' ? `${body} até o fim do turno` : body;
+  const body = bits.join(', ') || m.note || tr("efeito");
+  return m.until === 'endOfTurn' ? tr("{0} até o fim do turno", [body]) : body;
 }
 
 export function cardStatusItems(card: ObjectView): StatusItem[] {

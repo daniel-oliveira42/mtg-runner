@@ -1,3 +1,4 @@
+import { tr, useLanguage } from '../i18n';
 /**
  * "Novidades" modal (V1.6 fase 2, ADR-046): shown once per new build, listing
  * what changed since the version this browser last acknowledged. Closing it
@@ -18,14 +19,15 @@ function list(value: unknown): string[] {
 }
 
 export function Changelog({ entries, onClose }: ChangelogProps) {
+  const language = useLanguage();
   if (entries.length === 0) return null;
   return (
     <NewsGuard>
       <div className="history-overlay" onClick={onClose}>
         <div className="history-overlay__panel changelog" onClick={(e) => e.stopPropagation()}>
           <div className="history-overlay__head">
-            <span>Novidades</span>
-            <button type="button" onClick={onClose} title="fechar">
+            <span>{tr("Novidades")}</span>
+            <button type="button" onClick={onClose} title={tr("fechar")}>
               <Icon icon={X} size={14} />
             </button>
           </div>
@@ -37,11 +39,11 @@ export function Changelog({ entries, onClose }: ChangelogProps) {
                 <div className="changelog__entry" key={entry.version}>
                   <div className="changelog__entry-head">
                     <strong>{displayVersion(entry.version)}</strong>
-                    <time dateTime={entry.date}>{new Date(entry.date).toLocaleDateString('pt-BR')}</time>
+                    <time dateTime={entry.date}>{new Date(entry.date).toLocaleDateString(language)}</time>
                   </div>
                   {highlights.length > 0 && (
                     <div className="changelog__topic">
-                      <h4>Novidades</h4>
+                      <h4>{tr("Novidades")}</h4>
                       <ul>
                         {highlights.map((note, i) => (
                           <li key={i}>{note}</li>
@@ -51,7 +53,7 @@ export function Changelog({ entries, onClose }: ChangelogProps) {
                   )}
                   {fixes.length > 0 && (
                     <div className="changelog__topic">
-                      <h4>Correções</h4>
+                      <h4>{tr("Correções")}</h4>
                       <ul>
                         {fixes.map((note, i) => (
                           <li key={i}>{note}</li>
@@ -64,9 +66,7 @@ export function Changelog({ entries, onClose }: ChangelogProps) {
             })}
           </div>
           <div className="changelog__actions">
-            <button type="button" className="btn--primary" onClick={onClose}>
-              entendi
-            </button>
+            <button type="button" className="btn--primary" onClick={onClose}>{tr("entendi")}</button>
           </div>
         </div>
       </div>

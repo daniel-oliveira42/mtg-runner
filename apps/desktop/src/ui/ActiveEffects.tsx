@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * The sidebar's "Em vigor" list (inForce.ts), grouped by how long each
  * thing lasts. Folded into a thin bar at the foot of the sidebar with a count,
@@ -31,14 +32,14 @@ export function ActiveEffects({
   for (const e of effects) groups.set(e.kind, [...(groups.get(e.kind) ?? []), e]);
 
   return (
-    <section className={`effects${open ? ' is-open' : ''}`} aria-label="Em vigor">
+    <section className={`effects${open ? ' is-open' : ''}`} aria-label={tr("Em vigor")}>
       <button type="button" className="effects__head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span>Em vigor</span>
+        <span>{tr("Em vigor")}</span>
         <b className={effects.length === 0 ? 'is-zero' : undefined}>{effects.length}</b>
         <Icon icon={open ? ChevronDown : ChevronUp} size={12} />
       </button>
       {!open ? null : effects.length === 0 ? (
-        <p className="effects__empty">Nada em vigor</p>
+        <p className="effects__empty">{tr("Nada em vigor")}</p>
       ) : (
         <div className="effects__list">
           {[...groups].map(([kind, items]) => (

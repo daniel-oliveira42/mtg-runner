@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * Read-only look at a deck before playing it: commander, colour identity,
  * curve, and every card grouped by type. Clicking a card shows it big with
@@ -17,9 +18,9 @@ import { useFx } from './useFx';
 export function ManaCurve({ curve, compact = false }: { curve: number[]; compact?: boolean }) {
   const peak = Math.max(1, ...curve);
   return (
-    <div className={`manacurve${compact ? ' manacurve--compact' : ''}`} aria-label="Curva de mana">
+    <div className={`manacurve${compact ? ' manacurve--compact' : ''}`} aria-label={tr("Curva de mana")}>
       {curve.map((n, i) => (
-        <div key={i} className="manacurve__col" title={`${n} carta${n === 1 ? '' : 's'} de valor ${i === 7 ? '7+' : i}`}>
+        <div key={i} className="manacurve__col" title={tr("{0} carta{1} de valor {2}", [n, n === 1 ? '' : 's', i === 7 ? '7+' : i])}>
           {!compact && <span className="manacurve__n">{n || ''}</span>}
           <span className="manacurve__bar" style={{ height: `${(n / peak) * 100}%` }} />
           <span className="manacurve__mv">{i === 7 ? '7+' : i}</span>
@@ -63,19 +64,18 @@ export function DeckViewer({ bundle, onClose }: { bundle: DeckBundle; onClose: (
         <header className="deckviewer__hero" style={card.heroArt ? { backgroundImage: `url("${card.heroArt}")` } : undefined}>
           <div className="deckviewer__hero-shade" />
           <div className="deckviewer__hero-body">
-            <span className="deckviewer__eyebrow">Comandante</span>
+            <span className="deckviewer__eyebrow">{tr("Comandante")}</span>
             <h2 className="deckviewer__name">{card.name}</h2>
             <div className="deckviewer__facts">
               <ColorPips colors={card.colorIdentity} />
               <span>
-                {card.stats.total} cartas · {card.stats.distinct} distintas · {card.stats.scripted} scriptadas
-              </span>
+                {card.stats.total}{' '}{tr("cartas ·")}{' '}{card.stats.distinct}{' '}{tr("distintas ·")}{' '}{card.stats.scripted}{tr("scriptadas")}</span>
             </div>
           </div>
           <div className="deckviewer__curve">
             <ManaCurve curve={curve} />
           </div>
-          <button type="button" className="deckviewer__close btn-ghost" onClick={onClose} title="fechar (Esc)">
+          <button type="button" className="deckviewer__close btn-ghost" onClick={onClose} title={tr("fechar (Esc)")}>
             <Icon icon={X} size={16} />
           </button>
         </header>

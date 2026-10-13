@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { useLanguage } from '../i18n';
 /** History renders archived text; card links use oracle ids frozen into the fact. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CardDefinition } from '@mtg-runner/engine';
@@ -54,10 +56,12 @@ function FactText({
   fact: Fact;
   onHoverCard?: (card: FactCard) => void;
 }) {
-  const spans = fact.spans?.length ? fact.spans : [{ kind: 'text' as const, text: fact.text }];
+  const language = useLanguage();
+  const localized = fact.translations?.[language] ?? fact;
+  const spans = localized.spans?.length ? localized.spans : [{ kind: 'text' as const, text: localized.text }];
   return (
     <>
-      {fact.undone && <span className="fact__status">Desfeito · </span>}
+      {fact.undone && <span className="fact__status">{tr("Desfeito ·")}{' '}</span>}
       {spans.map((span, i) =>
         span.kind === 'card' && onHoverCard ? (
           <button
@@ -107,7 +111,7 @@ export function FactLines({
 export function FactCardDetail({
   card,
   defs,
-  empty = 'passe o mouse no nome de uma carta',
+  empty = tr("passe o mouse no nome de uma carta"),
 }: {
   card: FactCard | null;
   defs: Record<string, CardDefinition>;
@@ -135,7 +139,7 @@ export function FactCardDetail({
 }
 
 export function turnLabel(t: FactTurn): string {
-  return t.number === 0 ? 'Antes do primeiro turno' : `Turno ${t.number}${t.name ? ` · ${t.name}` : ''}`;
+  return t.number === 0 ? tr("Antes do primeiro turno") : tr("Turno {0}{1}", [t.number, t.name ? ` · ${t.name}` : '']);
 }
 
 export function HistorySheet({
@@ -147,20 +151,21 @@ export function HistorySheet({
   onClose: () => void;
   onHoverCard?: (card: FactCard) => void;
 }) {
+  const language = useLanguage();
   const [query, setQuery] = useState('');
   const [count, setCount] = useState(20);
   const [focus, setFocus] = useState<FactCard | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const oldHeight = useRef<number | null>(null);
-  const q = query.trim().toLocaleLowerCase('pt-BR');
+  const q = query.trim().toLocaleLowerCase(language);
   const turns = narrative.turns
     .map((t) => ({
       ...t,
       facts:
-        !q || turnLabel(t).toLocaleLowerCase('pt-BR').includes(q)
+        !q || turnLabel(t).toLocaleLowerCase(language).includes(q)
           ? t.facts
-          : t.facts.filter((f) => f.text.toLocaleLowerCase('pt-BR').includes(q)),
+          : t.facts.filter((f) => (f.translations?.[language]?.text ?? f.text).toLocaleLowerCase(language).includes(q)),
     }))
     .filter((t) => t.facts.length > 0 || !q);
   const shown = turns.slice(-count);
@@ -183,11 +188,11 @@ export function HistorySheet({
   };
 
   return (
-    <CardSheet className="history-sheet" eyebrow="Partida" title="Histórico da partida" size="log" onClose={onClose}>
+    <CardSheet className="history-sheet" eyebrow={tr("Partida")} title={tr("Histórico da partida")} size="log" onClose={onClose}>
       <div className="history">
         <div className="history__main">
           <div className="history__toolbar">
-            <SheetFilter query={query} onQuery={setQuery} placeholder="Procurar no histórico…" />
+            <SheetFilter query={query} onQuery={setQuery} placeholder={tr("Procurar no histórico…")} />
           </div>
           <div
             className="history__scroll"
@@ -205,9 +210,7 @@ export function HistorySheet({
                   oldHeight.current = box.current?.scrollHeight ?? null;
                   setCount((n) => n + 20);
                 }}
-              >
-                Carregar turnos anteriores
-              </button>
+              >{tr("Carregar turnos anteriores")}</button>
             )}
             {shown.map((t) => (
               <section key={t.id} className="history__turn" data-hue={t.active ?? undefined}>
@@ -216,7 +219,7 @@ export function HistorySheet({
               </section>
             ))}
             {!turns.length && (
-              <p className="sheet__empty sheet__empty--big">{q ? 'Nada com essa busca' : 'Sem fatos ainda'}</p>
+              <p className="sheet__empty sheet__empty--big">{q ? tr("Nada com essa busca") : tr("Sem fatos ainda")}</p>
             )}
           </div>
         </div>
