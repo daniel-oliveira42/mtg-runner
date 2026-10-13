@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.36+5a0cd14",
+    "date": "2026-10-13T00:54:37.479Z",
+    "highlights": [
+      "Implement online mode selection and enhance lobby functionality"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.35+4174140",
     "date": "2026-10-13T00:45:37.615Z",
     "highlights": [
@@ -246,15 +254,5 @@
       "Tela de vitória e derrota, e busca, cemitério e histórico com a cara da mesa"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.6+5c614fc",
-    "date": "2026-10-06T23:21:07.890Z",
-    "highlights": [
-      "Rolagem de quem começa e mulligan com a cara da mesa"
-    ],
-    "fixes": [
-      "Segurar Alt amplia as cartas da mão de abertura"
-    ]
   }
 ]
