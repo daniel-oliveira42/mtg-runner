@@ -73,11 +73,9 @@ export const ROW_GROUPS: Record<BoardRow, readonly PermanentGroup[]> = {
   back: ['land'],
 };
 
-/** Rows whose identical copies collapse into one overlapping pile (never creatures: each one fights). */
+/** Rows whose identical copies collapse into one card (never creatures: each one fights). */
 const PILED_ROWS: readonly BoardRow[] = ['middle', 'back'];
 
-/** How much of each card under the next one shows in a pile (fraction of a card width). */
-export const PILE_STEP = 0.42;
 /** px between neighbours in a row, and the extra between two sections (styles.css matches) */
 export const CARD_GAP = 7;
 export const GROUP_GAP = 14;
@@ -105,7 +103,7 @@ export interface BoardSlot {
   openPeek: number;
 }
 
-/** One or more identical copies drawn overlapping; a single card is a pile of one. */
+/** One or more identical copies, expanded on hover or during a choice. */
 export interface BoardPile {
   key: string;
   slots: BoardSlot[];
@@ -122,7 +120,7 @@ export interface BoardGroup {
 export interface RowLayout {
   groups: BoardGroup[];
   metrics: {
-    /** card widths the row needs (a pile counts 1 + PILE_STEP per extra copy) */
+    /** card widths the closed row needs (one per pile) */
     n: number;
     /** px of gaps between cards and between sections */
     gutter: number;
@@ -145,7 +143,7 @@ function pileKey(o: ObjectView): string | null {
     o.damage === 0 &&
     o.attacking === null &&
     o.blocking.length === 0;
-  return plain ? `${o.oracleId}|${o.faceIndex}|${o.isToken ? 't' : 'c'}` : null;
+  return plain ? `${o.oracleId}|${o.faceIndex}|${o.isToken ? 't' : 'c'}|${o.tapped ? 'tapped' : 'untapped'}` : null;
 }
 
 /** Everything attached to `hostId`, attachments of attachments flattened depth-first, so an aura on an equipment sits right next to that equipment. */
@@ -211,7 +209,7 @@ export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow): RowLayou
   }
 
   const pileCount = groups.reduce((n, g) => n + g.piles.length, 0);
-  const n = groups.reduce((sum, g) => sum + g.piles.reduce((s, p) => s + 1 + (p.slots.length - 1) * PILE_STEP, 0), 0);
+  const n = pileCount;
   const gutter = Math.max(0, pileCount - groups.length) * CARD_GAP + Math.max(0, groups.length - 1) * GROUP_GAP;
   const stackh = Math.max(1, ...groups.flatMap((g) => g.piles.flatMap((p) => p.slots.map((s) => 1 + s.shown.length * s.peek))));
   return { groups, metrics: { n: Math.max(1, n), gutter, stackh } };

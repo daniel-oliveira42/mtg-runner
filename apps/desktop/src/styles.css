@@ -3765,25 +3765,29 @@ button:disabled {
   gap: 7px;
 }
 
-/* identical copies overlap: each card under the next shows 42% of itself
-   (PILE_STEP), and stays its own card — its tilt, its click, its id */
+/* A closed pile shows one copy and its total. Hidden copies stay mounted for
+   their identity, but occupy no space and cannot receive clicks or focus. */
 .card-pile {
   display: flex;
   align-items: flex-end;
   position: relative;
 }
 
-.card-pile > .card-stack + .card-stack > .card {
-  margin-left: calc(var(--w) * -0.58);
+.card-pile:not(:hover):not(:focus-within):not(.is-spread) > .card-stack + .card-stack {
+  display: none;
 }
 
-/* a decision is open on one of them: no slivers to aim at */
+/* Keep card sizing based on the closed row; expansion uses its scroll area. */
+.card-pile:hover,
+.card-pile:focus-within,
 .card-pile.is-spread {
   gap: 7px;
 }
 
-.card-pile.is-spread > .card-stack + .card-stack > .card {
-  margin-left: 0;
+.card-pile:hover > .card-pile__count,
+.card-pile:focus-within > .card-pile__count,
+.card-pile.is-spread > .card-pile__count {
+  display: none;
 }
 
 .card-pile .card:hover {

@@ -207,9 +207,9 @@ export function Battlefield({
     onAdjustCounter: onAdjustCounter ? (counter: string, delta: number) => onAdjustCounter(o, counter, delta) : undefined,
   });
   // A pile opens up while a decision offers any copy in it (a target, a cost,
-  // a payment), so it is never aimed at through a sliver. Not for `reservable`:
+  // a payment), so every copy can be chosen. Not for `reservable`:
   // every untapped mana source is one at your priority, and your lands would
-  // never pile — reserving is a side click the visible strip already takes.
+  // never pile — reserving is a side click on the visible copy.
   const live = (o: ObjectView) => !!attachmentDrag || interaction.choosable.has(o.objectId) || !!batchSelect?.has(o.objectId);
   // A live attachment always takes one of the shown strips; the stack opens
   // only when more are live than fit (several equips at your priority, a drag),

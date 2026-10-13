@@ -187,7 +187,7 @@ describe('layoutRow', () => {
       obj('Soldier', ['Creature'], { isToken: true }),
       obj('Soldier', ['Creature'], { isToken: true }),
     ]);
-    expect(shape(v, 'back')).toEqual([['land', [['Forest', 'Forest'], ['Island'], ['Forest']]]]);
+    expect(shape(v, 'back')).toEqual([['land', [['Forest'], ['Island'], ['Forest'], ['Forest']]]]);
     expect(shape(v, 'middle')).toEqual([['artifact', [['Treasure', 'Treasure']]]]);
     expect(shape(v, 'front')).toEqual([['creature', [['Soldier'], ['Soldier']]]]);
   });
@@ -195,6 +195,30 @@ describe('layoutRow', () => {
   it('a new copy joins its pile without moving anything else', () => {
     const lands = [obj('Forest', ['Land']), obj('Island', ['Land'])];
     expect(shape(view([...lands, obj('Forest', ['Land'])]), 'back')).toEqual([['land', [['Forest', 'Forest'], ['Island']]]]);
+  });
+
+  it('separates tapped copies and keeps the quantities and closed widths accurate', () => {
+    const lands = [
+      obj('Forest', ['Land']),
+      obj('Forest', ['Land'], { tapped: true }),
+      obj('Forest', ['Land']),
+      obj('Forest', ['Land'], { tapped: true }),
+      obj('Forest', ['Land']),
+    ];
+    const row = layoutRow(view(lands), 0, 'back');
+    const group = row.groups[0]!;
+    expect(group.piles.map((p) => p.slots.map((s) => s.host.tapped))).toEqual([
+      [false, false, false], [true, true],
+    ]);
+    expect([group.count, group.tapped]).toEqual([5, 2]);
+    expect(row.metrics).toEqual({ n: 2, gutter: 7, stackh: 1 });
+
+    const afterTap = layoutRow(view(lands.map((o, i) => i === 0 ? { ...o, tapped: true } : o)), 0, 'back');
+    expect(afterTap.groups[0]!.piles.map((p) => p.slots.map((s) => s.host.tapped))).toEqual([
+      [true, true, true], [false, false],
+    ]);
+    expect(afterTap.groups[0]!.count).toBe(5);
+    expect(afterTap.groups[0]!.tapped).toBe(3);
   });
 
   it('measures the row for the focused vista', () => {
@@ -212,7 +236,7 @@ describe('layoutRow', () => {
     expect(front.gutter).toBe(14); // two sections, one card each
     expect(front.stackh).toBeCloseTo(1.28);
     const back = layoutRow(v, 0, 'back').metrics;
-    expect(back.n).toBeCloseTo(1.84);
+    expect(back.n).toBe(1);
     expect(back.gutter).toBe(0);
     expect(back.stackh).toBe(1);
   });
