@@ -154,7 +154,7 @@ export function FirstPlayerPanel({
                       sides={20}
                       // your own roll plays on the centre stage (DieStage); your plate waits for it to land
                       value={seat === youSeat && rollingSeat === youSeat ? null : (result ?? null)}
-                      tumble={seat === rollingSeat && seat !== youSeat ? { durationMs: fx.dur(PLATE_TUMBLE_S) * 1000, settle: 0.55 } : undefined}
+                      tumble={seat === rollingSeat && seat !== youSeat ? { durationMs: fx.dur(PLATE_TUMBLE_S) * 1000 } : undefined}
                       hot={isChosen}
                     />
                   )}

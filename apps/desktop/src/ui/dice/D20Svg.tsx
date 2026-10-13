@@ -5,6 +5,7 @@
  * tile for the d6 and the coin.
  */
 import { motion } from 'motion/react';
+import { COIN_SYMBOLS } from './coinSymbols';
 import { dieLabel, type DieSides } from './dieLabels';
 
 export function D20Svg({
@@ -42,7 +43,15 @@ export function FlatDie({ sides, value, hot }: { sides: DieSides; value: number 
   if (sides === 20) return <D20Svg value={value} hot={hot} still />;
   return (
     <span className={`flat-die flat-die--${sides === 2 ? 'coin' : 'd6'} ${hot ? 'is-hot' : ''}`}>
-      {value === null ? '?' : dieLabel(sides, value)}
+      {value === null ? (
+        '?'
+      ) : sides === 2 ? (
+        <svg className="flat-die__symbol" viewBox="0 0 100 100" role="img" aria-label={dieLabel(2, value)}>
+          <path d={COIN_SYMBOLS[value === 1 ? 1 : 2]} fillRule="evenodd" fill="currentColor" />
+        </svg>
+      ) : (
+        dieLabel(sides, value)
+      )}
     </span>
   );
 }

@@ -13,9 +13,10 @@
  * contexts. `warmDice` builds the renderer and compiles ahead of the first roll.
  *
  * The result is already known when a roll starts — the engine settled it — so
- * `show` is theatre: tumble fast, slow down, then ease onto the face that
- * carries the value, with a small wobble as it lands. The rim light flares
- * gold on a natural 20 and red on a natural 1.
+ * `show` is theatre along a path planned back from that face (rollPath.ts):
+ * tumble fast, bleed speed, and roll up onto the value with a rock on its
+ * edge. The last face to come up is the result; nothing turns it after.
+ * The rim light flares gold on a natural 20 and red on a natural 1.
  */
 import {
   ACESFilmicToneMapping,
@@ -46,11 +47,11 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildDie, restingQuaternion, type DieModel } from './diceFaces';
 import { accentOf, type DieSides } from './dieLabels';
+import { rollPath, rollTurns } from './rollPath';
+import { COIN_SYMBOLS } from './coinSymbols';
 
 export interface TumbleOptions {
   durationMs: number;
-  /** share of the duration spent spinning freely before easing onto the face */
-  settle?: number;
   /** push the camera in while the die slows down (the centre stage) */
   dolly?: boolean;
 }
@@ -78,8 +79,8 @@ const RIM = 2;
  * that any tilt makes another number look like the result.
  */
 const TILT: Record<DieSides, Quaternion> = {
-  2: new Quaternion().setFromEuler(new Euler(-0.32, 0.26, 0)),
-  6: new Quaternion().setFromEuler(new Euler(-0.32, 0.36, 0)),
+  2: new Quaternion().setFromEuler(new Euler(-0.2, 0.16, 0)),
+  6: new Quaternion().setFromEuler(new Euler(-0.2, 0.22, 0)),
   20: new Quaternion(),
 };
 const X = new Vector3(1, 0, 0);
@@ -291,32 +292,18 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
   // the current roll
   let t0 = 0;
   let duration = 0;
-  let settle = 0.62;
   let dolly = false;
+  let bounces = 0;
   let done: (() => void) | null = null;
-  const axis = new Vector3();
-  const wobbleAxis = new Vector3();
-  const from = new Quaternion();
+  let path: ReturnType<typeof rollPath> | null = null;
   const target = new Quaternion();
-  const step = new Quaternion();
 
-  const tumble = (now: number, dt: number) => {
+  const tumble = (now: number) => {
     const t = Math.min(1, (now - t0) / duration);
-    if (t < settle) {
-      const k = t / settle;
-      // fast at first, bleeding speed; the axis drifts so it never looks like a spit-roast
-      step.setFromAxisAngle(axis, (0.5 * Math.pow(1 - k, 1.6) + 0.025) * dt);
-      mesh.quaternion.premultiply(step);
-      axis.applyAxisAngle(wobbleAxis, 0.03 * dt).normalize();
-      lift.position.y = Math.abs(Math.sin(k * Math.PI * 3)) * 0.45 * Math.pow(1 - k, 1.3);
-      from.copy(mesh.quaternion);
-    } else {
-      const q = (t - settle) / (1 - settle);
-      mesh.quaternion.copy(from).slerp(target, 1 - Math.pow(1 - q, 4));
-      step.setFromAxisAngle(wobbleAxis, 0.16 * Math.sin(q * Math.PI * 2.5) * Math.pow(1 - q, 2));
-      mesh.quaternion.premultiply(step);
-      lift.position.y *= Math.pow(0.8, dt);
-    }
+    path!(t, mesh.quaternion);
+    // bounces that shrink, down on the table well before the die stops turning
+    const b = Math.min(1, t / 0.7);
+    lift.position.y = bounces ? Math.abs(Math.sin(b * Math.PI * bounces)) * 0.45 * Math.pow(1 - b, 1.3) : 0.5 * (1 - b) * (1 - b);
     if (dolly) camera.position.z = CAMERA_Z - (CAMERA_Z - DOLLY_Z) * easeInOut(t);
     if (t >= 1) {
       mesh.quaternion.copy(target);
@@ -335,7 +322,7 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
         mesh.rotateOnWorldAxis(X, 0.0025 * dt);
         dirty = true;
       } else if (mode === 'roll') {
-        tumble(now, dt);
+        tumble(now);
         dirty = true;
       }
       if (Math.abs(glowMaterial.opacity - glowTarget) > 0.005) {
@@ -385,18 +372,18 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
         land(value);
         return Promise.resolve();
       }
-      wobbleAxis.set(Math.random() - 0.5, Math.random() - 0.5, 0).normalize();
       if (how === 'drop') {
         // a short fall onto the face from a slight tilt
-        from.copy(target).premultiply(step.setFromAxisAngle(wobbleAxis, 0.9));
-        lift.position.y = 0.5;
+        const heading = Math.random() * Math.PI * 2;
+        const tilt = new Quaternion().setFromAxisAngle(new Vector3(Math.cos(heading), Math.sin(heading), 0), 0.9);
+        path = rollPath(tilt.multiply(target), target, { turns: 0, spins: 0, blend: 1 });
         duration = 450;
-        settle = 0;
+        bounces = 0;
         dolly = false;
       } else {
-        axis.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
         duration = how.durationMs;
-        settle = how.settle ?? 0.62;
+        path = rollPath(mesh.quaternion, target, { turns: rollTurns(duration), spins: Math.random() < 0.5 ? 1 : 0 });
+        bounces = 3;
         dolly = !!how.dolly;
       }
       t0 = performance.now();
@@ -437,11 +424,21 @@ function paintAtlas(model: DieModel, body: string): CanvasTexture {
     const row = Math.floor(i / model.cols);
     const x = (col + model.anchor[0]) * cell;
     const y = (row + 1 - model.anchor[1]) * cell;
-    const size = cell * model.labelScale * (label.length > 2 ? 0.62 : 1);
-    g.font = `600 ${size}px Fraunces, Georgia, serif`;
     g.shadowColor = 'rgba(0, 0, 0, 0.85)';
     g.shadowBlur = cell * 0.05;
     g.fillStyle = INK;
+    if (model.sides === 2) {
+      // the coin carries a face and a crown, not words
+      const size = cell * 0.62;
+      g.save();
+      g.translate(x - size / 2, y - size / 2);
+      g.scale(size / 100, size / 100);
+      g.fill(new Path2D(COIN_SYMBOLS[i === 0 ? 1 : 2]), 'evenodd');
+      g.restore();
+      return;
+    }
+    const size = cell * model.labelScale * (label.length > 2 ? 0.62 : 1);
+    g.font = `600 ${size}px Fraunces, Georgia, serif`;
     g.fillText(label, x, y);
     // 6 and 9 are underlined so they read the right way up
     if (label === '6' || label === '9') {

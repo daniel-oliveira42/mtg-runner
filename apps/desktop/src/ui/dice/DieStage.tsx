@@ -55,7 +55,7 @@ export function DieStage({
         <Die3D
           sides={sides}
           value={value}
-          tumble={{ durationMs: fx.dur(own ? STAGE_TUMBLE_S.own : STAGE_TUMBLE_S.compact) * 1000, settle: own ? 0.6 : 0.55, dolly: own }}
+          tumble={{ durationMs: fx.dur(own ? STAGE_TUMBLE_S.own : STAGE_TUMBLE_S.compact) * 1000, dolly: own }}
           onLanded={() => setLanded(true)}
         />
       </div>
