@@ -185,7 +185,7 @@ describe('passTurn expiry', () => {
     host.setPolicy(0 as Seat, armed);
     const anchor = [...latestAnchors(sinkA)].reverse().find((a) => a.seat === 0);
     expect(anchor).toBeDefined();
-    await host.rewind(0 as Seat, anchor!.seq);
+    await host.requestRewind(0 as Seat, anchor!.seq);
 
     // Without the disarm, passTurn beats the holdOnce that rewind arms and the
     // deterministic re-drive runs straight past the window you asked for.

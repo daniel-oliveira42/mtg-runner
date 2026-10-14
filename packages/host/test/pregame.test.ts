@@ -105,7 +105,7 @@ describe('Host pregame (ADR-051)', () => {
     expect(anchors.length).toBeGreaterThan(0);
     const earliest = anchors[0]!;
     const owner = earliest.seat ?? (host.getState()!.pending!.seat as Seat);
-    await host.rewind(owner, earliest.seq);
+    await host.requestRewind(owner, earliest.seq);
     expect(host.getState()!.turn.number).toBeGreaterThanOrEqual(1); // never landed back in the pregame
     expect(sinkA.find((m) => m.type === 'error')).toBeUndefined();
   });

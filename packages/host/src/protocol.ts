@@ -19,15 +19,23 @@ export type ToWorker =
    */
   | { type: 'options'; policy: YieldPolicyWire; seat?: Seat }
   /**
-   * Rewind the table to just before history entry `to` (ADR-045). The seat is
-   * the connection's, never the payload's — same rule as `awayAct`. Unilateral
-   * on purpose: the host announces what it undid and the log keeps it.
+   * Ask to rewind the table to just before history entry `to` (ADR-045). The
+   * seat is the connection's, never the payload's — same rule as `awayAct`.
+   * When every entry from `to` on is the requester's own (or a bot's, or
+   * nobody's), it happens at once and the table hears `rewound`; otherwise the
+   * humans whose actions it would undo must accept first (`rewindPending`).
    */
-  | { type: 'rewind'; to: number }
+  | { type: 'rewindRequest'; to: number }
+  /**
+   * Answer the pending request `id`: an affected seat accepts or refuses it,
+   * and the requester cancels it with `accept: false`.
+   */
+  | { type: 'rewindRespond'; id: number; accept: boolean }
   /**
    * Start a fresh game on the same table (same decks, new seed). Network only:
    * the host owns the config, the seat is the connection's. Solo remounts the
-   * Worker instead. Unilateral, like rewind — the table hears `restarted`.
+   * Worker instead. No consent asked — the table hears `restarted` — but an
+   * eliminated seat cannot restart a game still going on.
    */
   | { type: 'restart' }
   /**
@@ -101,11 +109,16 @@ export function isAwayAct(msg: unknown): msg is { type: 'awayAct'; seat: Seat; o
   return m.op === 'pass' || m.op === 'bot' || m.op === 'concede';
 }
 
-export function isRewind(msg: unknown): msg is { type: 'rewind'; to: number } {
+export function isRewindRequest(msg: unknown): msg is { type: 'rewindRequest'; to: number } {
   if (!msg || typeof msg !== 'object') return false;
   const m = msg as { type?: unknown; to?: unknown };
-  if (m.type !== 'rewind') return false;
-  return typeof m.to === 'number' && Number.isInteger(m.to) && m.to >= 0;
+  return m.type === 'rewindRequest' && isIndex(m.to);
+}
+
+export function isRewindRespond(msg: unknown): msg is { type: 'rewindRespond'; id: number; accept: boolean } {
+  if (!msg || typeof msg !== 'object') return false;
+  const m = msg as { type?: unknown; id?: unknown; accept?: unknown };
+  return m.type === 'rewindRespond' && isIndex(m.id) && typeof m.accept === 'boolean';
 }
 
 export function isRestart(msg: unknown): msg is { type: 'restart' } {
@@ -135,6 +148,8 @@ export interface RewindAnchor {
 
 export type Pending = DecisionRequest | PendingSummary | null;
 
+export type RewindOutcome = 'accepted' | 'refused' | 'cancelled' | 'stale';
+
 export type FromWorker =
   | { type: 'skipAheadStatus'; seat: Seat; id: string; mode: SkipAheadMode | null; holdOnce: boolean }
   | {
@@ -154,9 +169,21 @@ export type FromWorker =
   | { type: 'view'; view: PlayerView; pending: Pending; anchors: RewindAnchor[] }
   /**
    * A seat rewound the table (ADR-045). Everyone gets it, with what was undone,
-   * because the rewind is unilateral and the log is the antidote (ADR-021).
+   * whether it went through at once or after the affected seats accepted.
    */
   | { type: 'rewound'; by: Seat; to: number; undone: string[] }
+  /**
+   * A rewind that would undo other humans' actions is waiting on them. Sent to
+   * everyone when it opens and again after each acceptance, and to a seat that
+   * connects while it is open. `waiting` still has to answer; `accepted` did.
+   */
+  | { type: 'rewindPending'; id: number; by: Seat; to: number; undone: string[]; waiting: Seat[]; accepted: Seat[] }
+  /**
+   * The pending request `id` is over. `accepted`: everyone agreed, and a
+   * `rewound` follows. `refused`: `seat` said no. `cancelled`: the requester
+   * gave up. `stale`: the table changed before everyone answered.
+   */
+  | { type: 'rewindResolved'; id: number; by: Seat; outcome: RewindOutcome; seat?: Seat }
   /**
    * A seat started a fresh game on this table (same decks, new seed). Everyone
    * gets it, then a `steps` burst of the new deal — the client drops the old

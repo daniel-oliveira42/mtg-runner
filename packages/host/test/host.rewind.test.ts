@@ -91,7 +91,7 @@ describe('Host.rewind (ADR-045)', () => {
     const target = anchors.find((a) => a.seat === seat);
     expect(target).toBeDefined();
 
-    await host.rewind(seat, target!.seq);
+    await host.requestRewind(seat, target!.seq);
 
     // undone, and the same seat gets asked again — not silently auto-passed
     expect(host.getState()!.zones[seat]!.hand.length).toBe(hand.length);
@@ -109,7 +109,7 @@ describe('Host.rewind (ADR-045)', () => {
   it('rejects a seq that never existed', async () => {
     const { host, sinkA } = await freshTable(42);
     const seat = host.getState()!.pending!.seat;
-    await host.rewind(seat, 999_999);
+    await host.requestRewind(seat, 999_999);
     const err = sinkA.find((m) => m.type === 'error');
     expect(err).toMatchObject({ type: 'error' });
   });
@@ -124,7 +124,7 @@ describe('Host.rewind (ADR-045)', () => {
     await driveUntil(host, () => host.getState()!.turn.number > turn0);
     expect(host.getState()!.turn.number).toBeGreaterThan(turn0);
 
-    await host.rewind(seat, staleAnchor!.seq);
+    await host.requestRewind(seat, staleAnchor!.seq);
     const err = sinkA.find((m) => m.type === 'error' && m.message.includes('fora do alcance'));
     expect(err).toBeDefined();
   }, 20_000);
