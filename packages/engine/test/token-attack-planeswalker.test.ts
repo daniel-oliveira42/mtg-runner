@@ -20,7 +20,7 @@ function setup(walkersForSeat1: number): GameState {
   let s = passUntil(start(multiplayerConfig([deck, deck, deck], { defs })).state, (x) => x.turn.active === 0 && x.turn.step === 'main1' && x.pending?.kind === 'priority');
   const place = (seat: number, name: string) => {
     const id = [...s.zones[seat]!.hand, ...s.zones[seat]!.library].find((o) => objectView(s, o).name === name)!;
-    s = act(s, { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
+    s = act(fixtures.showTo(s, seat, id), { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
   };
   place(0, rally.name);
   for (let i = 0; i < walkersForSeat1; i++) place(1, 'Test Swarm Queen');

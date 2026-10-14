@@ -61,7 +61,7 @@ function toHand(state: GameState, seat: Seat, name: string): GameState {
   const z = state.zones[seat]!;
   const id = z.library.find((o) => objectView(state, o).name === name);
   if (id === undefined) throw new Error(`${name} not in library of seat ${seat}`);
-  return act(state, { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
+  return act(fixtures.showTo(state, seat, id), { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
 }
 
 function castByName(state: GameState, seat: Seat, name: string): GameState {

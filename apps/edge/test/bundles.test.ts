@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createGame } from '@mtg-runner/engine';
-import { bundleCatalog, customArtPayload, deckLabels, labelsFromPicks, roomConfig } from '../src/bundles';
+import { apply, createGame, fixtures, type GameState } from '@mtg-runner/engine';
+import { bundleCatalog, deckLabels, labelsFromPicks, roomConfig, seatArtPayload, visibleCardIds } from '../src/bundles';
 
 describe('edge roomConfig', () => {
   it('builds a commander config for N dense seats', () => {
@@ -75,7 +75,7 @@ describe('edge roomConfig', () => {
   });
 });
 
-describe('customArtPayload (ADR-055)', () => {
+describe('seatArtPayload (ADR-055): a seat gets the art of what it sees', () => {
   const deck = (over: Record<string, unknown>) =>
     ({
       name: 'Decklist colada',
@@ -85,19 +85,55 @@ describe('customArtPayload (ADR-055)', () => {
       stats: { total: 0, distinct: 0, scripted: 0, unscripted: 0 },
       ...over,
     }) as never;
+  const decks = {
+    '0': deck({ art: { a: 'art-a', a2: 'art-a2' }, printArt: { 'p-a': 'print-a' } }),
+    '2': deck({ art: { b: 'art-b', b2: 'art-b2' }, artBack: { b: 'back-b' }, printArtBack: { 'p-b': 'print-back-b' } }),
+  };
 
   it('is empty when nobody pasted a decklist', () => {
-    expect(customArtPayload({})).toEqual({ art: {}, artBack: {}, printArt: {}, printArtBack: {} });
+    expect(seatArtPayload({}, 0, new Set())).toEqual({ art: {}, artBack: {}, printArt: {}, printArtBack: {} });
   });
 
-  it('unites the art of every pasted deck, by oracle id and by printing', () => {
-    const payload = customArtPayload({
-      '0': deck({ art: { a: 'art-a' }, printArt: { 'p-a': 'print-a' } }),
-      '2': deck({ art: { b: 'art-b' }, artBack: { b: 'back-b' }, printArtBack: { 'p-b': 'print-back-b' } }),
-    });
-    expect(payload.art).toEqual({ a: 'art-a', b: 'art-b' });
+  it('gives a seat its whole deck and nothing of a deck it has not seen', () => {
+    const payload = seatArtPayload(decks, 0, new Set());
+    expect(payload).toEqual({ art: { a: 'art-a', a2: 'art-a2' }, artBack: {}, printArt: { 'p-a': 'print-a' }, printArtBack: {} });
+    expect(seatArtPayload(decks, 1, new Set())).toEqual({ art: {}, artBack: {}, printArt: {}, printArtBack: {} });
+  });
+
+  it('opens another deck card by card, by oracle id and by printing', () => {
+    const payload = seatArtPayload(decks, 0, new Set(['b', 'p-b']));
+    expect(payload.art).toEqual({ a: 'art-a', a2: 'art-a2', b: 'art-b' });
     expect(payload.artBack).toEqual({ b: 'back-b' });
-    expect(payload.printArt).toEqual({ 'p-a': 'print-a' });
     expect(payload.printArtBack).toEqual({ 'p-b': 'print-back-b' });
+  });
+});
+
+describe('visibleCardIds', () => {
+  const table = (): GameState => {
+    let r = createGame({
+      seed: 3,
+      format: 'freeform',
+      play: 'table',
+      defs: fixtures.ALL_FIXTURES,
+      players: [
+        { name: 'A', deck: fixtures.deck([[fixtures.TEST_BEAR, 40]]) },
+        { name: 'B', deck: fixtures.deck([[fixtures.FOREST, 40]]) },
+      ],
+    });
+    while (r.pending) r = apply(r.state, { type: 'decide', seat: r.pending.seat, decisionId: r.pending.id, choice: { kind: 'mulligan', keep: true } });
+    return r.state;
+  };
+
+  it('names the cards a seat sees and none of a hidden hand', () => {
+    const s = table();
+    expect(visibleCardIds(s, 0).has(fixtures.TEST_BEAR.oracleId)).toBe(true);
+    expect(visibleCardIds(s, 0).has(fixtures.FOREST.oracleId)).toBe(false);
+    const played = apply(s, { type: 'manual.moveCard', seat: 1, objectId: s.zones[1]!.hand[0]!, to: 'battlefield' }).state;
+    expect(visibleCardIds(played, 0).has(fixtures.FOREST.oracleId)).toBe(true);
+  });
+
+  it('is empty without a game or for a seat that is not at it', () => {
+    expect(visibleCardIds(null, 0).size).toBe(0);
+    expect(visibleCardIds(table(), 3).size).toBe(0);
   });
 });

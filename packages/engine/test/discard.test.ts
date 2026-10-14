@@ -21,7 +21,7 @@ function reachBigDiscard(): { s: GameState; p: Extract<DecisionRequest, { kind: 
   let s = passUntil(r.state, (x) => x.turn.active === 1 && x.pending?.kind === 'priority' && x.turn.step === 'main1');
   for (let i = 0; i < 3; i++) {
     const id = s.zones[1]!.library[0]!;
-    s = act(s, { type: 'manual.moveCard', seat: 1, objectId: id, to: 'hand' }).state;
+    s = act(fixtures.showTo(s, 1, id), { type: 'manual.moveCard', seat: 1, objectId: id, to: 'hand' }).state;
   }
   s = passUntil(s, (x) => x.pending?.kind === 'discard');
   return { s, p: s.pending as Extract<DecisionRequest, { kind: 'discard' }> };
@@ -93,7 +93,7 @@ describe('cleanup discard: CR 514.1 scope', () => {
     let s = passUntil(r.state, (x) => x.turn.active === 1 && x.pending?.kind === 'priority' && x.turn.step === 'main1');
     for (let i = 0; i < 3; i++) {
       const id = s.zones[0]!.library[0]!;
-      s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'hand' }).state;
+      s = act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'hand' }).state;
     }
     expect(s.zones[0]!.hand.length).toBeGreaterThan(7);
 

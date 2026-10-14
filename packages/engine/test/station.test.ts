@@ -74,7 +74,7 @@ describe('Station', () => {
     let s = place(place(game([FOREST, SHIP, TEST_BEAR]), 0, 'Test Ship'), 0, 'Test Bear');
     const ship = onField(s, 'Test Ship')[0]!;
     for (const id of s.zones[0]!.library.filter((x) => objectView(s, x).types.includes('Land')).slice(0, 2)) {
-      s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'hand' }).state;
+      s = act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'hand' }).state;
     }
     const lands = () => priority(s).options.filter((o) => o.kind === 'playLand');
     s = decide(s, { kind: 'playLand', objectId: (lands()[0] as { objectId: number }).objectId }).state;
@@ -105,7 +105,7 @@ describe('lands from the top, lands to the graveyard, last known power', () => {
   it('offers a land on top of the library, draws when a land hits the graveyard, and gains its power on dying', () => {
     let s = place(game([FOREST, DIGGER]), 0, 'Test Digger');
     const land = s.zones[0]!.library.find((id) => objectView(s, id).types.includes('Land'))!;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: land, to: 'library', position: 'top' }).state;
+    s = act(fixtures.showTo(s, 0, land), { type: 'manual.moveCard', seat: 0, objectId: land, to: 'library', position: 'top' }).state;
     const top = s.zones[0]!.library[0]!;
     expect(s.players[0]!.landsPlayedThisTurn).toBe(0);
     expect(priority(s).options.some((o) => o.kind === 'playLand' && o.objectId === top)).toBe(true);

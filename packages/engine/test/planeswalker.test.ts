@@ -113,8 +113,8 @@ describe("Grist's shape: transforming from the graveyard", () => {
   it('pays {G}, exiles itself and returns as a planeswalker with its loyalty', () => {
     const r = start(twoPlayerConfig(deck([[TEST_LARVA_DFC, 1], [TEST_GRAVE_CALL, 1], [TEST_BEAR, 1], [SWAMP, 18], [FOREST, 19]]), deck([[MOUNTAIN, 40]])));
     let s = main(r.state);
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: find(s, 0, 'Test Grave Call'), to: 'hand' }).state;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: find(s, 0, 'Test Bear'), to: 'graveyard' }).state;
+    s = act(fixtures.showTo(s, 0, find(s, 0, 'Test Grave Call')), { type: 'manual.moveCard', seat: 0, objectId: find(s, 0, 'Test Grave Call'), to: 'hand' }).state;
+    s = act(fixtures.showTo(s, 0, find(s, 0, 'Test Bear')), { type: 'manual.moveCard', seat: 0, objectId: find(s, 0, 'Test Bear'), to: 'graveyard' }).state;
     for (const n of ['Swamp', 'Swamp', 'Forest', 'Test Hungry Larva']) s = place(s, 0, n);
     const larva = onField(s, 'Test Hungry Larva')[0]!;
     expect(s.objects[larva]!.faceIndex).toBe(0);
@@ -170,7 +170,7 @@ describe('a planeswalker that is a creature off the battlefield', () => {
   it('can be returned by "target creature card from your graveyard"', () => {
     const r = start(twoPlayerConfig(deck([[TEST_TIDE_WALKER, 1], [SWAMP, 39]]), deck([[MOUNTAIN, 40]])));
     let s = main(r.state);
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: find(s, 0, 'Test Hunger Tide'), to: 'graveyard' }).state;
+    s = act(fixtures.showTo(s, 0, find(s, 0, 'Test Hunger Tide')), { type: 'manual.moveCard', seat: 0, objectId: find(s, 0, 'Test Hunger Tide'), to: 'graveyard' }).state;
     const inYard = s.zones[0]!.graveyard[0]!;
     expect(objectView(s, inYard).types).toContain('Creature');
     expect(legalTargets(s, { kind: 'object', selector: { zone: 'graveyard', types: ['Creature'] } }, 0, null)).toEqual([{ kind: 'object', objectId: inYard }]);

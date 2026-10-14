@@ -74,6 +74,7 @@ import type { PlayMode, StartingPlayerRule } from './state';
 import { TABLE_STEPS } from './state';
 import { pruneSubjectMemory } from './trigger-subjects';
 import { addMarks, clearMarks, pruneMarks, removeMarks } from './marks';
+import { seesObject } from './view';
 export interface DeckEntry {
   oracleId: OracleId;
   count: number;
@@ -316,8 +317,42 @@ function dispatch(ctx: Ctx, action: Action): void {
   if (ctx.state.play === 'table' ? SCRIPTED_ONLY.has(action.type) : TABLE_ONLY.has(action.type)) {
     throw new Error(`${action.type} is not available in ${ctx.state.play} mode`);
   }
+  for (const id of objectsActedOn(action)) assertSees(ctx, action.seat, id);
   handleManual(ctx, action);
   reissuePending(ctx);
+}
+
+/**
+ * You only act on what you see: a gesture on a card hidden from its author —
+ * another seat's hand, a library card outside your session, someone else's
+ * face-down exile — is refused, as `project` would never have shown it. A
+ * missing object passes, so each gesture keeps its own "gone" answer.
+ */
+function assertSees(ctx: Ctx, seat: Seat, objectId: ObjectId): void {
+  if (ctx.obj(objectId) && !seesObject(ctx.state, objectId, seat)) throw new Error('cannot act on a card you cannot see');
+}
+
+/** The objects a manual gesture touches. Moves check each card in `moveCardManually`, so a batch refuses one card at a time. */
+function objectsActedOn(action: Action): ObjectId[] {
+  switch (action.type) {
+    case 'manual.produceMana':
+    case 'manual.setCounters':
+    case 'manual.adjustCounters':
+    case 'manual.tap':
+    case 'manual.addModifier':
+    case 'manual.removeModifier':
+    case 'manual.transform':
+    case 'manual.setController':
+    case 'manual.copyToken':
+    case 'manual.grantPlay':
+      return [action.objectId];
+    case 'manual.attach':
+      return action.to === null ? [action.objectId] : [action.objectId, action.to];
+    case 'manual.reveal':
+      return Array.isArray(action.objectIds) ? action.objectIds : [];
+    default:
+      return [];
+  }
 }
 
 /** Gestures that only make sense at a table without priority, payment or combat. */
@@ -354,6 +389,7 @@ function trackTappedMana(ctx: Ctx, objectId: ObjectId): void {
 function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.moveCard' }>): ObjectId {
   const o = ctx.obj(action.objectId);
   if (!o) throw new Error('no such object');
+  assertSees(ctx, action.seat, action.objectId);
   const from = o.zone;
   // ADR-027: in the scripted game the stack is the engine's alone.
   if ((from === 'stack' || action.to === 'stack') && ctx.state.play !== 'table') throw new Error('cannot move a spell off the stack manually');

@@ -2,8 +2,8 @@
  * Commander deck bundles for cloud rooms — same JSON the desktop ships
  * (ADR-011). Explicit imports so Wrangler bundles them without Vite glob.
  */
-import type { CardDefinition, DeckList, GameConfig, OracleId, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
-import { seedRng, shuffleInPlace } from '@mtg-runner/engine';
+import type { CardDefinition, DeckList, GameConfig, GameState, OracleId, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
+import { copiedOracleId, project, seedRng, shuffleInPlace, visibleObjects } from '@mtg-runner/engine';
 import aragorn from '../../desktop/src/decks/aragorn.json';
 import cloud from '../../desktop/src/decks/cloud.json';
 import giada from '../../desktop/src/decks/giada.json';
@@ -34,17 +34,42 @@ export interface ArtPayload {
 /**
  * The art a client cannot already have: the catalog bundles are the same JSON
  * on both sides (imported above from `apps/desktop/src/decks`), so only pasted
- * decks (ADR-054) need to travel. Empty when nobody pasted anything.
+ * decks (ADR-054) need to travel — and only what `seat` may see. Its own deck
+ * comes whole; another seat's only for the oracle and print ids in `visible`,
+ * the cards its projection already shows. Art keyed by card would otherwise
+ * tell a seat what is in a deck it has not seen. Empty when nobody pasted
+ * anything.
  */
-export function customArtPayload(customBySeat: Readonly<Record<string, DeckBundle>>): ArtPayload {
+export function seatArtPayload(
+  customBySeat: Readonly<Record<string, DeckBundle>>,
+  seat: number,
+  visible: ReadonlySet<string>,
+): ArtPayload {
   const payload: ArtPayload = { art: {}, artBack: {}, printArt: {}, printArtBack: {} };
-  for (const deck of Object.values(customBySeat)) {
-    Object.assign(payload.art, deck.art);
-    Object.assign(payload.artBack, deck.artBack ?? {});
-    Object.assign(payload.printArt, deck.printArt ?? {});
-    Object.assign(payload.printArtBack, deck.printArtBack ?? {});
+  for (const [owner, deck] of Object.entries(customBySeat)) {
+    const keep = owner === String(seat) ? () => true : (id: string) => visible.has(id);
+    const copy = (target: Record<string, string>, source: Record<string, string> | undefined) => {
+      for (const [id, src] of Object.entries(source ?? {})) if (keep(id)) target[id] = src;
+    };
+    copy(payload.art, deck.art);
+    copy(payload.artBack, deck.artBack);
+    copy(payload.printArt, deck.printArt);
+    copy(payload.printArtBack, deck.printArtBack);
   }
   return payload;
+}
+
+/** Oracle and print ids of every card `seat` sees in `state` — a copy token counts the card it copies. */
+export function visibleCardIds(state: GameState | null, seat: Seat): Set<string> {
+  const ids = new Set<string>();
+  if (!state?.players[seat]) return ids;
+  for (const o of visibleObjects(project(state, seat))) {
+    ids.add(o.oracleId);
+    const copied = copiedOracleId(o.oracleId);
+    if (copied) ids.add(copied);
+    if (o.printId) ids.add(o.printId);
+  }
+  return ids;
 }
 
 const BUNDLES: DeckBundle[] = [aragorn, cloud, giada, grist, hearthhull, prosper, sephiroth] as DeckBundle[];

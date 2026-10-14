@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type GameState } from '@mtg-runner/engine';
+import { fixtures, type GameState } from '@mtg-runner/engine';
 import { act, decide, passUntil } from '../../engine/test/helpers';
 import { activate, game, mana } from './auditGame';
 import { cast, nameOf, onField, put } from './deckGame';
@@ -15,7 +15,7 @@ const passAll = (s: GameState) => {
 };
 /** Leaves only `keep` in seat 0's library, in that order from the top. */
 function stackLibrary(s: GameState, keep: string[]): GameState {
-  for (const id of [...s.zones[0]!.library]) if (!keep.includes(nameOf(s, id))) s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'exile' }).state;
+  for (const id of [...s.zones[0]!.library]) if (!keep.includes(nameOf(s, id))) s = act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'exile' }).state;
   return s;
 }
 
@@ -37,7 +37,7 @@ it('The Gitrog Monster draws again for lands put into the graveyard by a separat
   const hand = s.zones[0]!.hand.length;
   for (const name of ['Forest', 'Swamp']) {
     const id = s.zones[0]!.library.find(o => nameOf(s, o) === name)!;
-    s = passAll(act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'graveyard' }).state);
+    s = passAll(act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'graveyard' }).state);
   }
   expect(s.zones[0]!.hand.length).toBe(hand + 2);
 });

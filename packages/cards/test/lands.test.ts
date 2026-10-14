@@ -99,7 +99,7 @@ function game(cards: [string, number][]): GameState {
 function place(state: GameState, seat: Seat, name: string): GameState {
   const id = [...state.zones[seat]!.hand, ...state.zones[seat]!.library].find((o) => objectView(state, o).name === name);
   if (id === undefined) throw new Error(`${name} not found`);
-  return act(state, { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
+  return act(fixtures.showTo(state, seat, id), { type: 'manual.moveCard', seat, objectId: id, to: 'battlefield' }).state;
 }
 
 const onField = (s: GameState, name: string) => s.battlefield.filter((id) => objectView(s, id).name === name);

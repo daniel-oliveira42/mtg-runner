@@ -10,7 +10,7 @@
 import { LinearBot } from '@mtg-runner/ai';
 import type { PlayerController, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { Host, routeSeatMessage, type FromWorker, type HostSnapshot } from '@mtg-runner/host';
-import { bundleCatalog, customArtPayload, isBundleIndex, labelsFromPicks, roomConfig, type DeckBundle } from './bundles';
+import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPayload, visibleCardIds, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
 import {
   autoClaim,
@@ -299,10 +299,6 @@ export class Room implements DurableObject {
         labels: labelsFromPicks({}),
         botSeats: [],
         catalog: bundleCatalog(),
-        seats: Object.entries(tokens).map(([seat, token]) => ({
-          seat: Number(seat),
-          token,
-        })),
       });
     }
 
@@ -319,19 +315,20 @@ export class Room implements DurableObject {
     /**
      * Art for the pasted decks at this table (ADR-055). The client ships the
      * catalog bundles itself, so only a pasted list has art it cannot know —
-     * without this a pasted deck plays as blank cards. Read-only, and open to
-     * either credential the client already holds: the lobby token in the
-     * waiting room, the seat token once it is at the table.
+     * without this a pasted deck plays as blank cards. Read-only, behind the
+     * seat token: a seat gets its own deck's art and, of the others, only the
+     * cards it already sees — the client asks again as more cards come into
+     * view. The lobby token is shared by everyone at the table, so it opens
+     * nothing here.
      */
     if (request.method === 'GET' && url.pathname === '/art') {
       if (!this.meta) return Response.json({ error: 'no room' }, { status: 404 });
-      const lobby = url.searchParams.get('lobby') ?? '';
+      const seat = Number(url.searchParams.get('seat'));
       const token = url.searchParams.get('token') ?? '';
-      const seatToken = this.meta.tokens[String(Number(url.searchParams.get('seat')))];
-      const allowed =
-        (lobby && timingSafeEqual(lobby, this.meta.lobbyToken)) || (token && seatToken && timingSafeEqual(token, seatToken));
-      if (!allowed) return Response.json({ error: 'invalid token' }, { status: 403 });
-      return Response.json(customArtPayload(this.meta.customDecks));
+      const seatToken = this.meta.tokens[String(seat)];
+      if (!token || !seatToken || !timingSafeEqual(token, seatToken)) return Response.json({ error: 'invalid token' }, { status: 403 });
+      const visible = this.meta.phase === 'playing' ? visibleCardIds(this.host?.getState() ?? null, seat) : new Set<string>();
+      return Response.json(seatArtPayload(this.meta.customDecks, seat, visible));
     }
 
     if (request.method === 'POST' && url.pathname === '/claim') {

@@ -88,7 +88,7 @@ function toHand(s: GameState, seat: Seat, name: string): GameState {
   if (named(s, s.zones[seat]!.hand, name) !== undefined) return s;
   const id = named(s, s.zones[seat]!.library, name);
   if (id === undefined) throw new Error(`${name} not in the library of seat ${seat}`);
-  return act(s, { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
+  return act(fixtures.showTo(s, seat, id), { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
 }
 
 /** Seat 0 in its first main phase with `spell` in hand and `lands` of `land` on the battlefield. */

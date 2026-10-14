@@ -156,7 +156,9 @@ describe('unscripted cards ("papelão")', () => {
     );
     const botHand = r.state.zones[1]!.hand[0]!;
     expect(apply(r.state, { type: 'manual.moveCard', seat: 1, objectId: botHand, to: 'battlefield' }).error).toMatch(/not allowed/);
-    expect(apply(r.state, { type: 'manual.moveCard', seat: 0, objectId: botHand, to: 'battlefield' }).error).toBeUndefined();
+    // the human may act, but only on what it sees: the bot's hand is hidden
+    expect(apply(r.state, { type: 'manual.moveCard', seat: 0, objectId: botHand, to: 'battlefield' }).error).toMatch(/cannot see/);
+    expect(apply(r.state, { type: 'manual.moveCard', seat: 0, objectId: r.state.zones[0]!.hand[0]!, to: 'battlefield' }).error).toBeUndefined();
   });
 });
 

@@ -28,7 +28,7 @@ const withGrove = (name: string) => (name === GROVE.name ? GROVE : real(name));
 function rutstein(top: string): GameState {
   let s = deckGame(withGrove, ['Old Rutstein', GROVE.name, 'Swamp', 'Bloodghast', 'Mayhem Devil']);
   const id = s.zones[0]!.library.find((o) => nameOf(s, o) === top)!;
-  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'library', position: 'top' }).state;
+  s = act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'library', position: 'top' }).state;
   return settle(put(s, 0, 'Old Rutstein', 'battlefield'));
 }
 
@@ -121,7 +121,7 @@ function archaeologist(): GameState {
   s = act(s, { type: 'manual.moveCard', seat: 0, objectId: s.zones[0]!.command[0]!, to: 'battlefield' }).state;
   s = put(s, 0, 'Passionate Archaeologist', 'battlefield');
   const ritual = s.zones[0]!.library.find((id) => nameOf(s, id) === 'Dark Ritual')!;
-  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: ritual, to: 'exile' }).state;
+  s = act(fixtures.showTo(s, 0, ritual), { type: 'manual.moveCard', seat: 0, objectId: ritual, to: 'exile' }).state;
   const exiled = s.zones[0]!.exile.at(-1)!;
   return mana(act(s, { type: 'manual.grantPlay', seat: 0, objectId: exiled, to: 0, until: 'endOfTurn' }).state, 'B', 1);
 }

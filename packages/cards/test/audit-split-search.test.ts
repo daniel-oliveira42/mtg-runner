@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fixtures } from '@mtg-runner/engine';
 import { act, decide } from '../../engine/test/helpers';
 import { cast, nameOf, put, resolveAll } from './deckGame';
 import { game, mana } from './auditGame';
@@ -23,7 +24,7 @@ describe.each(['Cultivate', 'Flare of Cultivation'])('%s split search', name => 
     s = resolveAll(cast(mana(s, 'G', 3), name));
     expect(s.pending?.kind).toBe('resolveUnscripted');
     const ids = ['Forest', 'Plains'].slice(0, count).map(n => s.zones[0]!.library.find(id => nameOf(s, id) === n)!);
-    if (count) s = act(s, { type: 'manual.reveal', seat: 0, objectIds: ids, to: 'all', until: null }).state;
+    if (count) s = act(fixtures.showTo(s, 0, ...ids), { type: 'manual.reveal', seat: 0, objectIds: ids, to: 'all', until: null }).state;
     if (count) {
       s = act(s, { type: 'manual.moveCard', seat: 0, objectId: ids[0]!, to: 'battlefield' }).state;
       s = act(s, { type: 'manual.tap', seat: 0, objectId: s.battlefield[0]!, tapped: true }).state;

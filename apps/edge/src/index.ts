@@ -127,7 +127,6 @@ export default {
         phase: string;
         botSeats: number[];
         labels: string[];
-        seats: { seat: number; token: string }[];
       };
       const roomId = id.toString();
       edgeLog('rooms.created', { roomId, phase: created.phase });
@@ -138,11 +137,6 @@ export default {
         botSeats: created.botSeats,
         labels: created.labels,
         lobbyUrl: `${origin}/rooms/${roomId}?lobby=${created.lobbyToken}`,
-        seats: created.seats.map((s) => ({
-          seat: s.seat,
-          token: s.token,
-          url: seatJoinUrl(wsOrigin, roomId, s.seat, s.token),
-        })),
       });
     }
 

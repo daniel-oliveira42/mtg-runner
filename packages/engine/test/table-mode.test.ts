@@ -38,7 +38,7 @@ function find(state: GameState, seat: Seat, name: string): number {
 }
 
 function onField(state: GameState, seat: Seat, name: string): { state: GameState; id: number } {
-  const s = act(state, { type: 'manual.moveCard', seat, objectId: find(state, seat, name), to: 'battlefield' }).state;
+  const s = act(fixtures.showTo(state, seat, find(state, seat, name)), { type: 'manual.moveCard', seat, objectId: find(state, seat, name), to: 'battlefield' }).state;
   return { state: s, id: s.battlefield[s.battlefield.length - 1]! };
 }
 

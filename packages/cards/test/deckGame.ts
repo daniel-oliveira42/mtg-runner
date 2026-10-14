@@ -40,7 +40,7 @@ export function find(s: GameState, seat: Seat, name: string): number {
 }
 
 export const put = (s: GameState, seat: Seat, name: string, to: 'hand' | 'graveyard' | 'battlefield') =>
-  act(s, { type: 'manual.moveCard', seat, objectId: find(s, seat, name), to }).state;
+  act(fixtures.showTo(s, seat, find(s, seat, name)), { type: 'manual.moveCard', seat, objectId: find(s, seat, name), to }).state;
 
 export function resolveAll(s: GameState): GameState {
   while (s.pending?.kind === 'priority' && s.stack.length > 0) s = decide(s, { kind: 'pass' }).state;

@@ -47,7 +47,7 @@ describe('manualOnly + assists', () => {
     let s = game();
     s = place(s, 0, 'Swamp');
     const id = [...s.zones[0]!.hand, ...s.zones[0]!.library].find((o) => objectView(s, o).name === 'Test Court of Assists')!;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'hand' }).state;
+    s = act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'hand' }).state;
     const inHand = s.zones[0]!.hand.find((o) => objectView(s, o).name === 'Test Court of Assists')!;
     expect(objectView(s, inHand).scripted).toBe(false);
     s = decide(s, { kind: 'cast', objectId: inHand }).state;

@@ -60,7 +60,7 @@ function find(s: GameState, seat: Seat, name: string): number {
   return id;
 }
 const toZone = (s: GameState, seat: Seat, name: string, to: 'hand' | 'graveyard' | 'battlefield') =>
-  act(s, { type: 'manual.moveCard', seat, objectId: find(s, seat, name), to }).state;
+  act(fixtures.showTo(s, seat, find(s, seat, name)), { type: 'manual.moveCard', seat, objectId: find(s, seat, name), to }).state;
 
 function lands(s: GameState, seat: Seat, name: string, n: number): GameState {
   for (let i = 0; i < n; i++) s = place(s, seat, name);

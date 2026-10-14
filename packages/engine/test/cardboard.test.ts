@@ -49,8 +49,8 @@ describe('manual.counter', () => {
         ],
       }),
     );
-    let s = act(r.state, { type: 'manual.moveCard', seat: 1, objectId: findInHand(r.state, 0, 'Forest')!, to: 'battlefield' }).state;
-    s = act(s, { type: 'manual.moveCard', seat: 1, objectId: findInHand(s, 0, 'Forest')!, to: 'battlefield' }).state;
+    let s = act(fixtures.showTo(r.state, 1, findInHand(r.state, 0, 'Forest')!), { type: 'manual.moveCard', seat: 1, objectId: findInHand(r.state, 0, 'Forest')!, to: 'battlefield' }).state;
+    s = act(fixtures.showTo(s, 1, findInHand(s, 0, 'Forest')!), { type: 'manual.moveCard', seat: 1, objectId: findInHand(s, 0, 'Forest')!, to: 'battlefield' }).state;
     for (const id of s.battlefield.filter((oid) => s.objects[oid]!.controller === 1)) {
       s = act(s, { type: 'manual.setController', seat: 1, objectId: id, controller: 0 }).state;
     }
@@ -74,12 +74,12 @@ describe('manual.counter', () => {
     let s = passUntil(lands(r.state, 0, 'Forest', 2), atStep(0, 'main1'));
     s = place(s, 0, 'Island');
     const bear = findInHand(s, 0, 'Test Bear') ?? s.zones[0]!.library.find((id) => objectView(s, id).name === 'Test Bear');
-    if (bear && !findInHand(s, 0, 'Test Bear')) s = act(s, { type: 'manual.moveCard', seat: 0, objectId: bear, to: 'hand' }).state;
+    if (bear && !findInHand(s, 0, 'Test Bear')) s = act(fixtures.showTo(s, 0, bear), { type: 'manual.moveCard', seat: 0, objectId: bear, to: 'hand' }).state;
     s = decide(s, { kind: 'cast', objectId: findInHand(s, 0, 'Test Bear')! }).state;
     const bearStack = s.stack[0]!.stackId;
     const counter =
       findInHand(s, 0, 'Unscripted Counter') ?? s.zones[0]!.library.find((id) => objectView(s, id).name === 'Unscripted Counter');
-    if (counter && !findInHand(s, 0, 'Unscripted Counter')) s = act(s, { type: 'manual.moveCard', seat: 0, objectId: counter, to: 'hand' }).state;
+    if (counter && !findInHand(s, 0, 'Unscripted Counter')) s = act(fixtures.showTo(s, 0, counter), { type: 'manual.moveCard', seat: 0, objectId: counter, to: 'hand' }).state;
     s = decide(s, { kind: 'cast', objectId: findInHand(s, 0, 'Unscripted Counter')! }).state;
     expect(s.stack).toHaveLength(2);
     s = passUntil(s, (x) => x.pending?.kind === 'resolveUnscripted');

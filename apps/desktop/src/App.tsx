@@ -51,7 +51,7 @@ export function App() {
   const table = useTable(source);
   // Art of decklists other seats pasted (ADR-055) arrives after the first
   // paint, so the table subscribes and repaints when it lands.
-  useRemoteArt(source);
+  useRemoteArt(source, table.snapshot.view);
   useSyncExternalStore(subscribeArt, artVersion);
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table, setInspected);

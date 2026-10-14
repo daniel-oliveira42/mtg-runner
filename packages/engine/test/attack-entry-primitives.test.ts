@@ -37,7 +37,7 @@ const named = (s: GameState, name: string) => s.battlefield.filter((id) => objec
 function put(s: GameState, seat: Seat, name: string, to: 'battlefield' | 'exile' = 'battlefield'): GameState {
   const z = s.zones[seat]!;
   const id = [...z.hand, ...z.library].find((o) => objectView(s, o).name === name)!;
-  return act(s, { type: 'manual.moveCard', seat, objectId: id, to }).state;
+  return act(fixtures.showTo(s, seat, id), { type: 'manual.moveCard', seat, objectId: id, to }).state;
 }
 const settle = (s: GameState) => passUntil(s, (x) => x.pending?.kind !== 'priority' || (x.stack.length === 0 && x.triggerBatches.length === 0));
 const main1 = (s: GameState, seat: Seat) => passUntil(s, (x) => x.turn.active === seat && x.turn.step === 'main1' && x.pending?.kind === 'priority' && x.stack.length === 0);

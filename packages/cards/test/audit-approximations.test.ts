@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { type GameState } from '@mtg-runner/engine';
+import { fixtures, type GameState } from '@mtg-runner/engine';
 import { act, decide, passUntil } from '../../engine/test/helpers';
 import { activate, game, mana } from './auditGame';
 import { nameOf, onField, put } from './deckGame';
@@ -45,8 +45,8 @@ it('Dreadhorde Invasion with no Army creates one and puts the counter on it with
 it('Prosper makes a Treasure for a land played from exile, not for one put onto the battlefield from exile', () => {
   let s = put(put(game(['Prosper, Tome-Bound', 'Mountain']), 0, 'Prosper, Tome-Bound', 'battlefield'), 0, 'Mountain', 'hand');
   const [a, b] = s.zones[0]!.library.filter(id => nameOf(s, id) === 'Mountain');
-  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: a!, to: 'exile' }).state;
-  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: b!, to: 'exile' }).state;
+  s = act(fixtures.showTo(s, 0, a!), { type: 'manual.moveCard', seat: 0, objectId: a!, to: 'exile' }).state;
+  s = act(fixtures.showTo(s, 0, b!), { type: 'manual.moveCard', seat: 0, objectId: b!, to: 'exile' }).state;
   const [ea, eb] = s.zones[0]!.exile;
   s = settle(act(s, { type: 'manual.moveCard', seat: 0, objectId: ea!, to: 'battlefield' }).state);
   expect(onField(s, 'Treasure')).toEqual([]);

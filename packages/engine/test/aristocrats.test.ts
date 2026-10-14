@@ -76,7 +76,7 @@ describe('-X/-X from a permanent that was cast with X', () => {
     s = place(place(s, 0, 'Test Bear'), 0, 'Test Bear');
     const z = s.zones[0]!;
     const wither = [...z.hand, ...z.library].find((id) => objectView(s, id).name === 'Test Wither')!;
-    if (!z.hand.includes(wither)) s = act(s, { type: 'manual.moveCard', seat: 0, objectId: wither, to: 'hand' }).state;
+    if (!z.hand.includes(wither)) s = act(fixtures.showTo(s, 0, wither), { type: 'manual.moveCard', seat: 0, objectId: wither, to: 'hand' }).state;
     const card = s.zones[0]!.hand.find((id) => objectView(s, id).name === 'Test Wither')!;
     s = decide(s, { kind: 'cast', objectId: card }).state;
     expect(s.pending?.kind).toBe('chooseX');

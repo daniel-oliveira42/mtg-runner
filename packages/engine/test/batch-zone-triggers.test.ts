@@ -65,7 +65,7 @@ it('the merged trigger carries the greatest mana value among the cards that left
   let s = setup(leaveWatcher.name, exileAll.name);
   for (const name of [fixtures.FOREST.name, fixtures.TEST_BEAR.name, fixtures.FOREST.name]) {
     const id = s.zones[0]!.library.find(o => objectView(s, o).name === name)!;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'graveyard' }).state;
+    s = act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'graveyard' }).state;
   }
   const life = s.players[0]!.life;
   s = settle(fire(s, exileAll.name));

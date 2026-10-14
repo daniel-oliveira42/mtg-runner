@@ -32,8 +32,10 @@ function setup(...names: string[]): GameState {
 const named = (s: GameState, name: string) => s.battlefield.filter(id => objectView(s, id).name === name);
 const fire = (s: GameState, name: string) => decide(s, { kind: 'activate', objectId: named(s, name)[0]!, abilityIndex: 0 }).state;
 const settle = (s: GameState) => passUntil(s, x => x.pending?.kind !== 'priority' || (x.stack.length === 0 && x.triggerBatches.length === 0));
-const fromLibrary = (s: GameState, name: string, to: 'graveyard' | 'exile') =>
-  act(s, { type: 'manual.moveCard', seat: 0, objectId: s.zones[0]!.library.find(id => objectView(s, id).name === name)!, to }).state;
+const fromLibrary = (s: GameState, name: string, to: 'graveyard' | 'exile') => {
+  const id = s.zones[0]!.library.find(o => objectView(s, o).name === name)!;
+  return act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to }).state;
+};
 
 it("choose 'stay' does not ask with a single candidate and leaves it in place as `chosen`", () => {
   let s = settle(fire(setup(marker.name, fixtures.TEST_BEAR.name), marker.name));
@@ -68,7 +70,7 @@ it('an exiled trigger counts your library and graveyard once per event, not othe
   s = settle(fire(s, exiler.name));
   expect(s.players[0]!.life).toBe(life + 2);
   s = settle(act(s, { type: 'manual.moveCard', seat: 0, objectId: named(s, exiler.name)[0]!, to: 'exile' }).state); // from the battlefield
-  s = settle(act(s, { type: 'manual.moveCard', seat: 1, objectId: s.zones[1]!.library[0]!, to: 'exile' }).state);
+  s = settle(act(fixtures.showTo(s, 1, s.zones[1]!.library[0]!), { type: 'manual.moveCard', seat: 1, objectId: s.zones[1]!.library[0]!, to: 'exile' }).state);
   expect(s.players[0]!.life).toBe(life + 2);
 });
 
