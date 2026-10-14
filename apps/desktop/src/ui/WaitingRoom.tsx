@@ -10,13 +10,15 @@ import type { PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { edgeHttpError } from '../game/edgeHttp';
 import {
   buildClientInvite,
+  forgetClaimedSeat,
   loadClaimedSeat,
+  loadSavedSeat,
   saveClaimedSeat,
   type ClaimedSeat,
 } from '../game/onlineInvite';
 import { SEATS } from '../game/setup';
 import type { TableSource } from '../game/useTable';
-import { Bot, Check, Link2, Minus, Play, Plus, ScrollText, SlidersHorizontal, UserRound } from 'lucide-react';
+import { Bot, Check, Link2, Minus, Play, Plus, ScrollText, SlidersHorizontal, Undo2, UserRound } from 'lucide-react';
 import { bundleByName, deckCard } from '../game/deckGallery';
 import { loadCustomDecks } from '../game/customDecks';
 import { deckSize, toDecklistText } from '../game/deckBuild';
@@ -26,6 +28,7 @@ import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
 import { DeckTile } from './frontdoor/DeckTile';
 import { DeckViewer } from './frontdoor/DeckViewer';
+import { AwayFor } from './AwayFor';
 
 export type BundleOption = {
   index: number;
@@ -34,6 +37,18 @@ export type BundleOption = {
 };
 
 export type CustomDeckStats = { name: string; stats: NonNullable<BundleOption['stats']> };
+
+/** A seat of the running game, as the room shows it to the invite (room.ts `gameSeats`). */
+export type GameSeat = {
+  seat: number;
+  name: string;
+  bot: boolean;
+  lost: boolean;
+  /** has a game socket right now */
+  connected: boolean;
+  /** host epoch ms it went away; null while connected or not yet counted away */
+  awaySince: number | null;
+};
 
 export type LobbyState = {
   phase: 'lobby' | 'playing';
@@ -46,11 +61,15 @@ export type LobbyState = {
   customDecks: Record<string, CustomDeckStats>;
   seatMap?: Record<string, number> | null;
   playerCount?: number | null;
+  /** only once the game is on */
+  game?: GameSeat[] | null;
 };
 
 type DeckError = { error: string; missing?: string[] };
 
 const RECONNECT_MS = 1_500;
+/** How often the "Partida em andamento" list asks the room again who is away. */
+const IN_PROGRESS_REFRESH_MS = 5_000;
 
 async function edgeFetch(url: string, init?: RequestInit): Promise<Response> {
   return fetch(url, { credentials: 'same-origin', ...init });
@@ -132,6 +151,8 @@ export function WaitingRoom({
   const [decklistText, setDecklistText] = useState('');
   const [deckError, setDeckError] = useState<DeckError | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
+  /** the game started without this browser holding a seat in it: pick one to go back to */
+  const [inProgress, setInProgress] = useState<GameSeat[] | null>(null);
   /** null = follow empty seats (fill all); otherwise 0..empty */
   const [botCount, setBotCount] = useState<number | null>(null);
   // ADR-051: same idea as Bots — whoever presses "Começar" is the host for this choice too.
@@ -254,8 +275,16 @@ export function WaitingRoom({
     [applyLobby, roomId, workerUrl],
   );
 
+  /** The game started without a seat for this browser: ask the room who sits where. */
+  const loadInProgress = useCallback(async () => {
+    const res = await edgeFetch(`${roomApi}?lobby=${encodeURIComponent(lobbyToken)}`).catch(() => null);
+    if (!res?.ok) return;
+    const state = (await res.json()) as LobbyState;
+    setInProgress((state.game ?? []).filter((g) => !g.bot));
+  }, [lobbyToken, roomApi]);
+
   const claim = useCallback(
-    async (opts: { prefer?: Seat; deckIndex?: number; decklistText?: string } = {}) => {
+    async (opts: { prefer?: Seat; deckIndex?: number; decklistText?: string; takeover?: Seat } = {}) => {
       setClaiming(true);
       setError(null);
       setDeckError(null);
@@ -267,6 +296,8 @@ export function WaitingRoom({
             lobbyToken,
             token: claimedRef.current?.token,
             prefer: opts.prefer,
+            seat: opts.takeover,
+            takeover: opts.takeover !== undefined || undefined,
             deckIndex: opts.deckIndex,
             decklistText: opts.decklistText,
           }),
@@ -278,6 +309,14 @@ export function WaitingRoom({
         }
         if (res.status === 409) {
           const body = (await res.json().catch(() => ({}))) as { error?: string };
+          if (body.error === 'started') {
+            // the game is on and holds no seat for this token (none, or one taken over since)
+            claimedRef.current = null;
+            setClaimed(null);
+            forgetClaimedSeat(roomId);
+            await loadInProgress();
+            return null;
+          }
           setError(
             body.error === 'full'
               ? tr("Sala cheia — os quatro assentos já estão ocupados.")
@@ -300,9 +339,13 @@ export function WaitingRoom({
           setError(tr("Não foi possível sentar ({0}).", [res.status]));
           return null;
         }
-        const data = (await res.json()) as ClaimedSeat & { deckIndex?: number | null };
+        const data = (await res.json()) as ClaimedSeat & { phase?: LobbyState['phase'] };
         const next = { seat: data.seat, token: data.token, url: data.url };
         remember(next);
+        if (data.phase === 'playing') {
+          enterTable(next);
+          return next;
+        }
         const open = socketRef.current?.readyState === WebSocket.OPEN;
         if (!open) connectLobbyWs(next);
         return next;
@@ -310,7 +353,7 @@ export function WaitingRoom({
         setClaiming(false);
       }
     },
-    [connectLobbyWs, lobbyToken, roomApi],
+    [connectLobbyWs, enterTable, loadInProgress, lobbyToken, roomApi, roomId],
   );
 
   useEffect(() => {
@@ -319,25 +362,35 @@ export function WaitingRoom({
     if (existing) {
       claimedRef.current = existing;
       setClaimed(existing);
-      // Reload of a room that already started: the lobby WebSocket would be
-      // routed to the game side and never push a `lobby` message, so the state
-      // comes over HTTP once and `applyLobby` walks straight into the table.
-      void edgeFetch(`${roomApi}?lobby=${encodeURIComponent(lobbyToken)}`)
-        .then((res) => (res.ok ? (res.json() as Promise<LobbyState>) : null))
-        .then((state) => {
-          if (intentionalClose.current || joined.current) return;
-          if (state) applyLobby(state, existing);
-          if (!joined.current) connectLobbyWs(existing);
-        })
-        .catch(() => {
-          if (!intentionalClose.current && !joined.current) connectLobbyWs(existing);
-        });
       autoClaimed.current = true;
+      // This tab's seat (F5): the claim tells whether the token still holds it —
+      // in the lobby it refreshes it, in a running game it goes straight back to
+      // the table, and a seat someone took over lands on "Partida em andamento".
+      void claim().then((next) => {
+        const still = claimedRef.current;
+        if (!next && still) connectLobbyWs(still);
+      });
     } else if (!autoClaimed.current) {
       autoClaimed.current = true;
-      void claim({ prefer: preferSeat }).then((next) => {
-        if (!next) autoClaimed.current = false;
-      });
+      const sit = () =>
+        claim({ prefer: preferSeat }).then((next) => {
+          if (!next) autoClaimed.current = false;
+        });
+      const saved = loadSavedSeat(roomId);
+      if (!saved) void sit();
+      // Another tab of this browser held a seat (the old one was closed). Only a
+      // running game takes it back; in the lobby this tab sits on its own, so one
+      // browser can still fill several lobby seats.
+      else
+        void edgeFetch(`${roomApi}?lobby=${encodeURIComponent(lobbyToken)}`)
+          .then((res) => (res.ok ? (res.json() as Promise<LobbyState>) : null))
+          .catch(() => null)
+          .then((state) => {
+            if (intentionalClose.current || joined.current) return;
+            if (state?.phase !== 'playing') return void sit();
+            claimedRef.current = saved;
+            void claim();
+          });
     }
     return () => {
       intentionalClose.current = true;
@@ -353,6 +406,20 @@ export function WaitingRoom({
       socketRef.current = null;
     };
   }, [applyLobby, claim, connectLobbyWs, lobbyToken, preferSeat, roomApi, roomId]);
+
+  const showingInProgress = inProgress !== null;
+  useEffect(() => {
+    if (!showingInProgress) return;
+    const interval = window.setInterval(() => void loadInProgress(), IN_PROGRESS_REFRESH_MS);
+    return () => window.clearInterval(interval);
+  }, [loadInProgress, showingInProgress]);
+
+  const takeOver = (g: GameSeat) => {
+    const ask = g.connected
+      ? tr("{0} está conectado agora. Assumir o assento derruba a outra conexão. Continuar?", [g.name])
+      : tr("Voltar ao assento de {0}? Os outros vão ver que você voltou de outro aparelho.", [g.name]);
+    if (window.confirm(ask)) void claim({ takeover: g.seat as Seat });
+  };
 
   const pickDeck = (deckIndex: number) => {
     if (!claimed) return;
@@ -453,6 +520,38 @@ export function WaitingRoom({
   }, [myArt, onArt]);
   const viewingBundle = catalogBundle(viewing);
   const locked = lobby.phase !== 'lobby';
+
+  if (inProgress) {
+    return (
+      <Frame title={tr("Partida em andamento")} subtitle={tr("volte ao seu assento; os outros veem o aviso")} onBack={onBack}>
+        {inProgress.length ? (
+          <ul className="mydecks">
+            {inProgress.map((g) => (
+              <li key={g.seat}>
+                <button type="button" className="btn-ghost" disabled={claiming} onClick={() => takeOver(g)}>
+                  <strong>
+                    <Icon icon={Undo2} size={14} /> {tr("Voltar ao assento de {0}", [g.name])}
+                  </strong>
+                  <span>
+                    {g.lost
+                      ? tr("fora da partida")
+                      : g.connected
+                        ? tr("conectado agora")
+                        : g.awaySince !== null
+                          ? <>{tr("ausente há")}{' '}<AwayFor since={g.awaySince} /></>
+                          : tr("ainda não entrou")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="banner">{tr("Não há assento de pessoa para voltar nesta partida.")}</p>
+        )}
+        {error ? <div className="banner banner--error">{errorMessage(error)}</div> : null}
+      </Frame>
+    );
+  }
 
   return (
     <Frame title={tr("Sala de espera")} subtitle={tr("todo mundo escolhe um deck; quem apertar Começar sobe a mesa")} onBack={onBack} width="wide">

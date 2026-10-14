@@ -13,7 +13,10 @@
  *   eval <seat> <file.js>                            async function body run in the seat's page
  *   click <seat> <selector | x,y> [--button right] [--mod Shift]
  *   hover <seat> <x,y> · key <seat> <key> · drag <seat> <x,y> <x,y> [--mod Shift]
- *   goto <seat> <url> · reload <seat> · close <seat> · add · viewport <seat|all> <w> <h> · logs · stop
+ *   goto <seat> <url> · reload <seat> · tab <seat> [url] · close <seat> · add · viewport <seat|all> <w> <h> · logs · stop
+ *
+ * `tab` closes the seat's tab and opens another in the same browser (its localStorage stays); `close` drops the
+ * whole context, as if that browser were gone, and `add` opens a new one (another device).
  *
  * Needs Vite on :1420 (`pnpm --filter @mtg-runner/desktop dev`) and the local edge on :8787 (`pnpm edge:dev`).
  * The in-app browser pane cannot stand in for this: a hidden pane stops requestAnimationFrame and the pregame
@@ -110,13 +113,16 @@ async function serve(flags: Flags): Promise<void> {
 
   async function addSeat(): Promise<number> {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-    const page = await ctx.newPage();
     const i = pages.length;
+    ctxs.push(ctx);
+    pages.push(await openTab(i));
+    return i;
+  }
+  async function openTab(i: number): Promise<any> {
+    const page = await ctxs[i].newPage();
     page.on('console', (m: any) => { if (m.type() === 'error') logs.push(`[${i}] ${m.text()}`); });
     page.on('pageerror', (e: Error) => logs.push(`[${i}] pageerror: ${e.message}`));
-    ctxs.push(ctx);
-    pages.push(page);
-    return i;
+    return page;
   }
   for (let i = 0; i < Number(flags.seats ?? 4); i++) await addSeat();
 
@@ -223,6 +229,13 @@ async function serve(flags: Flags): Promise<void> {
     },
     async goto([seat, url]) { await pages[Number(seat)].goto(url); return 'ok'; },
     async reload([seat]) { await pages[Number(seat)].reload(); return 'ok'; },
+    async tab([seat, url]) {
+      const i = Number(seat);
+      await pages[i].close();
+      pages[i] = await openTab(i);
+      if (url) await pages[i].goto(url);
+      return 'aba nova';
+    },
     async close([seat]) { await ctxs[Number(seat)].close(); return 'fechado'; },
     async add() { return addSeat(); },
     async viewport([seat, vw, vh]) {
@@ -243,8 +256,10 @@ async function serve(flags: Flags): Promise<void> {
           const { cmd, pos, flags: f } = JSON.parse(body) as { cmd: string; pos: string[]; flags: Flags };
           const handler = handlers[cmd];
           if (!handler) throw new Error(`comando desconhecido: ${cmd}`);
+          // the answer first: a handler that throws must still get its 500, not a second writeHead
+          const out = JSON.stringify((await handler(pos, f)) ?? null);
           res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify((await handler(pos, f)) ?? null));
+          res.end(out);
         } catch (e) {
           res.writeHead(500);
           res.end(String((e as Error)?.stack ?? e));

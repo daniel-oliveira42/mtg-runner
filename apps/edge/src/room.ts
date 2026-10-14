@@ -145,11 +145,18 @@ export class Room implements DurableObject {
     }
   }
 
-  private reattachSinks(): void {
+  /**
+   * Rebuild the Host's sinks from the sockets the platform kept (they outlive
+   * the isolate through hibernation), then tell everyone who is away. Those
+   * sockets already hold the board, so nothing is resent. `closing` is left
+   * out: getWebSockets() still lists a socket in the middle of its own close.
+   */
+  private reattachSinks(closing?: WebSocket): void {
     if (!this.host || !this.meta) return;
     const n = this.meta.playerCount ?? 4;
     for (let seat = 0; seat < n; seat++) this.host.disconnect(seat as Seat, { silent: true });
     for (const ws of this.ctx.getWebSockets()) {
+      if (ws === closing) continue;
       const att = readAttachment(ws);
       if (!att || att.kind !== 'game') continue;
       const seat = att.seat;
@@ -162,7 +169,7 @@ export class Room implements DurableObject {
             /* socket already closing */
           }
         },
-        { silent: true },
+        { silent: true, rebind: true },
       );
     }
     this.live = true;
@@ -174,11 +181,92 @@ export class Room implements DurableObject {
     this.reattachSinks();
   }
 
+  /** Presence fan-out that works whether or not the isolate woke from hibernation. */
+  private refreshPresence(): void {
+    if (!this.host) return;
+    if (this.live) this.host.broadcastPresence();
+    else this.reattachSinks();
+  }
+
+  /** The host snapshot alone — presence bookkeeping, without counting as table activity. */
+  private async persistHost(): Promise<void> {
+    const snap = this.host?.snapshot();
+    if (snap) await this.ctx.storage.put('host', snap);
+  }
+
   private async scheduleNextAlarm(): Promise<void> {
     if (!this.meta) return;
     await this.ctx.storage.setAlarm(
-      nextAlarmAt(this.meta.lastActiveAt, this.meta.lobbyGrace, ROOM_TTL_MS),
+      nextAlarmAt(this.meta.lastActiveAt, this.meta.lobbyGrace, ROOM_TTL_MS, Date.now(), this.host?.presenceDueAt() ?? null),
     );
+  }
+
+  private claimedPayload(seat: number) {
+    const key = String(seat);
+    const custom = this.meta!.customDecks[key];
+    return {
+      seat,
+      token: this.meta!.tokens[key],
+      phase: this.meta!.phase,
+      deckIndex: this.meta!.deckPicks[key] ?? null,
+      customDeck: custom ? { name: custom.name, stats: custom.stats } : null,
+    };
+  }
+
+  /**
+   * Claim once the game is on. A token this browser saved still names its seat
+   * → straight back to it, nothing changes. Otherwise `takeover` sits on a
+   * human seat from another device: the seat's token rotates, its old socket
+   * closes with 4409 and the rest of the table hears `seatReclaimed`. Any human
+   * seat can be taken, away or not — among friends a half-open socket that the
+   * room still thinks is live must not lock its owner out; the old device and
+   * everyone else are told.
+   */
+  private async claimInGame(body: { token?: string; seat?: number; takeover?: boolean }): Promise<Response> {
+    const meta = this.meta!;
+    const n = meta.playerCount ?? 4;
+    const human = (s: number) => Number.isInteger(s) && s >= 0 && s < n && !meta.botSeats.includes(s as Seat);
+    if (body.token) {
+      for (const [s, tok] of Object.entries(meta.tokens)) {
+        if (human(Number(s)) && timingSafeEqual(body.token, tok)) return Response.json(this.claimedPayload(Number(s)));
+      }
+    }
+    if (body.takeover !== true || body.seat === undefined) return Response.json({ error: 'started' }, { status: 409 });
+    const seat = body.seat;
+    if (!human(seat)) return Response.json({ error: 'invalid-seat' }, { status: 400 });
+    meta.tokens[String(seat)] = randomToken();
+    await this.persist();
+    const notice = JSON.stringify({ type: 'seatReclaimed', seat } satisfies FromWorker);
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = readAttachment(ws);
+      if (att?.kind !== 'game') continue;
+      try {
+        if (att.seat === seat) ws.close(4409, 'replaced');
+        else ws.send(notice);
+      } catch {
+        /* closing */
+      }
+    }
+    edgeLog('room.takeover', { roomId: roomIdOf(this.ctx), seat });
+    return Response.json(this.claimedPayload(seat));
+  }
+
+  /** Who sits where in a running game, for the invite's "Voltar ao assento" — names and presence are public. */
+  private gameSeats(now: number) {
+    if (!this.host || !this.meta) return null;
+    const state = this.host.getState();
+    if (!state) return null;
+    this.ensureLive();
+    const away = new Map(this.host.presence(now).map((a) => [a.seat, a.since]));
+    const sockets = this.ctx.getWebSockets();
+    return state.players.map((p, seat) => ({
+      seat,
+      name: p.name,
+      bot: this.meta!.botSeats.includes(seat as Seat),
+      lost: !!p.lost,
+      connected: gameSocketsFor(sockets, seat as Seat).length > 0,
+      awaySince: away.get(seat as Seat) ?? null,
+    }));
   }
 
   private async persist(): Promise<void> {
@@ -208,6 +296,7 @@ export class Room implements DurableObject {
       ),
       seatMap: this.meta.seatMap ?? null,
       playerCount: this.meta.playerCount ?? null,
+      game: this.meta.phase === 'playing' ? this.gameSeats(now) : null,
     };
   }
 
@@ -257,6 +346,11 @@ export class Room implements DurableObject {
     await this.applyExpiredGraces();
 
     if (!this.meta) return;
+    // a seat that never connected may have just turned away (Host.presenceDueAt)
+    if (this.host && this.meta.phase === 'playing') {
+      this.refreshPresence();
+      await this.persistHost();
+    }
     if (Date.now() - this.meta.lastActiveAt >= ROOM_TTL_MS) {
       edgeLog('room.expired', { roomId: roomIdOf(this.ctx), phase: this.meta.phase });
       for (const ws of this.ctx.getWebSockets()) ws.close(1001, 'room expired');
@@ -341,6 +435,8 @@ export class Room implements DurableObject {
         deckIndex?: number;
         /** ADR-054: pasted decklist text, resolved against D1 — mutually exclusive with deckIndex */
         decklistText?: string;
+        /** after start: sit on `seat` from another device (claimInGame) */
+        takeover?: boolean;
       } = {};
       try {
         body = (await request.json()) as typeof body;
@@ -350,6 +446,7 @@ export class Room implements DurableObject {
       if (!body.lobbyToken || !timingSafeEqual(body.lobbyToken, this.meta.lobbyToken)) {
         return Response.json({ error: 'invalid lobby token' }, { status: 403 });
       }
+      if (this.meta.phase === 'playing') return this.claimInGame(body);
       const now = Date.now();
       const live = this.liveLobbySeats();
       // Refresh if the client already holds a seat token (seat is fixed).
@@ -410,14 +507,7 @@ export class Room implements DurableObject {
       await this.persist();
       this.broadcastLobby();
       edgeLog('room.claim', { roomId: roomIdOf(this.ctx), seat: result.seat, phase: this.meta.phase });
-      const custom = this.meta.customDecks[seatKey];
-      const claimed = {
-        seat: result.seat,
-        token: this.meta.tokens[seatKey],
-        phase: this.meta.phase,
-        deckIndex: this.meta.deckPicks[seatKey] ?? null,
-        customDeck: custom ? { name: custom.name, stats: custom.stats } : null,
-      };
+      const claimed = this.claimedPayload(result.seat);
       if (deckError) return Response.json({ ...claimed, deckError }, { status: 422 });
       return Response.json(claimed);
     }
@@ -690,8 +780,7 @@ export class Room implements DurableObject {
       // identity so a displaced socket's close doesn't clobber the sink that just
       // replaced it (I4, ADR-050).
       if (otherHoldsSeat(this.ctx.getWebSockets(), att.seat, ws)) return;
-      if (this.host) this.host.disconnect(att.seat);
-      this.live = false;
+      await this.seatLeft(ws);
       return;
     }
     if (!this.meta || this.meta.phase !== 'lobby') return;
@@ -710,9 +799,20 @@ export class Room implements DurableObject {
     const att = readAttachment(ws);
     if (att?.kind === 'game' && this.host) {
       if (otherHoldsSeat(this.ctx.getWebSockets(), att.seat, ws)) return;
-      this.host.disconnect(att.seat);
-      this.live = false;
+      await this.seatLeft(ws);
     }
+  }
+
+  /**
+   * A game socket is gone. The isolate may have just woken from hibernation
+   * for this close alone, with no sinks, so a plain `host.disconnect` would
+   * tell nobody: rebuild the sinks from the sockets still open (all but this
+   * one), which also broadcasts the new presence.
+   */
+  private async seatLeft(ws: WebSocket): Promise<void> {
+    if (!this.host) return;
+    this.reattachSinks(ws);
+    await this.persistHost();
   }
 }
 

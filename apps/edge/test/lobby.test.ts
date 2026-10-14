@@ -124,6 +124,13 @@ describe('waiting-room occupancy', () => {
     expect(nextAlarmAt(lastActive, {}, ttl, lastActive)).toBe(lastActive + ttl);
   });
 
+  it('wakes up for a game seat that never connected turning away', () => {
+    const lastActive = 1_000_000;
+    const ttl = 6 * 60 * 60 * 1000;
+    expect(nextAlarmAt(lastActive, {}, ttl, lastActive, lastActive + 20_000)).toBe(lastActive + 20_000);
+    expect(nextAlarmAt(lastActive, {}, ttl, lastActive, null)).toBe(lastActive + ttl);
+  });
+
   it('lists seats whose reconnect grace has elapsed without a live socket', () => {
     const now = 50_000;
     const grace = { '0': now - 1, '2': now + LOBBY_GRACE_MS };

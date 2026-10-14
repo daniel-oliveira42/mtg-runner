@@ -113,6 +113,8 @@ export interface Table {
    * Populated from `{type:'presence'}` after a short grace so F5 does not flash.
    */
   awaySeats: ReadonlySet<Seat>;
+  /** host epoch ms each away seat left at, for "ausente há 0:45" */
+  awaySince: ReadonlyMap<Seat, number>;
   log: GameEvent[];
   narrative: NarrativeSnapshot;
   diagnosticLines: string[];
@@ -127,6 +129,8 @@ export interface Table {
   rewound: { by: Seat; undone: string[] } | null;
   /** last table-wide restart (network), for a "fulano reiniciou" banner — null once dismissed */
   restarted: { by: Seat } | null;
+  /** last seat someone took over from another device through the invite — null once dismissed */
+  reclaimed: Seat | null;
   /** live pings, at most one per seat — a newer one from the same seat replaces it */
   pings: readonly PingFx[];
   /** point something out to the whole table */
@@ -153,6 +157,7 @@ export interface Table {
   rewind(to: number): void;
   clearRewound(): void;
   clearRestarted(): void;
+  clearReclaimed(): void;
 }
 
 export function useTable(source: TableSource | null): Table {
@@ -200,6 +205,8 @@ export function useTable(source: TableSource | null): Table {
   const [anchors, setAnchors] = useState<RewindAnchor[]>([]);
   const [rewound, setRewound] = useState<{ by: Seat; undone: string[] } | null>(null);
   const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
+  const [reclaimed, setReclaimed] = useState<Seat | null>(null);
+  const [awaySince, setAwaySince] = useState<ReadonlyMap<Seat, number>>(() => new Map());
   const [pings, setPings] = useState<readonly PingFx[]>([]);
   const pingSeq = useRef(0);
   const pingTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -250,6 +257,7 @@ export function useTable(source: TableSource | null): Table {
     setAnchors([]);
     setRewound(null);
     setRestarted(null);
+    setReclaimed(null);
     setError(null);
     setConnected(true);
     setDisconnectReason(null);
@@ -259,6 +267,7 @@ export function useTable(source: TableSource | null): Table {
     for (const t of awayTimersRef.current.values()) clearTimeout(t);
     awayTimersRef.current.clear();
     setAwaySeats(new Set());
+    setAwaySince(new Map());
     for (const t of pingTimers.current.values()) clearTimeout(t);
     pingTimers.current.clear();
     setPings([]);
@@ -391,6 +400,7 @@ export function useTable(source: TableSource | null): Table {
           if (source.mode !== 'network') return;
           {
             const next = new Set(m.away);
+            setAwaySince(new Map(m.away.map((s) => [s, m.since?.[s] ?? Date.now()])));
             for (const s of [...awayShownRef.current]) {
               if (!next.has(s)) awayShownRef.current.delete(s);
             }
@@ -411,6 +421,9 @@ export function useTable(source: TableSource | null): Table {
             }
             setAwaySeats(new Set(awayShownRef.current));
           }
+          return;
+        case 'seatReclaimed':
+          if (source.mode === 'network' && m.seat !== source.seat) setReclaimed(m.seat);
           return;
         case 'over':
           turnAlerts.clear();
@@ -614,6 +627,7 @@ export function useTable(source: TableSource | null): Table {
 
   const clearRewound = useCallback(() => setRewound(null), []);
   const clearRestarted = useCallback(() => setRestarted(null), []);
+  const clearReclaimed = useCallback(() => setReclaimed(null), []);
 
   // F6 expires on a later turn's own main 1 (same rule as Host.clearPassTurn)
   const view = snapshot.view;
@@ -643,6 +657,7 @@ export function useTable(source: TableSource | null): Table {
     reconnectAttempt,
     maxReconnectAttempts: MAX_ATTEMPTS,
     awaySeats,
+    awaySince,
     log: narrativeStore.snapshotFor(youSeat).raw,
     narrative,
     diagnosticLines: narrativeDiagnostics(narrativeStore.snapshotFor(youSeat)),
@@ -652,6 +667,7 @@ export function useTable(source: TableSource | null): Table {
     anchors,
     rewound,
     restarted,
+    reclaimed,
     pings,
     ping,
     cardLayoutId,
@@ -673,5 +689,6 @@ export function useTable(source: TableSource | null): Table {
     rewind,
     clearRewound,
     clearRestarted,
+    clearReclaimed,
   };
 }

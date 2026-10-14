@@ -28,11 +28,17 @@ import type { AwayOp, FromWorker, PingTarget, RewindAnchor, ViewStep } from './p
 
 export type Sink = (message: FromWorker) => void;
 
-/** Skip the presence fan-out while reattaching sinks after hibernation. */
-export type ConnectOpts = { silent?: boolean };
+/**
+ * `silent` skips the presence fan-out; `rebind` also skips the board catch-up,
+ * for a sink whose socket already has it (reattaching after hibernation).
+ */
+export type ConnectOpts = { silent?: boolean; rebind?: boolean };
 
 /** A seat's pings closer together than this are dropped — a held button or an autoclicker must not flood the table. */
 export const PING_THROTTLE_MS = 250;
+
+/** A human seat that has not connected this long after the game started counts as away, so the pregame can't hang on it. */
+export const NEVER_JOINED_AWAY_MS = 20_000;
 
 /** These never paint (AnimationQueue collapses them, animationQueue.ts) — skip project() for them too. */
 const SILENT_EVENTS = new Set(['priorityPassed', 'stepBegan']);
@@ -60,6 +66,8 @@ export interface HostSnapshot {
   defaultFullControl: boolean;
   /** Human seats that have connected at least once — drives `presence.away`. */
   seen?: Seat[];
+  /** When each away seat was first seen away, for `presence.since`. */
+  awaySince?: { seat: Seat; since: number }[];
   /** Completed identities are retained too, so delayed options cannot rearm them. */
   skipAheadSeen?: { seat: Seat; ids: string[] }[];
 }
@@ -77,6 +85,8 @@ export class Host {
   private readonly sinks = new Map<Seat | 'god', Sink>();
   /** Human seats that have held a sink at least once this game. */
   private readonly seen = new Set<Seat>();
+  /** away seat → when it was first found away; cleared when it connects again */
+  private readonly awaySince = new Map<Seat, number>();
   /** last accepted ping per seat, for PING_THROTTLE_MS */
   private readonly lastPing = new Map<Seat, number>();
   /**
@@ -119,8 +129,11 @@ export class Host {
   /** Registers a sink for a seat (or 'god'); if a game is already running, sends it the current board right away. */
   connect(viewer: Seat | 'god', sink: Sink, opts?: ConnectOpts): void {
     this.sinks.set(viewer, sink);
-    if (typeof viewer === 'number' && !this.bots.has(viewer)) this.seen.add(viewer);
-    if (this.state) {
+    if (typeof viewer === 'number') {
+      this.awaySince.delete(viewer);
+      if (!this.bots.has(viewer)) this.seen.add(viewer);
+    }
+    if (this.state && !opts?.rebind) {
       const view = this.timedView(this.state, viewer);
       sink({ type: 'view', view, pending: view.pending, anchors: this.anchors() });
       for (const [seat, ids] of this.skipAheadSeen) {
@@ -137,22 +150,59 @@ export class Host {
   }
 
   /**
-   * Human seats that connected earlier and currently have no sink. Bots and
-   * never-joined seats stay off the list — "ausente" means they left, not that
-   * they have not sat down yet.
+   * Human seats with no sink: the ones that connected earlier and left, and
+   * the ones that never connected once NEVER_JOINED_AWAY_MS has passed since
+   * the game started — before that they just have not sat down yet. Bots are
+   * never away. `since` is when each was first found away (the game start for
+   * a seat that never came).
    */
-  broadcastPresence(): void {
+  broadcastPresence(now = Date.now()): void {
     if (!this.state) return;
-    this.broadcast({ type: 'presence', away: this.awaySeats() });
+    const away = this.presence(now);
+    this.broadcast({
+      type: 'presence',
+      away: away.map((a) => a.seat),
+      since: Object.fromEntries(away.map((a) => [a.seat, a.since])),
+    });
   }
 
-  private awaySeats(): Seat[] {
-    const away: Seat[] = [];
-    for (const seat of this.seen) {
-      if (this.bots.has(seat)) continue;
-      if (!this.sinks.has(seat)) away.push(seat);
+  presence(now = Date.now()): { seat: Seat; since: number }[] {
+    if (!this.state) return [];
+    const startedAt = this.timing?.tableStartedAt ?? now;
+    const away: { seat: Seat; since: number }[] = [];
+    for (let i = 0; i < this.state.players.length; i++) {
+      const seat = i as Seat;
+      if (this.bots.has(seat) || this.sinks.has(seat)) continue;
+      const seen = this.seen.has(seat);
+      if (!seen && now - startedAt < NEVER_JOINED_AWAY_MS) continue;
+      let since = this.awaySince.get(seat);
+      if (since === undefined) {
+        since = seen ? now : startedAt;
+        this.awaySince.set(seat, since);
+      }
+      away.push({ seat, since });
     }
-    return away.sort((a, b) => a - b);
+    return away;
+  }
+
+  /**
+   * When a seat that never connected turns away, or null if none will. Nothing
+   * happens at that moment by itself: the caller wakes up then and calls
+   * broadcastPresence (room.ts schedules an alarm).
+   */
+  presenceDueAt(now = Date.now()): number | null {
+    if (!this.state) return null;
+    const due = (this.timing?.tableStartedAt ?? now) + NEVER_JOINED_AWAY_MS;
+    if (due <= now) return null;
+    for (let i = 0; i < this.state.players.length; i++) {
+      const seat = i as Seat;
+      if (!this.bots.has(seat) && !this.sinks.has(seat) && !this.seen.has(seat)) return due;
+    }
+    return null;
+  }
+
+  private isAway(seat: Seat): boolean {
+    return this.presence().some((a) => a.seat === seat);
   }
 
   hasBot(seat: Seat): boolean {
@@ -205,7 +255,7 @@ export class Host {
     if (!this.state) return 'no game';
     if (from === target) return 'not away';
     if (!this.sinks.has(from)) return 'not your seat';
-    if (!this.seen.has(target) || this.bots.has(target) || this.sinks.has(target)) return 'not away';
+    if (!this.isAway(target)) return 'not away';
     if (op === 'bot') return this.state.play === 'table' ? 'table mode has no bots' : bot ? null : 'bot controller required';
     if (op === 'concede') return null;
     if (this.state.play === 'table') return this.state.turn.number > 0 && this.state.turn.active === target ? null : 'cannot pass that turn';
@@ -344,6 +394,7 @@ export class Host {
       passTurnFromTurn: [...this.passTurnFromTurn.entries()].map(([seat, turn]) => ({ seat, turn })),
       defaultFullControl: this.defaultFullControl,
       seen: [...this.seen],
+      awaySince: [...this.awaySince].map(([seat, since]) => ({ seat, since })),
       skipAheadSeen: [...this.skipAheadSeen].map(([seat, ids]) => ({ seat, ids: [...ids] })),
     };
   }
@@ -374,6 +425,8 @@ export class Host {
     this.sinks.clear();
     this.seen.clear();
     for (const seat of snap.seen ?? []) this.seen.add(seat);
+    this.awaySince.clear();
+    for (const { seat, since } of snap.awaySince ?? []) this.awaySince.set(seat, since);
     // rewind ring is not part of the snapshot (ADR-045) — starts empty on wake
     this.history = [];
   }
@@ -469,6 +522,8 @@ export class Host {
   private async startInner(result: StepResult): Promise<void> {
     this.timing = undefined;
     this.timedTurn = 0;
+    // a seat that never came is away since this game's start, not the last one's
+    for (const seat of [...this.awaySince.keys()]) if (!this.seen.has(seat)) this.awaySince.delete(seat);
     this.updateTiming(result.steps[0]?.state ?? result.state);
     // a new game: `this.state` may still hold the previous one (restart), whose ids mean nothing here
     await this.run(result, undefined, null);
