@@ -7597,6 +7597,13 @@ button.playerbar__crest:hover,
   z-index: 51;
 }
 
+/* a seat that never came holds up the roll and the mulligans: "Eliminar" must
+   be clickable over both stages, or the pregame hangs on it */
+.banner--away {
+  position: relative;
+  z-index: 52;
+}
+
 .opening {
   top: var(--topbar-h);
   z-index: 50;

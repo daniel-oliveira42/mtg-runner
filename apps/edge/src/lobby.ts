@@ -70,14 +70,19 @@ export function dropSeat(
   return next;
 }
 
-/** Next Durable Object alarm: earliest lobby grace, else room TTL deadline. */
+/**
+ * Next Durable Object alarm: the earliest of the lobby graces, `wakeAt` (a
+ * game seat that never connected turning away) and the room TTL deadline.
+ */
 export function nextAlarmAt(
   lastActiveAt: number,
   lobbyGrace: Record<string, number> | undefined,
   ttlMs: number,
   now = Date.now(),
+  wakeAt: number | null = null,
 ): number {
   let next = lastActiveAt + ttlMs;
+  if (wakeAt !== null && wakeAt < next) next = wakeAt;
   if (lobbyGrace) {
     for (const dropAt of Object.values(lobbyGrace)) {
       if (dropAt < next) next = dropAt;

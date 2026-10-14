@@ -79,25 +79,77 @@ export function buildClientInvite(
 }
 
 const STORAGE_PREFIX = 'mtg-runner.room.';
+/** A room expires long before this (apps/edge/src/ttl.ts); older saved seats are swept on the next save. */
+const SAVED_SEAT_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 
 export type ClaimedSeat = { seat: Seat; token: string; url: string };
 
+/**
+ * The seat lives in two places. `sessionStorage` is this tab's own seat and
+ * wins on F5, so several tabs of one browser can still hold several lobby
+ * seats. `localStorage` is the browser's last seat in the room: a tab opened
+ * on the invite after the game started (the old one was closed) goes back to
+ * it without a click (loadSavedSeat).
+ */
 export function saveClaimedSeat(roomId: string, claimed: ClaimedSeat): void {
   try {
     sessionStorage.setItem(STORAGE_PREFIX + roomId, JSON.stringify(claimed));
   } catch {
     /* private mode */
   }
+  try {
+    const now = Date.now();
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(STORAGE_PREFIX)) continue;
+      const savedAt = (JSON.parse(localStorage.getItem(key) ?? '{}') as { savedAt?: number }).savedAt ?? 0;
+      if (now - savedAt > SAVED_SEAT_MAX_AGE_MS) localStorage.removeItem(key);
+    }
+    localStorage.setItem(STORAGE_PREFIX + roomId, JSON.stringify({ ...claimed, savedAt: now }));
+  } catch {
+    /* private mode, or a foreign value under the prefix */
+  }
 }
 
-export function loadClaimedSeat(roomId: string): ClaimedSeat | null {
+function parseClaimed(raw: string | null): ClaimedSeat | null {
+  if (!raw) return null;
   try {
-    const raw = sessionStorage.getItem(STORAGE_PREFIX + roomId);
-    if (!raw) return null;
     const v = JSON.parse(raw) as ClaimedSeat;
     if (typeof v.seat !== 'number' || !v.token || !v.url) return null;
-    return v;
+    return { seat: v.seat, token: v.token, url: v.url };
   } catch {
     return null;
+  }
+}
+
+/** This tab's seat in the room. */
+export function loadClaimedSeat(roomId: string): ClaimedSeat | null {
+  try {
+    return parseClaimed(sessionStorage.getItem(STORAGE_PREFIX + roomId));
+  } catch {
+    return null;
+  }
+}
+
+/** This browser's last seat in the room, from any tab — only worth using once the game is on. */
+export function loadSavedSeat(roomId: string): ClaimedSeat | null {
+  try {
+    return parseClaimed(localStorage.getItem(STORAGE_PREFIX + roomId));
+  } catch {
+    return null;
+  }
+}
+
+/** The room no longer takes this seat's token (someone took it over): drop it everywhere. */
+export function forgetClaimedSeat(roomId: string): void {
+  try {
+    sessionStorage.removeItem(STORAGE_PREFIX + roomId);
+  } catch {
+    /* private mode */
+  }
+  try {
+    localStorage.removeItem(STORAGE_PREFIX + roomId);
+  } catch {
+    /* private mode */
   }
 }

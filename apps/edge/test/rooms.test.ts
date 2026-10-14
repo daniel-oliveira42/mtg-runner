@@ -10,11 +10,32 @@ import type { Env } from '../src/room';
 /** A Durable Object id: the room id is its string form. */
 const objectId = (name: string) => ({ toString: () => name, equals: (o: { toString(): string }) => o.toString() === name, name });
 
-function memoryState(name: string) {
-  const data = new Map<string, unknown>();
+/** A hibernatable socket as the room sees it: an attachment, what it was sent, how it was closed. */
+class FakeSocket {
+  sent: unknown[] = [];
+  closed: { code: number; reason: string } | null = null;
+  constructor(private att: unknown = null) {}
+  serializeAttachment(att: unknown) {
+    this.att = att;
+  }
+  deserializeAttachment() {
+    return this.att;
+  }
+  send(m: string) {
+    this.sent.push(JSON.parse(m));
+  }
+  close(code: number, reason: string) {
+    this.closed = { code, reason };
+  }
+}
+
+/** Storage and sockets outlive the object, as they do through hibernation: a second Room over the same pair is a wake-up. */
+function memoryState(name: string, data = new Map<string, unknown>(), sockets: FakeSocket[] = []) {
   let ready: Promise<unknown> = Promise.resolve();
   const state = {
     id: objectId(name),
+    data,
+    sockets,
     storage: {
       get: async (key: string) => structuredClone(data.get(key)),
       put: async (key: string, value: unknown) => void data.set(key, structuredClone(value)),
@@ -23,7 +44,7 @@ function memoryState(name: string) {
       getAlarm: async () => null,
       deleteAlarm: async () => {},
     },
-    getWebSockets: () => [],
+    getWebSockets: () => sockets,
     acceptWebSocket: () => {},
     setWebSocketAutoResponse: () => {},
     blockConcurrencyWhile: (fn: () => Promise<unknown>) => (ready = fn()),
@@ -32,8 +53,11 @@ function memoryState(name: string) {
   return state;
 }
 
+type MemoryRoom = { room: Room; ready: () => Promise<unknown>; state: ReturnType<typeof memoryState> };
+const roomsOf = new WeakMap<Env, Map<string, MemoryRoom>>();
+
 function memoryEnv(): Env {
-  const rooms = new Map<string, { room: Room; ready: () => Promise<unknown> }>();
+  const rooms = new Map<string, MemoryRoom>();
   let next = 0;
   const env = {} as Env;
   Object.assign(env, {
@@ -47,7 +71,7 @@ function memoryEnv(): Env {
         const name = id.toString();
         if (!rooms.has(name)) {
           const state = memoryState(name);
-          rooms.set(name, { room: new Room(state as never, env), ready: state.ready });
+          rooms.set(name, { room: new Room(state as never, env), ready: state.ready, state });
         }
         const { room, ready } = rooms.get(name)!;
         // workerd holds every request until the constructor's load settles
@@ -59,7 +83,18 @@ function memoryEnv(): Env {
       get: () => ({ fetch: async () => Response.json({ ok: true }) }),
     },
   });
+  roomsOf.set(env, rooms);
   return env;
+}
+
+/** Wake the room's object again over the storage and sockets it left behind. */
+async function wake(env: Env, roomId: string): Promise<MemoryRoom> {
+  const old = roomsOf.get(env)!.get(roomId)!;
+  const state = memoryState(roomId, old.state.data, old.state.sockets);
+  const woken = { room: new Room(state as never, env), ready: state.ready, state };
+  await woken.ready();
+  roomsOf.get(env)!.set(roomId, woken);
+  return woken;
 }
 
 const call = (env: Env, path: string, init?: RequestInit) => worker.fetch(new Request(`https://edge.example${path}`, init), env);
@@ -112,5 +147,109 @@ describe('GET /rooms/:id/art', () => {
     expect(await bySeat.json()).toEqual({ art: {}, artBack: {}, printArt: {}, printArtBack: {} });
     const wrongSeat = await call(env, `/rooms/${roomId}/art?seat=${(seat.seat + 1) % 4}&token=${seat.token}`);
     expect(wrongSeat.status).toBe(403);
+  });
+});
+
+type Seated = { seat: number; token: string; url: string };
+
+/** A hand-played table with `n` people on catalog decks, already started. */
+async function startedTable(env: Env, n: number) {
+  const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+  const seats: Seated[] = [];
+  for (let i = 0; i < n; i++) seats.push((await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: i })).json()) as Seated);
+  const start = await post(env, `/rooms/${roomId}/start`, { lobbyToken, play: 'table' });
+  expect(start.status).toBe(200);
+  return { roomId, lobbyToken, seats };
+}
+
+/** Game sockets the platform holds for the room, one per seat, as if each had connected. */
+function gameSockets(env: Env, roomId: string, seats: number[]): FakeSocket[] {
+  const { state } = roomsOf.get(env)!.get(roomId)!;
+  const made = seats.map((seat) => new FakeSocket({ kind: 'game', seat }));
+  state.sockets.push(...made);
+  return made;
+}
+
+type PresenceMsg = { type: 'presence'; away: number[]; since: Record<string, number> };
+const presences = (ws: FakeSocket) => ws.sent.filter((m): m is PresenceMsg => (m as { type?: string }).type === 'presence');
+
+describe('POST /rooms/:id/claim after the start', () => {
+  it('a saved token goes back to its seat; no token is told the game started', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, seats } = await startedTable(env, 2);
+    const back = await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seats[1]!.token });
+    expect(back.status).toBe(200);
+    expect(await back.json()).toMatchObject({ seat: 1, token: seats[1]!.token, phase: 'playing', url: seats[1]!.url });
+
+    const fresh = await post(env, `/rooms/${roomId}/claim`, { lobbyToken });
+    expect(fresh.status).toBe(409);
+    expect(await fresh.json()).toEqual({ error: 'started' });
+  });
+
+  it('takeover rotates the seat token, drops its old socket with 4409 and tells the rest of the table', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, seats } = await startedTable(env, 2);
+    const [ws0, ws1] = gameSockets(env, roomId, [0, 1]);
+
+    const res = await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 1, takeover: true });
+    expect(res.status).toBe(200);
+    const taken = (await res.json()) as Seated;
+    expect(taken.seat).toBe(1);
+    expect(taken.token).not.toBe(seats[1]!.token);
+    expect(taken.url).toBe(`wss://edge.example/rooms/${roomId}?seat=1&token=${taken.token}`);
+
+    expect(ws1!.closed).toEqual({ code: 4409, reason: 'replaced' });
+    expect(ws0!.sent).toContainEqual({ type: 'seatReclaimed', seat: 1 });
+    expect(ws1!.sent).toEqual([]);
+
+    // the old browser's token no longer holds the seat
+    const stale = await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seats[1]!.token });
+    expect(await stale.json()).toEqual({ error: 'started' });
+    const upgrade = await call(env, `/rooms/${roomId}?seat=1&token=${seats[1]!.token}`, { headers: { Upgrade: 'websocket' } });
+    expect(upgrade.status).toBe(403);
+  });
+
+  it('refuses a takeover of a seat that is not a person at the table', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = await startedTable(env, 2);
+    const res = await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 3, takeover: true });
+    expect(res.status).toBe(400);
+  });
+
+  it('the invite sees who sits where in the running game', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = await startedTable(env, 2);
+    gameSockets(env, roomId, [0]);
+    const lobby = (await (await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).json()) as { game: unknown[] };
+    expect(lobby.game).toEqual([
+      expect.objectContaining({ seat: 0, bot: false, lost: false, connected: true, awaySince: null }),
+      expect.objectContaining({ seat: 1, bot: false, lost: false, connected: false, awaySince: null }),
+    ]);
+  });
+});
+
+describe('presence when a game socket closes', () => {
+  it('reaches the others even when the object just woke from hibernation with no sinks', async () => {
+    const env = memoryEnv();
+    const { roomId } = await startedTable(env, 3);
+    const [ws0, ws1, ws2] = gameSockets(env, roomId, [0, 1, 2]);
+    // the seats connected, then the object hibernated; a message wakes it and
+    // rebuilds the sinks, so every seat counts as having connected
+    const first = await wake(env, roomId);
+    await first.room.webSocketMessage(ws0 as never, 'not json');
+    await first.room.webSocketClose(ws2 as never, 1001, 'gone', true);
+    expect(presences(ws0!).at(-1)?.away).toEqual([2]);
+
+    // hibernation: the sockets stay, the object and its sinks go
+    first.state.sockets.splice(first.state.sockets.indexOf(ws2!), 1);
+    const woken = await wake(env, roomId);
+    ws0!.sent = [];
+    await woken.room.webSocketClose(ws1 as never, 1001, 'gone', true);
+
+    const last = presences(ws0!).at(-1);
+    expect(last?.away).toEqual([1, 2]);
+    expect(Object.keys(last!.since).sort()).toEqual(['1', '2']);
+    // the open socket already had the board: only presence went out
+    expect(ws0!.sent.every((m) => (m as { type: string }).type === 'presence')).toBe(true);
   });
 });

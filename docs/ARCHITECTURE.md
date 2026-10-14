@@ -29,6 +29,8 @@ Bots recebem `project(state, seat)` — a mesma informação de um humano naquel
 - Sala nasce em `lobby`. `start` preenche vazios com `LinearBot`. Presença é WebSocket, sem poll HTTP.
 - Access protege o Pages (PIN + whitelist). HTTP do browser vai por `/api/edge` + `EDGE_PROXY_SECRET`. WebSocket autentica com token de assento. O hostname do Worker não leva Access (cookie cross-site quebra o SPA).
 - Reconexão: backoff no cliente; o assento que volta desloca o socket velho. O DO grava `GameState` a cada ação, então deploy e hibernação não acabam a partida.
+- Volta à partida: o token do assento fica no `localStorage`, então reabrir o convite no mesmo navegador volta à mesa sem clique; de outro aparelho, o convite mostra "Partida em andamento" e "Voltar ao assento", que gira o token, derruba o socket velho e avisa a mesa.
+- Presença: o fechamento de socket religa os sinks antes de transmitir, inclusive com o DO recém-acordado da hibernação; `presence.since` dá o tempo ausente. Assento que nunca conecta vira ausente 20 s depois do início (um alarme acorda o DO), e a mesa pode eliminá-lo no pré-jogo.
 - Rewind é um anel em memória, podado por turno, fora do snapshot. Log de ações persistido e replay não existem.
 - `yieldOthers` (padrão) auto-passa janelas no turno de outro assento, inclusive com pilha. Não olha a mão.
 

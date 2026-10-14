@@ -126,14 +126,9 @@ import { AnimatePresence } from 'motion/react';
 import { DieStage } from './dice/DieStage';
 import type { DieSides } from './dice/dieLabels';
 import { Icon } from './Icon';
+import { AwayFor } from './AwayFor';
 
 const noop = () => {};
-
-function joinPt(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? '';
-  if (names.length === 2) return tr("{0} e {1}", [names[0], names[1]]);
-  return tr("{0} e {1}", [names.slice(0, -1).join(', '), names[names.length - 1]]);
-}
 
 export interface TableProps {
   table: TableModel;
@@ -592,46 +587,51 @@ export function Table({
           </span>
         </div>
       )}
-      {mode === 'network' && connected && visibleAway.length > 0 && (
+      {mode === 'network' && connected && visibleAway.map((seat) => {
+        const name = view.players[seat]?.name ?? tr("assento {0}", [seat]);
+        const tableMode = view.play === 'table';
+        const canPass = tableMode ? view.turn.number > 0 && view.turn.active === seat : deciding?.seat === seat && deciding.kind === 'priority';
+        const since = table.awaySince.get(seat);
+        return (
+          <div key={`away-${seat}`} className="banner banner--warning banner--away">
+            <span>
+              {since === undefined ? tr("{0} está ausente", [name]) : <>{tr("{0} está ausente há", [name])}{' '}<AwayFor since={since} /></>}
+            </span>
+            <span className="banner__actions">
+              {canPass && (
+                <button type="button" className="banner__report" onClick={() => table.awayAct(seat, 'pass')}>
+                  {tableMode ? tr("Passar o turno") : tr("Passar prioridade")}
+                </button>
+              )}
+              {!tableMode && (
+              <button
+                type="button"
+                className="banner__report"
+                onClick={() => {
+                  if (window.confirm(tr("{0} passa a ser jogado por um bot. Continuar?", [name]))) {
+                    table.awayAct(seat, 'bot');
+                  }
+                }}
+              >{tr("Bot no lugar")}</button>
+              )}
+              <button
+                type="button"
+                className="banner__report"
+                onClick={() => {
+                  if (window.confirm(tr("Eliminar {0} da partida (concede). Continuar?", [name]))) {
+                    table.awayAct(seat, 'concede');
+                  }
+                }}
+              >{tr("Eliminar")}</button>
+            </span>
+          </div>
+        );
+      })}
+      {mode === 'network' && table.reclaimed !== null && (
         <div className="banner banner--warning">
-          <span>
-            {joinPt(visibleAway.map((s) => view.players[s]?.name ?? tr("assento {0}", [s])))}{' '}
-            {visibleAway.length === 1 ? tr("está ausente") : tr("estão ausentes")}{tr("— esperando reconectar")}</span>
+          <span>{tr("{0} voltou (outro aparelho)", [view.players[table.reclaimed]?.name ?? tr("assento {0}", [table.reclaimed])])}</span>
           <span className="banner__actions">
-            {visibleAway.map((seat) => {
-              const name = view.players[seat]?.name ?? tr("assento {0}", [seat]);
-              const tableMode = view.play === 'table';
-              const canPass = tableMode ? view.turn.number > 0 && view.turn.active === seat : deciding?.seat === seat && deciding.kind === 'priority';
-              return (
-                <span key={seat} className="banner__away-ops">
-                  {canPass && (
-                    <button type="button" className="banner__report" onClick={() => table.awayAct(seat, 'pass')}>
-                      {tableMode ? tr("Passar o turno") : tr("Passar prioridade")}
-                    </button>
-                  )}
-                  {!tableMode && (
-                  <button
-                    type="button"
-                    className="banner__report"
-                    onClick={() => {
-                      if (window.confirm(tr("{0} passa a ser jogado por um bot. Continuar?", [name]))) {
-                        table.awayAct(seat, 'bot');
-                      }
-                    }}
-                  >{tr("Bot no lugar")}</button>
-                  )}
-                  <button
-                    type="button"
-                    className="banner__report"
-                    onClick={() => {
-                      if (window.confirm(tr("Eliminar {0} da partida (concede). Continuar?", [name]))) {
-                        table.awayAct(seat, 'concede');
-                      }
-                    }}
-                  >{tr("Eliminar")}</button>
-                </span>
-              );
-            })}
+            <button type="button" className="banner__report" onClick={() => table.clearReclaimed()}>{tr("Ok")}</button>
           </span>
         </div>
       )}

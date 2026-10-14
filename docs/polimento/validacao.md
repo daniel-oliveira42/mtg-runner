@@ -146,6 +146,9 @@ pnpm table:drive shot 1 mesa-cheia
 - `crowd` faz cada assento buscar N cartas para o campo, um de cada vez.
 - `cards <assento>` lista suas cartas com coordenadas para `click`, `drag` e `hover`.
 - `eval <assento> <arquivo.js>` roda um trecho (corpo de função async) na página do assento.
-- `viewport all 1920 960` troca o tamanho de todos; `close <assento>` simula fechar a aba; `add` abre um contexto novo
+- `viewport all 1920 960` troca o tamanho de todos; `tab <assento> [url]` fecha a aba e abre outra no mesmo navegador
+  (o `localStorage` fica); `close <assento>` fecha o navegador inteiro do assento; `add` abre um contexto novo
   (outro aparelho); `stop` encerra.
+- Num navegador novo, o modal de novidades e o de boas-vindas cobrem o lobby: rode o mesmo `dismiss` do `setup`
+  (botões "entendi" e "Pular") num `eval` antes de clicar.
 - `window.confirm` (Eliminar, reiniciar online) precisa ser sobrescrito antes, com um `eval`.

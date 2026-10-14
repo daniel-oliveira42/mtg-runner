@@ -182,9 +182,17 @@ export type FromWorker =
    */
   | { type: 'disconnected'; reason: string; retrying?: boolean; attempt?: number; nextAttemptInMs?: number }
   /**
-   * Human seats that had a socket and lost it (not bots, not never-joined).
-   * Host emits this on connect/disconnect so everyone else can show "ausente".
+   * Human seats with no socket: ones that had one and lost it, and ones that
+   * never connected NEVER_JOINED_AWAY_MS after the game started (not bots).
+   * Host emits this on connect/disconnect so everyone else can show "ausente";
+   * `since[seat]` is the host's epoch ms for when that seat went away.
    * Distinct from `disconnected`, which is the client's own socket dying.
    */
-  | { type: 'presence'; away: Seat[] }
+  | { type: 'presence'; away: Seat[]; since: Partial<Record<Seat, number>> }
+  /**
+   * The room (not the Host) sends this when someone took `seat` over from
+   * another device through the invite: the seat's token was rotated and its
+   * old socket closed with 4409. Everyone but that seat hears it.
+   */
+  | { type: 'seatReclaimed'; seat: Seat }
   | { type: 'over'; winner: Seat | null };
