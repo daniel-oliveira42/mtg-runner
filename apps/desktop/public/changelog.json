@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.47+82cabed",
+    "date": "2026-10-14T20:58:01.507Z",
+    "highlights": [],
+    "fixes": [
+      "Quem cai volta ao próprio assento pelo convite"
+    ]
+  },
+  {
     "version": "0.0.46+6e63499",
     "date": "2026-10-14T19:58:56.796Z",
     "highlights": [],
@@ -246,14 +254,6 @@
     "date": "2026-10-07T19:13:06.722Z",
     "highlights": [
       "Ao descartar, passar o mouse numa carta mostra ela inteira com o texto"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.17+2f7c924",
-    "date": "2026-10-07T19:01:00.390Z",
-    "highlights": [
-      "Zona de comando com taxa automática ajustável à mão, cemitério e exílio sob demanda e histórico dentro do Relato"
     ],
     "fixes": []
   }
