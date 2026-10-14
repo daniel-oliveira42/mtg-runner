@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { act, decide, passUntil } from '../../engine/test/helpers';
-import { TREASURE_TOKEN as TREASURE, objectView, type DecisionRequest, type GameState } from '@mtg-runner/engine';
+import { TREASURE_TOKEN as TREASURE, fixtures, objectView, type DecisionRequest, type GameState } from '@mtg-runner/engine';
 import { cast, deckCards, deckGame, nextTurn, onField, put, resolveAll } from './deckGame';
 
 const real = deckCards('prosper');
@@ -20,7 +20,7 @@ describe('Prosper, Tome-Bound', () => {
     s = put(s, 0, 'Prosper, Tome-Bound', 'battlefield');
     // a land on top, so the exiled card is always playable
     const land = s.zones[0]!.library.find((id) => objectView(s, id).types.includes('Land'))!;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: land, to: 'library', position: 'top' }).state;
+    s = act(fixtures.showTo(s, 0, land), { type: 'manual.moveCard', seat: 0, objectId: land, to: 'library', position: 'top' }).state;
     const topCard = s.objects[s.zones[0]!.library[0]!]!.cardId;
     s = passUntil(s, (x) => x.turn.step === 'end' && x.stack.length === 0 && x.triggerBatches.length === 0 && x.pending?.kind === 'priority' && x.zones[0]!.exile.length > 0, 200);
     const exiled = s.zones[0]!.exile.at(-1)!;
@@ -105,8 +105,8 @@ describe('the pieces, on real cards', () => {
     const lib = s.zones[0]!.library;
     const land = lib.find((id) => objectView(s, id).types.includes('Land'))!;
     const spell = lib.find((id) => objectView(s, id).name === 'Bedevil')!;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: land, to: 'library', position: 'top' }).state;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: spell, to: 'library', position: 'top' }).state;
+    s = act(fixtures.showTo(s, 0, land), { type: 'manual.moveCard', seat: 0, objectId: land, to: 'library', position: 'top' }).state;
+    s = act(fixtures.showTo(s, 0, spell), { type: 'manual.moveCard', seat: 0, objectId: spell, to: 'library', position: 'top' }).state;
     s = passUntil(s, (x) => x.turn.active === 0 && x.turn.number > 1 && x.turn.step === 'upkeep' && x.stack.length === 0 && x.triggerBatches.length === 0 && x.pending?.kind === 'priority', 200);
     expect(onField(s, 'Dinosaur')).toHaveLength(1);
     expect(treasures(s)).toBe(1);

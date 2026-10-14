@@ -5,6 +5,8 @@
 import type { CardDefinition, CardFace, CardType, Color } from './cards';
 import type { Ability, FaceScript } from './effects';
 import type { DeckList } from './engine';
+import type { GameState } from './state';
+import type { ObjectId, Seat } from './ids';
 
 function face(partial: Partial<CardFace> & { name: string; types: CardType[] }): CardFace {
   return {
@@ -1304,6 +1306,16 @@ export function deck(entries: [CardDefinition, number][], commanders: CardDefini
     cards: entries.map(([def, count]) => ({ oracleId: def.oracleId, count })),
     ...(commanders.length ? { commanders: commanders.map((c) => c.oracleId) } : {}),
   };
+}
+
+/**
+ * Test setup only: `seat` sees these objects, as if they were shown to it, so
+ * a manual gesture may reach into a library or another seat's hand — the
+ * engine refuses a gesture on a card its author does not see. The grant goes
+ * away when the card moves.
+ */
+export function showTo(state: GameState, seat: Seat, ...objectIds: ObjectId[]): GameState {
+  return { ...state, reveals: [...state.reveals, ...objectIds.map((objectId) => ({ objectId, to: [seat], until: null }))] };
 }
 
 /** A mono-red linear aggro list — the kind of deck a M0 bot can pilot. */

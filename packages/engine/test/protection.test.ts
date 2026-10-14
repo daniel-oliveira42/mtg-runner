@@ -77,7 +77,7 @@ function toHand(s: GameState, seat: Seat, name: string): GameState {
   const z = s.zones[seat]!;
   const id = [...z.hand, ...z.library].find((o) => objectView(s, o).name === name);
   if (id === undefined) throw new Error(`${name} not found`);
-  return z.hand.includes(id) ? s : act(s, { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
+  return z.hand.includes(id) ? s : act(fixtures.showTo(s, seat, id), { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
 }
 
 describe('indestructible', () => {

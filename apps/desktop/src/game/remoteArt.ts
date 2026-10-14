@@ -3,13 +3,16 @@
  *
  * The client ships the seven committed bundles, so the only art it cannot know
  * is a pasted list's — the room hands that over on `GET /rooms/:id/art`, using
- * the seat token this client already joined with. Best effort by design: a
- * failure leaves the table exactly as it plays today, with the card's text box
- * instead of its picture.
+ * the seat token this client already joined with. The room sends only the art
+ * this seat may see: its own deck, and the other cards already in view — so
+ * the client asks again whenever a card shows up without a picture. Best
+ * effort by design: a failure leaves the table exactly as it plays today, with
+ * the card's text box instead of its picture.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { visibleObjects, type PlayerView } from '@mtg-runner/engine';
 import { edgeHttpBase } from './edgeBase';
-import { registerArt, type ArtPatch } from './artRegistry';
+import { artOf, registerArt, type ArtPatch } from './artRegistry';
 import type { TableSource } from './useTable';
 
 /** `wss://…/rooms/<id>?seat=0&token=…` → the same room's HTTP art endpoint. */
@@ -42,11 +45,35 @@ export async function loadRemoteArt(source: TableSource | null, signal?: AbortSi
   }
 }
 
-export function useRemoteArt(source: TableSource | null): void {
+/** Cards in view with no picture yet, keyed as the room keys art: the printing when the deck named one. */
+export function missingArt(view: PlayerView | null): string[] {
+  if (!view) return [];
+  const keys = new Set<string>();
+  for (const o of visibleObjects(view)) if (!artOf(o.oracleId, 0, o.printId)) keys.add(o.printId ?? o.oracleId);
+  return [...keys].sort();
+}
+
+/** Waits for a burst of cards (a draw, a board wipe) to settle before asking. */
+const ASK_AGAIN_MS = 400;
+
+export function useRemoteArt(source: TableSource | null, view: PlayerView | null): void {
+  // each card is asked for once: one the room has no art for stays a text box
+  const asked = useRef(new Set<string>());
   useEffect(() => {
+    asked.current = new Set();
     if (!source || source.mode !== 'network') return;
     const controller = new AbortController();
     void loadRemoteArt(source, controller.signal);
     return () => controller.abort();
   }, [source]);
+
+  const pending = missingArt(view).filter((k) => !asked.current.has(k)).join('|');
+  useEffect(() => {
+    if (!pending || !source || source.mode !== 'network') return;
+    const timer = setTimeout(() => {
+      for (const k of pending.split('|')) asked.current.add(k);
+      void loadRemoteArt(source);
+    }, ASK_AGAIN_MS);
+    return () => clearTimeout(timer);
+  }, [source, pending]);
 }

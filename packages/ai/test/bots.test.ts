@@ -303,7 +303,7 @@ describe('LinearBot and free repeatable abilities', () => {
     let s = passUntil(r.state, (x) => x.turn.active === 0 && x.turn.step === 'main1' && x.pending?.kind === 'priority');
     for (const name of ['Test Free Blade', 'Test Bear', 'Test Bear']) {
       const id = [...s.zones[0]!.hand, ...s.zones[0]!.library].find((o) => objectView(s, o).name === name)!;
-      s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'battlefield' }).state;
+      s = act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'battlefield' }).state;
     }
     const bot = new LinearBot(0);
     let activations = 0;

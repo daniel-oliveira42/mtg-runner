@@ -25,7 +25,7 @@ function toHand(state: GameState, seat: 0 | 1, name: string): GameState {
   const found = [...z.hand, ...z.library].find((o) => objectView(state, o).name === name);
   if (found === undefined) throw new Error(`${name} not found`);
   if (z.hand.includes(found)) return state;
-  return act(state, { type: 'manual.moveCard', seat, objectId: found, to: 'hand' }).state;
+  return act(fixtures.showTo(state, seat, found), { type: 'manual.moveCard', seat, objectId: found, to: 'hand' }).state;
 }
 
 describe('planPayment with an empty pool is unchanged (ADR-049)', () => {

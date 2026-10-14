@@ -11,7 +11,7 @@ describe('card names in choices', () => {
   it('resolves revealed library cards in choices, target groups and the stack', () => {
     let s = start(twoPlayerConfig(deck([[FOREST, 40]]), deck([[TEST_BEAR, 40]]))).state;
     const id = s.zones[1]!.library[0]!;
-    s = act(s, { type: 'manual.reveal', seat: 1, objectIds: [id], to: [0], until: null }).state;
+    s = act(fixtures.showTo(s, 1, ...[id]), { type: 'manual.reveal', seat: 1, objectIds: [id], to: [0], until: null }).state;
     const view = project(s, 0);
     const card = view.zones[1]!.libraryRevealed[0]!.card;
     expect(card.name).toBe('Test Bear');

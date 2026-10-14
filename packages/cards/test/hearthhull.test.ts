@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { act, decide, passUntil } from '../../engine/test/helpers';
-import { objectView, type DecisionRequest, type GameState } from '@mtg-runner/engine';
+import { fixtures, objectView, type DecisionRequest, type GameState } from '@mtg-runner/engine';
 import { cast, deckCards, deckGame, onField, put } from './deckGame';
 
 const real = deckCards('hearthhull');
@@ -113,7 +113,7 @@ describe('the lands pieces, on real cards', () => {
     let s = game(['Oracle of Mul Daya', 'Forest', 'Swamp']);
     s = put(s, 0, 'Oracle of Mul Daya', 'battlefield');
     const land = s.zones[0]!.library.find((id) => objectView(s, id).types.includes('Land'))!;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: land, to: 'library', position: 'top' }).state;
+    s = act(fixtures.showTo(s, 0, land), { type: 'manual.moveCard', seat: 0, objectId: land, to: 'library', position: 'top' }).state;
     const top = s.zones[0]!.library[0]!;
     expect(priority(s).options.some((o) => o.kind === 'playLand' && o.objectId === top)).toBe(true);
   });

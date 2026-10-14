@@ -35,7 +35,7 @@ function stacked(): GameState {
   let s = r.state;
   for (const name of ['Test Raider', 'Test Angel', 'Test Bear']) {
     const id = [...s.zones[0]!.hand, ...s.zones[0]!.library].find((o) => nameOf(s, o) === name)!;
-    s = act(s, { type: 'manual.moveCard', seat: 0, objectId: id, to: 'library', position: 'top' }).state;
+    s = act(fixtures.showTo(s, 0, id), { type: 'manual.moveCard', seat: 0, objectId: id, to: 'library', position: 'top' }).state;
   }
   return s; // top: Bear, Angel, Raider
 }
@@ -233,7 +233,7 @@ describe('face down and "may play"', () => {
     const r = start(twoPlayerConfig(deck([[TEST_BEAR, 1], [FOREST, 39]]), deck([[FOREST, 40]])));
     const s = r.state;
     const bear = [...s.zones[0]!.hand, ...s.zones[0]!.library].find((id) => nameOf(s, id) === 'Test Bear')!;
-    return act(s, { type: 'manual.moveCard', seat: 0, objectId: bear, to: 'exile', faceDown: true }).state;
+    return act(fixtures.showTo(s, 0, bear), { type: 'manual.moveCard', seat: 0, objectId: bear, to: 'exile', faceDown: true }).state;
   }
 
   it('a face-down exiled card is a placeholder for everyone but its owner', () => {

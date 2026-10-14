@@ -37,7 +37,7 @@ const onField = (s: GameState, name: string) => s.battlefield.filter((id) => obj
 const toHand = (s: GameState, seat: number, name: string) => {
   const z = s.zones[seat]!;
   const id = [...z.hand, ...z.library].find((o) => objectView(s, o).name === name)!;
-  return z.hand.includes(id) ? s : act(s, { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
+  return z.hand.includes(id) ? s : act(fixtures.showTo(s, seat, id), { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
 };
 
 function game(mine: CardDefinition[], theirs: CardDefinition[] = [FOREST]): GameState {

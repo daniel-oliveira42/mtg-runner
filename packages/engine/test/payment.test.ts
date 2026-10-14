@@ -44,7 +44,7 @@ function toHand(state: GameState, seat: Seat, name: string): GameState {
   const z = state.zones[seat]!;
   const id = [...z.hand, ...z.library].find((o) => objectView(state, o).name === name);
   if (id === undefined) throw new Error(`${name} not found for seat ${seat}`);
-  return act(state, { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
+  return act(fixtures.showTo(state, seat, id), { type: 'manual.moveCard', seat, objectId: id, to: 'hand' }).state;
 }
 
 function byName(state: GameState, name: string): number[] {

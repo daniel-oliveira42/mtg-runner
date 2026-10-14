@@ -15,7 +15,7 @@ it.each([fixtures.TEST_SHOCKLAND, fixtures.TEST_SNARL])('preserves forced tapped
   let s = start(twoPlayerConfig(cards, cards, { defs: [fetch, land, fixtures.MOUNTAIN] })).state;
   s = passUntil(s, atStep(0, 'main1'));
   const mountain = s.zones[0]!.library.find(id => objectView(s, id).name === 'Mountain')!;
-  s = act(s, { type: 'manual.moveCard', seat: 0, objectId: mountain, to: 'hand' }).state;
+  s = act(fixtures.showTo(s, 0, mountain), { type: 'manual.moveCard', seat: 0, objectId: mountain, to: 'hand' }).state;
   s = decide(s, { kind: 'cast', objectId: findInHand(s, 0, fetch.name)! }).state;
   s = passUntil(s, x => x.pending?.kind === 'librarySearch');
   if (s.pending?.kind !== 'librarySearch') throw new Error('missing search');

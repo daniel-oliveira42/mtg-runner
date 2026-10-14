@@ -271,9 +271,10 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
 
 /**
  * Whether `viewer` sees `objectId`'s identity in `state` — the same policy
- * `project` applies zone by zone. A missing object counts as unseen.
+ * `project` applies zone by zone. A missing object counts as unseen. The
+ * engine refuses a `manual.*` on an object its author does not see.
  */
-function seesObject(state: GameState, objectId: ObjectId, viewer: Seat): boolean {
+export function seesObject(state: GameState, objectId: ObjectId, viewer: Seat): boolean {
   const o = state.objects[objectId];
   if (!o) return false;
   const owner = state.cards[o.cardId]!.owner;
