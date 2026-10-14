@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.45+5d9ea20",
+    "date": "2026-10-14T18:29:09.717Z",
+    "highlights": [],
+    "fixes": [
+      "Os outros jogadores não ficam mais sabendo quais cartas você compra ou busca"
+    ]
+  },
+  {
     "version": "0.0.44+bf7b65d",
     "date": "2026-10-13T22:16:06.037Z",
     "highlights": [
@@ -246,14 +254,6 @@
     "date": "2026-10-07T18:29:05.101Z",
     "highlights": [
       "Implement skip-ahead functionality for auto-pass feature"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.15+4ab51d0",
-    "date": "2026-10-07T17:47:53.915Z",
-    "highlights": [
-      "Criatura com muitos equipamentos e auras fica legível no campo e mostra todos os anexos no inspetor"
     ],
     "fixes": []
   }
