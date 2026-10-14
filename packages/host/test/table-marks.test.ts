@@ -119,7 +119,7 @@ describe('Host: table marks', () => {
     const anchors = last && (last.type === 'view' || last.type === 'steps') ? last.anchors : [];
     const drawn = anchors.filter((x) => x.label === 'marksAdded');
     expect(drawn).toHaveLength(1);
-    await host.rewind(0 as Seat, drawn[0]!.seq);
+    await host.requestRewind(0 as Seat, drawn[0]!.seq);
     expect(host.getState()!.marks).toEqual([]);
     expect(host.getState()!.battlefield).toContain(a);
   });

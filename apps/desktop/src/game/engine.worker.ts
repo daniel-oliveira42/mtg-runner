@@ -62,9 +62,14 @@ self.onmessage = async (ev: MessageEvent<ToWorker & { training?: boolean }>) => 
     case 'apply':
       await host.submit(m.action);
       return;
-    case 'rewind': {
+    case 'rewindRequest': {
       const seat = typeof viewer === 'number' ? viewer : 0;
-      await host.rewind(seat, m.to);
+      await host.requestRewind(seat, m.to);
+      return;
+    }
+    case 'rewindRespond': {
+      const seat = typeof viewer === 'number' ? viewer : 0;
+      await host.respondRewind(seat, m.id, m.accept);
       return;
     }
     case 'ping':

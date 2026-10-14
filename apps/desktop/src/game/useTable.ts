@@ -535,7 +535,7 @@ export function useTable(source: TableSource | null): Table {
   );
 
   // Steering your own yield mid-flight is the opposite of "skip ahead", so it
-  // disarms F6 — same call as rewind (Host.rewind). It also keeps a stale
+  // disarms F6 — same call as rewind (Host.requestRewind). It also keeps a stale
   // `passTurn: true` from riding along on an unrelated change and re-arming the
   // host: everything below posts the WHOLE policy, and the host has no way to
   // tell that repost apart from a fresh F6.
@@ -618,7 +618,7 @@ export function useTable(source: TableSource | null): Table {
 
   const rewind = useCallback((to: number) => {
     setError(null);
-    workerRef.current?.postMessage({ type: 'rewind', to } satisfies ToWorker);
+    workerRef.current?.postMessage({ type: 'rewindRequest', to } satisfies ToWorker);
   }, []);
 
   const ping = useCallback((target: PingTarget) => {

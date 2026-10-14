@@ -24,7 +24,7 @@ import {
 } from '@mtg-runner/engine';
 import { DEFAULT_YIELD, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
-import type { AwayOp, FromWorker, PingTarget, RewindAnchor, ViewStep } from './protocol';
+import type { AwayOp, FromWorker, PingTarget, RewindAnchor, RewindOutcome, ViewStep } from './protocol';
 
 export type Sink = (message: FromWorker) => void;
 
@@ -43,6 +43,9 @@ export const NEVER_JOINED_AWAY_MS = 20_000;
 /** These never paint (AnimationQueue collapses them, animationQueue.ts) — skip project() for them too. */
 const SILENT_EVENTS = new Set(['priorityPassed', 'stepBegan']);
 
+/** A step the ring never rewinds across: undoing it would bring an eliminated seat back, or reopen a finished game. */
+const REWIND_BARRIERS = new Set(['playerLost', 'gameEnded']);
+
 /** Cheap for now — event kind only. The UI already has describeEvent() for display prose. */
 function labelFor(event: GameEvent): string {
   return event.type;
@@ -55,6 +58,18 @@ interface HistoryEntry {
   label: string;
   /** the seat whose submitted Action started this batch — only the batch's first entry carries it */
   seat?: Seat;
+  /** the same seat on every entry of the batch: whose consent undoing this entry needs */
+  actor?: Seat;
+}
+
+/** A rewind waiting on the humans whose actions it would undo. */
+interface RewindRequest {
+  id: number;
+  by: Seat;
+  to: number;
+  undone: string[];
+  waiting: Set<Seat>;
+  accepted: Seat[];
 }
 
 /** JSON-safe Host internals for Durable Object hibernation (ADR-043). */
@@ -70,6 +85,13 @@ export interface HostSnapshot {
   awaySince?: { seat: Seat; since: number }[];
   /** Completed identities are retained too, so delayed options cannot rearm them. */
   skipAheadSeen?: { seat: Seat; ids: string[] }[];
+  /**
+   * The open rewind request, so the table hears how it ended even when the DO
+   * slept before everyone answered. The ring itself is not here, so after a
+   * wake the first answer or action closes it as `stale`.
+   */
+  rewindRequest?: { id: number; by: Seat; to: number; undone: string[]; waiting: Seat[]; accepted: Seat[] };
+  nextRewindId?: number;
 }
 
 export class Host {
@@ -98,6 +120,9 @@ export class Host {
   private history: HistoryEntry[] = [];
   private nextSeq = 0;
   private static readonly HISTORY_CAP = 500;
+  /** At most one at a time; any change to the table makes it stale. */
+  private rewindRequest: RewindRequest | null = null;
+  private nextRewindId = 0;
   /** Last `create()` config — `restart()` reuses decks and bumps the seed. */
   private lastConfig: GameConfig | null = null;
   /**
@@ -140,6 +165,7 @@ export class Host {
         const id = this.policyFor(seat).skipAhead?.id ?? [...ids].at(-1);
         if (id) sink(this.skipAheadStatus(seat, id));
       }
+      if (this.rewindRequest) sink(this.rewindPendingMessage(this.rewindRequest));
     }
     if (!opts?.silent) this.broadcastPresence();
   }
@@ -237,9 +263,10 @@ export class Host {
       this.broadcastPresence();
       return;
     }
-    // table mode has no priority to pass: the away active seat's turn goes on instead
+    // `from` answers for undoing the pass, not the seat that was away.
+    // Table mode has no priority to pass: the away active seat's turn goes on instead.
     if (this.state!.play === 'table') {
-      await this.submitInner({ type: 'manual.passTurn', seat: target });
+      await this.submitInner({ type: 'manual.passTurn', seat: target }, from);
       return;
     }
     const pending = this.state!.pending!;
@@ -248,7 +275,7 @@ export class Host {
       seat: target,
       decisionId: pending.id,
       choice: { kind: 'pass' },
-    });
+    }, from);
   }
 
   private awayActError(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): string | null {
@@ -337,24 +364,90 @@ export class Host {
   }
 
   /**
-   * Rewind to just before history entry `to` (ADR-045): unilateral, the table
-   * gets a `rewound` broadcast naming what was undone, and the log is the
-   * antidote (ADR-021) — nobody has to approve it first.
+   * Rewind to just before history entry `to` (ADR-045). At once when nobody
+   * else's action is in the way; otherwise the affected humans must accept
+   * (`rewindPending`), and a refusal, a cancel or any change to the table
+   * drops it. An eliminated seat cannot rewind.
    */
-  async rewind(seat: Seat, to: number): Promise<void> {
-    return this.enqueue(() => this.rewindInner(seat, to));
+  async requestRewind(seat: Seat, to: number): Promise<void> {
+    return this.enqueue(() => this.requestRewindInner(seat, to));
   }
 
-  private async rewindInner(seat: Seat, to: number): Promise<void> {
-    if (!this.state) return this.sinks.get(seat)?.({ type: 'error', message: 'no game' });
-    if (!this.sinks.has(seat)) return this.sinks.get(seat)?.({ type: 'error', message: 'not your seat' });
+  private async requestRewindInner(seat: Seat, to: number): Promise<void> {
+    const err = (message: string) => this.sinks.get(seat)?.({ type: 'error', message });
+    if (!this.state) return err('no game');
+    if (!this.sinks.has(seat)) return;
+    if (this.state.players[seat]?.lost) return err('quem saiu da partida não desfaz');
+    if (this.rewindRequest) return err('já há um pedido de desfazer esperando resposta');
     const idx = this.history.findIndex((h) => h.seq === to);
-    if (idx < 0) {
-      this.sinks.get(seat)?.({ type: 'error', message: 'fora do alcance — só dentro do turno' });
+    if (idx < 0) return err('fora do alcance — só dentro do turno');
+    const waiting = this.affectedBy(seat, idx);
+    if (waiting.size === 0) return this.rewindTo(seat, idx);
+    const undone = this.history.slice(idx).map((h) => h.label);
+    this.rewindRequest = { id: this.nextRewindId++, by: seat, to, undone, waiting, accepted: [] };
+    this.broadcast(this.rewindPendingMessage(this.rewindRequest));
+  }
+
+  /** An affected seat accepts or refuses request `id`; its requester cancels it with `accept: false`. */
+  async respondRewind(seat: Seat, id: number, accept: boolean): Promise<void> {
+    return this.enqueue(() => this.respondRewindInner(seat, id, accept));
+  }
+
+  private async respondRewindInner(seat: Seat, id: number, accept: boolean): Promise<void> {
+    const req = this.rewindRequest;
+    if (!this.sinks.has(seat)) return;
+    if (!req || req.id !== id) {
+      this.sinks.get(seat)?.({ type: 'error', message: 'esse pedido de desfazer não está mais aberto' });
       return;
     }
-    const undone = this.history.slice(idx).map((h) => h.label);
+    if (seat === req.by) {
+      if (!accept) this.resolveRewind('cancelled');
+      return;
+    }
+    if (!req.waiting.has(seat)) return;
+    if (!accept) return this.resolveRewind('refused', seat);
+    req.waiting.delete(seat);
+    req.accepted.push(seat);
+    if (req.waiting.size > 0) return this.broadcast(this.rewindPendingMessage(req));
+    const idx = this.history.findIndex((h) => h.seq === req.to);
+    // any change to the table drops the request, so only a wake (the ring is not persisted) loses the entry
+    if (idx < 0) return this.resolveRewind('stale');
+    this.resolveRewind('accepted');
+    await this.rewindTo(req.by, idx);
+  }
+
+  /**
+   * Humans whose actions sit at or after history index `idx`, other than
+   * `by`: the ones who have to accept. Bots and auto-passes need no one's
+   * consent; a seat that never sat at this host (training's scripted
+   * opponent) cannot answer, so it is not asked.
+   */
+  private affectedBy(by: Seat, idx: number): Set<Seat> {
+    const seats = new Set<Seat>();
+    for (const h of this.history.slice(idx)) {
+      const a = h.actor;
+      if (a === undefined || a === by || this.bots.has(a) || !this.seen.has(a)) continue;
+      if (this.state!.players[a]?.lost) continue;
+      seats.add(a);
+    }
+    return seats;
+  }
+
+  private rewindPendingMessage(req: RewindRequest): FromWorker {
+    return { type: 'rewindPending', id: req.id, by: req.by, to: req.to, undone: req.undone, waiting: [...req.waiting], accepted: [...req.accepted] };
+  }
+
+  private resolveRewind(outcome: RewindOutcome, seat?: Seat): void {
+    const req = this.rewindRequest;
+    if (!req) return;
+    this.rewindRequest = null;
+    this.broadcast({ type: 'rewindResolved', id: req.id, by: req.by, outcome, ...(seat === undefined ? {} : { seat }) });
+  }
+
+  private async rewindTo(seat: Seat, idx: number): Promise<void> {
     const entry = this.history[idx];
+    const to = entry.seq;
+    const undone = this.history.slice(idx).map((h) => h.label);
     this.history = this.history.slice(0, idx);
     this.state = entry.state;
     this.updateTiming(this.state);
@@ -396,6 +489,8 @@ export class Host {
       seen: [...this.seen],
       awaySince: [...this.awaySince].map(([seat, since]) => ({ seat, since })),
       skipAheadSeen: [...this.skipAheadSeen].map(([seat, ids]) => ({ seat, ids: [...ids] })),
+      ...(this.rewindRequest ? { rewindRequest: { ...this.rewindRequest, waiting: [...this.rewindRequest.waiting] } } : {}),
+      nextRewindId: this.nextRewindId,
     };
   }
 
@@ -429,6 +524,9 @@ export class Host {
     for (const { seat, since } of snap.awaySince ?? []) this.awaySince.set(seat, since);
     // rewind ring is not part of the snapshot (ADR-045) — starts empty on wake
     this.history = [];
+    const req = snap.rewindRequest;
+    this.rewindRequest = req ? { ...req, waiting: new Set(req.waiting), accepted: [...req.accepted] } : null;
+    this.nextRewindId = snap.nextRewindId ?? 0;
   }
 
   private policyFor(seat: Seat): YieldPolicy {
@@ -467,7 +565,8 @@ export class Host {
   /**
    * Fresh game, same table: keep sinks/bots/yield prefs, drop history and F6.
    * `config` wins when the room rebuilt it (new seed); otherwise bump the last
-   * create's seed. Unilateral, like rewind — everyone hears `restarted`.
+   * create's seed. Everyone hears `restarted`; an eliminated seat cannot
+   * restart a game still going on.
    */
   async restart(by: Seat, config?: GameConfig): Promise<void> {
     return this.enqueue(() => this.restartInner(by, config));
@@ -475,6 +574,11 @@ export class Host {
 
   private async restartInner(by: Seat, config?: GameConfig): Promise<void> {
     if (!this.sinks.has(by)) return;
+    // same rule as rewind: an eliminated seat does not restart a game still going on
+    if (this.state && !this.state.over && this.state.players[by]?.lost) {
+      this.sinks.get(by)?.({ type: 'error', message: 'quem saiu da partida não reinicia' });
+      return;
+    }
     const next =
       config ??
       (this.lastConfig ? { ...this.lastConfig, seed: (this.lastConfig.seed + 1) >>> 0 } : null);
@@ -504,6 +608,7 @@ export class Host {
   }
 
   private resetGameBookkeeping(): void {
+    this.resolveRewind('stale');
     this.history = [];
     this.nextSeq = 0;
     this.passTurnFromTurn.clear();
@@ -560,7 +665,8 @@ export class Host {
     return this.enqueue(() => this.submitInner(action));
   }
 
-  private async submitInner(action: Action): Promise<void> {
+  /** `actor` answers for undoing this action: the seat in it, unless someone acted on an away seat's behalf. */
+  private async submitInner(action: Action, actor: Seat = action.seat): Promise<void> {
     if (!this.state) return this.broadcast({ type: 'error', message: 'no game' });
     const r = apply(this.state, action);
     if (r.error) {
@@ -572,7 +678,7 @@ export class Host {
     // Target/order/payment decisions can precede the priority we promised to
     // hold (e.g. end-step triggers). Only answering priority consumes that hold.
     if (action.type === 'decide' && this.state.pending?.kind === 'priority') this.clearHoldOnce(action.seat);
-    await this.run(r, action.seat);
+    await this.run(r, actor);
   }
 
   private clearHoldOnce(seat: Seat): void {
@@ -619,6 +725,7 @@ export class Host {
     // instead of replaying straight past it (ADR-045).
     const startSeq = this.nextSeq;
     let prev = before ?? start.state;
+    let barrier: number | null = null;
     // the state each step fired from, for projectEvent's "where it left" check
     const befores = out.steps.map((_, i) => (i === 0 ? before : out.steps[i - 1]!.state));
     out.steps.forEach((step, i) => {
@@ -630,11 +737,16 @@ export class Host {
       // what happened. `seq` still advances for every step regardless, so a
       // later (turn ≥ 1) entry's `seq` never collides with one already sent.
       if (prev.turn.number > 0) {
-        this.history.push({ seq: this.nextSeq, state: prev, label: labelFor(step.event), seat: i === 0 ? actorSeat : undefined });
+        this.history.push({ seq: this.nextSeq, state: prev, label: labelFor(step.event), seat: i === 0 ? actorSeat : undefined, actor: actorSeat });
       }
+      if (REWIND_BARRIERS.has(step.event.type)) barrier = this.nextSeq;
       this.nextSeq++;
       prev = step.state;
     });
+    // nothing at or before a loss or the end of the game can be undone
+    if (barrier !== null) this.history = this.history.filter((h) => h.seq > barrier!);
+    // the table changed under a pending request: what it would undo is not what was asked
+    if (out.steps.length > 0) this.resolveRewind('stale');
     const turnNumber = out.state.turn.number;
     while (this.history.length && this.history[0].state.turn.number < turnNumber) this.history.shift();
     while (this.history.length > Host.HISTORY_CAP) this.history.shift();

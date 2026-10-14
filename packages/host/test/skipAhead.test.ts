@@ -332,7 +332,7 @@ describe('skip-ahead lifecycle', () => {
     const to = steps.anchors[0]!.seq;
     const command = armed(host, 'endOfTurn');
     host.setPolicy(0, command);
-    await host.rewind(0, to);
+    await host.requestRewind(0, to);
     expect(policy(host).skipAhead).toBeUndefined();
     expect(host.getState()!.pending?.seat).toBe(0);
     host.setPolicy(0, armed(host, 'beforeMyTurn', 'restart-command'));
