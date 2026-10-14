@@ -95,7 +95,7 @@ describe('cardStatusItems', () => {
   });
 
   it('puts status labels on the card title', () => {
-    expect(statusTitle(view({ keywords: ['hexproof'] }))).toBe('Bear — resistência a magia');
+    expect(statusTitle(view({ keywords: ['hexproof'] }))).toBe('Bear: resistência a magia');
     expect(statusTitle(view())).toBe('Bear');
   });
 });

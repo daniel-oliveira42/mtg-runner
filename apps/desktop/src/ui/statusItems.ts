@@ -121,5 +121,5 @@ export function visibleStatus(items: StatusItem[], max: number): { shown: Status
 
 export function statusTitle(card: ObjectView): string {
   const labels = cardStatusItems(card).map((i) => i.label);
-  return labels.length ? `${card.name} — ${labels.join(', ')}` : card.name;
+  return labels.length ? `${card.name}: ${labels.join(', ')}` : card.name;
 }

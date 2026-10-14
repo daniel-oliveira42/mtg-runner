@@ -236,7 +236,7 @@ export function OpponentRow(props: SeatProps) {
         <div key={slot.cardId} className="seatrow__cmd">
           <span
             className="seatrow__cmd-name"
-            title={`${slot.name} — ${slot.where ? WHERE_LABEL[slot.where] : tr("fora de vista")}`}
+            title={`${slot.name}: ${slot.where ? WHERE_LABEL[slot.where] : tr("fora de vista")}`}
             onMouseEnter={slot.object ? inspect(view, slot.object, onHoverCard) : undefined}
           >
             {slot.object ? slot.name : tr("comandante")}

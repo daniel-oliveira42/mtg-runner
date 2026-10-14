@@ -194,7 +194,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
     return {
       get node() { return (
         <span className="prompt__idle">{tr("Aguardando")}<b data-hue={pending.seat}>{who}</b>
-          {away ? tr(" (ausente)") : ''} — {KIND_LABEL[pending.kind]}
+          {away ? tr(" (ausente)") : ''}: {KIND_LABEL[pending.kind]}
         </span>
       ); },
       interaction: NO_INTERACTION,

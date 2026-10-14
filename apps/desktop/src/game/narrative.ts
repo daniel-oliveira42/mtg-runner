@@ -267,7 +267,7 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
     case 'triggerPushed':
       built = factLine([
         tr("{0}: gatilho de ", [player(e.controller)]), named(e.name, e.sourceObjectId),
-        ` — ${e.description}`,
+        `: ${e.description}`,
         ...e.targets.flatMap((t, i) => [i === 0 ? ' → ' : ', ', target(t)]),
       ]);
       break;

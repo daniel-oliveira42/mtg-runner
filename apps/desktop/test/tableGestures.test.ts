@@ -114,7 +114,7 @@ describe('moving cards', () => {
   it('the summary names whose pile each card lands in, and those already there', () => {
     const v = view([]);
     const cards = [card(1, { owner: 0 }), card(2, { owner: 1 }), card(3, { owner: 1, zone: 'graveyard' })];
-    expect(transferSummary(v, 0, cards, zoneDrop('graveyard')!)).toBe('2 cartas → Cemitério — sua (1), de Bia (1) · 1 já está aí');
+    expect(transferSummary(v, 0, cards, zoneDrop('graveyard')!)).toBe('2 cartas → Cemitério: sua (1), de Bia (1) · 1 já está aí');
     expect(transferSummary(v, 0, [card(4, { zone: 'hand', types: ['Land'], name: 'Mata' })], zoneDrop('battlefield')!)).toBe('Mata → Campo · Terrenos');
   });
 
@@ -130,7 +130,7 @@ describe('moving cards', () => {
       ],
     };
     expect(batchOutcome({ ...e, failed: [] })).toBeNull();
-    expect(batchOutcome(e)).toBe('1 de 3 cartas movidas — 1 já estava lá, 1 saiu antes');
+    expect(batchOutcome(e)).toBe('1 de 3 cartas movidas. 1 já estava lá, 1 saiu antes');
   });
 });
 

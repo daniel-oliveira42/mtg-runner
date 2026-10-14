@@ -154,7 +154,7 @@ export function cardProps(
 function groupTitle(id: PermanentGroup, count: number, tapped: number): string {
   const label = count === 1 ? GROUP_SINGULAR[id] : GROUP_LABEL[id].toLowerCase();
   if (tapped === 0) return `${count} ${label}`;
-  return `${count} ${label} — ${tr('Viradas: {0} · Desviradas: {1}', [tapped, count - tapped])}`;
+  return `${count} ${label}. ${tr('Viradas: {0} · Desviradas: {1}', [tapped, count - tapped])}`;
 }
 
 /**
@@ -890,7 +890,7 @@ export function PlayerBar({
                   </b>
                 ))}
                 {emblems.map((e) => (
-                  <b key={e.id} className="playerbar__emblem" title={tr("emblema {0}{1}", [e.name, e.text ? ` — ${e.text}` : ''])}>
+                  <b key={e.id} className="playerbar__emblem" title={tr("emblema {0}{1}", [e.name, e.text ? `: ${e.text}` : ''])}>
                     <Icon icon={Award} size={13} />
                     {onRemoveEmblem && (
                       <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title={tr("remover emblema")}>

@@ -47,7 +47,7 @@ describe('pingSubject', () => {
   it('names what is pointed at from the viewer side', () => {
     const v = view();
     expect(pingSubject(v, { kind: 'object', objectId: 10 }, 0)).toBe('Urso Inventado');
-    expect(pingSubject(v, { kind: 'object', objectId: 21, owner: { seat: 1, zone: 'hand' } }, 0)).toBe('uma carta — Mão de Bia');
+    expect(pingSubject(v, { kind: 'object', objectId: 21, owner: { seat: 1, zone: 'hand' } }, 0)).toBe('uma carta (Mão de Bia)');
     expect(pingSubject(v, { kind: 'zone', seat: 1, zone: 'graveyard' }, 0)).toBe('Cemitério de Bia');
     expect(pingSubject(v, { kind: 'zone', seat: 0, zone: 'graveyard' }, 0)).toBe('seu cemitério');
     expect(pingSubject(v, { kind: 'object', objectId: 20, owner: { seat: 0, zone: 'hand' } }, 0)).toBe('Raio Inventado');

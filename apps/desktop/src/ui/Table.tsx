@@ -587,7 +587,7 @@ export function Table({
       )}
       {mode === 'network' && !connected && !retrying && (
         <div className="banner banner--warning">
-          <span>{tr("desconectado do host")}{disconnectReason ? ` — ${errorMessage(disconnectReason)}` : ''}</span>
+          <span>{tr("desconectado do host")}{disconnectReason ? `. ${errorMessage(disconnectReason)}` : ''}</span>
           <span className="banner__actions">
             <button type="button" className="banner__report" onClick={() => table.reconnect()}>{tr("Reconectar")}</button>
             {onLeave && (

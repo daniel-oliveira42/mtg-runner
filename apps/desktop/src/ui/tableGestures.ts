@@ -113,7 +113,7 @@ export function transferSummary(view: PlayerView, you: Seat, cards: readonly Obj
   else {
     const owners = new Map<Seat, number>();
     for (const c of moving) owners.set(c.owner, (owners.get(c.owner) ?? 0) + 1);
-    if (owners.size > 1 || !owners.has(you)) where = `${drop.label} — ${names(view, owners, you)}`;
+    if (owners.size > 1 || !owners.has(you)) where = `${drop.label}: ${names(view, owners, you)}`;
   }
   return `${what} → ${where}${stay > 0 ? tr(" · {0} já está{1} aí", [stay, stay === 1 ? '' : tr("ão")]) : ''}`;
 }
