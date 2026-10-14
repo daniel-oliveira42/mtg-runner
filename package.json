@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/desktop/tsconfig.json --noEmit && tsc -p apps/edge/tsconfig.json --noEmit",
     "sim": "tsx scripts/sim.ts",
+    "table:drive": "tsx scripts/table-drive.ts",
     "edge:dev": "pnpm --filter @mtg-runner/edge run dev",
     "edge:deploy": "pnpm --filter @mtg-runner/edge run deploy",
     "pages:deploy": "pnpm --filter @mtg-runner/desktop build && pnpm --dir apps/edge exec wrangler pages deploy ../../apps/desktop/dist --project-name=mtg-runner",

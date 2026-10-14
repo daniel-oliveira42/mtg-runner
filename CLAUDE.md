@@ -6,6 +6,8 @@ IA não é pilar. `packages/ai` testa a engine e preenche assento vazio.
 
 Antes de mexer na engine: `docs/CONTRACTS.md` e `docs/ARCHITECTURE.md`. O que falta: `docs/ROADMAP.md`. `docs/archive/` é histórico — abra só se um comentário citar um número de ADR e o motivo importar.
 
+Polimento da mesa manual em curso: comece por `docs/polimento/README.md` e leia só a divisão da sessão (`SESSOES.md`, estado em `PROGRESSO.md`).
+
 ## Comandos
 
 ```bash
@@ -13,6 +15,7 @@ pnpm install
 pnpm test            # vitest — packages/*/test e apps/*/test
 pnpm typecheck       # tsc --noEmit na raiz, em apps/desktop e em apps/edge
 pnpm sim [seed] [n]  # bots jogando entre si, headless
+pnpm table:drive serve   # mesa de 4 assentos headless para validar a mesa manual (docs/polimento/validacao.md)
 
 cd apps/desktop
 pnpm dev             # Vite no browser
@@ -50,7 +53,7 @@ packages/cards    SQLite e scripts — Node only; o browser não importa este ba
 apps/desktop      cliente Vite + React. src/game = Worker + fila; src/ui = a mesa
 apps/edge         Worker + Durable Object Room
 scripts/sim.ts    simulação bot × bot
-docs/             CONTRACTS, ARCHITECTURE, ROADMAP. archive/ não é instrução
+docs/             CONTRACTS, ARCHITECTURE, ROADMAP, polimento/ (plano em curso). archive/ não é instrução
 ```
 
 ## Convenções
