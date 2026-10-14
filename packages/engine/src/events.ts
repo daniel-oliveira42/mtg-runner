@@ -32,7 +32,8 @@ export type MoveReason =
   | 'search';
 
 export type GameEvent =
-  | { type: 'gameStarted'; seed: number; players: number; format: string }
+  /** no seed: it would let a seat replay every shuffle — it stays in the config, on the host */
+  | { type: 'gameStarted'; players: number; format: string }
   // --- ADR-051: who goes first ---------------------------------------------
   | { type: 'startingRollMade'; seat: Seat; round: number; result: number }
   | { type: 'startingRollTied'; round: number; seats: Seat[] }
@@ -42,7 +43,8 @@ export type GameEvent =
   | { type: 'priorityPassed'; seat: Seat }
   | {
       type: 'cardMoved';
-      cardId: CardId;
+      /** null (with `oldObjectId`) in a seat's projection when the card is hidden from that seat at both ends (`projectEvent`) */
+      cardId: CardId | null;
       /** null when the object is created (tokens) */
       from: Zone | null;
       to: Zone;

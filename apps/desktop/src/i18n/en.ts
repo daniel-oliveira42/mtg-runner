@@ -1027,7 +1027,7 @@ export const en = {
   "Desfeito ·": "Undone ·",
   "Rolar d20": "Roll d20",
   "Sorteio": "Random",
-  "partida iniciada (seed {0})": "game started (seed {0})",
+  "partida iniciada": "game started",
   "{0} conjura {1}{2}{3}": "{0} casts {1}{2}{3}",
   "{0} resolve": "{0} resolves",
   "gatilho: {0} — {1}": "Trigger from {0}: {1}",

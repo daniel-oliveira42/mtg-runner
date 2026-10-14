@@ -12,6 +12,7 @@ import type { Emblem, FirstPlayerState, GameState, Modifier, PlayMode, PlayPermi
 import type { CardDefinition, CardType, ManaType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
+import type { GameEvent } from './events';
 import { computeCharacteristics } from './characteristics';
 import { manaSources, type ManaSource } from './options';
 import { canDeclareLoop, runawayLoad } from './runaway';
@@ -266,6 +267,45 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     runawayLoad: runawayLoad(state),
     canDeclareLoop: canDeclareLoop(state),
   };
+}
+
+/**
+ * Whether `viewer` sees `objectId`'s identity in `state` — the same policy
+ * `project` applies zone by zone. A missing object counts as unseen.
+ */
+function seesObject(state: GameState, objectId: ObjectId, viewer: Seat): boolean {
+  const o = state.objects[objectId];
+  if (!o) return false;
+  const owner = state.cards[o.cardId]!.owner;
+  switch (o.zone) {
+    case 'hand':
+      return owner === viewer || revealedTo(state, objectId, viewer);
+    case 'library': {
+      const p = state.pending;
+      const peek = !!p && (p.kind === 'librarySearch' || p.kind === 'arrangeTop') && p.seat === viewer && p.cards.includes(objectId);
+      return peek || revealedTo(state, objectId, viewer);
+    }
+    case 'exile':
+      return !o.faceDown || owner === viewer || revealedTo(state, objectId, viewer) || o.mayPlay?.seat === viewer;
+    default:
+      return true;
+  }
+}
+
+/**
+ * An event as `viewer` may receive it. A `cardMoved` whose card `viewer`
+ * could not see where it left (`before`) nor where it landed (`after`) —
+ * an opponent's draw, search, mulligan, a card put on top or bottom, a
+ * face-down exile — loses `cardId` and `oldObjectId`: either would tie the
+ * hidden object to a card id seen before or after. `gameStarted` carries
+ * nothing hidden. `before` is null when the host has no prior state (the
+ * deal at creation); the origin then counts as unseen.
+ */
+export function projectEvent(event: GameEvent, viewer: Viewer, before: GameState | null, after: GameState): GameEvent {
+  if (viewer === 'god' || event.type !== 'cardMoved') return event;
+  const seenFrom = event.oldObjectId !== null && before !== null && seesObject(before, event.oldObjectId, viewer);
+  const seenTo = event.ceased || seesObject(after, event.newObjectId, viewer);
+  return seenFrom || seenTo ? event : { ...event, cardId: null, oldObjectId: null };
 }
 
 /** A `PendingSummary` is exactly `{ id, seat, kind }`; every `DecisionRequest` carries something more. */

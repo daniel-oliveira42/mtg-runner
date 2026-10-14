@@ -154,12 +154,11 @@ describe('narrative archive and playback', () => {
   });
   it('preserves the whole game after thousands of events while bounding diagnostics', () => {
     const store = new NarrativeStore();
-    const steps = [step({ type: 'gameStarted', seed: 42, players: 2, format: 'freeform' }, 0, viewFor(0, 0, 0))];
+    const steps = [step({ type: 'gameStarted', players: 2, format: 'freeform' }, 0, viewFor(0, 0, 0))];
     for (let i = 1; i <= 1600; i++) steps.push(step(life(), i, viewFor(0, Math.ceil(i / 10), 1)));
     store.prepare(steps, steps.at(-1)!.view!); store.consume(steps);
     expect(facts(store)).toHaveLength(1601);
     expect(store.getSnapshot().turns[0]!.number).toBe(0);
-    expect(store.getSnapshot().seed).toBe(42);
     expect(store.getSnapshot().raw).toHaveLength(200);
     expect(narrativeDiagnostics(store.getSnapshot())).toHaveLength(40);
     expect(facts(store)[1]!.turn).toBe(1);
@@ -212,7 +211,6 @@ describe('narrative archive and playback', () => {
     expect(facts(store).at(-1)?.kind).toBe('gap');
     store.reset(0);
     expect(store.getSnapshot().turns).toEqual([]);
-    expect(store.getSnapshot().seed).toBeNull();
   });
   it('preserves an unpainted valid prefix when the host rewinds ahead of the board', () => {
     const store = new NarrativeStore();

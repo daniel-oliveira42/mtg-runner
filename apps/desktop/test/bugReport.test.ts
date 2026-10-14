@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '@mtg-runner/engine';
-import { APP_VERSION, buildFeedback, formatLogLines, seedFromLog } from '../src/game/bugReport';
+import { APP_VERSION, buildFeedback, formatLogLines } from '../src/game/bugReport';
 
-const started = (seed: number): GameEvent => ({
+const started = (): GameEvent => ({
   type: 'gameStarted',
-  seed,
   players: 4,
   format: 'commander',
 });
@@ -22,9 +21,12 @@ describe('bugReport', () => {
     expect(report.payload.body).toContain('<details>');
     expect(report.markdown).toContain('Ana joga Plains');
   });
-  it('extracts seed from gameStarted', () => {
-    expect(seedFromLog([])).toBeNull();
-    expect(seedFromLog([started(99), { type: 'turnBegan', turn: 1, active: 0 }])).toBe(99);
+  it('never reads a seed out of the log — gameStarted carries none', () => {
+    const { seed, payload } = buildFeedback({
+      kind: 'bug', what: 'x', context: { mode: 'network', seat: 1, error: null, log: [started()] },
+    });
+    expect(seed).toBeNull();
+    expect(payload.body).not.toContain('- seed:');
   });
 
   it('opens the issue body with the free text and annexes the diagnostics', () => {
@@ -32,7 +34,7 @@ describe('bugReport', () => {
       kind: 'sugestão',
       what: 'queria um botão de pular turno',
       reporter: 'Ana',
-      context: { mode: 'solo', seat: 0, error: null, log: [started(42)] },
+      context: { mode: 'solo', seat: 0, error: null, log: [started()], seed: 42 },
     });
     expect(payload.body.startsWith('queria um botão de pular turno')).toBe(true);
     expect(payload.title).toContain('sugestão');
@@ -49,7 +51,7 @@ describe('bugReport', () => {
     const { payload } = buildFeedback({
       kind: 'bug',
       what: 'travou',
-      context: { mode: 'network', seat: 2, error: 'boom', log: [started(1)] },
+      context: { mode: 'network', seat: 2, error: 'boom', log: [started()] },
     });
     expect(payload.body.match(/<details>/g)).toHaveLength(1);
     expect(payload.body.match(/<\/details>/g)).toHaveLength(1);
@@ -58,7 +60,7 @@ describe('bugReport', () => {
   });
 
   it('caps the log at the last 40 descriptive lines', () => {
-    const log: GameEvent[] = [started(1)];
+    const log: GameEvent[] = [started()];
     for (let i = 0; i < 80; i++) log.push({ type: 'turnBegan', turn: i + 1, active: 0 });
     const { logText } = buildFeedback({
       kind: 'bug',

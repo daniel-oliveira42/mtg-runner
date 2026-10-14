@@ -57,6 +57,32 @@ describe('Host.restart', () => {
     }
   });
 
+  it("starts the new deal from nothing: the old game neither unmasks it nor lands in the rewind ring", async () => {
+    const sinkB: FromWorker[] = [];
+    const host = new Host();
+    host.connect(0 as Seat, () => {});
+    host.connect(1 as Seat, (m) => sinkB.push(m));
+    const table = { ...config(5), play: 'table' as const };
+    await host.create(table);
+    for (const seat of [0, 1] as Seat[]) {
+      const req = host.getState()!.open.find((r) => r.seat === seat)!;
+      await host.submit({ type: 'decide', seat, decisionId: req.id, choice: { kind: 'mulligan', keep: true } });
+    }
+    // seat 0's library face up to everyone: the same object ids the new deal draws from
+    await host.submit({ type: 'manual.revealTop', seat: 0, count: host.getState()!.zones[0]!.library.length });
+    expect(host.getState()!.turn.number).toBe(1);
+
+    sinkB.length = 0;
+    await host.restart(0 as Seat, { ...table, seed: 6 });
+    const batches = sinkB.filter((m) => m.type === 'steps');
+    const dealtTo0 = batches.flatMap((m) => m.steps.map((s) => s.event))
+      .filter((e) => e.type === 'cardMoved' && e.owner === 0 && e.to === 'hand');
+    expect(dealtTo0).toHaveLength(7);
+    expect(dealtTo0.every((e) => e.type === 'cardMoved' && e.cardId === null && e.oldObjectId === null)).toBe(true);
+    // nothing of the pregame goes in the ring, and nothing of the game before it either
+    expect(batches.at(-1)!.anchors).toEqual([]);
+  });
+
   it('uses an explicit config seed when the room rebuilt it', async () => {
     const host = new Host();
     host.connect(0 as Seat, () => {});

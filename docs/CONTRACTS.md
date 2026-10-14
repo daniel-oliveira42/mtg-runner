@@ -103,6 +103,10 @@ Habilidades são JSON puro (`effects.ts`): sem closures. Álgebra própria, pequ
 
 `project(state, seat | 'god')` é a única coisa que cruza o Worker e, no online, a fronteira de segurança. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões com validade — o evento `revealed` leva `by` (quem revelou). `waiting` / `firstPlayer` são públicos no pré-jogo e não expõem mão nem rolagem alheia. `'god'` nunca chega a um cliente de rede.
 
+Os eventos também são projetados por assento: o host passa cada passo por `projectEvent(event, viewer, antes, depois)`. Um `cardMoved` de carta que o assento não viu de onde saiu (estado antes do passo) nem onde chegou (estado depois) vai com `cardId` e `oldObjectId` nulos — compra, busca, mulligan, topo, fundo e exílio virado alheios. `newObjectId` fica, para a caixa oculta ter chave; o cliente usa o `objectId` como `layoutId` dela. A pilha conta como pública.
+
+A seed nunca vai ao cliente online: o `gameStarted` não a carrega, nem `POST /rooms`, `/init` e o payload da sala. A sala sorteia a própria seed (32 bits de `crypto.getRandomValues`, inclusive no reinício) e ignora a que vier no corpo do `POST /rooms`. No solo, quem joga é o host e conhece a seed.
+
 O cliente manda `Action` e recebe a própria projeção. Quem decide legalidade é a engine do host (Worker local no solo; Durable Object no online). Reconexão entrega a projeção atual, não um replay. O anel de rewind fica fora do snapshot: volta a fita só dentro do turno e da sessão do host.
 
 Ping (clique do meio): o cliente manda `{ type: 'ping', target }` e o host devolve `{ type: 'pinged', by, target, at }` a todos os assentos conectados, quem pingou incluso. `target` é carta (`objectId`, com `owner: { seat, zone }` quando fora do campo e da pilha), jogador (`seat`) ou pilha (`seat` + `hand | library | graveyard | exile | command`) — nunca posição de tela, porque cada cliente gira os assentos. `by` é o assento da conexão. Não passa pela engine, não entra no histórico, no rewind nem no snapshot; o host descarta pings de um assento mais próximos que 250 ms.

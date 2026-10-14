@@ -24,7 +24,7 @@ Bots recebem `project(state, seat)` — a mesma informação de um humano naquel
 ## Rede
 
 - Autoridade é do host. O cliente não simula regra para adiantar.
-- `pending` completo só vai para o assento decisor.
+- `pending` completo só vai para o assento decisor. Eventos saem projetados por assento (`projectEvent`), e a seed da sala nunca sai do DO.
 - Sala nasce em `lobby`. `start` preenche vazios com `LinearBot`. Presença é WebSocket, sem poll HTTP.
 - Access protege o Pages (PIN + whitelist). HTTP do browser vai por `/api/edge` + `EDGE_PROXY_SECRET`. WebSocket autentica com token de assento. O hostname do Worker não leva Access (cookie cross-site quebra o SPA).
 - Reconexão: backoff no cliente; o assento que volta desloca o socket velho. O DO grava `GameState` a cada ação, então deploy e hibernação não acabam a partida.
