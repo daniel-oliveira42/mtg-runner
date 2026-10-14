@@ -35,7 +35,12 @@ export interface PingFx {
 /** Persist across Worker restarts (ADR-045) — a fresh Worker used to always reset to DEFAULT_YIELD. */
 const POLICY_STORAGE_KEY = 'mtg-runner:yieldPolicy';
 
-/** Same range as solo restart / edge room restart when the lobby left seed blank. */
+/** `objectId` is a face-down placeholder in `view` — someone else's hand, or a face-down exile. */
+function isHiddenBox(view: PlayerView, objectId: ObjectId): boolean {
+  return view.zones.some((z) => [...z.hand, ...z.exile].some((c) => 'hidden' in c && c.objectId === objectId));
+}
+
+/** Solo deals only — an online room rolls its own seed and keeps it. */
 function randomSeed(): number {
   return Math.floor(Math.random() * 1_000_000);
 }
@@ -126,8 +131,10 @@ export interface Table {
   pings: readonly PingFx[];
   /** point something out to the whole table */
   ping(target: PingTarget): void;
-  /** CardId of an object we have seen move — lets hidden cards keep a stable layoutId */
-  cardIdOf(objectId: ObjectId): CardId | undefined;
+  /** a visible card's Motion layoutId — the same physical card keeps it across zones */
+  cardLayoutId(cardId: CardId): string;
+  /** a hidden card's layoutId: its card's, when we have seen it move, else its object's */
+  hiddenLayoutId(objectId: ObjectId): string;
   act(action: Action): void;
   awayAct(seat: Seat, op: AwayOp): void;
   reconnect(): void;
@@ -163,11 +170,17 @@ export function useTable(source: TableSource | null): Table {
 
   const workerRef = useRef<Worker | null>(null);
   const cardIds = useRef(new Map<ObjectId, CardId>());
+  /** a card revealed while leaving a hidden box keeps that box's layoutId, so it still flies from there */
+  const layoutAliases = useRef(new Map<CardId, string>());
+  /** the host's latest view, to tell which objects this seat holds only as hidden boxes */
+  const hostView = useRef<PlayerView | null>(null);
 
   /** Bumps on solo restart so the create effect rolls a fresh seed. */
   const [soloDeal, setSoloDeal] = useState(0);
   /** When set, overrides `source.seed` for the next solo create (restart → new deal). */
   const soloRestartSeed = useRef<number | null>(null);
+  /** The solo deal's seed, for bug reports. Online it stays null: the room never sends it. */
+  const [seed, setSeed] = useState<number | null>(null);
   const [youSeat, setYouSeat] = useState<Seat>(YOU);
   const [viewer, setViewerState] = useState<Seat | 'god'>(YOU);
   const [yieldPolicy, setYieldState] = useState<YieldPolicy>(loadPolicy);
@@ -220,6 +233,8 @@ export function useTable(source: TableSource | null): Table {
         : new Worker(new URL('./network.worker.ts', import.meta.url), { type: 'module' });
     workerRef.current = worker;
     cardIds.current = new Map();
+    layoutAliases.current = new Map();
+    hostView.current = null;
     queue.replace(null, null);
     const sameGame = gameIdentity.current?.source === source && gameIdentity.current.deal === soloDeal;
     if (!sameGame) {
@@ -287,13 +302,21 @@ export function useTable(source: TableSource | null): Table {
           setRetrying(false);
           setReconnectAttempt(0);
           for (const s of m.steps) {
-            // cardMoved always carries both ids and never a card name, so this
-            // mapping is public information: it only buys a stable layoutId.
-            if (s.event.type === 'cardMoved') {
-              cardIds.current.set(s.event.newObjectId, s.event.cardId);
-              if (s.event.oldObjectId !== null) cardIds.current.set(s.event.oldObjectId, s.event.cardId);
+            // cardMoved never carries a card name, and the host drops cardId
+            // when the card is hidden from this seat at both ends — the hidden
+            // box then keys on its objectId. The mapping only buys a stable layoutId.
+            const e = s.event;
+            if (e.type === 'cardMoved' && e.cardId !== null) {
+              const old = e.oldObjectId;
+              if (old !== null && !cardIds.current.has(old) && hostView.current && isHiddenBox(hostView.current, old)) {
+                layoutAliases.current.set(e.cardId, `obj-${old}`);
+              }
+              cardIds.current.set(e.newObjectId, e.cardId);
+              if (old !== null) cardIds.current.set(old, e.cardId);
             }
+            if (s.view) hostView.current = s.view;
           }
+          hostView.current = m.view;
           if (needsGap.current) {
             narrativeStore.replace(m.steps.find((s) => s.view)?.view ?? m.view, true);
             needsGap.current = false;
@@ -303,6 +326,7 @@ export function useTable(source: TableSource | null): Table {
           setAnchors(m.anchors);
           return;
         case 'view':
+          hostView.current = m.view;
           observeTurn(m.view, false, true);
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
           setConnected(true);
@@ -324,6 +348,8 @@ export function useTable(source: TableSource | null): Table {
           turnAlerts.clear();
           turnAlertTracker.current = new TurnAlertTracker();
           cardIds.current = new Map();
+          layoutAliases.current = new Map();
+          hostView.current = null;
           queue.replace(null, null);
           narrativeStore.reset(source.mode === 'solo' ? YOU : source.seat);
           setAnchors([]);
@@ -405,8 +431,10 @@ export function useTable(source: TableSource | null): Table {
       send({ type: 'options', policy: wirePolicy(yieldPolicyRef.current), seat: YOU });
       const yours = source.customDeck ?? source.yourDeckIndex;
       const config = source.training ? trainingConfig() : source.goldfish ? goldfishConfig(seed, yours) : tableConfig(seed, yours, source.firstPlayer);
+      setSeed(config.seed);
       worker.postMessage({ type: 'create', config, viewer: YOU, ...(source.training ? { training: true } : {}) });
     } else {
+      setSeed(null);
       // The host decides bots, options and the config — this Worker only relays.
       send({ type: 'connect', url: source.url });
     }
@@ -569,7 +597,11 @@ export function useTable(source: TableSource | null): Table {
     setSoloDeal((n) => n + 1);
   }, []);
   const flush = useCallback(() => queue.flush(), [queue]);
-  const cardIdOf = useCallback((objectId: ObjectId) => cardIds.current.get(objectId), []);
+  const cardLayoutId = useCallback((cardId: CardId) => layoutAliases.current.get(cardId) ?? `card-${cardId}`, []);
+  const hiddenLayoutId = useCallback((objectId: ObjectId) => {
+    const cardId = cardIds.current.get(objectId);
+    return cardId !== undefined ? cardLayoutId(cardId) : `obj-${objectId}`;
+  }, [cardLayoutId]);
 
   const rewind = useCallback((to: number) => {
     setError(null);
@@ -614,7 +646,7 @@ export function useTable(source: TableSource | null): Table {
     log: narrativeStore.snapshotFor(youSeat).raw,
     narrative,
     diagnosticLines: narrativeDiagnostics(narrativeStore.snapshotFor(youSeat)),
-    seed: narrativeStore.snapshotFor(youSeat).seed,
+    seed,
     falls: narrativeStore.getFalls(),
     yieldOthers: yieldPolicy.yieldOthers,
     anchors,
@@ -622,7 +654,8 @@ export function useTable(source: TableSource | null): Table {
     restarted,
     pings,
     ping,
-    cardIdOf,
+    cardLayoutId,
+    hiddenLayoutId,
     act,
     awayAct,
     reconnect,

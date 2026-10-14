@@ -12,6 +12,7 @@ import {
   createGame,
   migrateState,
   project,
+  projectEvent,
   type Action,
   type GameConfig,
   type GameEvent,
@@ -469,7 +470,8 @@ export class Host {
     this.timing = undefined;
     this.timedTurn = 0;
     this.updateTiming(result.steps[0]?.state ?? result.state);
-    await this.run(result);
+    // a new game: `this.state` may still hold the previous one (restart), whose ids mean nothing here
+    await this.run(result, undefined, null);
   }
 
   private updateTiming(state: GameState): NonNullable<PlayerView['timing']> {
@@ -539,8 +541,11 @@ export class Host {
    * "state right before this seat's decision fired," which is what a Ctrl+Z
    * ("undo my last decision") wants; the auto-passed filler after it is not
    * anyone's decision to undo individually (ADR-045).
+   *
+   * `before` is the state the batch starts from — null for a new game, where
+   * nothing earlier belongs to it.
    */
-  private async run(start: StepResult, actorSeat?: Seat): Promise<void> {
+  private async run(start: StepResult, actorSeat?: Seat, before: GameState | null = this.state): Promise<void> {
     const stepTimings: NonNullable<PlayerView['timing']>[] = [];
     const out = await drive(start, {
       bots: this.bots,
@@ -558,7 +563,9 @@ export class Host {
     // off-by-one that lets rewind land you back at your own priority window
     // instead of replaying straight past it (ADR-045).
     const startSeq = this.nextSeq;
-    let prev = this.state ?? start.state;
+    let prev = before ?? start.state;
+    // the state each step fired from, for projectEvent's "where it left" check
+    const befores = out.steps.map((_, i) => (i === 0 ? before : out.steps[i - 1]!.state));
     out.steps.forEach((step, i) => {
       // ADR-051: nothing from the pregame (roll or mulligan) goes in the ring
       // — several seats can each have their own open request there, so
@@ -585,7 +592,7 @@ export class Host {
     for (const [viewer, sink] of this.sinks) {
       const view = this.timedView(out.state, viewer);
       const steps: ViewStep[] = out.steps.map((s, i) => ({
-        event: s.event,
+        event: projectEvent(s.event, viewer, befores[i] ?? null, s.state),
         seq: startSeq + i,
         // priorityPassed/stepBegan never paint (AnimationQueue collapses them);
         // projecting a full PlayerView for each was the expensive part of a

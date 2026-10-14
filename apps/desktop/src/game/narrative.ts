@@ -60,7 +60,6 @@ export interface FactTurn {
 export interface NarrativeSnapshot {
   turns: readonly FactTurn[];
   raw: GameEvent[];
-  seed: number | null;
   /** Oracle defs seen while writing facts — history hover must not depend on today's board. */
   defs: Record<string, CardDefinition>;
 }
@@ -87,7 +86,7 @@ interface RecordForViewer {
   known: Map<number, KnownCard>;
   defs: Record<string, CardDefinition>;
 }
-const empty = (): NarrativeSnapshot => ({ turns: [], raw: [], seed: null, defs: {} });
+const empty = (): NarrativeSnapshot => ({ turns: [], raw: [], defs: {} });
 
 function factCard(o: ObjectView | KnownCard): FactCard {
   return {
@@ -478,7 +477,6 @@ export class NarrativeStore {
     const r = this.record();
     const turns = [...r.snapshot.turns];
     const raw = [...r.snapshot.raw];
-    let seed = r.snapshot.seed;
     const consumed: { event: GameEvent; turn: number }[] = [];
     for (const s of steps) {
       const p = r.prepared.get(s.seq);
@@ -489,7 +487,6 @@ export class NarrativeStore {
       if (p.event.type === 'playerLost') this.fallEvents.set(`${this.epoch}:${s.seq}`, {
         epoch: this.epoch, seq: s.seq, fall: { seat: p.event.seat, turn: p.turn, reason: p.event.reason },
       });
-      if (p.event.type === 'gameStarted') seed = p.event.seed;
       let t = turns.at(-1);
       if (!t || t.number !== p.turn) {
         if (t) turns[turns.length - 1] = { ...t, complete: true };
@@ -501,7 +498,7 @@ export class NarrativeStore {
       };
     }
     if (consumed.length) {
-      r.snapshot = { turns, raw: raw.slice(-200), seed, defs: { ...r.defs } };
+      r.snapshot = { turns, raw: raw.slice(-200), defs: { ...r.defs } };
       this.emit();
     }
     return consumed;

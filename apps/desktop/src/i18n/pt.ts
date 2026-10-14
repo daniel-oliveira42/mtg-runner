@@ -1028,7 +1028,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Desfeito ·": "Desfeito ·",
   "Rolar d20": "Rolar d20",
   "Sorteio": "Sorteio",
-  "partida iniciada (seed {0})": "partida iniciada (seed {0})",
+  "partida iniciada": "partida iniciada",
   "{0} conjura {1}{2}{3}": "{0} conjura {1}{2}{3}",
   "{0} resolve": "{0} resolve",
   "gatilho: {0} — {1}": "Gatilho de {0}: {1}",

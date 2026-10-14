@@ -193,7 +193,8 @@ export function Table({
 }: TableProps) {
   const {
     snapshot,
-    cardIdOf,
+    cardLayoutId,
+    hiddenLayoutId,
     narrative,
     log,
     error,
@@ -350,12 +351,7 @@ export function Table({
     return <LoadingScreen art={bootArt} error={error} onLeave={onLeave} />;
   }
 
-  const layoutIdFor = (card: ObjectView) => `card-${card.cardId}`;
-  // A hidden card carries no cardId, but we may have seen it move.
-  const hiddenLayoutId = (objectId: ObjectId) => {
-    const cardId = cardIdOf(objectId);
-    return cardId !== undefined ? `card-${cardId}` : `obj-${objectId}`;
-  };
+  const layoutIdFor = (card: ObjectView) => cardLayoutId(card.cardId);
   const manual = !!view.players[youSeat]?.manualAllowed;
   const inspectedObject = inspected && !inspected.archived ? visibleObjects(view).get(inspected.card.objectId) : undefined;
   const inspectedOf = (o: ObjectView): InspectedCard => ({ card: o, def: view.defs[o.oracleId], art: artOf(o.oracleId, o.faceIndex, o.printId) });

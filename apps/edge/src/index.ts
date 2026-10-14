@@ -108,19 +108,14 @@ export default {
         });
         return limitedResponse(request, env, limited.retryAfterMs);
       }
-      let body: { seed?: number } = {};
-      try {
-        body = (await request.json()) as typeof body;
-      } catch {
-        /* empty body is fine */
-      }
+      // A body's `seed` is ignored: the room rolls its own and never sends it.
       const id = env.ROOMS.newUniqueId();
       const stub = env.ROOMS.get(id);
       const init = await stub.fetch(
         new Request('https://room/init', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: '{}',
         }),
       );
       if (!init.ok) {
@@ -128,7 +123,6 @@ export default {
         return json(request, env, { error: err || 'failed to create room' }, init.status);
       }
       const created = (await init.json()) as {
-        seed: number;
         lobbyToken: string;
         phase: string;
         botSeats: number[];
@@ -136,10 +130,9 @@ export default {
         seats: { seat: number; token: string }[];
       };
       const roomId = id.toString();
-      edgeLog('rooms.created', { roomId, seed: created.seed, phase: created.phase });
+      edgeLog('rooms.created', { roomId, phase: created.phase });
       return json(request, env, {
         roomId,
-        seed: created.seed,
         lobbyToken: created.lobbyToken,
         phase: created.phase,
         botSeats: created.botSeats,

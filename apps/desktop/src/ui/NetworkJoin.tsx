@@ -13,9 +13,8 @@ import { edgeHttpBase, edgeWorkerUrl } from '../game/edgeBase';
 import { edgeHttpError } from '../game/edgeHttp';
 import { buildClientInvite, type LobbyInvite } from '../game/onlineInvite';
 import type { TableSource } from '../game/useTable';
-import { DoorOpen, SlidersHorizontal } from 'lucide-react';
+import { DoorOpen } from 'lucide-react';
 import { InviteJoin } from './InviteJoin';
-import { parseSeedInput, SeedField } from './SeedField';
 import { WaitingRoom } from './WaitingRoom';
 import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
@@ -45,8 +44,6 @@ export function NetworkJoin({
 
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [seedText, setSeedText] = useState('');
-  const [seedError, setSeedError] = useState<string | null>(null);
   const [room, setRoom] = useState<{
     roomId: string;
     lobbyToken: string;
@@ -66,12 +63,6 @@ export function NetworkJoin({
       setError(tr("VITE_EDGE_URL não configurada neste build."));
       return;
     }
-    const seed = parseSeedInput(seedText);
-    if (seed === 'invalid') {
-      setSeedError(tr("Use só números, ou deixe vazia."));
-      return;
-    }
-    setSeedError(null);
     setCreating(true);
     setError(null);
     try {
@@ -79,7 +70,7 @@ export function NetworkJoin({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(seed === undefined ? {} : { seed }),
+        body: '{}',
       });
       const denied = edgeHttpError(res);
       if (denied) {
@@ -150,26 +141,9 @@ export function NetworkJoin({
           <h2 className="joincard__title">{tr("Criar sala")}</h2>
           <p className="joincard__hint">{initialPlay === 'table' ? tr("Você recebe o convite para chamar seus amigos. A mesa manual precisa de pelo menos duas pessoas.") : tr("Você recebe o convite e escolhe quantos bots completam a mesa.")}</p>
           {onlineReady ? (
-            <>
-              <details className="matchopts matchopts--inline">
-                <summary>
-                  <Icon icon={SlidersHorizontal} size={14} />{tr("Opções")}{seedText.trim() ? <span className="matchopts__peek">seed {seedText.trim()}</span> : null}
-                </summary>
-                <div className="matchopts__body">
-                  <SeedField
-                    value={seedText}
-                    error={seedError}
-                    onChange={(raw) => {
-                      setSeedText(raw);
-                      setSeedError(null);
-                    }}
-                  />
-                </div>
-              </details>
-              <button className="btn-hero joincard__cta" onClick={() => void createRoom()} disabled={creating}>
-                {creating ? tr("Criando…") : tr("Criar sala")}
-              </button>
-            </>
+            <button className="btn-hero joincard__cta" onClick={() => void createRoom()} disabled={creating}>
+              {creating ? tr("Criando…") : tr("Criar sala")}
+            </button>
           ) : (
             <p className="banner">{tr("Este build não tem servidor configurado — só dá pra entrar com um convite.")}</p>
           )}

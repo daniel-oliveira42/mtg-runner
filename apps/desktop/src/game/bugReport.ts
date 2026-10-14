@@ -34,6 +34,7 @@ export interface ReportContext {
   seat: Seat | null;
   error: string | null;
   log: GameEvent[];
+  /** solo only — an online seat never learns the room's seed */
   seed?: number | null;
   /** Already resolved using the reporting seat's projected views. */
   diagnosticLines?: readonly string[];
@@ -70,13 +71,6 @@ export interface BuiltReport {
   logText: string;
 }
 
-export function seedFromLog(log: GameEvent[]): number | null {
-  for (const e of log) {
-    if (e.type === 'gameStarted') return e.seed;
-  }
-  return null;
-}
-
 export function formatLogLines(
   log: GameEvent[],
   nameOf: (seat: Seat) => string = (s) => tr("assento {0}", [s]),
@@ -110,7 +104,7 @@ function fence(body: string): string {
 /** Pure: assemble the issue payload plus flat markdown for the clipboard. */
 export function buildFeedback(input: ReportInput): BuiltReport {
   const { kind, what, reporter, context } = input;
-  const seed = context.seed === undefined ? seedFromLog(context.log) : context.seed;
+  const seed = context.seed ?? null;
   const nameOf = context.nameOf ?? ((s: Seat) => tr("assento {0}", [s]));
   const logText = truncate(context.diagnosticLines === undefined ? formatLogLines(context.log, nameOf) :
     context.diagnosticLines.slice(-LOG_LINES).join('\n'), LOG_MAX);

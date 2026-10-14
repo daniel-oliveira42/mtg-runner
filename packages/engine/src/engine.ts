@@ -241,7 +241,7 @@ export function createGame(config: GameConfig): StepResult {
   });
 
   const ctx = new Ctx(state);
-  ctx.emit({ type: 'gameStarted', seed: config.seed, players: n, format: config.format });
+  ctx.emit({ type: 'gameStarted', players: n, format: config.format });
   startPregame(ctx, rule);
   return { steps: ctx.steps, state: ctx.state, pending: ctx.state.pending };
 }

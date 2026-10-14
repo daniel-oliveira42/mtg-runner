@@ -82,7 +82,7 @@ export function describeEvent(e: GameEvent, nameOf: (seat: Seat) => string, targ
 function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetName: (t: Target) => string): string | null {
   switch (e.type) {
     case 'gameStarted':
-      return tr("partida iniciada (seed {0})", [e.seed]);
+      return tr("partida iniciada");
     case 'startingRollMade':
       return tr("{0} rola d20 para começar: {1}", [nameOf(e.seat), e.result]);
     case 'startingRollTied':

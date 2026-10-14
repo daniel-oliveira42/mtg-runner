@@ -17,7 +17,7 @@ function turn(id: number, number: number, facts: Fact[]): FactTurn {
 }
 
 function snap(turns: FactTurn[]): NarrativeSnapshot {
-  return { turns, raw: [], seed: 1, defs: {} };
+  return { turns, raw: [], defs: {} };
 }
 
 const plains = fact(1, 'Ana revelou: Plains', reveal({ by: 0, cards: [card('Plains')] }));

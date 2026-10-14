@@ -227,3 +227,11 @@ export function seatJoinUrl(wsOrigin: string, roomId: string, seat: number, toke
 export function wsOriginFromHttp(protocol: string, host: string): string {
   return `${protocol === 'http:' ? 'ws:' : 'wss:'}//${host}`;
 }
+
+/**
+ * A room's game seed: 32 random bits, never a client's pick. The seed stays in
+ * the room — knowing it replays every shuffle.
+ */
+export function roomSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0;
+}

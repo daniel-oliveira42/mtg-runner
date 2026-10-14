@@ -8,9 +8,14 @@
  * one. Client-side bots, not `Host`'s own bot map, is the point: it forces
  * every decision through the wire format instead of resolving server-side
  * with no socket involved.
+ *
+ * Both play modes: the scripted game above, and the hand-played table, where
+ * the test itself drives the gestures that move hidden cards (draw, search,
+ * face-down exile, a card put on top). In both, every event a seat receives
+ * is checked against what that seat sees, and no message carries the seed.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { isFullDecision, type PlayerView, type Seat } from '@mtg-runner/engine';
+import { findVisibleObject, isFullDecision, type Action, type GameConfig, type GameEvent, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { Host } from '../src/game/host';
 import { MemoryServer, MemoryWebSocket } from './support/memoryTransport';
@@ -21,9 +26,13 @@ import { SEATS, tableConfig } from '../src/game/setup';
  *  instead of running an entire game to completion. */
 const DECISION_BUDGET = 250;
 
+type CardMoved = Extract<GameEvent, { type: 'cardMoved' }>;
+
 class AutoClient {
   readonly socket: MemoryWebSocket;
   readonly violations: string[] = [];
+  /** every cardMoved this seat received, as received */
+  readonly moves: CardMoved[] = [];
   private readonly bot: LinearBot;
   private opened: Promise<void>;
   /** A 'steps' message can carry zero events (a decision that yielded none) alongside a fresh
@@ -31,26 +40,38 @@ class AutoClient {
   private lastView: PlayerView | undefined;
   /** objectIds some `revealed` event granted to this seat */
   private readonly granted = new Set<number>();
+  /** table mode: take one mulligan, so the redeal is part of what gets checked */
+  private mulliganLeft: boolean;
+  /** table mode: the test's own search takes the first card to the hand */
+  private readonly table: boolean;
   over = false;
 
   constructor(
     server: MemoryServer,
     private readonly seat: Seat,
     private readonly budget: { remaining: number },
+    opts: { table?: boolean } = {},
   ) {
     this.bot = new LinearBot(seat);
+    this.table = !!opts.table;
+    this.mulliganLeft = this.table;
     this.socket = server.connect(`ws://memory/?seat=${seat}`);
     this.opened = new Promise((resolve, reject) => {
       this.socket.onopen = () => resolve();
       this.socket.onerror = () => reject(new Error('socket error'));
     });
     this.socket.onmessage = (ev) => {
+      if (/"seed"/.test(ev.data)) this.violations.push(`seat ${this.seat}: a message carried a seed`);
       void this.handle(JSON.parse(ev.data) as FromWorker);
     };
   }
 
   waitOpen(): Promise<void> {
     return this.opened;
+  }
+
+  act(action: Action): void {
+    this.socket.send(JSON.stringify(action));
   }
 
   private async handle(m: FromWorker): Promise<void> {
@@ -62,6 +83,7 @@ class AutoClient {
       for (const step of m.steps) {
         const e = step.event;
         if (e.type === 'revealed' && (e.to === 'all' || e.to.includes(this.seat))) for (const id of e.objectIds) this.granted.add(id);
+        if (e.type === 'cardMoved') this.checkMove(e, step.view);
         // ADR-045: the host skips project() for events that never paint
         // (priorityPassed/stepBegan) — nothing to check when there is no view
         if (step.view) this.checkView(step.view);
@@ -75,6 +97,25 @@ class AutoClient {
       await this.maybeDecide(m.pending, m.view);
     }
     // 'error'/'disconnected' carry nothing isolation-relevant for this test.
+  }
+
+  /**
+   * A move names its card only when this seat saw that card where it left
+   * (the view before the step) or where it landed (the step's own view). The
+   * stack is public: a cast lands there one step before its `spellCast`
+   * puts the item, and the card, in everyone's view.
+   */
+  private checkMove(e: CardMoved, after: PlayerView | undefined): void {
+    this.moves.push(e);
+    if (e.cardId === null) {
+      if (e.oldObjectId !== null) this.violations.push(`seat ${this.seat}: hidden move kept its old object ${e.oldObjectId}`);
+      return;
+    }
+    const from = this.lastView && e.oldObjectId !== null ? findVisibleObject(this.lastView, e.oldObjectId) : null;
+    const to = after ? findVisibleObject(after, e.newObjectId) : null;
+    if (from?.cardId !== e.cardId && to?.cardId !== e.cardId && !e.ceased && e.to !== 'stack') {
+      this.violations.push(`seat ${this.seat}: learned card ${e.cardId} (${e.from} → ${e.to} of seat ${e.owner}) without seeing it`);
+    }
   }
 
   /**
@@ -110,8 +151,16 @@ class AutoClient {
     if (!pending || !view || pending.seat !== this.seat || !isFullDecision(pending)) return;
     if (this.budget.remaining <= 0) return;
     this.budget.remaining--;
-    const choice = await this.bot.decide(view, pending);
-    this.socket.send(JSON.stringify({ type: 'decide', seat: this.seat, decisionId: pending.id, choice }));
+    const decide = (choice: unknown) =>
+      this.socket.send(JSON.stringify({ type: 'decide', seat: this.seat, decisionId: pending.id, choice }));
+    if (pending.kind === 'mulligan' && this.mulliganLeft && pending.canMulligan) {
+      this.mulliganLeft = false;
+      return decide({ kind: 'mulligan', keep: false });
+    }
+    if (this.table && pending.kind === 'librarySearch') {
+      return decide({ kind: 'librarySearch', picks: [{ objectId: pending.candidates[0]!, to: 'hand' }], shuffle: false });
+    }
+    decide(await this.bot.decide(view, pending));
   }
 }
 
@@ -133,7 +182,7 @@ describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo
 
   // 250 real decisions round-tripping over 4 clients is comfortably real work — give it
   // more room than vitest's 5s default instead of racing the clock.
-  it('never leaks a hand or full decision options to the wrong seat across a whole real game', async () => {
+  it('never leaks a hand, a card id or full decision options to the wrong seat across a whole real game', async () => {
     const host = new Host({});
     await host.create(tableConfig(7, 0));
     const server = new MemoryServer(host, SEATS.length);
@@ -148,5 +197,57 @@ describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo
     expect(decisionsMade).toBeGreaterThan(20); // real progress happened, not an immediately-stuck game
 
     for (const c of clients) expect(c.violations).toEqual([]);
+    // the opponents' deal reached every seat without card ids
+    for (const c of clients) expect(c.moves.some((e) => e.cardId === null)).toBe(true);
+  }, 60000);
+
+  it('the hand-played table hides mulligans, draws, searches, face-down exiles and tucks from the other seats', async () => {
+    const base = tableConfig(7, 0);
+    const config: GameConfig = { ...base, play: 'table', players: base.players.map(({ manualAllowed: _, ...p }) => p) };
+    const host = new Host({});
+    await host.create(config);
+    const server = new MemoryServer(host, SEATS.length);
+
+    const budget = { remaining: DECISION_BUDGET };
+    clients = SEATS.map((seat) => new AutoClient(server, seat, budget, { table: true }));
+    await Promise.all(clients.map((c) => c.waitOpen()));
+    await waitFor(() => host.getState()!.turn.number >= 1 && host.getState()!.open.length === 0);
+
+    const state = () => host.getState()!;
+    const hand = (seat: Seat) => state().zones[seat]!.hand;
+    clients[0]!.act({ type: 'manual.draw', seat: 0, player: 0, count: 1 });
+    clients[1]!.act({ type: 'manual.searchLibrary', seat: 1 });
+    clients[2]!.act({ type: 'manual.moveCard', seat: 2, objectId: hand(2)[0]!, to: 'exile', faceDown: true });
+    clients[3]!.act({ type: 'manual.moveCard', seat: 3, objectId: hand(3)[0]!, to: 'library', position: 'top' });
+
+    const gestures: [Seat, (e: CardMoved) => boolean][] = [
+      [0, (e) => e.reason === 'draw' && e.to === 'hand' && e.from === 'library'],
+      [1, (e) => e.reason === 'search' && e.to === 'hand'],
+      [2, (e) => e.from === 'hand' && e.to === 'exile'],
+      [3, (e) => e.from === 'hand' && e.to === 'library'],
+    ];
+    // every gesture after the deal, as each seat received it
+    const after = (c: AutoClient, owner: Seat, match: (e: CardMoved) => boolean) =>
+      c.moves.slice(c.moves.map((e) => e.reason).lastIndexOf('mulligan') + 1).filter((e) => e.owner === owner && match(e));
+    await waitFor(() => clients.every((c) => gestures.every(([owner, match]) => after(c, owner, match).length > 0)));
+
+    for (const c of clients) expect(c.violations).toEqual([]);
+    for (const [owner, match] of gestures) {
+      for (const seat of SEATS) {
+        const seen = after(clients[seat]!, owner, match);
+        if (seat === owner) expect(seen.every((e) => e.cardId !== null), `seat ${seat}, own gesture`).toBe(true);
+        else expect(seen.every((e) => e.cardId === null), `seat ${seat}, seat ${owner}'s gesture`).toBe(true);
+      }
+    }
+    // the mulligan: each seat's redeal is hidden from the other three
+    for (const c of clients) {
+      expect(c.moves.some((e) => e.reason === 'mulligan')).toBe(true);
+    }
+    for (const seat of SEATS) {
+      const others = clients.filter((_, i) => i !== seat);
+      for (const c of others) {
+        expect(c.moves.filter((e) => e.owner === seat && (e.reason === 'mulligan' || e.reason === 'draw')).every((e) => e.cardId === null)).toBe(true);
+      }
+    }
   }, 60000);
 });

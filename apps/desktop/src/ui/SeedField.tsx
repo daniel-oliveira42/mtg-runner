@@ -1,8 +1,8 @@
 import { tr } from '../i18n';
 /**
- * Optional RNG seed for a new table. Empty = the app rolls one (same as
- * before). Solo: `DeckPicker`. Online: `NetworkJoin` when creating a room
- * (`POST /rooms` already accepts `seed`). Restart always deals a fresh seed.
+ * Optional RNG seed for a new solo table (`DeckPicker`). Empty = the app rolls
+ * one. Online has no field: the room rolls its own and never tells anyone.
+ * Restart always deals a fresh seed.
  */
 export type ParsedSeed = number | undefined | 'invalid';
 

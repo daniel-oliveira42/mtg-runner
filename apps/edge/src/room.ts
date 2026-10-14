@@ -20,6 +20,7 @@ import {
   occupancyOf,
   occupiedSeats,
   planStart,
+  roomSeed,
   seatsPastGrace,
   type RoomPhase,
 } from './lobby';
@@ -195,7 +196,6 @@ export class Room implements DurableObject {
     if (!this.meta) return null;
     return {
       phase: this.meta.phase,
-      seed: this.meta.seed,
       labels: labelsFromPicks(this.meta.deckPicks, this.meta.customDecks),
       botSeats: this.meta.botSeats,
       occupancy: occupancyOf(this.meta.lastSeen, now, this.liveLobbySeats()),
@@ -274,13 +274,7 @@ export class Room implements DurableObject {
 
     if (request.method === 'POST' && url.pathname === '/init') {
       if (this.meta) return Response.json({ error: 'room already exists' }, { status: 409 });
-      let body: { seed?: number } = {};
-      try {
-        body = (await request.json()) as typeof body;
-      } catch {
-        /* defaults */
-      }
-      const seed = Number.isFinite(body.seed) ? Number(body.seed) : (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0);
+      const seed = roomSeed();
       const tokens: Record<string, string> = {};
       for (let seat = 0; seat < 4; seat++) tokens[String(seat)] = randomToken();
       const now = Date.now();
@@ -300,7 +294,6 @@ export class Room implements DurableObject {
       await this.persist();
       edgeLog('room.init', { roomId: roomIdOf(this.ctx), seed, phase: this.meta.phase });
       return Response.json({
-        seed,
         lobbyToken: this.meta.lobbyToken,
         phase: this.meta.phase,
         labels: labelsFromPicks({}),
@@ -677,9 +670,7 @@ export class Room implements DurableObject {
         // rewind ring lives only in this DO's memory, not in HostSnapshot — a
         // hibernation between the spell and the rewind loses the ability to undo it
         const n = meta.playerCount ?? 4;
-        const buf = new Uint32Array(1);
-        crypto.getRandomValues(buf);
-        meta.seed = buf[0]! % 1_000_000;
+        meta.seed = roomSeed();
         return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play);
       },
       reply: (m) => {
