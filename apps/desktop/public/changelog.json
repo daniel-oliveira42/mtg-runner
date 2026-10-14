@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.48+e930ebe",
+    "date": "2026-10-14T21:24:58.530Z",
+    "highlights": [],
+    "fixes": [
+      "Desfazer não apaga mais a ação de outro jogador sem ele aceitar"
+    ]
+  },
+  {
     "version": "0.0.47+82cabed",
     "date": "2026-10-14T20:58:01.507Z",
     "highlights": [],
@@ -246,14 +254,6 @@
     "date": "2026-10-07T19:32:22.256Z",
     "highlights": [
       "Visão Triptych para mesas de 3, botão de passe geral, atalhos C e X para cemitério e exílio e botões dessas zonas mais visíveis"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.18+fddf0d7",
-    "date": "2026-10-07T19:13:06.722Z",
-    "highlights": [
-      "Ao descartar, passar o mouse numa carta mostra ela inteira com o texto"
     ],
     "fixes": []
   }
