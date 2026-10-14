@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.46+6e63499",
+    "date": "2026-10-14T19:58:56.796Z",
+    "highlights": [],
+    "fixes": [
+      "Ninguém mais consegue mexer em cartas que não vê"
+    ]
+  },
+  {
     "version": "0.0.45+5d9ea20",
     "date": "2026-10-14T18:29:09.717Z",
     "highlights": [],
@@ -246,14 +254,6 @@
     "date": "2026-10-07T19:01:00.390Z",
     "highlights": [
       "Zona de comando com taxa automática ajustável à mão, cemitério e exílio sob demanda e histórico dentro do Relato"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.16+5483b92",
-    "date": "2026-10-07T18:29:05.101Z",
-    "highlights": [
-      "Implement skip-ahead functionality for auto-pass feature"
     ],
     "fixes": []
   }
