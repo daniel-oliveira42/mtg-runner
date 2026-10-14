@@ -9,7 +9,7 @@ Status: `pendente` · `em curso` · `em PR` · `feito` · `adiado`. Esforço do 
 
 | Div. | O quê | Depende de | Esforço | Status | Branch / PR | Notas |
 |---|---|---|---|---|---|---|
-| S0 | Plano em `docs/polimento/`, `PROGRESSO.md`, `SESSOES.md`, `pnpm table:drive` | — | — | em PR | `docs/plano-polimento` | `table:drive` verificado: `setup` e `crowd` com 4 assentos em 1280×600 (2026-10-14). Divisões que dependem de S0 só começam depois do merge, para a branch nascer do develop já com o plano e o `table:drive`. |
+| S0 | Plano em `docs/polimento/`, `PROGRESSO.md`, `SESSOES.md`, `pnpm table:drive` | — | — | em PR | `docs/plano-polimento` / #81 | `table:drive` verificado: `setup` e `crowd` com 4 assentos em 1280×600 (2026-10-14). Divisões que dependem de S0 só começam depois do merge, para a branch nascer do develop já com o plano e o `table:drive`. |
 
 ## Etapa 0 — Bloqueadores ([etapa-0.md](etapa-0.md))
 
