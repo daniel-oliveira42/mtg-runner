@@ -4,6 +4,8 @@
  * claims a seat and asks for art.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { project, type GameState, type Seat } from '@mtg-runner/engine';
+import type { Host, RewindAnchor } from '@mtg-runner/host';
 import worker, { Room } from '../src/index';
 import type { Env } from '../src/room';
 
@@ -37,8 +39,15 @@ function memoryState(name: string, data = new Map<string, unknown>(), sockets: F
     data,
     sockets,
     storage: {
-      get: async (key: string) => structuredClone(data.get(key)),
-      put: async (key: string, value: unknown) => void data.set(key, structuredClone(value)),
+      // one key gives the value; a list of keys gives a Map of those present
+      get: async (key: string | string[]) =>
+        Array.isArray(key)
+          ? new Map(key.filter((k) => data.has(k)).map((k) => [k, structuredClone(data.get(k))]))
+          : structuredClone(data.get(key)),
+      put: async (key: string | Record<string, unknown>, value?: unknown) => {
+        const entries = typeof key === 'string' ? { [key]: value } : key;
+        for (const [k, v] of Object.entries(entries)) data.set(k, structuredClone(v));
+      },
       deleteAll: async () => data.clear(),
       setAlarm: async () => {},
       getAlarm: async () => null,
@@ -251,5 +260,45 @@ describe('presence when a game socket closes', () => {
     expect(Object.keys(last!.since).sort()).toEqual(['1', '2']);
     // the open socket already had the board: only presence went out
     expect(ws0!.sent.every((m) => (m as { type: string }).type === 'presence')).toBe(true);
+  });
+});
+
+type Sent = { type: string; anchors?: RewindAnchor[]; id?: number; outcome?: string };
+const sentOf = (ws: FakeSocket) => ws.sent as Sent[];
+const hostOf = (m: MemoryRoom) => (m.room as unknown as { host: Host }).host;
+
+describe('rewind across hibernation', () => {
+  it('a request the table has not answered yet is still accepted after the object wakes', async () => {
+    const env = memoryEnv();
+    const { roomId } = await startedTable(env, 2);
+    const [ws0, ws1] = gameSockets(env, roomId, [0, 1]);
+    let woken = await wake(env, roomId);
+    const send = (ws: FakeSocket, m: unknown) => woken.room.webSocketMessage(ws as never, JSON.stringify(m));
+    const state = (): GameState => hostOf(woken).getState()!;
+
+    // the d20 and the mulligans, each seat answering its own request
+    for (let guard = 0; state().turn.number === 0; guard++) {
+      expect(guard).toBeLessThan(20);
+      for (const [seat, ws] of [ws0!, ws1!].entries()) {
+        const req = project(state(), seat as Seat).pending;
+        if (!req || req.seat !== seat) continue;
+        const choice = req.kind === 'mulligan' ? { kind: 'mulligan', keep: true } : { kind: req.kind };
+        await send(ws, { type: 'decide', seat, decisionId: req.id, choice });
+      }
+    }
+    const life = state().players[1]!.life;
+    await send(ws0!, { type: 'manual.draw', seat: 0, player: 0, count: 1 });
+    const anchors = sentOf(ws0!).filter((m) => m.anchors).at(-1)!.anchors!;
+    const to = [...anchors].reverse().find((a) => a.seat === 0)!.seq;
+    await send(ws1!, { type: 'manual.adjustLife', seat: 1, player: 1, delta: -5 });
+    await send(ws0!, { type: 'rewindRequest', to });
+    const pending = sentOf(ws1!).filter((m) => m.type === 'rewindPending').at(-1)!;
+
+    woken = await wake(env, roomId);
+    await send(ws1!, { type: 'rewindRespond', id: pending.id, accept: true });
+
+    expect(sentOf(ws0!).filter((m) => m.type === 'rewindResolved').at(-1)).toMatchObject({ id: pending.id, outcome: 'accepted' });
+    expect(sentOf(ws0!).at(-1)?.type).not.toBe('error');
+    expect(state().players[1]!.life).toBe(life);
   });
 });

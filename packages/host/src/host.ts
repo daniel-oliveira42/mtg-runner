@@ -25,6 +25,7 @@ import {
 import { DEFAULT_YIELD, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
 import type { AwayOp, FromWorker, PingTarget, RewindAnchor, RewindOutcome, ViewStep } from './protocol';
+import { applyUndo, diffState, type Patch } from './undoPatches';
 
 export type Sink = (message: FromWorker) => void;
 
@@ -60,6 +61,21 @@ interface HistoryEntry {
   seat?: Seat;
   /** the same seat on every entry of the batch: whose consent undoing this entry needs */
   actor?: Seat;
+  /** memo for ringSnapshot(): patches from `from` (the state this entry's event led to) back to `state` */
+  undo?: { from: GameState; patches: Patch[]; bytes: number };
+}
+
+/**
+ * The rewind ring as Durable Object storage keeps it, beside the HostSnapshot
+ * and not inside it: one full state is already most of a value's room. Each
+ * entry holds only the patches that undo its event, chained back from the
+ * snapshot's state (the last entry's undo applies to it; each earlier one to
+ * the state the next rebuilt). `version` must match the snapshot's
+ * `ringVersion`, so a ring from another moment of the game is never applied.
+ */
+export interface HostRing {
+  version: number;
+  entries: { seq: number; label: string; seat?: Seat; actor?: Seat; undo: Patch[] }[];
 }
 
 /** A rewind waiting on the humans whose actions it would undo. */
@@ -86,12 +102,16 @@ export interface HostSnapshot {
   /** Completed identities are retained too, so delayed options cannot rearm them. */
   skipAheadSeen?: { seat: Seat; ids: string[] }[];
   /**
-   * The open rewind request, so the table hears how it ended even when the DO
-   * slept before everyone answered. The ring itself is not here, so after a
-   * wake the first answer or action closes it as `stale`.
+   * The open rewind request, so it can still be answered after the DO slept.
+   * Its entry comes back with the ring (HostRing); when the ring did not come
+   * back, the first answer or action closes the request as `stale`.
    */
   rewindRequest?: { id: number; by: Seat; to: number; undone: string[]; waiting: Seat[]; accepted: Seat[] };
   nextRewindId?: number;
+  /** Ring `seq`s keep counting after a wake, so an old anchor never names a new entry. */
+  nextSeq?: number;
+  /** The HostRing written with this snapshot carries the same number. */
+  ringVersion?: number;
 }
 
 export class Host {
@@ -112,14 +132,20 @@ export class Host {
   /** last accepted ping per seat, for PING_THROTTLE_MS */
   private readonly lastPing = new Map<Seat, number>();
   /**
-   * Rewind ring (ADR-045), pruned to the current turn plus a hard cap. Not in
-   * HostSnapshot on purpose: these states don't share JSON structure the way
-   * they share memory, so persisting the ring would multiply snapshot size by
-   * its length. Rewind does not survive hibernation or a Worker restart.
+   * Rewind ring (ADR-045), pruned to the current turn plus a hard cap. Full
+   * states share memory but not JSON, so storage gets ringSnapshot() — undo
+   * patches per entry — instead of these states.
    */
   private history: HistoryEntry[] = [];
   private nextSeq = 0;
   private static readonly HISTORY_CAP = 500;
+  /**
+   * What ringSnapshot() writes at most, newest entries first; older ones stay
+   * undoable in memory but not after a wake. A typical turn is far below it.
+   */
+  static readonly RING_BYTES_CAP = 1024 * 1024;
+  /** Bumped whenever the ring or the state it chains back from changes. */
+  private ringVersion = 0;
   /** At most one at a time; any change to the table makes it stale. */
   private rewindRequest: RewindRequest | null = null;
   private nextRewindId = 0;
@@ -410,7 +436,7 @@ export class Host {
     req.accepted.push(seat);
     if (req.waiting.size > 0) return this.broadcast(this.rewindPendingMessage(req));
     const idx = this.history.findIndex((h) => h.seq === req.to);
-    // any change to the table drops the request, so only a wake (the ring is not persisted) loses the entry
+    // any change to the table drops the request, so only a wake whose ring did not come back loses the entry
     if (idx < 0) return this.resolveRewind('stale');
     this.resolveRewind('accepted');
     await this.rewindTo(req.by, idx);
@@ -450,6 +476,7 @@ export class Host {
     const undone = this.history.slice(idx).map((h) => h.label);
     this.history = this.history.slice(0, idx);
     this.state = entry.state;
+    this.ringVersion++;
     this.updateTiming(this.state);
     // the re-drive below is deterministic (same RNG, same bots) and would
     // otherwise auto-pass this seat's own window right back to where it was.
@@ -491,11 +518,40 @@ export class Host {
       skipAheadSeen: [...this.skipAheadSeen].map(([seat, ids]) => ({ seat, ids: [...ids] })),
       ...(this.rewindRequest ? { rewindRequest: { ...this.rewindRequest, waiting: [...this.rewindRequest.waiting] } } : {}),
       nextRewindId: this.nextRewindId,
+      nextSeq: this.nextSeq,
+      ringVersion: this.ringVersion,
     };
   }
 
-  /** Restore after hibernation; call setBots before or after — sinks stay empty until reconnect. */
-  restore(snap: HostSnapshot): void {
+  /**
+   * The rewind ring for storage, to save with the snapshot() of the same
+   * moment. Each entry's patches are worked out once and kept; past
+   * RING_BYTES_CAP the oldest entries are left out.
+   */
+  ringSnapshot(): HostRing | null {
+    if (!this.state) return null;
+    const entries: HostRing['entries'] = [];
+    let bytes = 0;
+    for (let i = this.history.length - 1; i >= 0; i--) {
+      const h = this.history[i]!;
+      const from = this.history[i + 1]?.state ?? this.state;
+      if (h.undo?.from !== from) {
+        const patches = diffState(from, h.state);
+        h.undo = { from, patches, bytes: JSON.stringify(patches).length };
+      }
+      bytes += h.undo.bytes;
+      if (bytes > Host.RING_BYTES_CAP) break;
+      entries.push({ seq: h.seq, label: h.label, seat: h.seat, actor: h.actor, undo: h.undo.patches });
+    }
+    return { version: this.ringVersion, entries: entries.reverse() };
+  }
+
+  /**
+   * Restore after hibernation; call setBots before or after — sinks stay
+   * empty until reconnect. `ring` is the ringSnapshot() saved with `snap`;
+   * without it, or from another moment, the ring starts empty.
+   */
+  restore(snap: HostSnapshot, ring?: HostRing | null): void {
     // ADR-051: a snapshot saved before simultaneous pregame may lack `open`/
     // `firstPlayer` entirely, or hold the old one-seat-at-a-time `mulligan`
     // shape — normalize it, then deal in any alive seat the old order never
@@ -522,11 +578,35 @@ export class Host {
     for (const seat of snap.seen ?? []) this.seen.add(seat);
     this.awaySince.clear();
     for (const { seat, since } of snap.awaySince ?? []) this.awaySince.set(seat, since);
-    // rewind ring is not part of the snapshot (ADR-045) — starts empty on wake
-    this.history = [];
+    this.nextSeq = snap.nextSeq ?? 0;
+    this.ringVersion = snap.ringVersion ?? 0;
+    this.history = ring && snap.ringVersion !== undefined && ring.version === snap.ringVersion
+      ? Host.rebuildRing(snap.state, ring)
+      : [];
     const req = snap.rewindRequest;
     this.rewindRequest = req ? { ...req, waiting: new Set(req.waiting), accepted: [...req.accepted] } : null;
     this.nextRewindId = snap.nextRewindId ?? 0;
+  }
+
+  /**
+   * Walks the undo patches back from the stored state — the one they were
+   * worked out against, before any migration — and migrates each rebuilt
+   * state the same way. Patches that no longer apply mean an empty ring, not
+   * a broken table.
+   */
+  private static rebuildRing(stored: GameState, ring: HostRing): HistoryEntry[] {
+    const history: HistoryEntry[] = [];
+    let state = stored;
+    try {
+      for (let i = ring.entries.length - 1; i >= 0; i--) {
+        const { seq, label, seat, actor, undo } = ring.entries[i]!;
+        state = applyUndo(state, undo);
+        history.push({ seq, label, seat, actor, state: migrateState(state) });
+      }
+    } catch {
+      return [];
+    }
+    return history.reverse();
   }
 
   private policyFor(seat: Seat): YieldPolicy {
@@ -611,6 +691,7 @@ export class Host {
     this.resolveRewind('stale');
     this.history = [];
     this.nextSeq = 0;
+    this.ringVersion++;
     this.passTurnFromTurn.clear();
     for (const [seat, policy] of this.policies) {
       this.finishSkipAhead(seat, false);
@@ -752,6 +833,7 @@ export class Host {
     while (this.history.length > Host.HISTORY_CAP) this.history.shift();
 
     this.state = out.state;
+    this.ringVersion++;
     if (out.error) this.broadcast({ type: 'error', message: out.error });
     const anchors = this.anchors();
     // All seats share the timestamps captured as the drive advanced.

@@ -188,7 +188,7 @@ describe('Host rewind with consent (M10)', () => {
     expect(of(sinks[PROSPER]!, 'rewindPending')).toHaveLength(1);
   });
 
-  it('a request open when the host slept is closed as stale for everyone on the first answer', async () => {
+  it('a request open when the host slept without its ring is closed as stale for everyone on the first answer', async () => {
     const { host, sinks, to, lifeBefore } = await m10();
     await host.requestRewind(PROSPER, to);
     const { id } = of(sinks[GRIST]!, 'rewindPending')[0]!;
