@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.51+7014916",
+    "date": "2026-10-15T03:54:44.259Z",
+    "highlights": [
+      "Botão de desfazer na mesa, com pedido para quem agiu depois aceitar ou recusar"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.50+9cb333f",
     "date": "2026-10-15T03:08:35.714Z",
     "highlights": [],
@@ -241,15 +249,6 @@
     "date": "2026-10-08T22:55:53.680Z",
     "highlights": [
       "Barra do jogador redesenhada: vida num brasão, mana em símbolos e dano de comandante com a arte de quem bateu; o grimório vai para a barra lateral"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.21+6130d0d",
-    "date": "2026-10-08T22:16:42.780Z",
-    "highlights": [
-      "Carta que morre fica cinza no lugar e só depois voa para o cemitério na barra lateral; cemitério e exílio saem da barra do jogador",
-      "Cartas que vão para o cemitério, exílio, mão ou grimório voam até a pilha do dono em vez de sumir"
     ],
     "fixes": []
   }
