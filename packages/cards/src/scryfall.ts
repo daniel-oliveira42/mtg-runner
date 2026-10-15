@@ -141,5 +141,17 @@ export function isCommanderLegal(card: ScryfallCard): boolean {
  * ADR-053) that bypasses this filter on purpose — see `import-token-art.ts`.
  */
 export function isWantedPrinting(card: ScryfallCard): boolean {
-  return !card.digital && (card.lang ?? 'en') === 'en' && !['token', 'emblem', 'art_series', 'double_faced_token'].includes(card.layout);
+  return (!card.digital || isPaperCard(card)) && (card.lang ?? 'en') === 'en' && !['token', 'emblem', 'art_series', 'double_faced_token'].includes(card.layout);
+}
+
+/**
+ * `oracle_cards` carries one printing per oracle id, and for some old cards
+ * that printing is an MTGO reprint (Library of Leng → Masters Edition IV).
+ * Dropping it drops the card. Commander legality is a paper verdict — Alchemy
+ * and other digital-only designs are `not_legal` there — so any other status
+ * means the card exists on cardboard and the digital printing only dresses it.
+ */
+function isPaperCard(card: ScryfallCard): boolean {
+  const status = card.legalities?.commander;
+  return status !== undefined && status !== 'not_legal';
 }
