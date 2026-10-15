@@ -984,6 +984,15 @@ export function losePlayer(ctx: Ctx, seat: Seat, reason: string): void {
     if (d.designations.monarch === seat) d.designations.monarch = heir === seat ? null : heir;
     if (d.designations.initiative === seat) d.designations.initiative = heir === seat ? null : heir;
   });
+  // CR 800.4a: control effects held by the one leaving end — what they borrowed goes back to its owner
+  for (const id of ctx.state.battlefield) {
+    const o = ctx.state.objects[id]!;
+    if (o.controller !== seat) continue;
+    const owner = ctx.state.cards[o.cardId]!.owner;
+    ctx.emit({ type: 'controllerChanged', objectId: id, controller: owner }, (d) => {
+      d.objects[id]!.controller = owner;
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------

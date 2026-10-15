@@ -7,7 +7,7 @@
  * bundles. Art keyed by printing wins over art keyed by oracle id: that is how
  * two printings of the same card show different pictures at the same table.
  */
-import { copiedOracleId, type OracleId, type PrintId } from '@mtg-runner/engine';
+import { copiedOracleId, tokenArtIdOf, type OracleId, type PrintId } from '@mtg-runner/engine';
 import { resolveArtSrc, type DeckBundle } from './deck';
 
 export interface ArtPatch {
@@ -61,7 +61,8 @@ export function registerBundleArt(bundle: DeckBundle): void {
 }
 
 /**
- * A copy token (ADR-029) wears the art of the card it copies; a transformed
+ * A copy token (ADR-029) wears the art of the card it copies; a plain token,
+ * the curated art filed under its name and P/T (`tokenArtId`); a transformed
  * card shows its back (ADR-032); a card whose deck named its printing wears
  * that printing (ADR-055).
  */
@@ -70,6 +71,6 @@ export function artOf(oracleId: OracleId, faceIndex = 0, printId?: PrintId): str
     const printed = faceIndex > 0 ? PRINT_ART_BACK[printId] : PRINT_ART[printId];
     if (printed) return resolveArtSrc(printed);
   }
-  const id = ART[oracleId] ? oracleId : (copiedOracleId(oracleId) ?? oracleId);
+  const id = ART[oracleId] ? oracleId : (copiedOracleId(oracleId) ?? tokenArtIdOf(oracleId) ?? oracleId);
   return resolveArtSrc((faceIndex > 0 ? ART_BACK[id] : undefined) ?? ART[id]);
 }

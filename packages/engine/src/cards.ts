@@ -152,11 +152,57 @@ export const BASIC_TYPE_COLOR: Record<string, Color> = {
   Forest: 'G',
 };
 
+/**
+ * A token's identity is its whole spec: two tokens share a definition only
+ * when every copiable value matches, so a green and a black 1/1 Insect, or two
+ * Treasures with different scripts, never borrow each other's colors or text.
+ * The readable head names the token; keywords, supertypes and the script go in
+ * as a short hash.
+ */
 export function tokenOracleId(spec: TokenSpec): OracleId {
+  const shape = `${spec.types.join('-')}-${spec.subtypes.join('-')}-${[...spec.colors].sort().join('')}`.toLowerCase();
+  const rest = {
+    keywords: spec.keywords.map((k) => k.toLowerCase()).sort(),
+    supertypes: [...(spec.supertypes ?? [])].sort(),
+    script: spec.script ?? null,
+  };
+  const extra = rest.keywords.length || rest.supertypes.length || rest.script ? `:${hashJson(rest)}` : '';
+  const head = spec.copyOf ? `token:copy:${spec.copyOf}:${tokenSlug(spec)}` : tokenArtId(spec);
+  return `${head}:${shape}${extra}`;
+}
+
+/**
+ * The key curated token art is filed under (ADR-053): name and P/T only, so
+ * every color and text variant of a token shares one picture.
+ */
+export function tokenArtId(spec: TokenSpec): OracleId {
+  return `token:${tokenSlug(spec)}`;
+}
+
+/** The art key of a plain token's oracle id (`tokenArtId`); null for a real card or a copy token. */
+export function tokenArtIdOf(oracleId: OracleId): OracleId | null {
+  if (!oracleId.startsWith('token:') || oracleId.startsWith('token:copy:')) return null;
+  return oracleId.split(':').slice(0, 2).join(':');
+}
+
+function tokenSlug(spec: TokenSpec): string {
   const pt = spec.power !== undefined ? `-${spec.power}-${spec.toughness}` : '';
-  const slug = spec.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const shape = `${spec.types.join('-')}-${spec.subtypes.join('-')}-${spec.colors.join('')}`.toLowerCase();
-  return spec.copyOf ? `token:copy:${spec.copyOf}:${slug}${pt}:${shape}` : `token:${slug}${pt}`;
+  return `${spec.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${pt}`;
+}
+
+/** FNV-1a over JSON with sorted keys — stable across runs and key order, base 36. */
+function hashJson(value: unknown): string {
+  const text = JSON.stringify(value, (_k, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
 }
 
 /** The real card a copy token was made from, read back out of its oracle id — for its art. */

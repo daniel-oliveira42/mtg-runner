@@ -114,10 +114,7 @@ export function expandAssist(view: PlayerView, seat: Seat, objectId: ObjectId, a
         break;
       case 'playerCounter': {
         const who = step.who === 'you' ? [seat] : opponents;
-        for (const player of who) {
-          const now = view.players[player]?.counters[step.counter] ?? 0;
-          out.push({ type: 'manual.setPlayerCounter', seat, player, counter: step.counter, count: Math.max(0, now + step.delta) });
-        }
+        for (const player of who) out.push({ type: 'manual.adjustPlayerCounter', seat, player, counter: step.counter, delta: step.delta });
         break;
       }
       case 'monarch':

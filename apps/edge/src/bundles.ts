@@ -3,7 +3,7 @@
  * (ADR-011). Explicit imports so Wrangler bundles them without Vite glob.
  */
 import type { CardDefinition, DeckList, GameConfig, GameState, OracleId, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
-import { copiedOracleId, project, seedRng, shuffleInPlace, visibleObjects } from '@mtg-runner/engine';
+import { copiedOracleId, project, tokenArtIdOf, seedRng, shuffleInPlace, visibleObjects } from '@mtg-runner/engine';
 import aragorn from '../../desktop/src/decks/aragorn.json';
 import cloud from '../../desktop/src/decks/cloud.json';
 import giada from '../../desktop/src/decks/giada.json';
@@ -59,14 +59,14 @@ export function seatArtPayload(
   return payload;
 }
 
-/** Oracle and print ids of every card `seat` sees in `state` — a copy token counts the card it copies. */
+/** Oracle and print ids of every card `seat` sees in `state` — a copy token counts the card it copies, a plain token its art key. */
 export function visibleCardIds(state: GameState | null, seat: Seat): Set<string> {
   const ids = new Set<string>();
   if (!state?.players[seat]) return ids;
   for (const o of visibleObjects(project(state, seat))) {
     ids.add(o.oracleId);
-    const copied = copiedOracleId(o.oracleId);
-    if (copied) ids.add(copied);
+    const artId = copiedOracleId(o.oracleId) ?? tokenArtIdOf(o.oracleId);
+    if (artId) ids.add(artId);
     if (o.printId) ids.add(o.printId);
   }
   return ids;

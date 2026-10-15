@@ -748,13 +748,20 @@ export class Host {
 
   /** `actor` answers for undoing this action: the seat in it, unless someone acted on an away seat's behalf. */
   private async submitInner(action: Action, actor: Seat = action.seat): Promise<void> {
-    if (!this.state) return this.broadcast({ type: 'error', message: 'no game' });
+    // A refused action is news only to whoever sent it. The local worker has a
+    // single sink that may be viewing another seat (god view): it still hears.
+    const refuse = (message: string) => {
+      const sink = this.sinks.get(actor);
+      if (sink) sink({ type: 'error', message });
+      else this.broadcast({ type: 'error', message });
+    };
+    if (!this.state) return refuse('no game');
     const r = apply(this.state, action);
     if (r.error) {
       // A pass (F6, double Space, animation-lagged click) that names a window
       // the host already auto-passed. Not a table error — the game moved on.
       if (r.error === 'stale decision') return;
-      return this.broadcast({ type: 'error', message: r.error });
+      return refuse(r.error);
     }
     // Target/order/payment decisions can precede the priority we promised to
     // hold (e.g. end-step triggers). Only answering priority consumes that hold.

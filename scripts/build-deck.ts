@@ -18,7 +18,7 @@
 import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectTokenSpecs, tokenOracleId, type CardDefinition, type DeckEntry, type OracleId } from '@mtg-runner/engine';
+import { collectTokenSpecs, tokenArtId, type CardDefinition, type DeckEntry, type OracleId } from '@mtg-runner/engine';
 import { parseDecklist, type ParsedLine } from '../packages/cards/src/decklist';
 import { fetchPrintingArt, printKey, type PrintingArt, type PrintingHint } from '../packages/cards/src/printings';
 import { getCardByName, getDefinition, getPrinting, openDatabase, type Db } from '../packages/cards/src/db';
@@ -109,7 +109,7 @@ async function exportDeck(db: Db, listPath: string): Promise<void> {
   const tokensMissingArt: string[] = [];
   for (const def of defs.values()) {
     for (const spec of collectTokenSpecs(def)) {
-      const id = tokenOracleId(spec);
+      const id = tokenArtId(spec);
       if (art[id]) continue;
       const entry = TOKEN_ART[id];
       const printing = entry ? getPrinting(db, entry.printId) : null;
