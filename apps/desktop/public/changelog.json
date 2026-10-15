@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.54+e5796a9",
+    "date": "2026-10-15T20:14:00.979Z",
+    "highlights": [],
+    "fixes": [
+      "Cada jogador olha o próprio grimório ao mesmo tempo, sem travar a mesa"
+    ]
+  },
+  {
     "version": "0.0.53+f49f47b",
     "date": "2026-10-15T19:16:15.576Z",
     "highlights": [],
@@ -234,22 +242,5 @@
       "Enhance narrative log with card spans for hoverable names and improve history display"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.24+e28e862",
-    "date": "2026-10-10T01:10:33.223Z",
-    "highlights": [],
-    "fixes": [
-      "Frontline Medic não perde o batalhão se um atacante sair em resposta, e Prince Imrahil cria o Soldado sozinho no segundo card comprado no turno",
-      "Archivist of Gondor faz o monarca comprar mesmo se a coroa mudar em resposta e conta o seu comandante sob controle alheio, e Éomer causa dano com o último poder se sair antes",
-      "Old Rutstein cria Tesouro e Inseto quando mói um terreno que também é criatura",
-      "As fichas da Adeline podem atacar um planeswalker do oponente em vez do jogador",
-      "Akiri compra por jogador atacado, Frontier Warmonger vale para ataques de outros oponentes, as duas Éowyn seguem o texto da carta e Hurl Through Hell aceita mana de qualquer cor",
-      "Dreadhorde Invasion põe o marcador num Exército escolhido, Prosper só dá Tesouro por terreno jogado do exílio, Laelia cresce com exílio do cemitério e Boromir devolve o resto em ordem aleatória",
-      "The Gitrog Monster compra uma vez quando vários terrenos vão juntos ao cemitério, Amzu usa o maior valor de mana e pergunta antes, e Endrek Sahr se sacrifica por um gatilho próprio na pilha",
-      "Grist escolhe o alvo do −2 depois do sacrifício, Yawgmoth pode comprar sem marcar criatura e Squirming Emergence só mira o que pode devolver",
-      "Emeria Shepherd devolve ao campo mesmo se a Planície que a disparou já saiu",
-      "Terrenos, rituais, remoções, Authority of the Consuls e os anjos da Giada passam a seguir o texto da carta"
-    ]
   }
 ]
