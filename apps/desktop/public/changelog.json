@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.52+145535c",
+    "date": "2026-10-15T18:50:46.380Z",
+    "highlights": [],
+    "fixes": [
+      "Na vista do seu campo, muitas cartas param de tremer e a faixa rola de lado"
+    ]
+  },
+  {
     "version": "0.0.51+7014916",
     "date": "2026-10-15T03:54:44.259Z",
     "highlights": [
@@ -241,14 +249,6 @@
     "date": "2026-10-09T00:04:06.433Z",
     "highlights": [
       "Ampliar Triptych e passar turno sem toggle"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.22+fde07c8",
-    "date": "2026-10-08T22:55:53.680Z",
-    "highlights": [
-      "Barra do jogador redesenhada: vida num brasão, mana em símbolos e dano de comandante com a arte de quem bateu; o grimório vai para a barra lateral"
     ],
     "fixes": []
   }
