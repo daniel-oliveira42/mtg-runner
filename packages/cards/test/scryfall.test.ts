@@ -87,8 +87,14 @@ describe('scryfall conversion', () => {
     expect(def.faces[0]!.toughness).toBeUndefined();
   });
 
-  it('skips digital-only printings', () => {
-    expect(toRows({ ...legendary, digital: true })).toBeNull();
+  it('skips digital-only cards', () => {
+    expect(toRows({ ...legendary, digital: true, legalities: { commander: 'not_legal' } })).toBeNull();
+    expect(toRows({ ...legendary, digital: true, legalities: {} })).toBeNull();
+  });
+
+  it('keeps a paper card whose representative printing is digital', () => {
+    expect(toRows({ ...legendary, digital: true })?.cards.name).toBe('Example Warlord');
+    expect(toRows({ ...legendary, digital: true, legalities: { commander: 'banned' } })).not.toBeNull();
   });
 });
 
