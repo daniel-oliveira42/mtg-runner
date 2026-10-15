@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.53+f49f47b",
+    "date": "2026-10-15T19:16:15.576Z",
+    "highlights": [],
+    "fixes": [
+      "Na Oficina, só dá para salvar ou jogar Goldfish depois de escolher o comandante"
+    ]
+  },
+  {
     "version": "0.0.52+145535c",
     "date": "2026-10-15T18:50:46.380Z",
     "highlights": [],
@@ -243,13 +251,5 @@
       "Emeria Shepherd devolve ao campo mesmo se a Planície que a disparou já saiu",
       "Terrenos, rituais, remoções, Authority of the Consuls e os anjos da Giada passam a seguir o texto da carta"
     ]
-  },
-  {
-    "version": "0.0.23+d898304",
-    "date": "2026-10-09T00:04:06.433Z",
-    "highlights": [
-      "Ampliar Triptych e passar turno sem toggle"
-    ],
-    "fixes": []
   }
 ]
