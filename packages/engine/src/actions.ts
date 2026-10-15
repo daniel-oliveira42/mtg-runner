@@ -64,6 +64,8 @@ export type Action =
   /** reveals your whole hand — only the owner of a hand can reveal it */
   | { type: 'manual.revealHand'; seat: Seat; to: Seat[] | 'all' }
   | { type: 'manual.setPlayerCounter'; seat: Seat; player: Seat; counter: string; count: number }
+  /** adds `delta` (negative to remove) to a player counter, floored at 0 — two clicks at once both count */
+  | { type: 'manual.adjustPlayerCounter'; seat: Seat; player: Seat; counter: string; delta: number }
   /** times `cardId` (one of your commanders) was cast from the command zone — the tax is 2× this (CR 903.8) */
   | { type: 'manual.setCommanderCasts'; seat: Seat; cardId: CardId; count: number }
   | { type: 'manual.setDesignation'; seat: Seat; designation: 'monarch' | 'initiative'; player: Seat | null }

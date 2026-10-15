@@ -9,20 +9,18 @@
  * whose print no longer exists, isn't a token, or whose name no longer
  * matches (a Scryfall id was reused, or the entry was mistyped).
  *
- * Keyed by `tokenOracleId(spec)` — the same synthetic id the in-game token
- * object carries as its `oracleId` — so `scripts/build-deck.ts` can drop the
- * resolved image straight into the bundle's `art` map, the exact path real
- * card art already takes (`apps/desktop/src/game/setup.ts`'s `artOf`).
+ * Keyed by `tokenArtId(spec)` — name and P/T only, the head of the synthetic
+ * `oracleId` the in-game token carries — so `scripts/build-deck.ts` can drop
+ * the resolved image straight into the bundle's `art` map, and `artOf` falls
+ * back from the token's full id to this key (`tokenArtIdOf`).
  *
  * A copy token (`TokenSpec.copyOf`, ADR-029) is never looked up here — it
  * wears the copied card's own art instead.
  *
- * Known gap: `tokenOracleId` folds power/toughness into the id but not color
- * (only a copy token's id carries its full "shape"), so two same-named,
- * same-P/T tokens of different colors collide on one entry here and show the
- * same art — e.g. the green, black and black-green "Insect" tokens across the
- * decks all render with the green Insect's art. Harmless for bug tokens; would
- * need `tokenOracleId` itself to grow color into the plain-token id to fix.
+ * Known gap: the art key leaves color out on purpose (the token's identity,
+ * `tokenOracleId`, has it), so same-named, same-P/T tokens of different
+ * colors share one picture — e.g. the green, black and black-green "Insect"
+ * tokens across the decks all render with the green Insect's art.
  */
 export interface TokenArtEntry {
   /** Scryfall's card `id` for the exact printing chosen. */

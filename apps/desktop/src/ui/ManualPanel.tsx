@@ -50,10 +50,8 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
     for (const p of opponents) act({ type: 'manual.adjustLife', seat: you, player: p.seat, delta: -delta });
     act({ type: 'manual.adjustLife', seat: you, player: you, delta: delta * opponents.length });
   };
-  const bumpCounter = (player: Seat, counter: string, delta: number) => {
-    const now = view.players[player]?.counters[counter] ?? 0;
-    act({ type: 'manual.setPlayerCounter', seat: you, player, counter, count: Math.max(0, now + delta) });
-  };
+  const bumpCounter = (player: Seat, counter: string, delta: number) =>
+    act({ type: 'manual.adjustPlayerCounter', seat: you, player, counter, delta });
   const setDesignation = (designation: 'monarch' | 'initiative', player: Seat) =>
     act({ type: 'manual.setDesignation', seat: you, designation, player: view.designations[designation] === player ? null : player });
 

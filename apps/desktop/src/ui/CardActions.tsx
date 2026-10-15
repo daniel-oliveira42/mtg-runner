@@ -66,7 +66,7 @@ export function manaButtons(table: Table, view: PlayerView, player: Seat) {
   const bump = (pip: (typeof MANA_TYPES)[number], delta: 1 | -1) =>
     table.act(
       tableMode
-        ? { type: 'manual.setPlayerCounter', seat: you, player, counter: `mana:${pip}`, count: Math.max(0, (pool[pip] ?? 0) + delta) }
+        ? { type: 'manual.adjustPlayerCounter', seat: you, player, counter: `mana:${pip}`, delta }
         : { type: 'manual.addMana', seat: you, player, pip, delta },
     );
   const sources = player === you && !tableMode ? (view.players[you]?.manaSources ?? []).filter((s) => !s.debt) : [];

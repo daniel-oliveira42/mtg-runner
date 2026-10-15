@@ -791,19 +791,16 @@ function handleManual(ctx: Ctx, action: Action): void {
       return;
     }
     case 'manual.setPlayerCounter': {
+      if (!ctx.state.players[action.player]) throw new Error('no such player');
+      if (!Number.isInteger(action.count) || action.count < 0) throw new Error('a counter count is a non-negative integer');
+      setPlayerCounter(ctx, action.player, action.counter, action.count);
+      return;
+    }
+    case 'manual.adjustPlayerCounter': {
       const p = ctx.state.players[action.player];
       if (!p) throw new Error('no such player');
-      if (!Number.isInteger(action.count) || action.count < 0) throw new Error('a counter count is a non-negative integer');
-      const before = p.counters[action.counter] ?? 0;
-      if (before === action.count) return;
-      ctx.emit(
-        { type: 'playerCounterChanged', seat: action.player, counter: action.counter, delta: action.count - before, total: action.count },
-        (d) => {
-          const c = d.players[action.player]!.counters;
-          if (action.count === 0) delete c[action.counter];
-          else c[action.counter] = action.count;
-        },
-      );
+      if (!Number.isInteger(action.delta)) throw new Error('a counter delta is an integer');
+      setPlayerCounter(ctx, action.player, action.counter, Math.max(0, (p.counters[action.counter] ?? 0) + action.delta));
       return;
     }
     case 'manual.setCommanderCasts': {
@@ -936,6 +933,16 @@ function handleManual(ctx: Ctx, action: Action): void {
     default:
       throw new Error(`unknown action ${(action as Action).type}`);
   }
+}
+
+function setPlayerCounter(ctx: Ctx, player: Seat, counter: string, count: number): void {
+  const before = ctx.state.players[player]!.counters[counter] ?? 0;
+  if (before === count) return;
+  ctx.emit({ type: 'playerCounterChanged', seat: player, counter, delta: count - before, total: count }, (d) => {
+    const c = d.players[player]!.counters;
+    if (count === 0) delete c[counter];
+    else c[counter] = count;
+  });
 }
 
 function grantReveal(
