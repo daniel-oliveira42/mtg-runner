@@ -9,7 +9,7 @@
  */
 import { LinearBot } from '@mtg-runner/ai';
 import type { PlayerController, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
-import { Host, routeSeatMessage, type FromWorker, type HostSnapshot } from '@mtg-runner/host';
+import { Host, routeSeatMessage, type FromWorker, type HostRing, type HostSnapshot } from '@mtg-runner/host';
 import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPayload, visibleCardIds, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
 import {
@@ -100,10 +100,11 @@ export class Room implements DurableObject {
         this.meta.customDecks = this.meta.customDecks ?? {};
         this.meta.lobbyGrace = this.meta.lobbyGrace ?? {};
       }
-      const snap = await this.ctx.storage.get<HostSnapshot>('host');
+      const stored = await this.ctx.storage.get<HostSnapshot | HostRing>(['host', 'ring']);
+      const snap = stored.get('host') as HostSnapshot | undefined;
       if (this.meta?.phase === 'playing' && snap) {
         this.host = this.buildHost(this.meta.botSeats);
-        this.host.restore(snap);
+        this.host.restore(snap, stored.get('ring') as HostRing | undefined);
       }
     });
   }
@@ -188,10 +189,24 @@ export class Room implements DurableObject {
     else this.reattachSinks();
   }
 
-  /** The host snapshot alone — presence bookkeeping, without counting as table activity. */
+  /**
+   * The host snapshot alone — presence bookkeeping, without counting as table
+   * activity. Nothing changed the table, so the stored ring still matches it.
+   */
   private async persistHost(): Promise<void> {
     const snap = this.host?.snapshot();
     if (snap) await this.ctx.storage.put('host', snap);
+  }
+
+  /**
+   * Snapshot and rewind ring in one atomic write, under separate keys: each
+   * key has its own 2 MiB, and the state alone is already a good part of one.
+   */
+  private async persistGame(host: Host): Promise<void> {
+    const snap = host.snapshot();
+    if (!snap) return;
+    const ring = host.ringSnapshot();
+    await this.ctx.storage.put(ring ? { host: snap, ring } : { host: snap });
   }
 
   private async scheduleNextAlarm(): Promise<void> {
@@ -271,10 +286,7 @@ export class Room implements DurableObject {
 
   private async persist(): Promise<void> {
     if (!this.meta) return;
-    if (this.host) {
-      const snap = this.host.snapshot();
-      if (snap) await this.ctx.storage.put('host', snap);
-    }
+    if (this.host) await this.persistGame(this.host);
     this.meta.lastActiveAt = Date.now();
     await this.ctx.storage.put('meta', this.meta);
     await this.scheduleNextAlarm();
@@ -754,8 +766,6 @@ export class Room implements DurableObject {
         meta.tokens[String(target)] = randomToken();
       },
       restartConfig: () => {
-        // rewind ring lives only in this DO's memory, not in HostSnapshot — a
-        // hibernation between the spell and the rewind loses the ability to undo it
         const n = meta.playerCount ?? 4;
         meta.seed = roomSeed();
         return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play);
