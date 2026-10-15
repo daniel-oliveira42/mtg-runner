@@ -12533,6 +12533,13 @@ body.is-table-dragging .card-counters {
   padding-left: 18px;
 }
 
+.builder__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+
 .builder__actions {
   display: flex;
   flex-wrap: wrap;

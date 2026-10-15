@@ -39,6 +39,7 @@ export const en = {
   "O deck já tem 2 comandantes. Remova um deles antes de adicionar outro.": "The deck already has 2 commanders. Remove one before adding another.",
   "Nenhum deck ainda. Comece um novo ou cole uma lista do Moxfield.": "No decks yet. Start a new one or paste a list from Moxfield.",
   "Salvar": "Save",
+  "Escolha um comandante para salvar ou jogar Goldfish.": "Choose a commander to save or play Goldfish.",
   "Alterações não salvas.": "Unsaved changes.",
   "Há alterações não salvas. Sair e descartar essas alterações?": "You have unsaved changes. Leave and discard these changes?",
   "Há alterações não salvas. Iniciar Goldfish sem salvar?": "You have unsaved changes. Start Goldfish without saving?",

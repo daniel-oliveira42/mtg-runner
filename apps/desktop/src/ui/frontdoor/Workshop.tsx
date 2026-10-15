@@ -68,7 +68,7 @@ export function Workshop({
   };
 
   const save = () => {
-    if (open) persist(upsertDeck(decks, open));
+    if (open && open.commanders.length > 0) persist(upsertDeck(decks, open));
   };
 
   const close = () => {
@@ -94,6 +94,7 @@ export function Workshop({
   const sorted = useMemo(() => [...decks].sort((a, b) => b.updatedAt - a.updatedAt), [decks]);
 
   const play = async (deck: BuildDeck, mode: PlayMode) => {
+    if (deck.commanders.length === 0) return { error: tr("Escolha um comandante para salvar ou jogar Goldfish.") };
     if (dirty && !window.confirm(tr("Há alterações não salvas. Iniciar Goldfish sem salvar?"))) return null;
     const res = await resolveDeckOnEdge(toDecklistText(deck));
     if (!res.ok) return { error: res.error, ...(res.missing ? { missing: res.missing } : {}) };
