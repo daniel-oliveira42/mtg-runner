@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.58+46434fb",
+    "date": "2026-10-15T22:09:03.229Z",
+    "highlights": [
+      "Na mesa manual, dá para puxar uma seta de qualquer permanente para qualquer outra, só para mostrar"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.57+caaa781",
     "date": "2026-10-15T21:52:08.537Z",
     "highlights": [],
@@ -232,14 +240,6 @@
     "date": "2026-10-11T22:31:38.620Z",
     "highlights": [
       "Oficina de decks: monte um deck do zero com busca de cartas, curvas e avisos de regra, e jogue com ele no Goldfish, contra bots ou na sala online"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.28+6c4b1ce",
-    "date": "2026-10-10T22:48:21.191Z",
-    "highlights": [
-      "Modo mesa com gestos: arrastar cartas entre zonas, setas de ataque e bloqueio, virar com um clique e reordenar a pilha"
     ],
     "fixes": []
   }
