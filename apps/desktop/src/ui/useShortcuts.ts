@@ -53,7 +53,10 @@ export function useShortcuts({
         return;
       }
 
-      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      // no priority to hold or skip at the hand-played table: H, E, B and R are free there
+      const handPlayed = table.snapshot.view?.play === 'table';
+
+      if (!handPlayed && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const option = SKIP_AHEAD_OPTIONS.find((o) => o.key.toLowerCase() === e.key.toLowerCase());
         if (option) {
           if (table.connected && canArmPassTurn(table.snapshot.pending, table.youSeat)) {
@@ -78,7 +81,7 @@ export function useShortcuts({
         return;
       }
 
-      if (e.key === 'h' || e.key === 'H') {
+      if (!handPlayed && (e.key === 'h' || e.key === 'H')) {
         e.preventDefault();
         table.setHold(!table.holdPriority);
         return;

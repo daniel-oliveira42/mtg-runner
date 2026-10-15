@@ -394,6 +394,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Regras e quem começa": "Regras e quem começa",
   "Reiniciar": "Reiniciar",
   "Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos.": "Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos.",
+  "Reiniciar o Goldfish?\nMesmo deck, nova mão.": "Reiniciar o Goldfish?\nMesmo deck, nova mão.",
   "Reiniciar, velocidade, enviar feedback e voltar ao lobby. Conceder pede um segundo clique para confirmar.": "Reiniciar, velocidade, enviar feedback e voltar ao lobby. Rendição pede um segundo clique para confirmar.",
   "Relato da partida": "Relato da partida",
   "Relato da partida e resumos dos turnos": "Relato da partida e resumos dos turnos",

@@ -10,6 +10,32 @@ import { canOpenCardMenu, menuCard } from './CardMenu';
 import { groupOf, GROUP_LABEL, ROW_GROUPS, type BoardRow } from './boardLayout';
 
 // ---------------------------------------------------------------------------
+// Clicks and menus
+// ---------------------------------------------------------------------------
+
+/** A second click on a card this soon after the last one is the tail of a double click, not a tap back. */
+export const REPEAT_CLICK_MS = 300;
+
+export function isRepeatClick(lastAt: number | null, now: number): boolean {
+  return lastAt !== null && now - lastAt < REPEAT_CLICK_MS;
+}
+
+/**
+ * What "Ações" opens for the selection: a lone card gets its own menu (the
+ * batch menu needs two), a larger selection the batch menu.
+ */
+export function selectionMenu(
+  view: PlayerView,
+  you: Seat,
+  selection: ReadonlySet<ObjectId>,
+): { kind: 'card'; objectId: ObjectId } | { kind: 'batch' } | null {
+  const cards = [...selection].map((id) => menuCard(view, id)).filter((c): c is ObjectView => !!c);
+  if (cards.length >= 2) return { kind: 'batch' };
+  const only = cards[0];
+  return only && canOpenCardMenu(view, you, only) ? { kind: 'card', objectId: only.objectId } : null;
+}
+
+// ---------------------------------------------------------------------------
 // Moving cards
 // ---------------------------------------------------------------------------
 

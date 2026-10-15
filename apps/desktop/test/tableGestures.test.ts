@@ -5,10 +5,12 @@ import {
   batchOutcome,
   dragSources,
   dropMovesAny,
+  isRepeatClick,
   markDropAlive,
   markDropsOnObject,
   markSpecs,
   markToggle,
+  selectionMenu,
   transferSummary,
   zoneDrop,
   zoneDropForChip,
@@ -86,6 +88,27 @@ function view(battlefield: ObjectView[], extra: Partial<PlayerView> = {}): Playe
 }
 
 const attackMark = (source: number, seat: number, by = 0): TableMark => ({ kind: 'attack', source, target: { kind: 'player', seat }, by });
+
+describe('clicks and menus', () => {
+  it('a click within 300 ms of the last one is the tail of a double click', () => {
+    expect(isRepeatClick(null, 1000)).toBe(false);
+    expect(isRepeatClick(1000, 1150)).toBe(true);
+    expect(isRepeatClick(1000, 1299)).toBe(true);
+    expect(isRepeatClick(1000, 1300)).toBe(false);
+  });
+
+  it('"Ações" opens the card menu for a lone card and the batch menu for two or more', () => {
+    const v = view([card(1), card(2)]);
+    expect(selectionMenu(v, 0, new Set([1]))).toEqual({ kind: 'card', objectId: 1 });
+    expect(selectionMenu(v, 0, new Set([1, 2]))).toEqual({ kind: 'batch' });
+    // a selected card that already left counts for nothing
+    expect(selectionMenu(v, 0, new Set([2, 99]))).toEqual({ kind: 'card', objectId: 2 });
+    expect(selectionMenu(v, 0, new Set([99]))).toBeNull();
+    const watching = view([card(1)]);
+    watching.players[0]!.manualAllowed = false;
+    expect(selectionMenu(watching, 0, new Set([1]))).toBeNull();
+  });
+});
 
 describe('moving cards', () => {
   it('a drag carries the selection only when the grabbed card is in a 2+ selection, in visual order', () => {

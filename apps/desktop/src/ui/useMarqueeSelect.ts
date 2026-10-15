@@ -9,13 +9,23 @@ import { normalizeRect, objectIdsInRect, type ScreenRect } from './marqueeHit';
 
 const DRAG_THRESHOLD = 8;
 
-function isEmptyBoardTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  if (target.closest('[data-object-id]')) return false;
-  if (target.closest('.batch-dock, .card-menu, .zone-overlay, .history-overlay, .prompt-modal, .prompt-pill, .prompt-dock, .stack-dock, .stack-panel')) {
-    return false;
-  }
-  return !!target.closest('.table__body');
+/**
+ * Never on a card, in a hand, on a player's bar or on any control, docks and
+ * menus included: a drag there means something else, and a click on a control
+ * must not clear the selection it is about to act on.
+ */
+const NOT_EMPTY = [
+  '[data-object-id]',
+  '.zone--hand',
+  '.playerbar',
+  'button, input, textarea, select, a, [data-no-gesture]',
+  '.batch-dock, .card-menu, .zone-overlay, .history-overlay, .prompt-modal, .prompt-pill, .prompt-dock, .stack-dock, .stack-panel',
+].join(', ');
+
+export function isEmptyBoardTarget(target: EventTarget | null): boolean {
+  if (!target || typeof (target as Element).closest !== 'function') return false;
+  const el = target as Element;
+  return !el.closest(NOT_EMPTY) && !!el.closest('.table__body');
 }
 
 export function useMarqueeSelect(

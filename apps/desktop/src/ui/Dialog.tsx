@@ -41,7 +41,9 @@ export function Dialog({
         ref={panel}
         tabIndex={-1}
         onKeyDown={e => {
-          if (e.key !== 'Escape') e.stopPropagation();
+          // the table's keys still work with a dialog open (Z and ? close what they opened);
+          // only Enter and Space stay here, where they press the dialog's focused control
+          if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
           if (e.key !== 'Tab') return;
           const controls = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')]
             .filter(element => element.getClientRects().length > 0);

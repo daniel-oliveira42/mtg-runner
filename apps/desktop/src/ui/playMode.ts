@@ -15,3 +15,8 @@ export const PlayModeContext = createContext<PlayMode | null>(null);
 export function useShowsScriptSplit(): boolean {
   return useContext(PlayModeContext) !== 'table';
 }
+
+/** true at the hand-played table, where nothing clears summoning sickness: its mark would never go away */
+export function useHandPlayed(): boolean {
+  return useContext(PlayModeContext) === 'table';
+}

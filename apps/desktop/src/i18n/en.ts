@@ -393,6 +393,7 @@ export const en = {
   "Regras e quem começa": "Rules and starting player",
   "Reiniciar": "Restart",
   "Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos.": "Restart the table for everyone?\nSame decks, new hands.",
+  "Reiniciar o Goldfish?\nMesmo deck, nova mão.": "Restart the goldfish?\nSame deck, new hand.",
   "Reiniciar, velocidade, enviar feedback e voltar ao lobby. Conceder pede um segundo clique para confirmar.": "Restart, animation speed, feedback and return to lobby. Conceding requires a second click to confirm.",
   "Relato da partida": "Live game report",
   "Relato da partida e resumos dos turnos": "Live game report and turn summaries",
