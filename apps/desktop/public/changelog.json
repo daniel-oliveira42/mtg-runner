@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.50+9cb333f",
+    "date": "2026-10-15T03:08:35.714Z",
+    "highlights": [],
+    "fixes": [
+      "Cartas antigas reimpressas só no MTGO, como Library of Leng, voltam a ser aceitas no servidor"
+    ]
+  },
+  {
     "version": "0.0.49+a4053ca",
     "date": "2026-10-15T01:30:38.525Z",
     "highlights": [
@@ -244,17 +252,5 @@
       "Cartas que vão para o cemitério, exílio, mão ou grimório voam até a pilha do dono em vez de sumir"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.20+15dc804",
-    "date": "2026-10-08T21:14:23.201Z",
-    "highlights": [
-      "Gatilho que se repete no mesmo turno mostra só o brilho no card, sem repetir o nome",
-      "Combate e mortes com mais peso: criatura avança no alvo, morte se desfaz no lugar, habilidades e gatilhos aparecem e o dano mostra um número só",
-      "Toda a mesa vê para quem cada criatura está atacando e quem bloqueou quem, até o fim do combate"
-    ],
-    "fixes": [
-      "Os turnos dos outros jogadores voltam a ser animados em vez de pular direto para o fim"
-    ]
   }
 ]
