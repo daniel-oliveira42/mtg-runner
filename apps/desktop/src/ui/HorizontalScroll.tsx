@@ -24,7 +24,9 @@ export function HorizontalScroll({ children, label, className = '' }: {
       // In the classic board the rows own scrolling; in focus view the band owns it.
       const style = getComputedStyle(host);
       const enabled = style.display !== 'contents';
-      const gutter = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      // Room taken only on overflow is room the content would have without arrows.
+      const onDemand = style.getPropertyValue('--scroll-reserve').trim() !== 'always';
+      const gutter = onDemand ? parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) : 0;
       const next = enabled ? scrollLimits(el.clientWidth, layoutContentWidth(el), el.scrollLeft, el.clientWidth + gutter)
         : { overflow: false, previous: false, next: false };
       setLimits((old) => old.overflow === next.overflow && old.previous === next.previous && old.next === next.next ? old : next);
