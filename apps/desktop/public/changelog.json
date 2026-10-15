@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.57+caaa781",
+    "date": "2026-10-15T21:52:08.537Z",
+    "highlights": [],
+    "fixes": [
+      "Na mesa online, as setas acompanham o scroll do campo e não saem mais de cartas escondidas"
+    ]
+  },
+  {
     "version": "0.0.56+14983cf",
     "date": "2026-10-15T21:06:20.058Z",
     "highlights": [],
@@ -232,14 +240,6 @@
     "date": "2026-10-10T22:48:21.191Z",
     "highlights": [
       "Modo mesa com gestos: arrastar cartas entre zonas, setas de ataque e bloqueio, virar com um clique e reordenar a pilha"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.27+b8ac6e2",
-    "date": "2026-10-10T20:18:54.127Z",
-    "highlights": [
-      "Modo mesa para jogar tudo à mão, como no EDHPlay, e Goldfish para testar o deck sozinho"
     ],
     "fixes": []
   }
