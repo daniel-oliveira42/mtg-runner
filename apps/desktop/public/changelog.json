@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.56+14983cf",
+    "date": "2026-10-15T21:06:20.058Z",
+    "highlights": [],
+    "fixes": [
+      "Na mesa manual, cliques simultâneos em contadores somam, fichas de cores diferentes não se misturam e o controle emprestado volta ao dono"
+    ]
+  },
+  {
     "version": "0.0.55+8d2cd08",
     "date": "2026-10-15T20:38:35.508Z",
     "highlights": [],
@@ -232,14 +240,6 @@
     "date": "2026-10-10T20:18:54.127Z",
     "highlights": [
       "Modo mesa para jogar tudo à mão, como no EDHPlay, e Goldfish para testar o deck sozinho"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.26+59f1892",
-    "date": "2026-10-10T03:01:17.001Z",
-    "highlights": [
-      "Revelar cartas ganha animação na mesa e uma galeria para consultar depois"
     ],
     "fixes": []
   }
