@@ -40,6 +40,7 @@ export const pt: Record<keyof typeof en, string> = {
   "O deck já tem 2 comandantes. Remova um deles antes de adicionar outro.": "O deck já tem 2 comandantes. Remova um deles antes de adicionar outro.",
   "Nenhum deck ainda. Comece um novo ou cole uma lista do Moxfield.": "Nenhum deck ainda. Comece um novo ou cole uma lista do Moxfield.",
   "Salvar": "Salvar",
+  "Escolha um comandante para salvar ou jogar Goldfish.": "Escolha um comandante para salvar ou jogar Goldfish.",
   "Alterações não salvas.": "Alterações não salvas.",
   "Há alterações não salvas. Sair e descartar essas alterações?": "Há alterações não salvas. Sair e descartar essas alterações?",
   "Há alterações não salvas. Iniciar Goldfish sem salvar?": "Há alterações não salvas. Iniciar Goldfish sem salvar?",

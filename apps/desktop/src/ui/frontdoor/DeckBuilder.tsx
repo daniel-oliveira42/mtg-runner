@@ -121,6 +121,8 @@ export function DeckBuilder({
   onChangeRef.current = onChange;
 
   const size = deckSize(deck);
+  // the table's command zone would sit empty: no saving or playing a deck without one
+  const noCommander = deck.commanders.length === 0;
   const curve = useMemo(() => buildCurve(deck), [deck]);
   const pips = useMemo(() => colorPips(deck), [deck]);
   const sections = useMemo(() => buildSections(deck), [deck]);
@@ -431,15 +433,19 @@ export function DeckBuilder({
           </div>
         ) : null}
 
+        {noCommander && size > 0 ? (
+          <p className="builder__hint" role="status">{tr("Escolha um comandante para salvar ou jogar Goldfish.")}</p>
+        ) : null}
+
         <footer className="builder__actions">
           <button type="button" className="btn-ghost" onClick={copy}>
             <Icon icon={Copy} size={14} /> {copied ? tr("Copiada!") : tr("Copiar lista")}
           </button>
           <span className="builder__spacer" />
-          <button type="button" className="btn-ghost" disabled={!!playing || size === 0} onClick={() => play('goldfish')}>
+          <button type="button" className="btn-ghost" disabled={!!playing || size === 0 || noCommander} onClick={() => play('goldfish')}>
             <Icon icon={playing === 'goldfish' ? Loader2 : Fish} size={14} className={playing === 'goldfish' ? 'builder__spin' : undefined} /> Goldfish
           </button>
-          <button type="button" className="btn-hero btn-hero--sm" disabled={!!playing || !dirty} onClick={onSave}>
+          <button type="button" className="btn-hero btn-hero--sm" disabled={!!playing || !dirty || noCommander} onClick={onSave}>
             <Icon icon={Save} size={14} />{tr("Salvar")}</button>
         </footer>
       </section>
