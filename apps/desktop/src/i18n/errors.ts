@@ -10,6 +10,11 @@ const known: Record<string, MessageKey> = {
   'not your decision': 'Aguarde sua vez de decidir.',
   'no pending decision': 'Não há uma decisão pendente.',
   'manual actions are not allowed for this seat': 'Ações manuais não estão disponíveis neste assento.',
+  // Host.requestRewind / respondRewind
+  'quem saiu da partida não desfaz': 'Quem saiu da partida não desfaz.',
+  'já há um pedido de desfazer esperando resposta': 'Já há um pedido de desfazer esperando resposta.',
+  'fora do alcance — só dentro do turno': 'Só dá para desfazer dentro do turno.',
+  'esse pedido de desfazer não está mais aberto': 'Esse pedido de desfazer não está mais aberto.',
 };
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const patterns = (Object.keys(en) as MessageKey[]).flatMap(key => [pt[key], en[key]].map(template => ({

@@ -15,7 +15,8 @@ import { BOT_SEATS, goldfishConfig, tableConfig, YOU } from './setup';
 import type { Fall } from './gameSummary';
 import type { DeckBundle } from './deck';
 import { preloadOpeningArt } from './preloadOpeningArt';
-import { NarrativeStore, narrativeDiagnostics, type NarrativeSnapshot } from './narrative';
+import { NarrativeStore, narrativeDiagnostics, type Fact, type NarrativeSnapshot } from './narrative';
+import type { UndoNotice, UndoRequest } from './undo';
 import { pace } from './pacing';
 import { trainingConfig } from './onboarding';
 import { TurnAlertPresenter, TurnAlertTracker } from './turnAlerts';
@@ -24,6 +25,10 @@ import { TurnAlertPresenter, TurnAlertTracker } from './turnAlerts';
 const AWAY_GRACE_MS = 2_500;
 /** How long a ping stays on the table (PingLayer.tsx fades it over its last stretch). */
 export const PING_LIFE_MS = 3_500;
+/** informative notices go away on their own (§3.6); requests stay until answered */
+const NOTICE_LIFE_MS = 4_000;
+/** Host.respondRewind's answer when the request is no longer open */
+const REQUEST_GONE = 'esse pedido de desfazer não está mais aberto';
 
 /** A ping the table is showing: who pointed at what. `id` is unique per arrival. */
 export interface PingFx {
@@ -125,8 +130,17 @@ export interface Table {
   yieldOthers: boolean;
   /** points this turn `rewind` can land on, oldest first (ADR-045) */
   anchors: RewindAnchor[];
-  /** last rewind the table saw, for a "fulano voltou a fita" banner — null once dismissed */
-  rewound: { by: Seat; undone: string[] } | null;
+  /**
+   * last rewind the table saw, for a "fulano desfez: …" banner — null once
+   * dismissed. `facts` is what this seat had written for the undone stretch.
+   */
+  rewound: { by: Seat; undone: string[]; facts: string[] } | null;
+  /** the open undo request waiting on other seats (network only) */
+  rewindRequest: UndoRequest | null;
+  /** how the last request ended when it did not go through; clears itself */
+  rewindNotice: UndoNotice | null;
+  /** what an undo to `to` would take back, as this seat's log wrote it */
+  undoFacts(to: number): Fact[];
   /** last table-wide restart (network), for a "fulano reiniciou" banner — null once dismissed */
   restarted: { by: Seat } | null;
   /** last seat someone took over from another device through the invite — null once dismissed */
@@ -155,6 +169,8 @@ export interface Table {
   restart(): void;
   /** ADR-045: undo everything from history entry `to` onward, table-wide */
   rewind(to: number): void;
+  /** accept or refuse the open request; the requester cancels it with `false` */
+  respondRewind(id: number, accept: boolean): void;
   clearRewound(): void;
   clearRestarted(): void;
   clearReclaimed(): void;
@@ -203,7 +219,10 @@ export function useTable(source: TableSource | null): Table {
   const awayTimersRef = useRef<Map<Seat, ReturnType<typeof setTimeout>>>(new Map());
   const [reconnectNonce, setReconnectNonce] = useState(0);
   const [anchors, setAnchors] = useState<RewindAnchor[]>([]);
-  const [rewound, setRewound] = useState<{ by: Seat; undone: string[] } | null>(null);
+  const [rewound, setRewound] = useState<{ by: Seat; undone: string[]; facts: string[] } | null>(null);
+  const [rewindRequest, setRewindRequest] = useState<UndoRequest | null>(null);
+  const [rewindNotice, setRewindNotice] = useState<UndoNotice | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
   const [reclaimed, setReclaimed] = useState<Seat | null>(null);
   const [awaySince, setAwaySince] = useState<ReadonlyMap<Seat, number>>(() => new Map());
@@ -342,16 +361,37 @@ export function useTable(source: TableSource | null): Table {
           setDisconnectReason(null);
           setRetrying(false);
           setReconnectAttempt(0);
+          // A fresh socket after a drop: the host re-sends `rewindPending`
+          // right after this view if the request is still open, and a
+          // `rewindResolved` sent while we were away never arrived.
+          if (needsGap.current) setRewindRequest(null);
           narrativeStore.replace(m.view, needsGap.current);
           needsGap.current = false;
           queue.replace(m.view, m.pending);
           setAnchors(m.anchors);
           return;
-        case 'rewound':
+        case 'rewound': {
           turnAlerts.clear();
+          // read before rewind() marks them undone
+          const facts = narrativeStore.factsFrom(m.to).map((f) => f.text);
           queue.replace(queue.getSnapshot().view, null);
           narrativeStore.rewind(m.to, m.by);
-          setRewound({ by: m.by, undone: m.undone });
+          setRewindRequest(null);
+          setRewound({ by: m.by, undone: m.undone, facts });
+          return;
+        }
+        case 'rewindPending':
+          // the previous "desfez" line is old news next to a new question
+          if (m.accepted.length === 0) setRewound(null);
+          setRewindRequest({ id: m.id, by: m.by, to: m.to, waiting: m.waiting, accepted: m.accepted });
+          return;
+        case 'rewindResolved':
+          setRewindRequest((cur) => (cur?.id === m.id ? null : cur));
+          if (m.outcome !== 'accepted') {
+            setRewindNotice({ id: m.id, by: m.by, outcome: m.outcome, ...(m.seat === undefined ? {} : { seat: m.seat }) });
+            if (noticeTimer.current) clearTimeout(noticeTimer.current);
+            noticeTimer.current = setTimeout(() => setRewindNotice(null), NOTICE_LIFE_MS);
+          }
           return;
         case 'restarted':
           turnAlerts.clear();
@@ -363,6 +403,8 @@ export function useTable(source: TableSource | null): Table {
           narrativeStore.reset(source.mode === 'solo' ? YOU : source.seat);
           setAnchors([]);
           setRewound(null);
+          setRewindRequest(null);
+          setRewindNotice(null);
           setError(null);
           setRestarted({ by: m.by });
           passTurnArmedOn.current = null;
@@ -386,6 +428,8 @@ export function useTable(source: TableSource | null): Table {
           return;
         }
         case 'error':
+          // answering a request that closed while this seat was away: drop the stale prompt
+          if (m.message === REQUEST_GONE) setRewindRequest(null);
           setError(m.message);
           return;
         case 'disconnected':
@@ -625,6 +669,15 @@ export function useTable(source: TableSource | null): Table {
     workerRef.current?.postMessage({ type: 'ping', target } satisfies ToWorker);
   }, []);
 
+  const respondRewind = useCallback((id: number, accept: boolean) => {
+    setError(null);
+    workerRef.current?.postMessage({ type: 'rewindRespond', id, accept } satisfies ToWorker);
+  }, []);
+  // a new log snapshot is what changes the answer
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const undoFacts = useCallback((to: number) => narrativeStore.factsFrom(to), [narrativeStore, narrative]);
+  useEffect(() => () => { if (noticeTimer.current) clearTimeout(noticeTimer.current); }, []);
+
   const clearRewound = useCallback(() => setRewound(null), []);
   const clearRestarted = useCallback(() => setRestarted(null), []);
   const clearReclaimed = useCallback(() => setReclaimed(null), []);
@@ -666,6 +719,9 @@ export function useTable(source: TableSource | null): Table {
     yieldOthers: yieldPolicy.yieldOthers,
     anchors,
     rewound,
+    rewindRequest,
+    rewindNotice,
+    undoFacts,
     restarted,
     reclaimed,
     pings,
@@ -687,6 +743,7 @@ export function useTable(source: TableSource | null): Table {
     flush,
     restart,
     rewind,
+    respondRewind,
     clearRewound,
     clearRestarted,
     clearReclaimed,

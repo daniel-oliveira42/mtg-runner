@@ -12694,3 +12694,28 @@ body.is-table-dragging .card-counters {
 
 /* Manual library lanes are vertical; their parent owns scrolling. */
 .horizontal-scroll--vertical { display: contents; }
+
+/* undo request (§4.5): the question, what else goes back, who it waits on */
+.undo-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.undo-request__also ul {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.undo-request__also li {
+  display: inline;
+  margin-left: 6px;
+}
+
+.undo-request__also li::before {
+  content: '• ';
+}

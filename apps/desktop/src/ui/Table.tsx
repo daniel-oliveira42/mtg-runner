@@ -85,6 +85,7 @@ import { PhaseBar, TableStepBar } from './PhaseBar';
 import { TurnCounter } from './TurnCounter';
 import { TableDuration } from './TableTimers';
 import { PromptPanel } from './PromptPanel';
+import { UndoBanners } from './UndoBanners';
 import { PromptDock } from './PromptDock';
 import { PromptModal } from './PromptModal';
 import { PromptPill } from './PromptPill';
@@ -635,17 +636,7 @@ export function Table({
           </span>
         </div>
       )}
-      {table.rewound && (
-        <div className="banner banner--warning">
-          <span>
-            {view.players[table.rewound.by]?.name ?? tr("assento {0}", [table.rewound.by])}{' '}{tr("voltou a fita — desfez")}{' '}
-            {table.rewound.undone.length} {table.rewound.undone.length === 1 ? tr("evento") : tr("eventos")}
-          </span>
-          <span className="banner__actions">
-            <button type="button" className="banner__report" onClick={() => table.clearRewound()}>{tr("Ok")}</button>
-          </span>
-        </div>
-      )}
+      <UndoBanners table={table} view={view} />
       {table.restarted && (
         <div className="banner banner--warning">
           <span>

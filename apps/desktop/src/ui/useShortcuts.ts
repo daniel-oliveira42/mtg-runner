@@ -6,6 +6,7 @@
 import { useEffect } from 'react';
 import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
 import type { Table } from '../game/useTable';
+import { myUndoAnchor } from '../game/undo';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
 import type { PileZone } from './ZoneOverlay';
 import { hasDismissLayer, useEscapeAdvance } from './useDismiss';
@@ -93,11 +94,10 @@ export function useShortcuts({
 
       if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
         e.preventDefault();
-        // "your last decision": the newest history point this seat's own
-        // action produced (ADR-045) — everything auto-passed since then goes
-        // with it, and the table gets a rewound banner naming what was undone
-        const mine = [...table.anchors].reverse().find((a) => a.seat === table.youSeat);
-        if (mine) table.rewind(mine.seq);
+        // "your last decision", same as the topbar button: everything since
+        // goes with it, at once or after whoever else acted since accepts
+        const mine = myUndoAnchor(table.anchors, table.youSeat);
+        if (mine && !table.rewindRequest) table.rewind(mine.seq);
         return;
       }
 
