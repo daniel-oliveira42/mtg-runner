@@ -120,7 +120,7 @@ import { useAttachmentPointer } from './useAttachmentPointer';
 import { PlayModeContext } from './playMode';
 import { useTableGestures } from './useTableGestures';
 import { MarksDock, TableDragLayer } from './TableDragLayer';
-import { batchOutcome } from './tableGestures';
+import { batchOutcome, selectionMenu } from './tableGestures';
 import { isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 import { BookOpen, RotateCcw } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
@@ -717,7 +717,11 @@ export function Table({
       {manual && (
         <BatchDock
           count={batchSelect.size}
-          onAct={(e) => setBatchMenuAt({ x: e.clientX, y: e.clientY })}
+          onAct={(e) => {
+            const opens = selectionMenu(view, youSeat, batchSelect);
+            setMenu(opens?.kind === 'card' ? { objectId: opens.objectId, x: e.clientX, y: e.clientY } : null);
+            setBatchMenuAt(opens?.kind === 'batch' ? { x: e.clientX, y: e.clientY } : null);
+          }}
           onClear={clearBatchSelect}
         />
       )}

@@ -141,6 +141,10 @@ export function App() {
     if (table.mode === 'network' && !window.confirm(tr("Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos."))) {
       return;
     }
+    // a goldfish is a long solo test: one stray click would throw the board away (after the end there is none to lose)
+    if (source?.mode === 'solo' && source.goldfish && !table.snapshot.view?.over && !window.confirm(tr("Reiniciar o Goldfish?\nMesmo deck, nova mão."))) {
+      return;
+    }
     table.restart();
   };
 

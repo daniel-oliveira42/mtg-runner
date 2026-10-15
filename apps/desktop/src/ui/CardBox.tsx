@@ -9,7 +9,7 @@ import { tr } from '../i18n';
  * zones (ADR-006).
  */
 import { motion } from 'motion/react';
-import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { Minus, Plus, RotateCw } from 'lucide-react';
 import { manaSymbols } from './format';
@@ -17,7 +17,8 @@ import { Icon } from './Icon';
 import { CardFlyovers, CardStatus, useCardFx } from './CardStatus';
 import { statusTitle } from './statusItems';
 import { getSettings, subscribeSettings } from '../game/settings';
-import { useShowsScriptSplit } from './playMode';
+import { useHandPlayed, useShowsScriptSplit } from './playMode';
+import { isRepeatClick } from './tableGestures';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -95,6 +96,8 @@ export function CardBox({
   const { flies, dismiss, ptPulse } = useCardFx(card);
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
   const scriptSplit = useShowsScriptSplit();
+  const handPlayed = useHandPlayed();
+  const lastTapClick = useRef<number | null>(null);
 
   const cls = [
     'card',
@@ -134,7 +137,12 @@ export function CardBox({
       return;
     }
     if (onClick) return onClick();
-    if (onTap && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) onTap();
+    if (onTap && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      // a double click taps once: its second click would untap it right back
+      const repeat = isRepeatClick(lastTapClick.current, e.timeStamp);
+      lastTapClick.current = e.timeStamp;
+      if (!repeat) onTap();
+    }
   };
 
   return (
@@ -226,7 +234,7 @@ export function CardBox({
             <Icon icon={RotateCw} size={compact ? 9 : 11} />
           </span>
         )}
-        {card.summoningSick && creature && <span className="card__sick" title={tr("enjoo de invocação")} />}
+        {card.summoningSick && creature && !handPlayed && <span className="card__sick" title={tr("enjoo de invocação")} />}
         {badge && <div className="card__badge">{badge}</div>}
         {onAdjustCounter && !reference && <CounterSteppers card={card} onAdjust={onAdjustCounter} />}
         </motion.div>

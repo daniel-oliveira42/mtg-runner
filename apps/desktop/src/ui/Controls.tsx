@@ -300,12 +300,14 @@ export function Controls({
                 title={isNetwork ? tr("Nova partida para todo mundo — mesmos decks, novas mãos") : tr("Nova partida neste assento")}
                 onClick={run(onRestart)}
               >{tr("Reiniciar")}</MenuItem>
-              <MenuItem
-                icon={Repeat}
-                disabled={over || !snapshot.view?.canDeclareLoop || !snapshot.view.players[youSeat]?.manualAllowed}
-                title={tr("Encerra a partida: empate ou vitória de alguém. Só disponível quando a pilha/gatilhos já cresceram demais")}
-                onClick={run(() => table.act({ type: 'declareLoop', seat: youSeat }))}
-              >{tr("Atalhar loop")}</MenuItem>
+              {!tableMode && (
+                <MenuItem
+                  icon={Repeat}
+                  disabled={over || !snapshot.view?.canDeclareLoop || !snapshot.view.players[youSeat]?.manualAllowed}
+                  title={tr("Encerra a partida: empate ou vitória de alguém. Só disponível quando a pilha/gatilhos já cresceram demais")}
+                  onClick={run(() => table.act({ type: 'declareLoop', seat: youSeat }))}
+                >{tr("Atalhar loop")}</MenuItem>
+              )}
               <MenuItem
                 icon={Flag}
                 danger
@@ -329,7 +331,7 @@ export function Controls({
                   ))}
                 </div>
               </div>
-              {!isNetwork && (
+              {!isNetwork && !tableMode && (
                 <MenuItem
                   icon={Eye}
                   checked={god}

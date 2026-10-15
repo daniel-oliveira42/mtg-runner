@@ -43,3 +43,43 @@ describe('F6 pass-turn command', () => {
     expect(keys.startPassTurn).not.toHaveBeenCalled();
   });
 });
+
+describe('keys of the scripted game', () => {
+  function keys(play: 'table' | 'auto') {
+    let listener: (event: KeyboardEvent) => void = () => {};
+    vi.stubGlobal('HTMLElement', class {});
+    vi.stubGlobal('window', {
+      addEventListener: (_: string, handler: typeof listener) => { listener = handler; },
+      removeEventListener: vi.fn(),
+    });
+    const setHold = vi.fn();
+    const startSkipAhead = vi.fn();
+    const table = {
+      passTurn: false, skipAhead: null, cancelAdvance: vi.fn(), connected: true, youSeat: 0, holdPriority: false,
+      setHold, startSkipAhead,
+      snapshot: { view: { play }, pending: { kind: 'priority', seat: 0, id: 1 }, queued: 0 },
+    } as unknown as Table;
+    useShortcuts({ table, onToggleManual: vi.fn(), onToggleHelp: vi.fn(), onTogglePile: vi.fn(), clearBatchSelect: vi.fn(), batchCount: 0 });
+    const press = (key: string) => {
+      const preventDefault = vi.fn();
+      listener({ key, repeat: false, defaultPrevented: false, target: null, preventDefault } as unknown as KeyboardEvent);
+      return preventDefault;
+    };
+    return { press, setHold, startSkipAhead };
+  }
+
+  it('H holds priority and E/B/R skip ahead in the scripted game', () => {
+    const k = keys('auto');
+    k.press('h');
+    for (const key of ['e', 'B', 'r']) k.press(key);
+    expect(k.setHold).toHaveBeenCalledOnce();
+    expect(k.startSkipAhead.mock.calls.map(([mode]) => mode)).toEqual(['endOfTurn', 'beforeMyTurn', 'actionOrEnd']);
+  });
+
+  it('H, E, B and R do nothing at the hand-played table and leave the key alone', () => {
+    const k = keys('table');
+    for (const key of ['h', 'E', 'b', 'R']) expect(k.press(key)).not.toHaveBeenCalled();
+    expect(k.setHold).not.toHaveBeenCalled();
+    expect(k.startSkipAhead).not.toHaveBeenCalled();
+  });
+});
