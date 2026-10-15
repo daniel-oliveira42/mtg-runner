@@ -24,6 +24,7 @@ import {
   RotateCcw,
   Settings,
   SkipForward,
+  Undo2,
   Zap,
   X,
   type LucideIcon,
@@ -31,6 +32,7 @@ import {
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
+import { myUndoAnchor, summarizeUndo } from '../game/undo';
 import { Icon } from './Icon';
 import { MenuGroup, MenuItem } from './Menu';
 import { PopoverPanel, usePopover } from './Popover';
@@ -123,6 +125,16 @@ export function Controls({
   const canAdvance = !over && table.connected && canArmPassTurn(snapshot.pending, youSeat);
   const advancing = table.passTurn || table.skipAhead !== null;
   const advanceLabel = table.passTurn ? tr("Passe geral (F6)") : SKIP_AHEAD_OPTIONS.find((o) => o.mode === table.skipAhead)?.label;
+  // undo: your newest point this turn; the tooltip names it from your own log
+  const undoTo = myUndoAnchor(table.anchors, youSeat);
+  const undo = undoTo ? summarizeUndo(table.undoFacts(undoTo.seq), youSeat) : null;
+  const undoBlocked = god || over || !table.connected || !!snapshot.view?.players[youSeat]?.lost;
+  const undoTitle = snapshot.view?.players[youSeat]?.lost
+    ? tr("Quem saiu da partida não desfaz.")
+    : table.rewindRequest ? tr("Há um pedido de desfazer esperando resposta")
+    : !undo ? tr("Nada seu para desfazer neste turno")
+    : !undo.first ? tr("Desfazer sua última ação (Ctrl+Z)")
+    : tr("Desfazer (Ctrl+Z): {0}", [undo.first]);
   // conceding is the one thing in here you can't take back: the first click arms it
   const [concedeArmed, setConcedeArmed] = useState(false);
   useEffect(() => {
@@ -226,6 +238,14 @@ export function Controls({
       )}
       <span className="toolbar__sep" aria-hidden />
       <div className="toolbar__group">
+        <ToolButton
+          icon={Undo2}
+          tutorialTarget="undo"
+          disabled={undoBlocked || !undoTo || !!table.rewindRequest}
+          label={tr("desfazer")}
+          title={undoTitle}
+          onClick={() => { if (undoTo) table.rewind(undoTo.seq); }}
+        />
         <ToolButton icon={Zap} tutorialTarget="manual-tools" on={manual} label={tr("kit manual")} title={tr("Kit manual da mesa (Z) — o que mexe numa carta está no botão direito dela")} onClick={onToggleManual} />
         <div className="popover-anchor" ref={vistaPop.ref}>
           <ToolButton icon={LayoutGrid} on={vista.kind !== 'mesa'} expanded={vistaPop.open} label={vistaTitle} title={vistaTitle} onClick={vistaPop.toggle} />

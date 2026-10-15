@@ -520,6 +520,17 @@ export class NarrativeStore {
     }
     this.notice('rewind', { key: '{0} voltou a fita', args: [actor] }, null);
   }
+  /**
+   * What rewinding to host entry `to` would take back, as this observer wrote
+   * it: facts already shown and those still queued, oldest first. The host's
+   * `undone` only carries event kinds, so the undo prompt reads its prose here.
+   */
+  factsFrom(to: number): Fact[] {
+    const r = this.record();
+    const shown = r.snapshot.turns.flatMap((t) => t.facts).filter((f) => f.epoch === this.epoch && f.seq >= to && !f.undone);
+    const queued = [...r.prepared.values()].flatMap((p) => (p.fact && p.fact.seq >= to ? [p.fact] : []));
+    return [...shown, ...queued].sort((a, b) => a.seq - b.seq);
+  }
   private pendingBefore(seq: number): ViewStep[] {
     return [...this.record().prepared.entries()].filter(([n]) => n < seq)
       .sort(([a], [b]) => a - b).map(([n, p]) => ({ seq: n, event: p.event }));
