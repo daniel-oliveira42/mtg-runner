@@ -12687,6 +12687,18 @@ body.is-table-dragging .card-counters {
   align-self: stretch;
   margin-top: 0;
 }
+/* The cards here size themselves to the band, so the arrows cannot take room
+   only on overflow: that room shrinks the cards until nothing overflows, the
+   arrows go, the cards grow back, and the band flickers. The frame keeps the
+   arrows' room at all times instead, outside the scrolling band so no card
+   slides under an arrow; that room stands in for the band's side padding. */
+:is(.table__body--focus-you, .table__body--focus-other) :is(.horizontal-scroll--field, .horizontal-scroll--lands) {
+  --scroll-reserve: always;
+  padding-inline: calc(var(--scroll-control-size) + 4px);
+}
+:is(.table__body--focus-you, .table__body--focus-other) :is(.horizontal-scroll--field, .horizontal-scroll--lands) > .zone--board {
+  padding-inline: 0;
+}
 @media (pointer: coarse) {
   .horizontal-scroll { --scroll-control-size: 44px; }
 
