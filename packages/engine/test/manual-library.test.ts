@@ -5,6 +5,8 @@ import { act, decide, mono, start, twoPlayerConfig } from './helpers';
 
 const config = () => twoPlayerConfig(mono(fixtures.FOREST, 100), mono(fixtures.MOUNTAIN), { play: 'table', handSize: 0 });
 const game = () => start(config()).state;
+/** Scripted game, where a library session parks the decision it interrupts. */
+const scripted = () => start(twoPlayerConfig(mono(fixtures.FOREST, 100), mono(fixtures.MOUNTAIN), { handSize: 0 })).state;
 function look(s: GameState, count?: number) {
   return act(s, count === undefined ? { type: 'manual.lookLibrary', seat: 0 } : { type: 'manual.lookTop', seat: 0, count }).state;
 }
@@ -146,14 +148,14 @@ describe('ordered manual library looks', () => {
     const blocked = [
       produce(s, (d) => { d.players[0]!.manualAllowed = false; }),
       produce(s, (d) => { d.over = { winner: 1 }; }),
-      ...(['targets', 'payment', 'chooseX', 'chooseModes'] as const).map((kind) => produce(s, (d) => { d.pending = { id: 5, seat: 0, kind } as DecisionRequest; })),
+      ...(['targets', 'payment', 'chooseX', 'chooseModes'] as const).map((kind) => produce(scripted(), (d) => { d.pending = { id: 5, seat: 0, kind } as DecisionRequest; })),
       look(s),
     ];
     for (const state of blocked) expect(apply(state, { type: 'manual.lookLibrary', seat: 0 }).error).toBeDefined();
   });
 
   it('keeps effect looks mandatory and refuses manual capabilities', () => {
-    const opened = look(game(), 2);
+    const opened = look(scripted(), 2);
     const effect = produce(opened, (d) => {
       if (d.pending?.kind !== 'arrangeTop') throw new Error('missing look');
       d.pending.origin = 'effect';

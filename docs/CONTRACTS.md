@@ -16,9 +16,9 @@ apply(state, action) → { steps: { event, state }[], state, pending, error? }
 
 - Um estado por evento (Immer). A UI renderiza `steps[i].state` enquanto anima `steps[i].event`. Nunca o estado final antes da fila drenar.
 - Enquanto o jogo corre, a engine espera escolhas entre opções enumeradas. Controlador (humano ou bot) escolhe; não calcula legalidade.
-- Pré-jogo (quem começa, mulligan): `GameState.open` guarda um pedido por assento ainda decidindo, e `pending` espelha `open[0]`. `dispatch` valida contra `open`, então qualquer assento responde sem esperar a vez dos outros. Fora do pré-jogo, `open` está vazio.
+- Pré-jogo (quem começa, mulligan): `GameState.open` guarda um pedido por assento ainda decidindo, e `pending` espelha `open[0]`. `dispatch` valida contra `open`, então qualquer assento responde sem esperar a vez dos outros. Fora do pré-jogo, `open` está vazio no jogo automatizado; na mesa ele guarda as sessões de grimório (abaixo).
 - Ação inválida → `error`, estado intacto.
-- No modo mesa (`play: 'table'`), fora do pré-jogo, `pending` fica `null`. A única exceção é uma sessão de biblioteca aberta à mão (`librarySearch`/`arrangeTop`). A mesa joga com `manual.*`, sem esperar escolha.
+- No modo mesa (`play: 'table'`), fora do pré-jogo, nada é pedido além das sessões de biblioteca abertas à mão (`librarySearch`/`arrangeTop`). Elas ficam em `GameState.open`, no máximo uma por assento e várias ao mesmo tempo, com `pending` espelhando `open[0]` como no pré-jogo (e `null` quando ninguém olha). Uma sessão não suspende nada (`suspended` só existe no automatizado), e nem `manual.setStep`, nem `manual.passTurn`, nem o gesto de outro assento a fecham. Depois de cada gesto, a sessão cujas cartas mudaram é pedida de novo com id novo; a que não mudou mantém o id. Quem sai da partida perde a própria sessão. A mesa joga com `manual.*`, sem esperar escolha.
 
 Decisão nova é um `DecisionRequest.kind` com opções enumeradas, nunca um callback.
 
@@ -101,7 +101,7 @@ Habilidades são JSON puro (`effects.ts`): sem closures. Álgebra própria, pequ
 
 ## `project`
 
-`project(state, seat | 'god')` é a única coisa que cruza o Worker e, no online, a fronteira de segurança. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões com validade — o evento `revealed` leva `by` (quem revelou). `waiting` / `firstPlayer` são públicos no pré-jogo e não expõem mão nem rolagem alheia. `'god'` nunca chega a um cliente de rede.
+`project(state, seat | 'god')` é a única coisa que cruza o Worker e, no online, a fronteira de segurança. Mão alheia = placeholders com `objectId`; biblioteca = contagem; `pending` completo só para o assento decisor; reveals são concessões com validade — o evento `revealed` leva `by` (quem revelou). `waiting` / `firstPlayer` são públicos no pré-jogo e não expõem mão nem rolagem alheia; na mesa, depois do pré-jogo, `waiting` lista quem está com uma sessão de grimório aberta. As cartas de uma sessão só aparecem para o assento dela, e só ele age sobre elas. `'god'` nunca chega a um cliente de rede.
 
 Os eventos também são projetados por assento: o host passa cada passo por `projectEvent(event, viewer, antes, depois)`. Um `cardMoved` de carta que o assento não viu de onde saiu (estado antes do passo) nem onde chegou (estado depois) vai com `cardId` e `oldObjectId` nulos — compra, busca, mulligan, topo, fundo e exílio virado alheios. `newObjectId` fica, para a caixa oculta ter chave; o cliente usa o `objectId` como `layoutId` dela. A pilha conta como pública.
 

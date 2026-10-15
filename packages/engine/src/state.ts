@@ -405,9 +405,12 @@ export interface GameState {
    */
   pending: DecisionRequest | null;
   /**
-   * Pregame-only (ADR-051): one request per seat still deciding a starting
-   * roll or a mulligan/bottom, at most one per seat, ordered from the starting
-   * player. Empty once the game proper begins (`turn.number` becomes 1).
+   * At most one request per seat, ordered from the starting player, that
+   * seats answer side by side. During the pregame (ADR-051): each seat still
+   * deciding a starting roll or a mulligan/bottom. In table mode after it: each
+   * seat's own library session (`librarySearch`/`arrangeTop` opened by
+   * `manual.*`), so one seat looking at its library never blocks another.
+   * Always empty in the scripted game proper.
    */
   open: DecisionRequest[];
   /** who goes first and how that's being decided, or null when no rule was configured (ADR-051) */
@@ -438,12 +441,33 @@ export interface GameState {
   /**
    * The decision a manual library session (`librarySearch`/`arrangeTop`
    * opened by `manual.*`) put on hold; restored and re-asked when it ends (ADR-029).
+   * Scripted game only: at the table a session lives in `open` and parks nothing.
    */
   suspended: DecisionRequest | null;
   /** the spell or ability whose resolution is waiting on a decision (ADR-030) */
   resolution: Resolution | null;
   /** table mode: attack/block arrows drawn by hand; always empty in `'scripted'` */
   marks: TableMark[];
+}
+
+export type LibrarySession = Extract<DecisionRequest, { kind: 'librarySearch' | 'arrangeTop' }>;
+
+export function isLibrarySession(r: DecisionRequest | null | undefined): r is LibrarySession {
+  return r?.kind === 'librarySearch' || r?.kind === 'arrangeTop';
+}
+
+/** The library session `seat` is deciding, if any: its own entry in `open` at the table, `pending` in the scripted game. */
+export function librarySessionOf(state: GameState, seat: Seat): LibrarySession | null {
+  const r = state.open.find((x) => x.seat === seat) ?? (state.pending?.seat === seat ? state.pending : null);
+  return isLibrarySession(r) ? r : null;
+}
+
+/** Every library session open right now — several at the table, at most one in the scripted game. */
+export function librarySessions(state: GameState): LibrarySession[] {
+  const out = state.open.filter(isLibrarySession);
+  const p = state.pending;
+  if (isLibrarySession(p) && !out.some((r) => r.id === p.id)) out.push(p);
+  return out;
 }
 
 export interface EntryChoice {
@@ -481,5 +505,7 @@ export function migrateState(state: GameState): GameState {
     mulligan = { kept };
     openOut = raw.pending ? [raw.pending] : [];
   }
+  // A table snapshot from before per-seat library sessions kept its one session in `pending` alone.
+  if (raw.play === 'table' && raw.turn?.number > 0 && openOut.length === 0 && isLibrarySession(raw.pending)) openOut = [raw.pending];
   return { ...raw, play: raw.play ?? 'scripted', open: openOut, firstPlayer, mulligan, marks: Array.isArray(raw.marks) ? raw.marks : [] };
 }

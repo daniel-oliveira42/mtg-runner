@@ -321,6 +321,27 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().epoch).toBe(start + 1);
   });
 
+  it('opens your own library sheet at once, skipping what is still queued', () => {
+    const q = queue();
+    q.push(steps, null); // other seats' gestures, still animating
+    expect(q.getSnapshot().queued).toBeGreaterThan(0);
+    const mine = { id: 4, seat: 0, kind: 'librarySearch' } as unknown as NonNullable<Pending>;
+    const opened = { ...steps.at(-1)!, seq: 999 };
+    q.push([opened], mine, opened.view);
+    expect(q.getSnapshot().queued).toBe(0);
+    expect(q.getSnapshot().pending).toBe(mine);
+    expect(q.getSnapshot().view).toBe(opened.view);
+  });
+
+  it('keeps playing the queue when another seat opens its library', () => {
+    const q = queue();
+    q.push(steps, null);
+    const theirs = { id: 4, seat: 1, kind: 'arrangeTop' } as unknown as NonNullable<Pending>;
+    q.push([{ ...steps.at(-1)!, seq: 999 }], theirs);
+    expect(q.getSnapshot().queued).toBeGreaterThan(0);
+    expect(q.getSnapshot().pending).toBeNull();
+  });
+
   it('keeps the impact holds inside their budget', () => {
     const at = { stackId: 1, objectId: 1, cardId: 1, name: 'x', scripted: true, fromZone: 'hand' as const, targets: [], x: 0 };
     expect(defaultDuration({ type: 'spellCast', seat: 0, ...at })).toBeLessThanOrEqual(500);

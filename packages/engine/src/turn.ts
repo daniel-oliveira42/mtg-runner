@@ -404,7 +404,8 @@ export function enterStep(ctx: Ctx, step: Step): void {
     d.turn.step = step;
     d.turn.passed = [];
     d.turn.priority = null;
-    d.pending = null;
+    // Table mode: nothing is asked but library sessions, and a step never closes one (R12).
+    if (d.play !== 'table') d.pending = null;
   });
   // Table mode: the step is only a marker the table moves by hand — nothing untaps, draws or triggers.
   if (ctx.state.play === 'table') return;

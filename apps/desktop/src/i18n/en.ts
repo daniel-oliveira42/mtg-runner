@@ -1372,5 +1372,7 @@ export const en = {
   "Quem saiu da partida não desfaz.": "Players who left the game can’t undo.",
   "Já há um pedido de desfazer esperando resposta.": "An undo request is already waiting for answers.",
   "Só dá para desfazer dentro do turno.": "You can only undo within the current turn.",
-  "Esse pedido de desfazer não está mais aberto.": "That undo request is no longer open."
+  "Esse pedido de desfazer não está mais aberto.": "That undo request is no longer open.",
+  "{0} está olhando o grimório": "{0} is looking at their library",
+  "{0} jogadores olhando o grimório": "{0} players looking at their library"
 } as const;

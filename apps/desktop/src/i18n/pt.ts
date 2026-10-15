@@ -1373,5 +1373,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Quem saiu da partida não desfaz.": "Quem saiu da partida não desfaz.",
   "Já há um pedido de desfazer esperando resposta.": "Já há um pedido de desfazer esperando resposta.",
   "Só dá para desfazer dentro do turno.": "Só dá para desfazer dentro do turno.",
-  "Esse pedido de desfazer não está mais aberto.": "Esse pedido de desfazer não está mais aberto."
+  "Esse pedido de desfazer não está mais aberto.": "Esse pedido de desfazer não está mais aberto.",
+  "{0} está olhando o grimório": "{0} está olhando o grimório",
+  "{0} jogadores olhando o grimório": "{0} jogadores olhando o grimório"
 };

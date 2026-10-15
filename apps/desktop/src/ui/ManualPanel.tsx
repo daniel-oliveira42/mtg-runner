@@ -32,7 +32,9 @@ const PLAYER_COUNTERS = ['poison', 'energy', 'experience'] as const;
 
 export function ManualPanel({ table, view, onClose }: { table: Table; view: PlayerView; onClose: () => void }) {
   const you = table.youSeat;
-  const locked = choosingTargets(table) || view.pending?.kind === 'librarySearch' || view.pending?.kind === 'arrangeTop';
+  // At the table your own library session locks only the library section (LibraryControls); nobody else's locks anything (R12).
+  const ownLook = (view.pending?.kind === 'librarySearch' || view.pending?.kind === 'arrangeTop') && view.pending.seat === you;
+  const locked = choosingTargets(table) || (ownLook && view.play !== 'table');
   const act = table.act;
   const [life, setLife] = useState(1);
   const [emblem, setEmblem] = useState({ name: '', text: '' });

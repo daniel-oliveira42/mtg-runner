@@ -166,9 +166,24 @@ export class AnimationQueue {
       this.flush();
       return;
     }
+    // Your own library sheet opens at once (R12): the queued animations —
+    // mostly other seats' gestures — are skipped, not waited on.
+    if (this.opensOwnLibrary(pending, view)) {
+      this.queue.push(...steps);
+      this.flush();
+      return;
+    }
     this.queue.push(...steps);
     if (wasIdle) this.next();
     else this.set({ queued: this.queue.length });
+  }
+
+  /** A library session of the viewer's that is not on screen yet, with something queued ahead of it. */
+  private opensOwnLibrary(pending: Pending, view?: PlayerView | null): boolean {
+    if (!pending || (pending.kind !== 'librarySearch' && pending.kind !== 'arrangeTop')) return false;
+    const viewer = (view ?? this.heldView ?? this.snapshot.view)?.viewer;
+    if (pending.seat !== viewer || this.snapshot.pending?.id === pending.id) return false;
+    return this.queue.length > 0 || !!this.timer;
   }
 
   /**
