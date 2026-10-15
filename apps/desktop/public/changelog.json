@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.55+8d2cd08",
+    "date": "2026-10-15T20:38:35.508Z",
+    "highlights": [],
+    "fixes": [
+      "Na mesa manual, duplo clique vira uma vez só, o Kit fecha com Z e o enjoo de invocação some"
+    ]
+  },
+  {
     "version": "0.0.54+e5796a9",
     "date": "2026-10-15T20:14:00.979Z",
     "highlights": [],
@@ -232,14 +240,6 @@
     "date": "2026-10-10T03:01:17.001Z",
     "highlights": [
       "Revelar cartas ganha animação na mesa e uma galeria para consultar depois"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.25+92e60e5",
-    "date": "2026-10-10T01:53:28.847Z",
-    "highlights": [
-      "Enhance narrative log with card spans for hoverable names and improve history display"
     ],
     "fixes": []
   }
