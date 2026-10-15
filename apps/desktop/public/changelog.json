@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.49+a4053ca",
+    "date": "2026-10-15T01:30:38.525Z",
+    "highlights": [
+      "Desfazer continua valendo depois que a sala fica um tempo parada"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.48+e930ebe",
     "date": "2026-10-14T21:24:58.530Z",
     "highlights": [],
@@ -248,13 +256,5 @@
     "fixes": [
       "Os turnos dos outros jogadores voltam a ser animados em vez de pular direto para o fim"
     ]
-  },
-  {
-    "version": "0.0.19+aeb1832",
-    "date": "2026-10-07T19:32:22.256Z",
-    "highlights": [
-      "Visão Triptych para mesas de 3, botão de passe geral, atalhos C e X para cemitério e exílio e botões dessas zonas mais visíveis"
-    ],
-    "fixes": []
   }
 ]
