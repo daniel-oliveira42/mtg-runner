@@ -175,7 +175,8 @@ export function mintDecisionIds(ctx: Ctx, n: number): number[] {
 }
 
 /**
- * The sole writer of `GameState.open` and its mirror, `pending` (ADR-051):
+ * The writer of `GameState.open` and its mirror, `pending` (ADR-051) — with
+ * `openSession` (library.ts), which does the same inside its own event:
  * `pending` becomes `open[0]`, ordered from the starting player, so a caller
  * that still thinks in terms of one global pending decision — `drive`, bots,
  * `helpers.start()` — keeps seeing exactly one at a time, just not always the
@@ -183,14 +184,19 @@ export function mintDecisionIds(ctx: Ctx, n: number): number[] {
  * carries over untouched keeps answering with the same id it already has.
  */
 export function setOpen(ctx: Ctx, open: DecisionRequest[]): void {
-  const n = ctx.state.players.length;
-  const start = ctx.state.turn.startingPlayer;
-  const order = (seat: Seat) => (seat - start + n) % n;
-  const sorted = [...open].sort((a, b) => order(a.seat) - order(b.seat));
+  const sorted = orderOpen(ctx.state, open);
   ctx.set((d) => {
     d.open = sorted;
     d.pending = sorted[0] ?? null;
   });
+}
+
+/** `open` ordered from the starting player, as `setOpen` keeps it. */
+export function orderOpen(state: Pick<GameState, 'players' | 'turn'>, open: DecisionRequest[]): DecisionRequest[] {
+  const n = state.players.length;
+  const start = state.turn.startingPlayer;
+  const order = (seat: Seat) => (seat - start + n) % n;
+  return [...open].sort((a, b) => order(a.seat) - order(b.seat));
 }
 
 export function isCommanderCard(state: GameState, cardId: CardId): boolean {

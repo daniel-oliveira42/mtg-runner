@@ -2413,6 +2413,44 @@ button:disabled {
   color: var(--muted);
 }
 
+/* Another seat looking at its library: a quiet chip, never a block (R12). The
+   centre column is narrow at 1280px: the status line beside it gives way
+   first, then the chip's text, never its book icon. */
+.topbar__center:has(.topbar__looking) .topbar__status {
+  flex: 1 1 0;
+}
+
+.topbar__looking {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: calc(13px + 2 * var(--sp-3));
+  max-width: 260px;
+  height: var(--h-sm);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  color: var(--muted);
+  background: rgba(10, 12, 16, 0.5);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.topbar__looking svg {
+  flex: none;
+}
+
+.topbar__looking span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__looking[data-hue] {
+  border-color: color-mix(in srgb, var(--hue) 55%, transparent);
+}
+
 /* ---------------------------------------------------------------- toolbar */
 
 .toolbar {

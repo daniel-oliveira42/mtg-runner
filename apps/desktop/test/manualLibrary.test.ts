@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerView } from '@mtg-runner/engine';
-import { canLookLibrary, lookCount } from '../src/ui/manualLibrary';
+import { canLookLibrary, lookCount, lookingSeats } from '../src/ui/manualLibrary';
 import { initialLanes, moveTo, nudge, placements, reconcile } from '../src/ui/arrangeLanes';
 
 const view = (extra: Partial<PlayerView> = {}) => ({
@@ -21,6 +21,21 @@ describe('manual library access', () => {
 
   it.each(['targets', 'payment', 'chooseX', 'chooseModes', 'librarySearch', 'arrangeTop'])('disables a look during %s', (kind: string) => {
     expect(canLookLibrary(view({ pending: { kind } as PlayerView['pending'] }), 0, true)).toBe(false);
+  });
+
+  it('at the table only your own library session blocks a look; the others show as lookers', () => {
+    const table = (seat: number, waiting: number[]) => view({
+      play: 'table',
+      players: [{ manualAllowed: true, lost: false }, { manualAllowed: true, lost: false }] as PlayerView['players'],
+      pending: { kind: 'librarySearch', seat } as PlayerView['pending'],
+      waiting,
+    });
+    expect(canLookLibrary(table(1, [1]), 0, true)).toBe(true);
+    expect(canLookLibrary(table(0, [0, 1]), 0, true)).toBe(false);
+    expect(lookingSeats(table(1, [1]), 0)).toEqual([1]);
+    expect(lookingSeats(table(0, [0, 1]), 0)).toEqual([1]);
+    // the scripted game still has one session at a time
+    expect(canLookLibrary(view({ pending: { kind: 'librarySearch', seat: 1 } as PlayerView['pending'] }), 0, true)).toBe(false);
   });
 
   it('limits a count to integer positive available cards, or zero for an empty library', () => {

@@ -146,7 +146,9 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
 
   if (!view) return { node: null, interaction: NO_INTERACTION, yourMove: false, dockStartsOpen: false };
 
-  if (!pending) {
+  // At the table another seat's library session blocks nobody (R12): the topbar chip shows it, not a "wait".
+  const othersLook = view.play === 'table' && !!pending && pending.seat !== youSeat && (pending.kind === 'librarySearch' || pending.kind === 'arrangeTop');
+  if (!pending || othersLook) {
     // the hand-played table asks nothing between gestures: say whose turn it is, not "wait"
     const tableTurn = view.play === 'table' && view.turn.number > 0 && !view.over;
     const turnOf = view.players[view.turn.active]?.name ?? tr("assento {0}", [view.turn.active]);

@@ -11,7 +11,7 @@ import type { Action, TokenOverrides } from './actions';
 import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition, TokenSpec } from './cards';
 import { copiedOracleId, isScripted, MANA_TYPES, parseManaCost } from './cards';
-import { finishArrange, finishSearch, openManualLookLibrary, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
+import { closeSession, finishArrange, finishSearch, openManualLookLibrary, openManualLookTop, openManualSearch, refreshSession, shuffleLibrary } from './library';
 import { answerChooseObjects, answerOptional, continueResolution, runManaSideEffects } from './interpreter';
 import { nextInt } from './rng';
 import { faceOf } from './characteristics';
@@ -33,6 +33,7 @@ import {
   openLoopBreak,
   putInGraveyardOrCommandZone,
   removeModifier,
+  setOpen,
   tapObject,
   Ctx,
   type Step,
@@ -71,7 +72,7 @@ import { computeCharacteristics } from './characteristics';
 import { canDeclareLoop, type LoopBreakReason } from './runaway';
 import { manaSideEffects, manaSources } from './options';
 import type { PlayMode, StartingPlayerRule } from './state';
-import { TABLE_STEPS } from './state';
+import { TABLE_STEPS, isLibrarySession, type LibrarySession } from './state';
 import { pruneSubjectMemory } from './trigger-subjects';
 import { addMarks, clearMarks, pruneMarks, removeMarks } from './marks';
 import { seesObject } from './view';
@@ -276,10 +277,11 @@ function dispatch(ctx: Ctx, action: Action): void {
   if (player.lost) throw new Error('player has lost');
 
   if (action.type === 'decide') {
-    if (state.turn.number === 0 && state.open.length > 0) {
-      // ADR-051: several seats may each have their own open request at once —
-      // validate against THAT seat's entry, never against the `pending` mirror,
-      // so answering out of open[0] order is never a "stale decision".
+    if (state.open.length > 0) {
+      // ADR-051 (and table library sessions): several seats may each have their
+      // own open request at once — validate against THAT seat's entry, never
+      // against the `pending` mirror, so answering out of open[0] order is
+      // never a "stale decision".
       const foreign = state.open.find((r) => r.id === action.decisionId && r.seat !== action.seat);
       if (foreign) throw new Error('not your decision');
       const mine = state.open.find((r) => r.seat === action.seat);
@@ -583,6 +585,7 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
     case 'arrangeTop': {
       if (choice.kind === 'cancel') {
         if (pending.origin !== 'manual' || !pending.manualLook) throw new Error('an effect look must be completed');
+        closeSession(ctx, pending);
         resumeSuspended(ctx);
         ctx.emit({ type: 'libraryClosed', seat: pending.seat, player: pending.player, cancelled: true });
         return;
@@ -984,13 +987,15 @@ function resumeResolution(ctx: Ctx, chosen?: ObjectId[]): void {
   if (continueResolution(ctx) && !ctx.state.pending) afterResolution(ctx);
 }
 
-/** Ends a library session: the decision it put on hold comes back, re-asked with a fresh id. */
+/** Ends a library session: the decision it put on hold comes back, re-asked with a fresh id. At the table nothing was on hold. */
 function resumeSuspended(ctx: Ctx): void {
-  const prev = ctx.state.suspended;
-  ctx.set((d) => {
-    d.suspended = null;
-    d.pending = prev;
-  });
+  if (ctx.state.play !== 'table') {
+    const prev = ctx.state.suspended;
+    ctx.set((d) => {
+      d.suspended = null;
+      d.pending = prev;
+    });
+  }
   reissuePending(ctx);
 }
 
@@ -1093,29 +1098,39 @@ function reissuePending(ctx: Ctx): void {
 }
 
 /**
- * Table mode: outside the pregame nothing is asked except a library session a
- * seat opened by hand — priority is never requested, and `pending` stays null
- * between gestures.
+ * Table mode: outside the pregame nothing is asked except the library sessions
+ * seats opened by hand, one per seat in `open` (R12) — priority is never
+ * requested, and `pending` (the `open[0]` mirror) is null when nobody looks.
+ * A session whose cards changed is re-asked under a new id; one that didn't
+ * keeps its id, so another seat's gesture never makes its answer stale. A seat
+ * that left loses its session.
  */
 function reissueTablePending(ctx: Ctx): void {
   if (ctx.state.turn.number === 0) {
     if (ctx.state.firstPlayer && ctx.state.firstPlayer.chosen === null) return reconcileRoll(ctx);
     if (ctx.state.mulligan) return reconcileMulligan(ctx);
   }
-  const p = ctx.state.pending;
-  if (p?.kind !== 'librarySearch' && p?.kind !== 'arrangeTop') return;
-  if (ctx.state.players[p.seat]!.lost) {
+  const open = ctx.state.open;
+  const next: DecisionRequest[] = [];
+  for (const p of open) {
+    if (!isLibrarySession(p) || ctx.state.players[p.seat]!.lost) continue;
+    const fresh = refreshSession(ctx, p);
+    if (sameSession(fresh, p)) {
+      next.push(p);
+      continue;
+    }
     ctx.set((d) => {
-      d.pending = d.suspended;
-      d.suspended = null;
+      d.counters.decision++;
     });
-    return;
+    next.push(fresh);
   }
-  const next = refreshSession(ctx, p);
-  ctx.set((d) => {
-    d.counters.decision++;
-    d.pending = next;
-  });
+  if (next.length !== open.length || next.some((r, i) => r !== open[i]) || ctx.state.pending !== (open[0] ?? null)) setOpen(ctx, next);
+}
+
+function sameSession(a: LibrarySession, b: LibrarySession): boolean {
+  const same = (x: ObjectId[], y: ObjectId[]) => x.length === y.length && x.every((id, i) => id === y[i]);
+  if (!same(a.cards, b.cards)) return false;
+  return a.kind !== 'librarySearch' || b.kind !== 'librarySearch' || same(a.candidates, b.candidates);
 }
 
 /**

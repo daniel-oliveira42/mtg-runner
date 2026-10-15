@@ -6,7 +6,8 @@
  */
 import type { DecisionRequest, Choice, ArrangeDestination, SearchDestination } from './decisions';
 import type { ObjectId, Seat } from './ids';
-import { moveCard, type Ctx } from './ctx';
+import type { LibrarySession } from './state';
+import { moveCard, orderOpen, setOpen, type Ctx } from './ctx';
 import { shuffleInPlace } from './rng';
 
 const ALL_SEARCH: SearchDestination[] = ['hand', 'battlefield', 'graveyard', 'exile', 'top'];
@@ -26,20 +27,39 @@ type SearchRequest = Extract<DecisionRequest, { kind: 'librarySearch' }>;
 type ArrangeRequest = Extract<DecisionRequest, { kind: 'arrangeTop' }>;
 
 /**
- * Parks whatever was pending and asks `seat` a library decision. Only one
- * library session at a time: its cards are hidden information and the
+ * Asks `seat` a library decision. At the table each seat has its own session
+ * in `GameState.open`, side by side, and nobody waits on anybody (R12). In the
+ * scripted game it parks whatever was pending, one session at a time: the
  * decision on hold must come back exactly once.
  */
 function openSession(ctx: Ctx, request: Omit<SearchRequest, 'id'> | Omit<ArrangeRequest, 'id'>): void {
-  const current = ctx.state.pending;
-  if (current?.kind === 'librarySearch' || current?.kind === 'arrangeTop') throw new Error('a library is already being looked at');
-  if (current && ['targets', 'payment', 'chooseX', 'chooseModes'].includes(current.kind)) throw new Error('finish the current choice before looking at a library');
   // An event, not `ctx.set`: the table renders the state of the last EVENT, and the
   // granted cards only exist in a projection of a state that holds this decision.
   const look = request.kind === 'librarySearch' ? 'search' : request.manualLook === 'all' ? 'all' : 'top';
-  ctx.emit({ type: 'libraryOpened', seat: request.seat, player: request.player, look, count: request.cards.length }, (d) => {
+  const event = { type: 'libraryOpened', seat: request.seat, player: request.player, look, count: request.cards.length } as const;
+  if (ctx.state.play === 'table') {
+    if (ctx.state.open.some((r) => r.seat === request.seat)) throw new Error('a library is already being looked at');
+    ctx.emit(event, (d) => {
+      const open = orderOpen(d, [...(d.open as DecisionRequest[]), { ...request, id: d.counters.decision++ } as DecisionRequest]);
+      d.open = open;
+      d.pending = open[0] ?? null;
+    });
+    return;
+  }
+  const current = ctx.state.pending;
+  if (current?.kind === 'librarySearch' || current?.kind === 'arrangeTop') throw new Error('a library is already being looked at');
+  if (current && ['targets', 'payment', 'chooseX', 'chooseModes'].includes(current.kind)) throw new Error('finish the current choice before looking at a library');
+  ctx.emit(event, (d) => {
     d.suspended = current;
     d.pending = { ...request, id: d.counters.decision++ } as DecisionRequest;
+  });
+}
+
+/** Takes an answered or cancelled session off the table: its seat's entry in `open`, or the scripted `pending`. */
+export function closeSession(ctx: Ctx, p: LibrarySession): void {
+  if (ctx.state.play === 'table') return setOpen(ctx, ctx.state.open.filter((r) => r.seat !== p.seat));
+  ctx.set((d) => {
+    d.pending = null;
   });
 }
 
@@ -70,8 +90,8 @@ export function openManualLookLibrary(ctx: Ctx, seat: Seat): void {
   openSession(ctx, { seat, kind: 'arrangeTop', player: seat, cards, destinations: ALL_ARRANGE, origin: 'manual', manualLook: 'all' });
 }
 
-/** The pending library session, with anything that left the library meanwhile dropped. */
-export function refreshSession(ctx: Ctx, p: SearchRequest | ArrangeRequest): DecisionRequest {
+/** A library session, with anything that left the library meanwhile dropped. Its id is the next decision id. */
+export function refreshSession(ctx: Ctx, p: LibrarySession): LibrarySession {
   const lib = new Set(ctx.state.zones[p.player]!.library);
   const cards = p.cards.filter((id) => lib.has(id));
   if (p.kind === 'arrangeTop') return { ...p, id: ctx.state.counters.decision, cards };
@@ -95,9 +115,7 @@ export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice,
   const out = choice.picks.filter((x) => x.to !== 'top');
   const toTop = choice.picks.filter((x) => x.to === 'top').map((x) => x.objectId);
 
-  ctx.set((d) => {
-    d.pending = null;
-  });
+  closeSession(ctx, p);
   ctx.emit({ type: 'librarySearched', seat: p.seat, player: p.player, found: out.length });
   const moved: ObjectId[] = [];
   for (const pick of out) {
@@ -138,9 +156,7 @@ export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choic
   const bottom = choice.placements.filter((x) => x.to === 'bottom').map((x) => x.objectId);
   const away = choice.placements.filter((x) => x.to !== 'top' && x.to !== 'bottom');
 
-  ctx.set((d) => {
-    d.pending = null;
-  });
+  closeSession(ctx, p);
   ctx.emit({ type: 'libraryArranged', seat: p.seat, player: p.player, top: top.length, bottom: bottom.length }, (d) => {
     const z = d.zones[p.player]!;
     const looked = new Set(p.cards);

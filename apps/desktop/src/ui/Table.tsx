@@ -61,7 +61,7 @@ import {
 import { isFullDecision, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import { LibraryAccess } from './LibraryAccess';
-import { canLookLibrary } from './manualLibrary';
+import { canLookLibrary, lookingSeats } from './manualLibrary';
 import {
   Battlefield,
   Hand,
@@ -122,7 +122,7 @@ import { useTableGestures } from './useTableGestures';
 import { MarksDock, TableDragLayer } from './TableDragLayer';
 import { batchOutcome } from './tableGestures';
 import { isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
-import { RotateCcw } from 'lucide-react';
+import { BookOpen, RotateCcw } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { DieStage } from './dice/DieStage';
 import type { DieSides } from './dice/dieLabels';
@@ -530,6 +530,7 @@ export function Table({
             livePlacement === null && !keepDock && prompt && <span className="topbar__status">{prompt}</span>
           )}
           {minimized && snapshot.pending && prompt && <PromptPill pending={snapshot.pending} hue={youSeat} onRestore={() => setMinimizedFor(null)} />}
+          <LookingChip view={view} you={youSeat} />
           {snapshot.queued > 0 && (
             <button type="button" className="topbar__queue" onClick={() => table.flush()} title={tr("Pular as animações enfileiradas (F)")}>
               {snapshot.queued}{' '}{tr("na fila")}{' '}<kbd>F</kbd>
@@ -1034,5 +1035,19 @@ function SeatPanel({
       {!you && cue === 'priority' && <span className="seat__cue seat__cue--prio">{tr("Prioridade")}</span>}
       {cue === 'yours' && <span className="seat__cue seat__cue--prio">{tr("Sua vez")}</span>}
     </section>
+  );
+}
+
+/** Who else is looking at their library right now — one quiet chip that blocks nothing (R12). */
+function LookingChip({ view, you }: { view: PlayerView; you: Seat }) {
+  const seats = lookingSeats(view, you);
+  if (seats.length === 0) return null;
+  const names = seats.map((s) => view.players[s]?.name ?? tr("assento {0}", [s]));
+  return (
+    <span className="topbar__looking" data-hue={seats.length === 1 ? seats[0] : undefined} data-looking={seats.join(',')} role="status"
+      title={names.map((n) => tr("{0} está olhando o grimório", [n])).join('\n')}>
+      <Icon icon={BookOpen} size={13} />
+      <span>{seats.length === 1 ? tr("{0} está olhando o grimório", [names[0]]) : tr("{0} jogadores olhando o grimório", [seats.length])}</span>
+    </span>
   );
 }

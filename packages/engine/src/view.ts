@@ -9,6 +9,7 @@
  * The god view (seat 'god') sees everything — use it to develop bots.
  */
 import type { Emblem, FirstPlayerState, GameState, Modifier, PlayMode, PlayPermission, StackItem, Step, TableMark, Target } from './state';
+import { librarySessionOf, librarySessions } from './state';
 import type { CardDefinition, CardType, ManaType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
@@ -122,7 +123,10 @@ export interface PlayerView {
   /** definitions for every visible oracleId */
   defs: Record<OracleId, CardDefinition>;
   pending: DecisionRequest | PendingSummary | null;
-  /** ADR-051: seats with an open pregame request (roll or mulligan/bottom) right now — everyone, not just the viewer */
+  /**
+   * Seats with a request in `GameState.open` right now — everyone, not just the viewer: during the pregame
+   * (ADR-051) a roll or mulligan/bottom; at the table after it, a library session (R12)
+   */
   waiting: Seat[];
   /** who goes first and how, public regardless of the rule (ADR-051) — null when no rule was configured */
   firstPlayer: FirstPlayerState | null;
@@ -186,8 +190,8 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
   };
 
   // A library session's cards are shown to the seat deciding it and nobody else (ADR-029).
-  const p = state.pending;
-  const peek = new Set(p && (p.kind === 'librarySearch' || p.kind === 'arrangeTop') && (god || p.seat === viewer) ? p.cards : []);
+  const sessions = god ? librarySessions(state) : [librarySessionOf(state, viewer)].filter((x) => x !== null);
+  const peek = new Set(sessions.flatMap((x) => x.cards));
 
   const zones: ZoneView[] = state.zones.map((z, seat) => {
     const owns = god || seat === viewer;
@@ -281,11 +285,8 @@ export function seesObject(state: GameState, objectId: ObjectId, viewer: Seat): 
   switch (o.zone) {
     case 'hand':
       return owner === viewer || revealedTo(state, objectId, viewer);
-    case 'library': {
-      const p = state.pending;
-      const peek = !!p && (p.kind === 'librarySearch' || p.kind === 'arrangeTop') && p.seat === viewer && p.cards.includes(objectId);
-      return peek || revealedTo(state, objectId, viewer);
-    }
+    case 'library':
+      return !!librarySessionOf(state, viewer)?.cards.includes(objectId) || revealedTo(state, objectId, viewer);
     case 'exile':
       return !o.faceDown || owner === viewer || revealedTo(state, objectId, viewer) || o.mayPlay?.seat === viewer;
     default:
