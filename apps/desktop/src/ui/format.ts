@@ -205,7 +205,11 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
         ? null
         : tr("{0} move {1} carta(s) para {2}; {3} ficaram onde estavam", [nameOf(e.seat), e.moved.length, ZONE_LABEL[e.to] ?? e.to, e.failed.length]);
     case 'marksAdded':
-      return tr("{0} marca {1} {2}", [nameOf(e.by), e.marks.length, e.marks.every((m) => m.kind === 'block') ? tr("bloqueio(s)") : tr("ataque(s)")]);
+      return tr("{0} marca {1} {2}", [
+        nameOf(e.by),
+        e.marks.length,
+        e.marks.every((m) => m.kind === 'block') ? tr("bloqueio(s)") : e.marks.every((m) => m.kind === 'attack') ? tr("ataque(s)") : tr("seta(s)"),
+      ]);
     case 'marksRemoved':
       return e.by === null ? null : tr("{0} apaga {1} seta(s)", [nameOf(e.by), e.marks.length]);
     case 'marksCleared':

@@ -95,6 +95,22 @@ describe('table marks', () => {
     expect(r.steps[0]!.event).toMatchObject({ type: 'marksRemoved', by: 2 });
   });
 
+  it('a plain arrow goes from any permanent to any other, several per source, and leaves with them', () => {
+    const { s, a1, a2, b1, pw } = table4();
+    const point = (source: number, objectId: number): MarkSpec => ({ kind: 'point', source, target: { kind: 'object', objectId } });
+    let r = act(s, { type: 'manual.addMarks', seat: 2, turn: 1, marks: [point(b1, a1), point(b1, pw)] });
+    r = act(r.state, { type: 'manual.addMarks', seat: 2, turn: 1, marks: [point(b1, a2), point(pw, pw)] });
+    expect(r.state.marks.map((m) => [m.kind, m.source, m.target.kind === 'object' ? m.target.objectId : null])).toEqual([
+      ['point', b1, a1],
+      ['point', b1, pw],
+      ['point', b1, a2],
+    ]);
+    // a point is not an attack: nothing can block what it points at
+    expect(apply(r.state, { type: 'manual.addMarks', seat: 0, turn: 1, marks: [block(a2, b1)] }).error).toMatch(/not marked as attacking/);
+    r = act(r.state, { type: 'manual.moveCard', seat: 0, objectId: a1, to: 'graveyard' });
+    expect(r.state.marks.map((m) => m.target)).toEqual([{ kind: 'object', objectId: pw }, { kind: 'object', objectId: a2 }]);
+  });
+
   it('two seats drawing at once never overwrite each other', () => {
     const { s, a1, a2 } = table4();
     let r = act(s, { type: 'manual.addMarks', seat: 0, turn: 1, marks: [attack(a1, 1)] });

@@ -168,17 +168,19 @@ export function batchOutcome(e: Extract<GameEvent, { type: 'cardsMovedBatch' }>)
 /** What an arrow dropped somewhere would mark. */
 export type MarkDrop =
   | { kind: 'attack'; target: { kind: 'player'; seat: Seat } | { kind: 'object'; objectId: ObjectId } }
-  | { kind: 'block'; attacker: ObjectId };
+  | { kind: 'block'; attacker: ObjectId }
+  | { kind: 'point'; target: { kind: 'object'; objectId: ObjectId } };
 
 export function markDropKey(d: MarkDrop): string {
   if (d.kind === 'block') return `block:${d.attacker}`;
-  return d.target.kind === 'player' ? `attack:seat:${d.target.seat}` : `attack:obj:${d.target.objectId}`;
+  return d.target.kind === 'player' ? `${d.kind}:seat:${d.target.seat}` : `${d.kind}:obj:${d.target.objectId}`;
 }
 
 /**
  * The marks a drop on a permanent offers: attack it when it is a planeswalker,
  * block it when it is marked as attacking — both, and the player picks, for a
- * planeswalker that is itself attacking. The arrow's own sources offer nothing.
+ * planeswalker that is itself attacking. Any other permanent takes a plain
+ * arrow, to show something. The arrow's own sources offer nothing.
  */
 export function markDropsOnObject(view: PlayerView, objectId: ObjectId, sources: readonly ObjectId[]): MarkDrop[] {
   if (sources.includes(objectId)) return [];
@@ -187,6 +189,7 @@ export function markDropsOnObject(view: PlayerView, objectId: ObjectId, sources:
   const out: MarkDrop[] = [];
   if (card.types.includes('Planeswalker')) out.push({ kind: 'attack', target: { kind: 'object', objectId } });
   if (markedAttackers(view.marks).has(objectId)) out.push({ kind: 'block', attacker: objectId });
+  if (out.length === 0) out.push({ kind: 'point', target: { kind: 'object', objectId } });
   return out;
 }
 
@@ -220,4 +223,8 @@ export function markToggle(specs: readonly MarkSpec[], marks: readonly MarkSpec[
   return missing.length === 0 ? { op: 'remove', marks: [...specs] } : { op: 'add', marks: missing };
 }
 
-export const MARK_DROP_LABEL: Record<MarkDrop['kind'], string> = { get attack() { return tr("Atacar"); }, get block() { return tr("Bloquear"); } };
+export const MARK_DROP_LABEL: Record<MarkDrop['kind'], string> = {
+  get attack() { return tr("Atacar"); },
+  get block() { return tr("Bloquear"); },
+  get point() { return tr("Apontar"); },
+};
