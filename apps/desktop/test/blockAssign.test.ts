@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   arrowheadPoints,
+  clipBox,
   cubicArrowPath,
   curveControlPoints,
   edgeToward,
@@ -259,5 +260,26 @@ describe('pickObjectId', () => {
     expect(pickObjectId([215, 229], new Set([217, 229]))).toBe(229);
     expect(pickObjectId([217], new Set([217, 229]))).toBe(217);
     expect(pickObjectId([], new Set([1]))).toBe(null);
+  });
+});
+
+describe('clipBox', () => {
+  const field = { left: 0, top: 100, right: 500, bottom: 400 };
+
+  it('keeps a card that is wholly in view', () => {
+    const card = { left: 10, top: 150, right: 110, bottom: 290 };
+    expect(clipBox(card, field)).toEqual(card);
+  });
+
+  it('cuts a card half scrolled past the field edge', () => {
+    expect(clipBox({ left: 10, top: 350, right: 110, bottom: 490 }, field)).toEqual({ left: 10, top: 350, right: 110, bottom: 400 });
+  });
+
+  it('collapses a card scrolled out above onto the top edge', () => {
+    expect(clipBox({ left: 10, top: -100, right: 110, bottom: 40 }, field)).toEqual({ left: 10, top: 100, right: 110, bottom: 100 });
+  });
+
+  it('collapses a card scrolled out to the right onto the right edge', () => {
+    expect(clipBox({ left: 600, top: 150, right: 700, bottom: 290 }, field)).toEqual({ left: 500, top: 150, right: 500, bottom: 290 });
   });
 });

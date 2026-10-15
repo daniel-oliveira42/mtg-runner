@@ -21,6 +21,7 @@ import {
 import {
   arrowShot,
   clamp,
+  clipBox,
   edgeToward,
   exitToward,
   fanEnd,
@@ -51,7 +52,8 @@ function fanSlotsByX(froms: Point[]): FanSlot[] {
 /** One arrow ready to draw. `hue` overrides the layer's (a table mark is in its author's). */
 type Shot = { key: string; d: string; head: string; drag?: boolean; ok?: boolean; hue?: Seat };
 
-type SeatEdge = { left: number; right: number; width: number; bottom: Point };
+/** A player's bar: its visible box, and its full width for the fan's spread. */
+type SeatEdge = { box: Box; width: number };
 
 /** Every card under a screen point, topmost first. */
 export function objectIdsAt(x: number, y: number): ObjectId[] {
@@ -79,19 +81,49 @@ export function seatAt(x: number, y: number): Seat | null {
   return null;
 }
 
+/**
+ * The part of `el` the player can see, relative to `container`: its rect cut by
+ * every scrolling ancestor up to the container (the seat, a sideways row, the
+ * body). A card scrolled out of its seat collapses onto that seat's edge, so
+ * its arrow leaves from where the card hides instead of from behind the
+ * neighbouring seat.
+ */
+function visibleBox(el: Element, container: HTMLElement, origin: DOMRect): Box {
+  const r = el.getBoundingClientRect();
+  let box: Box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    const clipX = style.overflowX !== 'visible';
+    const clipY = style.overflowY !== 'visible';
+    if (clipX || clipY) {
+      const c = node.getBoundingClientRect();
+      box = clipBox(box, {
+        left: clipX ? c.left : -Infinity,
+        top: clipY ? c.top : -Infinity,
+        right: clipX ? c.right : Infinity,
+        bottom: clipY ? c.bottom : Infinity,
+      });
+    }
+    if (node === container) break;
+  }
+  return { left: box.left - origin.left, top: box.top - origin.top, right: box.right - origin.left, bottom: box.bottom - origin.top };
+}
+
 function measureCards(container: HTMLElement, ids: Iterable<ObjectId>): Map<ObjectId, CardEdges> {
   const origin = container.getBoundingClientRect();
   const out = new Map<ObjectId, CardEdges>();
   for (const id of ids) {
     const el = container.querySelector(`[data-object-id="${id}"]`);
     if (!el) continue;
-    const r = el.getBoundingClientRect();
+    const box = visibleBox(el, container, origin);
+    const cx = (box.left + box.right) / 2;
     out.set(id, {
-      top: { x: r.left - origin.left + r.width / 2, y: r.top - origin.top },
-      bottom: { x: r.left - origin.left + r.width / 2, y: r.bottom - origin.top },
-      center: { x: r.left - origin.left + r.width / 2, y: r.top - origin.top + r.height / 2 },
-      width: r.width,
-      box: { left: r.left - origin.left, top: r.top - origin.top, right: r.right - origin.left, bottom: r.bottom - origin.top },
+      top: { x: cx, y: box.top },
+      bottom: { x: cx, y: box.bottom },
+      center: { x: cx, y: (box.top + box.bottom) / 2 },
+      // the fan's spread follows the whole card, not the slice in view
+      width: el.getBoundingClientRect().width,
+      box,
     });
   }
   return out;
@@ -103,23 +135,35 @@ function measureSeats(container: HTMLElement, seats: Iterable<Seat>): Map<Seat, 
   for (const seat of seats) {
     const el = container.querySelector(`[data-seat="${seat}"]`);
     if (!el) continue;
-    const r = el.getBoundingClientRect();
-    const left = r.left - origin.left;
-    // Arrow tips at the bottom edge of opponent bars (above your field).
-    out.set(seat, { left, right: left + r.width, width: r.width, bottom: { x: left + r.width / 2, y: r.bottom - origin.top } });
+    const box = visibleBox(el, container, origin);
+    out.set(seat, { box, width: el.getBoundingClientRect().width });
   }
   return out;
 }
 
+/** Same boxes give the same arrows: skip the re-render when nothing moved. */
+function sameBoxes<K>(a: ReadonlyMap<K, { box: Box; width: number }>, b: ReadonlyMap<K, { box: Box; width: number }>): boolean {
+  if (a.size !== b.size) return false;
+  const near = (x: number, y: number) => Math.abs(x - y) < 0.5;
+  for (const [k, p] of a) {
+    const q = b.get(k);
+    if (!q) return false;
+    if (!near(p.width, q.width) || !near(p.box.left, q.box.left) || !near(p.box.top, q.box.top)) return false;
+    if (!near(p.box.right, q.box.right) || !near(p.box.bottom, q.box.bottom)) return false;
+  }
+  return true;
+}
+
 /**
- * Card and seat-bar edges relative to `containerRef`, re-measured for a few
- * frames after `key` changes (cards are still flying in) and on resize.
+ * Card and seat-bar edges relative to `containerRef`, re-measured every frame
+ * while there is something to point at: a seat or a row scrolls, cards fly in,
+ * a land joins the row and shifts the rest — none of it resizes the container.
+ * State changes only when a box moved, so a still table does not re-render.
  */
 function useEdges(
   containerRef: RefObject<HTMLElement | null>,
   objectIds: readonly ObjectId[],
   seatList: readonly Seat[],
-  key: unknown[],
 ): { edges: Map<ObjectId, CardEdges>; seats: Map<Seat, SeatEdge> } {
   const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
   const [seats, setSeats] = useState<Map<Seat, SeatEdge>>(new Map());
@@ -128,27 +172,35 @@ function useEdges(
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    let frames = 0;
     let raf = 0;
-    const measure = () => {
-      setEdges(measureCards(container, live.current.objectIds));
-      if (live.current.seatList.length) setSeats(measureSeats(container, live.current.seatList));
-    };
     const tick = () => {
-      measure();
-      if (frames++ < 24) raf = requestAnimationFrame(tick);
+      const { objectIds: ids, seatList: list } = live.current;
+      if (ids.length) {
+        const next = measureCards(container, ids);
+        setEdges((prev) => (sameBoxes(prev, next) ? prev : next));
+      }
+      if (list.length) {
+        const next = measureSeats(container, list);
+        setSeats((prev) => (sameBoxes(prev, next) ? prev : next));
+      }
+      raf = requestAnimationFrame(tick);
     };
     tick();
-    const ro = new ResizeObserver(measure);
-    ro.observe(container);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-    // the caller's key lists what its arrows depend on
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [containerRef, ...key]);
+    return () => cancelAnimationFrame(raf);
+  }, [containerRef]);
   return { edges, seats };
+}
+
+/**
+ * Where arrows aimed at a player end: the middle of their bar, on the side
+ * facing the mean of the sources — the bottom of an opponent's bar above your
+ * field, the top of your own bar when the arrow comes down at you.
+ */
+function intoBar(edges: Map<ObjectId, CardEdges>, sources: readonly ObjectId[], bar: SeatEdge): Point {
+  const ys = sources.map((s) => edges.get(s)?.center.y).filter((y): y is number => y !== undefined);
+  const from = ys.length ? ys.reduce((n, y) => n + y, 0) / ys.length : bar.box.bottom;
+  const { left, top, right, bottom } = bar.box;
+  return { x: (left + right) / 2, y: from < (top + bottom) / 2 ? top : bottom };
 }
 
 /**
@@ -175,7 +227,7 @@ function fanInto(
     const from = froms[i]!;
     const slot = slots[i]!;
     const end = bar
-      ? { x: clamp(target.x + fanOffset(slot.count, slot.index, spread), bar.left, bar.right), y: target.y }
+      ? { x: clamp(target.x + fanOffset(slot.count, slot.index, spread), bar.box.left, bar.box.right), y: target.y }
       : fanEnd(from, target, slot, spread);
     const { d, head } = arrowShot(from, end, 11, slot);
     arrows.push({ key: key(source), d, head, hue: hue?.(source) });
@@ -443,7 +495,7 @@ export function CombatArrows({ containerRef, block, drag, hue, declared }: Block
   const ids = [...new Set([...block.canBlock.keys(), ...block.attackers, ...block.assignments.keys(), ...block.assignments.values()])].sort(
     (a, b) => a - b,
   );
-  const { edges } = useEdges(containerRef, ids, [], [ids.join(','), block.assignments]);
+  const { edges } = useEdges(containerRef, ids, []);
 
   const byAttacker = new Map<ObjectId, ObjectId[]>();
   for (const [blocker, attacker] of block.assignments) {
@@ -508,11 +560,9 @@ export function AttackArrows({ containerRef, attack, drag, hue, declared }: Atta
       ...attack.planeswalkers.keys(),
     ]),
   ].sort((a, b) => a - b);
-  const idKey = objectIds.join(',');
   const seatList = [...new Set([...attack.canAttack.values()].flat())].sort((a, b) => a - b);
-  const seatKey = seatList.join(',');
 
-  const { edges, seats } = useEdges(containerRef, objectIds, seatList, [idKey, seatKey, attack.assignments, attack.walkers]);
+  const { edges, seats } = useEdges(containerRef, objectIds, seatList);
 
   const bySeat = new Map<Seat, ObjectId[]>();
   const byWalker = new Map<ObjectId, ObjectId[]>();
@@ -541,7 +591,8 @@ export function AttackArrows({ containerRef, attack, drag, hue, declared }: Atta
   for (const [defender, pack] of bySeat) {
     const bar = seats.get(defender);
     if (!bar) continue;
-    fanInto(arrows, edges, notDragged(pack), bar.bottom, bar.width, (a) => `${a}-s${defender}`, bar);
+    const shot = notDragged(pack);
+    fanInto(arrows, edges, shot, intoBar(edges, shot, bar), bar.width, (a) => `${a}-s${defender}`, bar);
   }
 
   if (drag) {
@@ -564,7 +615,7 @@ export function AttackArrows({ containerRef, attack, drag, hue, declared }: Atta
         seat: drag.hoverSeat,
       });
       const bar = seats.get(drag.hoverSeat);
-      if (legal && bar) to = { x: clamp(drag.at.x, bar.left, bar.right), y: bar.bottom.y };
+      if (legal && bar) to = { x: clamp(drag.at.x, bar.box.left, bar.box.right), y: intoBar(edges, [drag.from], bar).y };
     }
     const fromEdge = edges.get(drag.from);
     const from = fromEdge ? exitToward(fromEdge.box, to) : drag.at;
@@ -676,8 +727,7 @@ export function MarkArrows({
       ...(preview?.target?.kind === 'player' ? [preview.target.seat] : []),
     ]),
   ].sort((a, b) => a - b);
-  const signature = marks.map((m) => `${m.kind}:${m.source}:${markTargetKey(m.target)}`).join('|');
-  const { edges, seats } = useEdges(containerRef, objectIds, seatList, [objectIds.join(','), seatList.join(','), signature]);
+  const { edges, seats } = useEdges(containerRef, objectIds, seatList);
 
   const arrows: Shot[] = [];
   const groups = new Map<string, { target: TableMark['target']; marks: TableMark[] }>();
@@ -693,7 +743,7 @@ export function MarkArrows({
     const key = (source: ObjectId) => `${gkey}:${source}`;
     if (g.target.kind === 'player') {
       const bar = seats.get(g.target.seat);
-      if (bar) fanInto(arrows, edges, sources, bar.bottom, bar.width, key, bar, (s) => by.get(s));
+      if (bar) fanInto(arrows, edges, sources, intoBar(edges, sources, bar), bar.width, key, bar, (s) => by.get(s));
     } else {
       const into = intoCard(edges, sources, g.target.objectId);
       if (into) fanInto(arrows, edges, sources, into.point, into.width, key, undefined, (s) => by.get(s));
@@ -705,7 +755,7 @@ export function MarkArrows({
     const bar = t?.kind === 'player' ? seats.get(t.seat) : undefined;
     const card = t?.kind === 'object' ? edges.get(t.objectId) : undefined;
     for (const source of preview.sources) {
-      let to = bar ? { x: clamp(preview.at.x, bar.left, bar.right), y: bar.bottom.y } : card ? card.center : preview.at;
+      let to = bar ? { x: clamp(preview.at.x, bar.box.left, bar.box.right), y: intoBar(edges, [source], bar).y } : card ? card.center : preview.at;
       const fromEdge = edges.get(source);
       const from = fromEdge ? exitToward(fromEdge.box, to) : preview.at;
       if (card) to = edgeToward(card.box, from);

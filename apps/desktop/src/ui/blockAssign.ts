@@ -184,6 +184,20 @@ export function fanSlots(froms: Point[], to: Point): FanSlot[] {
 export type Box = { left: number; top: number; right: number; bottom: number };
 
 /**
+ * The part of `box` inside `clip` — a card cut off by its seat's scroll. A box
+ * wholly outside collapses onto the nearest edge of `clip`, so an arrow from a
+ * card scrolled out of sight leaves from the edge of the field it hides behind.
+ */
+export function clipBox(box: Box, clip: Box): Box {
+  return {
+    left: clamp(box.left, clip.left, clip.right),
+    top: clamp(box.top, clip.top, clip.bottom),
+    right: clamp(box.right, clip.left, clip.right),
+    bottom: clamp(box.bottom, clip.top, clip.bottom),
+  };
+}
+
+/**
  * The point where a ray from the box's centre toward `toward` leaves the box —
  * so an arrow leaves a card by the side that faces its target and lands on
  * the target's side that faces the shooter, instead of always top-to-bottom,
