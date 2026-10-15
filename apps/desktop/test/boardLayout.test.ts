@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, PlayerView } from '@mtg-runner/engine';
-import { attachmentsOf, groupOf, layoutRow, peekFor, splitAttachments, type BoardRow } from '../src/ui/boardLayout';
+import { attachmentsOf, groupOf, landPips, layoutRow, peekFor, revealedHand, splitAttachments, stripChips, stripFrontCount, type BoardRow } from '../src/ui/boardLayout';
 
 let next = 1;
 function obj(name: string, types: string[], over: Partial<ObjectView> = {}): ObjectView {
@@ -239,5 +239,82 @@ describe('layoutRow', () => {
     expect(back.n).toBe(1);
     expect(back.gutter).toBe(0);
     expect(back.stackh).toBe(1);
+  });
+});
+
+describe('opponent strip (OpponentStrip.tsx)', () => {
+  const stripView = (battlefield: ObjectView[], hand: unknown[] = [], viewer = 0) =>
+    ({ battlefield, viewer, zones: [{ hand: [] }, { hand }] }) as unknown as PlayerView;
+  const theirs = (name: string, types: string[], over: Partial<ObjectView> = {}) => obj(name, types, { owner: 1, controller: 1, ...over });
+
+  it('folds artifacts, enchantments with everything else, and lands into three chips', () => {
+    const bear = theirs('Bear', ['Creature']);
+    const v = stripView([
+      bear,
+      theirs('Aura', ['Enchantment'], { attachedTo: bear.objectId }),
+      theirs('Rock', ['Artifact'], { tapped: true }),
+      theirs('Rock', ['Artifact']),
+      theirs('Glyph', ['Enchantment']),
+      theirs('Tribal', ['Kindred']),
+      theirs('Swamp', ['Land'], { tapped: true }),
+      theirs('Swamp', ['Land']),
+      theirs('Gate', ['Artifact', 'Land']),
+      obj('Mine', ['Artifact']),
+    ]);
+    const chips = Object.fromEntries(stripChips(v, 1).map((c) => [c.id, c]));
+    expect(chips.artifact).toMatchObject({ count: 2, tapped: 1 });
+    // the aura rides on its creature, not in the enchantment chip
+    expect(chips.enchantment!.objects.map((o) => o.name)).toEqual(['Glyph', 'Tribal']);
+    expect(chips.land).toMatchObject({ count: 3, tapped: 1 });
+  });
+
+  it('keeps an attachment in its host chip, so a choice on it still lights the chip', () => {
+    const rock = theirs('Rock', ['Artifact']);
+    const glyph = theirs('Glyph', ['Enchantment'], { attachedTo: rock.objectId });
+    const chips = stripChips(stripView([rock, glyph]), 1);
+    expect(chips.find((c) => c.id === 'artifact')!.objects.map((o) => o.objectId)).toEqual([rock.objectId, glyph.objectId]);
+    expect(chips.find((c) => c.id === 'enchantment')!.count).toBe(0);
+  });
+
+  it('counts one front card per creature, planeswalker and battle, plus the hand cards shown to you', () => {
+    const revealed = theirs('Shown', ['Instant'], { zone: 'hand' });
+    const v = stripView(
+      [theirs('Bear', ['Creature']), theirs('Bear', ['Creature']), theirs('Walker', ['Planeswalker']), theirs('Siege', ['Battle']), theirs('Swamp', ['Land'])],
+      [{ objectId: 900, hidden: true }, revealed],
+    );
+    expect(revealedHand(v, 1)).toEqual([revealed]);
+    // identical creatures never pile: each one fights
+    expect(stripFrontCount(v, 1)).toBe(5);
+    expect(stripFrontCount(stripView([]), 1)).toBe(0);
+  });
+
+  it('never shows your own hand as revealed', () => {
+    const v = stripView([], [theirs('Mine', ['Instant'], { zone: 'hand' })], 1);
+    expect(revealedHand(v, 1)).toEqual([]);
+  });
+});
+
+describe('landPips: the colours an untapped land can still make', () => {
+  it('reads mana abilities, falls back to colour identity for a land without one, and skips tapped lands', () => {
+    const theirs = (name: string, over: Partial<ObjectView> = {}) => obj(name, ['Land'], { owner: 1, controller: 1, ...over });
+    const forest = theirs('Forest');
+    const dual = theirs('Dual');
+    const shock = theirs('Shock');
+    const tapped = theirs('Tapped', { tapped: true });
+    const fetch = theirs('Fetch');
+    const v = {
+      battlefield: [forest, dual, shock, tapped, fetch],
+      defs: { Shock: { colorIdentity: ['R', 'W'] }, Tapped: { colorIdentity: ['B'] }, Fetch: { colorIdentity: [] } },
+      players: [
+        { manaSources: [] },
+        {
+          manaSources: [
+            { objectId: forest.objectId, mana: [['G']], land: true, creature: false },
+            { objectId: dual.objectId, mana: [['U', 'B']], land: true, creature: false },
+          ],
+        },
+      ],
+    } as unknown as PlayerView;
+    expect(Object.fromEntries(landPips(v, 1))).toEqual({ G: 1, '*': 1, R: 1, W: 1 });
   });
 });

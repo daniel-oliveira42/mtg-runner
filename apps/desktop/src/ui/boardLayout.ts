@@ -29,6 +29,7 @@ import { tr } from '../i18n';
  * whole list lives in the inspector.
  */
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { manaSourceSymbols } from './format';
 
 export type PermanentGroup = 'land' | 'creature' | 'planeswalker' | 'battle' | 'artifact' | 'enchantment' | 'other';
 export type BoardRow = 'front' | 'middle' | 'back';
@@ -174,13 +175,15 @@ export function splitAttachments(
   return { shown: attached.filter((a) => keep.has(a.objectId)), tucked: attached.filter((a) => !keep.has(a.objectId)) };
 }
 
-export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow): RowLayout {
+/** `only` keeps just those sections of the row (an opponent strip's chip shows one part of the middle row). */
+export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow, only?: readonly PermanentGroup[]): RowLayout {
   const onField = new Set(view.battlefield.map((o) => o.objectId));
   const isHost = (o: ObjectView) => o.attachedTo === null || !onField.has(o.attachedTo);
 
   const pile = PILED_ROWS.includes(row);
   const groups: BoardGroup[] = [];
   for (const id of ROW_GROUPS[row]) {
+    if (only && !only.includes(id)) continue;
     const hosts = view.battlefield.filter((o) => o.controller === seat && isHost(o) && groupOf(o) === id);
     if (hosts.length === 0) continue;
     const piles: BoardPile[] = [];
@@ -213,4 +216,75 @@ export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow): RowLayou
   const gutter = Math.max(0, pileCount - groups.length) * CARD_GAP + Math.max(0, groups.length - 1) * GROUP_GAP;
   const stackh = Math.max(1, ...groups.flatMap((g) => g.piles.flatMap((p) => p.slots.map((s) => 1 + s.shown.length * s.peek))));
   return { groups, metrics: { n: Math.max(1, n), gutter, stackh } };
+}
+
+/**
+ * An opponent's strip (OpponentStrip.tsx, polimento §4.1) draws the front row
+ * as cards and folds the rest into three chips: artifacts, enchantments with
+ * everything else that is not a land, and lands. Each chip counts hosts like
+ * a section does (an attachment is drawn with its host, so an aura on a
+ * creature lives on the creature, not in a chip) and keeps every object it
+ * holds, attachments included, so the chip can light up when one of them is
+ * a choice.
+ */
+export type StripChip = 'artifact' | 'enchantment' | 'land';
+
+export const STRIP_CHIP_GROUPS: Record<StripChip, { row: BoardRow; groups: readonly PermanentGroup[] }> = {
+  artifact: { row: 'middle', groups: ['artifact'] },
+  enchantment: { row: 'middle', groups: ['enchantment', 'other'] },
+  land: { row: 'back', groups: ['land'] },
+};
+
+export interface StripChipSummary {
+  id: StripChip;
+  count: number;
+  tapped: number;
+  objects: ObjectView[];
+}
+
+export function stripChips(view: PlayerView, seat: Seat): StripChipSummary[] {
+  const onField = new Set(view.battlefield.map((o) => o.objectId));
+  const isHost = (o: ObjectView) => o.attachedTo === null || !onField.has(o.attachedTo);
+  return (Object.keys(STRIP_CHIP_GROUPS) as StripChip[]).map((id) => {
+    const { groups } = STRIP_CHIP_GROUPS[id];
+    const hosts = view.battlefield.filter((o) => o.controller === seat && isHost(o) && groups.includes(groupOf(o)));
+    return {
+      id,
+      count: hosts.length,
+      tapped: hosts.filter((o) => o.tapped).length,
+      objects: hosts.flatMap((h) => [h, ...attachmentsOf(view.battlefield, h.objectId)]),
+    };
+  });
+}
+
+/** Cards the front line of a strip holds: one per creature, planeswalker or battle (attachments ride on it), plus the hand cards shown to you. */
+export function stripFrontCount(view: PlayerView, seat: Seat): number {
+  const front = layoutRow(view, seat, 'front').groups.reduce((n, g) => n + g.piles.length, 0);
+  return front + revealedHand(view, seat).length;
+}
+
+/** The cards of an opponent's hand you can see (revealed to you); the rest is only a count. */
+export function revealedHand(view: PlayerView, seat: Seat): ObjectView[] {
+  if (seat === view.viewer) return [];
+  return (view.zones[seat]?.hand ?? []).filter((c): c is ObjectView => !('hidden' in c));
+}
+
+/**
+ * The colours an opponent's untapped lands can still make, for the land chip:
+ * what their mana abilities yield (`manaSources`, ADR-022), and for an
+ * untapped land the engine has no mana ability for — an unscripted card from a
+ * pasted deck — its colour identity from the card data (D4). A land with
+ * neither shows no pip. Symbol → how many lands.
+ */
+export function landPips(view: PlayerView, seat: Seat): [string, number][] {
+  const out = new Map<string, number>();
+  const add = (symbol: string) => out.set(symbol, (out.get(symbol) ?? 0) + 1);
+  const sources = (view.players[seat]?.manaSources ?? []).filter((s) => s.land);
+  for (const s of sources) for (const symbol of new Set(manaSourceSymbols(s))) add(symbol);
+  const known = new Set(sources.map((s) => s.objectId));
+  for (const o of view.battlefield) {
+    if (o.controller !== seat || o.tapped || known.has(o.objectId) || groupOf(o) !== 'land') continue;
+    for (const c of view.defs[o.oracleId]?.colorIdentity ?? []) add(c);
+  }
+  return [...out];
 }

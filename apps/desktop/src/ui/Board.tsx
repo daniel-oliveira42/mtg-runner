@@ -171,6 +171,7 @@ function groupTitle(id: PermanentGroup, count: number, tapped: number): string {
  */
 export function Battlefield({
   row,
+  groups: only,
   view,
   seat,
   interaction,
@@ -185,8 +186,8 @@ export function Battlefield({
   onToggleBatch,
   onTapCard,
   onAdjustCounter,
-}: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow }) {
-  const { groups, metrics } = layoutRow(view, seat, row);
+}: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow; groups?: readonly PermanentGroup[] }) {
+  const { groups, metrics } = layoutRow(view, seat, row, only);
   // No card of this row on the board: the section does not exist, so it cannot
   // reserve a band. The seat only keeps hand, lands and non-land permanents.
   if (groups.length === 0) return null;
@@ -597,7 +598,7 @@ function availableMana(view: PlayerView, seat: Seat): { pips: [string, number][]
 }
 
 /** One color of mana: its symbol, and how many when more than one. */
-function ManaOrb({ symbol, n, title }: { symbol: string; n: number; title: string }) {
+export function ManaOrb({ symbol, n, title }: { symbol: string; n: number; title: string }) {
   return (
     <span className="mana-orb" title={title}>
       <b className={pipClass(symbol)}>{pipGlyph(symbol)}</b>
@@ -704,6 +705,10 @@ export function PlayerBar({
   focused,
   away,
   seatTools,
+  variant,
+  commander,
+  zoneChips,
+  handGhosts,
 }: {
   view: PlayerView;
   seat: Seat;
@@ -721,8 +726,16 @@ export function PlayerBar({
   /** this seat's board is the one in focus: clicking the bar goes back to the table */
   focused?: boolean;
   away?: boolean;
-    /** your own seat's quick actions at the hand-played table */
+  /** your own seat's quick actions at the hand-played table */
   seatTools?: ReactNode;
+  /** an opponent's strip (OpponentStrip.tsx): one tight line, and the untapped mana is the land chip's, not the bar's */
+  variant?: 'strip';
+  /** an opponent's commander (SidebarSeats.tsx), after the name: "Ana · Grist" */
+  commander?: ReactNode;
+  /** an opponent's piles (SidebarSeats.tsx), right after the hand count */
+  zoneChips?: ReactNode;
+  /** the hand's card backs, kept mounted under the count so a card leaving the hand still flies from it */
+  handGhosts?: ReactNode;
 }) {
   const [open, setOpen] = useState<'life' | 'mana' | null>(null);
   const vitalsRef = useRef<HTMLDivElement>(null);
@@ -741,7 +754,11 @@ export function PlayerBar({
 
   if (!p || !z) return null;
   const active = view.turn.active === seat;
-  const { pips, lands, creatures, total } = availableMana(view, seat);
+  const strip = variant === 'strip';
+  const available = availableMana(view, seat);
+  const { lands, creatures } = available;
+  const pips = strip ? [] : available.pips;
+  const total = strip ? 0 : available.total;
   const monarch = view.designations.monarch === seat;
   const initiative = view.designations.initiative === seat;
   // `mana:*` counters are the hand-played table's pool — shown with the mana, not as marks
@@ -766,7 +783,7 @@ export function PlayerBar({
   const noMana = total === 0 && floatTotal === 0;
   const manaTitle = noMana
     ? tr("sem mana disponível")
-    : tr('{0} mana no campo{1} — {2} + {3}', [total, floatTotal ? tr(', {0} flutuante', [floatTotal]) : '',
+    : tr('{0} mana no campo{1} — {2} + {3}', [available.total, floatTotal ? tr(', {0} flutuante', [floatTotal]) : '',
       plural(lands, '{0} terreno', '{0} terrenos'), plural(creatures, '{0} criatura', '{0} criaturas')]);
   const toggle = (which: 'life' | 'mana') => (e: MouseEvent) => {
     e.stopPropagation();
@@ -779,6 +796,7 @@ export function PlayerBar({
       className={[
         'playerbar',
         `playerbar--${side}`,
+        strip ? 'playerbar--strip' : '',
         p.lost ? 'playerbar--lost' : '',
         active ? 'is-active' : '',
         clickable ? 'is-choosable' : '',
@@ -841,6 +859,7 @@ export function PlayerBar({
           <span className="playerbar__name">
             {p.name}
             {you && p.name !== tr("Você") && <em className="playerbar__you">{tr("você")}</em>}
+            {commander}
           </span>
           <span className="playerbar__line">
             <CommanderHits view={view} seat={seat} onAdjust={onCommanderDamage} />
@@ -905,7 +924,9 @@ export function PlayerBar({
             <span className="playerbar__hand" title={tr("{0} carta(s) na mão", [p.handSize])} data-zone="hand" data-zone-seat={seat}>
               <HandGlyph />
               <b>{p.handSize}</b>
+              {handGhosts}
             </span>
+            {zoneChips}
             {seatTools}
           </span>
         </span>

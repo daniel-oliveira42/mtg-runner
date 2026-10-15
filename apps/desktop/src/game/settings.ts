@@ -8,8 +8,6 @@
 export type AnimationSpeed = 0.5 | 1 | 2 | 4;
 export type EffectIntensity = 'full' | 'reduced' | 'off';
 export type Playmat = 'padrao' | 'verde-floresta' | 'azul-gelo' | 'roxo-arcano' | 'carvao';
-/** Multiplayer table layout. The legacy name preserves saved preferences. */
-export type ThreeSeatLayout = 'colunas' | 'triptych';
 
 export interface Settings {
   language: 'pt-BR' | 'en';
@@ -17,7 +15,6 @@ export interface Settings {
   effectIntensity: EffectIntensity;
   showCardNameOverlay: boolean;
   playmat: Playmat;
-  threeSeatLayout: ThreeSeatLayout;
   turnAlertSound: boolean;
   turnAlertNotification: boolean;
   turnAlertVolume: number;
@@ -31,7 +28,6 @@ export const DEFAULT_SETTINGS: Settings = {
   effectIntensity: 'full',
   showCardNameOverlay: false,
   playmat: 'padrao',
-  threeSeatLayout: 'colunas',
   turnAlertSound: true,
   turnAlertNotification: false,
   turnAlertVolume: 50,
@@ -44,7 +40,6 @@ const SETTINGS_KEY = 'mtg-runner:settings';
 const ANIMATION_SPEEDS: AnimationSpeed[] = [0.5, 1, 2, 4];
 const EFFECT_INTENSITIES: EffectIntensity[] = ['full', 'reduced', 'off'];
 const PLAYMATS: Playmat[] = ['padrao', 'verde-floresta', 'azul-gelo', 'roxo-arcano', 'carvao'];
-const THREE_SEAT_LAYOUTS: ThreeSeatLayout[] = ['colunas', 'triptych'];
 
 export function loadSettings(): Settings {
   try {
@@ -61,9 +56,6 @@ export function loadSettings(): Settings {
         : DEFAULT_SETTINGS.effectIntensity,
       showCardNameOverlay: typeof parsed.showCardNameOverlay === 'boolean' ? parsed.showCardNameOverlay : DEFAULT_SETTINGS.showCardNameOverlay,
       playmat: PLAYMATS.includes(parsed.playmat as Playmat) ? (parsed.playmat as Playmat) : DEFAULT_SETTINGS.playmat,
-      threeSeatLayout: THREE_SEAT_LAYOUTS.includes(parsed.threeSeatLayout as ThreeSeatLayout)
-        ? (parsed.threeSeatLayout as ThreeSeatLayout)
-        : DEFAULT_SETTINGS.threeSeatLayout,
       turnAlertSound: typeof parsed.turnAlertSound === 'boolean' ? parsed.turnAlertSound : DEFAULT_SETTINGS.turnAlertSound,
       turnAlertNotification: typeof parsed.turnAlertNotification === 'boolean' ? parsed.turnAlertNotification : DEFAULT_SETTINGS.turnAlertNotification,
       turnAlertVolume: typeof parsed.turnAlertVolume === 'number' && Number.isFinite(parsed.turnAlertVolume)

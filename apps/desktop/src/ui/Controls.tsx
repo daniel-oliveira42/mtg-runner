@@ -6,7 +6,7 @@ import { tr } from '../i18n';
  * popovers (Popover.tsx): one open at a time, Escape or a click outside
  * closes them. Vista/painel state comes from App so Table owns the layout.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CircleHelp,
   ChevronDown,
@@ -15,7 +15,6 @@ import {
   FastForward,
   Flag,
   LayoutGrid,
-  LayoutPanelTop,
   LogOut,
   MessageSquareWarning,
   PanelRight,
@@ -36,8 +35,6 @@ import { myUndoAnchor, summarizeUndo } from '../game/undo';
 import { Icon } from './Icon';
 import { MenuGroup, MenuItem } from './Menu';
 import { PopoverPanel, usePopover } from './Popover';
-import { getSettings, subscribeSettings, updateSettings, type ThreeSeatLayout } from '../game/settings';
-import { canUseTriptych } from '../game/seatOrder';
 
 const SPEEDS = [0.5, 1, 2, 4];
 
@@ -141,17 +138,8 @@ export function Controls({
     if (!morePop.open) setConcedeArmed(false);
   }, [morePop.open]);
 
-  // Multiplayer tables get two layouts; the choice is a remembered setting, so
-  // focusing a seat and coming back (or combat snapping to the table) keeps it
-  const supportsTriptych = canUseTriptych(opponents.length + 1);
-  const { threeSeatLayout } = useSyncExternalStore(subscribeSettings, getSettings);
-  const triptych = supportsTriptych && threeSeatLayout === 'triptych';
-  const pickTable = (layout: ThreeSeatLayout) => {
-    updateSettings({ threeSeatLayout: layout });
-    pickVista({ kind: 'mesa' });
-  };
   const vistaTitle =
-    vista.kind === 'mesa' ? (triptych ? tr("Vista: triptych") : tr("Vista: mesa")) : vista.kind === 'you' ? tr("Vista: só eu") : tr("Vista: {0}", [opponents.find((o) => o.seat === vista.seat)?.name ?? tr("foco")]);
+    vista.kind === 'mesa' ? tr("Vista: mesa") : vista.kind === 'you' ? tr("Vista: só eu") : tr("Vista: {0}", [opponents.find((o) => o.seat === vista.seat)?.name ?? tr("foco")]);
   const pickVista = (v: TableVista) => {
     onVista(v);
     vistaPop.setOpen(false);
@@ -253,17 +241,9 @@ export function Controls({
             <MenuGroup label={tr("Vista")}>
               <MenuItem
                 icon={LayoutGrid}
-                checked={vista.kind === 'mesa' && !triptych}
-                onClick={() => (supportsTriptych ? pickTable('colunas') : pickVista({ kind: 'mesa' }))}
+                checked={vista.kind === 'mesa'}
+                onClick={() => pickVista({ kind: 'mesa' })}
               >{tr("Mesa inteira")}</MenuItem>
-              {supportsTriptych && (
-                <MenuItem
-                  icon={LayoutPanelTop}
-                  checked={vista.kind === 'mesa' && triptych}
-                  title={tr("Os oponentes em cima, o seu campo na largura inteira embaixo")}
-                  onClick={() => pickTable('triptych')}
-                >{tr("Triptych")}</MenuItem>
-              )}
               <MenuItem hue={youSeat} checked={vista.kind === 'you'} onClick={() => pickVista({ kind: 'you' })}>{tr("Só o meu campo")}</MenuItem>
               {opponents.map((o) => (
                 <MenuItem

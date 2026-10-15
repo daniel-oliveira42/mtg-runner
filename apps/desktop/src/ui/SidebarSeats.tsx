@@ -1,13 +1,12 @@
 import { tr } from '../i18n';
 /**
- * The seats in the sidebar, kept small so the inspector above keeps the room.
- *
- * Yours is the one whole card: your commander with its art (castable from
- * here, like any card on the table), its tax with −/+ (CR 903.8) and the
- * commander damage it has dealt. Every opponent is one compact row: who, their
- * commander's name (hover it for the card in the inspector), its current tax
- * and damage dealt, and chips for library, graveyard, exile and what they
- * revealed.
+ * The seats' zones. Yours lives in the sidebar, kept small so the inspector
+ * above keeps the room: one whole card, your commander with its art (castable
+ * from here, like any card on the table), its tax with −/+ (CR 903.8) and the
+ * commander damage it has dealt. An opponent's go in their seat bar, on the
+ * strip at the top of the table (OpponentStrip.tsx): their commander's name
+ * (hover it for the card in the inspector) with its current tax, and chips for
+ * library, graveyard, exile and what they revealed.
  *
  * The library chip opens your private manual look when available, and stays
  * a count for opponents. It is also where a card put into a library flies
@@ -16,9 +15,10 @@ import { tr } from '../i18n';
  * when a card inside is a choice right now — casting from the graveyard, a
  * card someone may play from exile — since nothing of those piles stays on
  * screen to light up itself. "Rev" unfolds the revealed cards right under the
- * row: a floating panel would be clipped by the sidebar's scroll.
+ * row in the sidebar (a floating panel would be clipped by its scroll), and
+ * as a small panel under the chip on a strip.
  *
- * All of it folds into one accordion ("Zonas") so the inspector can have the
+ * Your zones fold into one accordion ("Zonas") so the inspector can have the
  * sidebar when you are reading a card. Folded, its header still carries what
  * must not be missed: your tax, how many cards were revealed, and a glow when
  * something inside is a choice right now. The choice sticks in localStorage.
@@ -217,38 +217,61 @@ export function YourCommand({
   );
 }
 
-export function OpponentRow(props: SeatProps) {
-  const { view, seat, onHoverCard } = props;
+/**
+ * An opponent's commander, after their name in the seat bar ("Ana · Grist",
+ * PlayerBar's `commander`), with its tax when there is one. Hover reads it in
+ * the inspector; it is also where a commander dropped back goes (command zone).
+ */
+export function OpponentCommander({ view, seat, onHoverCard, onCardMenu }: SeatProps) {
+  const slots = commanderSlots(view, seat);
+  if (slots.length === 0) return null;
+  return (
+    <span className="seat-cmdrs" onClick={(e) => e.stopPropagation()}>
+      {slots.map((slot) => (
+        <span
+          key={slot.cardId}
+          className="seatchip seatchip--cmd"
+          data-zone="command"
+          data-zone-seat={seat}
+          title={`${slot.name}: ${slot.where ? WHERE_LABEL[slot.where] : tr("fora de vista")} · ${tr("taxa de comandante: +{0} (conjurado {1}×)", [slot.tax, slot.casts])}`}
+          onMouseEnter={slot.object ? inspect(view, slot.object, onHoverCard) : undefined}
+          onContextMenu={
+            slot.object && onCardMenu
+              ? (e) => {
+                  e.preventDefault();
+                  onCardMenu(slot.object!, e);
+                }
+              : undefined
+          }
+        >
+          <span className="seatchip__name">{slot.object ? slot.name : tr("comandante")}</span>
+          {slot.tax > 0 && <b>+{slot.tax}</b>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * An opponent's piles, in their seat bar (PlayerBar's `zoneChips`): what the
+ * sidebar row used to hold. A click here is never the bar's "focus this seat".
+ */
+export function OpponentZoneChips(props: SeatProps) {
+  const { view, seat } = props;
   const p = view.players[seat];
   const [showRevealed, setShowRevealed] = useState(false);
   if (!p || !view.zones[seat]) return null;
-  const slots = commanderSlots(view, seat);
   const revealed = revealedCards(view, seat).length;
 
   return (
-    <section className={`seatrow${p.lost ? ' is-out' : ''}`} data-hue={seat} data-zone="command" data-zone-seat={seat} aria-label={tr("zonas de {0}", [p.name])}>
-      <div className="seatrow__line">
-        <i className="seatrow__dot" />
-        <span className="seatrow__who">{p.name}</span>
-        <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} />
-      </div>
-      {slots.map((slot) => (
-        <div key={slot.cardId} className="seatrow__cmd">
-          <span
-            className="seatrow__cmd-name"
-            title={`${slot.name}: ${slot.where ? WHERE_LABEL[slot.where] : tr("fora de vista")}`}
-            onMouseEnter={slot.object ? inspect(view, slot.object, onHoverCard) : undefined}
-          >
-            {slot.object ? slot.name : tr("comandante")}
-          </span>
-          <b className={`seatrow__tax${slot.tax === 0 ? ' is-zero' : ''}`} title={tr("taxa de comandante: +{0} (conjurado {1}×)", [slot.tax, slot.casts])}>
-            +{slot.tax}
-          </b>
-          <Dealt slot={slot} />
-        </div>
-      ))}
-      {showRevealed && <RevealedList {...props} />}
-    </section>
+    <span className="seat-zones" onClick={(e) => e.stopPropagation()} aria-label={tr("zonas de {0}", [p.name])}>
+      <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} />
+      {showRevealed && revealed > 0 && (
+        <span className="seat-zones__pop">
+          <RevealedList {...props} />
+        </span>
+      )}
+    </span>
   );
 }
 
