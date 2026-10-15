@@ -146,12 +146,14 @@ export type Target = { kind: 'object'; objectId: ObjectId } | { kind: 'player'; 
 
 /**
  * Table mode: an arrow a player drew on the table — "this attacks that",
- * "this blocks that". Nothing reads it: no damage, no trigger, no legality.
- * `attack` points at a seat or a planeswalker; `block` points at a permanent
- * that is the source of an `attack` mark. Identified by kind/source/target.
+ * "this blocks that", or just "this, that" to show something. Nothing reads
+ * it: no damage, no trigger, no legality. `attack` points at a seat or a
+ * planeswalker; `block` points at a permanent that is the source of an
+ * `attack` mark; `point` at any seat or permanent. Identified by
+ * kind/source/target.
  */
 export interface TableMark {
-  kind: 'attack' | 'block';
+  kind: 'attack' | 'block' | 'point';
   source: ObjectId;
   target: Target;
   /** who drew it */

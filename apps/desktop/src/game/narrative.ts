@@ -348,11 +348,11 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
       built = factLine([tr("Transforma: "), named(e.name)]);
       break;
     case 'marksAdded': {
-      // table arrows: "A marca: Urso → Bia; Lobo bloqueia Urso"
+      // table arrows: "A marca: Urso ataca Bia; Lobo bloqueia Urso; Anel aponta para Lobo"
       const parts: Array<string | FactCard> = [tr("{0} marca: ", [player(e.by)])];
       e.marks.forEach((m, i) => {
         if (i) parts.push('; ');
-        parts.push(labelOf(m.source), m.kind === 'attack' ? tr(" ataca ") : tr(" bloqueia "), target(m.target));
+        parts.push(labelOf(m.source), m.kind === 'attack' ? tr(" ataca ") : m.kind === 'block' ? tr(" bloqueia ") : tr(" aponta para "), target(m.target));
       });
       built = factLine(parts);
       break;

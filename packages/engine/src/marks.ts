@@ -1,6 +1,6 @@
 /**
  * Table mode arrows (`GameState.marks`): who a player says is attacking whom,
- * and who blocks. Pure bookkeeping — no damage, priority, trigger, SBA or tap
+ * who blocks, and plain arrows from any permanent to any other, to show. Pure bookkeeping — no damage, priority, trigger, SBA or tap
  * ever reads them. The host owns the list; clients send explicit add/remove
  * operations, never a copy of the whole list, so two seats drawing at once
  * never overwrite each other.
@@ -40,10 +40,10 @@ export function addMarks(ctx: Ctx, by: Seat, specs: MarkSpec[]): void {
   const fresh: TableMark[] = [];
   const skipped: ObjectId[] = [];
   for (const spec of specs) {
-    if (spec.kind !== 'attack' && spec.kind !== 'block') throw new Error(`unknown mark ${String(spec.kind)}`);
+    if (spec.kind !== 'attack' && spec.kind !== 'block' && spec.kind !== 'point') throw new Error(`unknown mark ${String(spec.kind)}`);
     const t = spec.target;
     if (t.kind === 'player') {
-      if (spec.kind !== 'attack') throw new Error('only an attack points at a player');
+      if (spec.kind === 'block') throw new Error('a block does not point at a player');
       const p = state.players[t.seat];
       if (!p || p.lost) throw new Error('that player is not at the table');
     } else if (t.kind === 'object') {

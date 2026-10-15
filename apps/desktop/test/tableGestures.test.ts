@@ -158,12 +158,12 @@ describe('moving cards', () => {
 });
 
 describe('arrows', () => {
-  it('a planeswalker is an attack target; a marked attacker a block target; one that is both offers both', () => {
+  it('a planeswalker is an attack target; a marked attacker a block target; one that is both offers both; any other permanent a plain arrow', () => {
     const pw = card(5, { types: ['Planeswalker'], power: null, toughness: null, controller: 1 });
     const bear = card(6, { controller: 1 });
     let v = view([card(1), pw, bear]);
     expect(markDropsOnObject(v, 5, [1]).map((d) => d.kind)).toEqual(['attack']);
-    expect(markDropsOnObject(v, 6, [1])).toEqual([]);
+    expect(markDropsOnObject(v, 6, [1])).toEqual([{ kind: 'point', target: { kind: 'object', objectId: 6 } }]);
     v = view([card(1), pw, bear], { marks: [attackMark(6, 0, 1), attackMark(5, 2, 1)] });
     expect(markDropsOnObject(v, 6, [1]).map((d) => d.kind)).toEqual(['block']);
     expect(markDropsOnObject(v, 5, [1]).map((d) => d.kind)).toEqual(['attack', 'block']);
