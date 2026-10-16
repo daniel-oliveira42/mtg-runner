@@ -21,6 +21,7 @@ function typingTarget(el: EventTarget | null): boolean {
 export function useShortcuts({
   table,
   onToggleManual,
+  onToggleTokens,
   onToggleHelp,
   onTogglePile,
   clearBatchSelect,
@@ -29,6 +30,8 @@ export function useShortcuts({
 }: {
   table: Table;
   onToggleManual: () => void;
+  /** N: the token window */
+  onToggleTokens?: () => void;
   onToggleHelp: () => void;
   onTogglePile: (zone: PileZone) => void;
   clearBatchSelect: () => void;
@@ -126,6 +129,12 @@ export function useShortcuts({
         return;
       }
 
+      if (onToggleTokens && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'n' || e.key === 'N')) {
+        e.preventDefault();
+        onToggleTokens();
+        return;
+      }
+
       if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'c' || e.key === 'C' || e.key === 'x' || e.key === 'X')) {
         e.preventDefault();
         onTogglePile(e.key === 'c' || e.key === 'C' ? 'graveyard' : 'exile');
@@ -145,5 +154,5 @@ export function useShortcuts({
 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [table, onToggleManual, onToggleHelp, onTogglePile, clearBatchSelect, batchCount, onVistaKey]);
+  }, [table, onToggleManual, onToggleTokens, onToggleHelp, onTogglePile, clearBatchSelect, batchCount, onVistaKey]);
 }

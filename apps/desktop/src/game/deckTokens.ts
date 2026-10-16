@@ -1,0 +1,55 @@
+/**
+ * The tokens your deck makes, for the token window's "Do seu deck" row
+ * (polimento 1.4b). They come from `DeckBundle.tokens` (Scryfall's related
+ * tokens plus what the scripts create): in solo, from the bundle you play; in
+ * an online room, from `GET /rooms/:id/art`, which sends a seat its own deck's
+ * tokens — the client may not hold the bundle of a pasted decklist.
+ */
+import { useSyncExternalStore } from 'react';
+import { BEAR_TOKEN, tokenOracleId, type TokenSpec } from '@mtg-runner/engine';
+import { BUNDLES, hasRealDecks } from './setup';
+import type { TableSource } from './useTable';
+
+const remote = new Map<string, TokenSpec[]>();
+const listeners = new Set<() => void>();
+let version = 0;
+
+/** What the room said the seat behind `url` makes; a new list repaints the window. */
+export function setRemoteDeckTokens(url: string, tokens: readonly TokenSpec[]): void {
+  const next = dedupe(tokens);
+  if (JSON.stringify(remote.get(url) ?? null) === JSON.stringify(next)) return;
+  remote.set(url, next);
+  version++;
+  for (const l of listeners) l();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function dedupe(tokens: readonly TokenSpec[]): TokenSpec[] {
+  const seen = new Set<string>();
+  return tokens.filter((t) => {
+    const id = tokenOracleId(t);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+/** The training table's deck makes the Bear the tutorial asks for. */
+const TRAINING_TOKENS: TokenSpec[] = [BEAR_TOKEN];
+
+export function deckTokensFor(source: TableSource | null): TokenSpec[] {
+  if (!source) return [];
+  if (source.mode === 'network') return remote.get(source.url) ?? [];
+  if (source.training) return TRAINING_TOKENS;
+  if (source.customDeck) return dedupe(source.customDeck.tokens ?? []);
+  return hasRealDecks ? dedupe(BUNDLES[source.yourDeckIndex]?.tokens ?? []) : [];
+}
+
+export function useDeckTokens(source: TableSource | null): TokenSpec[] {
+  useSyncExternalStore(subscribe, () => version);
+  return deckTokensFor(source);
+}

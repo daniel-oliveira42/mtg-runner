@@ -705,9 +705,17 @@ function handleManual(ctx: Ctx, action: Action): void {
       grantReveal(ctx, action.seat, action.objectIds, action.to, action.until);
       return;
     }
-    case 'manual.createToken':
-      createToken(ctx, action.controller ?? action.seat, action.token);
+    case 'manual.createToken': {
+      const count = action.count ?? 1;
+      if (!Number.isInteger(count) || count < 1 || count > 99) throw new Error('create 1 to 99 tokens');
+      const controller = action.controller ?? action.seat;
+      const player = ctx.state.players[controller];
+      if (!player) throw new Error('no such player');
+      if (player.lost) throw new Error('that player has already lost');
+      const entryState = ctx.state;
+      for (let i = 0; i < count; i++) createToken(ctx, controller, action.token, entryState);
       return;
+    }
     case 'manual.counter': {
       const item = ctx.state.stack.find((s) => s.stackId === action.stackId);
       if (!item) throw new Error('no such stack item');

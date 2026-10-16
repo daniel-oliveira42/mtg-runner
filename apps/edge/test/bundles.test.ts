@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply, createGame, fixtures, type GameState } from '@mtg-runner/engine';
-import { bundleCatalog, deckLabels, labelsFromPicks, roomConfig, seatArtPayload, visibleCardIds } from '../src/bundles';
+import { bundleCatalog, deckLabels, labelsFromPicks, roomConfig, seatArtPayload, seatDeckTokens, visibleCardIds } from '../src/bundles';
 
 describe('edge roomConfig', () => {
   it('builds a commander config for N dense seats', () => {
@@ -105,6 +105,23 @@ describe('seatArtPayload (ADR-055): a seat gets the art of what it sees', () => 
     expect(payload.art).toEqual({ a: 'art-a', a2: 'art-a2', b: 'art-b' });
     expect(payload.artBack).toEqual({ b: 'back-b' });
     expect(payload.printArtBack).toEqual({ 'p-b': 'print-back-b' });
+  });
+});
+
+describe('seatDeckTokens: the token window gets only your own deck', () => {
+  const sprout = { name: 'Sprout', colors: ['G'], types: ['Creature'], subtypes: ['Plant'], power: 0, toughness: 1, keywords: [] };
+  const pasted = { name: 'Decklist colada', list: { cards: [] }, defs: [], art: {}, tokens: [sprout], stats: { total: 0, distinct: 0, scripted: 0, unscripted: 0 } } as never;
+
+  it("a pasted deck's tokens go to its seat only", () => {
+    expect(seatDeckTokens({}, { '1': pasted }, 1)).toEqual([sprout]);
+    expect(seatDeckTokens({}, { '1': pasted }, 0)).toEqual([]);
+  });
+
+  it('a catalog pick sends the shared bundle tokens; a pasted deck wins over a stale pick', () => {
+    const fromCatalog = seatDeckTokens({ '0': 0 }, {}, 0);
+    expect(fromCatalog.length).toBeGreaterThan(0);
+    expect(seatDeckTokens({ '0': 0 }, { '0': pasted }, 0)).toEqual([sprout]);
+    expect(seatDeckTokens({ '0': 99 }, {}, 0)).toEqual([]);
   });
 });
 

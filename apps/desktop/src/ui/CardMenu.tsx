@@ -88,6 +88,7 @@ export function CardMenu({
   onClose,
   batchSelect,
   onToggleBatch,
+  onCreateToken,
 }: {
   at: CardMenuAt;
   view: PlayerView;
@@ -96,6 +97,8 @@ export function CardMenu({
   /** the shared multi-select (BatchMenu.tsx) — this card's own checkbox lives in the header */
   batchSelect?: Set<ObjectId>;
   onToggleBatch?: (objectId: ObjectId) => void;
+  /** "Criar ficha…": the token window, with this card's tokens and controller first */
+  onCreateToken?: (objectId: ObjectId) => void;
 }) {
   const card = menuCard(view, at.objectId);
   const ref = useRef<HTMLDivElement>(null);
@@ -421,6 +424,12 @@ export function CardMenu({
                   </>,
                 )
               : item('copy', tr("Criar ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id })))}
+
+          {onCreateToken &&
+            item('token', tr("Criar ficha…"), () => {
+              onClose();
+              onCreateToken(id);
+            })}
 
           {(card.zone === 'exile' || card.zone === 'graveyard') &&
             !tableMode &&

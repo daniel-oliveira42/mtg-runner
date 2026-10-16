@@ -14,6 +14,8 @@ import { Controls, type TableVista } from './ui/Controls';
 import { GodPanel } from './ui/Inspector';
 import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
+import { TokenDialog, type TokenDialogOpen } from './ui/TokenDialog';
+import { useDeckTokens } from './game/deckTokens';
 import { HelpPanel } from './ui/HelpPanel';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { ReportBug } from './ui/ReportBug';
@@ -57,6 +59,9 @@ export function App() {
   const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table, setInspected);
   const [manual, setManual] = useState(false);
   const closeManual = useCallback(() => setManual(false), []);
+  const [tokens, setTokens] = useState<TokenDialogOpen | null>(null);
+  const closeTokens = useCallback(() => setTokens(null), []);
+  const deckTokens = useDeckTokens(source);
   const [help, setHelp] = useState(false);
   const closeHelp = useCallback(() => setHelp(false), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -159,8 +164,25 @@ export function App() {
       if (!m) {
         setHelp(false);
         setSettingsOpen(false);
+        setTokens(null);
       }
       return !m;
+    });
+  }, []);
+  // N, the kit's "Nova ficha…" and a card's "Criar ficha…" (polimento 1.4b): the token window takes the kit's place
+  const openTokens = useCallback((open: TokenDialogOpen = {}) => {
+    setManual(false);
+    setHelp(false);
+    setSettingsOpen(false);
+    setTokens(open);
+  }, []);
+  const toggleTokens = useCallback(() => {
+    setTokens((t) => {
+      if (t) return null;
+      setManual(false);
+      setHelp(false);
+      setSettingsOpen(false);
+      return {};
     });
   }, []);
   const toggleHelp = useCallback(() => {
@@ -251,6 +273,8 @@ export function App() {
         onVista={setVista}
         onReportError={(msg) => openReport({ what: msg, kind: 'bug' })}
         onToggleManual={toggleManual}
+        onToggleTokens={toggleTokens}
+        onOpenTokens={openTokens}
         onToggleHelp={toggleHelp}
         onLeave={leaveTable}
         onRestart={requestRestart}
@@ -275,7 +299,10 @@ export function App() {
         }
         aside={view && <GodPanel view={view} />}
       />
-      {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} />}
+      {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} onNewToken={() => openTokens()} />}
+      {tokens && view?.players[table.youSeat]?.manualAllowed && (
+        <TokenDialog key={tokens.fromCard ?? 'kit'} table={table} view={view} deckTokens={deckTokens} open={tokens} onClose={closeTokens} />
+      )}
       {help && <HelpPanel onClose={closeHelp} onTutorial={openTutorial} tableMode={view?.play === 'table'} />}
       {settingsOpen && <SettingsPanel onClose={closeSettings} onTutorial={openTutorial} />}
       {tutorialOpen && <OnboardingInvite inGame onClose={closeTutorial} onStart={startTutorial} />}

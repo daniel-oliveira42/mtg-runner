@@ -10,7 +10,7 @@
 import { LinearBot } from '@mtg-runner/ai';
 import type { PlayerController, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { Host, routeSeatMessage, type FromWorker, type HostRing, type HostSnapshot } from '@mtg-runner/host';
-import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPayload, visibleCardIds, type DeckBundle } from './bundles';
+import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPayload, seatDeckTokens, visibleCardIds, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
 import {
   autoClaim,
@@ -449,7 +449,8 @@ export class Room implements DurableObject {
      * seat token: a seat gets its own deck's art and, of the others, only the
      * cards it already sees — the client asks again as more cards come into
      * view. The lobby token is shared by everyone at the table, so it opens
-     * nothing here.
+     * nothing here. `tokens` rides along: the tokens the seat's own deck makes,
+     * for the token window (polimento 1.4b).
      */
     if (request.method === 'GET' && url.pathname === '/art') {
       if (!this.meta) return Response.json({ error: 'no room' }, { status: 404 });
@@ -458,7 +459,8 @@ export class Room implements DurableObject {
       const seatToken = this.meta.tokens[String(seat)];
       if (!token || !seatToken || !timingSafeEqual(token, seatToken)) return Response.json({ error: 'invalid token' }, { status: 403 });
       const visible = this.meta.phase === 'playing' ? visibleCardIds(this.host?.getState() ?? null, seat) : new Set<string>();
-      return Response.json(seatArtPayload(this.meta.customDecks, seat, visible));
+      const tokens = seatDeckTokens(this.meta.deckPicks, this.meta.customDecks, seat);
+      return Response.json({ ...seatArtPayload(this.meta.customDecks, seat, visible), tokens });
     }
 
     if (request.method === 'POST' && url.pathname === '/claim') {

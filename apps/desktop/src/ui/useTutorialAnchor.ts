@@ -72,6 +72,7 @@ export function useTutorialAnchor({ active, stepKey, target, exercise, completed
       // A lightweight animation-frame tracker also follows transforms during card animations.
       // Geometry is written directly; React renders only when the interaction stage changes.
       const manual = find('.manual-modal');
+      const tokenWindow = exercise === 'token' ? find('.token-modal') : null;
       const menu = find('.card-menu:not(.card-menu--sub)');
       const sheet = find('.sheet');
       const restore = exercise === 'library' ? find(hook('library-restore')) : null;
@@ -79,14 +80,18 @@ export function useTutorialAnchor({ active, stepKey, target, exercise, completed
       const life = exercise === 'life' ? find('.seat--you .playerbar__expand--life') : null;
       const libraryPanel = ['draw', 'library', 'shuffle'].includes(exercise ?? '') ? find('.library-controls') : null;
       const report = stepKey === 14 ? find('.live-narrative__panel') : null;
-      const unrelated = !!find('.settings-modal, .help-modal, .card-zoom') || (!!find('.dialog__panel') && !manual);
+      const unrelated = !!find('.settings-modal, .help-modal, .card-zoom') || (!!find('.dialog__panel') && !manual && !tokenWindow);
       let anchor: HTMLElement | null = null;
       let panel: HTMLElement | null = null;
       let close: HTMLElement | null = null;
       let menuMove = false;
-      if (manual && ['token', 'draw', 'library', 'shuffle'].includes(exercise ?? '')) {
+      if (tokenWindow) {
+        panel = tokenWindow;
+        anchor = find(`.token-modal ${hook('token-create')}`);
+        close = find('.token-modal .dialog__close');
+      } else if (manual && ['token', 'draw', 'library', 'shuffle'].includes(exercise ?? '')) {
         panel = manual;
-        anchor = find(`${'.manual-modal'} ${hook(exercise === 'token' ? 'token-bear' : exercise === 'draw' ? 'library-draw' : exercise === 'library' ? 'library-look' : 'library-shuffle')}`);
+        anchor = find(`${'.manual-modal'} ${hook(exercise === 'token' ? 'token-new' : exercise === 'draw' ? 'library-draw' : exercise === 'library' ? 'library-look' : 'library-shuffle')}`);
         close = find('.manual-modal .dialog__close');
       } else if (menu && ['inspect', 'move', 'tap', 'graveyard', 'counter', 'batch'].includes(exercise ?? '')) {
         panel = menu;
