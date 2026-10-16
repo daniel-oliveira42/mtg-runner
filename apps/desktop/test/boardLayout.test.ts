@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, PlayerView } from '@mtg-runner/engine';
-import { attachmentsOf, groupOf, landPips, layoutRow, peekFor, revealedHand, splitAttachments, stripChips, stripFrontCount, type BoardRow } from '../src/ui/boardLayout';
+import { apartTwins, attachmentsOf, groupOf, landPips, layoutRow, peekFor, pileOf, revealedHand, splitAttachments, stripChips, stripFrontCount, type BoardRow } from '../src/ui/boardLayout';
 
 let next = 1;
 function obj(name: string, types: string[], over: Partial<ObjectView> = {}): ObjectView {
@@ -37,8 +37,8 @@ function obj(name: string, types: string[], over: Partial<ObjectView> = {}): Obj
 const view = (battlefield: ObjectView[]) => ({ battlefield }) as unknown as PlayerView;
 
 /** section id → host names, pile by pile */
-function shape(v: PlayerView, row: BoardRow, seat = 0) {
-  return layoutRow(v, seat, row).groups.map((g) => [g.id, g.piles.map((p) => p.slots.map((s) => s.host.name))]);
+function shape(v: PlayerView, row: BoardRow, seat = 0, apart?: ReadonlySet<number>) {
+  return layoutRow(v, seat, row, undefined, apart).groups.map((g) => [g.id, g.piles.map((p) => p.slots.map((s) => s.host.name))]);
 }
 
 describe('groupOf: one permanent, one section', () => {
@@ -176,7 +176,7 @@ describe('layoutRow', () => {
     expect(shape(v, 'middle')).toEqual([['artifact', [['Sword']]]]);
   });
 
-  it('piles identical lands and tokens at the first copy, never creatures or marked cards', () => {
+  it('piles identical lands and tokens at the first copy, token creatures included, never other creatures or marked cards', () => {
     const v = view([
       obj('Forest', ['Land']),
       obj('Island', ['Land']),
@@ -186,10 +186,71 @@ describe('layoutRow', () => {
       obj('Treasure', ['Artifact'], { isToken: true }),
       obj('Soldier', ['Creature'], { isToken: true }),
       obj('Soldier', ['Creature'], { isToken: true }),
+      obj('Bear', ['Creature']),
+      obj('Bear', ['Creature']),
     ]);
     expect(shape(v, 'back')).toEqual([['land', [['Forest'], ['Island'], ['Forest'], ['Forest']]]]);
     expect(shape(v, 'middle')).toEqual([['artifact', [['Treasure', 'Treasure']]]]);
-    expect(shape(v, 'front')).toEqual([['creature', [['Soldier'], ['Soldier']]]]);
+    expect(shape(v, 'front')).toEqual([['creature', [['Soldier', 'Soldier'], ['Bear'], ['Bear']]]]);
+  });
+
+  it('forty tokens of three kinds are three piles', () => {
+    const kinds = [
+      ['Soldier', ['Creature']],
+      ['Spirit', ['Creature']],
+      ['Treasure', ['Artifact']],
+    ] as const;
+    const v = view(Array.from({ length: 40 }, (_, i) => obj(kinds[i % 3]![0], [...kinds[i % 3]![1]], { isToken: true })));
+    const front = layoutRow(v, 0, 'front');
+    expect(shape(v, 'front').map(([, piles]) => (piles as string[][]).map((p) => p.length))).toEqual([[14, 13]]);
+    expect(shape(v, 'middle')).toEqual([['artifact', [Array(13).fill('Treasure')]]]);
+    expect(front.groups[0]!.count).toBe(27);
+    expect(front.metrics.n).toBe(2);
+  });
+
+  it('piles tokens only when spec, state, counters, damage and modifiers all match', () => {
+    const mod = (id: number) => ({ id, source: 'manual' as const, power: 2, toughness: 2, until: 'endOfTurn' as const });
+    const token = (over: Partial<ObjectView> = {}) => obj('Soldier', ['Creature'], { isToken: true, ...over });
+    const v = view([
+      token({ counters: { '+1/+1': 1 } }),
+      token({ counters: { '+1/+1': 1, charge: 0 } }),
+      token({ counters: { '+1/+1': 2 } }),
+      token({ modifiers: [mod(1)] }),
+      token({ modifiers: [mod(7)] }),
+      token({ damage: 1 }),
+      token({ power: 1, toughness: 1 }),
+      token({ name: 'Soldado' }),
+      token({ attacking: 1 }),
+      token({ blocking: [99] }),
+      token({ blocking: [98] }),
+      token({ faceDown: true }),
+    ]);
+    expect(shape(v, 'front')).toEqual([
+      ['creature', [['Soldier', 'Soldier'], ['Soldier'], ['Soldier', 'Soldier'], ['Soldier'], ['Soldier'], ['Soldado'], ['Soldier'], ['Soldier'], ['Soldier'], ['Soldier']]],
+    ]);
+  });
+
+  it('a nontoken pile also matches on equal counters', () => {
+    const v = view([obj('Rock', ['Artifact'], { counters: { charge: 2 } }), obj('Rock', ['Artifact'], { counters: { charge: 2 } })]);
+    expect(shape(v, 'middle')).toEqual([['artifact', [['Rock', 'Rock']]]]);
+  });
+
+  it('draws the copies split apart on their own, and pileOf / apartTwins find the pile', () => {
+    const soldiers = [0, 1, 2].map(() => obj('Soldier', ['Creature'], { isToken: true }));
+    const v = view(soldiers);
+    const ids = soldiers.map((o) => o.objectId);
+    expect(pileOf(v, ids[1]!).map((o) => o.objectId)).toEqual(ids);
+    expect(apartTwins(v, ids[1]!, new Set())).toEqual([]);
+
+    const apart = new Set(ids);
+    expect(shape(v, 'front', 0, apart)).toEqual([['creature', [['Soldier'], ['Soldier'], ['Soldier']]]]);
+    expect(pileOf(v, ids[1]!, apart).map((o) => o.objectId)).toEqual([ids[1]]);
+    expect(apartTwins(v, ids[1]!, apart).map((o) => o.objectId)).toEqual(ids);
+    // one split out: the other two still pile, and it can join them again
+    const one = new Set([ids[0]!]);
+    expect(shape(v, 'front', 0, one)).toEqual([['creature', [['Soldier'], ['Soldier', 'Soldier']]]]);
+    expect(apartTwins(v, ids[0]!, one).map((o) => o.objectId)).toEqual(ids);
+    expect(pileOf(view([]), 999)).toEqual([]);
   });
 
   it('a new copy joins its pile without moving anything else', () => {
@@ -285,6 +346,10 @@ describe('opponent strip (OpponentStrip.tsx)', () => {
     expect(revealedHand(v, 1)).toEqual([revealed]);
     // identical creatures never pile: each one fights
     expect(stripFrontCount(v, 1)).toBe(5);
+    // identical token creatures do, and count as one
+    const tokens = stripView([0, 1, 2].map(() => theirs('Spirit', ['Creature'], { isToken: true })));
+    expect(stripFrontCount(tokens, 1)).toBe(1);
+    expect(stripFrontCount(tokens, 1, new Set(tokens.battlefield.map((o) => o.objectId)))).toBe(3);
     expect(stripFrontCount(stripView([]), 1)).toBe(0);
   });
 

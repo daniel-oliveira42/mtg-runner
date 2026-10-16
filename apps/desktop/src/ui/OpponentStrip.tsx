@@ -44,6 +44,7 @@ import {
   type StripChip,
   type StripChipSummary,
 } from './boardLayout';
+import { usePileApart } from './pileApart';
 
 type StripZones = Omit<ZoneProps, 'seat'>;
 
@@ -74,11 +75,12 @@ export function OpponentStrip({
 }) {
   const { view } = zones;
   const p = view.players[seat];
-  const n = p ? stripFrontCount(view, seat) : 0;
+  const apart = usePileApart();
+  const n = p ? stripFrontCount(view, seat, apart) : 0;
   const frontRef = useRef<HTMLDivElement>(null);
   const { overflow, offscreen } = useFrontOverflow(frontRef, n);
   if (!p) return null;
-  const front = layoutRow(view, seat, 'front');
+  const front = layoutRow(view, seat, 'front', undefined, apart);
   const revealed = revealedHand(view, seat);
   // a mouse wheel scrolls the two lines sideways once they overflow
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
