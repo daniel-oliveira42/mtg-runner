@@ -1384,5 +1384,9 @@ export const en = {
   "Os oponentes em faixas no topo, o seu campo com o resto": "Opponents in strips at the top, your battlefield below",
   "Mesa em faixas": "Table in strips",
   "Todos os assentos do mesmo tamanho, cada um com o campo inteiro": "Every seat the same size, each with its whole battlefield",
-  "Mesa clássica": "Classic table"
+  "Mesa clássica": "Classic table",
+  "{0} fora de vista na faixa — abrir o foco em {1}": "{0} off screen on the strip — focus on {1}",
+  "nenhuma permanente": "no permanents",
+  "Foco: 1 é o seu campo; 2 a 4, os oponentes na ordem das faixas": "Focus: 1 is your battlefield; 2 to 4, the opponents in strip order",
+  "Volta à mesa inteira (Esc também)": "Back to the whole table (Esc too)"
 } as const;

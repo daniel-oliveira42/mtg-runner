@@ -109,6 +109,7 @@ export function Controls({
   onToggleAside: () => void;
   vista: TableVista;
   onVista: (v: TableVista) => void;
+  /** clockwise from you, the order they sit on screen: their keys are 2–4 (vistaKeys.ts) */
   opponents: { seat: Seat; name: string }[];
 }) {
   const { viewer, holdPriority, yieldOthers, speed, snapshot, youSeat, mode } = table;
@@ -251,20 +252,23 @@ export function Controls({
               <MenuItem
                 icon={LayoutPanelTop}
                 checked={vista.kind === 'mesa' && tableLayout === 'faixas'}
+                hint={tableLayout === 'faixas' ? '0' : undefined}
                 title={tr("Os oponentes em faixas no topo, o seu campo com o resto")}
                 onClick={() => pickTable('faixas')}
               >{tr("Mesa em faixas")}</MenuItem>
               <MenuItem
                 icon={LayoutGrid}
                 checked={vista.kind === 'mesa' && tableLayout === 'classica'}
+                hint={tableLayout === 'classica' ? '0' : undefined}
                 title={tr("Todos os assentos do mesmo tamanho, cada um com o campo inteiro")}
                 onClick={() => pickTable('classica')}
               >{tr("Mesa clássica")}</MenuItem>
-              <MenuItem hue={youSeat} checked={vista.kind === 'you'} onClick={() => pickVista({ kind: 'you' })}>{tr("Só o meu campo")}</MenuItem>
-              {opponents.map((o) => (
+              <MenuItem hue={youSeat} hint="1" checked={vista.kind === 'you'} onClick={() => pickVista({ kind: 'you' })}>{tr("Só o meu campo")}</MenuItem>
+              {opponents.map((o, i) => (
                 <MenuItem
                   key={o.seat}
                   hue={o.seat}
+                  hint={i < 3 ? String(i + 2) : undefined}
                   checked={vista.kind === 'focus' && vista.seat === o.seat}
                   onClick={() => pickVista({ kind: 'focus', seat: o.seat })}
                 >

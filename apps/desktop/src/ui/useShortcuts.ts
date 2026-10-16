@@ -24,6 +24,7 @@ export function useShortcuts({
   onTogglePile,
   clearBatchSelect,
   batchCount,
+  onVistaKey,
 }: {
   table: Table;
   onToggleManual: () => void;
@@ -31,6 +32,8 @@ export function useShortcuts({
   onTogglePile: (zone: PileZone) => void;
   clearBatchSelect: () => void;
   batchCount: number;
+  /** 1–4 / 0 switch the focus (vistaKeys.ts); true when the key meant a vista */
+  onVistaKey?: (key: string) => boolean;
 }): void {
   useEscapeAdvance(table.skipAhead || table.passTurn ? table.cancelAdvance : null);
   useEffect(() => {
@@ -65,6 +68,11 @@ export function useShortcuts({
           }
           return;
         }
+      }
+
+      if (onVistaKey && !e.ctrlKey && !e.metaKey && !e.altKey && onVistaKey(e.key)) {
+        e.preventDefault();
+        return;
       }
 
       if (e.key === 'Enter') {
@@ -129,5 +137,5 @@ export function useShortcuts({
 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [table, onToggleManual, onToggleHelp, onTogglePile, clearBatchSelect, batchCount]);
+  }, [table, onToggleManual, onToggleHelp, onTogglePile, clearBatchSelect, batchCount, onVistaKey]);
 }
