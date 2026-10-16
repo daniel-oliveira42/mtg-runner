@@ -12,13 +12,20 @@
  * Miniflare-backed local D1 used by `pnpm edge:dev`; `--remote` targets the
  * real Cloudflare resource — only useful once `wrangler d1 create` has been
  * run and `apps/edge/wrangler.toml`'s `database_id` is filled in.
+ *
+ * `card_tokens` carries each card's tokens already resolved (`cardTokens`:
+ * script specs, Scryfall relations, curated art), so the edge resolver only
+ * merges rows. Token printings themselves are not cards a decklist can name
+ * and stay out of `cards`/`card_names`.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CardDefinition, FaceScript } from '@mtg-runner/engine';
-import { openDatabase, type Db } from '../packages/cards/src/db';
+import { tokenOracleId, type CardDefinition, type FaceScript } from '@mtg-runner/engine';
+import { cardTokens } from '../packages/cards/src/cardTokens';
+import { curatedTokenArt, loadTokenParts, openDatabase, type Db } from '../packages/cards/src/db';
+import { TOKEN_LAYOUTS } from '../packages/cards/src/import';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
@@ -28,6 +35,8 @@ const SCHEMA_PATH = resolve(EDGE_DIR, 'schema.sql');
 // D1 remote rejects a single SQL statement over 100_000 bytes (SQLITE_TOOBIG);
 // `definition_json` varies a lot in size, so batch by bytes, not row count.
 const MAX_STATEMENT_BYTES = 80_000;
+
+const isToken = (column: string) => `${column} IN (${TOKEN_LAYOUTS.map((l) => `'${l}'`).join(', ')})`;
 
 const args = process.argv.slice(2);
 const remote = args.includes('--remote');
@@ -53,6 +62,7 @@ function loadRows(db: Db): Row[] {
        FROM cards c
        JOIN faces f ON f.oracle_id = c.oracle_id AND f.face_index = 0
        LEFT JOIN printings p ON p.oracle_id = c.oracle_id
+       WHERE NOT ${isToken('c.layout')}
        GROUP BY c.oracle_id`,
     )
     .all() as unknown as Record<string, unknown>[];
@@ -65,6 +75,11 @@ function loadRows(db: Db): Row[] {
     artBack: (r['image_url_back'] as string | null) ?? null,
     hasScript: Number(r['has_script'] ?? 0) > 0,
   }));
+}
+
+function loadTokenPrintingIds(db: Db): string[] {
+  const rows = db.prepare(`SELECT oracle_id FROM cards WHERE ${isToken('layout')}`).all() as unknown as { oracle_id: string }[];
+  return rows.map((r) => r.oracle_id);
 }
 
 function loadScripts(db: Db): Map<string, { faceIndex: number; script: FaceScript }[]> {
@@ -115,9 +130,12 @@ function main(): void {
   try {
     const scripts = loadScripts(db);
     const rows = loadRows(db);
+    const parts = loadTokenParts(db);
+    const curated = curatedTokenArt(db);
 
     const cardValues: string[] = [];
     const nameValues: string[] = [];
+    const tokenValues: string[] = [];
     const seenNames = new Set<string>();
 
     for (const r of rows) {
@@ -135,6 +153,12 @@ function main(): void {
           `${sqlValue(r.art)}, ${sqlValue(r.artBack)}, ${isLand ? 1 : 0}, ${scripted ? 1 : 0})`,
       );
 
+      for (const t of cardTokens(def, parts.get(r.oracleId) ?? [], curated)) {
+        tokenValues.push(
+          `(${sqlString(r.oracleId)}, ${sqlString(tokenOracleId(t.spec))}, ${sqlString(JSON.stringify(t.spec))}, ${sqlValue(t.art ?? null)})`,
+        );
+      }
+
       for (const name of new Set([r.name, r.faceName])) {
         const key = name.toLowerCase();
         if (seenNames.has(key)) continue;
@@ -149,9 +173,19 @@ function main(): void {
     for (const batch of chunkByBytes(nameValues, MAX_STATEMENT_BYTES)) {
       sql += `INSERT OR REPLACE INTO card_names (name_lower, oracle_id) VALUES\n${batch.join(',\n')};\n`;
     }
+    // Earlier syncs sent the curated token printings as cards a decklist could name.
+    for (const batch of chunkByBytes(loadTokenPrintingIds(db).map(sqlString), MAX_STATEMENT_BYTES / 2)) {
+      sql += `DELETE FROM card_names WHERE oracle_id IN (${batch.join(', ')});\n`;
+      sql += `DELETE FROM cards WHERE oracle_id IN (${batch.join(', ')});\n`;
+    }
+    // A card's token list can shrink (a script changed), so it is rewritten whole.
+    sql += 'DELETE FROM card_tokens;\n';
+    for (const batch of chunkByBytes(tokenValues, MAX_STATEMENT_BYTES)) {
+      sql += `INSERT OR REPLACE INTO card_tokens (oracle_id, token_id, spec_json, art) VALUES\n${batch.join(',\n')};\n`;
+    }
 
     writeFileSync(OUT_PATH, sql);
-    console.log(`${rows.length} cartas, ${nameValues.length} nomes → ${OUT_PATH}`);
+    console.log(`${rows.length} cartas, ${nameValues.length} nomes, ${tokenValues.length} fichas → ${OUT_PATH}`);
   } finally {
     db.close();
   }

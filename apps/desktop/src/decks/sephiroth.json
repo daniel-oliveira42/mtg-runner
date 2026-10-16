@@ -5443,16 +5443,27 @@
     "afaef788-34d1-460b-b884-9d7ae6ddeb18": "https://cards.scryfall.io/normal/front/d/e/de5afccc-8d42-4bd6-b068-b9ea2361655e.jpg?1783903236",
     "4e0b647a-6e1a-421b-bca9-8d5e346bda80": "https://cards.scryfall.io/normal/front/b/1/b1f73271-b70f-40ae-be64-f8de7805923a.jpg?1783921900",
     "240e85d3-e495-4877-8609-4b4056c402f7": "https://cards.scryfall.io/normal/front/e/e/ee008d81-df28-49a8-917d-44f66527e469.jpg?1783907079",
+    "token:thrull-1-1:creature-thrull-b": "https://cards.scryfall.io/normal/front/d/c/dc5604c5-4fff-4bb6-bf6d-69027e4eeb21.jpg?1783915255",
     "token:thrull-1-1": "https://cards.scryfall.io/normal/front/d/c/dc5604c5-4fff-4bb6-bf6d-69027e4eeb21.jpg?1783915255",
+    "token:zombie-2-2:creature-zombie-b:1qin87r": "https://cards.scryfall.io/normal/front/b/0/b0d6fd21-48f0-4151-9671-762c25d95592.jpg?1783903573",
     "token:zombie-2-2": "https://cards.scryfall.io/normal/front/b/0/b0d6fd21-48f0-4151-9671-762c25d95592.jpg?1783903573",
+    "token:servo-1-1:artifact-creature-servo-": "https://cards.scryfall.io/normal/front/5/7/57890ef7-9006-47b9-9f8b-42b665123607.jpg?1783906794",
     "token:servo-1-1": "https://cards.scryfall.io/normal/front/5/7/57890ef7-9006-47b9-9f8b-42b665123607.jpg?1783906794",
+    "token:snake-1-1:creature-snake-b:1nfy33q": "https://cards.scryfall.io/normal/front/6/2/62340bbb-cff0-48c1-8854-235340e80477.jpg?1783903573",
     "token:snake-1-1": "https://cards.scryfall.io/normal/front/6/2/62340bbb-cff0-48c1-8854-235340e80477.jpg?1783903573",
+    "token:eldrazi-spawn-0-1:creature-eldrazi-spawn-:mxtanu": "https://cards.scryfall.io/normal/front/c/7/c74a7492-ed7b-4037-aa5c-bcfabe4c8951.jpg?1783903463",
     "token:eldrazi-spawn-0-1": "https://cards.scryfall.io/normal/front/c/7/c74a7492-ed7b-4037-aa5c-bcfabe4c8951.jpg?1783903463",
+    "token:treasure:artifact-treasure-:9zzlfq": "https://cards.scryfall.io/normal/front/d/1/d1892b78-7663-4cbd-a732-9a4b0b18d4c8.jpg?1785498054",
     "token:treasure": "https://cards.scryfall.io/normal/front/d/1/d1892b78-7663-4cbd-a732-9a4b0b18d4c8.jpg?1785498054",
+    "token:human-soldier-1-1:creature-human-soldier-w": "https://cards.scryfall.io/normal/front/6/0/6007af81-4541-4b55-90ea-03d365362ae5.jpg?1785497653",
     "token:human-soldier-1-1": "https://cards.scryfall.io/normal/front/6/0/6007af81-4541-4b55-90ea-03d365362ae5.jpg?1785497653",
+    "token:faerie-rogue-1-1:creature-faerie-rogue-b:8tvkkk": "https://cards.scryfall.io/normal/front/0/9/096cbccf-cd00-49d6-9885-54ba68667c27.jpg?1783906763",
     "token:faerie-rogue-1-1": "https://cards.scryfall.io/normal/front/0/9/096cbccf-cd00-49d6-9885-54ba68667c27.jpg?1783906763",
+    "token:shapeshifter-3-2:creature-shapeshifter-:190jf31": "https://cards.scryfall.io/normal/front/b/6/b66aadb2-cbbb-4150-b4b4-bb0dc5327394.jpg?1783902809",
     "token:shapeshifter-3-2": "https://cards.scryfall.io/normal/front/b/6/b66aadb2-cbbb-4150-b4b4-bb0dc5327394.jpg?1783902809",
-    "token:zombie-army-0-0": "https://cards.scryfall.io/normal/front/1/7/177beb03-072c-462c-b816-d706d4d40b5f.jpg?1783907674"
+    "token:zombie-army-0-0:creature-zombie-army-b": "https://cards.scryfall.io/normal/front/1/7/177beb03-072c-462c-b816-d706d4d40b5f.jpg?1783907674",
+    "token:zombie-army-0-0": "https://cards.scryfall.io/normal/front/1/7/177beb03-072c-462c-b816-d706d4d40b5f.jpg?1783907674",
+    "token:zombie-2-2:creature-zombie-b": "https://cards.scryfall.io/normal/front/b/0/b0d6fd21-48f0-4151-9671-762c25d95592.jpg?1783903573"
   },
   "artBack": {
     "70113003-be5e-406a-9aec-cb480468c36d": "https://cards.scryfall.io/normal/back/8/5/85eaf5e7-77dc-4842-a70c-ce4ac7f724df.jpg?1783906617",
@@ -5460,6 +5471,221 @@
     "053a69d8-2b5e-4f14-8b02-ca405891dc4a": "https://cards.scryfall.io/normal/back/a/3/a3cb782d-c459-468d-9779-9b5669abc337.jpg?1783911234",
     "a731e87b-8d99-4b64-8ee3-8e540d652366": "https://cards.scryfall.io/normal/back/6/0/609d3ecf-f88d-4268-a8d3-4bf2bcf5df60.jpg?1783929378"
   },
+  "tokens": [
+    {
+      "name": "Thrull",
+      "colors": [
+        "B"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Thrull"
+      ],
+      "keywords": [],
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "name": "Zombie",
+      "colors": [
+        "B"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Zombie"
+      ],
+      "keywords": [
+        "decayed"
+      ],
+      "power": 2,
+      "toughness": 2,
+      "script": {
+        "abilities": [
+          {
+            "kind": "static",
+            "applies": {
+              "isSelf": true
+            },
+            "flags": [
+              "cantBlock"
+            ]
+          }
+        ],
+        "manualText": [
+          "Decaído: quando atacar, sacrifique-a no fim do combate (manual)."
+        ]
+      }
+    },
+    {
+      "name": "Servo",
+      "colors": [],
+      "types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Servo"
+      ],
+      "keywords": [],
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "name": "Snake",
+      "colors": [
+        "B"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Snake"
+      ],
+      "keywords": [
+        "deathtouch"
+      ],
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "name": "Eldrazi Spawn",
+      "colors": [],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Eldrazi",
+        "Spawn"
+      ],
+      "keywords": [],
+      "power": 0,
+      "toughness": 1,
+      "script": {
+        "abilities": [],
+        "manualText": [
+          "Sacrifique esta ficha: adicione {C} — a mesa não tem reserva de mana (manual)."
+        ]
+      }
+    },
+    {
+      "name": "Treasure",
+      "colors": [],
+      "types": [
+        "Artifact"
+      ],
+      "subtypes": [
+        "Treasure"
+      ],
+      "keywords": [],
+      "script": {
+        "abilities": [
+          {
+            "kind": "mana",
+            "cost": {
+              "tap": true,
+              "sacrificeSelf": true
+            },
+            "produces": [
+              {
+                "amount": 1,
+                "types": [
+                  "W",
+                  "U",
+                  "B",
+                  "R",
+                  "G"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Human Soldier",
+      "colors": [
+        "W"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Soldier"
+      ],
+      "keywords": [],
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "name": "Faerie Rogue",
+      "colors": [
+        "B"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Faerie",
+        "Rogue"
+      ],
+      "keywords": [
+        "flying"
+      ],
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "name": "Shapeshifter",
+      "colors": [],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Shapeshifter"
+      ],
+      "keywords": [
+        "changeling"
+      ],
+      "power": 3,
+      "toughness": 2
+    },
+    {
+      "name": "Zombie Army",
+      "colors": [
+        "B"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Zombie",
+        "Army"
+      ],
+      "keywords": [],
+      "power": 0,
+      "toughness": 0
+    },
+    {
+      "name": "Zombie",
+      "colors": [
+        "B"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Zombie"
+      ],
+      "keywords": [],
+      "power": 2,
+      "toughness": 2
+    }
+  ],
   "stats": {
     "total": 100,
     "distinct": 75,

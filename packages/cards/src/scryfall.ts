@@ -25,6 +25,16 @@ export interface ScryfallCard {
   collector_number?: string;
   lang?: string;
   digital?: boolean;
+  /** cards Scryfall relates to this one; `component: 'token'` entries are the tokens it makes */
+  all_parts?: ScryfallRelatedCard[];
+}
+
+export interface ScryfallRelatedCard {
+  /** Scryfall id of one specific printing of the related card */
+  id: string;
+  component: string;
+  name: string;
+  type_line?: string;
 }
 
 export interface ScryfallFace {

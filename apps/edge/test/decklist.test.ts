@@ -9,25 +9,41 @@ interface FakeRow {
   art_back: string | null;
 }
 
-/** Minimal D1Database double: `card_names` keyed by lowercase name → row. */
-function fakeD1(byNameLower: Record<string, FakeRow>): D1Database {
+interface FakeTokenRow {
+  spec_json: string;
+  art: string | null;
+}
+
+/**
+ * Minimal D1Database double: `card_names` keyed by lowercase name → row, and
+ * `card_tokens` keyed by oracle id → rows. `tokens: null` is a D1 synced
+ * before `card_tokens` existed: the query throws.
+ */
+function fakeD1(byNameLower: Record<string, FakeRow>, tokens: Record<string, FakeTokenRow[]> | null = {}): D1Database {
   // `.bind()` must return a NEW statement (real D1 statements are immutable) —
   // `resolveDecklist` calls `.bind()` once per name on the same prepared
   // statement, so a shared mutable object here would make every bound
   // statement in the batch see only the last bind.
-  const prepare = (_sql: string) => {
+  type Fake = D1PreparedStatement & { sql: string; boundArgs: () => unknown[] };
+  const prepare = (sql: string) => {
     const make = (bound: unknown[]) =>
       ({
+        sql,
         bind: (...args: unknown[]) => make(args),
         boundArgs: () => bound,
-      }) as unknown as D1PreparedStatement & { boundArgs: () => unknown[] };
+      }) as unknown as Fake;
     return make([]);
   };
   return {
     prepare,
     batch: async <T = unknown>(stmts: D1PreparedStatement[]) => {
       return stmts.map((s) => {
-        const [key] = (s as unknown as { boundArgs: () => unknown[] }).boundArgs();
+        const { sql, boundArgs } = s as Fake;
+        const [key] = boundArgs();
+        if (sql.includes('card_tokens')) {
+          if (!tokens) throw new Error('D1_ERROR: no such table: card_tokens');
+          return { results: (tokens[String(key)] ?? []) as T[], success: true, meta: {} as never } as D1Result<T>;
+        }
         const row = byNameLower[String(key)];
         return { results: (row ? [row] : []) as T[], success: true, meta: {} as never } as D1Result<T>;
       });
@@ -110,6 +126,46 @@ describe('resolveDecklist', () => {
       error: 'missing',
       missing: ['Totally Fake Card', 'Another Fake One'],
     });
+  });
+});
+
+const SPROUT = { name: 'Sprout', colors: ['G'], types: ['Creature'], subtypes: ['Sprout'], power: 1, toughness: 1, keywords: [] };
+const COIN = { name: 'Coin', colors: [], types: ['Artifact'], subtypes: ['Coin'], keywords: [] };
+
+const MYSTIC = {
+  oracleId: 'mystic',
+  name: 'Sproutcaller Mystic',
+  faces: [{ name: 'Sproutcaller Mystic', types: ['Creature'], subtypes: [], supertypes: [], typeLine: 'Creature' }],
+};
+
+describe('resolveDecklist, tokens the cards make', () => {
+  const cards = {
+    'sproutcaller mystic': row({ oracleId: MYSTIC.oracleId, name: MYSTIC.name, definition: MYSTIC }),
+    'sol ring': row({ oracleId: SOL_RING.oracleId, name: SOL_RING.name, definition: SOL_RING }),
+  };
+
+  it('gives every card with a token relation its token, with art under the token id', async () => {
+    const db = fakeD1(cards, {
+      mystic: [
+        { spec_json: JSON.stringify(SPROUT), art: 'https://cdn/sprout.jpg' },
+        { spec_json: JSON.stringify(COIN), art: null },
+      ],
+      'sol-ring': [{ spec_json: JSON.stringify(SPROUT), art: null }],
+    });
+    const result = await resolveDecklist(db, '1 Sproutcaller Mystic\n1 Sol Ring');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deck.tokens).toEqual([SPROUT, COIN]);
+    expect(result.deck.art['token:sprout-1-1:creature-sprout-g']).toBe('https://cdn/sprout.jpg');
+    expect(result.deck.art['token:sprout-1-1']).toBe('https://cdn/sprout.jpg');
+  });
+
+  it('resolves the deck without tokens on a D1 that has no card_tokens yet', async () => {
+    const result = await resolveDecklist(fakeD1(cards, null), '1 Sproutcaller Mystic');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deck.tokens).toBeUndefined();
+    expect(result.deck.list.cards).toEqual([{ oracleId: 'mystic', count: 1 }]);
   });
 });
 

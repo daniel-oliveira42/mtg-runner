@@ -24,3 +24,14 @@ CREATE TABLE IF NOT EXISTS card_names (
   name_lower TEXT PRIMARY KEY,
   oracle_id  TEXT NOT NULL REFERENCES cards(oracle_id)
 );
+
+-- The tokens each card makes, already resolved by `pnpm cards:sync-d1`
+-- (`packages/cards/src/cardTokens.ts`: script specs, Scryfall `all_parts`,
+-- curated art). The resolver merges a deck's rows into `DeckBundle.tokens`.
+CREATE TABLE IF NOT EXISTS card_tokens (
+  oracle_id  TEXT NOT NULL REFERENCES cards(oracle_id),
+  token_id   TEXT NOT NULL,               -- tokenOracleId(spec), the created token's identity
+  spec_json  TEXT NOT NULL,               -- engine TokenSpec
+  art        TEXT,                        -- Scryfall CDN URL
+  PRIMARY KEY (oracle_id, token_id)
+);

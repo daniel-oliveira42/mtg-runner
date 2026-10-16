@@ -20,12 +20,18 @@ export interface ImportRow {
   cards: { oracle_id: string; name: string; layout: string; color_identity: string; commander_legal: number; definition_json: string };
   faces: { oracle_id: string; face_index: number; name: string; mana_cost: string | null; type_line: string; oracle_text: string; power: string | null; toughness: string | null }[];
   printing: { print_id: string; oracle_id: string; set_code: string; collector_number: string; image_url: string | null; image_url_back: string | null };
+  /** the tokens Scryfall relates to the card (`all_parts`); the printings themselves come from `pnpm cards:tokens` */
+  tokenParts: { oracle_id: string; token_print_id: string; token_name: string }[];
 }
 
 /** Pure mapping used by the importer; tested without a database. */
 export function toRows(card: ScryfallCard): ImportRow | null {
   if (!isWantedPrinting(card)) return null;
-  return buildRow(card);
+  const row = buildRow(card);
+  if (!row) return null;
+  const parts = new Map((card.all_parts ?? []).filter((p) => p.component === 'token').map((p) => [p.id, p]));
+  const tokenParts = [...parts.values()].map((p) => ({ oracle_id: row.cards.oracle_id, token_print_id: p.id, token_name: p.name }));
+  return { ...row, tokenParts };
 }
 
 /**
@@ -34,13 +40,19 @@ export function toRows(card: ScryfallCard): ImportRow | null {
  * import's gate and is never asked about a layout it always refuses.
  */
 export function toTokenRow(card: ScryfallCard): ImportRow | null {
-  if (card.layout !== 'token' || card.digital || (card.lang ?? 'en') !== 'en') return null;
-  const row = buildRow(card);
+  if (!TOKEN_LAYOUTS.includes(card.layout) || card.digital || (card.lang ?? 'en') !== 'en') return null;
+  // A double-faced token pairs two tokens that each exist alone too, under
+  // the same per-face oracle ids: keyed by its printing, it never overwrites
+  // the single token's definition (nor the other way round).
+  const row = buildRow(card.layout === 'double_faced_token' ? { ...card, oracle_id: card.id } : card);
   // `toLayout` has no 'token' case (a real in-game CardDefinition never needs one — `tokenToDefinition`
   // always emits 'normal') and folds it into 'other'; keep the raw layout in the DB row so
   // `checkTokenArt` (script-cards.ts) can tell a token printing apart from any other 'other' card.
-  return row && { ...row, cards: { ...row.cards, layout: 'token' } };
+  return row && { ...row, cards: { ...row.cards, layout: card.layout } };
 }
+
+/** Scryfall layouts of a token printing; a double-faced one carries two tokens, one per face. */
+export const TOKEN_LAYOUTS: readonly string[] = ['token', 'double_faced_token'];
 
 function buildRow(card: ScryfallCard): ImportRow | null {
   const def = toCardDefinition(card);
@@ -77,5 +89,6 @@ function buildRow(card: ScryfallCard): ImportRow | null {
       image_url: imageUrl(card, 0) ?? null,
       image_url_back: card.card_faces?.[1] ? (imageUrl(card, 1) ?? null) : null,
     },
+    tokenParts: [],
   };
 }

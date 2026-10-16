@@ -7,7 +7,7 @@
  * and Scryfall art URLs — so Pages can ship example decks without hosting WotC
  * JPEGs. The database stays the source of truth for `pnpm cards:deck`.
  */
-import type { CardDefinition, DeckList, OracleId, PrintId } from '@mtg-runner/engine';
+import type { CardDefinition, DeckList, OracleId, PrintId, TokenSpec } from '@mtg-runner/engine';
 
 export interface DeckBundle {
   name: string;
@@ -29,6 +29,12 @@ export interface DeckBundle {
    */
   printArt?: Record<PrintId, string>;
   printArtBack?: Record<PrintId, string>;
+  /**
+   * The tokens the deck's cards make: what their scripts create plus what
+   * Scryfall relates to them (`all_parts`). Art sits in `art` under
+   * `tokenOracleId(spec)` and, when free, under `tokenArtId(spec)`.
+   */
+  tokens?: TokenSpec[];
   /** how many of the nonland cards carry a script (a bot can only cast those) */
   stats: { total: number; distinct: number; scripted: number; unscripted: number };
 }

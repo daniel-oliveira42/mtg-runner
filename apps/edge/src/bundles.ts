@@ -2,7 +2,7 @@
  * Commander deck bundles for cloud rooms — same JSON the desktop ships
  * (ADR-011). Explicit imports so Wrangler bundles them without Vite glob.
  */
-import type { CardDefinition, DeckList, GameConfig, GameState, OracleId, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
+import type { CardDefinition, DeckList, GameConfig, GameState, OracleId, PlayMode, Seat, StartingPlayerRule, TokenSpec } from '@mtg-runner/engine';
 import { copiedOracleId, project, tokenArtIdOf, seedRng, shuffleInPlace, visibleObjects } from '@mtg-runner/engine';
 import aragorn from '../../desktop/src/decks/aragorn.json';
 import cloud from '../../desktop/src/decks/cloud.json';
@@ -21,6 +21,8 @@ export interface DeckBundle {
   /** printId → art, for a list that named its printings (ADR-055) */
   printArt?: Record<string, string>;
   printArtBack?: Record<string, string>;
+  /** the tokens the deck's cards make; art in `art` under `tokenOracleId(spec)` */
+  tokens?: TokenSpec[];
   stats: { total: number; distinct: number; scripted: number; unscripted: number };
 }
 
