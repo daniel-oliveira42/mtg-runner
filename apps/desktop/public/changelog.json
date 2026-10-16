@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.59+8658a82",
+    "date": "2026-10-16T12:51:38.065Z",
+    "highlights": [
+      "A mesa clássica, com todos os assentos do mesmo tamanho, continua disponível na Vista",
+      "Os oponentes ficam em faixas no topo da mesa, com criaturas à vista e o resto em chips"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.58+46434fb",
     "date": "2026-10-15T22:09:03.229Z",
     "highlights": [
@@ -232,14 +241,6 @@
     "date": "2026-10-11T23:41:20.788Z",
     "highlights": [
       "Add loading animation for opening hand with ShuffleLoading component"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.29+fcf429c",
-    "date": "2026-10-11T22:31:38.620Z",
-    "highlights": [
-      "Oficina de decks: monte um deck do zero com busca de cartas, curvas e avisos de regra, e jogue com ele no Goldfish, contra bots ou na sala online"
     ],
     "fixes": []
   }
