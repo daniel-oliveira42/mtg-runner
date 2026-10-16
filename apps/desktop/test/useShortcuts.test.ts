@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Table } from '../src/game/useTable';
+import { getSettings, updateSettings } from '../src/game/settings';
 import { useShortcuts } from '../src/ui/useShortcuts';
 
 vi.mock('react', () => ({ useEffect: (effect: () => void) => effect() }));
@@ -116,5 +117,33 @@ describe('1–4 and 0 switch the focus', () => {
     k.press('1', { altKey: true });
     k.press('1', { metaKey: true });
     expect(k.onVistaKey).not.toHaveBeenCalled();
+  });
+});
+
+describe('= and − step the card size', () => {
+  it('steps your field’s cards a size up or down, stopping at the ends', () => {
+    let listener: (event: KeyboardEvent) => void = () => {};
+    vi.stubGlobal('HTMLElement', class {});
+    vi.stubGlobal('window', {
+      addEventListener: (_: string, handler: typeof listener) => { listener = handler; },
+      removeEventListener: vi.fn(),
+    });
+    const table = { passTurn: false, skipAhead: null, cancelAdvance: vi.fn(), snapshot: { view: { play: 'table' }, queued: 0 } } as unknown as Table;
+    useShortcuts({ table, onToggleManual: vi.fn(), onToggleHelp: vi.fn(), onTogglePile: vi.fn(), clearBatchSelect: vi.fn(), batchCount: 0 });
+    const press = (key: string, mods: Partial<KeyboardEvent> = {}) =>
+      listener({ key, repeat: false, defaultPrevented: false, target: null, preventDefault: vi.fn(), ...mods } as unknown as KeyboardEvent);
+    updateSettings({ cardSize: 'm' });
+    press('=');
+    expect(getSettings().cardSize).toBe('g');
+    press('+');
+    expect(getSettings().cardSize).toBe('g');
+    press('-');
+    press('-');
+    expect(getSettings().cardSize).toBe('p');
+    // Ctrl/Cmd + = / − is the browser's zoom
+    press('=', { ctrlKey: true });
+    press('=', { metaKey: true });
+    expect(getSettings().cardSize).toBe('p');
+    updateSettings({ cardSize: 'm' });
   });
 });

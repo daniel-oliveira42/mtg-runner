@@ -1389,5 +1389,17 @@ export const pt: Record<keyof typeof en, string> = {
   "{0} fora de vista na faixa — abrir o foco em {1}": "{0} fora de vista na faixa — abrir o foco em {1}",
   "nenhuma permanente": "nenhuma permanente",
   "Foco: 1 é o seu campo; 2 a 4, os oponentes na ordem das faixas": "Foco: 1 é o seu campo; 2 a 4, os oponentes na ordem das faixas",
-  "Volta à mesa inteira (Esc também)": "Volta à mesa inteira (Esc também)"
+  "Volta à mesa inteira (Esc também)": "Volta à mesa inteira (Esc também)",
+  "Só muda a sua tela. = e − também trocam o tamanho das cartas.": "Só muda a sua tela. = e − também trocam o tamanho das cartas.",
+  "Tamanho das cartas": "Tamanho das cartas",
+  "Altura da mão": "Altura da mão",
+  "Pequenas": "Pequenas",
+  "Médias": "Médias",
+  "Grandes": "Grandes",
+  "Abaixo das permanentes": "Abaixo das permanentes",
+  "Acima das permanentes": "Acima das permanentes",
+  "Compacta": "Compacta",
+  "Normal": "Normal",
+  "Grande": "Grande",
+  "Cartas do seu campo maiores (=) ou menores (−)": "Cartas do seu campo maiores (=) ou menores (−)"
 };

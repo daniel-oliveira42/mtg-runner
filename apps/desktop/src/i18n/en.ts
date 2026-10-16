@@ -1388,5 +1388,17 @@ export const en = {
   "{0} fora de vista na faixa — abrir o foco em {1}": "{0} off screen on the strip — focus on {1}",
   "nenhuma permanente": "no permanents",
   "Foco: 1 é o seu campo; 2 a 4, os oponentes na ordem das faixas": "Focus: 1 is your battlefield; 2 to 4, the opponents in strip order",
-  "Volta à mesa inteira (Esc também)": "Back to the whole table (Esc too)"
+  "Volta à mesa inteira (Esc também)": "Back to the whole table (Esc too)",
+  "Só muda a sua tela. = e − também trocam o tamanho das cartas.": "Only changes your screen. = and − also change the card size.",
+  "Tamanho das cartas": "Card size",
+  "Altura da mão": "Hand height",
+  "Pequenas": "Small",
+  "Médias": "Medium",
+  "Grandes": "Large",
+  "Abaixo das permanentes": "Below the permanents",
+  "Acima das permanentes": "Above the permanents",
+  "Compacta": "Compact",
+  "Normal": "Normal",
+  "Grande": "Large",
+  "Cartas do seu campo maiores (=) ou menores (−)": "Bigger (=) or smaller (−) cards on your battlefield"
 } as const;
