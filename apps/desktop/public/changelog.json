@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.60+a9c7c07",
+    "date": "2026-10-16T15:03:04.027Z",
+    "highlights": [
+      "Sua mão fica sempre inteira na mesa, e a pilha, a seleção, as setas e os avisos flutuam no canto do seu campo"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.59+8658a82",
     "date": "2026-10-16T12:51:38.065Z",
     "highlights": [
@@ -233,14 +241,6 @@
     "date": "2026-10-12T01:51:03.974Z",
     "highlights": [
       "Implement manual library look functionality with arrangement options"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.30+dbe50b5",
-    "date": "2026-10-11T23:41:20.788Z",
-    "highlights": [
-      "Add loading animation for opening hand with ShuffleLoading component"
     ],
     "fixes": []
   }
