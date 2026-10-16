@@ -1432,5 +1432,12 @@ export const en = {
   "subtipos": "subtypes",
   "sugestões do seu deck, recentes e ficha livre": "suggestions from your deck, recent ones and a custom token",
   "tipo": "type",
-  "Nova ficha: sugestões do deck, recentes ou livre": "New token: deck suggestions, recent or custom"
+  "Nova ficha: sugestões do deck, recentes ou livre": "New token: deck suggestions, recent or custom",
+  "{0}× {1} — clique vira uma; ctrl-clique seleciona todas; o menu tem Virar todas e Separar": "{0}× {1} — click taps one; ctrl-click selects them all; the menu has Tap all and Split",
+  "Virar todas ({0})": "Tap all ({0})",
+  "Desvirar todas ({0})": "Untap all ({0})",
+  "Separar ({0})": "Split ({0})",
+  "Juntar ({0})": "Stack ({0})",
+  "desfaz a pilha e mostra cada cópia sozinha, só na sua tela": "breaks the pile up and shows each copy on its own, on your screen only",
+  "empilha de novo as cópias iguais, só na sua tela": "piles the identical copies again, on your screen only"
 } as const;

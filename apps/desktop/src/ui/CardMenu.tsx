@@ -22,6 +22,8 @@ import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { useDismiss } from './useDismiss';
 import { COUNTER_LABEL, fixedProducePips, pipClass, pipGlyph } from './format';
+import { apartTwins, pileOf } from './boardLayout';
+import { joinPile, splitPile, usePileApart } from './pileApart';
 
 export interface CardMenuAt {
   objectId: ObjectId;
@@ -104,6 +106,7 @@ export function CardMenu({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState<Sub | null>(null);
+  const apart = usePileApart();
 
   useEffect(() => {
     if (!card) onClose();
@@ -150,6 +153,9 @@ export function CardMenu({
   const hosts = onBf ? view.battlefield.filter((o) => o.objectId !== id) : [];
   const stuck = card.modifiers.filter((m) => m.flags?.includes('doesntUntap'));
   const creature = card.types.includes('Creature');
+  // the identical copies drawn as one pile with this card, and the ones "Separar" split from it
+  const pile = onBf ? pileOf(view, id, apart) : [];
+  const twins = onBf && pile.length === 1 ? apartTwins(view, id, apart) : [];
 
   // +1/+1 and −1/−1 belong to creatures, loyalty to planeswalkers; any counter already there shows too
   const counterKinds = onBf
@@ -290,6 +296,20 @@ export function CardMenu({
             {item('tap', card.tapped ? tr("Desvirar") : tr("Virar"), () =>
               once({ type: 'manual.tap', seat: you, objectId: id, tapped: !card.tapped }),
             )}
+            {pile.length > 1 &&
+              item('tap-pile', tr(card.tapped ? "Desvirar todas ({0})" : "Virar todas ({0})", [pile.length]), () =>
+                once(...pile.map((c): Action => ({ type: 'manual.tap', seat: you, objectId: c.objectId, tapped: !card.tapped }))),
+              )}
+            {pile.length > 1 &&
+              item('split-pile', tr("Separar ({0})", [pile.length]), () => {
+                splitPile(pile.map((c) => c.objectId));
+                onClose();
+              }, { get title() { return tr("desfaz a pilha e mostra cada cópia sozinha, só na sua tela"); } })}
+            {twins.length > 0 &&
+              item('join-pile', tr("Juntar ({0})", [twins.length]), () => {
+                joinPile(twins.map((c) => c.objectId));
+                onClose();
+              }, { get title() { return tr("empilha de novo as cópias iguais, só na sua tela"); } })}
             {produceItem()}
             {(def?.faces.length ?? 1) > 1 && item('transform', tr("Transformar"), () => once({ type: 'manual.transform', seat: you, objectId: id }))}
             {item('pump', tr("+2/+2 até o fim do turno"), () =>

@@ -23,12 +23,13 @@ import { Icon } from './Icon';
 import { LifeCount } from './LifeCount';
 import { PlayerTimers } from './TableTimers';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
-import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, splitAttachments, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
+import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, splitAttachments, type BoardPile, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 import { commanderDamageRows, commanderDamageTaken } from './commandZone';
 import { usePlateOf } from './frontdoor/seatPlate';
 import { useDismiss } from './useDismiss';
+import { usePileApart } from './pileApart';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -59,6 +60,8 @@ export interface ZoneProps {
   /** cards ctrl/cmd-clicked into the current batch selection (BatchMenu.tsx) */
   batchSelect?: Set<ObjectId>;
   onToggleBatch?: (objectId: ObjectId) => void;
+  /** a ctrl/cmd-click on a pile: the whole pile in or out of the batch selection */
+  onToggleBatchMany?: (objectIds: ObjectId[]) => void;
   /** the hand-played table: a plain click on your own permanent taps or untaps it */
   onTapCard?: (card: ObjectView) => void;
   /** the hand-played table: −/+ on a counter already on a permanent */
@@ -184,18 +187,25 @@ export function Battlefield({
   onCardMenu,
   batchSelect,
   onToggleBatch,
+  onToggleBatchMany,
   onTapCard,
   onAdjustCounter,
 }: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow; groups?: readonly PermanentGroup[] }) {
-  const { groups, metrics } = layoutRow(view, seat, row, only);
+  const apart = usePileApart();
+  const { groups, metrics } = layoutRow(view, seat, row, only, apart);
   // No card of this row on the board: the section does not exist, so it cannot
   // reserve a band. The seat only keeps hand, lands and non-land permanents.
   if (groups.length === 0) return null;
   // creatures and support share a band at one size; only the land row is smaller
   const compact = row === 'back';
   const source = attachmentDrag ? view.battlefield.find((o) => o.objectId === attachmentDrag.from) : undefined;
+  // a ctrl/cmd-click on any copy of a pile selects (or drops) the whole pile
+  const pileIds = new Map<ObjectId, ObjectId[]>();
+  for (const g of groups)
+    for (const p of g.piles) if (p.slots.length > 1) for (const s of p.slots) pileIds.set(s.host.objectId, p.slots.map((t) => t.host.objectId));
   const props = (o: ObjectView) => ({
     ...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch),
+    ...(onToggleBatch && onToggleBatchMany && pileIds.has(o.objectId) ? { onToggleBatch: () => onToggleBatchMany(pileIds.get(o.objectId)!) } : {}),
     ...(attachmentEnabled ? {
       grabbable: isDraggableAttachment(o),
       droppable: !!source && canSnapAttachment(source, o, view.battlefield),
@@ -212,6 +222,18 @@ export function Battlefield({
   // every untapped mana source is one at your priority, and your lands would
   // never pile — reserving is a side click on the visible copy.
   const live = (o: ObjectView) => !!attachmentDrag || interaction.choosable.has(o.objectId) || !!batchSelect?.has(o.objectId);
+  // Combat declarations open every pile: each token attacks, blocks or is
+  // blocked on its own. A pile selected whole stays closed (ctrl-click took it
+  // all); one selected in part opens, so you see which copies are in. A token
+  // pile never opens on hover: twenty Soldiers would push the row sideways
+  // under the mouse; a click taps the top copy, and "Separar" (CardMenu.tsx)
+  // lays them out.
+  const combat = !!interaction.attack || !!interaction.block;
+  const spread = (p: BoardPile) => {
+    const picked = p.slots.filter((s) => batchSelect?.has(s.host.objectId)).length;
+    const open = (o: ObjectView) => interaction.choosable.has(o.objectId) || interaction.selected.has(o.objectId) || !!interaction.spotlight?.has(o.objectId);
+    return combat || !!attachmentDrag || p.slots.some((s) => open(s.host)) || (picked > 0 && picked < p.slots.length);
+  };
   // A live attachment always takes one of the shown strips; the stack opens
   // only when more are live than fit (several equips at your priority, a drag),
   // so a tucked one is never the thing to aim at. Tucked cards stay mounted
@@ -275,8 +297,8 @@ export function Battlefield({
                 ) : (
                   <div
                     key={p.key}
-                    className={`card-pile${p.slots.some((s) => live(s.host)) ? ' is-spread' : ''}`}
-                    title={`${p.slots.length}× ${p.slots[0]!.host.name}`}
+                    className={`card-pile${p.slots[0]!.host.isToken ? ' card-pile--tokens' : ''}${spread(p) ? ' is-spread' : ''}`}
+                    title={tr("{0}× {1} — clique vira uma; ctrl-clique seleciona todas; o menu tem Virar todas e Separar", [p.slots.length, p.slots[0]!.host.name])}
                   >
                     {p.slots.map(stack)}
                     <span className="card-pile__count">×{p.slots.length}</span>

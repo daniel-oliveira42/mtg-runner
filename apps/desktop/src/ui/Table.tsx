@@ -75,6 +75,7 @@ import {
   type ZoneProps,
 } from './Board';
 import { GROUP_GAP, attachmentsOf, layoutRow } from './boardLayout';
+import { pruneApart, usePileApart } from './pileApart';
 import { AttackArrows, CombatArrows, DeclaredCombatArrows, MarkArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
@@ -259,6 +260,18 @@ export function Table({
       return next;
     });
   }, []);
+  // a pile goes in whole, or out whole once all of it is in
+  const toggleBatchMany = useCallback((objectIds: ObjectId[]) => {
+    setBatchSelect((prev) => {
+      const next = new Set(prev);
+      const all = objectIds.every((id) => next.has(id));
+      for (const id of objectIds) {
+        if (all) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }, []);
   const marqueeEnabled = !!view?.players[youSeat]?.manualAllowed && !interaction.attack && !interaction.block;
   // The hand-played table's gestures: never in the pregame, after the end, while
   // disconnected, or while your own library session is open over the table.
@@ -339,6 +352,9 @@ export function Table({
     const next = new Set([...batchSelect].filter((id) => menuCard(view, id)));
     if (next.size !== batchSelect.size) setBatchSelect(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+  useEffect(() => {
+    if (view) pruneApart(new Set(view.battlefield.map((o) => o.objectId)));
   }, [view]);
 
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
@@ -444,6 +460,7 @@ export function Table({
     onCounterStack,
     batchSelect,
     onToggleBatch: manual ? toggleBatch : undefined,
+    onToggleBatchMany: manual ? toggleBatchMany : undefined,
     onTapCard: gesturesOn ? (card: ObjectView) => table.act({ type: 'manual.tap', seat: youSeat, objectId: card.objectId, tapped: !card.tapped }) : undefined,
     onAdjustCounter: tableEdits
       ? (card: ObjectView, counter: string, delta: number) =>
@@ -1101,9 +1118,10 @@ function SeatPanel(props: SeatPanelProps) {
   // sections inside the non-land band, not rows reserved in advance. The
   // focused vista (styles.css) sizes every present band from the room it has,
   // one line of cards, so an empty group never shrinks the cards that exist.
-  const front = layoutRow(view, seat, 'front');
-  const middle = layoutRow(view, seat, 'middle');
-  const lands = layoutRow(view, seat, 'back');
+  const apart = usePileApart();
+  const front = layoutRow(view, seat, 'front', undefined, apart);
+  const middle = layoutRow(view, seat, 'middle', undefined, apart);
+  const lands = layoutRow(view, seat, 'back', undefined, apart);
   const fieldRows = [front, middle].filter((r) => r.groups.length > 0);
   const fieldFit = {
     '--field-n': Math.max(1, fieldRows.reduce((sum, r) => sum + r.metrics.n, 0)),

@@ -1433,5 +1433,12 @@ export const pt: Record<keyof typeof en, string> = {
   "subtipos": "subtipos",
   "sugestões do seu deck, recentes e ficha livre": "sugestões do seu deck, recentes e token livre",
   "tipo": "tipo",
-  "Nova ficha: sugestões do deck, recentes ou livre": "Novo token: sugestões do deck, recentes ou livre"
+  "Nova ficha: sugestões do deck, recentes ou livre": "Novo token: sugestões do deck, recentes ou livre",
+  "{0}× {1} — clique vira uma; ctrl-clique seleciona todas; o menu tem Virar todas e Separar": "{0}× {1} — clique vira um; ctrl-clique seleciona todos; o menu tem Virar todos e Separar",
+  "Virar todas ({0})": "Virar todos ({0})",
+  "Desvirar todas ({0})": "Desvirar todos ({0})",
+  "Separar ({0})": "Separar ({0})",
+  "Juntar ({0})": "Juntar ({0})",
+  "desfaz a pilha e mostra cada cópia sozinha, só na sua tela": "desfaz a pilha e mostra cada cópia sozinha, só na sua tela",
+  "empilha de novo as cópias iguais, só na sua tela": "empilha de novo as cópias iguais, só na sua tela"
 };

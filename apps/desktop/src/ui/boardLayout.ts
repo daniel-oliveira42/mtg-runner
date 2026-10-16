@@ -28,7 +28,7 @@ import { tr } from '../i18n';
  * usually why you look), then the newest. The rest are tucked behind them, still mounted (Board.tsx), and the
  * whole list lives in the inspector.
  */
-import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import type { ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { manaSourceSymbols } from './format';
 
 export type PermanentGroup = 'land' | 'creature' | 'planeswalker' | 'battle' | 'artifact' | 'enchantment' | 'other';
@@ -74,7 +74,11 @@ export const ROW_GROUPS: Record<BoardRow, readonly PermanentGroup[]> = {
   back: ['land'],
 };
 
-/** Rows whose identical copies collapse into one card (never creatures: each one fights). */
+/**
+ * Rows whose identical cards collapse into one. A token piles in any row,
+ * creatures included (polimento §4.3: forty tokens of three kinds are three
+ * piles); a nontoken creature never does — each one is its own card that fights.
+ */
 const PILED_ROWS: readonly BoardRow[] = ['middle', 'back'];
 
 /** px between neighbours in a row, and the extra between two sections (styles.css matches) */
@@ -135,16 +139,50 @@ export function peekFor(attachedCount: number): number {
   return attachedCount === 0 ? 0 : Math.min(0.28, 0.75 / attachedCount);
 }
 
-function pileKey(o: ObjectView): string | null {
-  const plain =
-    !o.faceDown &&
-    !o.mayPlay &&
-    o.modifiers.length === 0 &&
-    Object.values(o.counters).every((v) => !v) &&
-    o.damage === 0 &&
-    o.attacking === null &&
-    o.blocking.length === 0;
-  return plain ? `${o.oracleId}|${o.faceIndex}|${o.isToken ? 't' : 'c'}|${o.tapped ? 'tapped' : 'untapped'}` : null;
+/**
+ * What makes two permanents one pile: the same card (for a token, the same
+ * spec), face, state, counters, damage and modifiers. A blocker, a face-down
+ * card or one someone may play never piles.
+ */
+export function pileKey(o: ObjectView, row: BoardRow): string | null {
+  if (o.faceDown || o.mayPlay || o.blocking.length > 0) return null;
+  if (!o.isToken && (!PILED_ROWS.includes(row) || groupOf(o) === 'creature')) return null;
+  const counters = Object.entries(o.counters)
+    .filter(([, v]) => v)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const modifiers = o.modifiers.map(({ id: _id, ...m }) => m);
+  const spec = o.isToken ? [o.name, o.power, o.toughness, o.types, o.subtypes, o.keywords] : null;
+  return JSON.stringify([o.oracleId, o.faceIndex, o.isToken, o.tapped, o.attacking, o.damage, counters, modifiers, spec]);
+}
+
+/** The row a permanent is drawn in. */
+export function rowOf(o: Pick<ObjectView, 'types'>): BoardRow {
+  const g = groupOf(o);
+  return (Object.keys(ROW_GROUPS) as BoardRow[]).find((r) => ROW_GROUPS[r].includes(g))!;
+}
+
+/**
+ * The pile `objectId` sits in right now, every copy in board order (just that
+ * card when it stands alone). The card menu acts on it ("Virar todas",
+ * "Separar") and a ctrl-click selects it whole.
+ */
+export function pileOf(view: PlayerView, objectId: ObjectId, apart?: ReadonlySet<ObjectId>): ObjectView[] {
+  const o = view.battlefield.find((c) => c.objectId === objectId);
+  if (!o) return [];
+  for (const g of layoutRow(view, o.controller, rowOf(o), undefined, apart).groups) {
+    for (const p of g.piles) if (p.slots.some((s) => s.host.objectId === objectId)) return p.slots.map((s) => s.host);
+  }
+  return [o];
+}
+
+/**
+ * The copies that would pile with `objectId` if nothing were split apart —
+ * empty unless one of them is in `apart` ("Juntar" puts them back together).
+ */
+export function apartTwins(view: PlayerView, objectId: ObjectId, apart: ReadonlySet<ObjectId>): ObjectView[] {
+  if (apart.size === 0) return [];
+  const twins = pileOf(view, objectId);
+  return twins.length > 1 && twins.some((c) => apart.has(c.objectId)) ? twins : [];
 }
 
 /** Everything attached to `hostId`, attachments of attachments flattened depth-first, so an aura on an equipment sits right next to that equipment. */
@@ -175,12 +213,11 @@ export function splitAttachments(
   return { shown: attached.filter((a) => keep.has(a.objectId)), tucked: attached.filter((a) => !keep.has(a.objectId)) };
 }
 
-/** `only` keeps just those sections of the row (an opponent strip's chip shows one part of the middle row). */
-export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow, only?: readonly PermanentGroup[]): RowLayout {
+/** `only` keeps just those sections of the row (an opponent strip's chip shows one part of the middle row); `apart` are the cards the viewer split out of their pile (pileApart.ts), each drawn alone. */
+export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow, only?: readonly PermanentGroup[], apart?: ReadonlySet<ObjectId>): RowLayout {
   const onField = new Set(view.battlefield.map((o) => o.objectId));
   const isHost = (o: ObjectView) => o.attachedTo === null || !onField.has(o.attachedTo);
 
-  const pile = PILED_ROWS.includes(row);
   const groups: BoardGroup[] = [];
   for (const id of ROW_GROUPS[row]) {
     if (only && !only.includes(id)) continue;
@@ -192,7 +229,7 @@ export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow, only?: re
       const attached = attachmentsOf(view.battlefield, host.objectId);
       const { shown, tucked } = splitAttachments(host, attached);
       const slot: BoardSlot = { host, attached, shown, tucked, peek: peekFor(shown.length), openPeek: peekFor(attached.length) };
-      const key = pile && attached.length === 0 && id !== 'creature' ? pileKey(host) : null;
+      const key = attached.length === 0 && !apart?.has(host.objectId) ? pileKey(host, row) : null;
       const existing = key !== null ? byKey.get(key) : undefined;
       if (existing) {
         existing.slots.push(slot);
@@ -258,8 +295,8 @@ export function stripChips(view: PlayerView, seat: Seat): StripChipSummary[] {
 }
 
 /** Cards the front line of a strip holds: one per creature, planeswalker or battle (attachments ride on it), plus the hand cards shown to you. */
-export function stripFrontCount(view: PlayerView, seat: Seat): number {
-  const front = layoutRow(view, seat, 'front').groups.reduce((n, g) => n + g.piles.length, 0);
+export function stripFrontCount(view: PlayerView, seat: Seat, apart?: ReadonlySet<ObjectId>): number {
+  const front = layoutRow(view, seat, 'front', undefined, apart).groups.reduce((n, g) => n + g.piles.length, 0);
   return front + revealedHand(view, seat).length;
 }
 

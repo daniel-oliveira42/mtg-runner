@@ -3930,6 +3930,36 @@ button:disabled {
   z-index: 4;
 }
 
+/* A token pile opens only during a choice or a partial selection (Board.tsx):
+   hover and focus leave it closed, so a click taps the top copy. The edge
+   peeking behind the card says "more than one" before the ×N is read. */
+.card-pile--tokens {
+  isolation: isolate;
+}
+
+.card-pile--tokens:not(.is-spread) > .card-stack + .card-stack {
+  display: none;
+}
+
+/* the count moves to the top corner: a token's P/T is at its foot */
+.card-pile--tokens:not(.is-spread) > .card-pile__count {
+  display: block;
+  top: 2px;
+  bottom: auto;
+  border: 1px solid #ffffff40;
+}
+
+.card-pile--tokens:not(.is-spread)::before {
+  content: '';
+  position: absolute;
+  inset: -4px -4px 4px 4px;
+  z-index: -1;
+  border: 1px solid #ffffff38;
+  border-radius: 8px;
+  background: #232a3a;
+  pointer-events: none;
+}
+
 .card-pile__count {
   position: absolute;
   right: 2px;
