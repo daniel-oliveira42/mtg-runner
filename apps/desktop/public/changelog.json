@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.61+639db72",
+    "date": "2026-10-16T17:36:12.994Z",
+    "highlights": [
+      "As teclas 1 a 4 focam um jogador e o 0 volta à mesa; a faixa cheia de criaturas rola de lado com um \"+N\" que abre o foco"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.60+a9c7c07",
     "date": "2026-10-16T15:03:04.027Z",
     "highlights": [
@@ -233,14 +241,6 @@
     "date": "2026-10-12T02:40:18.648Z",
     "highlights": [
       "Prompts de escolha podem ser minimizados e os alvos aparecem agrupados por jogador"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.31+bd6a1e3",
-    "date": "2026-10-12T01:51:03.974Z",
-    "highlights": [
-      "Implement manual library look functionality with arrangement options"
     ],
     "fixes": []
   }
