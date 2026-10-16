@@ -4,7 +4,7 @@
  * inside the reconnect grace window; bots fill the rest only when the room
  * actually starts, never at create.
  */
-import type { Seat } from '@mtg-runner/engine';
+import type { PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 
 /** Freshness window for lastSeen (covers reconnect grace after lobby WS drop). */
 export const OCCUPANCY_MS = 45_000;
@@ -239,4 +239,53 @@ export function wsOriginFromHttp(protocol: string, host: string): string {
  */
 export function roomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0;
+}
+
+/** Longest nickname the room keeps; the bar still has to fit "Jean · Aragorn". */
+export const NICKNAME_MAX = 24;
+
+/**
+ * A nickname as the room stores it: control characters out, whitespace
+ * collapsed, cut at NICKNAME_MAX. `null` when nothing is left — the seat then
+ * plays under its deck's name.
+ */
+export function sanitizeNickname(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  // control and format characters (zero-width, bidi overrides) out
+  const clean = raw.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!clean) return null;
+  return [...clean].slice(0, NICKNAME_MAX).join('').trim();
+}
+
+/** How the table plays and who starts, as the waiting room shows it to everyone. */
+export interface RoomRules {
+  play?: PlayMode;
+  firstPlayer?: StartingPlayerRule;
+}
+
+/**
+ * The rules a request body asks for. A field left out stays as it is; a value
+ * the room does not know is an error, so nothing half-applies.
+ */
+export function parseRoomRules(body: { play?: unknown; firstPlayer?: unknown }): { ok: true; rules: RoomRules } | { ok: false; error: 'invalid play' | 'invalid firstPlayer' } {
+  const rules: RoomRules = {};
+  if (body.play !== undefined) {
+    if (body.play !== 'scripted' && body.play !== 'table') return { ok: false, error: 'invalid play' };
+    rules.play = body.play;
+  }
+  if (body.firstPlayer !== undefined) {
+    if (body.firstPlayer !== 'd20' && body.firstPlayer !== 'random') return { ok: false, error: 'invalid firstPlayer' };
+    rules.firstPlayer = body.firstPlayer;
+  }
+  return { ok: true, rules };
+}
+
+/** Lobby-seat keyed records (names, decks) re-keyed to the dense game seats; seats left out of the game drop. */
+export function toGameSeats<T>(byLobby: Readonly<Record<string, T>>, seatMap: Readonly<Record<string, number>>): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [lobby, value] of Object.entries(byLobby)) {
+    const game = seatMap[lobby];
+    if (game !== undefined) out[String(game)] = value;
+  }
+  return out;
 }

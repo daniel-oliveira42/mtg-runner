@@ -9,6 +9,7 @@ import { useSyncExternalStore } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Dialog } from './Dialog';
 import { LanguagePicker } from './Onboarding';
+import { NicknameField } from './NicknameField';
 import { TurnAlertSettings } from './TurnAlertSettings';
 import {
   getSettings,
@@ -91,6 +92,13 @@ export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; on
         <section className="help-section">
           <h3 className="help-section__title">{tr("Idioma")}</h3>
           <LanguagePicker />
+        </section>
+        <section className="help-section">
+          <h3 className="help-section__title">{tr("Apelido")}</h3>
+          <NicknameField
+            label={tr("Como você quer aparecer na mesa?")}
+            hint={tr("Vale na próxima sala online. Sem apelido, você aparece pelo nome do deck.")}
+          />
         </section>
         <TurnAlertSettings />
         <section className="help-section">

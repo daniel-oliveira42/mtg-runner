@@ -76,6 +76,9 @@ describe('Host presence', () => {
 
     await host.awayAct(0, 2, 'concede');
     expect(host.getState()!.players[2]!.lost).toBe(true);
+    // the end screen tells "eliminated by the table" from a concession
+    const events = a.flatMap((m) => (m.type === 'steps' ? m.steps.map((x) => x.event) : []));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'playerLost', seat: 2, reason: 'away' }));
   });
 
   it('nothing is due once every human seat has come at least once', async () => {

@@ -6,13 +6,17 @@ import {
   firstFreeSeat,
   isFresh,
   LOBBY_GRACE_MS,
+  NICKNAME_MAX,
   nextAlarmAt,
   occupancyOf,
   occupiedSeats,
   OCCUPANCY_MS,
+  parseRoomRules,
   planStart,
+  sanitizeNickname,
   seatJoinUrl,
   seatsPastGrace,
+  toGameSeats,
   tryClaimOrRefresh,
   wsOriginFromHttp,
 } from '../src/lobby';
@@ -149,5 +153,26 @@ describe('waiting-room occupancy', () => {
     expect(seatJoinUrl('wss://edge.example', 'abc', 2, 'tok')).toBe(
       'wss://edge.example/rooms/abc?seat=2&token=tok',
     );
+  });
+});
+
+describe('nicknames and room rules', () => {
+  it('keeps a nickname printable and short, and clears an empty one', () => {
+    expect(sanitizeNickname('  Jean   Paul ')).toBe('Jean Paul');
+    expect(sanitizeNickname('Ana\u0000\u200b\u202e')).toBe('Ana');
+    expect(sanitizeNickname('x'.repeat(40))).toHaveLength(NICKNAME_MAX);
+    expect(sanitizeNickname('   ')).toBeNull();
+    expect(sanitizeNickname(42)).toBeNull();
+  });
+
+  it('takes the rules a body names and refuses one it does not know', () => {
+    expect(parseRoomRules({})).toEqual({ ok: true, rules: {} });
+    expect(parseRoomRules({ play: 'table', firstPlayer: 'd20' })).toEqual({ ok: true, rules: { play: 'table', firstPlayer: 'd20' } });
+    expect(parseRoomRules({ play: 'chaos' })).toEqual({ ok: false, error: 'invalid play' });
+    expect(parseRoomRules({ firstPlayer: 'oldest' })).toEqual({ ok: false, error: 'invalid firstPlayer' });
+  });
+
+  it('re-keys lobby seats to game seats, dropping seats out of the game', () => {
+    expect(toGameSeats({ '1': 'Ana', '3': 'Beto', '2': 'Caio' }, { '1': 0, '3': 1 })).toEqual({ '0': 'Ana', '1': 'Beto' });
   });
 });

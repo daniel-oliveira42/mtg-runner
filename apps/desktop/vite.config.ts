@@ -68,7 +68,8 @@ export default defineConfig({
       // Same-origin edge proxy (mirrors repo-root Pages Function `functions/api/edge`).
       // Carries POST /feedback too, so `pnpm dev` needs `wrangler dev` to file reports.
       '/api/edge': {
-        target: 'http://127.0.0.1:8787',
+        // a second local edge (another session's on :8787) is reached with VITE_EDGE_URL, as the WebSocket is
+        target: process.env.VITE_EDGE_URL || 'http://127.0.0.1:8787',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/edge/, ''),
       },

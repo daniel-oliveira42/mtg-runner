@@ -142,7 +142,11 @@ pnpm table:drive shot 1 mesa-cheia
 ```
 
 - `setup` cria a sala pela interface, escolhe decks distintos (ou `--decks "A,B,C,D"` pelo nome do comandante),
-  começa, rola o d20 e mantém as mãos. `--rule random` usa o sorteio.
+  começa, rola o d20 e mantém as mãos. `--names "Jean,Ana,…"` dá um apelido a cada assento. `--rule random` usa o
+  sorteio, escolhido pelo último assento (o 0 começa a partida e o resultado diz se viu a troca).
+- Com outra mesa de pé (Vite :1420, edge :8787, driver :9333), suba a sua em outras portas:
+  `VITE_EDGE_URL=http://127.0.0.1:<edge> npx vite --port <vite>` em `apps/desktop`, e `TABLE_URL` e
+  `TABLE_DRIVE_PORT` no `serve` e em cada comando.
 - `crowd` faz cada assento buscar N cartas para o campo, um de cada vez.
 - `cards <assento>` lista suas cartas com coordenadas para `click`, `drag` e `hover`.
 - `eval <assento> <arquivo.js>` roda um trecho (corpo de função async) na página do assento.

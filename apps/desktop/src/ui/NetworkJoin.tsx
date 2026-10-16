@@ -16,6 +16,7 @@ import type { TableSource } from '../game/useTable';
 import { DoorOpen } from 'lucide-react';
 import { InviteJoin } from './InviteJoin';
 import { WaitingRoom } from './WaitingRoom';
+import { loadFirstPlayerChoice } from './FirstPlayerPicker';
 import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
 
@@ -70,7 +71,8 @@ export function NetworkJoin({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: '{}',
+        // the creator's picks open the room; from there they are the room's, the same for everyone
+        body: JSON.stringify({ play: initialPlay ?? 'scripted', firstPlayer: loadFirstPlayerChoice() }),
       });
       const denied = edgeHttpError(res);
       if (denied) {

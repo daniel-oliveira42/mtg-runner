@@ -5,7 +5,7 @@ import { tr } from '../i18n';
  * seven scripted Commander bundles, start fills empty seats with LinearBots.
  * Presence and lobby state arrive over a hibernatable WebSocket (no HTTP poll).
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { edgeHttpError } from '../game/edgeHttp';
 import {
@@ -23,7 +23,9 @@ import { bundleByName, deckCard } from '../game/deckGallery';
 import { loadCustomDecks } from '../game/customDecks';
 import { deckSize, toDecklistText } from '../game/deckBuild';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
-import { loadPlayModeChoice, PlayModePicker, savePlayModeChoice } from './PlayModePicker';
+import { PlayModePicker, savePlayModeChoice } from './PlayModePicker';
+import { NicknameField } from './NicknameField';
+import { getSettings, subscribeSettings } from '../game/settings';
 import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
 import { DeckTile } from './frontdoor/DeckTile';
@@ -63,6 +65,12 @@ export type LobbyState = {
   playerCount?: number | null;
   /** only once the game is on */
   game?: GameSeat[] | null;
+  /** seat → nickname (lobby seats in the lobby, game seats once the game is on) */
+  names?: Record<string, string>;
+  /** the room's rules, the same for everyone in it */
+  play?: PlayMode;
+  /** null: a room from before the rules were shared (seat 0 starts) */
+  firstPlayer?: StartingPlayerRule | null;
 };
 
 type DeckError = { error: string; missing?: string[] };
@@ -138,6 +146,7 @@ export function WaitingRoom({
     catalog: [],
     deckPicks: {},
     customDecks: {},
+    play: initialPlay,
   });
   const [claimed, setClaimed] = useState<ClaimedSeat | null>(() => loadClaimedSeat(roomId));
   const [error, setError] = useState<string | null>(null);
@@ -155,18 +164,13 @@ export function WaitingRoom({
   const [inProgress, setInProgress] = useState<GameSeat[] | null>(null);
   /** null = follow empty seats (fill all); otherwise 0..empty */
   const [botCount, setBotCount] = useState<number | null>(null);
-  // ADR-051: same idea as Bots — whoever presses "Começar" is the host for this choice too.
-  const [firstPlayer, setFirstPlayer] = useState<StartingPlayerRule>(loadFirstPlayerChoice);
-  const pickFirstPlayer = (choice: StartingPlayerRule) => {
-    setFirstPlayer(choice);
-    saveFirstPlayerChoice(choice);
-  };
-  // the same host also picks how the whole table plays; the hand-played table has no bots
-  const [play, setPlay] = useState<PlayMode>(() => initialPlay ?? loadPlayModeChoice());
-  const pickPlay = (choice: PlayMode) => {
-    setPlay(choice);
-    savePlayModeChoice(choice);
-  };
+  // The rules are the room's: the creator's picks open it, anyone seated changes
+  // them, and everyone sees the same (lobby push). The hand-played table has no bots.
+  const play: PlayMode = lobby.play ?? initialPlay ?? 'scripted';
+  const firstPlayer: StartingPlayerRule = lobby.firstPlayer ?? loadFirstPlayerChoice();
+  const nickname = useSyncExternalStore(subscribeSettings, getSettings).nickname;
+  // asked once, on the first room this device enters without a nickname; stays open while typing it
+  const [askNickname] = useState(() => !getSettings().nickname);
   const joined = useRef(false);
   const autoClaimed = useRef(false);
   const claimedRef = useRef<ClaimedSeat | null>(claimed);
@@ -217,6 +221,7 @@ export function WaitingRoom({
         labels: data.labels ?? SEATS.map(() => '—'),
         seatMap: data.seatMap ?? null,
         playerCount: data.playerCount ?? null,
+        names: data.names ?? {},
       });
       const mine = join ?? claimedRef.current;
       if (data.phase === 'playing' && mine) {
@@ -284,7 +289,9 @@ export function WaitingRoom({
   }, [lobbyToken, roomApi]);
 
   const claim = useCallback(
-    async (opts: { prefer?: Seat; deckIndex?: number; decklistText?: string; takeover?: Seat } = {}) => {
+    async (
+      opts: { prefer?: Seat; deckIndex?: number; decklistText?: string; takeover?: Seat; play?: PlayMode; firstPlayer?: StartingPlayerRule } = {},
+    ) => {
       setClaiming(true);
       setError(null);
       setDeckError(null);
@@ -300,6 +307,10 @@ export function WaitingRoom({
             takeover: opts.takeover !== undefined || undefined,
             deckIndex: opts.deckIndex,
             decklistText: opts.decklistText,
+            // this device's nickname, every claim: clearing it in Settings clears it in the room
+            nickname: getSettings().nickname,
+            play: opts.play,
+            firstPlayer: opts.firstPlayer,
           }),
         });
         const denied = accessError(res);
@@ -426,6 +437,20 @@ export function WaitingRoom({
     void claim({ deckIndex });
   };
 
+  // a rule change is a claim on the seat this tab holds; the room's push brings it back to everyone
+  const pickPlay = (choice: PlayMode) => {
+    if (!claimedRef.current || lobby.phase !== 'lobby') return;
+    savePlayModeChoice(choice);
+    setLobby((l) => ({ ...l, play: choice }));
+    void claim({ play: choice });
+  };
+  const pickFirstPlayer = (choice: StartingPlayerRule) => {
+    if (!claimedRef.current || lobby.phase !== 'lobby') return;
+    saveFirstPlayerChoice(choice);
+    setLobby((l) => ({ ...l, firstPlayer: choice }));
+    void claim({ firstPlayer: choice });
+  };
+
   const resolveDecklistText = () => {
     if (!claimed || !decklistText.trim()) return;
     void claim({ decklistText });
@@ -440,7 +465,8 @@ export function WaitingRoom({
       const res = await edgeFetch(`${roomApi}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lobbyToken, botCount: bots, firstPlayer, play }),
+        // the rules are the room's, already there
+        body: JSON.stringify({ lobbyToken, botCount: bots }),
       });
       const denied = accessError(res);
       if (denied) {
@@ -561,6 +587,7 @@ export function WaitingRoom({
           const occupied = !!row?.occupied;
           const mine = claimed?.seat === seat;
           const label = lobby.labels[seat] ?? '—';
+          const name = occupied ? lobby.names?.[String(seat)] : undefined;
           const bot = !occupied && botSeatsPlanned.includes(seat);
           const bundle = occupied ? bundleByName(label) : undefined;
           const art = bundle ? deckCard(bundle).heroArt : undefined;
@@ -577,7 +604,7 @@ export function WaitingRoom({
                 )}
               </span>
               <span className="plinth__body">
-                <span className="plinth__seat">{tr("Assento")}{' '}{seat}</span>
+                <span className="plinth__seat">{name ?? `${tr("Assento")} ${seat}`}</span>
                 <span className="plinth__deck">{occupied ? (label === '—' ? tr("escolhendo deck…") : label) : bot ? 'LinearBot' : tr("aguardando")}</span>
                 <span className="plinth__status">{status}</span>
               </span>
@@ -626,6 +653,19 @@ export function WaitingRoom({
           <FirstPlayerPicker value={firstPlayer} onChange={pickFirstPlayer} />
         </div>
       </details>
+
+      {claimed ? (
+        <div className={`waiting__nickname${askNickname && !nickname ? ' is-asking' : ''}`}>
+          <NicknameField
+            label={tr("Como você quer aparecer na mesa?")}
+            hint={nickname ? tr("Fica guardado neste aparelho.") : tr("Sem apelido, você aparece pelo nome do deck.")}
+            autoFocus={askNickname}
+            onSave={() => {
+              if (claimedRef.current && lobby.phase === 'lobby') void claim();
+            }}
+          />
+        </div>
+      ) : null}
 
       {claimed ? (
         <div className="waiting__deck">

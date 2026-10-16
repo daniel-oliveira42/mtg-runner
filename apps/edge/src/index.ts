@@ -109,13 +109,21 @@ export default {
         return limitedResponse(request, env, limited.retryAfterMs);
       }
       // A body's `seed` is ignored: the room rolls its own and never sends it.
+      // Only the creator's rules (`play`, `firstPlayer`) go on to the room.
+      let rules: { play?: unknown; firstPlayer?: unknown } = {};
+      try {
+        const body = (await request.json()) as { play?: unknown; firstPlayer?: unknown } | null;
+        rules = { play: body?.play, firstPlayer: body?.firstPlayer };
+      } catch {
+        /* no body: the room's defaults */
+      }
       const id = env.ROOMS.newUniqueId();
       const stub = env.ROOMS.get(id);
       const init = await stub.fetch(
         new Request('https://room/init', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: '{}',
+          body: JSON.stringify(rules),
         }),
       );
       if (!init.ok) {

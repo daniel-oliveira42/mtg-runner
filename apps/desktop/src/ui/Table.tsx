@@ -784,7 +784,7 @@ export function Table({
                       type="button"
                       className="banner__report"
                       onClick={() => {
-                        if (window.confirm(tr("Eliminar {0} da partida (concede). Continuar?", [name]))) {
+                        if (window.confirm(tr("Eliminar {0} da partida por ausência. Continuar?", [name]))) {
                           table.awayAct(seat, 'concede');
                         }
                       }}

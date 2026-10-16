@@ -5,7 +5,9 @@
  * sessionStorage, so each holds its own seat token) behind http://127.0.0.1:9333. Every other subcommand is a
  * client call to that server:
  *
- *   setup [--decks "Nome A,Nome B"] [--rule random]  room through the real UI, roll, keep hands
+ *   setup [--decks "Nome A,Nome B"] [--names "Jean,Ana"] [--rule random]
+ *                                                    room through the real UI, roll, keep hands; the last seat
+ *                                                    picks the random rule and seat 0 starts
  *   crowd [--n 14]                                   each seat searches N cards onto its battlefield
  *   state                                            topbar / sheet / dialog / banners per seat
  *   cards <seat>                                     own cards with centre coordinates
@@ -32,7 +34,8 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const PORT = 9333;
+/** TABLE_DRIVE_PORT runs a second driver beside one already serving (both `serve` and the client calls read it) */
+const PORT = Number(process.env.TABLE_DRIVE_PORT ?? 9333);
 const BASE = process.env.TABLE_URL ?? 'http://localhost:1420/';
 const SHOTS = join(tmpdir(), 'mesao-table-drive');
 
@@ -152,8 +155,16 @@ async function serve(flags: Flags): Promise<void> {
       await p0.waitForSelector('.decktile', { timeout: 15_000 });
       const url: string = p0.url();
       const decks = f.decks?.split(',').map((d) => d.trim());
-      const pickDeck = (s: number) =>
-        decks?.[s] ? pages[s].click(`.decktile:has-text("${decks[s]}")`) : pages[s].locator('.decktile').nth(s).click();
+      const names = f.names?.split(',').map((d) => d.trim());
+      const pickDeck = async (s: number) => {
+        // the nickname goes with the claim on Enter (NicknameField)
+        if (names?.[s]) {
+          await pages[s].fill('.nickname__input', names[s]);
+          await pages[s].press('.nickname__input', 'Enter');
+          await sleep(300);
+        }
+        await (decks?.[s] ? pages[s].click(`.decktile:has-text("${decks[s]}")`) : pages[s].locator('.decktile').nth(s).click());
+      };
       await pickDeck(0);
       for (let s = 1; s < n; s++) {
         await pages[s].goto(url);
@@ -162,11 +173,17 @@ async function serve(flags: Flags): Promise<void> {
         await pickDeck(s);
       }
       await sleep(1500);
+      let ruleSeen: string | undefined;
       if (f.rule === 'random') {
-        await run(0, `[...document.querySelectorAll('button, summary')].find((x) => /Regras e quem começa/.test(x.innerText))?.click(); return 1;`);
+        // the last seat picks it and seat 0 starts: the rule is the room's, not the starter's
+        const last = n - 1;
+        await run(last, `[...document.querySelectorAll('button, summary')].find((x) => /Regras e quem começa/.test(x.innerText))?.click(); return 1;`);
         await sleep(300);
-        await p0.click('text=Sorteio');
+        await pages[last].click('text=Sorteio');
+        const synced = await waitFor(0, `return /sorteia/.test(document.querySelector('.matchopts__peek')?.innerText ?? '');`, 10_000);
+        ruleSeen = synced ? 'assento 0 viu o sorteio' : 'assento 0 NÃO viu o sorteio';
       }
+      const lobbySeats = await Promise.all(pages.map((_, s) => run(s, `return [...document.querySelectorAll('.plinth__seat')].map((e) => e.innerText).join(' · ');`)));
       await p0.locator('button', { hasText: 'Começar (' }).click();
       for (let s = 0; s < n; s++) {
         if (f.rule !== 'random') {
@@ -178,7 +195,7 @@ async function serve(flags: Flags): Promise<void> {
           if (b && !b.disabled) { b.click(); return true; } return false;`, 40_000);
       }
       await sleep(4000);
-      return { invite: url, seats: await Promise.all(pages.map((_, s) => run(s, JS.state))) };
+      return { invite: url, lobbySeats, ruleSeen, seats: await Promise.all(pages.map((_, s) => run(s, JS.state))) };
     },
     async crowd(_pos, f) {
       const n = Number(f.n ?? 14);

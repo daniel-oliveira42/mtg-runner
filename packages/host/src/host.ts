@@ -285,7 +285,7 @@ export class Host {
       return;
     }
     if (op === 'concede') {
-      await this.submitInner({ type: 'concede', seat: target });
+      await this.submitInner({ type: 'concede', seat: target, away: true });
       this.broadcastPresence();
       return;
     }

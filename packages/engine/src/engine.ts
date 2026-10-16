@@ -297,7 +297,7 @@ function dispatch(ctx: Ctx, action: Action): void {
     return;
   }
   if (action.type === 'concede') {
-    losePlayer(ctx, action.seat, 'concede');
+    losePlayer(ctx, action.seat, action.away ? 'away' : 'concede');
     checkStateBasedActions(ctx);
     // Table mode: only the active seat passes the turn — a seat that leaves on its own turn hands it on.
     if (!ctx.state.over && ctx.state.play === 'table' && ctx.state.turn.number > 0 && ctx.state.turn.active === action.seat) passTableTurn(ctx);
