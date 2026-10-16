@@ -128,22 +128,26 @@ export function onScreen(el: Element | null): DOMRect | null {
   return r && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight ? r : null;
 }
 
-/** Piles that live in the sidebar (SidebarSeats.tsx), not on the seat. */
+/** Piles drawn as chips (SidebarSeats.tsx), not as cards on the seat. */
 const SIDEBAR_PILES: ReadonlySet<string> = new Set(['library', 'graveyard', 'exile', 'command']);
+
+/** Where those chips live: your own in the sidebar, an opponent's in their seat bar (OpponentStrip.tsx). */
+const PILE_CHIPS = ':is(.sidebar, .seat--opponent .playerbar)';
 
 /**
  * Where a seat's pile is on screen (data-zone in Board.tsx and
- * SidebarSeats.tsx). Library, graveyard, exile and command are the sidebar's
- * chips; with those out of sight, the folded "Zonas" header, then the topbar
- * button that opens the sidebar. A hand is its row of cards when the seat
- * shows one (the largest match), else the seat bar's count.
+ * SidebarSeats.tsx). Library, graveyard, exile and command are chips: yours
+ * in the sidebar, an opponent's in their bar; with those out of sight, the
+ * folded "Zonas" header, then the topbar button that opens the sidebar. A
+ * hand is its row of cards when the seat shows one (the largest match), else
+ * the seat bar's count.
  */
 export function pileAnchor(seat: Seat, zone: string): Element | null {
   const side = SIDEBAR_PILES.has(zone);
   const sign = zone === 'hand' ? -1 : 1;
   let best: Element | null = null;
   let score = Infinity;
-  for (const el of document.querySelectorAll(`${side ? '.sidebar ' : ''}[data-zone="${zone}"][data-zone-seat="${seat}"]`)) {
+  for (const el of document.querySelectorAll(`${side ? `${PILE_CHIPS} ` : ''}[data-zone="${zone}"][data-zone-seat="${seat}"]`)) {
     const r = onScreen(el);
     if (r && sign * r.width * r.height < score) {
       best = el;
@@ -167,7 +171,7 @@ function sidebarFallback(): Element | null {
  * cards are still shown, else the Revelações button, else the sidebar fallback.
  */
 function revealAnchor(seat: Seat): Element | null {
-  for (const sel of [`.sidebar [data-reveal-seat="${seat}"]`, '.sidebar [data-reveal-archive]']) {
+  for (const sel of [`${PILE_CHIPS} [data-reveal-seat="${seat}"]`, '.sidebar [data-reveal-archive]']) {
     const el = document.querySelector(sel);
     if (onScreen(el)) return el;
   }

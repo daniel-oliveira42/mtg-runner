@@ -1,33 +1,32 @@
 import { tr } from '../i18n';
 import { errorMessage } from '../i18n/errors';
 /**
- * Layout: every seat, you included, is one equal-size quadrant of the same
- * grid (ADR-023) — `.seats--N` sizes N tracks (2 seats: two rows; 3 seats: one
- * row; triptych: all opponents over your full-width board for any 3+ seats;
- * 4 seats: 2x2). N coming from the VIEW's player count, not however many `SEATS` has,
- * so a two-seat config still draws a table instead of three empty fields. You
- * always sit at the start of the last row of `allSeats` — the leftmost seat,
- * and (at 4 seats, the only case with two rows) still the bottom one, same as
- * before this became a grid.
+ * Layout: "your field + strips" (polimento §4.1). Every opponent is one strip
+ * across the top, in turn order after you (OpponentStrip.tsx): the seat bar
+ * with their commander and piles, a line of creatures and planeswalkers, and
+ * chips for artifacts, enchantments and lands. Your board takes the rest of
+ * the body. The count of strips comes from the VIEW's player count, so a
+ * two-seat table gets one wide strip. The automated table uses the same
+ * layout (D1). The classic table (a setting picked in Vista) keeps every
+ * seat, you included, as one equal-size quadrant of a grid (ADR-023), each
+ * with its whole board; the opponents' piles stay in their seat bars.
  *
  * The sidebar, below the card inspector (which keeps most of the height):
- * your commander as a whole card with its tax, then one compact row per
- * opponent — commander, tax, damage dealt, chips for graveyard, exile and
- * revealed cards (SidebarSeats.tsx); graveyard and exile live only here, the
- * seat bar counts hand and library — and "Em vigor" folded into a bar at the
- * foot (ActiveEffects.tsx). Alt zoom still reads any card. The sidebar
- * only shows: every gesture on a card is its right-click menu (CardMenu.tsx),
- * wherever the card is drawn, and the table-wide kit is the ⚡ modal. With
- * four seats position no longer says whose zone is whose, so each group is
- * labelled with the player's name.
+ * your commander as a whole card with its tax (SidebarSeats.tsx) — the
+ * opponents' commanders, graveyards and exiles are on their strips — and
+ * "Em vigor" folded into a bar at the foot (ActiveEffects.tsx). Alt zoom
+ * still reads any card. The sidebar only shows: every gesture on a card is
+ * its right-click menu (CardMenu.tsx), wherever the card is drawn, and the
+ * table-wide kit is the ⚡ modal.
  * The stack is a floating button over the field whose panel opens by itself
  * when something is cast (StackDock.tsx). The Relato button in the top bar
  * opens the live facts and recent turn recaps, with the full session history
  * as the panel's last entry — nothing of the history lives in the sidebar.
  *
  * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
- * one seat (vista) hands that board the whole body, and styles.css scales its
- * cards to the room it now has.
+ * one seat (vista) hands that seat's whole board — hand, lands and every
+ * permanent as cards — the whole body, and styles.css scales its cards to the
+ * room it now has.
  *
  * Zones are labelled and a pending decision of yours always lands somewhere
  * that isn't the bottom of the screen (promptPlacement.ts): floating next to
@@ -76,7 +75,8 @@ import { CardInspector } from './CardInspector';
 import { CardZoom, useAltZoom } from './CardZoom';
 import { StackDock } from './StackDock';
 import { ActiveEffects } from './ActiveEffects';
-import { OpponentRow, SeatsAccordion, YourCommand } from './SidebarSeats';
+import { OpponentCommander, OpponentZoneChips, SeatsAccordion, YourCommand } from './SidebarSeats';
+import { HandGhosts, OpponentStrip } from './OpponentStrip';
 import type { FactCard } from '../game/narrative';
 import { HistorySheet, inspectedFromFact } from './EventLog';
 import { RevealSheet } from './RevealSheet';
@@ -96,7 +96,7 @@ import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay, type PileZone } from './ZoneOverlay';
 import { GameOver } from './GameOver';
 import { artOf } from '../game/setup';
-import { tableSeatLayout } from '../game/seatOrder';
+import { classicSeatGrid, tableSeatLayout } from '../game/seatOrder';
 import { FirstPlayerPanel } from './FirstPlayerPanel';
 import { OpeningHand } from './OpeningHand';
 import { priorityCue } from './format';
@@ -439,8 +439,8 @@ export function Table({
         : null;
   const active = view.players[view.turn.active]?.name ?? '';
   const nSeats = view.players.length;
-  const { opponents, triptych, columns: seatCols, seats: allSeats } =
-    tableSeatLayout(nSeats, youSeat, settings.threeSeatLayout);
+  const { opponents } = tableSeatLayout(nSeats, youSeat);
+  const classic = classicSeatGrid(nSeats, youSeat);
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
   const onBodyPointerDown = (e: ReactPointerEvent) => {
     onCombatPointerDown?.(e);
@@ -465,6 +465,19 @@ export function Table({
     vista.kind === 'you' ? 'table__body--focus-you' : vista.kind === 'focus' ? 'table__body--focus-other' : '';
   const isFocused = (seat: Seat) =>
     seat === youSeat ? vista.kind === 'you' : vista.kind === 'focus' && vista.seat === seat;
+  const seatProps = (seat: Seat): SeatPanelProps => ({
+    zones,
+    view,
+    seat,
+    interaction,
+    attackDrag,
+    table,
+    you: seat === youSeat,
+    away: awaySeats.has(seat) && seat !== youSeat && !view.players[seat]?.lost,
+    focused: isFocused(seat),
+    onFocusSeat: onVista ? focusSeat : undefined,
+    shuffling: shufflingSeat === seat,
+  });
   // the bar of the board in focus is the way back to the table
   const focusSeat = (seat: Seat) => {
     if (!onVista) return;
@@ -660,26 +673,35 @@ export function Table({
             <span role="status">{host ? tr("Encaixar em {0}", [host.name]) : attachmentDrag.detach ? tr("Soltar equipamento") : tr("Arraste até uma criatura")}</span>
           </div>;
         })(), document.body)}
-        <div
-          className={`seats seats--${allSeats.length}${nSeats >= 3 ? ' seats--compact' : ''}${triptych ? ' seats--triptych' : ''}`}
-          style={{ '--seat-columns': seatCols } as CSSProperties}
-        >
-          {allSeats.map((seat) => (
-            <SeatPanel
-              key={seat}
-              zones={zones}
-              view={view}
-              seat={seat}
-              interaction={interaction}
-              attackDrag={attackDrag}
-              table={table}
-              you={seat === youSeat}
-              away={awaySeats.has(seat) && seat !== youSeat && !view.players[seat]?.lost}
-              focused={isFocused(seat)}
-              onFocusSeat={onVista ? focusSeat : undefined}
-            />
-          ))}
-        </div>
+        {vista.kind === 'mesa' && settings.tableLayout === 'classica' ? (
+          <div
+            className={`seats seats--classic seats--${classic.seats.length}${nSeats >= 3 ? ' seats--compact' : ''}`}
+            style={{ '--seat-columns': classic.columns } as CSSProperties}
+          >
+            {classic.seats.map((seat) => (
+              <SeatPanel key={seat} {...seatProps(seat)} />
+            ))}
+          </div>
+        ) : vista.kind === 'mesa' ? (
+          <div className="seats seats--strips seats--compact" style={{ '--strips': opponents.length } as CSSProperties}>
+            <div className="opp-strips">
+              {opponents.map((seat) => (
+                <OpponentStrip
+                  key={seat}
+                  zones={zones}
+                  seat={seat}
+                  bar={<SeatBar {...seatProps(seat)} variant="strip" />}
+                  cue={priorityCue(deciding, seat, false) === 'priority' ? <span className="seat__cue seat__cue--prio">{tr("Prioridade")}</span> : null}
+                />
+              ))}
+            </div>
+            <SeatPanel {...seatProps(youSeat)} />
+          </div>
+        ) : (
+          <div className="seats seats--focus">
+            <SeatPanel {...seatProps(vista.kind === 'focus' ? vista.seat : youSeat)} />
+          </div>
+        )}
 
         <DeclaredCombatArrows containerRef={bodyRef} view={view} />
         {view.play === 'table' && <MarkArrows containerRef={bodyRef} marks={view.marks ?? []} preview={gestures.markPreview} hue={youSeat} />}
@@ -734,7 +756,7 @@ export function Table({
         <SeatsAccordion
           view={view}
           youSeat={youSeat}
-          seats={[youSeat, ...opponents]}
+          seats={[youSeat]}
           interaction={interaction}
           revealHistory={revealCount}
           onOpenReveals={() => setRevealsOpen(true)}
@@ -747,9 +769,6 @@ export function Table({
             onLookLibrary={libraryAvailable ? () => setLibraryAccess(true) : undefined}
             shuffling={shufflingSeat === youSeat}
           />
-          {opponents.map((seat) => (
-            <OpponentRow key={seat} {...zones} seat={seat} shuffling={shufflingSeat === seat} />
-          ))}
         </SeatsAccordion>
 
         <ActiveEffects view={view} onHoverCard={setInspected} onCardMenu={onCardMenu} />
@@ -884,23 +903,7 @@ export function Table({
   );
 }
 
-/**
- * One seat's board. The life bar is at the top of every seat. Your creatures
- * stay above your lands and hand, toward the middle of the table; an
- * opponent's creatures stay below theirs, also toward the middle.
- */
-function SeatPanel({
-  zones,
-  view,
-  seat,
-  interaction,
-  attackDrag,
-  table,
-  you,
-  away,
-  focused,
-  onFocusSeat,
-}: {
+interface SeatPanelProps {
   zones: Omit<ZoneProps, 'seat'>;
   view: PlayerView;
   seat: Seat;
@@ -911,10 +914,30 @@ function SeatPanel({
   away?: boolean;
   focused?: boolean;
   onFocusSeat?: (seat: Seat) => void;
-}) {
-  const deciding = table.snapshot.pending ?? table.snapshot.nextPending;
-  const cue = priorityCue(deciding, seat, !!you);
-  const bar = (
+  /** this seat's library is being shuffled right now: the event being animated */
+  shuffling?: boolean;
+}
+
+/**
+ * A seat's bar: life, name, marks and hand count; an opponent's also carries
+ * their commander and piles (SidebarSeats.tsx). On a strip the hand's card
+ * backs hide under the count.
+ */
+function SeatBar({
+  zones,
+  view,
+  seat,
+  interaction,
+  attackDrag,
+  table,
+  you,
+  away,
+  focused,
+  onFocusSeat,
+  shuffling,
+  variant,
+}: SeatPanelProps & { variant?: 'strip' }) {
+  return (
     <PlayerBar
       view={view}
       seat={seat}
@@ -937,6 +960,10 @@ function SeatPanel({
       onFocusSeat={onFocusSeat}
       focused={focused}
       away={away}
+      variant={variant}
+      commander={you ? undefined : <OpponentCommander {...zones} seat={seat} />}
+      zoneChips={you ? undefined : <OpponentZoneChips {...zones} seat={seat} shuffling={shuffling} />}
+      handGhosts={variant === 'strip' ? <HandGhosts view={view} seat={seat} hiddenLayoutId={zones.hiddenLayoutId} /> : undefined}
       seatTools={
         you && view.play === 'table' && view.players[table.youSeat]?.manualAllowed && !view.over ? (
           <span className="playerbar__tools">
@@ -969,6 +996,19 @@ function SeatPanel({
       }
     />
   );
+}
+
+/**
+ * One seat's whole board: yours under the strips, or any seat in focus. The
+ * life bar is at the top. Your creatures stay above your lands and hand,
+ * toward the middle of the table; an opponent's creatures stay below theirs,
+ * also toward the middle.
+ */
+function SeatPanel(props: SeatPanelProps) {
+  const { zones, view, seat, table, you, focused } = props;
+  const deciding = table.snapshot.pending ?? table.snapshot.nextPending;
+  const cue = priorityCue(deciding, seat, !!you);
+  const bar = <SeatBar {...props} />;
   const hand = (
     <div className="zone zone--hand">
       <Hand {...zones} seat={seat} />
