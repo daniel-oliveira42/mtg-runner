@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.66+af89fb2",
+    "date": "2026-10-16T21:27:01.237Z",
+    "highlights": [
+      "Fichas iguais no campo viram uma pilha ×N, com Virar todas, Separar e Ctrl+clique para selecionar a pilha"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.65+e69bfc7",
     "date": "2026-10-16T20:43:33.233Z",
     "highlights": [
@@ -235,13 +243,5 @@
     "fixes": [
       "Dado para de frente no número sorteado e na cor de quem rolou"
     ]
-  },
-  {
-    "version": "0.0.36+5a0cd14",
-    "date": "2026-10-13T00:54:37.479Z",
-    "highlights": [
-      "Implement online mode selection and enhance lobby functionality"
-    ],
-    "fixes": []
   }
 ]
