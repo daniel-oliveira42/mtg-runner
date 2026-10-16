@@ -29,9 +29,10 @@ import { errorMessage } from '../i18n/errors';
  * entry — nothing of the history lives in the sidebar.
  *
  * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
- * one seat (vista) hands that seat's whole board — hand, lands and every
- * permanent as cards — the whole body, and styles.css scales its cards to the
- * room it now has.
+ * your own seat (vista, key 1) hands your whole board the whole body; focusing
+ * an opponent (keys 2–4, vistaKeys.ts) puts their permanents and lands as
+ * cards above your field, with every opponent's bar on one line over them.
+ * styles.css scales the focused cards to the room they have.
  *
  * Zones are labelled and a pending decision of yours always lands somewhere
  * that isn't the bottom of the screen (promptPlacement.ts): floating next to
@@ -109,6 +110,7 @@ import { priorityCue } from './format';
 import type { TableVista } from './Controls';
 import { useMarqueeSelect } from './useMarqueeSelect';
 import { useShortcuts } from './useShortcuts';
+import { vistaForKey } from './vistaKeys';
 import { getSettings, subscribeSettings } from '../game/settings';
 import { ImpactLayer } from './ImpactLayer';
 import { PingLayer } from './PingLayer';
@@ -296,6 +298,15 @@ export function Table({
     [table.youSeat],
   );
   usePing({ view, enabled: connected, onPing: table.ping });
+  const nPlayers = view?.players.length ?? 0;
+  const onVistaKey = useCallback(
+    (key: string) => {
+      const next = onVista ? vistaForKey(key, nPlayers, table.youSeat) : null;
+      if (next) onVista!(next);
+      return !!next;
+    },
+    [onVista, nPlayers, table.youSeat],
+  );
   useShortcuts({
     table,
     onToggleManual: onToggleManual ?? noop,
@@ -303,6 +314,7 @@ export function Table({
     onTogglePile: togglePile,
     clearBatchSelect,
     batchCount: batchSelect.size,
+    onVistaKey,
   });
 
   useEffect(() => {
@@ -608,14 +620,47 @@ export function Table({
                   seat={seat}
                   bar={<SeatBar {...seatProps(seat)} variant="strip" />}
                   cue={priorityCue(deciding, seat, false) === 'priority' ? <span className="seat__cue seat__cue--prio">{tr("Prioridade")}</span> : null}
+                  onFocus={onVista ? () => focusSeat(seat) : undefined}
                 />
               ))}
             </div>
             <SeatPanel {...seatProps(youSeat)} />
           </div>
+        ) : vista.kind === 'focus' ? (
+          // an opponent in focus: every opponent's strip shrinks to its bar on
+          // one line, the focused one's permanents and lands take the room
+          // above your field at full size, and your field stays as it is
+          <div className="seats seats--strips seats--compact seats--focus-opp">
+            <div className="opp-summary" style={{ '--strips': opponents.length } as CSSProperties}>
+              {opponents.map((seat) => (
+                <section
+                  key={seat}
+                  data-hue={seat}
+                  className={[
+                    'seat',
+                    'seat--opponent',
+                    'seat--strip',
+                    'seat--summary',
+                    seat === vista.seat ? 'is-current' : '',
+                    view.turn.active === seat ? 'is-active' : '',
+                    view.players[seat]?.lost ? 'is-out' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-label={view.players[seat]?.name}
+                >
+                  <SeatBar {...seatProps(seat)} variant="strip" />
+                </section>
+              ))}
+            </div>
+            <div className="seat-focus">
+              <SeatPanel {...seatProps(vista.seat)} boardOnly />
+            </div>
+            <SeatPanel {...seatProps(youSeat)} />
+          </div>
         ) : (
           <div className="seats seats--focus">
-            <SeatPanel {...seatProps(vista.kind === 'focus' ? vista.seat : youSeat)} />
+            <SeatPanel {...seatProps(youSeat)} />
           </div>
         )}
 
@@ -936,6 +981,8 @@ interface SeatPanelProps {
   onFocusSeat?: (seat: Seat) => void;
   /** this seat's library is being shuffled right now: the event being animated */
   shuffling?: boolean;
+  /** only the permanents and lands: the bar (with the hand's count) is in the line of bars above */
+  boardOnly?: boolean;
 }
 
 /**
@@ -1086,6 +1133,12 @@ function SeatPanel(props: SeatPanelProps) {
           {field}
           {back}
           {hand}
+        </>
+      ) : props.boardOnly ? (
+        <>
+          {back}
+          {field}
+          {!back && !field && <span className="strip__empty">{tr("nenhuma permanente")}</span>}
         </>
       ) : (
         <>

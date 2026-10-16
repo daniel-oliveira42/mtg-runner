@@ -8,10 +8,11 @@ import { tr } from '../i18n';
  * make (`landPips`).
  *
  * The front line wraps to a second line before it shrinks the cards further;
- * past that it scrolls (the "+N" that opens the focus is 1.1c). The cards size
- * themselves from the room the line has (styles.css, `.strip__front`), from
- * `--strip-n` cards on one line or `--strip-half` on each of two, whichever
- * reads bigger.
+ * past the floor it keeps two lines and scrolls sideways, and a "+N" chip
+ * counts the cards off screen and opens the focus on this seat
+ * (stripOverflow.ts). The cards size themselves from the room the line has
+ * (styles.css, `.strip__front`), from `--strip-n` cards on one line or
+ * `--strip-half` on each of two, whichever reads bigger.
  *
  * A chip opens its cards in a small panel while the mouse is over it, or
  * pinned by a click (Escape closes). Inside, they are the same CardBox as
@@ -23,7 +24,7 @@ import { tr } from '../i18n';
  * count (`HandGhosts`), invisible, so a card leaving the hand still flies from
  * there (layoutId, ADR-006).
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type WheelEvent } from 'react';
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { Cog, Mountain, RotateCw, Sparkles, type LucideIcon } from 'lucide-react';
 import { Battlefield, ManaOrb, cardProps, type ZoneProps } from './Board';
@@ -31,6 +32,7 @@ import { CardBox, HiddenBox } from './CardBox';
 import { ANY_MANA } from './format';
 import { Icon } from './Icon';
 import { useDismiss } from './useDismiss';
+import { countOffscreen, stripFrontFits } from './stripOverflow';
 import {
   GROUP_LABEL,
   STRIP_CHIP_GROUPS,
@@ -60,19 +62,29 @@ export function OpponentStrip({
   seat,
   bar,
   cue,
+  onFocus,
 }: {
   zones: StripZones;
   seat: Seat;
   bar: ReactNode;
   /** "Prioridade" while this seat holds it (automated table) */
   cue?: ReactNode;
+  /** open the focus on this seat (the "+N" chip) */
+  onFocus?: () => void;
 }) {
   const { view } = zones;
   const p = view.players[seat];
+  const n = p ? stripFrontCount(view, seat) : 0;
+  const frontRef = useRef<HTMLDivElement>(null);
+  const { overflow, offscreen } = useFrontOverflow(frontRef, n);
   if (!p) return null;
   const front = layoutRow(view, seat, 'front');
   const revealed = revealedHand(view, seat);
-  const n = stripFrontCount(view, seat);
+  // a mouse wheel scrolls the two lines sideways once they overflow
+  const onWheel = (e: WheelEvent<HTMLDivElement>) => {
+    if (!overflow || e.deltaX !== 0 || e.shiftKey) return;
+    e.currentTarget.scrollLeft += e.deltaY;
+  };
   return (
     <section
       data-hue={seat}
@@ -82,7 +94,12 @@ export function OpponentStrip({
       aria-label={p.name}
     >
       {bar}
-      <div className="strip__front" style={{ '--strip-n': Math.max(1, n), '--strip-half': Math.max(1, Math.ceil(n / 2)) } as CSSProperties}>
+      <div
+        ref={frontRef}
+        className={`strip__front${overflow ? ' is-overflow' : ''}`}
+        style={{ '--strip-n': Math.max(1, n), '--strip-half': Math.max(1, Math.ceil(n / 2)) } as CSSProperties}
+        onWheel={onWheel}
+      >
         {front.groups.length > 0 && <Battlefield {...zones} seat={seat} row="front" />}
         {revealed.map((c) => (
           <div key={c.objectId} className="strip__revealed" title={tr("{0} — na mão, revelada", [c.name])}>
@@ -98,10 +115,73 @@ export function OpponentStrip({
         {stripChips(view, seat).map((chip) => (
           <ChipPanel key={chip.id} chip={chip} zones={zones} seat={seat} />
         ))}
+        {offscreen > 0 && (
+          <button
+            type="button"
+            className="strip-more"
+            title={tr("{0} fora de vista na faixa — abrir o foco em {1}", [offscreen, p.name])}
+            aria-label={tr("{0} fora de vista na faixa — abrir o foco em {1}", [offscreen, p.name])}
+            disabled={!onFocus}
+            onClick={(e) => {
+              e.stopPropagation();
+              onFocus?.();
+            }}
+          >
+            +{offscreen}
+          </button>
+        )}
       </div>
       {cue}
     </section>
   );
+}
+
+/**
+ * Whether the front line has more cards than two lines hold at the smallest
+ * size (then it scrolls sideways), and how many are off screen right now.
+ * Remeasured on resize, on scroll and whenever the strip renders.
+ */
+function useFrontOverflow(ref: RefObject<HTMLDivElement | null>, n: number) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [offscreen, setOffscreen] = useState(0);
+  const overflow = !!size && !stripFrontFits(n, size.w, size.h);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const cs = getComputedStyle(el);
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      setSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  const count = () => {
+    const el = ref.current;
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const next = overflow ? countOffscreen(box, frontItems(el).map((c) => c.getBoundingClientRect())) : 0;
+    setOffscreen((prev) => (prev === next ? prev : next));
+  };
+  useLayoutEffect(count);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.addEventListener('scroll', count, { passive: true });
+    return () => el.removeEventListener('scroll', count);
+  });
+  return { overflow, offscreen };
+}
+
+/** The line's items: one per card or pile, through the wrappers that only group them (`display: contents`). */
+function frontItems(el: Element): Element[] {
+  const out: Element[] = [];
+  for (const child of el.children) {
+    if (getComputedStyle(child).display === 'contents') out.push(...frontItems(child));
+    else out.push(child);
+  }
+  return out;
 }
 
 /** Something in this chip is a choice, part of your selection or in a spotlight right now. */

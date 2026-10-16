@@ -3255,8 +3255,8 @@ button:disabled {
 }
 
 /* one line, as in the plan's sketch: creatures, then the support beside
-   them; a section with more than its share scrolls sideways (the "+N" for
-   the excess is division 1.1c's), so nothing hides below the fold */
+   them; a section with more than its share scrolls sideways, with arrows,
+   so nothing hides below the fold */
 .seats--strips > .seat--you .zone--field {
   flex: 0 1 auto;
   flex-wrap: nowrap;
@@ -3334,19 +3334,94 @@ button:disabled {
   overflow: hidden;
 }
 
-.table__body--focus-you .seats .seat:not(.is-focused),
-.table__body--focus-other .seats .seat:not(.is-focused) {
+.table__body--focus-you .seats .seat:not(.is-focused) {
   display: none;
 }
 
-.table__body--focus-you .seats,
-.table__body--focus-other .seats {
+.table__body--focus-you .seats {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 
+/* An opponent in focus (polimento §4.1): the strips shrink to a line of bars
+   (the focused one marked), the focused seat's permanents and lands take the
+   room above your field, and your field is the same as under the strips,
+   hand whole. The two share the height, but your field never drops below
+   what its hand and one line of permanents and lands at the smallest size
+   need (`--you-min`: the hand, `--you-fixed`, 2.52 × 44px and the seat's
+   padding): on a 13" screen the focused board gets ~150px, two bands of
+   cards the size of yours, and on 1080p half the table. The focused-board
+   rules below are scoped to `.seat-focus`, so they never reach your seat. */
+.seats--strips.seats--focus-opp {
+  --you-min: calc(clamp(110px, 18vh, 170px) + 235px);
+  grid-template-rows: auto minmax(0, 1fr) minmax(var(--you-min), 1fr);
+}
+
+.seats--focus-opp .seat-focus {
+  container: focus-opp / size;
+}
+
+.seats--focus-opp .seat-focus .seat.is-focused {
+  --seat-pad-x: 10px;
+  --seat-pad-y: 6px;
+  --band-pad-y: 4px;
+  --band-pad-x: 8px;
+  gap: 4px;
+}
+
+/* too short for two bands of readable cards (a 13" screen): permanents and
+   lands side by side, each the whole height, the permanents first */
+@container focus-opp (max-height: 300px) {
+  .seat.is-focused {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .seat.is-focused > .horizontal-scroll--field {
+    order: -1;
+  }
+
+  .seat.is-focused > .horizontal-scroll--lands {
+    flex: 0 0 34%;
+  }
+}
+
+/* a smaller floor than the whole-screen focus: crowded bands shrink a little before they scroll */
+.seats--focus-opp .seat-focus .row .card {
+  --w: clamp(40px, var(--fit), 280px);
+}
+
+.seat.seat--summary.is-current {
+  box-shadow: inset 0 0 0 2px var(--hue), 0 0 18px -6px color-mix(in srgb, var(--hue) 70%, transparent);
+}
+
+.seat-focus .strip__empty {
+  margin: auto;
+}
+
+.opp-summary {
+  display: grid;
+  grid-template-columns: repeat(var(--strips, 2), minmax(0, 1fr));
+  gap: 2px;
+  min-width: 0;
+}
+
+.opp-summary:empty {
+  display: none;
+}
+
+.seat-focus {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  /* a chip's panel or a summary bar's popover can hang over it */
+  position: relative;
+  z-index: 1;
+}
+
 .table__body--focus-you .seat.is-focused,
-.table__body--focus-other .seat.is-focused {
+.seat-focus .seat.is-focused {
   --seat-pad-x: 22px;
   --seat-pad-y: 16px;
   --band-pad-y: 16px;
@@ -3370,18 +3445,18 @@ button:disabled {
   height: 36%;
 }
 
-.table__body--focus-other .playerbar {
+.seat-focus .playerbar {
   gap: 12px;
   font-size: 12px;
   flex-wrap: nowrap;
 }
 
-.table__body--focus-other .playerbar__name {
+.seat-focus .playerbar__name {
   font-size: 15px;
 }
 
 .table__body--focus-you .playerbar__crest,
-.table__body--focus-other .playerbar__crest {
+.seat-focus .playerbar__crest {
   width: 50px;
   height: 40px;
   font-size: 26px;
@@ -3392,7 +3467,7 @@ button:disabled {
    cards that are there grow into the room. An empty hand keeps only its
    label. An opponent's hand is card backs, so it stays the short one. */
 .table__body--focus-you .zone,
-.table__body--focus-other .zone {
+.seat-focus .zone {
   min-height: 0;
   align-items: stretch;
 }
@@ -3400,17 +3475,17 @@ button:disabled {
 .table__body--focus-you .zone--field,
 .table__body--focus-you .zone--back,
 .table__body--focus-you .zone--hand,
-.table__body--focus-other .zone--field,
-.table__body--focus-other .zone--back {
+.seat-focus .zone--field,
+.seat-focus .zone--back {
   flex: 1 1 0;
 }
 
-.table__body--focus-other .zone--hand {
+.seat-focus .zone--hand {
   flex: 0.42 1 0;
 }
 
 .table__body--focus-you .zone--hand:not(:has(.card)),
-.table__body--focus-other .zone--hand:not(:has(.card)) {
+.seat-focus .zone--hand:not(:has(.card)) {
   flex: 0 0 auto;
 }
 
@@ -3418,7 +3493,7 @@ button:disabled {
    sections on that line, and only the sections with a card exist. Past the
    floor the line scrolls sideways. */
 .table__body--focus-you .seat .zone--field,
-.table__body--focus-other .seat .zone--field {
+.seat-focus .seat .zone--field {
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
@@ -3428,7 +3503,7 @@ button:disabled {
 }
 
 .table__body--focus-you .zone--back,
-.table__body--focus-other .zone--back {
+.seat-focus .zone--back {
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -3438,9 +3513,9 @@ button:disabled {
    the tallest stack (`--field-stackh`) on the non-land zone. Lands measure
    their own zone the same way, one line. */
 .table__body--focus-you .zone--field,
-.table__body--focus-other .zone--field,
+.seat-focus .zone--field,
 .table__body--focus-you .zone--back,
-.table__body--focus-other .zone--back {
+.seat-focus .zone--back {
   container-type: size;
   justify-content: safe center;
   align-items: center;
@@ -3448,15 +3523,15 @@ button:disabled {
 }
 
 .table__body--focus-you .zone--field > .horizontal-scroll--board > .row,
-.table__body--focus-other .zone--field > .horizontal-scroll--board > .row,
+.seat-focus .zone--field > .horizontal-scroll--board > .row,
 .table__body--focus-you .zone--back > .horizontal-scroll--board > .row,
-.table__body--focus-other .zone--back > .horizontal-scroll--board > .row {
+.seat-focus .zone--back > .horizontal-scroll--board > .row {
   container-type: normal;
   flex: 0 0 auto;
 }
 
 .table__body--focus-you .zone--field .row--board .card,
-.table__body--focus-other .zone--field .row--board .card {
+.seat-focus .zone--field .row--board .card {
   --fit: min(
     calc((100cqh - var(--head-h) - 12px) / (1.4 * var(--field-stackh, 1))),
     calc((100cqw - var(--field-gutter, 0px) - (var(--field-n, 1) - 1) * 10px) / var(--field-n, 1))
@@ -3469,19 +3544,19 @@ button:disabled {
    of gaps allow (Board.tsx sets them from boardLayout.ts). Still one row —
    past the floor it scrolls sideways. */
 .table__body--focus-you .row,
-.table__body--focus-other .row {
+.seat-focus .row {
   container-type: size;
   align-items: center;
 }
 
 .table__body--focus-you .row .card,
-.table__body--focus-other .row .card {
+.seat-focus .row .card {
   --fit: min(calc((100cqh - 8px) / 1.4), calc((100cqw - (var(--n, 1) - 1) * 12px) / var(--n, 1)));
   --w: clamp(64px, var(--fit), 280px);
 }
 
 .table__body--focus-you .row--board .card,
-.table__body--focus-other .row--board .card {
+.seat-focus .row--board .card {
   --fit: min(
     calc((100cqh - var(--head-h) - 12px) / (1.4 * var(--stackh, 1))),
     calc((100cqw - var(--gutter, 0px) - (var(--n, 1) - 1) * 10px) / var(--n, 1))
@@ -3491,22 +3566,22 @@ button:disabled {
 /* Roomier than the classic table: the metrics still assume 7px / 14px, and
    the extra 10px per step is subtracted in the --fit formulas above. */
 .table__body--focus-you .row--board,
-.table__body--focus-other .row--board {
+.seat-focus .row--board {
   gap: 24px;
 }
 
 .table__body--focus-you .board-group__cards,
-.table__body--focus-other .board-group__cards {
+.seat-focus .board-group__cards {
   gap: 17px;
 }
 
 .table__body--focus-you .board-group + .board-group::before,
-.table__body--focus-other .board-group + .board-group::before {
+.seat-focus .board-group + .board-group::before {
   left: -12px;
 }
 
 .table__body--focus-you .zone--hand,
-.table__body--focus-other .zone--hand {
+.seat-focus .zone--hand {
   margin-inline: 0;
   padding: var(--band-pad-y) var(--band-pad-x);
   /* the hand row measures itself, so it has to fill the band */
@@ -3514,7 +3589,7 @@ button:disabled {
 }
 
 .table__body--focus-you .row--hand,
-.table__body--focus-other .row--hand {
+.seat-focus .row--hand {
   align-items: flex-end;
   gap: 12px;
   padding-top: 18px;
@@ -3548,7 +3623,7 @@ button:disabled {
    used to keep that pin on the field zone; that zone is gone until a card
    is played, so the pin has to follow the first zone after the bar. */
 .seat--you > .playerbar + .zone,
-.table__body:not(.table__body--focus-you):not(.table__body--focus-other) .seat--you > .playerbar + .horizontal-scroll > .zone {
+.table__body:not(.table__body--focus-you) .seat--you > .playerbar + .horizontal-scroll > .zone {
   margin-top: auto;
 }
 
@@ -12743,16 +12818,16 @@ body.is-table-dragging .card-counters {
 
 /* Keep the original zones as the size containers. Only the owning scroll frame
    participates in layout; nested board frames disappear in the focused vista. */
-:is(.table__body--focus-you, .table__body--focus-other) :is(.horizontal-scroll--field, .horizontal-scroll--lands) {
+:is(.table__body--focus-you, .seat-focus) :is(.horizontal-scroll--field, .horizontal-scroll--lands) {
   display: flex;
   flex: 1 1 0;
 }
-:is(.table__body--focus-you, .table__body--focus-other) .horizontal-scroll--board { display: contents; }
-:is(.table__body--focus-you, .table__body--focus-other) .horizontal-scroll--board > .row {
+:is(.table__body--focus-you, .seat-focus) .horizontal-scroll--board { display: contents; }
+:is(.table__body--focus-you, .seat-focus) .horizontal-scroll--board > .row {
   max-width: none;
   overflow: visible;
 }
-:is(.table__body--focus-you, .table__body--focus-other) .horizontal-scroll > .zone--board {
+:is(.table__body--focus-you, .seat-focus) .horizontal-scroll > .zone--board {
   flex: 1 1 0;
   align-self: stretch;
   margin-top: 0;
@@ -12762,11 +12837,11 @@ body.is-table-dragging .card-counters {
    arrows go, the cards grow back, and the band flickers. The frame keeps the
    arrows' room at all times instead, outside the scrolling band so no card
    slides under an arrow; that room stands in for the band's side padding. */
-:is(.table__body--focus-you, .table__body--focus-other) :is(.horizontal-scroll--field, .horizontal-scroll--lands) {
+:is(.table__body--focus-you, .seat-focus) :is(.horizontal-scroll--field, .horizontal-scroll--lands) {
   --scroll-reserve: always;
   padding-inline: calc(var(--scroll-control-size) + 4px);
 }
-:is(.table__body--focus-you, .table__body--focus-other) :is(.horizontal-scroll--field, .horizontal-scroll--lands) > .zone--board {
+:is(.table__body--focus-you, .seat-focus) :is(.horizontal-scroll--field, .horizontal-scroll--lands) > .zone--board {
   padding-inline: 0;
 }
 @media (pointer: coarse) {
@@ -13029,6 +13104,47 @@ body.is-table-dragging .card-counters {
 
 .seat--strip .card__tag {
   font-size: 7px;
+}
+
+/* Past two lines at the smallest size (OpponentStrip.tsx, stripOverflow.ts):
+   still two lines, in the same left-to-right order, and the line scrolls
+   sideways; the "+N" chip counts what is off screen. */
+.strip__front.is-overflow {
+  display: grid;
+  grid-template-columns: repeat(var(--strip-half), max-content);
+  grid-template-rows: repeat(2, max-content);
+  align-content: start;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.seat--strip .strip__front.is-overflow .card {
+  --w: clamp(30px, calc((100cqh - var(--g) - 4px) / 2.8), 132px);
+}
+
+/* "+N": the cards of the front line off screen; a click opens the focus */
+.strip-more {
+  appearance: none;
+  height: 20px;
+  margin: 0 0 0 auto;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--hue) 60%, var(--gold-2));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hue) 22%, #0a0b10e6);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.strip-more:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hue) 36%, #0a0b10e6);
+}
+
+.strip-more:disabled {
+  cursor: default;
 }
 
 .strip__revealed {

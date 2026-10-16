@@ -72,6 +72,8 @@ const same = (a: CornerBox | null, b: CornerBox) =>
  */
 export function useFieldCorner(bodyRef: RefObject<HTMLElement | null>): CSSProperties {
   const [box, setBox] = useState<CornerBox | null>(null);
+  // the board mounts after the loading screen: the listeners below wait for it
+  const [body, setBody] = useState<HTMLElement | null>(null);
   const measure = () => {
     const body = bodyRef.current;
     if (!body) return;
@@ -80,9 +82,11 @@ export function useFieldCorner(bodyRef: RefObject<HTMLElement | null>): CSSPrope
     const rounded = { top: r(next.top), right: r(next.right), height: r(next.height), maxWidth: r(next.maxWidth) };
     setBox((prev) => (same(prev, rounded) ? prev : rounded));
   };
-  useLayoutEffect(measure);
   useLayoutEffect(() => {
-    const body = bodyRef.current;
+    if (bodyRef.current !== body) setBody(bodyRef.current);
+    measure();
+  });
+  useLayoutEffect(() => {
     if (!body || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => measure());
     ro.observe(body);
@@ -96,7 +100,7 @@ export function useFieldCorner(bodyRef: RefObject<HTMLElement | null>): CSSPrope
       body.removeEventListener('scroll', measure, { capture: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bodyRef]);
+  }, [body]);
   if (!box) return { visibility: 'hidden' };
   return { top: box.top, right: box.right, height: box.height, maxWidth: box.maxWidth };
 }

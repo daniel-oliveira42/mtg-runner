@@ -83,3 +83,38 @@ describe('keys of the scripted game', () => {
     expect(k.startSkipAhead).not.toHaveBeenCalled();
   });
 });
+
+describe('1–4 and 0 switch the focus', () => {
+  function keys() {
+    let listener: (event: KeyboardEvent) => void = () => {};
+    vi.stubGlobal('HTMLElement', class {});
+    vi.stubGlobal('window', {
+      addEventListener: (_: string, handler: typeof listener) => { listener = handler; },
+      removeEventListener: vi.fn(),
+    });
+    const table = { passTurn: false, skipAhead: null, cancelAdvance: vi.fn(), snapshot: { view: { play: 'table' }, queued: 0 } } as unknown as Table;
+    const onVistaKey = vi.fn((key: string) => ['0', '1', '2'].includes(key));
+    useShortcuts({ table, onToggleManual: vi.fn(), onToggleHelp: vi.fn(), onTogglePile: vi.fn(), clearBatchSelect: vi.fn(), batchCount: 0, onVistaKey });
+    const press = (key: string, mods: Partial<KeyboardEvent> = {}) => {
+      const preventDefault = vi.fn();
+      listener({ key, repeat: false, defaultPrevented: false, target: null, preventDefault, ...mods } as unknown as KeyboardEvent);
+      return preventDefault;
+    };
+    return { press, onVistaKey };
+  }
+
+  it('hands the digit over and takes the key only when it meant a vista', () => {
+    const k = keys();
+    expect(k.press('2')).toHaveBeenCalledOnce();
+    expect(k.press('4')).not.toHaveBeenCalled();
+    expect(k.onVistaKey.mock.calls.map(([key]) => key)).toEqual(['2', '4']);
+  });
+
+  it('leaves Ctrl/Alt/Cmd + digit to the browser', () => {
+    const k = keys();
+    k.press('1', { ctrlKey: true });
+    k.press('1', { altKey: true });
+    k.press('1', { metaKey: true });
+    expect(k.onVistaKey).not.toHaveBeenCalled();
+  });
+});
