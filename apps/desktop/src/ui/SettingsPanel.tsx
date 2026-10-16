@@ -15,7 +15,10 @@ import {
   subscribeSettings,
   updateSettings,
   type AnimationSpeed,
+  type CardSize,
   type EffectIntensity,
+  type HandHeight,
+  type LandsPosition,
   type Playmat,
 } from '../game/settings';
 
@@ -35,6 +38,50 @@ const PLAYMATS: { value: Playmat; label: string }[] = [
   { value: 'carvao', get label() { return tr("Carvão"); } },
 ];
 
+const CARD_SIZES: { value: CardSize; label: string }[] = [
+  { value: 'p', get label() { return tr("Pequenas"); } },
+  { value: 'm', get label() { return tr("Médias"); } },
+  { value: 'g', get label() { return tr("Grandes"); } },
+];
+
+const LANDS_POSITIONS: { value: LandsPosition; label: string }[] = [
+  { value: 'abaixo', get label() { return tr("Abaixo das permanentes"); } },
+  { value: 'acima', get label() { return tr("Acima das permanentes"); } },
+];
+
+const HAND_HEIGHTS: { value: HandHeight; label: string }[] = [
+  { value: 'compacta', get label() { return tr("Compacta"); } },
+  { value: 'normal', get label() { return tr("Normal"); } },
+  { value: 'grande', get label() { return tr("Grande"); } },
+];
+
+function SettingSeg<T extends string>({ label, options, value, onPick }: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onPick: (value: T) => void;
+}) {
+  return (
+    <div className="settings-seg">
+      <span className="settings-seg__label">{label}</span>
+      <div className="seg" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={value === o.value}
+            className={value === o.value ? 'is-on' : ''}
+            onClick={() => onPick(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; onTutorial?: () => void }) {
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
 
@@ -46,6 +93,13 @@ export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; on
           <LanguagePicker />
         </section>
         <TurnAlertSettings />
+        <section className="help-section">
+          <h3 className="help-section__title">{tr("Seu campo")}</h3>
+          <p className="settings-section__hint">{tr("Só muda a sua tela. = e − também trocam o tamanho das cartas.")}</p>
+          <SettingSeg label={tr("Tamanho das cartas")} options={CARD_SIZES} value={settings.cardSize} onPick={(cardSize) => updateSettings({ cardSize })} />
+          <SettingSeg label={tr("Terrenos")} options={LANDS_POSITIONS} value={settings.landsPosition} onPick={(landsPosition) => updateSettings({ landsPosition })} />
+          <SettingSeg label={tr("Altura da mão")} options={HAND_HEIGHTS} value={settings.handHeight} onPick={(handHeight) => updateSettings({ handHeight })} />
+        </section>
         <section className="help-section">
           <h3 className="help-section__title">{tr("Velocidade de animação")}</h3>
           <p className="settings-section__hint">{tr("O mesmo controle do menu ⋯ da mesa. Só muda quanto tempo cada evento fica na tela, nunca a regra.")}</p>

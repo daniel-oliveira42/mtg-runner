@@ -498,6 +498,7 @@ export function Table({
     focused: isFocused(seat),
     onFocusSeat: onVista ? focusSeat : undefined,
     shuffling: shufflingSeat === seat,
+    landsAbove: seat === youSeat && settings.landsPosition === 'acima',
   });
   // the bar of the board in focus is the way back to the table
   const focusSeat = (seat: Seat) => {
@@ -519,6 +520,8 @@ export function Table({
       data-effect-intensity={settings.effectIntensity}
       data-play={view.play}
       data-playmat={settings.playmat}
+      data-card-size={settings.cardSize}
+      data-hand-height={settings.handHeight}
     >
       <header className="topbar">
         <div className="topbar__left">
@@ -983,6 +986,8 @@ interface SeatPanelProps {
   shuffling?: boolean;
   /** only the permanents and lands: the bar (with the hand's count) is in the line of bars above */
   boardOnly?: boolean;
+  /** your lands above your other permanents (settings, polimento §4.10); the bar stays first and the hand last */
+  landsAbove?: boolean;
 }
 
 /**
@@ -1130,8 +1135,8 @@ function SeatPanel(props: SeatPanelProps) {
       {you ? (
         <>
           {bar}
-          {field}
-          {back}
+          {props.landsAbove ? back : field}
+          {props.landsAbove ? field : back}
           {hand}
         </>
       ) : props.boardOnly ? (

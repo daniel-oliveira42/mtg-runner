@@ -61,6 +61,7 @@ const KEYS: { key: string; body: string }[] = [
   { key: 'X', get body() { return tr("Abrir / fechar o seu exílio. Com uma das duas abertas, a outra tecla troca de zona no mesmo jogador"); } },
   { key: '1 / 2 / 3 / 4', get body() { return tr("Foco: 1 é o seu campo; 2 a 4, os oponentes na ordem das faixas"); } },
   { key: '0', get body() { return tr("Volta à mesa inteira (Esc também)"); } },
+  { key: '= / −', get body() { return tr("Cartas do seu campo maiores (=) ou menores (−)"); } },
   { key: '? / F1', get body() { return tr("Abrir / fechar esta ajuda"); } },
   { key: 'Escape', get body() { return tr("Cancela o avanço ativo e fecha o que abriu por último (menu, painel, janela). Sem avanço nem janela aberta, limpa a seleção múltipla"); } },
   { key: 'Alt', get body() { return tr("Ampliar a carta sob o ponteiro"); } },

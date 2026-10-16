@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/game/settings';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, stepCardSize } from '../src/game/settings';
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -32,14 +32,14 @@ describe('loadSettings / saveSettings', () => {
 
   it('round-trips a full settings object through localStorage', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    const custom = { ...DEFAULT_SETTINGS, language: 'en', animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', tableLayout: 'classica', turnAlertNotification: true, turnAlertVolume: 25 } as const;
+    const custom = { ...DEFAULT_SETTINGS, language: 'en', animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', tableLayout: 'classica', cardSize: 'g', landsPosition: 'acima', handHeight: 'compacta', turnAlertNotification: true, turnAlertVolume: 25 } as const;
     saveSettings(custom);
     expect(loadSettings()).toEqual(custom);
   });
 
   it('falls back to defaults for an unrecognized enum value (corrupt/old storage)', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 99, effectIntensity: 'garbled', playmat: 'nope', tableLayout: 'triptych' }));
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 99, effectIntensity: 'garbled', playmat: 'nope', tableLayout: 'triptych', cardSize: 'xl', landsPosition: 'meio', handHeight: 7 }));
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   });
 
@@ -66,5 +66,14 @@ describe('loadSettings / saveSettings', () => {
     expect(loadSettings().turnAlertVolume).toBe(100);
     localStorage.setItem('mtg-runner:settings', JSON.stringify({ turnAlertVolume: -5 }));
     expect(loadSettings().turnAlertVolume).toBe(0);
+  });
+});
+
+describe('stepCardSize', () => {
+  it('steps one notch and stops at the ends', () => {
+    expect(stepCardSize('m', 1)).toBe('g');
+    expect(stepCardSize('m', -1)).toBe('p');
+    expect(stepCardSize('g', 1)).toBe('g');
+    expect(stepCardSize('p', -1)).toBe('p');
   });
 });

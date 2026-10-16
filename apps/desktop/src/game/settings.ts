@@ -10,6 +10,12 @@ export type EffectIntensity = 'full' | 'reduced' | 'off';
 export type Playmat = 'padrao' | 'verde-floresta' | 'azul-gelo' | 'roxo-arcano' | 'carvao';
 /** The whole-table vista: opponents in strips over your board, or the classic grid of equal seats. */
 export type TableLayout = 'faixas' | 'classica';
+/** Size of the cards on your own field (polimento §4.10): small, medium, large. */
+export type CardSize = 'p' | 'm' | 'g';
+/** Your lands above or below your other permanents, on your field only. */
+export type LandsPosition = 'abaixo' | 'acima';
+/** Height of your hand under the strips. */
+export type HandHeight = 'compacta' | 'normal' | 'grande';
 
 export interface Settings {
   language: 'pt-BR' | 'en';
@@ -18,6 +24,9 @@ export interface Settings {
   showCardNameOverlay: boolean;
   playmat: Playmat;
   tableLayout: TableLayout;
+  cardSize: CardSize;
+  landsPosition: LandsPosition;
+  handHeight: HandHeight;
   turnAlertSound: boolean;
   turnAlertNotification: boolean;
   turnAlertVolume: number;
@@ -32,6 +41,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showCardNameOverlay: false,
   playmat: 'padrao',
   tableLayout: 'faixas',
+  cardSize: 'm',
+  landsPosition: 'abaixo',
+  handHeight: 'normal',
   turnAlertSound: true,
   turnAlertNotification: false,
   turnAlertVolume: 50,
@@ -45,6 +57,15 @@ const ANIMATION_SPEEDS: AnimationSpeed[] = [0.5, 1, 2, 4];
 const EFFECT_INTENSITIES: EffectIntensity[] = ['full', 'reduced', 'off'];
 const PLAYMATS: Playmat[] = ['padrao', 'verde-floresta', 'azul-gelo', 'roxo-arcano', 'carvao'];
 const TABLE_LAYOUTS: TableLayout[] = ['faixas', 'classica'];
+export const CARD_SIZES: CardSize[] = ['p', 'm', 'g'];
+const LANDS_POSITIONS: LandsPosition[] = ['abaixo', 'acima'];
+const HAND_HEIGHTS: HandHeight[] = ['compacta', 'normal', 'grande'];
+
+/** = / − step the card size one notch, stopping at the ends. */
+export function stepCardSize(size: CardSize, step: 1 | -1): CardSize {
+  const i = CARD_SIZES.indexOf(size) + step;
+  return CARD_SIZES[Math.max(0, Math.min(CARD_SIZES.length - 1, i))]!;
+}
 
 export function loadSettings(): Settings {
   try {
@@ -62,6 +83,9 @@ export function loadSettings(): Settings {
       showCardNameOverlay: typeof parsed.showCardNameOverlay === 'boolean' ? parsed.showCardNameOverlay : DEFAULT_SETTINGS.showCardNameOverlay,
       playmat: PLAYMATS.includes(parsed.playmat as Playmat) ? (parsed.playmat as Playmat) : DEFAULT_SETTINGS.playmat,
       tableLayout: TABLE_LAYOUTS.includes(parsed.tableLayout as TableLayout) ? (parsed.tableLayout as TableLayout) : DEFAULT_SETTINGS.tableLayout,
+      cardSize: CARD_SIZES.includes(parsed.cardSize as CardSize) ? (parsed.cardSize as CardSize) : DEFAULT_SETTINGS.cardSize,
+      landsPosition: LANDS_POSITIONS.includes(parsed.landsPosition as LandsPosition) ? (parsed.landsPosition as LandsPosition) : DEFAULT_SETTINGS.landsPosition,
+      handHeight: HAND_HEIGHTS.includes(parsed.handHeight as HandHeight) ? (parsed.handHeight as HandHeight) : DEFAULT_SETTINGS.handHeight,
       turnAlertSound: typeof parsed.turnAlertSound === 'boolean' ? parsed.turnAlertSound : DEFAULT_SETTINGS.turnAlertSound,
       turnAlertNotification: typeof parsed.turnAlertNotification === 'boolean' ? parsed.turnAlertNotification : DEFAULT_SETTINGS.turnAlertNotification,
       turnAlertVolume: typeof parsed.turnAlertVolume === 'number' && Number.isFinite(parsed.turnAlertVolume)

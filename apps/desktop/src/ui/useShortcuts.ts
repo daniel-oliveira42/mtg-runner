@@ -5,6 +5,7 @@
  */
 import { useEffect } from 'react';
 import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
+import { getSettings, stepCardSize, updateSettings } from '../game/settings';
 import type { Table } from '../game/useTable';
 import { myUndoAnchor } from '../game/undo';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
@@ -72,6 +73,13 @@ export function useShortcuts({
 
       if (onVistaKey && !e.ctrlKey && !e.metaKey && !e.altKey && onVistaKey(e.key)) {
         e.preventDefault();
+        return;
+      }
+
+      // = / − : the cards of your field a size up or down (settings, polimento §4.10)
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '=' || e.key === '+' || e.key === '-')) {
+        e.preventDefault();
+        updateSettings({ cardSize: stepCardSize(getSettings().cardSize, e.key === '-' ? -1 : 1) });
         return;
       }
 
