@@ -5,23 +5,28 @@ import { errorMessage } from '../i18n/errors';
  * across the top, in turn order after you (OpponentStrip.tsx): the seat bar
  * with their commander and piles, a line of creatures and planeswalkers, and
  * chips for artifacts, enchantments and lands. Your board takes the rest of
- * the body. The count of strips comes from the VIEW's player count, so a
- * two-seat table gets one wide strip. The automated table uses the same
+ * the body: your bar, your permanents sized to the height left, your lands,
+ * and your hand at a fixed height on the bottom edge, always whole
+ * (styles.css, `.seats--strips > .seat--you`). The count of strips comes
+ * from the VIEW's player count, so a two-seat table gets one wide strip. The automated table uses the same
  * layout (D1). The classic table (a setting picked in Vista) keeps every
  * seat, you included, as one equal-size quadrant of a grid (ADR-023), each
  * with its whole board; the opponents' piles stay in their seat bars.
  *
- * The sidebar, below the card inspector (which keeps most of the height):
- * your commander as a whole card with its tax (SidebarSeats.tsx) — the
+ * The sidebar (240px up to 1440px wide, 300px past that), below the card
+ * inspector (which keeps most of the height): your commander as a whole
+ * card with its tax (SidebarSeats.tsx) — the
  * opponents' commanders, graveyards and exiles are on their strips — and
  * "Em vigor" folded into a bar at the foot (ActiveEffects.tsx). Alt zoom
  * still reads any card. The sidebar only shows: every gesture on a card is
  * its right-click menu (CardMenu.tsx), wherever the card is drawn, and the
  * table-wide kit is the ⚡ modal.
- * The stack is a floating button over the field whose panel opens by itself
- * when something is cast (StackDock.tsx). The Relato button in the top bar
- * opens the live facts and recent turn recaps, with the full session history
- * as the panel's last entry — nothing of the history lives in the sidebar.
+ * Nothing covers your hand: the docks (selection, arrows, the stack, whose
+ * panel opens by itself when something is cast — StackDock.tsx), the notices
+ * and the banners float together in the top right corner of your field
+ * (fieldCorner.ts). The Relato button in the top bar opens the live facts
+ * and recent turn recaps, with the full session history as the panel's last
+ * entry — nothing of the history lives in the sidebar.
  *
  * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
  * one seat (vista) hands that seat's whole board — hand, lands and every
@@ -73,7 +78,8 @@ import { AttackArrows, CombatArrows, DeclaredCombatArrows, MarkArrows, useAttack
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
 import { CardZoom, useAltZoom } from './CardZoom';
-import { StackDock } from './StackDock';
+import { StackDockButton, StackDockPanel, useStackDock } from './StackDock';
+import { useFieldCorner } from './fieldCorner';
 import { ActiveEffects } from './ActiveEffects';
 import { OpponentCommander, OpponentZoneChips, SeatsAccordion, YourCommand } from './SidebarSeats';
 import { HandGhosts, OpponentStrip } from './OpponentStrip';
@@ -343,6 +349,9 @@ export function Table({
     if (view.turn.number <= 1 && fx.level !== 'off') setIntroView(view);
   }, [view, fx.level, skipIntro]);
 
+  const stackDock = useStackDock(view?.stack.length ?? 0);
+  const corner = useFieldCorner(bodyRef);
+
   if (!view) {
     return <LoadingScreen art={bootArt} error={error} onLeave={onLeave} />;
   }
@@ -569,99 +578,6 @@ export function Table({
         </div>
       </header>
 
-      {error && (
-        <div className="banner banner--error">
-          <span>{errorMessage(error)}</span>
-          {onReportError && (
-            <button type="button" className="banner__report" onClick={() => onReportError(error)}>{tr("Reportar")}</button>
-          )}
-        </div>
-      )}
-      {/* Auto-retrying (I4, ADR-050): the host can come back with the game intact
-          (a Worker deploy), so this blocks input instead of offering the
-          dead-end banner below — a click during the gap is silently dropped
-          by networkRelay.ts (no outbox), so a click-catcher is what makes that
-          honest instead of confusing. */}
-      {mode === 'network' && !connected && retrying && (
-        <div className="reconnect-overlay" role="status" aria-live="polite">
-          <div className="reconnect-overlay__panel">
-            <span className="reconnect-overlay__spinner" aria-hidden="true" />
-            <span>{tr("reconectando ao host")}{reconnectAttempt > 0 ? tr(" — tentativa {0} de {1}", [reconnectAttempt, maxReconnectAttempts]) : ''}…
-            </span>
-          </div>
-        </div>
-      )}
-      {mode === 'network' && !connected && !retrying && (
-        <div className="banner banner--warning">
-          <span>{tr("desconectado do host")}{disconnectReason ? `. ${errorMessage(disconnectReason)}` : ''}</span>
-          <span className="banner__actions">
-            <button type="button" className="banner__report" onClick={() => table.reconnect()}>{tr("Reconectar")}</button>
-            {onLeave && (
-              <button type="button" className="banner__report" onClick={onLeave}>{tr("Voltar ao lobby")}</button>
-            )}
-          </span>
-        </div>
-      )}
-      {mode === 'network' && connected && visibleAway.map((seat) => {
-        const name = view.players[seat]?.name ?? tr("assento {0}", [seat]);
-        const tableMode = view.play === 'table';
-        const canPass = tableMode ? view.turn.number > 0 && view.turn.active === seat : deciding?.seat === seat && deciding.kind === 'priority';
-        const since = table.awaySince.get(seat);
-        return (
-          <div key={`away-${seat}`} className="banner banner--warning banner--away">
-            <span>
-              {since === undefined ? tr("{0} está ausente", [name]) : <>{tr("{0} está ausente há", [name])}{' '}<AwayFor since={since} /></>}
-            </span>
-            <span className="banner__actions">
-              {canPass && (
-                <button type="button" className="banner__report" onClick={() => table.awayAct(seat, 'pass')}>
-                  {tableMode ? tr("Passar o turno") : tr("Passar prioridade")}
-                </button>
-              )}
-              {!tableMode && (
-              <button
-                type="button"
-                className="banner__report"
-                onClick={() => {
-                  if (window.confirm(tr("{0} passa a ser jogado por um bot. Continuar?", [name]))) {
-                    table.awayAct(seat, 'bot');
-                  }
-                }}
-              >{tr("Bot no lugar")}</button>
-              )}
-              <button
-                type="button"
-                className="banner__report"
-                onClick={() => {
-                  if (window.confirm(tr("Eliminar {0} da partida (concede). Continuar?", [name]))) {
-                    table.awayAct(seat, 'concede');
-                  }
-                }}
-              >{tr("Eliminar")}</button>
-            </span>
-          </div>
-        );
-      })}
-      {mode === 'network' && table.reclaimed !== null && (
-        <div className="banner banner--warning">
-          <span>{tr("{0} voltou (outro aparelho)", [view.players[table.reclaimed]?.name ?? tr("assento {0}", [table.reclaimed])])}</span>
-          <span className="banner__actions">
-            <button type="button" className="banner__report" onClick={() => table.clearReclaimed()}>{tr("Ok")}</button>
-          </span>
-        </div>
-      )}
-      <UndoBanners table={table} view={view} />
-      {table.restarted && (
-        <div className="banner banner--warning">
-          <span>
-            {view.players[table.restarted.by]?.name ?? tr("assento {0}", [table.restarted.by])}{tr("reiniciou a partida")}</span>
-          <span className="banner__actions">
-            <button type="button" className="banner__report" onClick={() => table.clearRestarted()}>{tr("Ok")}</button>
-          </span>
-        </div>
-      )}
-
-
       <div className={`table__body ${bodyFocusClass}`.trim()} ref={bodyRef} onPointerDown={onBodyPointerDown}>
         {attachmentDrag && createPortal((() => {
           const card = view.battlefield.find((o) => o.objectId === attachmentDrag.from);
@@ -723,30 +639,134 @@ export function Table({
         )}
       </div>
 
-      <StackDock {...zones} />
-      {view.play === 'table' && (
-        <MarksDock
-          count={view.marks?.length ?? 0}
-          onClear={tableEdits ? () => table.act({ type: 'manual.clearMarks', seat: youSeat, turn: view.turn.number }) : undefined}
-        />
-      )}
-      <TableDragLayer view={view} you={youSeat} gesture={gestures.gesture} />
-      {notice && (
-        <div className="table-notice" role="status" onClick={() => setNotice(null)}>
-          {notice}
+      {/* Auto-retrying (I4, ADR-050): the host can come back with the game intact
+          (a Worker deploy), so this blocks input instead of offering the
+          dead-end banner below — a click during the gap is silently dropped
+          by networkRelay.ts (no outbox), so a click-catcher is what makes that
+          honest instead of confusing. */}
+      {mode === 'network' && !connected && retrying && (
+        <div className="reconnect-overlay" role="status" aria-live="polite">
+          <div className="reconnect-overlay__panel">
+            <span className="reconnect-overlay__spinner" aria-hidden="true" />
+            <span>{tr("reconectando ao host")}{reconnectAttempt > 0 ? tr(" — tentativa {0} de {1}", [reconnectAttempt, maxReconnectAttempts]) : ''}…
+            </span>
+          </div>
         </div>
       )}
-      {manual && (
-        <BatchDock
-          count={batchSelect.size}
-          onAct={(e) => {
-            const opens = selectionMenu(view, youSeat, batchSelect);
-            setMenu(opens?.kind === 'card' ? { objectId: opens.objectId, x: e.clientX, y: e.clientY } : null);
-            setBatchMenuAt(opens?.kind === 'batch' ? { x: e.clientX, y: e.clientY } : null);
-          }}
-          onClear={clearBatchSelect}
-        />
-      )}
+      <TableDragLayer view={view} you={youSeat} gesture={gestures.gesture} />
+      {/* principle 5: docks and notices float in the top right corner of your field, never over your hand (fieldCorner.ts) */}
+      <div className={['table-corner', view.turn.number === 0 ? 'table-corner--pregame' : ''].filter(Boolean).join(' ')} style={corner}>
+        {view.turn.number > 0 && (
+          <div className="table-corner__docks">
+            {manual && (
+              <BatchDock
+                count={batchSelect.size}
+                onAct={(e) => {
+                  const opens = selectionMenu(view, youSeat, batchSelect);
+                  setMenu(opens?.kind === 'card' ? { objectId: opens.objectId, x: e.clientX, y: e.clientY } : null);
+                  setBatchMenuAt(opens?.kind === 'batch' ? { x: e.clientX, y: e.clientY } : null);
+                }}
+                onClear={clearBatchSelect}
+              />
+            )}
+            {view.play === 'table' && (
+              <MarksDock
+                count={view.marks?.length ?? 0}
+                onClear={tableEdits ? () => table.act({ type: 'manual.clearMarks', seat: youSeat, turn: view.turn.number }) : undefined}
+              />
+            )}
+            <StackDockButton view={view} dock={stackDock} />
+          </div>
+        )}
+        {/* notices on the right, the stack's panel beside them: a long banner never squeezes the stack shut */}
+        <div className="table-corner__below">
+          <div className="table-corner__alerts">
+            {notice && (
+              <div className="table-notice" role="status" onClick={() => setNotice(null)}>
+                {notice}
+              </div>
+            )}
+            {error && (
+              <div className="banner banner--error">
+                <span>{errorMessage(error)}</span>
+                {onReportError && (
+                  <button type="button" className="banner__report" onClick={() => onReportError(error)}>{tr("Reportar")}</button>
+                )}
+              </div>
+            )}
+            {mode === 'network' && !connected && !retrying && (
+              <div className="banner banner--warning">
+                <span>{tr("desconectado do host")}{disconnectReason ? `. ${errorMessage(disconnectReason)}` : ''}</span>
+                <span className="banner__actions">
+                  <button type="button" className="banner__report" onClick={() => table.reconnect()}>{tr("Reconectar")}</button>
+                  {onLeave && (
+                    <button type="button" className="banner__report" onClick={onLeave}>{tr("Voltar ao lobby")}</button>
+                  )}
+                </span>
+              </div>
+            )}
+            {mode === 'network' && connected && visibleAway.map((seat) => {
+              const name = view.players[seat]?.name ?? tr("assento {0}", [seat]);
+              const tableMode = view.play === 'table';
+              const canPass = tableMode ? view.turn.number > 0 && view.turn.active === seat : deciding?.seat === seat && deciding.kind === 'priority';
+              const since = table.awaySince.get(seat);
+              return (
+                <div key={`away-${seat}`} className="banner banner--warning banner--away">
+                  <span>
+                    {since === undefined ? tr("{0} está ausente", [name]) : <>{tr("{0} está ausente há", [name])}{' '}<AwayFor since={since} /></>}
+                  </span>
+                  <span className="banner__actions">
+                    {canPass && (
+                      <button type="button" className="banner__report" onClick={() => table.awayAct(seat, 'pass')}>
+                        {tableMode ? tr("Passar o turno") : tr("Passar prioridade")}
+                      </button>
+                    )}
+                    {!tableMode && (
+                    <button
+                      type="button"
+                      className="banner__report"
+                      onClick={() => {
+                        if (window.confirm(tr("{0} passa a ser jogado por um bot. Continuar?", [name]))) {
+                          table.awayAct(seat, 'bot');
+                        }
+                      }}
+                    >{tr("Bot no lugar")}</button>
+                    )}
+                    <button
+                      type="button"
+                      className="banner__report"
+                      onClick={() => {
+                        if (window.confirm(tr("Eliminar {0} da partida (concede). Continuar?", [name]))) {
+                          table.awayAct(seat, 'concede');
+                        }
+                      }}
+                    >{tr("Eliminar")}</button>
+                  </span>
+                </div>
+              );
+            })}
+            {mode === 'network' && table.reclaimed !== null && (
+              <div className="banner banner--warning">
+                <span>{tr("{0} voltou (outro aparelho)", [view.players[table.reclaimed]?.name ?? tr("assento {0}", [table.reclaimed])])}</span>
+                <span className="banner__actions">
+                  <button type="button" className="banner__report" onClick={() => table.clearReclaimed()}>{tr("Ok")}</button>
+                </span>
+              </div>
+            )}
+            <UndoBanners table={table} view={view} />
+            {table.restarted && (
+              <div className="banner banner--warning">
+                <span>
+                  {view.players[table.restarted.by]?.name ?? tr("assento {0}", [table.restarted.by])}{tr("reiniciou a partida")}</span>
+                <span className="banner__actions">
+                  <button type="button" className="banner__report" onClick={() => table.clearRestarted()}>{tr("Ok")}</button>
+                </span>
+              </div>
+            )}
+          </div>
+          <StackDockPanel {...zones} dock={stackDock} />
+        </div>
+      </div>
 
       <aside className="sidebar" data-fx={fx.level}>
         <header className="sidebar__head"><span>{tr("Referência")}</span><h2>{tr("Cartas e zonas")}</h2></header>

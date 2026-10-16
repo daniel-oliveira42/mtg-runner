@@ -2013,8 +2013,10 @@ button:disabled {
 /* ---------------------------------------------------------------- layout */
 
 .table {
+  /* the side panel: inspector and your command zone only (polimento §4.1) */
+  --aside-w: 240px;
   display: grid;
-  grid-template-columns: 1fr 300px;
+  grid-template-columns: minmax(0, 1fr) var(--aside-w);
   grid-template-rows: var(--topbar-h) minmax(0, 1fr);
   /* the topbar spans the whole width: its controls never have to wrap */
   grid-template-areas:
@@ -2023,6 +2025,12 @@ button:disabled {
   height: 100%;
   gap: 1px;
   background: var(--line);
+}
+
+@media (min-width: 1441px) {
+  .table {
+    --aside-w: 300px;
+  }
 }
 
 .table--aside-collapsed {
@@ -2730,12 +2738,14 @@ button:disabled {
 
 .cmdzone__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
 
+/* the side panel is 240px on a 13" screen: the name gets its own line over the piles */
 .cmdzone__who {
-  flex: 1;
+  flex: 1 0 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2836,9 +2846,10 @@ button:disabled {
 }
 
 .cmdzone__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
 }
@@ -3218,6 +3229,49 @@ button:disabled {
   --corner: 50% 100%;
   /* its own layer under the strips: a chip's panel hangs over this board */
   z-index: 1;
+}
+
+/* Your field under the strips (polimento §4.1): the bar, your permanents,
+   your lands, and the hand at a fixed height on the bottom edge — always
+   whole, nothing over it (the docks float in the corner, fieldCorner.ts).
+   The seat itself never scrolls; the permanents' band does, past what fits.
+   Cards take their size from the height the seat has: what is left after
+   the bar, the hand, the section heads, paddings and gaps is shared by a
+   line of permanents and a line of lands a size down (0.8). The hand is
+   110px on a 13" screen (1280x600) and grows a little with taller ones. */
+.seats--strips > .seat--you {
+  --hand-h: clamp(110px, 18vh, 170px);
+  --you-fixed: 104px;
+  container-type: size;
+  overflow: hidden;
+}
+
+.seats--strips > .seat--you .zone--field .card {
+  --w: clamp(44px, calc((100cqh - var(--hand-h) - var(--you-fixed)) / 2.52), 120px);
+}
+
+.seats--strips > .seat--you .zone--back .card {
+  --w: clamp(36px, calc((100cqh - var(--hand-h) - var(--you-fixed)) / 2.52 * 0.8), 96px);
+}
+
+/* one line, as in the plan's sketch: creatures, then the support beside
+   them; a section with more than its share scrolls sideways (the "+N" for
+   the excess is division 1.1c's), so nothing hides below the fold */
+.seats--strips > .seat--you .zone--field {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.seats--strips > .seat--you > .zone--hand {
+  flex: 0 0 var(--hand-h);
+  height: var(--hand-h);
+  margin-top: auto;
+}
+
+.seats--strips > .seat--you .zone--hand .card {
+  --w: calc((var(--hand-h) - 22px) / 1.4);
 }
 
 /* priority / "sua vez" — pinned to the top-right of the whole seat */
@@ -4601,27 +4655,87 @@ button:disabled {
   background: rgba(201, 85, 106, 0.14);
 }
 
-/* The stack floats over the field (StackDock.tsx). A grid item of .table in
-   the body's own area, so it overlays the board without scrolling with it,
-   raised above your player bar so it never covers turn cues on the bar.
-   The wrapper lets clicks through; only the button and panel take them. */
-.stack-dock {
-  grid-area: body;
-  align-self: end;
-  justify-self: end;
-  position: relative;
+/* Principle 5 (polimento §3.1): docks and notices float in the top right
+   corner of your field — under your seat bar, above your hand, never over
+   it. A fixed layer at the table's level, as tall as your field
+   (fieldCorner.ts sets top/right/height/max-width inline): the row of docks,
+   and under it the notices and banners on the right with the stack's panel
+   beside them, each at most as tall as the field. Clicks pass through
+   everything but the docks, banners and panel themselves. */
+.table-corner {
+  position: fixed;
   z-index: 25;
-  max-height: 100%;
-  margin: 0 16px 12px 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
   pointer-events: none;
 }
 
-.stack-dock > * {
+.table-corner__docks > *,
+.table-corner__alerts > *,
+.table-corner__below > .stack-dock__panel {
   pointer-events: auto;
+}
+
+.table-corner__below {
+  flex: 1 1 0;
+  min-height: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.table-corner__alerts {
+  flex: 0 1 360px;
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+
+.table-corner__alerts:empty {
+  display: none;
+}
+
+/* the pregame: an away seat's "Eliminar" must stay clickable over the
+   roll and the mulligan stages (.firstplayer, .opening) */
+.table-corner--pregame {
+  z-index: 52;
+}
+
+.table-corner__docks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+/* banners were full-width rows under the topbar; in the corner they are cards */
+.table-corner .banner {
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  box-shadow: 0 10px 30px #000a;
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+}
+
+.table-corner .banner--error {
+  border-color: var(--danger);
+}
+
+.table-corner .banner__actions {
+  margin-left: auto;
 }
 
 .stack-dock__cta {
@@ -4679,11 +4793,11 @@ button:disabled {
 }
 
 .stack-dock__panel {
-  width: clamp(290px, 26vw, 360px);
-  max-height: calc(100% - var(--h-md) - var(--sp-3));
+  flex: 0 1 320px;
+  min-width: 0;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
-  min-height: 0;
   background: var(--surface-pop);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-pop);
@@ -4740,15 +4854,9 @@ button:disabled {
   animation: none;
 }
 
-/* Opposite corner from the stack: a "Stack" for the cards you've ctrl/cmd-clicked
+/* Next to the stack button: a "Stack" for the cards you've ctrl/cmd-clicked
    into a batch selection (BatchMenu.tsx), not the game's stack. */
 .batch-dock {
-  grid-area: body;
-  align-self: end;
-  justify-self: start;
-  position: relative;
-  z-index: 25;
-  margin: 0 0 12px 16px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -11113,10 +11221,10 @@ button.reveal-card:focus-visible,
   }
 }
 
-/* the drawer covers the board's right edge: the stack moves out from under it */
+/* the drawer covers the board's right edge: the corner moves out from under it */
 @media (max-width: 1200px) {
-  .table--aside-drawer:not(.table--aside-collapsed) .stack-dock {
-    margin-right: 316px;
+  .table--aside-drawer:not(.table--aside-collapsed) .table-corner {
+    margin-right: 300px;
   }
 }
 
@@ -11730,12 +11838,6 @@ body.is-table-dragging .card-counters {
 }
 
 .marks-dock {
-  grid-area: body;
-  align-self: end;
-  justify-self: center;
-  position: relative;
-  z-index: 25;
-  margin: 0 0 12px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -11771,12 +11873,7 @@ body.is-table-dragging .card-counters {
 }
 
 .table-notice {
-  position: fixed;
-  left: 50%;
-  top: calc(var(--topbar-h) + 14px);
-  transform: translateX(-50%);
-  z-index: 45;
-  max-width: min(560px, calc(100vw - 32px));
+  max-width: 100%;
   padding: 8px 14px;
   border-radius: var(--r-md);
   background: var(--panel);
