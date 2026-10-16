@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.62+95e0dce",
+    "date": "2026-10-16T18:14:49.931Z",
+    "highlights": [
+      "Nas configurações você escolhe o tamanho das cartas do seu campo (também com = e −), os terrenos acima ou abaixo das permanentes e a altura da mão"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.61+639db72",
     "date": "2026-10-16T17:36:12.994Z",
     "highlights": [
@@ -233,14 +241,6 @@
     "date": "2026-10-12T02:55:15.042Z",
     "highlights": [
       "Enhance FirstPlayerPanel and Table components with ownStartingRollSeat utility"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.32+bccee8e",
-    "date": "2026-10-12T02:40:18.648Z",
-    "highlights": [
-      "Prompts de escolha podem ser minimizados e os alvos aparecem agrupados por jogador"
     ],
     "fixes": []
   }
