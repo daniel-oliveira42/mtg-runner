@@ -3106,6 +3106,22 @@ button:disabled {
   grid-template-rows: var(--strip-h) minmax(0, 1fr);
 }
 
+/* The classic table (Vista → "Mesa clássica"): every seat, yours included,
+   one equal-size quadrant of the grid (ADR-023). 2 seats: two rows; 3: one
+   row; 4: 2x2. */
+.seats--classic.seats--2 {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.seats--classic.seats--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seats--classic.seats--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
 .opp-strips {
   display: grid;
   grid-template-columns: repeat(var(--strips, 3), minmax(0, 1fr));
@@ -3174,6 +3190,22 @@ button:disabled {
 }
 
 /* The wash comes from the edge farthest from the middle of the table. */
+.seats--classic.seats--4 .seat:nth-child(1) {
+  --corner: 0% 0%;
+}
+
+.seats--classic.seats--4 .seat:nth-child(2) {
+  --corner: 100% 0%;
+}
+
+.seats--classic.seats--4 .seat:nth-child(3) {
+  --corner: 0% 100%;
+}
+
+.seats--classic.seats--4 .seat:nth-child(4) {
+  --corner: 100% 100%;
+}
+
 .seat--strip:first-child {
   --corner: 0% 0%;
 }

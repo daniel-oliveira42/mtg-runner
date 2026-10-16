@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockwiseOpponents, tableSeatLayout } from '../src/game/seatOrder';
+import { classicSeatGrid, clockwiseOpponents, tableSeatLayout } from '../src/game/seatOrder';
 
 describe('opponent strips', () => {
   it.each([2, 3, 4, 5])('gives every opponent one strip, in turn order after you, with %i seats', (count) => {
@@ -15,5 +15,13 @@ describe('opponent strips', () => {
   it('starts with the seat right after yours', () => {
     expect(tableSeatLayout(4, 2).opponents).toEqual([3, 0, 1]);
     expect(tableSeatLayout(2, 1).opponents).toEqual([0]);
+  });
+});
+
+describe('classic table', () => {
+  it('keeps every seat the same size, you at the start of the last row', () => {
+    expect(classicSeatGrid(2, 0)).toEqual({ columns: 1, rows: 2, seats: [1, 0] });
+    expect(classicSeatGrid(3, 1)).toEqual({ columns: 3, rows: 1, seats: [1, 2, 0] });
+    expect(classicSeatGrid(4, 2)).toEqual({ columns: 2, rows: 2, seats: [3, 0, 2, 1] });
   });
 });

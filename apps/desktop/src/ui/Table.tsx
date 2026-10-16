@@ -7,7 +7,9 @@ import { errorMessage } from '../i18n/errors';
  * chips for artifacts, enchantments and lands. Your board takes the rest of
  * the body. The count of strips comes from the VIEW's player count, so a
  * two-seat table gets one wide strip. The automated table uses the same
- * layout (D1).
+ * layout (D1). The classic table (a setting picked in Vista) keeps every
+ * seat, you included, as one equal-size quadrant of a grid (ADR-023), each
+ * with its whole board; the opponents' piles stay in their seat bars.
  *
  * The sidebar, below the card inspector (which keeps most of the height):
  * your commander as a whole card with its tax (SidebarSeats.tsx) — the
@@ -94,7 +96,7 @@ import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay, type PileZone } from './ZoneOverlay';
 import { GameOver } from './GameOver';
 import { artOf } from '../game/setup';
-import { tableSeatLayout } from '../game/seatOrder';
+import { classicSeatGrid, tableSeatLayout } from '../game/seatOrder';
 import { FirstPlayerPanel } from './FirstPlayerPanel';
 import { OpeningHand } from './OpeningHand';
 import { priorityCue } from './format';
@@ -438,6 +440,7 @@ export function Table({
   const active = view.players[view.turn.active]?.name ?? '';
   const nSeats = view.players.length;
   const { opponents } = tableSeatLayout(nSeats, youSeat);
+  const classic = classicSeatGrid(nSeats, youSeat);
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
   const onBodyPointerDown = (e: ReactPointerEvent) => {
     onCombatPointerDown?.(e);
@@ -670,7 +673,16 @@ export function Table({
             <span role="status">{host ? tr("Encaixar em {0}", [host.name]) : attachmentDrag.detach ? tr("Soltar equipamento") : tr("Arraste até uma criatura")}</span>
           </div>;
         })(), document.body)}
-        {vista.kind === 'mesa' ? (
+        {vista.kind === 'mesa' && settings.tableLayout === 'classica' ? (
+          <div
+            className={`seats seats--classic seats--${classic.seats.length}${nSeats >= 3 ? ' seats--compact' : ''}`}
+            style={{ '--seat-columns': classic.columns } as CSSProperties}
+          >
+            {classic.seats.map((seat) => (
+              <SeatPanel key={seat} {...seatProps(seat)} />
+            ))}
+          </div>
+        ) : vista.kind === 'mesa' ? (
           <div className="seats seats--strips seats--compact" style={{ '--strips': opponents.length } as CSSProperties}>
             <div className="opp-strips">
               {opponents.map((seat) => (

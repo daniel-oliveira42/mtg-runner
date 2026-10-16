@@ -1004,12 +1004,10 @@ export const en = {
   "Novidades": "What's new",
   "entendi": "got it",
   "Passe geral (F6)": "Pass turn (F6)",
-  "Vista: mesa": "View: table",
   "Vista: {0}": "View: {0}",
   "Ativo:": "Active:",
   "kit manual": "manual tools",
   "Vista": "View",
-  "Mesa inteira": "Full table",
   "painel lateral": "sidebar",
   "Ocultar o painel lateral": "Hide sidebar",
   "Mostrar o painel lateral": "Show sidebar",
@@ -1380,5 +1378,11 @@ export const en = {
   "{0} — na mão, revelada": "{0} — in hand, revealed",
   "nenhuma criatura": "no creatures",
   "{0} virado(s)": "{0} tapped",
-  "{0} terreno(s) desvirado(s) que gera(m) {1}": "{0} untapped land(s) that make {1}"
+  "{0} terreno(s) desvirado(s) que gera(m) {1}": "{0} untapped land(s) that make {1}",
+  "Vista: mesa em faixas": "View: strips",
+  "Vista: mesa clássica": "View: classic table",
+  "Os oponentes em faixas no topo, o seu campo com o resto": "Opponents in strips at the top, your battlefield below",
+  "Mesa em faixas": "Table in strips",
+  "Todos os assentos do mesmo tamanho, cada um com o campo inteiro": "Every seat the same size, each with its whole battlefield",
+  "Mesa clássica": "Classic table"
 } as const;

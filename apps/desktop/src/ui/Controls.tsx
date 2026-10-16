@@ -6,7 +6,7 @@ import { tr } from '../i18n';
  * popovers (Popover.tsx): one open at a time, Escape or a click outside
  * closes them. Vista/painel state comes from App so Table owns the layout.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   CircleHelp,
   ChevronDown,
@@ -15,6 +15,7 @@ import {
   FastForward,
   Flag,
   LayoutGrid,
+  LayoutPanelTop,
   LogOut,
   MessageSquareWarning,
   PanelRight,
@@ -32,6 +33,7 @@ import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
 import { myUndoAnchor, summarizeUndo } from '../game/undo';
+import { getSettings, subscribeSettings, updateSettings, type TableLayout } from '../game/settings';
 import { Icon } from './Icon';
 import { MenuGroup, MenuItem } from './Menu';
 import { PopoverPanel, usePopover } from './Popover';
@@ -138,8 +140,15 @@ export function Controls({
     if (!morePop.open) setConcedeArmed(false);
   }, [morePop.open]);
 
+  // the whole-table layout is a remembered setting, so focusing a seat and
+  // coming back (or combat snapping to the table) keeps it
+  const { tableLayout } = useSyncExternalStore(subscribeSettings, getSettings);
+  const pickTable = (layout: TableLayout) => {
+    updateSettings({ tableLayout: layout });
+    pickVista({ kind: 'mesa' });
+  };
   const vistaTitle =
-    vista.kind === 'mesa' ? tr("Vista: mesa") : vista.kind === 'you' ? tr("Vista: só eu") : tr("Vista: {0}", [opponents.find((o) => o.seat === vista.seat)?.name ?? tr("foco")]);
+    vista.kind === 'mesa' ? (tableLayout === 'classica' ? tr("Vista: mesa clássica") : tr("Vista: mesa em faixas")) : vista.kind === 'you' ? tr("Vista: só eu") : tr("Vista: {0}", [opponents.find((o) => o.seat === vista.seat)?.name ?? tr("foco")]);
   const pickVista = (v: TableVista) => {
     onVista(v);
     vistaPop.setOpen(false);
@@ -240,10 +249,17 @@ export function Controls({
           <PopoverPanel pop={vistaPop} className="menu" label={tr("Vista")}>
             <MenuGroup label={tr("Vista")}>
               <MenuItem
+                icon={LayoutPanelTop}
+                checked={vista.kind === 'mesa' && tableLayout === 'faixas'}
+                title={tr("Os oponentes em faixas no topo, o seu campo com o resto")}
+                onClick={() => pickTable('faixas')}
+              >{tr("Mesa em faixas")}</MenuItem>
+              <MenuItem
                 icon={LayoutGrid}
-                checked={vista.kind === 'mesa'}
-                onClick={() => pickVista({ kind: 'mesa' })}
-              >{tr("Mesa inteira")}</MenuItem>
+                checked={vista.kind === 'mesa' && tableLayout === 'classica'}
+                title={tr("Todos os assentos do mesmo tamanho, cada um com o campo inteiro")}
+                onClick={() => pickTable('classica')}
+              >{tr("Mesa clássica")}</MenuItem>
               <MenuItem hue={youSeat} checked={vista.kind === 'you'} onClick={() => pickVista({ kind: 'you' })}>{tr("Só o meu campo")}</MenuItem>
               {opponents.map((o) => (
                 <MenuItem

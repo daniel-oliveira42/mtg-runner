@@ -1005,12 +1005,10 @@ export const pt: Record<keyof typeof en, string> = {
   "Novidades": "Novidades",
   "entendi": "entendi",
   "Passe geral (F6)": "Passe geral (F6)",
-  "Vista: mesa": "Vista: mesa",
   "Vista: {0}": "Vista: {0}",
   "Ativo:": "Ativo:",
   "kit manual": "kit manual",
   "Vista": "Vista",
-  "Mesa inteira": "Mesa inteira",
   "painel lateral": "painel lateral",
   "Ocultar o painel lateral": "Ocultar o painel lateral",
   "Mostrar o painel lateral": "Mostrar o painel lateral",
@@ -1381,5 +1379,11 @@ export const pt: Record<keyof typeof en, string> = {
   "{0} — na mão, revelada": "{0} — na mão, revelada",
   "nenhuma criatura": "nenhuma criatura",
   "{0} virado(s)": "{0} virado(s)",
-  "{0} terreno(s) desvirado(s) que gera(m) {1}": "{0} terreno(s) desvirado(s) que gera(m) {1}"
+  "{0} terreno(s) desvirado(s) que gera(m) {1}": "{0} terreno(s) desvirado(s) que gera(m) {1}",
+  "Vista: mesa em faixas": "Vista: mesa em faixas",
+  "Vista: mesa clássica": "Vista: mesa clássica",
+  "Os oponentes em faixas no topo, o seu campo com o resto": "Os oponentes em faixas no topo, o seu campo com o resto",
+  "Mesa em faixas": "Mesa em faixas",
+  "Todos os assentos do mesmo tamanho, cada um com o campo inteiro": "Todos os assentos do mesmo tamanho, cada um com o campo inteiro",
+  "Mesa clássica": "Mesa clássica"
 };
