@@ -4881,14 +4881,174 @@
     "b349f018-c20b-48b0-9e65-d5fd56b24b88": "https://cards.scryfall.io/normal/front/f/f/ff4411bc-ed4e-4d54-9e1b-21fc77b0e415.jpg?1783909633",
     "4eb813fd-2d5a-4b02-8193-662681ef4e7d": "https://cards.scryfall.io/normal/front/1/1/114d2180-093b-4838-97ad-badbc8ee50b0.jpg?1783913032",
     "34515b16-c9a4-4f98-8c77-416a7a523407": "https://cards.scryfall.io/normal/front/5/3/537d2b05-3f52-45d6-8fe3-26282085d0c6.jpg?1783915706",
+    "token:warrior-1-1:creature-warrior-w:14pm6cr": "https://cards.scryfall.io/normal/front/3/0/3053e02b-7157-4fb6-9427-d64a68ea29c3.jpg?1783909134",
     "token:warrior-1-1": "https://cards.scryfall.io/normal/front/3/0/3053e02b-7157-4fb6-9427-d64a68ea29c3.jpg?1783909134",
+    "token:angel-3-3:creature-angel-w:8tvkkk": "https://cards.scryfall.io/normal/front/d/3/d3d8c502-e053-425f-ba40-27a627ca12a0.jpg?1783911529",
     "token:angel-3-3": "https://cards.scryfall.io/normal/front/d/3/d3d8c502-e053-425f-ba40-27a627ca12a0.jpg?1783911529",
-    "token:spirit-1-1": "https://cards.scryfall.io/normal/front/6/f/6f5a5786-e2be-4bb0-b971-81d1d5cc8f52.jpg?1783903574",
-    "token:angel-4-4": "https://cards.scryfall.io/normal/front/9/8/9864812a-b3b1-4e12-8737-0795cdff994c.jpg?1783902808",
+    "token:treasure:artifact-treasure-:9zzlfq": "https://cards.scryfall.io/normal/front/d/1/d1892b78-7663-4cbd-a732-9a4b0b18d4c8.jpg?1785498054",
     "token:treasure": "https://cards.scryfall.io/normal/front/d/1/d1892b78-7663-4cbd-a732-9a4b0b18d4c8.jpg?1785498054",
+    "token:spirit-1-1:creature-spirit-w:8tvkkk": "https://cards.scryfall.io/normal/front/6/f/6f5a5786-e2be-4bb0-b971-81d1d5cc8f52.jpg?1783903574",
+    "token:spirit-1-1": "https://cards.scryfall.io/normal/front/6/f/6f5a5786-e2be-4bb0-b971-81d1d5cc8f52.jpg?1783903574",
+    "token:angel-4-4:creature-angel-w:26lfy8": "https://cards.scryfall.io/normal/front/9/8/9864812a-b3b1-4e12-8737-0795cdff994c.jpg?1783902808",
+    "token:angel-4-4": "https://cards.scryfall.io/normal/front/9/8/9864812a-b3b1-4e12-8737-0795cdff994c.jpg?1783902808",
+    "token:angel-4-4:creature-angel-w:8tvkkk": "https://cards.scryfall.io/normal/front/9/8/9864812a-b3b1-4e12-8737-0795cdff994c.jpg?1783902808",
+    "token:elephant-3-3:creature-elephant-g": "https://cards.scryfall.io/normal/front/e/9/e96f22c0-b9c8-418a-8224-e7d0b2841bd2.jpg?1783902808",
     "token:elephant-3-3": "https://cards.scryfall.io/normal/front/e/9/e96f22c0-b9c8-418a-8224-e7d0b2841bd2.jpg?1783902808",
+    "token:human-1-1:creature-human-w": "https://cards.scryfall.io/normal/front/5/0/5054bb15-ddd5-4e5e-a9fd-6bdf255f7fd3.jpg?1783906807",
     "token:human-1-1": "https://cards.scryfall.io/normal/front/5/0/5054bb15-ddd5-4e5e-a9fd-6bdf255f7fd3.jpg?1783906807"
   },
+  "tokens": [
+    {
+      "name": "Warrior",
+      "colors": [
+        "W"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Warrior"
+      ],
+      "keywords": [
+        "vigilance"
+      ],
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "name": "Angel",
+      "colors": [
+        "W"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Angel"
+      ],
+      "keywords": [
+        "flying"
+      ],
+      "power": 3,
+      "toughness": 3
+    },
+    {
+      "name": "Treasure",
+      "colors": [],
+      "types": [
+        "Artifact"
+      ],
+      "subtypes": [
+        "Treasure"
+      ],
+      "keywords": [],
+      "script": {
+        "abilities": [
+          {
+            "kind": "mana",
+            "cost": {
+              "tap": true,
+              "sacrificeSelf": true
+            },
+            "produces": [
+              {
+                "amount": 1,
+                "types": [
+                  "W",
+                  "U",
+                  "B",
+                  "R",
+                  "G"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Spirit",
+      "colors": [
+        "W"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Spirit"
+      ],
+      "keywords": [
+        "flying"
+      ],
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "name": "Angel",
+      "colors": [
+        "W"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Angel"
+      ],
+      "keywords": [
+        "flying",
+        "vigilance"
+      ],
+      "power": 4,
+      "toughness": 4
+    },
+    {
+      "name": "Angel",
+      "colors": [
+        "W"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Angel"
+      ],
+      "keywords": [
+        "flying"
+      ],
+      "power": 4,
+      "toughness": 4
+    },
+    {
+      "name": "Elephant",
+      "colors": [
+        "G"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elephant"
+      ],
+      "keywords": [],
+      "power": 3,
+      "toughness": 3
+    },
+    {
+      "name": "Human",
+      "colors": [
+        "W"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human"
+      ],
+      "keywords": [],
+      "power": 1,
+      "toughness": 1
+    }
+  ],
   "stats": {
     "total": 100,
     "distinct": 75,

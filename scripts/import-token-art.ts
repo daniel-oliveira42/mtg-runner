@@ -1,13 +1,14 @@
 /**
- * Targeted fetch of the exact Scryfall token printings curated in
- * `packages/cards/src/tokenArt.ts`.   `pnpm cards:tokens`   (ADR-053)
+ * Fetch of the Scryfall token printings the database points at: every token
+ * a card relates to (`all_parts`, stored by `pnpm cards:import` in
+ * `token_parts`) plus the ones curated in `packages/cards/src/tokenArt.ts`.
+ * `pnpm cards:tokens`   (ADR-053)
  *
  * The main bulk import (`pnpm cards:import`) never contains tokens: Scryfall's
  * `oracle_cards` bulk excludes them entirely, and switching to `default_cards`
  * to get them would balloon the import from ~30s/24 MB to every printing of
  * every card. Instead this hits Scryfall's `/cards/collection` endpoint (up to
- * 75 ids per request) for just the hand-picked print ids `pnpm cards:script`
- * validates, and writes them into the same `cards`/`faces`/`printings` tables
+ * 75 ids per request) for just those print ids, and writes them into the same `cards`/`faces`/`printings` tables
  * the bulk import uses — so `art` lookups don't care where a row came from.
  *
  * Run after `pnpm cards:import` and before `pnpm cards:script`.
@@ -30,7 +31,7 @@ function chunks<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-async function fetchCollection(ids: string[]): Promise<ScryfallCard[]> {
+async function fetchCollection(ids: string[]): Promise<{ cards: ScryfallCard[]; notFound: string[] }> {
   const res = await fetch('https://api.scryfall.com/cards/collection', {
     method: 'POST',
     headers: { 'User-Agent': UA, 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -38,26 +39,42 @@ async function fetchCollection(ids: string[]): Promise<ScryfallCard[]> {
   });
   if (!res.ok) throw new Error(`cards/collection: HTTP ${res.status}`);
   const body = (await res.json()) as { data: ScryfallCard[]; not_found?: { id: string }[] };
-  if (body.not_found?.length) console.error(`  não encontrados no Scryfall: ${body.not_found.map((n) => n.id).join(', ')}`);
-  return body.data;
+  return { cards: body.data, notFound: body.not_found?.map((n) => n.id) ?? [] };
 }
+
+/** Scryfall asks for 50–100 ms between requests. */
+const pause = () => new Promise((r) => setTimeout(r, 100));
 
 async function main(): Promise<void> {
   if (!existsSync(DB_PATH)) throw new Error(`${DB_PATH} não existe — rode pnpm cards:import antes`);
-  const printIds = [...new Set(Object.values(TOKEN_ART).map((e) => e.printId))];
   const db: Db = openDatabase(DB_PATH);
+  const curated = Object.values(TOKEN_ART).map((e) => e.printId);
+  const related = (db.prepare('SELECT DISTINCT token_print_id FROM token_parts').all() as { token_print_id: string }[]).map(
+    (r) => r.token_print_id,
+  );
+  const printIds = [...new Set([...curated, ...related])];
+  console.log(`${related.length} fichas relacionadas a cartas, ${curated.length} curadas`);
 
   let kept = 0;
-  for (const batch of chunks(printIds, 75)) {
-    const cards = await fetchCollection(batch);
+  const notFound: string[] = [];
+  const batches = chunks(printIds, 75);
+  for (const [i, batch] of batches.entries()) {
+    if (i > 0) await pause();
+    const { cards, notFound: missing } = await fetchCollection(batch);
+    notFound.push(...missing);
     const rows = cards.map(toTokenRow).filter((r): r is ImportRow => r !== null);
     if (rows.length) insertBatch(db, rows);
     kept += rows.length;
+    process.stdout.write(`\r  ${i + 1}/${batches.length} lotes · ${kept} gravadas`);
   }
+  process.stdout.write('\n');
 
   const total = countCards(db);
   db.close();
-  console.log(`fichas: ${kept}/${printIds.length} print_ids gravados`);
+  console.log(`fichas: ${kept}/${printIds.length} print_ids gravados (o resto não é ficha que a engine modele)`);
+  if (notFound.length) console.log(`  não encontrados no Scryfall: ${notFound.length}`);
+  const missingCurated = curated.filter((id) => notFound.includes(id));
+  if (missingCurated.length) console.error(`  curadas não encontradas: ${missingCurated.join(', ')}`);
   console.log(`total na tabela cards: ${total}`);
 }
 

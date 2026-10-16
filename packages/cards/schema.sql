@@ -33,6 +33,16 @@ CREATE TABLE IF NOT EXISTS printings (
   image_url_back    TEXT
 );
 
+-- The tokens Scryfall relates to a card (`all_parts`, component "token"), by
+-- token printing. Written by `pnpm cards:import`; the printings themselves
+-- (layout "token" / "double_faced_token" in `cards`) by `pnpm cards:tokens`.
+CREATE TABLE IF NOT EXISTS token_parts (
+  oracle_id       TEXT NOT NULL REFERENCES cards(oracle_id),
+  token_print_id  TEXT NOT NULL,
+  token_name      TEXT NOT NULL,          -- picks the face of a double-faced token
+  PRIMARY KEY (oracle_id, token_print_id)
+);
+
 -- Hand-written or transpiled scripts (the JSON effect algebra), keyed by oracle id + face.
 CREATE TABLE IF NOT EXISTS scripts (
   oracle_id   TEXT NOT NULL,

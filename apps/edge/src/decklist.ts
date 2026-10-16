@@ -5,8 +5,17 @@
  * populated by `pnpm cards:sync-d1` from `data/cards.sqlite` (`apps/edge/
  * schema.sql`); this module only reads it.
  */
-import type { CardDefinition, DeckEntry, OracleId } from '@mtg-runner/engine';
-import { fetchPrintingArt, parseDecklist, printKey, type ParsedLine, type PrintingArt, type PrintingHint } from '@mtg-runner/cards';
+import type { CardDefinition, DeckEntry, OracleId, TokenSpec } from '@mtg-runner/engine';
+import {
+  deckTokens,
+  fetchPrintingArt,
+  parseDecklist,
+  printKey,
+  type CardToken,
+  type ParsedLine,
+  type PrintingArt,
+  type PrintingHint,
+} from '@mtg-runner/cards';
 import type { DeckBundle } from './bundles';
 
 export type DecklistResolution =
@@ -26,6 +35,29 @@ interface CardsRow {
 const LOOKUP_SQL =
   'SELECT c.oracle_id, c.name, c.definition_json, c.art, c.art_back ' +
   'FROM card_names n JOIN cards c ON c.oracle_id = n.oracle_id WHERE n.name_lower = ?';
+
+interface TokenRow {
+  spec_json: string;
+  art: string | null;
+}
+
+const TOKENS_SQL = 'SELECT spec_json, art FROM card_tokens WHERE oracle_id = ? ORDER BY rowid';
+
+/**
+ * Each card's tokens, as `pnpm cards:sync-d1` resolved them. Never throws: a
+ * D1 synced before `card_tokens` existed resolves the deck without tokens.
+ */
+async function tokensOf(db: D1Database, oracleIds: OracleId[]): Promise<CardToken[][]> {
+  try {
+    const stmt = db.prepare(TOKENS_SQL);
+    const results = await db.batch<TokenRow>(oracleIds.map((id) => stmt.bind(id)));
+    return results.map((res) =>
+      res.results.map((r) => ({ spec: JSON.parse(r.spec_json) as TokenSpec, ...(r.art ? { art: r.art } : {}) })),
+    );
+  } catch {
+    return [];
+  }
+}
 
 export interface ResolveDecklistOptions {
   fetchImpl?: typeof fetch;
@@ -129,6 +161,9 @@ export async function resolveDecklist(
     }
   }
 
+  const { tokens, art: tokenArt } = deckTokens(await tokensOf(db, [...defs.keys()]));
+  for (const [id, src] of Object.entries(tokenArt)) art[id] ??= src;
+
   const isLand = (d: CardDefinition) => d.faces[0]?.types.includes('Land') ?? false;
   const nonland = [...defs.values()].filter((d) => !isLand(d));
   const scripted = nonland.filter((d) => !!d.faces[0]?.script && !d.faces[0]?.script.manualOnly);
@@ -142,6 +177,7 @@ export async function resolveDecklist(
     ...(Object.keys(artBack).length ? { artBack } : {}),
     ...(Object.keys(printArt).length ? { printArt } : {}),
     ...(Object.keys(printArtBack).length ? { printArtBack } : {}),
+    ...(tokens.length ? { tokens } : {}),
     stats: { total, distinct: defs.size, scripted: scripted.length, unscripted: nonland.length - scripted.length },
   };
   return { ok: true, deck };

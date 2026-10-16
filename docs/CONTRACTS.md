@@ -144,6 +144,15 @@ Ainda em aberto (ver `docs/ROADMAP.md`): regra das lendas e a escolha "para a zo
 
 `pnpm cards:deck` exporta `DeckBundle` (lista, definições, URL de arte do Scryfall). O browser faz lazy-load; JPEG de carta não entra no git nem no `dist`. Anotação `(SET) número` na decklist escolhe a impressão. Comandante no bundle é por oracle id.
 
+Fichas do deck: `DeckBundle.tokens?: TokenSpec[]` lista as fichas que as cartas do deck criam, nos três caminhos (`pnpm cards:deck`, `/claim` com `decklistText`, `POST /decks/resolve`). A arte de cada uma vai no próprio `art`, sob `tokenOracleId(spec)` e, se livre, sob `tokenArtId(spec)`. A lista sai de `cardTokens`/`deckTokens` (`packages/cards/src/cardTokens.ts`):
+
+- entram as fichas dos scripts (`collectTokenSpecs`) e as relações `all_parts` do Scryfall (componente `token`) de **todas** as cartas do banco;
+- uma relação igual a uma ficha de script ou da paleta da engine (nome, P/T, cores, tipos e subtipos) usa a spec dela, então o Treasure relacionado sai com a habilidade de mana;
+- a arte curada (`TOKEN_ART`) vence a da impressão relacionada;
+- ficha sem tipo (a "Copy" do Scryfall) não entra; carta sem relação fica só com os caminhos sem sugestão.
+
+Pipeline: `cards:import` grava as relações em `token_parts`; `cards:tokens` busca todas as impressões de ficha relacionadas mais as curadas (`/cards/collection`), inclusive fichas de duas faces, guardadas pelo print id. Impressão de ficha nunca responde a busca por nome (`getCardByName`, `searchCards`) nem vai para `cards`/`card_names` no D1. `cards:sync-d1` grava a lista já resolvida de cada carta em `card_tokens` (D1) e reescreve a tabela inteira; o resolvedor do edge só junta as linhas e, num D1 sem `card_tokens`, resolve o deck sem fichas.
+
 Oficina (deck builder): o cliente busca cartas ao vivo no Scryfall (`api.scryfall.com`, uma requisição por vez, cache em memória) e guarda os decks no `localStorage` (`mtg-runner.customDecks`) como lista por nome mais um cache de metadados. Nada disso vira `CardDefinition` no cliente: para jogar, a lista vira texto de decklist e o edge resolve no D1, o mesmo resolver do `/claim`.
 
 - Online: a aba "Meus decks" da sala de espera manda o texto pelo `/claim` (`decklistText`).

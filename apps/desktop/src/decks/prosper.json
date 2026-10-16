@@ -5849,10 +5849,15 @@
     "584cf0fd-112a-4ca6-9c0e-1f3228a7d325": "https://cards.scryfall.io/normal/front/5/b/5bca43d8-7c69-47f4-8f82-48dd2b6a7cba.jpg?1785981560",
     "3567c3c8-b3c7-45b7-935b-b1fdbc973720": "https://cards.scryfall.io/normal/front/7/1/71067239-d46f-4201-a91c-6aa4c41fa8b1.jpg?1783903232",
     "a7d8c99c-cd44-4bad-82e6-7c7cff9bd89f": "https://cards.scryfall.io/normal/front/9/a/9a47999c-12d5-4e1a-a9c1-40a1757007f1.jpg?1783916978",
+    "token:treasure:artifact-treasure-:9zzlfq": "https://cards.scryfall.io/normal/front/d/1/d1892b78-7663-4cbd-a732-9a4b0b18d4c8.jpg?1785498054",
     "token:treasure": "https://cards.scryfall.io/normal/front/d/1/d1892b78-7663-4cbd-a732-9a4b0b18d4c8.jpg?1785498054",
+    "token:food:artifact-food-:1eonili": "https://cards.scryfall.io/normal/front/2/7/276dedb8-3d41-499c-8804-bb1471fcb06f.jpg?1786586750",
     "token:food": "https://cards.scryfall.io/normal/front/2/7/276dedb8-3d41-499c-8804-bb1471fcb06f.jpg?1786586750",
+    "token:clue:artifact-clue-:1dv5pkp": "https://cards.scryfall.io/normal/front/5/e/5e644586-888f-4e2e-8d66-8aa02bd79ec1.jpg?1783902798",
     "token:clue": "https://cards.scryfall.io/normal/front/5/e/5e644586-888f-4e2e-8d66-8aa02bd79ec1.jpg?1783902798",
+    "token:dinosaur-3-1:creature-dinosaur-r": "https://cards.scryfall.io/normal/front/c/7/c75c01ea-427d-4401-b5b0-166e87c4585e.jpg?1783911527",
     "token:dinosaur-3-1": "https://cards.scryfall.io/normal/front/c/7/c75c01ea-427d-4401-b5b0-166e87c4585e.jpg?1783911527",
+    "token:servo-1-1:artifact-creature-servo-": "https://cards.scryfall.io/normal/front/5/7/57890ef7-9006-47b9-9f8b-42b665123607.jpg?1783906794",
     "token:servo-1-1": "https://cards.scryfall.io/normal/front/5/7/57890ef7-9006-47b9-9f8b-42b665123607.jpg?1783906794"
   },
   "artBack": {
@@ -5860,6 +5865,126 @@
     "5df44b8d-b337-49d8-8427-34253f52cb47": "https://cards.scryfall.io/normal/front/3/1/315cbbf7-a2ad-4565-9877-1e903d7fd797.jpg?1783915066",
     "9f50ec9f-78e6-403f-8f41-84d603fee0eb": "https://cards.scryfall.io/normal/front/a/1/a128e6d1-b90f-45a1-b587-f8c29bd0ec8c.jpg?1783909470"
   },
+  "tokens": [
+    {
+      "name": "Treasure",
+      "colors": [],
+      "types": [
+        "Artifact"
+      ],
+      "subtypes": [
+        "Treasure"
+      ],
+      "keywords": [],
+      "script": {
+        "abilities": [
+          {
+            "kind": "mana",
+            "cost": {
+              "tap": true,
+              "sacrificeSelf": true
+            },
+            "produces": [
+              {
+                "amount": 1,
+                "types": [
+                  "W",
+                  "U",
+                  "B",
+                  "R",
+                  "G"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Food",
+      "colors": [],
+      "types": [
+        "Artifact"
+      ],
+      "subtypes": [
+        "Food"
+      ],
+      "keywords": [],
+      "script": {
+        "abilities": [
+          {
+            "kind": "activated",
+            "cost": {
+              "mana": "{2}",
+              "tap": true,
+              "sacrificeSelf": true
+            },
+            "effect": {
+              "op": "gainLife",
+              "player": "controller",
+              "amount": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Clue",
+      "colors": [],
+      "types": [
+        "Artifact"
+      ],
+      "subtypes": [
+        "Clue"
+      ],
+      "keywords": [],
+      "script": {
+        "abilities": [
+          {
+            "kind": "activated",
+            "cost": {
+              "mana": "{2}",
+              "sacrificeSelf": true
+            },
+            "effect": {
+              "op": "draw",
+              "player": "controller",
+              "count": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Dinosaur",
+      "colors": [
+        "R"
+      ],
+      "types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Dinosaur"
+      ],
+      "keywords": [],
+      "power": 3,
+      "toughness": 1
+    },
+    {
+      "name": "Servo",
+      "colors": [],
+      "types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Servo"
+      ],
+      "keywords": [],
+      "power": 1,
+      "toughness": 1
+    }
+  ],
   "stats": {
     "total": 100,
     "distinct": 84,

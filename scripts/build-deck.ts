@@ -18,11 +18,10 @@
 import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectTokenSpecs, tokenArtId, type CardDefinition, type DeckEntry, type OracleId } from '@mtg-runner/engine';
+import { tokenOracleId, type CardDefinition, type DeckEntry, type OracleId } from '@mtg-runner/engine';
 import { parseDecklist, type ParsedLine } from '../packages/cards/src/decklist';
 import { fetchPrintingArt, printKey, type PrintingArt, type PrintingHint } from '../packages/cards/src/printings';
-import { getCardByName, getDefinition, getPrinting, openDatabase, type Db } from '../packages/cards/src/db';
-import { TOKEN_ART } from '../packages/cards/src/tokenArt';
+import { getCardByName, getDefinition, openDatabase, tokensOfDeck, type Db } from '../packages/cards/src/db';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
@@ -104,19 +103,11 @@ async function exportDeck(db: Db, listPath: string): Promise<void> {
     process.exit(1);
   }
 
-  // Fichas (ADR-053): toda ficha que os scripts/atalhos do deck podem criar,
-  // com arte curada de propósito em `packages/cards/src/tokenArt.ts`.
-  const tokensMissingArt: string[] = [];
-  for (const def of defs.values()) {
-    for (const spec of collectTokenSpecs(def)) {
-      const id = tokenArtId(spec);
-      if (art[id]) continue;
-      const entry = TOKEN_ART[id];
-      const printing = entry ? getPrinting(db, entry.printId) : null;
-      if (printing?.imageUrl) art[id] = printing.imageUrl;
-      else tokensMissingArt.push(`${spec.name} (${id})`);
-    }
-  }
+  // Fichas: as que os scripts do deck criam e as que o Scryfall relaciona às
+  // cartas (`all_parts`), com a arte curada (ADR-053) ou a da impressão.
+  const { tokens, art: tokenArt } = tokensOfDeck(db, [...defs.values()]);
+  for (const [id, src] of Object.entries(tokenArt)) art[id] ??= src;
+  const tokensMissingArt = tokens.filter((t) => !art[tokenOracleId(t)]).map((t) => t.name);
 
   const isLand = (d: CardDefinition) => d.faces[0]?.types.includes('Land') ?? false;
   const nonland = [...defs.values()].filter((d) => !isLand(d));
@@ -132,6 +123,7 @@ async function exportDeck(db: Db, listPath: string): Promise<void> {
     ...(Object.keys(artBack).length ? { artBack } : {}),
     ...(Object.keys(printArt).length ? { printArt } : {}),
     ...(Object.keys(printArtBack).length ? { printArtBack } : {}),
+    ...(tokens.length ? { tokens } : {}),
     stats: { total, distinct: defs.size, scripted: scripted.length, unscripted: nonland.length - scripted.length },
   };
 
@@ -141,7 +133,7 @@ async function exportDeck(db: Db, listPath: string): Promise<void> {
 
   console.log(`${deckName}: ${total} cartas (${defs.size} distintas), comandante: ${commanders.length}`);
   console.log(`  não-terrenos scriptados: ${scripted.length}/${nonland.length}  (o bot só conjura os scriptados)`);
-  if (tokensMissingArt.length) console.log(`  fichas sem arte curada: ${tokensMissingArt.join(', ')}`);
+  console.log(`  fichas: ${tokens.length}${tokensMissingArt.length ? ` (sem arte: ${tokensMissingArt.join(', ')})` : ''}`);
   console.log(`  bundle: ${out}`);
 }
 

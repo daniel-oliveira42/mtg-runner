@@ -10,7 +10,9 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { manaValue, parseManaCost, type CardDefinition, type FaceScript, type OracleId } from '@mtg-runner/engine';
-import type { ImportRow } from './import';
+import { cardTokens, deckTokens, toTokenSpec, tokenFaceIndex, type CardToken } from './cardTokens';
+import { TOKEN_LAYOUTS, type ImportRow } from './import';
+import { TOKEN_ART } from './tokenArt';
 
 export type Db = DatabaseSync;
 
@@ -66,6 +68,8 @@ export function insertBatch(db: Db, rows: ImportRow[]): void {
    * external-content index. Never DELETE FROM faces_fts directly: that corrupts it.
    */
   const dropFaces = db.prepare('DELETE FROM faces WHERE oracle_id = ?');
+  const dropParts = db.prepare('DELETE FROM token_parts WHERE oracle_id = ?');
+  const part = db.prepare('INSERT OR IGNORE INTO token_parts (oracle_id, token_print_id, token_name) VALUES (?, ?, ?)');
 
   db.exec('BEGIN');
   try {
@@ -88,6 +92,8 @@ export function insertBatch(db: Db, rows: ImportRow[]): void {
       }
       const p = r.printing;
       printing.run(p.print_id, p.oracle_id, p.set_code, p.collector_number, p.image_url, p.image_url_back);
+      dropParts.run(c.oracle_id);
+      for (const t of r.tokenParts) part.run(t.oracle_id, t.token_print_id, t.token_name);
     }
     db.exec('COMMIT');
   } catch (e) {
@@ -122,6 +128,9 @@ const CARD_SELECT = `
   JOIN faces f ON f.oracle_id = c.oracle_id AND f.face_index = 0
   LEFT JOIN printings p ON p.oracle_id = c.oracle_id`;
 
+/** Token printings share the tables with real cards; a name lookup or a search never means them. */
+const NOT_TOKEN = `c.layout NOT IN (${TOKEN_LAYOUTS.map((l) => `'${l}'`).join(', ')})`;
+
 function toCardRow(r: Record<string, unknown>): CardRow {
   return {
     oracleId: String(r['oracle_id']),
@@ -147,7 +156,7 @@ export function searchCards(db: Db, query: string, limit = 50): CardRow[] {
     .prepare(
       `${CARD_SELECT}
        JOIN faces_fts ON faces_fts.rowid = f.rowid
-       WHERE faces_fts MATCH ?
+       WHERE faces_fts MATCH ? AND ${NOT_TOKEN}
        GROUP BY c.oracle_id
        ORDER BY rank
        LIMIT ?`,
@@ -172,7 +181,7 @@ export function getCardByName(db: Db, name: string): CardRow | null {
   // "Malakir Rebirth // Malakir Mire" on the card and the front on face 0.
   const row = db
     .prepare(
-      `${CARD_SELECT} WHERE c.name = ? COLLATE NOCASE OR f.name = ? COLLATE NOCASE GROUP BY c.oracle_id LIMIT 1`,
+      `${CARD_SELECT} WHERE (c.name = ? COLLATE NOCASE OR f.name = ? COLLATE NOCASE) AND ${NOT_TOKEN} GROUP BY c.oracle_id LIMIT 1`,
     )
     .get(name, name) as Record<string, unknown> | undefined;
   return row ? toCardRow(row) : null;
@@ -240,4 +249,51 @@ export function getPrinting(db: Db, printId: string): PrintingRow | null {
     imageUrl: (row['image_url'] as string | null) ?? null,
     imageUrlBack: (row['image_url_back'] as string | null) ?? null,
   };
+}
+
+/**
+ * Every card's Scryfall token relations, as specs with their printing's art.
+ * A relation whose printing `pnpm cards:tokens` has not fetched (or that is
+ * no token the engine can model, like "Copy") is left out.
+ */
+export function loadTokenParts(db: Db): Map<OracleId, CardToken[]> {
+  const rows = db
+    .prepare(
+      `SELECT tp.oracle_id, tp.token_name, c.definition_json, p.image_url, p.image_url_back
+       FROM token_parts tp
+       JOIN printings p ON p.print_id = tp.token_print_id
+       JOIN cards c ON c.oracle_id = p.oracle_id
+       ORDER BY tp.rowid`,
+    )
+    .all() as unknown as { oracle_id: string; token_name: string; definition_json: string; image_url: string | null; image_url_back: string | null }[];
+  const byCard = new Map<OracleId, CardToken[]>();
+  for (const r of rows) {
+    const def = JSON.parse(r.definition_json) as CardDefinition;
+    const spec = toTokenSpec(def, r.token_name);
+    if (!spec) continue;
+    const art = (tokenFaceIndex(def, r.token_name) === 1 ? r.image_url_back : r.image_url) ?? undefined;
+    const list = byCard.get(r.oracle_id) ?? [];
+    list.push({ spec, ...(art ? { art } : {}) });
+    byCard.set(r.oracle_id, list);
+  }
+  return byCard;
+}
+
+/** The hand-picked art of a token art key (`TOKEN_ART`), when its printing is in the database. */
+export function curatedTokenArt(db: Db): (artId: OracleId) => string | undefined {
+  const cache = new Map<OracleId, string | undefined>();
+  return (artId) => {
+    if (!cache.has(artId)) {
+      const entry = TOKEN_ART[artId];
+      cache.set(artId, (entry && getPrinting(db, entry.printId)?.imageUrl) ?? undefined);
+    }
+    return cache.get(artId);
+  };
+}
+
+/** The bundle's `tokens` and their art for a deck's definitions (`pnpm cards:deck`). */
+export function tokensOfDeck(db: Db, defs: readonly CardDefinition[]): ReturnType<typeof deckTokens> {
+  const parts = loadTokenParts(db);
+  const curated = curatedTokenArt(db);
+  return deckTokens(defs.map((d) => cardTokens(d, parts.get(d.oracleId) ?? [], curated)));
 }

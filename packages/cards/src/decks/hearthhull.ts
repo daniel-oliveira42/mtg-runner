@@ -140,7 +140,7 @@ export const HEARTHHULL_SCRIPTS: Record<string, ScriptEntry> = {
 
   'God-Eternal Bontu': {
     oracleText:
-      "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put it into its owner's library third from the top.",
+      "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put her into her owner's library third from the top.",
     script: s([etb({ op: 'sequence', effects: [{ op: 'sacrifice', player: 'controller', what: { controller: 'you', excludeSelf: true }, count: 99, upTo: true }, draw('chosenCount')] })], {
       manualText: ['Morrendo ou exilada do campo: pode voltar ao grimório do dono como terceiro card do topo (manual).'],
     }),
