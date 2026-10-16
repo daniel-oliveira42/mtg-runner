@@ -7,12 +7,14 @@
  * this seat may see: its own deck, and the other cards already in view — so
  * the client asks again whenever a card shows up without a picture. Best
  * effort by design: a failure leaves the table exactly as it plays today, with
- * the card's text box instead of its picture.
+ * the card's text box instead of its picture. The same answer carries the
+ * tokens this seat's deck makes, for the token window (deckTokens.ts).
  */
 import { useEffect, useRef } from 'react';
-import { visibleObjects, type PlayerView } from '@mtg-runner/engine';
+import { visibleObjects, type PlayerView, type TokenSpec } from '@mtg-runner/engine';
 import { edgeHttpBase } from './edgeBase';
 import { artOf, registerArt, type ArtPatch } from './artRegistry';
+import { setRemoteDeckTokens } from './deckTokens';
 import type { TableSource } from './useTable';
 
 /** `wss://…/rooms/<id>?seat=0&token=…` → the same room's HTTP art endpoint. */
@@ -39,7 +41,9 @@ export async function loadRemoteArt(source: TableSource | null, signal?: AbortSi
   try {
     const res = await fetch(url, { ...(signal ? { signal } : {}), credentials: 'include' });
     if (!res.ok) return;
-    registerArt((await res.json()) as ArtPatch);
+    const body = (await res.json()) as ArtPatch & { tokens?: TokenSpec[] };
+    registerArt(body);
+    if (source?.mode === 'network' && Array.isArray(body.tokens)) setRemoteDeckTokens(source.url, body.tokens);
   } catch {
     // offline, Access expired, room gone: the table still plays
   }

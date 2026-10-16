@@ -61,6 +61,23 @@ export function seatArtPayload(
   return payload;
 }
 
+/**
+ * The tokens `seat`'s own deck makes (polimento 1.4b), for the token window's
+ * "Do seu deck" row: a pasted deck's from its resolved bundle, a catalog pick's
+ * from the shared JSON. Only ever the asker's own deck — another seat's tokens
+ * would tell what is in it.
+ */
+export function seatDeckTokens(
+  deckBySeat: Readonly<Record<string, number>>,
+  customBySeat: Readonly<Record<string, DeckBundle>>,
+  seat: number,
+): TokenSpec[] {
+  const custom = customBySeat[String(seat)];
+  if (custom) return custom.tokens ?? [];
+  const idx = deckBySeat[String(seat)];
+  return isBundleIndex(idx) ? (BUNDLES[idx]!.tokens ?? []) : [];
+}
+
 /** Oracle and print ids of every card `seat` sees in `state` — a copy token counts the card it copies, a plain token its art key. */
 export function visibleCardIds(state: GameState | null, seat: Seat): Set<string> {
   const ids = new Set<string>();

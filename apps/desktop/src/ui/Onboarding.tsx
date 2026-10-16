@@ -171,7 +171,7 @@ function panelInstruction(exercise: Exercise): string {
   switch (exercise) {
     case 'move': return tr("Escolha Campo para mover a carta.");
     case 'graveyard': return tr("Escolha Cemitério para mover a carta.");
-    case 'token': return tr("Clique em Urso 2/2 para criar o token.");
+    case 'token': return tr("Clique em Nova ficha…, escolha Bear 2/2 e clique em Criar.");
     case 'counter': return tr("Use + para adicionar um marcador +1/+1.");
     case 'draw': return tr("Clique em Comprar para levar cartas à mão.");
     case 'library': return tr("Escolha Ver grimório inteiro. Só você vê esta consulta.");

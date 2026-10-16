@@ -99,6 +99,7 @@ import { PromptPill } from './PromptPill';
 import { placementFor } from './promptPlacement';
 import { lifeButtons, manaButtons } from './CardActions';
 import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
+import type { TokenDialogOpen } from './TokenDialog';
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay, type PileZone } from './ZoneOverlay';
 import { GameOver } from './GameOver';
@@ -158,6 +159,10 @@ export interface TableProps {
   /** Opens the feedback modal with the banner error pre-filled. */
   onReportError?: (message: string) => void;
   onToggleManual?: () => void;
+  /** N: the token window (TokenDialog.tsx) */
+  onToggleTokens?: () => void;
+  /** a card's "Criar ficha…" */
+  onOpenTokens?: (open: TokenDialogOpen) => void;
   onToggleHelp?: () => void;
   /** Leave boot / cancel before the first view arrives — returns to the lobby. */
   onLeave?: () => void;
@@ -187,6 +192,8 @@ export function Table({
   onVista,
   onReportError,
   onToggleManual,
+  onToggleTokens,
+  onOpenTokens,
   onToggleHelp,
   onLeave,
   onRestart,
@@ -310,6 +317,7 @@ export function Table({
   useShortcuts({
     table,
     onToggleManual: onToggleManual ?? noop,
+    onToggleTokens: onToggleTokens ?? noop,
     onToggleHelp: onToggleHelp ?? noop,
     onTogglePile: togglePile,
     clearBatchSelect,
@@ -877,6 +885,7 @@ export function Table({
           onClose={closeMenu}
           batchSelect={batchSelect}
           onToggleBatch={toggleBatch}
+          onCreateToken={onOpenTokens ? (fromCard) => onOpenTokens({ fromCard }) : undefined}
         />
       )}
       {batchMenuAt && (

@@ -8,11 +8,11 @@ import { tr } from '../i18n';
  *
  * A gesture whose result you want to see on the table (drawing, milling, a
  * library search that opens its own overlay, a die) closes the modal; the ones
- * clicked in runs — tokens, life, player counters — keep it open.
+ * clicked in runs — life, player counters — keep it open. Tokens have their
+ * own window (TokenDialog.tsx), which "Nova ficha…" opens in place of this one.
  */
 import { useState, type ReactNode } from 'react';
 import type { Action, PlayerView, Seat } from '@mtg-runner/engine';
-import { BEAR_TOKEN, INSECT_TOKEN, TREASURE_TOKEN, ZOMBIE_DRUID_TOKEN } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { COUNTER_LABEL } from './format';
@@ -21,16 +21,9 @@ import { Icon } from './Icon';
 import { Dialog } from './Dialog';
 import { LibraryControls } from './LibraryControls';
 
-const TOKENS = [
-  { spec: TREASURE_TOKEN, get label() { return tr("Treasure"); } },
-  { spec: INSECT_TOKEN, get label() { return tr("Inseto 1/1"); } },
-  { spec: ZOMBIE_DRUID_TOKEN, get label() { return tr("Zumbi 2/2"); } },
-  { spec: BEAR_TOKEN, get label() { return tr("Urso 2/2"); } },
-];
-
 const PLAYER_COUNTERS = ['poison', 'energy', 'experience'] as const;
 
-export function ManualPanel({ table, view, onClose }: { table: Table; view: PlayerView; onClose: () => void }) {
+export function ManualPanel({ table, view, onClose, onNewToken }: { table: Table; view: PlayerView; onClose: () => void; onNewToken: () => void }) {
   const you = table.youSeat;
   // At the table your own library session locks only the library section (LibraryControls); nobody else's locks anything (R12).
   const ownLook = (view.pending?.kind === 'librarySearch' || view.pending?.kind === 'arrangeTop') && view.pending.seat === you;
@@ -72,11 +65,9 @@ export function ManualPanel({ table, view, onClose }: { table: Table; view: Play
 
         <Section title={tr("Fichas")}>
           <div className="manual__row">
-            {TOKENS.map((t) => (
-              <button data-tutorial={t.spec === BEAR_TOKEN ? 'token-bear' : undefined} key={t.spec.name} onClick={() => act({ type: 'manual.createToken', seat: you, token: t.spec })}>
-                {t.label}
-              </button>
-            ))}
+            <button data-tutorial="token-new" onClick={onNewToken} title={tr("sugestões do seu deck, recentes e ficha livre")}>
+              {tr("Nova ficha…")} <kbd>N</kbd>
+            </button>
           </div>
         </Section>
 

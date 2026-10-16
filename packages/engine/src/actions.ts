@@ -43,7 +43,8 @@ export type Action =
   | { type: 'manual.addModifier'; seat: Seat; objectId: ObjectId; modifier: Omit<Modifier, 'id' | 'source'> }
   | { type: 'manual.removeModifier'; seat: Seat; objectId: ObjectId; modifierId: number }
   | { type: 'manual.reveal'; seat: Seat; objectIds: ObjectId[]; to: Seat[] | 'all'; until: 'endOfTurn' | null }
-  | { type: 'manual.createToken'; seat: Seat; token: TokenSpec; controller?: Seat }
+  /** `count` tokens (1–99, default 1) enter at once, in one step */
+  | { type: 'manual.createToken'; seat: Seat; token: TokenSpec; count?: number; controller?: Seat }
   /** remove a stack item without resolving it — the only legal way off the stack (ADR-027) */
   | { type: 'manual.counter'; seat: Seat; stackId: number; to?: 'graveyard' | 'exile' }
   | { type: 'manual.attach'; seat: Seat; objectId: ObjectId; to: ObjectId | null }

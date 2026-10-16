@@ -94,6 +94,8 @@ Três gestos `manual.*` valem nos dois modos:
 - `manual.adjustCounters { objectId, counter, delta }` soma um delta inteiro ao total que o host tem agora, nunca abaixo de 0, então dois assentos clicando ao mesmo tempo somam os dois. `manual.setCounters` (valor absoluto) continua existindo.
 - `manual.adjustPlayerCounter { player, counter, delta }` faz o mesmo com os contadores de jogador (veneno, energia, `mana:*`): delta inteiro sobre o total atual, nunca abaixo de 0; em 0 o contador some. `manual.setPlayerCounter` (valor absoluto) continua existindo.
 
+`manual.createToken { token, count?, controller? }` cria `count` fichas iguais (inteiro de 1 a 99, padrão 1) numa ação só: entram juntas, e um desfazer leva todas. O controlador padrão é quem age; controlador fora da mesa ou já eliminado é recusado.
+
 Quem sai da partida (concessão ou derrota) leva junto o que é dele, e o controle que tinha sobre permanente alheio acaba (CR 800.4a): depois do `playerLost`, cada um volta ao dono com `controllerChanged`.
 
 A taxa de comandante (CR 903.8) é `players[].commanderCasts` por `CardId`, público na projeção: conjurar da zona de comando soma sozinho; `manual.setCommanderCasts` corrige à mão (só os próprios comandantes) — o caminho papelão para o campo não conta como conjuração.
@@ -122,7 +124,7 @@ Volta à partida. O cliente guarda o assento por sala no `sessionStorage` da aba
 
 Presença: `{ type: 'presence', away, since }`. `away` lista os assentos humanos sem socket — os que saíram e os que nunca conectaram 20 s depois do início da partida (`NEVER_JOINED_AWAY_MS`), para o pré-jogo não travar neles. `since[assento]` é o epoch do host em que ficou ausente (o início da partida para quem nunca veio) e vai no snapshot. No DO, o fechamento de um socket religa os sinks a partir dos sockets ainda abertos antes de transmitir, então a presença sai mesmo quando o objeto acorda da hibernação só para o fechamento; religar não reenvia a vista. Um alarme acorda o DO no instante em que um assento que nunca veio passa a ausente.
 
-`GET /rooms/:id/art` exige o token de assento (o `lobbyToken` é de todos e não abre nada ali). Devolve a arte do deck colado do próprio assento inteira e, dos outros decks colados, só das cartas que a projeção do assento mostra (oracle id, print id e a carta copiada por uma ficha). O cliente (`useRemoteArt`) pede de novo quando entra em vista uma carta sem arte que ainda não pediu.
+`GET /rooms/:id/art` exige o token de assento (o `lobbyToken` é de todos e não abre nada ali). Devolve a arte do deck colado do próprio assento inteira e, dos outros decks colados, só das cartas que a projeção do assento mostra (oracle id, print id e a carta copiada por uma ficha). O cliente (`useRemoteArt`) pede de novo quando entra em vista uma carta sem arte que ainda não pediu. A resposta leva também `tokens: TokenSpec[]`, as fichas do deck do próprio assento (colado ou do catálogo), nunca as de outro assento; sem deck escolhido, a lista vem vazia.
 
 O cliente manda `Action` e recebe a própria projeção. Quem decide legalidade é a engine do host (Worker local no solo; Durable Object no online). Reconexão entrega a projeção atual, não um replay. Ação recusada pela engine volta como `error` só para quem a mandou (num `awayAct`, quem apertou o botão); sem socket desse assento — o Worker local vendo outro assento ou a vista god — vai a todos. O anel de rewind volta a fita só dentro do turno e sobrevive à hibernação e ao deploy: `Host.ringSnapshot()` devolve, por entrada, os patches inversos (formato Immer) que desfazem o evento dela, encadeados a partir do estado do snapshot, e o DO os grava numa chave própria (`ring`) junto da `host`, na mesma escrita. `restore(snap, ring)` refaz os estados de trás para frente; o anel só vale com o mesmo `ringVersion` do snapshot, e senão começa vazio. Acima de `Host.RING_BYTES_CAP` (1 MiB) as entradas mais antigas ficam só na memória. `nextSeq` vai no snapshot, então os `seq` seguem crescendo depois de acordar.
 
@@ -150,6 +152,8 @@ Fichas do deck: `DeckBundle.tokens?: TokenSpec[]` lista as fichas que as cartas 
 - uma relação igual a uma ficha de script ou da paleta da engine (nome, P/T, cores, tipos e subtipos) usa a spec dela, então o Treasure relacionado sai com a habilidade de mana;
 - a arte curada (`TOKEN_ART`) vence a da impressão relacionada;
 - ficha sem tipo (a "Copy" do Scryfall) não entra; carta sem relação fica só com os caminhos sem sugestão.
+
+A janela de fichas do cliente (N) sugere, nessa ordem, as fichas do script da carta de onde foi aberta, as do deck (do bundle no solo, do `/art` no online) e as recentes do aparelho (`localStorage` `mtg-runner:recent-tokens`, até 8, uma por `tokenOracleId`). A ficha livre nasce do formulário; sem subtipos, o nome vira subtipo, e sem nome, os subtipos viram nome.
 
 Pipeline: `cards:import` grava as relações em `token_parts`; `cards:tokens` busca todas as impressões de ficha relacionadas mais as curadas (`/cards/collection`), inclusive fichas de duas faces, guardadas pelo print id. Impressão de ficha nunca responde a busca por nome (`getCardByName`, `searchCards`) nem vai para `cards`/`card_names` no D1. `cards:sync-d1` grava a lista já resolvida de cada carta em `card_tokens` (D1) e reescreve a tabela inteira; o resolvedor do edge só junta as linhas e, num D1 sem `card_tokens`, resolve o deck sem fichas.
 

@@ -57,6 +57,7 @@ const KEYS: { key: string; body: string }[] = [
   { key: 'F', get body() { return tr("Pular animações enfileiradas"); } },
   { key: 'Ctrl/Cmd+Z', get body() { return tr("Voltar a fita — desfaz sua última decisão (ADR-045)"); } },
   { key: 'Z', get body() { return tr("Abrir / fechar o kit manual"); } },
+  { key: 'N', get body() { return tr("Nova ficha: sugestões do deck, recentes ou livre"); } },
   { key: 'C', get body() { return tr("Abrir / fechar o seu cemitério"); } },
   { key: 'X', get body() { return tr("Abrir / fechar o seu exílio. Com uma das duas abertas, a outra tecla troca de zona no mesmo jogador"); } },
   { key: '1 / 2 / 3 / 4', get body() { return tr("Foco: 1 é o seu campo; 2 a 4, os oponentes na ordem das faixas"); } },
