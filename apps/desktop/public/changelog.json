@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.65+e69bfc7",
+    "date": "2026-10-16T20:43:33.233Z",
+    "highlights": [
+      "A tecla N abre uma janela de fichas com as do seu deck, as recentes e uma ficha livre, com quantidade e controlador"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.64+c906508",
     "date": "2026-10-16T19:31:25.732Z",
     "highlights": [
@@ -233,14 +241,6 @@
     "date": "2026-10-13T00:54:37.479Z",
     "highlights": [
       "Implement online mode selection and enhance lobby functionality"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.35+4174140",
-    "date": "2026-10-13T00:45:37.615Z",
-    "highlights": [
-      "Enhance overflow scrolling visuals"
     ],
     "fixes": []
   }
