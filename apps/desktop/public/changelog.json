@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.63+a1aff25",
+    "date": "2026-10-16T18:54:11.841Z",
+    "highlights": [
+      "Na mesa online você aparece pelo apelido, e o modo de jogo e quem começa ficam iguais para todos na sala"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.62+95e0dce",
     "date": "2026-10-16T18:14:49.931Z",
     "highlights": [
@@ -233,14 +241,6 @@
     "date": "2026-10-12T03:26:58.238Z",
     "highlights": [
       "Clique do meio aponta uma carta, jogador ou pilha para a mesa toda"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.33+d35db2d",
-    "date": "2026-10-12T02:55:15.042Z",
-    "highlights": [
-      "Enhance FirstPlayerPanel and Table components with ownStartingRollSeat utility"
     ],
     "fixes": []
   }
