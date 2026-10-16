@@ -19,9 +19,12 @@ import {
   nextAlarmAt,
   occupancyOf,
   occupiedSeats,
+  parseRoomRules,
   planStart,
   roomSeed,
+  sanitizeNickname,
   seatsPastGrace,
+  toGameSeats,
   type RoomPhase,
 } from './lobby';
 import { edgeLog } from './log';
@@ -48,8 +51,10 @@ export interface RoomMeta {
   playerCount?: number;
   /** ADR-051: how the first player is decided; unset (old room, or client that never sent it) keeps seat 0 */
   firstPlayer?: StartingPlayerRule;
-  /** the host's pick at start; unset is the scripted game */
+  /** how the table plays; set at create and changed by any seated claim, so everyone in the room sees it. Unset is the scripted game */
   play?: PlayMode;
+  /** lobby seat → nickname from the claim (polimento §4.2); remapped to game seats after start, where it is `players[].name` */
+  names?: Record<string, string>;
 }
 
 function roomIdOf(ctx: DurableObjectState): string {
@@ -99,6 +104,7 @@ export class Room implements DurableObject {
         this.meta.deckPicks = this.meta.deckPicks ?? {};
         this.meta.customDecks = this.meta.customDecks ?? {};
         this.meta.lobbyGrace = this.meta.lobbyGrace ?? {};
+        this.meta.names = this.meta.names ?? {};
       }
       const stored = await this.ctx.storage.get<HostSnapshot | HostRing>(['host', 'ring']);
       const snap = stored.get('host') as HostSnapshot | undefined;
@@ -308,6 +314,11 @@ export class Room implements DurableObject {
       ),
       seatMap: this.meta.seatMap ?? null,
       playerCount: this.meta.playerCount ?? null,
+      // lobby seat → nickname; after start, keyed by game seat
+      names: this.meta.names ?? {},
+      // the room's rules, the same for everyone in it; `firstPlayer` null is a room from before they were shared (seat 0 starts)
+      play: this.meta.play ?? 'scripted',
+      firstPlayer: this.meta.firstPlayer ?? null,
       game: this.meta.phase === 'playing' ? this.gameSeats(now) : null,
     };
   }
@@ -336,6 +347,7 @@ export class Room implements DurableObject {
       this.meta.lastSeen = dropSeat(this.meta.lastSeen, seat);
       delete this.meta.deckPicks[String(seat)];
       delete this.meta.customDecks[String(seat)];
+      delete this.meta.names?.[String(seat)];
       this.meta.tokens[String(seat)] = randomToken();
       delete grace[String(seat)];
       edgeLog('room.lobby.drop', { roomId: roomIdOf(this.ctx), seat });
@@ -380,6 +392,15 @@ export class Room implements DurableObject {
 
     if (request.method === 'POST' && url.pathname === '/init') {
       if (this.meta) return Response.json({ error: 'room already exists' }, { status: 409 });
+      // the creator's rules open the room; a rule it does not know is left out, not refused
+      let initBody: { play?: unknown; firstPlayer?: unknown } = {};
+      try {
+        initBody = (await request.json()) as typeof initBody;
+      } catch {
+        /* empty body: the scripted game, seat 0 starts */
+      }
+      const playRule = parseRoomRules({ play: initBody?.play });
+      const firstRule = parseRoomRules({ firstPlayer: initBody?.firstPlayer });
       const seed = roomSeed();
       const tokens: Record<string, string> = {};
       for (let seat = 0; seat < 4; seat++) tokens[String(seat)] = randomToken();
@@ -396,6 +417,9 @@ export class Room implements DurableObject {
         lobbyGrace: {},
         deckPicks: {},
         customDecks: {},
+        names: {},
+        ...(playRule.ok ? playRule.rules : {}),
+        ...(firstRule.ok ? firstRule.rules : {}),
       };
       await this.persist();
       edgeLog('room.init', { roomId: roomIdOf(this.ctx), seed, phase: this.meta.phase });
@@ -449,6 +473,11 @@ export class Room implements DurableObject {
         decklistText?: string;
         /** after start: sit on `seat` from another device (claimInGame) */
         takeover?: boolean;
+        /** how this seat shows at the table; empty clears it back to the deck's name. Lobby only */
+        nickname?: string;
+        /** the room's rules, for everyone; any seated claim may change them. Lobby only */
+        play?: string;
+        firstPlayer?: string;
       } = {};
       try {
         body = (await request.json()) as typeof body;
@@ -459,6 +488,8 @@ export class Room implements DurableObject {
         return Response.json({ error: 'invalid lobby token' }, { status: 403 });
       }
       if (this.meta.phase === 'playing') return this.claimInGame(body);
+      const rules = parseRoomRules(body);
+      if (!rules.ok) return Response.json({ error: rules.error }, { status: 400 });
       const now = Date.now();
       const live = this.liveLobbySeats();
       // Refresh if the client already holds a seat token (seat is fixed).
@@ -516,6 +547,14 @@ export class Room implements DurableObject {
         this.meta.deckPicks[seatKey] = body.deckIndex;
         delete this.meta.customDecks[seatKey];
       }
+      if (body.nickname !== undefined) {
+        const nickname = sanitizeNickname(body.nickname);
+        const names = { ...(this.meta.names ?? {}) };
+        if (nickname) names[seatKey] = nickname;
+        else delete names[seatKey];
+        this.meta.names = names;
+      }
+      Object.assign(this.meta, rules.rules);
       await this.persist();
       this.broadcastLobby();
       edgeLog('room.claim', { roomId: roomIdOf(this.ctx), seat: result.seat, phase: this.meta.phase });
@@ -540,15 +579,12 @@ export class Room implements DurableObject {
         this.broadcastLobby();
         return Response.json(payload, { status: 200 });
       }
-      // ADR-051: whoever presses "Começar" also picks this — same as botCount, no lobby-wide vote.
-      if (body.firstPlayer !== undefined && body.firstPlayer !== 'd20' && body.firstPlayer !== 'random') {
-        return Response.json({ error: 'invalid firstPlayer' }, { status: 400 });
-      }
-      const firstPlayer = body.firstPlayer as StartingPlayerRule | undefined;
-      if (body.play !== undefined && body.play !== 'scripted' && body.play !== 'table') {
-        return Response.json({ error: 'invalid play' }, { status: 400 });
-      }
-      const play = body.play === 'table' ? ('table' as const) : undefined;
+      // The rules are the room's (set at create, changed by claims, seen by all).
+      // A body that still names them (a client from before they were shared) wins, as it did.
+      const rules = parseRoomRules(body);
+      if (!rules.ok) return Response.json({ error: rules.error }, { status: 400 });
+      const firstPlayer: StartingPlayerRule | undefined = rules.rules.firstPlayer ?? this.meta.firstPlayer;
+      const play = (rules.rules.play ?? this.meta.play) === 'table' ? ('table' as const) : undefined;
       const now = Date.now();
       const occupied = occupiedSeats(this.meta.lastSeen, now, this.liveLobbySeats());
       const missingDecks = occupied.filter(
@@ -599,13 +635,14 @@ export class Room implements DurableObject {
       this.meta.playerCount = plan.playerCount;
       this.meta.deckPicks = deckByGame;
       this.meta.customDecks = customByGame;
+      this.meta.names = toGameSeats(this.meta.names ?? {}, plan.seatMap);
       this.meta.lobbyGrace = {};
       this.meta.phase = 'playing';
       this.meta.firstPlayer = firstPlayer;
       this.meta.play = play;
       this.host = this.buildHost(plan.botGameSeats);
       await this.host.create(
-        roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play),
+        roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play, this.meta.names),
       );
       await this.persist();
       this.broadcastLobby();
@@ -768,7 +805,7 @@ export class Room implements DurableObject {
       restartConfig: () => {
         const n = meta.playerCount ?? 4;
         meta.seed = roomSeed();
-        return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play);
+        return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play, meta.names);
       },
       reply: (m) => {
         try {

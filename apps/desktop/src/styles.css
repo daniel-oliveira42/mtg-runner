@@ -5126,6 +5126,33 @@ button:disabled {
   color: var(--muted);
 }
 
+/* nickname (NicknameField.tsx): in settings and in the waiting room */
+.nickname {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-width: 360px;
+}
+
+.nickname__label {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.nickname__hint {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.waiting__nickname {
+  margin-top: var(--sp-3);
+}
+
+.waiting__nickname.is-asking .nickname__label {
+  color: var(--gold-2);
+  font-weight: 600;
+}
+
 /* settings: effect intensity as cards, playmats with their names */
 .seg--lg button {
   height: 30px;

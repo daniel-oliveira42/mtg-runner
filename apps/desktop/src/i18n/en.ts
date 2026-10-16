@@ -218,7 +218,7 @@ export const en = {
   "Detalhes técnicos": "Technical details",
   "Diagnóstico anexado": "Diagnostics attached",
   "Distribuindo as mãos…": "Dealing hands…",
-  "Eliminar {0} da partida (concede). Continuar?": "Remove {0} from the game by concession. Continue?",
+  "Eliminar {0} da partida por ausência. Continuar?": "Remove {0} from the game for being away. Continue?",
   "Embaralhar ao confirmar": "Shuffle on confirmation",
   "Empate! Rolando de novo…": "Tie! Rolling again…",
   "Encaixar equipamentos": "Attach equipment",
@@ -1400,5 +1400,12 @@ export const en = {
   "Compacta": "Compact",
   "Normal": "Normal",
   "Grande": "Large",
-  "Cartas do seu campo maiores (=) ou menores (−)": "Bigger (=) or smaller (−) cards on your battlefield"
+  "Cartas do seu campo maiores (=) ou menores (−)": "Bigger (=) or smaller (−) cards on your battlefield",
+  "eliminado pela mesa por ausência": "removed by the table while away",
+  "seu apelido": "your nickname",
+  "Apelido": "Nickname",
+  "Como você quer aparecer na mesa?": "How do you want to appear at the table?",
+  "Vale na próxima sala online. Sem apelido, você aparece pelo nome do deck.": "Applies from your next online room. Without a nickname, you show as your deck's name.",
+  "Fica guardado neste aparelho.": "Saved on this device.",
+  "Sem apelido, você aparece pelo nome do deck.": "Without a nickname, you show as your deck's name."
 } as const;

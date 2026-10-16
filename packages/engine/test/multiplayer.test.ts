@@ -80,6 +80,15 @@ describe('multiplayer: declaring attackers', () => {
     s = toAttackers(s, 0);
     expect([...attackersPending(s).candidates[0]!.defenders].sort()).toEqual([1, 3]);
   });
+
+  it('tells a seat the table removed while away from one that conceded', () => {
+    const r = start(multiplayerConfig([bears, bears, bears, bears], { seed: 3 }));
+    const conceded = apply(r.state, { type: 'concede', seat: 1 });
+    expect(conceded.steps.map((x) => x.event)).toContainEqual(expect.objectContaining({ type: 'playerLost', seat: 1, reason: 'concede' }));
+    const removed = apply(conceded.state, { type: 'concede', seat: 2, away: true });
+    expect(removed.steps.map((x) => x.event)).toContainEqual(expect.objectContaining({ type: 'playerLost', seat: 2, reason: 'away' }));
+    expect(removed.state.players[2]!.lost).toBe(true);
+  });
 });
 
 describe('multiplayer: declaring blockers', () => {

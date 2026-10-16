@@ -219,7 +219,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Detalhes técnicos": "Detalhes técnicos",
   "Diagnóstico anexado": "Diagnóstico anexado",
   "Distribuindo as mãos…": "Distribuindo as mãos…",
-  "Eliminar {0} da partida (concede). Continuar?": "Eliminar {0} da partida (concede). Continuar?",
+  "Eliminar {0} da partida por ausência. Continuar?": "Eliminar {0} da partida por ausência. Continuar?",
   "Embaralhar ao confirmar": "Embaralhar ao confirmar",
   "Empate! Rolando de novo…": "Empate! Rolando de novo…",
   "Encaixar equipamentos": "Encaixar equipamentos",
@@ -1401,5 +1401,12 @@ export const pt: Record<keyof typeof en, string> = {
   "Compacta": "Compacta",
   "Normal": "Normal",
   "Grande": "Grande",
-  "Cartas do seu campo maiores (=) ou menores (−)": "Cartas do seu campo maiores (=) ou menores (−)"
+  "Cartas do seu campo maiores (=) ou menores (−)": "Cartas do seu campo maiores (=) ou menores (−)",
+  "eliminado pela mesa por ausência": "eliminado pela mesa por ausência",
+  "seu apelido": "seu apelido",
+  "Apelido": "Apelido",
+  "Como você quer aparecer na mesa?": "Como você quer aparecer na mesa?",
+  "Vale na próxima sala online. Sem apelido, você aparece pelo nome do deck.": "Vale na próxima sala online. Sem apelido, você aparece pelo nome do deck.",
+  "Fica guardado neste aparelho.": "Fica guardado neste aparelho.",
+  "Sem apelido, você aparece pelo nome do deck.": "Sem apelido, você aparece pelo nome do deck."
 };

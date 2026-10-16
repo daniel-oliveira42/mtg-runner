@@ -123,6 +123,8 @@ export function roomConfig(
   firstPlayer?: StartingPlayerRule,
   /** undefined or 'scripted' is today's game; 'table' is the hand-played table, humans only */
   play?: PlayMode,
+  /** game seat → nickname from the claim; a seat without one plays under its deck's name */
+  names: Readonly<Record<string, string>> = {},
 ): GameConfig {
   if (play === 'table' && botSeats.length > 0) throw new Error('table mode has no bots');
   const seats = Array.from({ length: playerCount }, (_, i) => i as Seat);
@@ -161,7 +163,7 @@ export function roomConfig(
     format: 'commander',
     defs: [...defs.values()],
     players: seats.map((seat) => ({
-      name: botSeats.includes(seat) ? `LinearBot ${seat}` : (seatBundle.get(seat)?.name ?? `Assento ${seat}`),
+      name: botSeats.includes(seat) ? `LinearBot ${seat}` : (names[String(seat)] ?? seatBundle.get(seat)?.name ?? `Assento ${seat}`),
       deck: seatBundle.get(seat)!.list,
       manualAllowed: !botSeats.includes(seat),
     })),

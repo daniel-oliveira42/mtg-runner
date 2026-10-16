@@ -2,7 +2,8 @@
  * Client-only presentation and alert preferences (SettingsPanel.tsx). Same shape
  * as useTable.ts's yieldPolicy persistence: a JSON object in localStorage,
  * read once and written on change. Purely cosmetic — the engine and the
- * network never see any of this.
+ * network never see any of this, except `nickname`, which the waiting room
+ * sends with the seat claim (polimento §4.2).
  */
 
 export type AnimationSpeed = 0.5 | 1 | 2 | 4;
@@ -19,6 +20,8 @@ export type HandHeight = 'compacta' | 'normal' | 'grande';
 
 export interface Settings {
   language: 'pt-BR' | 'en';
+  /** how you show at an online table ("Jean"); empty plays under your deck's name */
+  nickname: string;
   animationSpeed: AnimationSpeed;
   effectIntensity: EffectIntensity;
   showCardNameOverlay: boolean;
@@ -36,6 +39,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   language: 'pt-BR',
+  nickname: '',
   animationSpeed: 1,
   effectIntensity: 'full',
   showCardNameOverlay: false,
@@ -52,6 +56,14 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const SETTINGS_KEY = 'mtg-runner:settings';
+
+/** The room keeps at most this many characters (apps/edge/src/lobby.ts `NICKNAME_MAX`). */
+export const NICKNAME_MAX = 24;
+
+/** A nickname as typed, tidied the way the room will keep it: one space between words, no longer than NICKNAME_MAX. */
+export function cleanNickname(raw: string): string {
+  return [...raw.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NICKNAME_MAX).join('').trim();
+}
 
 const ANIMATION_SPEEDS: AnimationSpeed[] = [0.5, 1, 2, 4];
 const EFFECT_INTENSITIES: EffectIntensity[] = ['full', 'reduced', 'off'];
@@ -74,6 +86,7 @@ export function loadSettings(): Settings {
     const parsed = JSON.parse(raw) as Partial<Settings>;
     return {
       language: parsed.language === 'en' ? 'en' : 'pt-BR',
+      nickname: typeof parsed.nickname === 'string' ? cleanNickname(parsed.nickname) : DEFAULT_SETTINGS.nickname,
       animationSpeed: ANIMATION_SPEEDS.includes(parsed.animationSpeed as AnimationSpeed)
         ? (parsed.animationSpeed as AnimationSpeed)
         : DEFAULT_SETTINGS.animationSpeed,

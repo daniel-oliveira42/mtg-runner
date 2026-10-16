@@ -98,6 +98,9 @@ describe('gameOverSummary', () => {
     expect(reasonLabel('life')).toBe('vida a zero');
     expect(reasonLabel('commanderDamage')).toBe('dano de comandante');
     expect(reasonLabel('drewFromEmptyLibrary')).toBe('grimório vazio');
+    // the table removed a seat that dropped: not the same as giving up
+    expect(reasonLabel('concede')).toBe('rendeu-se');
+    expect(reasonLabel('away')).toBe('eliminado pela mesa por ausência');
     expect(reasonLabel('somethingNew')).toBe('eliminado');
     expect(reasonLabel(undefined)).toBe('eliminado');
   });

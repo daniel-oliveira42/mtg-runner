@@ -52,6 +52,7 @@ const REASON: Record<string, string> = {
   get poison() { return tr("veneno"); },
   get drewFromEmptyLibrary() { return tr("grimório vazio"); },
   get concede() { return tr("concedeu"); },
+  get away() { return tr("eliminado pela mesa por ausência"); },
 };
 
 export function reasonLabel(reason: string | undefined): string {

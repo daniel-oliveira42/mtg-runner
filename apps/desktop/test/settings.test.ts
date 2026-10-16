@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, stepCardSize } from '../src/game/settings';
+import { cleanNickname, DEFAULT_SETTINGS, loadSettings, NICKNAME_MAX, saveSettings, stepCardSize } from '../src/game/settings';
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -75,5 +75,13 @@ describe('stepCardSize', () => {
     expect(stepCardSize('m', -1)).toBe('p');
     expect(stepCardSize('g', 1)).toBe('g');
     expect(stepCardSize('p', -1)).toBe('p');
+  });
+});
+
+describe('nickname', () => {
+  it('is tidied the way the room keeps it', () => {
+    expect(cleanNickname('  Jean   Paul ')).toBe('Jean Paul');
+    expect(cleanNickname('x'.repeat(40))).toHaveLength(NICKNAME_MAX);
+    expect(cleanNickname('​')).toBe('');
   });
 });

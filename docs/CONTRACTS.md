@@ -39,7 +39,7 @@ RNG só via `state.rng`.
 
 ## Modos de jogo
 
-`GameConfig.play` decide a partida inteira e fica em `GameState.play` e na projeção. Nenhuma ação muda o modo no meio do jogo. Online, quem aperta "Começar" escolhe no lobby, ao lado de quem começa. O pedido viaja pelo `/start` e por `roomConfig`.
+`GameConfig.play` decide a partida inteira e fica em `GameState.play` e na projeção. Nenhuma ação muda o modo no meio do jogo. Online, o modo e quem começa são da sala: o criador manda os dois no `POST /rooms` (`{ play, firstPlayer }`, repassados ao `/init`), qualquer assento sentado os troca pelo `/claim` e o payload da sala os mostra a todos. O `/start` usa os da sala; um corpo que ainda os nomeie (cliente antigo) vence, como antes. Daí seguem por `roomConfig`.
 
 - **`'scripted'`:** é o padrão, e omitir o campo dá o mesmo jogo. É o jogo descrito em "Papelão e mana" abaixo. Exige pelo menos dois jogadores e aceita bot.
 - **`'table'`:** é a mesa à mão, no estilo EDHPlay.
@@ -56,7 +56,7 @@ RNG só via `state.rng`.
     - `fireTriggers`;
     - pilha que resolve sozinha nem `unscriptedResolved`;
     - dano de combate;
-    - SBA. Vida, veneno, dano de comandante, toughness e regra das lendas não tiram nada de jogo. A partida acaba quando sobra um assento, ou nenhum no Goldfish, e só `concede` elimina.
+    - SBA. Vida, veneno, dano de comandante, toughness e regra das lendas não tiram nada de jogo. A partida acaba quando sobra um assento, ou nenhum no Goldfish, e só `concede` elimina. `{ type: 'concede', seat, away: true }` é a mesa tirando um ausente (o `awayAct 'concede'` do host): o `playerLost` sai com `reason: 'away'` em vez de `'concede'`.
   - O campo `script` é ignorado inteiro:
     - `createGame` não valida script;
     - a carta entra como impressa, sem entrar virada, sem marcadores e sem lealdade;
@@ -115,6 +115,8 @@ A seed nunca vai ao cliente online: o `gameStarted` não a carrega, nem `POST /r
 Você só age sobre o que vê. Uma `manual.*` que cita objeto oculto ao autor — mão alheia, carta da biblioteca fora de uma sessão de grimório, exílio virado alheio — é recusada com o estado intacto (`cannot act on a card you cannot see`). O critério é o mesmo de `project` (`seesObject` em `view.ts`): o dono age na própria mão e no próprio exílio virado, uma sessão de grimório abre as cartas dela a quem a decide, e um reveal abre a carta aos assentos a quem foi mostrada. Objeto inexistente segue a resposta de cada gesto (`no such object`, `gone`). Em `manual.moveCards`, a carta oculta falha sozinha e as outras andam. Mão de bot também é oculta para o humano. Nos testes, `fixtures.showTo(state, assento, ...ids)` concede um reveal de preparo, que some quando a carta se move.
 
 Tokens de assento só saem do `/claim`: `POST /rooms` e `/init` devolvem `roomId`, `lobbyToken`, fase, rótulos e catálogo, nunca os tokens. O criador pega o seu no claim, como os outros.
+
+Apelido e regras da sala. No lobby, o `/claim` aceita `nickname`, `play` (`'scripted' | 'table'`) e `firstPlayer` (`'d20' | 'random'`); valor de regra desconhecido é 400 e nada muda. O apelido é limpo na sala (`sanitizeNickname`: sem caractere de controle ou de formatação, espaços colapsados, até 24 caracteres); vazio apaga e o assento volta a jogar com o nome do deck. O cliente manda o apelido do aparelho em todo claim. O payload da sala traz `names` (assento → apelido; assentos do lobby antes do início, assentos da partida depois), `play` e `firstPlayer` (`null` numa sala de antes disso: começa o assento 0). No início, o apelido vira `PlayerConfig.name`, e com ele `players[].name` na projeção, no relato, nos avisos, na tela de fim e no "Voltar ao assento de X". A sala perde o apelido junto com o assento quando a graça do lobby expira. Depois do início o claim ignora esses campos.
 
 Volta à partida. O cliente guarda o assento por sala no `sessionStorage` da aba (vence no F5) e no `localStorage` do navegador (`mtg-runner.room.<id>`); uma aba nova no convite usa o do navegador só se a partida já começou. Depois do início, o `/claim` com um token que ainda é de um assento humano devolve esse assento (`phase: 'playing'`, mais o `url` do socket) sem mudar nada; sem token válido responde 409 `started`. Com `{ seat, takeover: true }` senta num assento humano vindo de outro aparelho: o token do assento gira, o socket antigo cai com 4409 (`replaced`) e os outros sockets recebem `{ type: 'seatReclaimed', seat }`. Qualquer assento humano pode ser tomado, ausente ou não — entre amigos, um socket meio aberto não pode trancar o dono fora; o aviso é o que protege. Assento de bot ou fora da mesa: 400. Na fase `playing`, `GET /rooms/:id?lobby=` traz `game`: por assento, `name`, `bot`, `lost`, `connected` e `awaySince`.
 

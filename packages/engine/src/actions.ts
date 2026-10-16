@@ -19,7 +19,8 @@ export type TokenOverrides = Partial<Pick<TokenSpec, 'name' | 'power' | 'toughne
 
 export type Action =
   | { type: 'decide'; seat: Seat; decisionId: number; choice: Choice }
-  | { type: 'concede'; seat: Seat }
+  /** `away`: the table removes a seat that dropped (host `awayAct`) — `playerLost.reason` is `'away'`, not `'concede'` */
+  | { type: 'concede'; seat: Seat; away?: true }
   /** Table shortcut for a runaway loop: opens `loopBreak` if the load is already high (ADR-052). */
   | { type: 'declareLoop'; seat: Seat }
   /** `to: 'stack'` and moving a card off the stack are table-mode gestures only — in `'scripted'` the stack is the engine's (ADR-027) */

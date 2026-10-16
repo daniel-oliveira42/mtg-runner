@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { project, type GameState, type Seat } from '@mtg-runner/engine';
 import type { Host, RewindAnchor } from '@mtg-runner/host';
+import { bundleCatalog } from '../src/bundles';
 import worker, { Room } from '../src/index';
 import type { Env } from '../src/room';
 
@@ -300,5 +301,45 @@ describe('rewind across hibernation', () => {
     expect(sentOf(ws0!).filter((m) => m.type === 'rewindResolved').at(-1)).toMatchObject({ id: pending.id, outcome: 'accepted' });
     expect(sentOf(ws0!).at(-1)?.type).not.toBe('error');
     expect(state().players[1]!.life).toBe(life);
+  });
+});
+
+describe('nicknames and the shared rules', () => {
+  type Lobby = { names: Record<string, string>; play: string; firstPlayer: string | null; game: { seat: number; name: string }[] | null };
+  const lobbyOf = async (env: Env, roomId: string, lobbyToken: string) => (await (await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).json()) as Lobby;
+
+  it('the creator opens the room with its rules, and any seated claim changes them for everyone', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', { play: 'table', firstPlayer: 'd20', seed: 7 })).json()) as { roomId: string; lobbyToken: string };
+    expect(await lobbyOf(env, roomId, lobbyToken)).toMatchObject({ play: 'table', firstPlayer: 'd20' });
+
+    const a = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0 })).json()) as Seated;
+    const refused = await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: a.token, play: 'chaos' });
+    expect(refused.status).toBe(400);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: a.token, play: 'scripted', firstPlayer: 'random' });
+    expect(await lobbyOf(env, roomId, lobbyToken)).toMatchObject({ play: 'scripted', firstPlayer: 'random' });
+  });
+
+  it('the nickname from the claim is the player name at the table, game-seat keyed after the start', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', { play: 'table' })).json()) as { roomId: string; lobbyToken: string };
+    // lobby seat 1 and 3: the table packs them into game seats 0 and 1
+    const jean = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 1, deckIndex: 0, nickname: '  Jean ' })).json()) as Seated;
+    const other = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 3, deckIndex: 1, nickname: 'Ana' })).json()) as Seated;
+    expect((await lobbyOf(env, roomId, lobbyToken)).names).toEqual({ '1': 'Jean', '3': 'Ana' });
+    // an empty nickname goes back to the deck's name
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: other.token, nickname: '' });
+    expect((await lobbyOf(env, roomId, lobbyToken)).names).toEqual({ '1': 'Jean' });
+
+    // the room's rule starts the hand-played table, though the body does not name it
+    const start = await post(env, `/rooms/${roomId}/start`, { lobbyToken });
+    expect(start.status).toBe(200);
+    const host = hostOf(roomsOf.get(env)!.get(roomId)!);
+    expect(host.getState()!.play).toBe('table');
+    expect(host.getState()!.players.map((p) => p.name)).toEqual(['Jean', bundleCatalog()[1]!.name]);
+    const lobby = await lobbyOf(env, roomId, lobbyToken);
+    expect(lobby.names).toEqual({ '0': 'Jean' });
+    expect(lobby.game?.[0]?.name).toBe('Jean');
+    expect(jean.seat).toBe(1);
   });
 });
