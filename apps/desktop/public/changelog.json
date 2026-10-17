@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.67+41ba160",
+    "date": "2026-10-17T04:30:30.508Z",
+    "highlights": [
+      "Na mesa manual, teclas agem na carta sob o mouse ou na seleção, e os menus mostram a tecla de cada ação"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.66+af89fb2",
     "date": "2026-10-16T21:27:01.237Z",
     "highlights": [
@@ -233,15 +241,5 @@
       "Add onboarding tutorial and training session features"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.37+7bb2d3d",
-    "date": "2026-10-13T01:59:27.524Z",
-    "highlights": [
-      "Dados em 3D com rolagem cinematográfica"
-    ],
-    "fixes": [
-      "Dado para de frente no número sorteado e na cor de quem rolou"
-    ]
   }
 ]
