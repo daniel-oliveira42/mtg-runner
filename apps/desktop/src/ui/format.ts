@@ -194,6 +194,8 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
       return e.seat === null ? tr("permissão de jogar a carta removida") : tr("{0} pode jogar uma carta de outra zona", [nameOf(e.seat)]);
     case 'combatAdded':
       return tr("{0} adiciona uma fase de combate", [nameOf(e.seat)]);
+    case 'turnStarted':
+      return tr("{0} começa o turno: desvira {1}, compra {2}", [nameOf(e.seat), e.untapped, e.drew]);
     case 'emblemCreated':
       return tr("{0} ganha o emblema {1}", [nameOf(e.emblem.controller), e.emblem.name]);
     case 'emblemRemoved':

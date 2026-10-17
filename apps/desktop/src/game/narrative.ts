@@ -471,6 +471,13 @@ export class NarrativeStore {
           translations: { 'pt-BR': { text: line.text, spans: line.spans }, en: { text: english!.text, spans: english!.spans } } } : null,
       });
       if (s.view) r.previous = s.view;
+      // "Começar turno" is one line: its own draw folds into it.
+      if (e.type === 'turnStarted') {
+        for (const prev of steps) {
+          const p = r.prepared.get(prev.seq);
+          if (prev.seq < s.seq && p?.fact && p.event.type === 'cardMoved' && p.event.reason === 'draw' && p.event.owner === e.seat) p.fact = null;
+        }
+      }
     }
   }
   consume(steps: readonly ViewStep[]): { event: GameEvent; turn: number }[] {

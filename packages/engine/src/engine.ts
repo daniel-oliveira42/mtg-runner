@@ -361,6 +361,7 @@ function objectsActedOn(action: Action): ObjectId[] {
 const TABLE_ONLY: ReadonlySet<Action['type']> = new Set([
   'manual.setStep',
   'manual.passTurn',
+  'manual.startTurn',
   'manual.adjustCommanderDamage',
   'manual.addMarks',
   'manual.removeMarks',
@@ -899,6 +900,25 @@ function handleManual(ctx: Ctx, action: Action): void {
       if (action.seat !== ctx.state.turn.active) throw new Error('only the active player passes the turn');
       passTableTurn(ctx);
       return;
+    case 'manual.startTurn': {
+      if (action.seat !== ctx.state.turn.active) throw new Error('only the active player starts the turn');
+      if (!['untap', 'upkeep', 'draw'].includes(ctx.state.turn.step)) throw new Error('the turn has already started');
+      let untapped = 0;
+      for (const id of [...ctx.state.battlefield]) {
+        const o = ctx.obj(id);
+        if (!o || o.controller !== action.seat || !o.tapped) continue;
+        if (o.modifiers.some((m) => m.flags?.includes('doesntUntap'))) continue;
+        tapObject(ctx, id, false);
+        if (!ctx.obj(id)!.tapped) untapped++;
+      }
+      const skip = ctx.state.turn.number === 1 && getRuleset(ctx.state.format).skipFirstDraw(ctx.state.players.length);
+      const hand = ctx.state.zones[action.seat]!.hand.length;
+      if (!skip) drawCards(ctx, action.seat, 1);
+      const drew = ctx.state.zones[action.seat]!.hand.length - hand;
+      enterStep(ctx, 'main1');
+      ctx.emit({ type: 'turnStarted', seat: action.seat, untapped, drew });
+      return;
+    }
     case 'manual.adjustCommanderDamage': {
       const p = ctx.state.players[action.player];
       if (!p || p.lost) throw new Error('no such player');

@@ -83,6 +83,7 @@ export function cardKeyOf(e: Mods): CardKey | null {
 export type TableGlobal =
   | 'passTurn'
   | 'draw'
+  | 'startTurn'
   | 'tokens'
   | 'kit'
   | 'undo'
@@ -111,6 +112,7 @@ export function tableGlobalOf(e: Mods): TableGlobal | null {
     return null;
   }
   if (key === 'd') return 'draw';
+  if (key === 'u') return 'startTurn';
   if (key === 'n') return 'tokens';
   if (key === 'z') return 'kit';
   return null;
@@ -122,6 +124,7 @@ export function tableKeyHelp(): { card: { key: string; body: string }[]; global:
     card: (Object.keys(CARD_KEY) as CardKey[]).map((kind) => ({ key: CARD_KEY[kind], body: CARD_KEY_LABEL[kind]() })),
     global: [
       { key: 'F6', body: tr("Passar o turno — o próximo jogador começa no Desvirar. Nada acontece sozinho.") },
+      { key: 'U', body: tr("Começar turno: desvira o que pode, compra 1 e vai para Principal") },
       { key: 'D', body: tr("Comprar 1") },
       { key: 'N', body: tr("Nova ficha: sugestões do deck, recentes ou livre") },
       { key: 'Z', body: tr("Abrir / fechar o kit manual") },
