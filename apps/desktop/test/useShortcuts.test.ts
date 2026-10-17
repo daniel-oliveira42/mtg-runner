@@ -147,3 +147,91 @@ describe('= and − step the card size', () => {
     updateSettings({ cardSize: 'm' });
   });
 });
+
+describe('the hand-played table map', () => {
+  function keys(play: 'table' | 'auto', withTableKeys = true) {
+    let listener: (event: KeyboardEvent) => void = () => {};
+    vi.stubGlobal('HTMLElement', class {});
+    vi.stubGlobal('window', {
+      addEventListener: (_: string, handler: typeof listener) => { listener = handler; },
+      removeEventListener: vi.fn(),
+    });
+    const flush = vi.fn();
+    const table = {
+      passTurn: false, skipAhead: null, cancelAdvance: vi.fn(), connected: true, youSeat: 0, holdPriority: false,
+      setHold: vi.fn(), startSkipAhead: vi.fn(), flush,
+      snapshot: { view: { play }, pending: null, queued: 2 },
+    } as unknown as Table;
+    const onTogglePile = vi.fn();
+    const onToggleManual = vi.fn();
+    const onCardKey = vi.fn((kind: string) => kind !== 'hand');
+    const onDraw = vi.fn();
+    const onSelectField = vi.fn();
+    useShortcuts({
+      table, onToggleManual, onToggleHelp: vi.fn(), onTogglePile, clearBatchSelect: vi.fn(), batchCount: 0,
+      tableKeys: withTableKeys ? { onCardKey, onDraw, onSelectField } : undefined,
+    });
+    const press = (key: string, mods: Partial<KeyboardEvent> = {}) => {
+      const preventDefault = vi.fn();
+      listener({ key, repeat: false, defaultPrevented: false, target: null, preventDefault, ...mods } as unknown as KeyboardEvent);
+      return preventDefault;
+    };
+    return { press, onTogglePile, onToggleManual, onCardKey, onDraw, onSelectField, flush };
+  }
+
+  it('hands card keys to the table, and takes the key only when it found cards', () => {
+    const k = keys('table');
+    expect(k.press('t')).toHaveBeenCalledOnce();
+    expect(k.press('x')).toHaveBeenCalledOnce();
+    expect(k.press('+', { shiftKey: true })).toHaveBeenCalledOnce();
+    expect(k.press('h')).not.toHaveBeenCalled();
+    expect(k.onCardKey.mock.calls.map(([kind]) => kind)).toEqual(['tap', 'copy', 'plusOne', 'hand']);
+    // X and F are card keys there, not the exile pile and the animations
+    expect(k.onTogglePile).not.toHaveBeenCalled();
+    expect(k.flush).not.toHaveBeenCalled();
+  });
+
+  it('moves the piles to Shift+G / Shift+E and skipping to Shift+F; D draws, Ctrl+A selects your field', () => {
+    const k = keys('table');
+    k.press('G', { shiftKey: true });
+    k.press('E', { shiftKey: true });
+    k.press('c');
+    k.press('F', { shiftKey: true });
+    k.press('d');
+    k.press('a', { ctrlKey: true });
+    k.press('z');
+    expect(k.onTogglePile.mock.calls.map(([zone]) => zone)).toEqual(['graveyard', 'exile']);
+    expect(k.flush).toHaveBeenCalledOnce();
+    expect(k.onDraw).toHaveBeenCalledOnce();
+    expect(k.onSelectField).toHaveBeenCalledOnce();
+    expect(k.onToggleManual).toHaveBeenCalledOnce();
+    expect(k.onCardKey).not.toHaveBeenCalled();
+  });
+
+  it('+ is a counter there, not the card size', () => {
+    updateSettings({ cardSize: 'm' });
+    const k = keys('table', false);
+    k.press('+', { shiftKey: true });
+    expect(getSettings().cardSize).toBe('m');
+    k.press('=');
+    expect(getSettings().cardSize).toBe('g');
+    updateSettings({ cardSize: 'm' });
+  });
+
+  it('the scripted game keeps its map: C/X piles, F skips, + grows, no card keys', () => {
+    updateSettings({ cardSize: 'm' });
+    const k = keys('auto');
+    k.press('c');
+    k.press('x');
+    k.press('f');
+    k.press('t');
+    k.press('+');
+    k.press('a', { ctrlKey: true });
+    expect(k.onTogglePile.mock.calls.map(([zone]) => zone)).toEqual(['graveyard', 'exile']);
+    expect(k.flush).toHaveBeenCalledOnce();
+    expect(getSettings().cardSize).toBe('g');
+    expect(k.onCardKey).not.toHaveBeenCalled();
+    expect(k.onSelectField).not.toHaveBeenCalled();
+    updateSettings({ cardSize: 'm' });
+  });
+});

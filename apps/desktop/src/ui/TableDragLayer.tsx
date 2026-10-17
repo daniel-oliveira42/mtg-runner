@@ -79,6 +79,8 @@ export function TableDragLayer({ view, you, gesture }: { view: PlayerView; you: 
   }, [active]);
   if (!gesture) return null;
   if (gesture.kind === 'arrow') return gesture.choice ? createPortal(<MarkChoice gesture={gesture} />, document.body) : null;
+  // A's attachment draws as an arrow preview (MarkArrows), nothing to carry
+  if (gesture.kind === 'attach') return null;
   const cards = sourcesOf(view, gesture.sources);
   const lead = cards[0];
   if (!lead) return null;

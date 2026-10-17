@@ -24,6 +24,7 @@ import { useDismiss } from './useDismiss';
 import { COUNTER_LABEL, fixedProducePips, pipClass, pipGlyph } from './format';
 import { apartTwins, pileOf } from './boardLayout';
 import { joinPile, splitPile, usePileApart } from './pileApart';
+import { CARD_KEY, type CardKey } from './tableKeymap';
 
 export interface CardMenuAt {
   objectId: ObjectId;
@@ -80,8 +81,20 @@ function whereLabel(view: PlayerView, you: Seat, card: ObjectView): string {
   return seat === you ? yours : tr("{0} de {1}", [zone, view.players[seat]?.name ?? `assento ${seat}`]);
 }
 
+/** The hand-played table's key for a move (tableKeymap.ts): none for the moves it has no key for. */
+export function moveKey(m: { to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean }): CardKey | undefined {
+  if (m.faceDown) return undefined;
+  if (m.to === 'library') return m.position === 'bottom' ? 'libraryBottom' : 'libraryTop';
+  return ({ hand: 'hand', graveyard: 'graveyard', exile: 'exile', stack: 'stack' } as const)[m.to as 'hand'];
+}
+
+/** A key written beside a menu row; the scripted game has no card keys, so it passes none. */
+export function MenuKey({ k }: { k: string | undefined }) {
+  return k ? <kbd className="card-menu__key">{k}</kbd> : null;
+}
+
 type Sub = { key: string; anchor: DOMRect };
-type ItemOpts = { hint?: string; className?: string; title?: string; inSub?: boolean };
+type ItemOpts = { hint?: string; className?: string; title?: string; inSub?: boolean; kbd?: CardKey };
 
 export function CardMenu({
   at,
@@ -184,6 +197,7 @@ export function CardMenu({
 
   const src = view.players[you]?.manaSources.find((s) => s.objectId === id);
   const tableMode = view.play === 'table';
+  const keyOf = (k: CardKey | undefined) => (tableMode && k ? CARD_KEY[k] : undefined);
   const produceItem = () => {
     // the hand-played table has no payment pool: tapping a basic land counts its mana instead
     if (tableMode || !onBf || !src || src.debt) return null;
@@ -226,10 +240,11 @@ export function CardMenu({
     >
       <span>{label}</span>
       {opts.hint && <em className="card-menu__hint">{opts.hint}</em>}
+      <MenuKey k={keyOf(opts.kbd)} />
     </button>
   );
 
-  const submenu = (key: string, label: string, children: ReactNode) => (
+  const submenu = (key: string, label: string, children: ReactNode, kbd?: CardKey) => (
     <div className="card-menu__subwrap" key={key}>
       <button
         type="button"
@@ -242,6 +257,7 @@ export function CardMenu({
         onClick={(e) => openSub(key, e)}
       >
         <span>{label}</span>
+        <MenuKey k={keyOf(kbd)} />
         <em className="card-menu__chevron">▸</em>
       </button>
       {sub?.key === key && !locked && <Flyout anchor={sub.anchor}>{children}</Flyout>}
@@ -295,6 +311,7 @@ export function CardMenu({
           <div className="card-menu__group">
             {item('tap', card.tapped ? tr("Desvirar") : tr("Virar"), () =>
               once({ type: 'manual.tap', seat: you, objectId: id, tapped: !card.tapped }),
+              { kbd: 'tap' },
             )}
             {pile.length > 1 &&
               item('tap-pile', tr(card.tapped ? "Desvirar todas ({0})" : "Virar todas ({0})", [pile.length]), () =>
@@ -311,7 +328,7 @@ export function CardMenu({
                 onClose();
               }, { get title() { return tr("empilha de novo as cópias iguais, só na sua tela"); } })}
             {produceItem()}
-            {(def?.faces.length ?? 1) > 1 && item('transform', tr("Transformar"), () => once({ type: 'manual.transform', seat: you, objectId: id }))}
+            {(def?.faces.length ?? 1) > 1 && item('transform', tr("Transformar"), () => once({ type: 'manual.transform', seat: you, objectId: id }), { kbd: 'transform' })}
             {item('pump', tr("+2/+2 até o fim do turno"), () =>
               once({
                 type: 'manual.addModifier',
@@ -337,12 +354,15 @@ export function CardMenu({
 
         {counterKinds.length > 0 && (
           <div className="card-menu__group" onMouseEnter={() => setSub(null)}>
-            <span className="card-menu__label">{tr("Marcadores")}</span>
+            <span className="card-menu__label">{tr("Marcadores")}<MenuKey k={keyOf('counters')} /></span>
             {counterKinds.map((k) => {
               const n = card.counters[k] ?? 0;
               return (
                 <div key={k} className="card-menu__stepper">
-                  <span>{COUNTER_LABEL[k] ?? k}</span>
+                  <span>
+                    {COUNTER_LABEL[k] ?? k}
+                    <MenuKey k={keyOf(k === '+1/+1' ? 'plusOne' : k === '-1/-1' ? 'minusOne' : undefined)} />
+                  </span>
                   <button type="button" aria-label={tr("tirar {0}", [k])} disabled={n === 0} onClick={() => stepCounter(k, n, -1)}>
                     −
                   </button>
@@ -360,7 +380,7 @@ export function CardMenu({
           <div className="card-menu__group">
             {item('reveal', tr("Revelar"), () =>
               once({ type: 'manual.reveal', seat: you, objectIds: [id], to: 'all', until: 'endOfTurn' }),
-              { get title() { return tr("mostra esta carta para a mesa até o fim do turno"); } },
+              { get title() { return tr("mostra esta carta para a mesa até o fim do turno"); }, kbd: 'reveal' },
             )}
             {card.zone === 'hand' &&
               item('reveal-hand', tr("Revelar a mão"), () => once({ type: 'manual.revealHand', seat: you, to: 'all' }), {
@@ -386,7 +406,7 @@ export function CardMenu({
                     ...(m.position ? { position: m.position } : {}),
                     ...(m.faceDown ? { faceDown: true } : {}),
                   }),
-                { inSub: true },
+                { inSub: true, kbd: moveKey(m) },
               ),
             ),
           )}
@@ -406,6 +426,7 @@ export function CardMenu({
                   }),
                 )}
               </>,
+              'attach',
             )}
 
           {onBf &&
@@ -428,7 +449,7 @@ export function CardMenu({
                   'copy',
                   tr("Criar cópia"),
                   <>
-                    {item('copy', tr("Ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { inSub: true })}
+                    {item('copy', tr("Ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { inSub: true, kbd: 'copy' })}
                     {item(
                       'insect',
                       tr("Cópia 1/1 Inseto"),
@@ -443,7 +464,7 @@ export function CardMenu({
                     )}
                   </>,
                 )
-              : item('copy', tr("Criar ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id })))}
+              : item('copy', tr("Criar ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { kbd: 'copy' }))}
 
           {onCreateToken &&
             item('token', tr("Criar ficha…"), () => {

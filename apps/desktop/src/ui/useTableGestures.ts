@@ -12,6 +12,9 @@ import { tr } from '../i18n';
  *                         or comes off onto your empty field
  *   Shift + drag        → draws an arrow from a permanent (or the selected ones)
  *
+ * W and A over a card (useCardKeys.ts) aim the same arrow, or an attachment,
+ * from the keyboard: it follows the pointer and the next left click lands it.
+ *
  * A drag in your own sorted hand stays Hand.tsx's reorder until it leaves the
  * strip, then hands over here (`beginFromHand`). Empty space is the marquee
  * (useMarqueeSelect.ts). The click that follows a drag is swallowed, and
@@ -69,6 +72,14 @@ export type TableGesture =
       drop: MarkDrop | null;
       /** a permanent under the pointer offering both an attack and a block: the player picks one */
       choice: { objectId: ObjectId; drops: MarkDrop[] } | null;
+    }
+  | {
+      /** A over a card: the next click picks the permanent it attaches to */
+      kind: 'attach';
+      sources: ObjectId[];
+      x: number;
+      y: number;
+      host: ObjectId | null;
     };
 
 interface Live {
@@ -185,6 +196,12 @@ export function useTableGestures(opts: {
     return { drop: seat === null ? null : markDropOnSeat(view, seat), choice: null };
   };
 
+  const attachHostAt = (x: number, y: number, sources: readonly ObjectId[]): ObjectId | null => {
+    const view = live.current.view;
+    if (!view) return null;
+    return objectIdsAt(x, y).find((id) => !sources.includes(id) && view.battlefield.some((o) => o.objectId === id)) ?? null;
+  };
+
   // ---- the gesture once it is a drag --------------------------------------
 
   const run = useCallback(
@@ -198,7 +215,7 @@ export function useTableGestures(opts: {
       const update = (x: number, y: number) => {
         if (first.kind === 'transfer') {
           show({ ...first, x: x - offset.x, y: y - offset.y, drop: transferDropAt(x, y, cards()) });
-        } else {
+        } else if (first.kind === 'arrow') {
           show({ ...first, x, y, ...markDropAt(x, y, first.sources) });
         }
       };
@@ -258,6 +275,14 @@ export function useTableGestures(opts: {
         return;
       }
       act({ type: 'manual.moveCards', seat: you, objectIds: still, to: z.zone, position: z.position, faceDown: z.faceDown });
+      return;
+    }
+    if (g.kind === 'attach') {
+      const host = g.host;
+      if (host === null || !view.battlefield.some((o) => o.objectId === host)) return;
+      const still = g.sources.filter((id) => id !== host && view.battlefield.some((o) => o.objectId === id));
+      if (still.length === 0) return notify(tr("as permanentes saíram antes de anexar"));
+      for (const id of still) act({ type: 'manual.attach', seat: you, objectId: id, to: host });
       return;
     }
     const drop = g.drop;
@@ -337,10 +362,61 @@ export function useTableGestures(opts: {
     [run],
   );
 
+  /**
+   * W / A over a card: the arrow (or the attachment) follows the pointer from
+   * where it is, and the next left click lands it — anywhere else it lands on
+   * nothing. A click on a permanent offering both an attack and a block keeps
+   * aiming, for the Atacar/Bloquear pads. Escape cancels.
+   */
+  const aim = useCallback(
+    (kind: 'arrow' | 'attach', sources: ObjectId[], at: { x: number; y: number }) => {
+      const { view, enabled } = live.current;
+      if (!enabled || !view || current.current || sources.length === 0) return;
+      teardown.current?.();
+      const turn = view.turn.number;
+      const update = (x: number, y: number) =>
+        show(
+          kind === 'arrow'
+            ? { kind: 'arrow', sources, x, y, ...markDropAt(x, y, sources) }
+            : { kind: 'attach', sources, x, y, host: attachHostAt(x, y, sources) },
+        );
+      const move = (e: PointerEvent) => update(e.clientX, e.clientY);
+      const down = (e: PointerEvent) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        swallowNextClick();
+        update(e.clientX, e.clientY);
+        const g = current.current;
+        if (g?.kind === 'arrow' && !g.drop && g.choice) return;
+        teardown.current?.();
+        teardown.current = null;
+        show(null);
+        if (g) commit(g, turn);
+      };
+      const stop = () => cancel();
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerdown', down, true);
+      window.addEventListener('blur', stop);
+      teardown.current = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerdown', down, true);
+        window.removeEventListener('blur', stop);
+      };
+      update(at.x, at.y);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [show, cancel],
+  );
+
   const preview = (): MarkPreview | null => {
     const container = containerRef.current;
-    if (!gesture || gesture.kind !== 'arrow' || !container) return null;
+    if (!gesture || gesture.kind === 'transfer' || !container) return null;
     const r = container.getBoundingClientRect();
+    if (gesture.kind === 'attach') {
+      const target = gesture.host === null ? null : { kind: 'object' as const, objectId: gesture.host };
+      return { sources: gesture.sources, at: { x: gesture.x - r.left, y: gesture.y - r.top }, target };
+    }
     const d = gesture.drop;
     const target = d === null ? null : d.kind === 'block' ? { kind: 'object' as const, objectId: d.attacker } : d.target;
     return { sources: gesture.sources, at: { x: gesture.x - r.left, y: gesture.y - r.top }, target };
@@ -351,6 +427,7 @@ export function useTableGestures(opts: {
     markPreview: preview(),
     onPointerDownCapture: opts.enabled ? onPointerDownCapture : undefined,
     beginFromHand: opts.enabled ? beginFromHand : undefined,
+    aim,
     cancel,
   };
 }

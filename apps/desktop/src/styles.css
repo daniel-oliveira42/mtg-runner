@@ -5060,6 +5060,12 @@ button:disabled {
   gap: var(--sp-6);
 }
 
+.help-section__lede {
+  margin: 0 0 var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
 .help-modal__body--stack {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
@@ -7439,6 +7445,23 @@ button.playerbar__crest:hover,
 
 .card-menu__item--assist:hover:not(:disabled) {
   background: #d8a44a1f;
+}
+
+/* the hand-played table's key for a row (tableKeymap.ts), at the row's right edge */
+.card-menu__key {
+  padding: 0 5px;
+  font: 600 10px/16px ui-monospace, monospace;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+.card-menu__label .card-menu__key,
+.card-menu__stepper > span .card-menu__key {
+  margin-left: 6px;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .card-menu__stepper {

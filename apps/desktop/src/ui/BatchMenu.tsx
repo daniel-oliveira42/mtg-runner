@@ -16,7 +16,8 @@ import { tr } from '../i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from 'react';
 import type { Action, ObjectId, ObjectView, PlayerView } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { menuCard, MOVES, Flyout, MARGIN } from './CardMenu';
+import { menuCard, MOVES, STACK_MOVE, Flyout, MARGIN, MenuKey, moveKey } from './CardMenu';
+import { CARD_KEY, type CardKey } from './tableKeymap';
 import { choosingTargets } from './CardActions';
 import { useDismiss } from './useDismiss';
 import { COUNTER_LABEL } from './format';
@@ -29,7 +30,7 @@ export interface BatchMenuAt {
 }
 
 type Sub = { key: string; anchor: DOMRect };
-type ItemOpts = { hint?: string; className?: string; title?: string; inSub?: boolean };
+type ItemOpts = { hint?: string; className?: string; title?: string; inSub?: boolean; kbd?: CardKey };
 
 /** The floating pill that tracks the current selection — a "Stack" dock for cards instead of the stack. */
 export function BatchDock({
@@ -115,7 +116,9 @@ export function BatchMenu({
   const alive = view.players.filter((p) => !p.lost);
   const onBf = cards.filter((c) => c.zone === 'battlefield');
   const stuckIds = new Set(onBf.filter((c) => c.modifiers.some((m) => m.flags?.includes('doesntUntap'))).map((c) => c.objectId));
-  const creatures = cards.filter((c) => c.types.includes('Creature'));
+  const copyable = cards.filter((c) => c.zone !== 'hand');
+  const tableMode = view.play === 'table';
+  const keyOf = (k: CardKey | undefined) => (tableMode && k ? CARD_KEY[k] : undefined);
   const transformable = cards.filter((c) => (view.defs[c.oracleId]?.faces.length ?? 1) > 1);
   const zonesSeen = new Set(cards.map((c) => c.zone));
 
@@ -166,6 +169,7 @@ export function BatchMenu({
     >
       <span>{label}</span>
       {opts.hint && <em className="card-menu__hint">{opts.hint}</em>}
+      <MenuKey k={keyOf(opts.kbd)} />
     </button>
   );
 
@@ -214,10 +218,13 @@ export function BatchMenu({
             {onBf.some((c) => !c.tapped) &&
               item('tap-all', tr("Virar ({0})", [onBf.filter((c) => !c.tapped).length]), () =>
                 once((c) => (c.zone === 'battlefield' && !c.tapped ? { type: 'manual.tap', seat: you, objectId: c.objectId, tapped: true } : undefined)),
+                { kbd: 'tap' },
               )}
             {onBf.some((c) => c.tapped) &&
               item('untap-all', tr("Desvirar ({0})", [onBf.filter((c) => c.tapped).length]), () =>
                 once((c) => (c.zone === 'battlefield' && c.tapped ? { type: 'manual.tap', seat: you, objectId: c.objectId, tapped: false } : undefined)),
+                // T taps what is untapped first: it untaps only a selection already all tapped
+                { kbd: onBf.every((c) => c.tapped) ? 'tap' : undefined },
               )}
             {item('pump', tr("+2/+2 até o fim do turno ({0})", [onBf.length]), () =>
               once((c) =>
@@ -246,10 +253,13 @@ export function BatchMenu({
 
         {counterKinds.length > 0 && (
           <div className="card-menu__group" onMouseEnter={() => setSub(null)}>
-            <span className="card-menu__label">{tr("Marcadores")}</span>
+            <span className="card-menu__label">{tr("Marcadores")}<MenuKey k={keyOf('counters')} /></span>
             {counterKinds.map((k) => (
               <div key={k} className="card-menu__stepper">
-                <span>{COUNTER_LABEL[k] ?? k}</span>
+                <span>
+                  {COUNTER_LABEL[k] ?? k}
+                  <MenuKey k={keyOf(k === '+1/+1' ? 'plusOne' : k === '-1/-1' ? 'minusOne' : undefined)} />
+                </span>
                 <button type="button" aria-label={tr("tirar {0} de cada", [k])} onClick={() => bump(k, -1)}>
                   −
                 </button>
@@ -276,7 +286,7 @@ export function BatchMenu({
                 });
                 onClose();
               },
-              { get title() { return tr("mostra estas cartas para a mesa até o fim do turno"); } },
+              { get title() { return tr("mostra estas cartas para a mesa até o fim do turno"); }, kbd: 'reveal' },
             )}
             {cards.every((c) => c.zone === 'hand') &&
               item(
@@ -295,7 +305,7 @@ export function BatchMenu({
           {submenu(
             'move',
             tr("Mover para"),
-            MOVES.map((m) =>
+            [...MOVES, ...(tableMode ? [STACK_MOVE] : [])].map((m) =>
               item(
                 m.label,
                 m.label,
@@ -312,7 +322,7 @@ export function BatchMenu({
                         }
                       : undefined,
                   ),
-                { inSub: true },
+                { inSub: true, kbd: moveKey(m) },
               ),
             ),
           )}
@@ -320,11 +330,13 @@ export function BatchMenu({
           {transformable.length > 0 &&
             item('transform', tr("Transformar ({0})", [transformable.length]), () =>
               once((c) => ((view.defs[c.oracleId]?.faces.length ?? 1) > 1 ? { type: 'manual.transform', seat: you, objectId: c.objectId } : undefined)),
+              { kbd: 'transform' },
             )}
 
-          {creatures.filter((c) => c.zone !== 'hand').length > 0 &&
-            item('copy', tr("Criar ficha cópia ({0})", [creatures.filter((c) => c.zone !== 'hand').length]), () =>
-              once((c) => (c.types.includes('Creature') && c.zone !== 'hand' ? { type: 'manual.copyToken', seat: you, objectId: c.objectId } : undefined)),
+          {copyable.length > 0 &&
+            item('copy', tr("Criar ficha cópia ({0})", [copyable.length]), () =>
+              once((c) => (c.zone !== 'hand' ? { type: 'manual.copyToken', seat: you, objectId: c.objectId } : undefined)),
+              { kbd: 'copy' },
             )}
 
           {onBf.length > 0 &&

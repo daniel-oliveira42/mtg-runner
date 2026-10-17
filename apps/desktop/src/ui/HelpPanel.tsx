@@ -5,6 +5,7 @@ import { tr } from '../i18n';
  * room. Distinct from ManualPanel (⚡ kit manual).
  */
 import { Dialog } from './Dialog';
+import { tableKeyHelp } from './tableKeymap';
 
 const GESTURES: { title: string; body: string }[] = [
   {
@@ -69,8 +70,29 @@ const KEYS: { key: string; body: string }[] = [
   { get key() { return tr("Clique do meio"); }, get body() { return tr("Apontar uma carta, pilha ou jogador para a mesa toda"); } },
 ];
 
+function KeyList({ keys }: { keys: { key: string; body: string }[] }) {
+  return (
+    <dl className="help-keys">
+      {keys.map((k) => (
+        <div className="help-keys__row" key={k.key}>
+          <dt>
+            {k.key.split(' / ').map((part, i) => (
+              <span key={part}>
+                {i > 0 && <i>{' '}{tr("ou")}{' '}</i>}
+                <kbd>{part}</kbd>
+              </span>
+            ))}
+          </dt>
+          <dd>{k.body}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function HelpPanel({ onClose, onTutorial, tableMode = false }: { onClose: () => void; onTutorial?: () => void; tableMode?: boolean }) {
-  const keys = tableMode ? KEYS.filter(k => !['E', 'B', 'R', 'H', tr('Espaço')].includes(k.key)) : KEYS;
+  // the hand-played table has its own map (tableKeymap.ts); the scripted game keeps this one
+  const tableKeys = tableMode ? tableKeyHelp() : null;
   return (
     <Dialog title={tr("Ajuda")} eyebrow={tr("Gestos e atalhos")} width="wide" className="help-modal" onClose={onClose}>
       <div className="help-modal__body">
@@ -86,23 +108,17 @@ export function HelpPanel({ onClose, onTutorial, tableMode = false }: { onClose:
           </ul>
         </section>
 
+        {tableKeys && (
+          <section className="help-section">
+            <h3 className="help-section__title">{tr("Sobre a carta")}</h3>
+            <p className="help-section__lede">{tr("A tecla age na carta sob o mouse — ou na seleção inteira, se a carta faz parte dela.")}</p>
+            <KeyList keys={tableKeys.card} />
+          </section>
+        )}
+
         <section className="help-section">
           <h3 className="help-section__title">{tr("Teclado")}</h3>
-          <dl className="help-keys">
-            {keys.map((k) => (
-              <div className="help-keys__row" key={k.key}>
-                <dt>
-                  {(tableMode && k.key === tr('Shift+Espaço / F6') ? 'F6' : k.key).split(' / ').map((part, i) => (
-                    <span key={part}>
-                      {i > 0 && <i>{' '}{tr("ou")}{' '}</i>}
-                      <kbd>{part}</kbd>
-                    </span>
-                  ))}
-                </dt>
-                <dd>{tableMode && k.key === tr('Shift+Espaço / F6') ? tr('Passar o turno (F6) — o próximo jogador começa no Desvirar. Nada acontece sozinho.') : k.body}</dd>
-              </div>
-            ))}
-          </dl>
+          <KeyList keys={tableKeys?.global ?? KEYS} />
         </section>
       </div>
       {onTutorial && (
