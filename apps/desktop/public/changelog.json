@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.68+9a8f184",
+    "date": "2026-10-17T15:03:45.254Z",
+    "highlights": [
+      "Na mesa manual, Começar turno (botão ou U) desvira o que pode, compra 1 e vai para a Principal num gesto só"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.67+41ba160",
     "date": "2026-10-17T04:30:30.508Z",
     "highlights": [
@@ -233,13 +241,5 @@
     "fixes": [
       "Dados param na face sorteada, sem virar no último instante"
     ]
-  },
-  {
-    "version": "0.0.38+44b06d2",
-    "date": "2026-10-13T14:27:13.517Z",
-    "highlights": [
-      "Add onboarding tutorial and training session features"
-    ],
-    "fixes": []
   }
 ]
