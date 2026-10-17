@@ -169,7 +169,7 @@ describe('the hand-played table map', () => {
     const onSelectField = vi.fn();
     useShortcuts({
       table, onToggleManual, onToggleHelp: vi.fn(), onTogglePile, clearBatchSelect: vi.fn(), batchCount: 0,
-      tableKeys: withTableKeys ? { onCardKey, onDraw, onSelectField } : undefined,
+      tableKeys: withTableKeys ? { onCardKey, onDraw, onStartTurn: vi.fn(), onSelectField } : undefined,
     });
     const press = (key: string, mods: Partial<KeyboardEvent> = {}) => {
       const preventDefault = vi.fn();

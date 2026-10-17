@@ -12083,6 +12083,13 @@ body.is-table-dragging .card-counters {
   background: color-mix(in srgb, var(--gold-2) 16%, transparent);
 }
 
+/* "Começar turno": loud while the marker sits on Desvirar */
+.playerbar__start.is-due {
+  border-color: var(--gold-1);
+  background: var(--gold-1);
+  color: var(--bg);
+}
+
 .playerbar__tool:focus-visible {
   outline: 2px solid var(--gold-2);
   outline-offset: 2px;

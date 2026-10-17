@@ -31,6 +31,12 @@ describe('seat-visible facts', () => {
     expect(resolveFact(draw(other), viewFor(), null)?.text).toBe('Beto compra uma carta');
     expect(resolveFact(draw(other), viewFor(1), null)?.text).toContain(other.name);
   });
+  it('folds the draw of "Começar turno" into one line', () => {
+    const store = new NarrativeStore();
+    const steps = [step(draw(own), 1), step({ type: 'turnStarted', seat: 0, untapped: 6, drew: 1 }, 2)];
+    store.prepare(steps, viewFor()); store.consume(steps);
+    expect(facts(store).map((f) => f.text)).toEqual(['Ana começa o turno: desvira 6, compra 1']);
+  });
   it('rejects a previous god projection for normal-seat lookup', () => {
     const publicView = viewFor();
     const hiddenId = other.objectId;

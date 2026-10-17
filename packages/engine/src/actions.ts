@@ -85,6 +85,12 @@ export type Action =
   | { type: 'manual.setStep'; seat: Seat; step: TableStep }
   /** the active seat hands the turn to the next seat alive; the marker goes back to `untap` */
   | { type: 'manual.passTurn'; seat: Seat }
+  /**
+   * the active seat starts its turn in one step: untaps what it controls (but
+   * "doesn't untap"; a stun counter comes off instead), draws 1 (unless the
+   * format skips the first draw) and moves the marker to `main1`. Only before `main1`.
+   */
+  | { type: 'manual.startTurn'; seat: Seat }
   /** commander damage `player` took from `commander`, by hand; never eliminates anyone */
   | { type: 'manual.adjustCommanderDamage'; seat: Seat; player: Seat; commander: CardId; delta: number }
   /**

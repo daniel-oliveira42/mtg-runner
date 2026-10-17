@@ -133,7 +133,7 @@ import { useTableGestures } from './useTableGestures';
 import { MarksDock, TableDragLayer } from './TableDragLayer';
 import { batchOutcome, selectionMenu } from './tableGestures';
 import { isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
-import { BookOpen, RotateCcw } from 'lucide-react';
+import { BookOpen, Play, RotateCcw } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { DieStage } from './dice/DieStage';
 import type { DieSides } from './dice/dieLabels';
@@ -359,6 +359,9 @@ export function Table({
         ? {
             onCardKey,
             onDraw: () => act({ type: 'manual.draw', seat: youSeat, player: youSeat, count: 1 }),
+            onStartTurn: () => {
+              if (view.turn.active === youSeat && ['untap', 'upkeep', 'draw'].includes(view.turn.step)) act({ type: 'manual.startTurn', seat: youSeat });
+            },
             // Ctrl+A: the permanents you control, wherever they are drawn
             onSelectField: () =>
               setBatchSelect(new Set(view?.battlefield.filter((o) => o.controller === youSeat).map((o) => o.objectId) ?? [])),
@@ -1105,6 +1108,20 @@ function SeatBar({
       seatTools={
         you && view.play === 'table' && view.players[table.youSeat]?.manualAllowed && !view.over ? (
           <span className="playerbar__tools">
+            {view.turn.active === seat && ['untap', 'upkeep', 'draw'].includes(view.turn.step) && (
+              <button
+                type="button"
+                className={`playerbar__tool playerbar__start${view.turn.step === 'untap' ? ' is-due' : ''}`}
+                title={tr("Começar turno (U) — desvira o que pode, compra 1 e vai para Principal")}
+                disabled={!table.connected}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  table.act({ type: 'manual.startTurn', seat: table.youSeat });
+                }}
+              >
+                <Icon icon={Play} size={12} />{tr("Começar turno")}
+              </button>
+            )}
             <button
               type="button"
               className="playerbar__tool"

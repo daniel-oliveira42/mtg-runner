@@ -157,6 +157,8 @@ export type GameEvent =
   | { type: 'dieRolled'; seat: Seat; sides: number; result: number }
   | { type: 'playPermissionChanged'; objectId: ObjectId; seat: Seat | null; until: PlayPermission['until'] }
   | { type: 'combatAdded'; seat: Seat; extraCombats: number }
+  /** table mode: `seat` started its turn by hand — emitted last, after the untaps, the draw and `stepBegan main1` */
+  | { type: 'turnStarted'; seat: Seat; untapped: number; drew: number }
   | { type: 'emblemCreated'; emblem: Emblem }
   | { type: 'emblemRemoved'; emblemId: number }
   /** a double-faced permanent turned to its other face, in place (ADR-032) */

@@ -46,6 +46,7 @@ export function useShortcuts({
     /** true when the key found cards to act on */
     onCardKey: (key: CardKey) => boolean;
     onDraw: () => void;
+    onStartTurn: () => void;
     onSelectField: () => void;
   };
 }): void {
@@ -198,6 +199,7 @@ export function useShortcuts({
           }
           case 'selectField': return tableKeys?.onSelectField();
           case 'draw': return tableKeys?.onDraw();
+          case 'startTurn': return tableKeys?.onStartTurn();
           case 'kit': return onToggleManual();
           case 'tokens': return onToggleTokens?.();
           case 'graveyard': return onTogglePile('graveyard');

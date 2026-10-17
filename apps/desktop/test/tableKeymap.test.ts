@@ -45,6 +45,7 @@ describe('the hand-played table keymap', () => {
     expect(tableGlobalOf(key('z'))).toBe('kit');
     expect(tableGlobalOf(key('n'))).toBe('tokens');
     expect(tableGlobalOf(key('d'))).toBe('draw');
+    expect(tableGlobalOf(key('u'))).toBe('startTurn');
     expect(tableGlobalOf(key('F6'))).toBe('passTurn');
     expect(tableGlobalOf(key('?', { shiftKey: true }))).toBe('help');
     // C and X are not the piles at the hand-played table; X is a card key

@@ -48,6 +48,7 @@ RNG só via `state.rng`.
   - A engine guarda e transmite as zonas, virar, vida, marcadores, dados, revelações, o grimório, o comandante na zona de comando, de quem é o turno e um marcador de fase.
   - O marcador (`turn.step`) vai de `untap` a `end`, com o combate guardado como `beginCombat`. `manual.setStep` só move o marcador.
   - `manual.passTurn` entrega o turno ao próximo assento vivo. O número sobe, o round fecha pela mesma regra de sempre e o marcador volta a `untap`. No Goldfish o turno fica com o mesmo assento.
+  - `manual.startTurn` ("Começar turno") é do assento ativo e só antes de `main1` (`untap`, `upkeep` ou `draw`). Num passo só, e portanto num Ctrl+Z, desvira as permanentes que ele controla, menos as com `doesntUntap` (marcador de atordoamento sai no lugar de desvirar), compra 1 (menos no turno 1 quando o formato pula a primeira compra), vai para `main1` e emite por último `turnStarted { seat, untapped, drew }`. O relato faz disso uma linha só, com a compra dentro. Nunca acontece sozinho.
   - Passar o turno também expira o que vale "até o fim do turno" (revelação, modificador) e zera os contadores `mana:*`. Mais nada acontece: ninguém desvira, compra ou descarta, e o dano marcado fica.
   - Só o ativo move a fase e passa o turno. Quando o ativo concede, a engine passa o turno dele. Quando ele está ausente online, `awayAct 'pass'` passa o turno no lugar dele.
   - Em `'table'` a engine **não** tem:
@@ -77,7 +78,7 @@ RNG só via `state.rng`.
     - O host limpa as setas ao passar o turno (`passTableTurn`, inclusive por concessão ou ausência do ativo) e ao fim da partida. Mudar só a fase não limpa. Depois de cada ação some a seta cujo permanente saiu do campo, o ataque a um assento que saiu e o bloqueio a quem deixou de estar marcado como atacante. A carta que volta é outro `ObjectId` e não recupera nada.
     - Eventos com autoria: `marksAdded`, `marksRemoved` (`by: null` quando a limpeza é do host) e `marksCleared`. Nenhuma seta causa dano, prioridade, gatilho, SBA ou vira carta.
     - As marcações entram no snapshot e no rewind como o resto do estado. `migrateState` dá `marks: []` a snapshot antigo.
-  - `setStep`, `passTurn`, `adjustCommanderDamage`, `addMarks`, `removeMarks` e `clearMarks` são recusados em `'scripted'`.
+  - `setStep`, `passTurn`, `startTurn`, `adjustCommanderDamage`, `addMarks`, `removeMarks` e `clearMarks` são recusados em `'scripted'`.
 - **Pré-jogo:**
   - Na mesa de dois ou mais vale o d20 ou o sorteio (ADR-051) e o mulligan London. Com as mãos mantidas, o turno 1 abre no `untap`, sem prioridade.
   - No Goldfish não há quem começa: a regra de quem começa é ignorada e o único assento já é o ativo. O mulligan London continua.
