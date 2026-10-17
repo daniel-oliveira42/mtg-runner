@@ -112,6 +112,7 @@ import { priorityCue } from './format';
 import type { TableVista } from './Controls';
 import { useMarqueeSelect } from './useMarqueeSelect';
 import { useShortcuts } from './useShortcuts';
+import { useCardKeys } from './useCardKeys';
 import { vistaForKey } from './vistaKeys';
 import { getSettings, subscribeSettings } from '../game/settings';
 import { ImpactLayer } from './ImpactLayer';
@@ -327,6 +328,44 @@ export function Table({
     },
     [onVista, nPlayers, table.youSeat],
   );
+  const closeMenus = useCallback(() => {
+    setMenu(null);
+    setBatchMenuAt(null);
+  }, []);
+  const onCardKey = useCardKeys({
+    view,
+    you: youSeat,
+    enabled: gesturesOn,
+    menuId: menu?.objectId ?? null,
+    batchOpen: batchMenuAt !== null,
+    selection: batchSelect,
+    act: table.act,
+    closeMenus,
+    openMenu: (cards, at) => {
+      if (cards.length > 1) {
+        setMenu(null);
+        setBatchMenuAt(at);
+      } else {
+        setBatchMenuAt(null);
+        setMenu({ objectId: cards[0]!.objectId, ...at });
+      }
+    },
+    aim: gestures.aim,
+  });
+  const act = table.act;
+  const tableKeys = useMemo(
+    () =>
+      gesturesOn
+        ? {
+            onCardKey,
+            onDraw: () => act({ type: 'manual.draw', seat: youSeat, player: youSeat, count: 1 }),
+            // Ctrl+A: the permanents you control, wherever they are drawn
+            onSelectField: () =>
+              setBatchSelect(new Set(view?.battlefield.filter((o) => o.controller === youSeat).map((o) => o.objectId) ?? [])),
+          }
+        : undefined,
+    [gesturesOn, onCardKey, act, youSeat, view],
+  );
   useShortcuts({
     table,
     onToggleManual: onToggleManual ?? noop,
@@ -336,6 +375,7 @@ export function Table({
     clearBatchSelect,
     batchCount: batchSelect.size,
     onVistaKey,
+    tableKeys,
   });
 
   useEffect(() => {

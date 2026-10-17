@@ -1,7 +1,8 @@
 /**
  * Table-wide keyboard shortcuts. Prompt Space/Shift+Space stay in usePrompt;
  * this hook owns the rest and coordinates Escape with batch clear when no
- * overlay is open.
+ * overlay is open. The hand-played table has its own map (tableKeymap.ts);
+ * the scripted game keeps the one below.
  */
 import { useEffect } from 'react';
 import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
@@ -9,6 +10,7 @@ import { getSettings, stepCardSize, updateSettings } from '../game/settings';
 import type { Table } from '../game/useTable';
 import { myUndoAnchor } from '../game/undo';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
+import { cardKeyOf, tableGlobalOf, type CardKey } from './tableKeymap';
 import type { PileZone } from './ZoneOverlay';
 import { hasDismissLayer, useEscapeAdvance } from './useDismiss';
 
@@ -27,6 +29,7 @@ export function useShortcuts({
   clearBatchSelect,
   batchCount,
   onVistaKey,
+  tableKeys,
 }: {
   table: Table;
   onToggleManual: () => void;
@@ -38,6 +41,13 @@ export function useShortcuts({
   batchCount: number;
   /** 1–4 / 0 switch the focus (vistaKeys.ts); true when the key meant a vista */
   onVistaKey?: (key: string) => boolean;
+  /** the hand-played table's own keys (tableKeymap.ts); absent while its gestures are off */
+  tableKeys?: {
+    /** true when the key found cards to act on */
+    onCardKey: (key: CardKey) => boolean;
+    onDraw: () => void;
+    onSelectField: () => void;
+  };
 }): void {
   useEscapeAdvance(table.skipAhead || table.passTurn ? table.cancelAdvance : null);
   useEffect(() => {
@@ -62,6 +72,10 @@ export function useShortcuts({
 
       // no priority to hold or skip at the hand-played table: H, E, B and R are free there
       const handPlayed = table.snapshot.view?.play === 'table';
+      if (handPlayed) {
+        tableKey(e);
+        return;
+      }
 
       if (!handPlayed && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const option = SKIP_AHEAD_OPTIONS.find((o) => o.key.toLowerCase() === e.key.toLowerCase());
@@ -152,7 +166,60 @@ export function useShortcuts({
       }
     };
 
+    /** The hand-played table (polimento §3.3): its keys act on the card under the pointer or the selection. */
+    const tableKey = (e: KeyboardEvent) => {
+      const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (onVistaKey && plain && onVistaKey(e.key)) {
+        e.preventDefault();
+        return;
+      }
+      // + and _ are the counters there: the size is = and − only
+      if (plain && (e.key === '=' || e.key === '-')) {
+        e.preventDefault();
+        updateSettings({ cardSize: stepCardSize(getSettings().cardSize, e.key === '-' ? -1 : 1) });
+        return;
+      }
+      if (e.key === 'Enter') {
+        if (runPromptPrimary()) e.preventDefault();
+        return;
+      }
+      if (plain && !e.shiftKey && (e.key === 'm' || e.key === 'M') && runPromptMulligan()) {
+        e.preventDefault();
+        return;
+      }
+      const global = tableGlobalOf(e);
+      if (global) {
+        e.preventDefault();
+        switch (global) {
+          case 'undo': {
+            const mine = myUndoAnchor(table.anchors, table.youSeat);
+            if (mine && !table.rewindRequest) table.rewind(mine.seq);
+            return;
+          }
+          case 'selectField': return tableKeys?.onSelectField();
+          case 'draw': return tableKeys?.onDraw();
+          case 'kit': return onToggleManual();
+          case 'tokens': return onToggleTokens?.();
+          case 'graveyard': return onTogglePile('graveyard');
+          case 'exile': return onTogglePile('exile');
+          case 'flush':
+            if (table.snapshot.queued > 0) table.flush();
+            return;
+          default: return;
+        }
+      }
+      const card = cardKeyOf(e);
+      if (card) {
+        if (tableKeys?.onCardKey(card)) e.preventDefault();
+        return;
+      }
+      if (e.key === 'Escape' && !hasDismissLayer() && batchCount > 0) {
+        e.preventDefault();
+        clearBatchSelect();
+      }
+    };
+
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [table, onToggleManual, onToggleTokens, onToggleHelp, onTogglePile, clearBatchSelect, batchCount, onVistaKey]);
+  }, [table, onToggleManual, onToggleTokens, onToggleHelp, onTogglePile, clearBatchSelect, batchCount, onVistaKey, tableKeys]);
 }
