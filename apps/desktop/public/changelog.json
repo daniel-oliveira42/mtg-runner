@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.76+8a8d662",
+    "date": "2026-10-18T17:17:26.292Z",
+    "highlights": [
+      "Add \"Follow Active Player\" setting for dynamic table focus"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.75+b3ecfd9",
     "date": "2026-10-18T16:59:25.623Z",
     "highlights": [],
@@ -230,14 +238,6 @@
     "highlights": [],
     "fixes": [
       "Quem cai volta ao próprio assento pelo convite"
-    ]
-  },
-  {
-    "version": "0.0.46+6e63499",
-    "date": "2026-10-14T19:58:56.796Z",
-    "highlights": [],
-    "fixes": [
-      "Ninguém mais consegue mexer em cartas que não vê"
     ]
   }
 ]
