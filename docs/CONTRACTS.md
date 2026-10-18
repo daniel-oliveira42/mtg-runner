@@ -69,6 +69,7 @@ RNG só via `state.rng`.
     - `manual.addCombat`, `manual.grantPlay` e `declareLoop`.
   - A pilha é gesto: `manual.moveCard` para `'stack'` empilha um item opaco, e tirar a carta de lá não resolve nada. `manual.reorderStack { stackId, position }` move um item para a posição contada do topo (0 = topo), emite `stackReordered` e não resolve nada; é recusado em `'scripted'`. Em `'scripted'` mover para a pilha ou tirar dela continua recusado (ADR-027).
   - O dano de comandante é ajustado à mão com `manual.adjustCommanderDamage { player, commander, delta, life? }`. É contado por comandante e nunca fica abaixo de 0. Com `life` (padrão `true`) a vida anda junto, `-delta` do que o dano realmente mudou, na mesma ação: `commanderDamageChanged` sai com `life { before, after }` e um `lifeChanged` manual logo depois. `life: false` só mexe no dano. Chegar a 21 não elimina.
+  - Comandante (CR 903.8, 903.9a): na mesa manual o comandante não volta sozinho para a zona de comando. Seu próprio comandante saindo da zona de comando para a pilha ou o campo por `manual.moveCard` (ou `moveCards`) soma 1 em `commanderCasts`, por comandante, na mesma ação: depois do `cardMoved` sai `commanderCastsChanged { reason: 'leftCommandZone' }`, e um desfazer leva a taxa junto. Mover o comandante de outro assento não soma nada. `manual.returnCommander { cardId }` manda seu comandante, de qualquer zona menos a de comando, de volta para ela (`cardMoved` com `reason: 'commanderReturn'`), sem taxa; acha a carta pelo `CardId`, então alcança a que está no seu grimório sem você vê-la. A UI pergunta ao dono quando o comandante cai no cemitério, no exílio, na mão ou no grimório; nada é automático.
   - Para acompanhar a mana, há os contadores `mana:W/U/B/R/G/C` por jogador, movidos com `manual.adjustPlayerCounter`. Virar com `manual.tap` um terreno com exatamente um tipo básico impresso soma 1 na cor dele, e desvirar não subtrai.
   - Monarca e iniciativa são só a designação de `manual.setDesignation`. Não há compra nem passagem automática.
   - Setas de combate são anotação, não regra. `GameState.marks` (e `PlayerView.marks`, pública) guarda ligações `{ kind: 'attack' | 'block' | 'point', source, target, by }`: `attack` aponta para um assento ou um planeswalker; `block` aponta para um permanente que é origem de um `attack`; `point` é uma seta só para mostrar, de qualquer permanente para qualquer assento ou permanente. A UI usa `point` quando a seta cai numa permanente que não é planeswalker nem atacante marcado. A identidade é tipo/origem/destino; `by` é o autor.
@@ -78,7 +79,7 @@ RNG só via `state.rng`.
     - O host limpa as setas ao passar o turno (`passTableTurn`, inclusive por concessão ou ausência do ativo) e ao fim da partida. Mudar só a fase não limpa. Depois de cada ação some a seta cujo permanente saiu do campo, o ataque a um assento que saiu e o bloqueio a quem deixou de estar marcado como atacante. A carta que volta é outro `ObjectId` e não recupera nada.
     - Eventos com autoria: `marksAdded`, `marksRemoved` (`by: null` quando a limpeza é do host) e `marksCleared`. Nenhuma seta causa dano, prioridade, gatilho, SBA ou vira carta.
     - As marcações entram no snapshot e no rewind como o resto do estado. `migrateState` dá `marks: []` a snapshot antigo.
-  - `setStep`, `passTurn`, `startTurn`, `adjustCommanderDamage`, `addMarks`, `removeMarks` e `clearMarks` são recusados em `'scripted'`.
+  - `setStep`, `passTurn`, `startTurn`, `returnCommander`, `adjustCommanderDamage`, `addMarks`, `removeMarks` e `clearMarks` são recusados em `'scripted'`.
 - **Pré-jogo:**
   - Na mesa de dois ou mais vale o d20 ou o sorteio (ADR-051) e o mulligan London. Com as mãos mantidas, o turno 1 abre no `untap`, sem prioridade.
   - No Goldfish não há quem começa: a regra de quem começa é ignorada e o único assento já é o ativo. O mulligan London continua.
@@ -99,7 +100,7 @@ Três gestos `manual.*` valem nos dois modos:
 
 Quem sai da partida (concessão ou derrota) leva junto o que é dele, e o controle que tinha sobre permanente alheio acaba (CR 800.4a): depois do `playerLost`, cada um volta ao dono com `controllerChanged`.
 
-A taxa de comandante (CR 903.8) é `players[].commanderCasts` por `CardId`, público na projeção: conjurar da zona de comando soma sozinho; `manual.setCommanderCasts` corrige à mão (só os próprios comandantes) — o caminho papelão para o campo não conta como conjuração.
+A taxa de comandante (CR 903.8) é `players[].commanderCasts` por `CardId`, público na projeção: conjurar da zona de comando soma sozinho; `manual.setCommanderCasts` corrige à mão (só os próprios comandantes). Em `'scripted'` o caminho papelão para o campo não conta como conjuração; na mesa manual, sair da zona de comando para a pilha ou o campo conta (ver "Modos de jogo").
 
 `manaSources` enxerga tipo básico de terreno e habilidade de mana de custo `{T}`, com quantidade e tipo separados. Fonte cujo custo não é exatamente `{T}`, filtro híbrido, phyrexiano/snow e quantidade computada continuam sem script automático.
 

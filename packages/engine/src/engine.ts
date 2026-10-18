@@ -362,6 +362,7 @@ const TABLE_ONLY: ReadonlySet<Action['type']> = new Set([
   'manual.setStep',
   'manual.passTurn',
   'manual.startTurn',
+  'manual.returnCommander',
   'manual.adjustCommanderDamage',
   'manual.addMarks',
   'manual.removeMarks',
@@ -389,6 +390,22 @@ function trackTappedMana(ctx: Ctx, objectId: ObjectId): void {
   });
 }
 
+/**
+ * Table mode: your own commander leaving the command zone for the stack or the
+ * battlefield is a cast as far as the tax goes (CR 903.8), counted per
+ * commander. The scripted game counts real casts only; a hand-moved commander
+ * there never paid. Another seat moving it counts nothing — fix it by hand.
+ */
+function taxCommanderLeaving(ctx: Ctx, seat: Seat, cardId: CardId): void {
+  if (ctx.state.play !== 'table') return;
+  const p = ctx.state.players[seat]!;
+  if (ctx.state.cards[cardId]!.owner !== seat || !p.commanders.includes(cardId)) return;
+  const count = (p.commanderCasts[cardId] ?? 0) + 1;
+  ctx.emit({ type: 'commanderCastsChanged', seat, cardId, count, reason: 'leftCommandZone' }, (d) => {
+    d.players[seat]!.commanderCasts[cardId] = count;
+  });
+}
+
 function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.moveCard' }>): ObjectId {
   const o = ctx.obj(action.objectId);
   if (!o) throw new Error('no such object');
@@ -411,6 +428,7 @@ function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.move
     manual: true,
     ...(action.faceDown ? { faceDown: true } : {}),
   });
+  if (from === 'command' && (action.to === 'stack' || action.to === 'battlefield')) taxCommanderLeaving(ctx, action.seat, o.cardId);
   if (action.to !== 'stack') return newId;
   // An opaque item on top, so the table sees the order; the engine never resolves it.
   const ch = computeCharacteristics(ctx.state, ctx.obj(newId)!);
@@ -900,6 +918,19 @@ function handleManual(ctx: Ctx, action: Action): void {
       if (action.seat !== ctx.state.turn.active) throw new Error('only the active player passes the turn');
       passTableTurn(ctx);
       return;
+    case 'manual.returnCommander': {
+      const p = ctx.state.players[action.seat]!;
+      if (!p.commanders.includes(action.cardId) || ctx.state.cards[action.cardId]!.owner !== action.seat) throw new Error('not one of your commanders');
+      const objectId = Object.values(ctx.state.objects).find((o) => o.cardId === action.cardId)?.objectId;
+      if (objectId === undefined) throw new Error('no such object');
+      const from = ctx.obj(objectId)!.zone;
+      if (from === 'command') throw new Error('already in the command zone');
+      if (from === 'stack') ctx.set((d) => {
+        d.stack = d.stack.filter((s) => s.objectId !== objectId);
+      });
+      moveCard(ctx, objectId, 'command', 'commanderReturn', { manual: true });
+      return;
+    }
     case 'manual.startTurn': {
       if (action.seat !== ctx.state.turn.active) throw new Error('only the active player starts the turn');
       if (!['untap', 'upkeep', 'draw'].includes(ctx.state.turn.step)) throw new Error('the turn has already started');

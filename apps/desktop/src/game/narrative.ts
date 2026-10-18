@@ -290,6 +290,16 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
       built = factLine(parts);
       break;
     }
+    case 'commanderCastsChanged': {
+      if (!e.reason) {
+        built = factLine([describeEvent(e, player, targetName) ?? '']);
+        break;
+      }
+      // left the command zone at the table: "taxa de comandante de Aragorn: +2"
+      const cmd = [...now.values(), ...before.values()].find((o) => o.cardId === e.cardId);
+      built = factLine([tr("taxa de comandante de "), cmd ? factCard(cmd) : tr("um comandante"), `: +${2 * e.count}`]);
+      break;
+    }
     case 'commanderDamageChanged': {
       // "Aragorn causa 7 de dano de comandante a Ana (38 → 31)"
       const cmd = [...now.values(), ...before.values()].find((o) => o.cardId === e.cardId);

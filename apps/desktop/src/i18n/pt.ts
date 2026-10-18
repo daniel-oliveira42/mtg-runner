@@ -1485,4 +1485,11 @@ export const pt: Record<keyof typeof en, string> = {
   "Sair da partida? Os outros continuam jogando.": "Sair da partida? Os outros continuam jogando.",
   "Sair da partida": "Sair da partida",
   "Continuar": "Continuar",
+  "foi para o cemitério": "foi para o cemitério",
+  "foi para o exílio": "foi para o exílio",
+  "foi para a mão": "foi para a mão",
+  "foi para o grimório": "foi para o grimório",
+  "{0} {1} — mandar para a zona de comando?": "{0} {1} — mandar para a zona de comando?",
+  "taxa de comandante de ": "taxa de comandante de ",
+  "um comandante": "um comandante",
 };
