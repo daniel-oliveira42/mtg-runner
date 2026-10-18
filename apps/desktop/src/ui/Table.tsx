@@ -139,6 +139,7 @@ import { DieStage } from './dice/DieStage';
 import type { DieSides } from './dice/dieLabels';
 import { Icon } from './Icon';
 import { AwayFor } from './AwayFor';
+import { DangerBanner } from './DangerBanner';
 
 const noop = () => {};
 
@@ -870,6 +871,7 @@ export function Table({
               </div>
             )}
             <UndoBanners table={table} view={view} />
+            <DangerBanner view={view} seat={youSeat} onConcede={() => table.act({ type: 'concede', seat: youSeat })} />
             {table.restarted && (
               <div className="banner banner--warning">
                 <span>

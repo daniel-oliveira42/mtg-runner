@@ -1476,4 +1476,13 @@ export const pt: Record<keyof typeof en, string> = {
   "quanto de dano": "quanto de dano",
   "também tira vida": "também tira vida",
   "Aplicar ⏎": "Aplicar ⏎",
+  "Você chegou a {0} de vida": "Você chegou a {0} de vida",
+  "Você chegou a {0} de dano de {1}": "Você chegou a {0} de dano de {1}",
+  "Você chegou a {0} marcadores de veneno": "Você chegou a {0} marcadores de veneno",
+  "{0} está com {1} de vida": "{0} está com {1} de vida",
+  "{0} tem {1} de dano de {2}": "{0} tem {1} de dano de {2}",
+  "{0} tem {1} marcadores de veneno": "{0} tem {1} marcadores de veneno",
+  "Sair da partida? Os outros continuam jogando.": "Sair da partida? Os outros continuam jogando.",
+  "Sair da partida": "Sair da partida",
+  "Continuar": "Continuar",
 };
