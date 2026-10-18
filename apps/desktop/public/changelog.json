@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.71+7d3a269",
+    "date": "2026-10-18T02:49:50.734Z",
+    "highlights": [
+      "Na mesa manual, tirar o comandante da zona de comando para a pilha ou o campo soma a taxa, e quando ele vai para o cemitério, exílio, mão ou grimório a mesa pergunta se ele volta para a zona de comando"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.70+e0c0d0d",
     "date": "2026-10-18T02:29:01.607Z",
     "highlights": [
@@ -231,13 +239,5 @@
     "fixes": [
       "Update skip-ahead logic to improve turn handling"
     ]
-  },
-  {
-    "version": "0.0.41+a47fd4f",
-    "date": "2026-10-13T20:18:17.681Z",
-    "highlights": [
-      "Enhance player bar and library controls"
-    ],
-    "fixes": []
   }
 ]
