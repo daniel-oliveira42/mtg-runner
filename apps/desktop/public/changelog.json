@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.70+e0c0d0d",
+    "date": "2026-10-18T02:29:01.607Z",
+    "highlights": [
+      "Na mesa manual, quem chega a 0 de vida, 21 de um comandante ou 10 de veneno recebe um aviso para sair ou continuar, e os outros veem um selo na barra"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.69+89c8692",
     "date": "2026-10-18T01:53:14.834Z",
     "highlights": [
@@ -229,14 +237,6 @@
     "date": "2026-10-13T20:18:17.681Z",
     "highlights": [
       "Enhance player bar and library controls"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.40+e60206d",
-    "date": "2026-10-13T19:50:48.559Z",
-    "highlights": [
-      "Enhance deck building and workshop features"
     ],
     "fixes": []
   }
