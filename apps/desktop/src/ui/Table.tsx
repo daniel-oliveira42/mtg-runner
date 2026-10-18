@@ -635,7 +635,7 @@ export function Table({
         <div className="topbar__center">
           {view.over ? (
             <span className="topbar__over">
-              <button type="button" className="btn-ghost topbar__result" onClick={() => setOverDismissed(false)} title={tr("Ver o resultado")}>{tr("Fim —")}{view.over.winner === null ? tr("empate") : tr("{0} venceu", [view.players[view.over.winner]?.name])}
+              <button type="button" className="btn-ghost topbar__result" onClick={() => setOverDismissed(false)} title={tr("Ver o resultado")}>{tr("Fim —")}{' '}{view.over.winner === null ? tr("empate") : tr("{0} venceu", [view.players[view.over.winner]?.name])}
               </button>
               {onNextGame ? (
                 <button type="button" className="btn-hero btn-hero--sm" disabled={nextGame.busy} onClick={nextGame.go}>{tr("Próxima partida")}</button>

@@ -26,7 +26,7 @@ export function TurnCounter({
       <span className="turn-counter__tally" tabIndex={0} aria-label={tr("Turno {0}, rodada {1}", [turn, round])}>
         <span className="turn-counter__num">{turn}</span>
         <span className="turn-counter__label">{tr("turno")}</span>
-        <span className="turn-counter__round" role="tooltip">{tr("Rodada")}{round}
+        <span className="turn-counter__round" role="tooltip">{tr("Rodada")}{' '}{round}
           {duration}
         </span>
       </span>

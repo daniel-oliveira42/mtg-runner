@@ -120,7 +120,7 @@ export function CardInspector({
     return (
       <div className="inspector inspector--empty">
         {chrome}
-        <span className="inspector__hint">{tr("passe o mouse sobre uma carta para ver os detalhes — segure")}<kbd>Alt</kbd>{tr("para ampliar")}{manual && tr(", botão direito para mexer nela")}
+        <span className="inspector__hint">{tr("passe o mouse sobre uma carta para ver os detalhes — segure")}{' '}<kbd>Alt</kbd>{' '}{tr("para ampliar")}{manual && tr(", botão direito para mexer nela")}
         </span>
       </div>
     );

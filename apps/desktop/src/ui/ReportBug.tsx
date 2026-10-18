@@ -151,7 +151,7 @@ export function ReportBug({
         <div className="report-bug__body">
           {filed ? (
             <div className="report-bug__filed">
-              <p>{tr("Registrado como")}<strong>#{filed.issueNumber}</strong>{tr("— obrigado!")}</p>
+              <p>{tr("Registrado como")}{' '}<strong>#{filed.issueNumber}</strong>{' '}{tr("— obrigado!")}</p>
               <p className="report-bug__hint">{tr("Você é avisado no Discord quando isto for corrigido.")}</p>
               <div className="report-bug__actions">
                 {filed.threadUrl && (

@@ -161,7 +161,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
             view.turn.active === youSeat ? (
               tr("Seu turno — jogue à mão; F6 passa o turno")
             ) : (
-              <>{tr("Turno de")}<b data-hue={view.turn.active}>{turnOf}</b>
+              <>{tr("Turno de")}{' '}<b data-hue={view.turn.active}>{turnOf}</b>
                 {awaySeats.has(view.turn.active) ? tr(" (ausente)") : ''}
               </>
             )
@@ -195,7 +195,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
     }
     return {
       get node() { return (
-        <span className="prompt__idle">{tr("Aguardando")}<b data-hue={pending.seat}>{who}</b>
+        <span className="prompt__idle">{tr("Aguardando")}{' '}<b data-hue={pending.seat}>{who}</b>
           {away ? tr(" (ausente)") : ''}: {KIND_LABEL[pending.kind]}
         </span>
       ); },
@@ -501,8 +501,8 @@ function priorityPrompt(
         }
         note={
           <>
-            <kbd className="prompt-kbd">{tr("Espaço")}</kbd>{tr("passar")}<span title={tr("Passar o restante do turno atual até o início do próximo turno")}>
-              <kbd className="prompt-kbd">{tr("Shift+Espaço")}</kbd>{tr("passar o turno")}</span>
+            <kbd className="prompt-kbd">{tr("Espaço")}</kbd>{' '}{tr("passar")}{' '}<span title={tr("Passar o restante do turno atual até o início do próximo turno")}>
+              <kbd className="prompt-kbd">{tr("Shift+Espaço")}</kbd>{' '}{tr("passar o turno")}</span>
           </>
         }
       >
@@ -515,10 +515,10 @@ function priorityPrompt(
                   type="button"
                   className="btn-chip"
                   onClick={() => decide({ kind: 'playLand', objectId: o.objectId, ...(o.faceIndex ? { faceIndex: o.faceIndex } : {}) })}
-                >{tr("Jogar")}{o.name}
+                >{tr("Jogar")}{' '}{o.name}
                 </button>
               ) : o.kind === 'cast' ? (
-                <button key={`c${o.objectId}`} type="button" className="btn-chip" onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>{tr("Conjurar")}{o.name}
+                <button key={`c${o.objectId}`} type="button" className="btn-chip" onClick={() => decide({ kind: 'cast', objectId: o.objectId, pay })}>{tr("Conjurar")}{' '}{o.name}
                   {o.needsTargets && <em className="prompt__hint">{tr("alvo")}</em>}
                   {!o.scripted && <em className="prompt__hint">{tr("papelão")}</em>}
                 </button>
@@ -533,7 +533,7 @@ function priorityPrompt(
                     <b className={`prompt__loyalty ${o.loyalty > 0 ? 'is-up' : o.loyalty < 0 ? 'is-down' : ''}`}>
                       {o.loyalty > 0 ? `+${o.loyalty}` : o.loyalty === 0 ? '0' : `−${-o.loyalty}`}
                     </b>
-                  )}{tr("Ativar")}{o.name}
+                  )}{tr("Ativar")}{' '}{o.name}
                   <Cost cost={o.manaCost} />
                   {o.needsTargets && <em className="prompt__hint">{tr("alvo")}</em>}
                 </button>

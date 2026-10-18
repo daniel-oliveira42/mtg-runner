@@ -99,7 +99,7 @@ export function ManualPanel({ table, view, onClose, onNewToken }: { table: Table
         <Section title={tr("Vida")} wide>
           <div className="manual__row">
             <Stepper label={tr("de vida")} value={amount} min={1} max={99} onChange={setLife} />
-            <button onClick={() => drain(amount)} title={tr("cada oponente perde, você ganha o total")}>{tr("Drenar")}{amount}
+            <button onClick={() => drain(amount)} title={tr("cada oponente perde, você ganha o total")}>{tr("Drenar")}{' '}{amount}
             </button>
           </div>
           <div className="manual__players">
