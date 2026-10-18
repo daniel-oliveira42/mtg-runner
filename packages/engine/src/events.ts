@@ -150,7 +150,8 @@ export type GameEvent =
   | { type: 'libraryClosed'; seat: Seat; player: Seat; cancelled: boolean }
   | { type: 'playerCounterChanged'; seat: Seat; counter: string; delta: number; total: number }
   /** the commander-tax count was corrected by hand (casting from the command zone counts on its own) */
-  | { type: 'commanderCastsChanged'; seat: Seat; cardId: CardId; count: number }
+  /** `reason` is set when the table counted it on its own: your commander left the command zone for the stack or the battlefield. */
+  | { type: 'commanderCastsChanged'; seat: Seat; cardId: CardId; count: number; reason?: 'leftCommandZone' }
   /** table mode: commander damage `seat` has taken from `cardId`, adjusted by hand */
   | { type: 'commanderDamageChanged'; seat: Seat; cardId: CardId; delta: number; total: number; /** set when life moved with it (a `lifeChanged` follows) */ life?: { before: number; after: number } }
   | { type: 'designationChanged'; designation: 'monarch' | 'initiative'; seat: Seat | null }

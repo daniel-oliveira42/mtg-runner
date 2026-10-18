@@ -91,6 +91,12 @@ export type Action =
    * format skips the first draw) and moves the marker to `main1`. Only before `main1`.
    */
   | { type: 'manual.startTurn'; seat: Seat }
+  /**
+   * Table mode: your commander, wherever it is but the command zone, goes back
+   * there (CR 903.9a, said yes to after the move). Found by `CardId`, so it
+   * reaches a library card you cannot see. No tax.
+   */
+  | { type: 'manual.returnCommander'; seat: Seat; cardId: CardId }
   /** commander damage `player` took from `commander`, by hand; never eliminates anyone */
   | { type: 'manual.adjustCommanderDamage'; seat: Seat; player: Seat; commander: CardId; delta: number; /** also move life by -delta; default true */ life?: boolean }
   /**

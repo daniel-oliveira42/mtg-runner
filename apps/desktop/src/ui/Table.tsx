@@ -63,7 +63,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { isFullDecision, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
+import { isFullDecision, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import { LibraryAccess } from './LibraryAccess';
 import { canLookLibrary, lookingSeats } from './manualLibrary';
@@ -140,6 +140,7 @@ import type { DieSides } from './dice/dieLabels';
 import { Icon } from './Icon';
 import { AwayFor } from './AwayFor';
 import { DangerBanner } from './DangerBanner';
+import { CommanderReturnBanner } from './CommanderReturnBanner';
 
 const noop = () => {};
 
@@ -254,6 +255,7 @@ export function Table({
   const closeMenu = useCallback(() => setMenu(null), []);
   const closeBatchMenu = useCallback(() => setBatchMenuAt(null), []);
   const clearBatchSelect = useCallback(() => setBatchSelect(new Set()), []);
+  const returnCommander = useCallback((cardId: CardId) => table.act({ type: 'manual.returnCommander', seat: youSeat, cardId }), [table, youSeat]);
   const toggleBatch = useCallback((objectId: ObjectId) => {
     setBatchSelect((prev) => {
       const next = new Set(prev);
@@ -872,6 +874,7 @@ export function Table({
             )}
             <UndoBanners table={table} view={view} />
             <DangerBanner view={view} seat={youSeat} onConcede={() => table.act({ type: 'concede', seat: youSeat })} />
+            <CommanderReturnBanner view={view} seat={youSeat} onReturn={returnCommander} />
             {table.restarted && (
               <div className="banner banner--warning">
                 <span>

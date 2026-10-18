@@ -1484,4 +1484,11 @@ export const en = {
   "Sair da partida? Os outros continuam jogando.": "Leave the game? The others keep playing.",
   "Sair da partida": "Leave the game",
   "Continuar": "Continue",
+  "foi para o cemitério": "went to the graveyard",
+  "foi para o exílio": "went to exile",
+  "foi para a mão": "went to the hand",
+  "foi para o grimório": "went to the library",
+  "{0} {1} — mandar para a zona de comando?": "{0} {1} — send it to the command zone?",
+  "taxa de comandante de ": "commander tax of ",
+  "um comandante": "a commander",
 } as const;
