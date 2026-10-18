@@ -139,9 +139,10 @@ Orçamento em 1280×600:
   com as cartas; o hover numa carta alimenta o inspetor.
 
 **Foco (1–4):**
-- O oponente focado ocupa a metade de cima com cartas no tamanho normal, e as outras faixas viram uma linha de resumo.
+- O jogador focado ocupa toda a área da mesa: só a barra, as informações visíveis da mão, as permanentes e os terrenos dele. O seu campo e as barras dos outros jogadores saem dessa vista.
 - Em 1, o seu campo ocupa tudo.
 - 0 ou Esc volta.
+- Em Configurações → Foco da mesa, "Seguir o jogador ativo" alterna para essa vista a cada turno (inclusive para o seu campo no seu turno). Vem desligado e fica salvo no aparelho. Uma troca manual vale até o próximo turno; habilitar a opção já foca o ativo. Não altera o foco durante a preparação nem após o fim da partida.
 - Reaproveita a vista focada atual (`Controls.tsx` Vista, `seatOrder.ts`, `styles.css`).
 
 ### 4.2 Barra e apelido

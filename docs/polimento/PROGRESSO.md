@@ -5,6 +5,14 @@ sessão: status, branch, PR, e nas notas os desvios do plano e as armadilhas que
 
 Status: `pendente` · `em curso` · `em PR` · `feito` · `adiado`. Esforço do modelo sugerido: alto, médio ou baixo.
 
+## Correção do foco — 18/10/2026
+
+Implementado em `codex/foco-jogador-ativo`, sem PR. A pedido dos players, o foco 2–4/menu Vista agora mostra só a mesa do oponente na área inteira, incluindo a barra dele, informações visíveis da mão, terrenos e permanentes. Substitui a divisão entre oponente e seu campo descrita nas notas históricas da 1.1c abaixo; as faixas e a mesa clássica continuam acessíveis por 0/Esc.
+
+Configurações → Foco da mesa → "Seguir o jogador ativo": desligado por padrão, salvo no aparelho. Ao habilitar ou mudar o turno, foca o ativo (se for você, "Só o meu campo"). Trocas manuais duram até o próximo turno; preparação/fim não forçam foco. Com a opção ligada, prompts de combate não desfazem o foco automaticamente.
+
+**Validado:** checagem de tipos nos três projetos; suíte completa, 198 arquivos / 3.322 testes. No navegador, solo com quatro assentos em 1280×720: foco por tecla em oponente com terrenos e criatura, sem seu campo nem barras dos demais; habilitar a opção no seu turno foca seu campo; passagem de rodada retorna ao seu foco; troca manual permanece utilizável. **Não revalidado:** `table:drive` online, mesa cheia e os demais viewports.
+
 ## Infra
 
 | Div. | O quê | Depende de | Esforço | Status | Branch / PR | Notas |

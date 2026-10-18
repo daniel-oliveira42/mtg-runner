@@ -31,8 +31,8 @@ import { errorMessage } from '../i18n/errors';
  *
  * Holding Alt over any card blows it up over the table (CardZoom.tsx). Focusing
  * your own seat (vista, key 1) hands your whole board the whole body; focusing
- * an opponent (keys 2–4, vistaKeys.ts) puts their permanents and lands as
- * cards above your field, with every opponent's bar on one line over them.
+ * an opponent (keys 2–4, vistaKeys.ts) gives that opponent's board the whole
+ * body, including their own bar and visible hand information.
  * styles.css scales the focused cards to the room they have.
  *
  * Zones are labelled and a pending decision of yours always lands somewhere
@@ -710,36 +710,10 @@ export function Table({
             <SeatPanel {...seatProps(youSeat)} />
           </div>
         ) : vista.kind === 'focus' ? (
-          // an opponent in focus: every opponent's strip shrinks to its bar on
-          // one line, the focused one's permanents and lands take the room
-          // above your field at full size, and your field stays as it is
-          <div className="seats seats--strips seats--compact seats--focus-opp">
-            <div className="opp-summary" style={{ '--strips': opponents.length } as CSSProperties}>
-              {opponents.map((seat) => (
-                <section
-                  key={seat}
-                  data-hue={seat}
-                  className={[
-                    'seat',
-                    'seat--opponent',
-                    'seat--strip',
-                    'seat--summary',
-                    seat === vista.seat ? 'is-current' : '',
-                    view.turn.active === seat ? 'is-active' : '',
-                    view.players[seat]?.lost ? 'is-out' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  aria-label={view.players[seat]?.name}
-                >
-                  <SeatBar {...seatProps(seat)} variant="strip" />
-                </section>
-              ))}
-            </div>
+          <div className="seats seats--focus">
             <div className="seat-focus">
-              <SeatPanel {...seatProps(vista.seat)} boardOnly />
+              <SeatPanel {...seatProps(vista.seat)} />
             </div>
-            <SeatPanel {...seatProps(youSeat)} />
           </div>
         ) : (
           <div className="seats seats--focus">
@@ -1069,8 +1043,6 @@ interface SeatPanelProps {
   onFocusSeat?: (seat: Seat) => void;
   /** this seat's library is being shuffled right now: the event being animated */
   shuffling?: boolean;
-  /** only the permanents and lands: the bar (with the hand's count) is in the line of bars above */
-  boardOnly?: boolean;
   /** your lands above your other permanents (settings, polimento §4.10); the bar stays first and the hand last */
   landsAbove?: boolean;
 }
@@ -1239,18 +1211,13 @@ function SeatPanel(props: SeatPanelProps) {
           {props.landsAbove ? field : back}
           {hand}
         </>
-      ) : props.boardOnly ? (
-        <>
-          {back}
-          {field}
-          {!back && !field && <span className="strip__empty">{tr("nenhuma permanente")}</span>}
-        </>
       ) : (
         <>
           {bar}
           {hand}
           {back}
           {field}
+          {!back && !field && <span className="strip__empty">{tr("nenhuma permanente")}</span>}
         </>
       )}
       {/* local seat's plain priority window now lives in the topbar phase strip (PhaseBar's is-your-priority glow) */}

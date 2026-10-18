@@ -3,9 +3,15 @@
  * 2–4 the opponents in the order they sit on screen (clockwise from you, the
  * strips left to right), 0 the whole table.
  */
-import type { Seat } from '@mtg-runner/engine';
+import type { PlayerView, Seat } from '@mtg-runner/engine';
 import { clockwiseOpponents } from '../game/seatOrder';
 import type { TableVista } from './Controls';
+
+/** No automatic focus before the first turn or after the game ends. */
+export function activePlayerVista(enabled: boolean, view: Pick<PlayerView, 'turn' | 'over'> | null, youSeat: Seat): TableVista | null {
+  if (!enabled || !view || view.turn.number <= 0 || view.over) return null;
+  return view.turn.active === youSeat ? { kind: 'you' } : { kind: 'focus', seat: view.turn.active };
+}
 
 export function vistaForKey(key: string, nSeats: number, youSeat: Seat): TableVista | null {
   if (key === '0') return { kind: 'mesa' };

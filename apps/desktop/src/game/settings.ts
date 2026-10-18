@@ -27,6 +27,7 @@ export interface Settings {
   showCardNameOverlay: boolean;
   playmat: Playmat;
   tableLayout: TableLayout;
+  followActivePlayer: boolean;
   cardSize: CardSize;
   landsPosition: LandsPosition;
   handHeight: HandHeight;
@@ -45,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showCardNameOverlay: false,
   playmat: 'padrao',
   tableLayout: 'faixas',
+  followActivePlayer: false,
   cardSize: 'm',
   landsPosition: 'abaixo',
   handHeight: 'normal',
@@ -96,6 +98,7 @@ export function loadSettings(): Settings {
       showCardNameOverlay: typeof parsed.showCardNameOverlay === 'boolean' ? parsed.showCardNameOverlay : DEFAULT_SETTINGS.showCardNameOverlay,
       playmat: PLAYMATS.includes(parsed.playmat as Playmat) ? (parsed.playmat as Playmat) : DEFAULT_SETTINGS.playmat,
       tableLayout: TABLE_LAYOUTS.includes(parsed.tableLayout as TableLayout) ? (parsed.tableLayout as TableLayout) : DEFAULT_SETTINGS.tableLayout,
+      followActivePlayer: typeof parsed.followActivePlayer === 'boolean' ? parsed.followActivePlayer : DEFAULT_SETTINGS.followActivePlayer,
       cardSize: CARD_SIZES.includes(parsed.cardSize as CardSize) ? (parsed.cardSize as CardSize) : DEFAULT_SETTINGS.cardSize,
       landsPosition: LANDS_POSITIONS.includes(parsed.landsPosition as LandsPosition) ? (parsed.landsPosition as LandsPosition) : DEFAULT_SETTINGS.landsPosition,
       handHeight: HAND_HEIGHTS.includes(parsed.handHeight as HandHeight) ? (parsed.handHeight as HandHeight) : DEFAULT_SETTINGS.handHeight,

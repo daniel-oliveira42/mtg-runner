@@ -33,14 +33,22 @@ describe('loadSettings / saveSettings', () => {
   it('round-trips a full settings object through localStorage', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     const custom = { ...DEFAULT_SETTINGS, language: 'en', animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', tableLayout: 'classica', cardSize: 'g', landsPosition: 'acima', handHeight: 'compacta', turnAlertNotification: true, turnAlertVolume: 25 } as const;
-    saveSettings(custom);
-    expect(loadSettings()).toEqual(custom);
+    saveSettings({ ...custom, followActivePlayer: true });
+    expect(loadSettings()).toEqual({ ...custom, followActivePlayer: true });
   });
 
   it('falls back to defaults for an unrecognized enum value (corrupt/old storage)', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 99, effectIntensity: 'garbled', playmat: 'nope', tableLayout: 'triptych', cardSize: 'xl', landsPosition: 'meio', handHeight: 7 }));
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('leaves automatic focus off for old or invalid preferences', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    for (const followActivePlayer of [undefined, 'true', 1, null]) {
+      localStorage.setItem('mtg-runner:settings', JSON.stringify({ followActivePlayer }));
+      expect(loadSettings().followActivePlayer).toBe(false);
+    }
   });
 
   it('degrades to defaults / no-op when storage throws', () => {

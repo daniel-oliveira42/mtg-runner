@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { vistaForKey } from '../src/ui/vistaKeys';
+import { activePlayerVista, vistaForKey } from '../src/ui/vistaKeys';
+import { createGame, fixtures, project } from '@mtg-runner/engine';
 import { countOffscreen, stripFrontFits } from '../src/ui/stripOverflow';
 
 describe('vistaForKey', () => {
@@ -18,6 +19,26 @@ describe('vistaForKey', () => {
     expect(vistaForKey('2', 2, 0)).toEqual({ kind: 'focus', seat: 1 });
     expect(vistaForKey('5', 4, 0)).toBeNull();
     expect(vistaForKey('a', 4, 0)).toBeNull();
+  });
+});
+
+describe('automatic focus', () => {
+  const game = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES,
+    players: [{ name: 'Ana', deck: fixtures.RED_AGGRO }, { name: 'Beto', deck: fixtures.GREEN_STOMPY }] });
+  const view = project(game.state, 0);
+  const turn = (active: number, number = 1) => ({ ...view, turn: { ...view.turn, active, number } });
+
+  it('shows only the active opponent or your own board on your turn', () => {
+    expect(activePlayerVista(true, turn(1), 0)).toEqual({ kind: 'focus', seat: 1 });
+    expect(activePlayerVista(true, turn(0), 0)).toEqual({ kind: 'you' });
+    expect(activePlayerVista(true, turn(0), 1)).toEqual({ kind: 'focus', seat: 0 });
+  });
+
+  it('does not change the vista when disabled, loading, in pregame or after the game', () => {
+    expect(activePlayerVista(false, turn(1), 0)).toBeNull();
+    expect(activePlayerVista(true, null, 0)).toBeNull();
+    expect(activePlayerVista(true, turn(1, 0), 0)).toBeNull();
+    expect(activePlayerVista(true, { ...turn(1), over: { winner: null } }, 0)).toBeNull();
   });
 });
 
