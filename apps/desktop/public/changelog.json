@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.75+b3ecfd9",
+    "date": "2026-10-18T16:59:25.623Z",
+    "highlights": [],
+    "fixes": [
+      "Add spaces for better readability in UI text elements"
+    ]
+  },
+  {
     "version": "0.0.74+f0c5962",
     "date": "2026-10-18T16:44:21.895Z",
     "highlights": [
@@ -230,14 +238,6 @@
     "highlights": [],
     "fixes": [
       "Ninguém mais consegue mexer em cartas que não vê"
-    ]
-  },
-  {
-    "version": "0.0.45+5d9ea20",
-    "date": "2026-10-14T18:29:09.717Z",
-    "highlights": [],
-    "fixes": [
-      "Os outros jogadores não ficam mais sabendo quais cartas você compra ou busca"
     ]
   }
 ]
