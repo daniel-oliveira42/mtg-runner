@@ -1,5 +1,8 @@
 /** English interface catalog. Card and player content is never translated. */
 export const en = {
+  "Foco da mesa": "Table focus",
+  "Seguir o jogador ativo": "Follow the active player",
+  "Ao mudar o turno, mostra só a mesa do jogador ativo. Você pode trocar a vista até o próximo turno.": "When the turn changes, show only the active player's board. You can change the view until the next turn.",
   "Quem saiu da partida não reinicia.": "Eliminated players cannot request a restart.",
   "Já há um pedido de reinício esperando resposta.": "A restart request is already waiting for answers.",
   "Pedir o reinício da mesa?\nMesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.": "Request a table restart?\nSame decks, new hands. Connected players who have not been eliminated must accept.",

@@ -102,6 +102,18 @@ export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; on
         </section>
         <TurnAlertSettings />
         <section className="help-section">
+          <h3 className="help-section__title">{tr("Foco da mesa")}</h3>
+          <label className="settings-option">
+            <input
+              type="checkbox"
+              checked={settings.followActivePlayer}
+              onChange={(e) => updateSettings({ followActivePlayer: e.target.checked })}
+            />
+            <span>{tr("Seguir o jogador ativo")}</span>
+          </label>
+          <p className="settings-section__hint">{tr("Ao mudar o turno, mostra só a mesa do jogador ativo. Você pode trocar a vista até o próximo turno.")}</p>
+        </section>
+        <section className="help-section">
           <h3 className="help-section__title">{tr("Seu campo")}</h3>
           <p className="settings-section__hint">{tr("Só muda a sua tela. = e − também trocam o tamanho das cartas.")}</p>
           <SettingSeg label={tr("Tamanho das cartas")} options={CARD_SIZES} value={settings.cardSize} onPick={(cardSize) => updateSettings({ cardSize })} />

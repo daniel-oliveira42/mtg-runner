@@ -1,6 +1,9 @@
 import type { en } from './en';
 /** Brazilian Portuguese, with the table's shared glossary. */
 export const pt: Record<keyof typeof en, string> = {
+  "Foco da mesa": "Foco da mesa",
+  "Seguir o jogador ativo": "Seguir o jogador ativo",
+  "Ao mudar o turno, mostra só a mesa do jogador ativo. Você pode trocar a vista até o próximo turno.": "Ao mudar o turno, mostra só a mesa do jogador ativo. Você pode trocar a vista até o próximo turno.",
   "Quem saiu da partida não reinicia.": "Quem saiu da partida não reinicia.",
   "Já há um pedido de reinício esperando resposta.": "Já há um pedido de reinício esperando resposta.",
   "Pedir o reinício da mesa?\nMesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.": "Pedir o reinício da mesa?\nMesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.",

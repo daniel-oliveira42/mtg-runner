@@ -31,6 +31,8 @@ import { buildClientInvite, parseLocationInvite, saveClaimedSeat } from './game/
 import { requestNextGame, seatOfGameUrl } from './game/nextGame';
 import { useLanguage } from './i18n';
 import { installTurnAudioUnlock } from './game/turnAlerts';
+import { getSettings, subscribeSettings } from './game/settings';
+import { activePlayerVista } from './ui/vistaKeys';
 
 /** matches the sidebar-drawer breakpoint in styles.css */
 const NARROW = '(max-width: 1200px)';
@@ -75,6 +77,7 @@ export function App() {
   const [asideOpen, setAsideOpen] = useState(() => !asideDrawer);
   useEffect(() => setAsideOpen(!asideDrawer), [asideDrawer]);
   const [vista, setVista] = useState<TableVista>({ kind: 'mesa' });
+  const { followActivePlayer } = useSyncExternalStore(subscribeSettings, getSettings);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportWhat, setReportWhat] = useState('');
   const [reportKind, setReportKind] = useState<ReportKind>('bug');
@@ -86,12 +89,22 @@ export function App() {
   const handReview = reviewingOwnHand(table.snapshot.nextPending, table.youSeat);
   const boardVista: TableVista = handReview ? { kind: 'you' } : vista;
 
-  // Combat needs every defender visible — snap back to the classic table.
+  // Follow only when the turn changes (or the preference is enabled), so a
+  // manual vista remains usable throughout the current turn.
+  const activeSeat = view?.turn.active;
+  const turnNumber = view?.turn.number;
+  const gameOver = !!view?.over;
   useEffect(() => {
-    if (pending && (pending.kind === 'attackers' || pending.kind === 'blockers')) {
+    const next = activePlayerVista(followActivePlayer, view, table.youSeat);
+    if (source && next) setVista(next);
+  }, [followActivePlayer, activeSeat, turnNumber, gameOver, table.youSeat, source]);
+
+  // Combat normally opens the table; following the active player keeps focus.
+  useEffect(() => {
+    if (!followActivePlayer && pending && (pending.kind === 'attackers' || pending.kind === 'blockers')) {
       setVista({ kind: 'mesa' });
     }
-  }, [pending]);
+  }, [pending, followActivePlayer]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
