@@ -6704,6 +6704,17 @@ button.playerbar__crest:hover,
   text-shadow: 0 0 12px color-mix(in srgb, var(--hue) 60%, transparent);
 }
 
+.playerbar__danger {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  padding: 1px 3px;
+  vertical-align: middle;
+  color: var(--danger);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+
 .playerbar__you {
   font-style: normal;
   font-size: 9px;

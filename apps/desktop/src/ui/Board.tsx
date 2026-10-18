@@ -12,7 +12,7 @@ import { HorizontalScroll } from './HorizontalScroll';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { ArrowRight, Award, Ban, Castle, Crown, Droplet, GripVertical, Link, RotateCw, Sparkles, Star, X, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Award, Ban, Castle, Crown, Droplet, GripVertical, Link, RotateCw, Sparkles, Star, TriangleAlert, X, Zap, type LucideIcon } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { artCrop } from '../game/deckGallery';
@@ -31,6 +31,7 @@ import { usePlateOf } from './frontdoor/seatPlate';
 import { useDismiss } from './useDismiss';
 import { PopoverPanel, usePopover } from './Popover';
 import { usePileApart } from './pileApart';
+import { dangersOf, dangerTitle } from './danger';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -747,6 +748,19 @@ function CommanderHitAdjuster({ className, hue, name, damage, onApply, children 
   );
 }
 
+/** Someone else reached 0 life, 21 from a commander or 10 poison — the table, not the engine, decides. */
+function DangerBadge({ view, seat }: { view: PlayerView; seat: Seat }) {
+  if (view.play !== 'table') return null;
+  const ds = dangersOf(view, seat);
+  if (ds.length === 0) return null;
+  const title = dangerTitle(view.players[seat]!.name, ds);
+  return (
+    <span className="playerbar__danger" role="img" aria-label={title} title={title}>
+      <TriangleAlert size={12} strokeWidth={2.4} aria-hidden />
+    </span>
+  );
+}
+
 /** Two cards fanned: the hand, without writing "mão". */
 function HandGlyph() {
   return (
@@ -932,6 +946,7 @@ export function PlayerBar({
           <span className="playerbar__name">
             {p.name}
             {you && p.name !== tr("Você") && <em className="playerbar__you">{tr("você")}</em>}
+            {!you && <DangerBadge view={view} seat={seat} />}
             {commander}
           </span>
           <span className="playerbar__line">

@@ -1475,4 +1475,13 @@ export const en = {
   "quanto de dano": "how much damage",
   "também tira vida": "also takes life",
   "Aplicar ⏎": "Apply ⏎",
+  "Você chegou a {0} de vida": "You're at {0} life",
+  "Você chegou a {0} de dano de {1}": "You've taken {0} damage from {1}",
+  "Você chegou a {0} marcadores de veneno": "You have {0} poison counters",
+  "{0} está com {1} de vida": "{0} is at {1} life",
+  "{0} tem {1} de dano de {2}": "{0} has taken {1} damage from {2}",
+  "{0} tem {1} marcadores de veneno": "{0} has {1} poison counters",
+  "Sair da partida? Os outros continuam jogando.": "Leave the game? The others keep playing.",
+  "Sair da partida": "Leave the game",
+  "Continuar": "Continue",
 } as const;
