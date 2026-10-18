@@ -24,12 +24,14 @@ export function backoffMs(attempt: number, rnd: () => number = Math.random): num
 
 /**
  * A close the client should NOT retry: the seat was displaced by another
- * connection (4409, room.ts), the room expired (1001 'room expired', the
+ * connection (4409, room.ts), the room went back to its waiting room (4410,
+ * "Próxima partida"), the room expired (1001 'room expired', the
  * DO's TTL alarm), or a protocol-level rejection (4000-4003 — invalid
  * seat/token/JSON). Anything else (deploy, network blip) is worth retrying.
  */
 export function isTerminalClose(code: number, reason: string): boolean {
   if (code === 4409 || reason === 'replaced') return true;
+  if (code === 4410) return true;
   if (code === 1001 && reason === 'room expired') return true;
   if (code >= 4000 && code <= 4003) return true;
   return false;
@@ -44,6 +46,7 @@ export function isTerminalClose(code: number, reason: string): boolean {
 export function reasonCopy(reason: string): string {
   if (reason === 'replaced') return tr("outra aba ou dispositivo assumiu este assento");
   if (reason === 'room expired') return tr("a sala expirou");
+  if (reason === 'next game') return tr("a mesa voltou para a sala de espera");
   if (reason) return reason;
   return tr("a conexão caiu");
 }

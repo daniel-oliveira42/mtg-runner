@@ -222,4 +222,11 @@ export type FromWorker =
    * old socket closed with 4409. Everyone but that seat hears it.
    */
   | { type: 'seatReclaimed'; seat: Seat }
+  /**
+   * The room (not the Host): `by` took the finished game back to the waiting
+   * room ("Próxima partida"). Every game socket gets it, then closes with 4410.
+   * `roomId` and `lobbyToken` are what the client needs to open that waiting
+   * room — a seat that joined by a seat link never had the lobby token.
+   */
+  | { type: 'nextGame'; by: Seat; roomId: string; lobbyToken: string }
   | { type: 'over'; winner: Seat | null };

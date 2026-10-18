@@ -30,6 +30,10 @@ describe('isTerminalClose', () => {
     expect(isTerminalClose(4409, '')).toBe(true);
   });
 
+  it('treats the room going back to its waiting room (4410, "Próxima partida") as terminal', () => {
+    expect(isTerminalClose(4410, 'next game')).toBe(true);
+  });
+
   it('treats the DO TTL expiry (1001 "room expired") as terminal', () => {
     expect(isTerminalClose(1001, 'room expired')).toBe(true);
   });

@@ -103,7 +103,7 @@ import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu
 import type { TokenDialogOpen } from './TokenDialog';
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay, type PileZone } from './ZoneOverlay';
-import { GameOver } from './GameOver';
+import { GameOver, useNextGame } from './GameOver';
 import { artOf } from '../game/setup';
 import { classicSeatGrid, tableSeatLayout } from '../game/seatOrder';
 import { FirstPlayerPanel } from './FirstPlayerPanel';
@@ -172,6 +172,8 @@ export interface TableProps {
   onLeave?: () => void;
   /** Restart the table (solo = new seed; network = host-wide). */
   onRestart?: () => void;
+  /** Online, once the game is over: the room goes back to its waiting room (polimento 1.10); resolves to an error to show, or null */
+  onNextGame?: () => Promise<string | null>;
   inspected: InspectedCard | null;
   /** Purely visual — not a game decision. Also fed by prompt overlays (LibraryOverlays.tsx) via usePrompt. */
   onHoverCard: (info: InspectedCard) => void;
@@ -201,6 +203,7 @@ export function Table({
   onToggleHelp,
   onLeave,
   onRestart,
+  onNextGame,
   inspected,
   onHoverCard: setInspected,
   bootArt,
@@ -417,6 +420,7 @@ export function Table({
   useEffect(() => {
     if (!over) setOverDismissed(false);
   }, [over]);
+  const nextGame = useNextGame(onNextGame, () => setOverDismissed(false));
 
   // The versus beat plays once per table, on the first view of a fresh game —
   // not on a restart (same mount) nor on a reconnect into a game under way.
@@ -630,7 +634,9 @@ export function Table({
             <span className="topbar__over">
               <button type="button" className="btn-ghost topbar__result" onClick={() => setOverDismissed(false)} title={tr("Ver o resultado")}>{tr("Fim —")}{view.over.winner === null ? tr("empate") : tr("{0} venceu", [view.players[view.over.winner]?.name])}
               </button>
-              {onRestart && (
+              {onNextGame ? (
+                <button type="button" className="btn-hero btn-hero--sm" disabled={nextGame.busy} onClick={nextGame.go}>{tr("Próxima partida")}</button>
+              ) : onRestart && (
                 <button type="button" className="btn-hero btn-hero--sm" onClick={onRestart}>{tr("Reiniciar")}</button>
               )}
             </span>
@@ -1029,7 +1035,8 @@ export function Table({
           falls={table.falls}
           youSeat={youSeat}
           plateOf={plateOf}
-          onRestart={onRestart}
+          onRestart={onNextGame ? undefined : onRestart}
+          nextGame={onNextGame ? nextGame : undefined}
           onLeave={onLeave}
           onDismiss={() => setOverDismissed(true)}
         />

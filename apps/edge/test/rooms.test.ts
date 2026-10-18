@@ -49,6 +49,9 @@ function memoryState(name: string, data = new Map<string, unknown>(), sockets: F
         const entries = typeof key === 'string' ? { [key]: value } : key;
         for (const [k, v] of Object.entries(entries)) data.set(k, structuredClone(v));
       },
+      delete: async (key: string | string[]) => {
+        for (const k of Array.isArray(key) ? key : [key]) data.delete(k);
+      },
       deleteAll: async () => data.clear(),
       setAlarm: async () => {},
       getAlarm: async () => null,
@@ -342,5 +345,81 @@ describe('nicknames and the shared rules', () => {
     expect(lobby.names).toEqual({ '0': 'Jean' });
     expect(lobby.game?.[0]?.name).toBe('Jean');
     expect(jean.seat).toBe(1);
+  });
+});
+
+describe('POST /rooms/:id/next', () => {
+  type Lobby = {
+    phase: string;
+    names: Record<string, string>;
+    deckPicks: Record<string, number>;
+    occupancy: { seat: number; occupied: boolean }[];
+    play: string;
+    seatMap: unknown;
+  };
+  const lobbyOf = async (env: Env, roomId: string, lobbyToken: string) => (await (await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).json()) as Lobby;
+
+  /** Jean, Beto and Ana on lobby seats 1, 2 and 3 — game seats 0, 1 and 2. */
+  async function threeAtTheTable(env: Env) {
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', { play: 'table' })).json()) as { roomId: string; lobbyToken: string };
+    const jean = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 1, deckIndex: 0, nickname: 'Jean' })).json()) as Seated;
+    const beto = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 2, deckIndex: 1, nickname: 'Beto' })).json()) as Seated;
+    const ana = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 3, deckIndex: 2, nickname: 'Ana' })).json()) as Seated;
+    expect((await post(env, `/rooms/${roomId}/start`, { lobbyToken })).status).toBe(200);
+    const sockets = gameSockets(env, roomId, [0, 1, 2]);
+    return { roomId, lobbyToken, jean, beto, ana, sockets };
+  }
+  const next = (env: Env, roomId: string, seat: number, token: string) => post(env, `/rooms/${roomId}/next`, { seat, token });
+  const concede = (env: Env, roomId: string, ws: FakeSocket, seat: number) =>
+    roomsOf.get(env)!.get(roomId)!.room.webSocketMessage(ws as never, JSON.stringify({ type: 'concede', seat }));
+
+  it('waits for the game to end, and answers only a seat token of the game', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, jean } = await threeAtTheTable(env);
+    expect((await next(env, roomId, 0, lobbyToken)).status).toBe(403);
+    expect((await next(env, roomId, 1, jean.token)).status).toBe(403);
+    const early = await next(env, roomId, 0, jean.token);
+    expect(early.status).toBe(409);
+    expect(await early.json()).toEqual({ error: 'not-over' });
+  });
+
+  it('takes the finished game back to the waiting room: who is still there keeps seat, deck and nickname; a seat away is free', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, jean, beto, ana, sockets } = await threeAtTheTable(env);
+    const [ws0, ws1, ws2] = sockets;
+    await concede(env, roomId, ws1!, 1);
+    await concede(env, roomId, ws2!, 2);
+    expect(hostOf(roomsOf.get(env)!.get(roomId)!).getState()!.over).toEqual({ winner: 0 });
+    // Beto closed the tab; Ana lost but is still looking at the board
+    const { state } = roomsOf.get(env)!.get(roomId)!;
+    state.sockets.splice(state.sockets.indexOf(ws1!), 1);
+
+    const res = await next(env, roomId, 2, ana.token);
+    expect(res.status).toBe(200);
+    for (const ws of [ws0!, ws2!]) {
+      expect(ws.sent.at(-1)).toEqual({ type: 'nextGame', by: 2, roomId, lobbyToken });
+      expect(ws.closed).toEqual({ code: 4410, reason: 'next game' });
+    }
+
+    const lobby = await lobbyOf(env, roomId, lobbyToken);
+    expect(lobby).toMatchObject({ phase: 'lobby', play: 'table', seatMap: null, names: { '1': 'Jean', '3': 'Ana' }, deckPicks: { '1': 0, '3': 2 } });
+    expect(lobby.occupancy.filter((o) => o.occupied).map((o) => o.seat)).toEqual([1, 3]);
+    // the second click arrives after the first: nothing left to do
+    expect(await (await next(env, roomId, 0, jean.token)).json()).toEqual({ error: 'not-playing' });
+
+    // the waiting room re-seats Jean by the token it kept; Beto's old one sits on a free seat, not his
+    const again = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: jean.token })).json()) as Seated & { phase: string };
+    expect(again).toMatchObject({ seat: 1, token: jean.token, phase: 'lobby' });
+    const late = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: beto.token })).json()) as Seated;
+    expect(late.seat).toBe(0);
+    expect(late.token).not.toBe(beto.token);
+
+    // the object wakes as a waiting room, and the next start is a new game with the kept decks and names
+    await wake(env, roomId);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: late.token, deckIndex: 3, nickname: 'Beto' });
+    expect((await post(env, `/rooms/${roomId}/start`, { lobbyToken })).status).toBe(200);
+    const game = hostOf(roomsOf.get(env)!.get(roomId)!).getState()!;
+    expect(game.over).toBeNull();
+    expect(game.players.map((p) => p.name)).toEqual(['Beto', 'Jean', 'Ana']);
   });
 });
