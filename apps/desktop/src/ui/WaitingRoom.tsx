@@ -1,5 +1,6 @@
 import { errorMessage } from '../i18n/errors';
 import { tr } from '../i18n';
+import { useConfirmation } from './Confirmation';
 /**
  * Online waiting room (V1.2.1 I2): auto-seat on join, mini deck picker from the
  * seven scripted Commander bundles, start fills empty seats with LinearBots.
@@ -425,11 +426,12 @@ export function WaitingRoom({
     return () => window.clearInterval(interval);
   }, [loadInProgress, showingInProgress]);
 
-  const takeOver = (g: GameSeat) => {
+  const confirm = useConfirmation();
+  const takeOver = async (g: GameSeat) => {
     const ask = g.connected
       ? tr("{0} está conectado agora. Assumir o assento derruba a outra conexão. Continuar?", [g.name])
       : tr("Voltar ao assento de {0}? Os outros vão ver que você voltou de outro aparelho.", [g.name]);
-    if (window.confirm(ask)) void claim({ takeover: g.seat as Seat });
+    if (await confirm({ title: tr("Assumir assento?"), message: ask, confirmLabel: tr("Assumir assento"), destructive: g.connected })) void claim({ takeover: g.seat as Seat });
   };
 
   const pickDeck = (deckIndex: number) => {

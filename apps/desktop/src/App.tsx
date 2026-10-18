@@ -1,4 +1,5 @@
 import { tr } from './i18n';
+import { useConfirmation } from './ui/Confirmation';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
@@ -39,6 +40,7 @@ function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
 }
 
 export function App() {
+  const confirm = useConfirmation();
   useEffect(installTurnAudioUnlock, []);
   const language = useLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
@@ -162,14 +164,17 @@ export function App() {
     chooseSource({ mode: 'solo', yourDeckIndex: 0, training: true, trainingRun: 0 });
   };
 
-  const requestRestart = () => {
-    if (table.mode === 'network' && !window.confirm(tr("Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos."))) {
-      return;
-    }
+  const requestRestart = async () => {
     // a goldfish is a long solo test: one stray click would throw the board away (after the end there is none to lose)
-    if (source?.mode === 'solo' && source.goldfish && !table.snapshot.view?.over && !window.confirm(tr("Reiniciar o Goldfish?\nMesmo deck, nova mão."))) {
-      return;
-    }
+    const message = table.mode === 'network'
+      ? tr("Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos.")
+      : source?.mode === 'solo' && source.goldfish && !table.snapshot.view?.over
+        ? tr("Reiniciar o Goldfish?\nMesmo deck, nova mão.")
+        : null;
+    if (message && !await confirm({
+      title: tr("Reiniciar partida?"), message,
+      confirmLabel: tr("Reiniciar"), destructive: true,
+    })) return;
     table.restart();
   };
 

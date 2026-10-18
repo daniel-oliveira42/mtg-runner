@@ -11616,6 +11616,31 @@ button.reveal-card:focus-visible,
   padding: var(--sp-5) var(--sp-6) var(--sp-6);
 }
 
+.dialog--confirmation { z-index: 10010; }
+.confirmation__message {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+.confirmation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+.confirmation__actions > button { flex: 1 1 auto; min-height: 44px; }
+.confirmation__actions .btn-hero { font-size: 14px; }
+.confirmation__actions .confirmation__destructive {
+  color: #fff2f4;
+  background: linear-gradient(180deg, #ad4357, #803043);
+  border-color: #d67b8b;
+  text-shadow: 0 1px 1px #47121e;
+  box-shadow: inset 0 1px 0 #ffffff20, 0 4px 16px #0004;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dialog {
     animation: none;

@@ -17,6 +17,8 @@ export function Dialog({
   eyebrow,
   width = 'normal',
   className,
+  blocking = false,
+  descriptionId,
   onClose,
   children,
 }: {
@@ -24,6 +26,8 @@ export function Dialog({
   eyebrow?: ReactNode;
   width?: 'narrow' | 'normal' | 'wide';
   className?: string;
+  blocking?: boolean;
+  descriptionId?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -36,14 +40,14 @@ export function Dialog({
     return () => { if (previous?.isConnected) previous.focus(); };
   }, []);
   return (
-    <div className="dialog" data-fx={fx.level} onClick={onClose}>
+    <div className={`dialog${blocking ? ' dialog--confirmation' : ''}`} data-fx={fx.level} onClick={onClose}>
       <motion.div
         ref={panel}
         tabIndex={-1}
         onKeyDown={e => {
-          // the table's keys still work with a dialog open (Z and ? close what they opened);
-          // only Enter and Space stay here, where they press the dialog's focused control
-          if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+          // Tools keep table shortcuts available (Z and ? toggle them); confirmations
+          // consume every key so the board cannot change while a decision is pending.
+          if (blocking || e.key === 'Enter' || e.key === ' ') e.stopPropagation();
           if (e.key !== 'Tab') return;
           const controls = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')]
             .filter(element => element.getClientRects().length > 0);
@@ -53,9 +57,10 @@ export function Dialog({
           else if (!e.shiftKey && (document.activeElement === last || document.activeElement === e.currentTarget)) { e.preventDefault(); first.focus(); }
         }}
         className={`dialog__panel dialog__panel--${width}${className ? ` ${className}` : ''}`}
-        role="dialog"
+        role={blocking ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-label={title}
+        aria-describedby={descriptionId}
         onClick={(e) => e.stopPropagation()}
         initial={fx.level === 'off' ? false : { opacity: 0, y: 14, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}

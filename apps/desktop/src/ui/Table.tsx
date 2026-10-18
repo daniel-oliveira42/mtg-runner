@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { useConfirmation } from './Confirmation';
 import { errorMessage } from '../i18n/errors';
 /**
  * Layout: "your field + strips" (polimento §4.1). Every opponent is one strip
@@ -209,6 +210,7 @@ export function Table({
   bootArt,
   skipIntro = false,
 }: TableProps) {
+  const confirm = useConfirmation();
   const {
     snapshot,
     cardLayoutId,
@@ -850,8 +852,8 @@ export function Table({
                     <button
                       type="button"
                       className="banner__report"
-                      onClick={() => {
-                        if (window.confirm(tr("{0} passa a ser jogado por um bot. Continuar?", [name]))) {
+                      onClick={async () => {
+                        if (await confirm({ title: tr("Bot no lugar"), message: tr("{0} passa a ser jogado por um bot. Continuar?", [name]), confirmLabel: tr("Bot no lugar") })) {
                           table.awayAct(seat, 'bot');
                         }
                       }}
@@ -860,8 +862,8 @@ export function Table({
                     <button
                       type="button"
                       className="banner__report"
-                      onClick={() => {
-                        if (window.confirm(tr("Eliminar {0} da partida por ausência. Continuar?", [name]))) {
+                      onClick={async () => {
+                        if (await confirm({ title: tr("Eliminar jogador?"), message: tr("Eliminar {0} da partida por ausência. Continuar?", [name]), confirmLabel: tr("Eliminar"), destructive: true })) {
                           table.awayAct(seat, 'concede');
                         }
                       }}
