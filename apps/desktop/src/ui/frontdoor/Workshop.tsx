@@ -1,4 +1,5 @@
 import { tr } from '../../i18n';
+import { useConfirmation } from '../Confirmation';
 /**
  * Oficina: the decks this browser has built, and the way into editing one.
  * A deck starts empty or from a pasted list.
@@ -71,8 +72,9 @@ export function Workshop({
     if (open && open.commanders.length > 0) persist(upsertDeck(decks, open));
   };
 
-  const close = () => {
-    if (dirty && !window.confirm(tr("Há alterações não salvas. Sair e descartar essas alterações?"))) return;
+  const confirm = useConfirmation();
+  const close = async () => {
+    if (dirty && !await confirm({ title: tr("Descartar alterações?"), message: tr("Há alterações não salvas. Sair e descartar essas alterações?"), confirmLabel: tr("Descartar alterações"), destructive: true })) return;
     setOpen(null);
     setSaveFailed(false);
   };
@@ -95,7 +97,7 @@ export function Workshop({
 
   const play = async (deck: BuildDeck, mode: PlayMode) => {
     if (deck.commanders.length === 0) return { error: tr("Escolha um comandante para salvar ou jogar Goldfish.") };
-    if (dirty && !window.confirm(tr("Há alterações não salvas. Iniciar Goldfish sem salvar?"))) return null;
+    if (dirty && !await confirm({ title: tr("Jogar sem salvar?"), message: tr("Há alterações não salvas. Iniciar Goldfish sem salvar?"), confirmLabel: tr("Jogar sem salvar") })) return null;
     const res = await resolveDeckOnEdge(toDecklistText(deck));
     if (!res.ok) return { error: res.error, ...(res.missing ? { missing: res.missing } : {}) };
     onPlay({ ...res.deck, name: deck.name }, mode);

@@ -1,6 +1,14 @@
 import type { en } from './en';
 /** Brazilian Portuguese, with the table's shared glossary. */
 export const pt: Record<keyof typeof en, string> = {
+  "Reiniciar partida?": "Reiniciar partida?",
+  "Eliminar jogador?": "Eliminar jogador?",
+  "Assumir assento?": "Assumir assento?",
+  "Assumir assento": "Assumir assento",
+  "Descartar alterações?": "Descartar alterações?",
+  "Descartar alterações": "Descartar alterações",
+  "Jogar sem salvar?": "Jogar sem salvar?",
+  "Jogar sem salvar": "Jogar sem salvar",
   "Aviso do seu turno": "Aviso do seu turno",
   "Um aviso quando seu turno começa, incluindo turnos extras. Não avisa a cada fase nem ao reconectar.": "Um aviso quando seu turno começa, incluindo turnos extras. Não avisa a cada fase nem ao reconectar.",
   "Tocar som": "Tocar som",

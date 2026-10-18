@@ -1,5 +1,13 @@
 /** English interface catalog. Card and player content is never translated. */
 export const en = {
+  "Reiniciar partida?": "Restart game?",
+  "Eliminar jogador?": "Eliminate player?",
+  "Assumir assento?": "Take over seat?",
+  "Assumir assento": "Take over seat",
+  "Descartar alterações?": "Discard changes?",
+  "Descartar alterações": "Discard changes",
+  "Jogar sem salvar?": "Play without saving?",
+  "Jogar sem salvar": "Play without saving",
   "Aviso do seu turno": "Your turn alert",
   "Um aviso quando seu turno começa, incluindo turnos extras. Não avisa a cada fase nem ao reconectar.": "One alert when your turn starts, including extra turns. No alerts for each phase or when reconnecting.",
   "Tocar som": "Play a sound",
