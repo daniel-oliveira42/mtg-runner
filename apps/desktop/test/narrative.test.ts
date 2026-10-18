@@ -37,6 +37,18 @@ describe('seat-visible facts', () => {
     store.prepare(steps, viewFor()); store.consume(steps);
     expect(facts(store).map((f) => f.text)).toEqual(['Ana começa o turno: desvira 6, compra 1']);
   });
+  it('commander damage that took life is one line', () => {
+    const store = new NarrativeStore();
+    const v = viewFor();
+    const cmd = v.zones[0]!.hand[0] as ObjectView;
+    const views = { ...v, players: v.players.map((p) => (p.seat === 0 ? { ...p, commanders: [cmd.cardId] } : p)) };
+    const steps = [
+      step({ type: 'commanderDamageChanged', seat: 1, cardId: cmd.cardId, delta: 7, total: 7, life: { before: 38, after: 31 } }, 1, views),
+      step({ type: 'lifeChanged', seat: 1, delta: -7, life: 31, reason: 'manual' }, 2, views),
+    ];
+    store.prepare(steps, views); store.consume(steps);
+    expect(facts(store).map((f) => f.text)).toEqual([`${cmd.name} causa 7 de dano de comandante a Beto (38 → 31)`]);
+  });
   it('rejects a previous god projection for normal-seat lookup', () => {
     const publicView = viewFor();
     const hiddenId = other.objectId;

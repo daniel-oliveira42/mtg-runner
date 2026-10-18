@@ -290,6 +290,18 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
       built = factLine(parts);
       break;
     }
+    case 'commanderDamageChanged': {
+      // "Aragorn causa 7 de dano de comandante a Ana (38 → 31)"
+      const cmd = [...now.values(), ...before.values()].find((o) => o.cardId === e.cardId);
+      const owner = (view ?? previous)?.players.find((q) => q.commanders.includes(e.cardId))?.seat ?? null;
+      seat = owner;
+      const who = cmd ? factCard(cmd) : tr("Um comandante");
+      const after = e.life ? ` (${e.life.before} → ${e.life.after})` : tr(" (total {0}, sem mexer na vida)", [e.total]);
+      built = e.delta > 0
+        ? factLine([who, tr(" causa {0} de dano de comandante a {1}", [e.delta, player(e.seat)]), after])
+        : factLine([tr("{0} tira {1} do dano de comandante de ", [player(e.seat), -e.delta]), who, after]);
+      break;
+    }
     case 'damageDealt': {
       seat = e.source === null ? null : object(e.source)?.controller ?? null;
       built = factLine([
@@ -472,6 +484,12 @@ export class NarrativeStore {
       });
       if (s.view) r.previous = s.view;
       // "Começar turno" is one line: its own draw folds into it.
+      // commander damage that took life with it is one line too: the life step right after folds into it
+      if (e.type === 'lifeChanged' && e.reason === 'manual') {
+        const i = steps.indexOf(s);
+        const p = i > 0 ? r.prepared.get(steps[i - 1]!.seq) : undefined;
+        if (p?.event.type === 'commanderDamageChanged' && p.event.seat === e.seat && p.event.life) r.prepared.get(s.seq)!.fact = null;
+      }
       if (e.type === 'turnStarted') {
         for (const prev of steps) {
           const p = r.prepared.get(prev.seq);

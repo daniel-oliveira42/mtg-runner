@@ -1095,7 +1095,7 @@ function SeatBar({
       }
       onCommanderDamage={
         view.play === 'table' && view.players[table.youSeat]?.manualAllowed
-          ? (commander, delta) => table.act({ type: 'manual.adjustCommanderDamage', seat: table.youSeat, player: seat, commander, delta })
+          ? (commander, delta, life) => table.act({ type: 'manual.adjustCommanderDamage', seat: table.youSeat, player: seat, commander, delta, life })
           : undefined
       }
       onFocusSeat={onFocusSeat}
