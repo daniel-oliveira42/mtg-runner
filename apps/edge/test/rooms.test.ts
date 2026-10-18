@@ -272,6 +272,30 @@ type Sent = { type: string; anchors?: RewindAnchor[]; id?: number; outcome?: str
 const sentOf = (ws: FakeSocket) => ws.sent as Sent[];
 const hostOf = (m: MemoryRoom) => (m.room as unknown as { host: Host }).host;
 
+describe('restart consent across hibernation', () => {
+  it('waits for connected players, then restarts when the last pending voter disconnects after a wake', async () => {
+    const env = memoryEnv();
+    const { roomId } = await startedTable(env, 3);
+    const [ws0, ws1, ws2] = gameSockets(env, roomId, [0, 1, 2]);
+    const first = await wake(env, roomId);
+    const seed = hostOf(first).getState()!.seed;
+    await first.room.webSocketMessage(ws0 as never, JSON.stringify({ type: 'restart' }));
+    const req = sentOf(ws1!).find((m) => m.type === 'restartPending')!;
+    expect(req).toMatchObject({ by: 0, waiting: [1, 2] });
+    expect(hostOf(first).getState()!.seed).toBe(seed);
+    await first.room.webSocketMessage(ws1 as never, JSON.stringify({ type: 'restartRespond', id: req.id, accept: true }));
+    expect(hostOf(first).getState()!.seed).toBe(seed);
+
+    const woken = await wake(env, roomId);
+    await woken.room.webSocketClose(ws2 as never, 1001, 'gone', true);
+    expect(sentOf(ws0!).filter((m) => m.type === 'restarted')).toEqual([{ type: 'restarted', by: 0 }]);
+    const nextSeed = hostOf(woken).getState()!.seed;
+    expect(nextSeed).not.toBe(seed);
+    expect(woken.state.data.get('meta')).toMatchObject({ seed: nextSeed });
+    expect(woken.state.data.get('host')).not.toHaveProperty('restartRequest');
+  });
+});
+
 describe('rewind across hibernation', () => {
   it('a request the table has not answered yet is still accepted after the object wakes', async () => {
     const env = memoryEnv();

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { Action, CardId, GameEvent, ObjectId, PlayerView, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import type { AwayOp, FromWorker, PingTarget, RewindAnchor, ToWorker } from './protocol';
+import type { RestartRequest } from '@mtg-runner/host';
 import { MAX_ATTEMPTS } from './reconnect';
 import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, canArmPassTurn, parsePolicy, wirePolicy, type Phase, type SkipAheadMode, type YieldPolicy, type YieldPolicyWire } from './autoPass';
@@ -144,6 +145,10 @@ export interface Table {
   undoFacts(to: number): Fact[];
   /** last table-wide restart (network), for a "fulano reiniciou" banner — null once dismissed */
   restarted: { by: Seat } | null;
+  restartRequest: RestartRequest | null;
+  restartNotice: Extract<FromWorker, { type: 'restartResolved' }> | null;
+  respondRestart(id: number, accept: boolean): void;
+  clearRestartNotice(): void;
   /** last seat someone took over from another device through the invite — null once dismissed */
   reclaimed: Seat | null;
   /** the room went back to its waiting room ("Próxima partida", network): where it is, and who sent it there */
@@ -227,6 +232,8 @@ export function useTable(source: TableSource | null): Table {
   const [rewindNotice, setRewindNotice] = useState<UndoNotice | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
+  const [restartRequest, setRestartRequest] = useState<RestartRequest | null>(null);
+  const [restartNotice, setRestartNotice] = useState<Extract<FromWorker, { type: 'restartResolved' }> | null>(null);
   const [reclaimed, setReclaimed] = useState<Seat | null>(null);
   const [nextGame, setNextGame] = useState<NextGame | null>(null);
   const [awaySince, setAwaySince] = useState<ReadonlyMap<Seat, number>>(() => new Map());
@@ -280,6 +287,8 @@ export function useTable(source: TableSource | null): Table {
     setAnchors([]);
     setRewound(null);
     setRestarted(null);
+    setRestartRequest(null);
+    setRestartNotice(null);
     setReclaimed(null);
     setNextGame(null);
     setError(null);
@@ -369,7 +378,10 @@ export function useTable(source: TableSource | null): Table {
           // A fresh socket after a drop: the host re-sends `rewindPending`
           // right after this view if the request is still open, and a
           // `rewindResolved` sent while we were away never arrived.
-          if (needsGap.current) setRewindRequest(null);
+          if (needsGap.current) {
+            setRewindRequest(null);
+            setRestartRequest(null);
+          }
           narrativeStore.replace(m.view, needsGap.current);
           needsGap.current = false;
           queue.replace(m.view, m.pending);
@@ -398,7 +410,17 @@ export function useTable(source: TableSource | null): Table {
             noticeTimer.current = setTimeout(() => setRewindNotice(null), NOTICE_LIFE_MS);
           }
           return;
+        case 'restartPending':
+          setRestartRequest(m);
+          setRestartNotice(null);
+          return;
+        case 'restartResolved':
+          setRestartRequest((cur) => cur?.id === m.id ? null : cur);
+          if (m.outcome !== 'accepted') setRestartNotice(m);
+          return;
         case 'restarted':
+          setRestartRequest(null);
+          setRestartNotice(null);
           turnAlerts.clear();
           turnAlertTracker.current = new TurnAlertTracker();
           cardIds.current = new Map();
@@ -435,6 +457,7 @@ export function useTable(source: TableSource | null): Table {
         case 'error':
           // answering a request that closed while this seat was away: drop the stale prompt
           if (m.message === REQUEST_GONE) setRewindRequest(null);
+          if (m.message === 'esse pedido de reinício não está mais aberto') setRestartRequest(null);
           setError(m.message);
           return;
         case 'disconnected':
@@ -687,6 +710,11 @@ export function useTable(source: TableSource | null): Table {
   useEffect(() => () => { if (noticeTimer.current) clearTimeout(noticeTimer.current); }, []);
 
   const clearRewound = useCallback(() => setRewound(null), []);
+  const respondRestart = useCallback((id: number, accept: boolean) => {
+    setError(null);
+    workerRef.current?.postMessage({ type: 'restartRespond', id, accept } satisfies ToWorker);
+  }, []);
+  const clearRestartNotice = useCallback(() => setRestartNotice(null), []);
   const clearRestarted = useCallback(() => setRestarted(null), []);
   const clearReclaimed = useCallback(() => setReclaimed(null), []);
 
@@ -731,6 +759,10 @@ export function useTable(source: TableSource | null): Table {
     rewindNotice,
     undoFacts,
     restarted,
+    restartRequest,
+    restartNotice,
+    respondRestart,
+    clearRestartNotice,
     reclaimed,
     nextGame,
     pings,

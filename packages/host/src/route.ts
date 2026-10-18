@@ -10,7 +10,7 @@
  * in via `hooks.makeBot` instead of importing LinearBot here.
  */
 import type { Action, GameConfig, PlayerController, Seat } from '@mtg-runner/engine';
-import { isAwayAct, isPing, isRestart, isRewindRequest, isRewindRespond, type FromWorker } from './protocol';
+import { isAwayAct, isPing, isRestart, isRestartRespond, isRewindRequest, isRewindRespond, type FromWorker } from './protocol';
 import { parsePolicy, type YieldPolicyWire } from './autoPass';
 import type { Host } from './host';
 
@@ -78,7 +78,11 @@ export async function routeSeatMessage(host: Host, seat: Seat, raw: string, hook
     return false;
   }
   if (isRestart(msg)) {
-    await host.restart(seat, hooks.restartConfig?.());
+    await host.requestRestart(seat, hooks.restartConfig);
+    return true;
+  }
+  if (isRestartRespond(msg)) {
+    await host.respondRestart(seat, msg.id, msg.accept, hooks.restartConfig);
     return true;
   }
   const action = msg as Action;

@@ -24,6 +24,7 @@ export {
   isPing,
   isPingTarget,
   isRestart,
+  isRestartRespond,
   isRewindRequest,
   isRewindRespond,
   type AwayOp,
@@ -33,6 +34,7 @@ export {
   type PingZone,
   type RewindAnchor,
   type RewindOutcome,
+  type RestartRequest,
   type ToWorker,
   type ViewStep,
 } from './protocol';

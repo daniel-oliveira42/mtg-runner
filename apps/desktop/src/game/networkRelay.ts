@@ -88,6 +88,7 @@ export class NetworkRelay {
         if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m));
         return;
       case 'restart':
+      case 'restartRespond':
       case 'ping':
         if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m));
         return;

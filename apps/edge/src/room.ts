@@ -8,7 +8,7 @@
  * LinearBots and then createGame.
  */
 import { LinearBot } from '@mtg-runner/ai';
-import type { PlayerController, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
+import type { GameConfig, PlayerController, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { Host, routeSeatMessage, type FromWorker, type HostRing, type HostSnapshot } from '@mtg-runner/host';
 import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPayload, seatDeckTokens, visibleCardIds, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
@@ -118,7 +118,15 @@ export class Room implements DurableObject {
 
   private buildHost(botSeats: Seat[]): Host {
     const bots = new Map<Seat, PlayerController>(botSeats.map((seat) => [seat, new LinearBot(seat)]));
-    return new Host({ bots });
+    return new Host({ bots, restartConfig: () => this.restartConfig() });
+  }
+
+  private restartConfig(): GameConfig | undefined {
+    const meta = this.meta;
+    if (!meta) return undefined;
+    const n = meta.playerCount ?? 4;
+    meta.seed = roomSeed();
+    return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play, meta.names);
   }
 
   private liveLobbySeats(): Set<Seat> {
@@ -882,11 +890,7 @@ export class Room implements DurableObject {
         if (!meta.botSeats.includes(target)) meta.botSeats = [...meta.botSeats, target];
         meta.tokens[String(target)] = randomToken();
       },
-      restartConfig: () => {
-        const n = meta.playerCount ?? 4;
-        meta.seed = roomSeed();
-        return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play, meta.names);
-      },
+      restartConfig: () => this.restartConfig(),
       reply: (m) => {
         try {
           ws.send(JSON.stringify(m));
@@ -939,7 +943,8 @@ export class Room implements DurableObject {
   private async seatLeft(ws: WebSocket): Promise<void> {
     if (!this.host) return;
     this.reattachSinks(ws);
-    await this.persistHost();
+    await this.host.refreshRestart();
+    await this.persist();
   }
 }
 

@@ -95,6 +95,7 @@ import { TurnCounter } from './TurnCounter';
 import { TableDuration } from './TableTimers';
 import { PromptPanel } from './PromptPanel';
 import { UndoBanners } from './UndoBanners';
+import { RestartBanners } from './RestartBanners';
 import { PromptDock } from './PromptDock';
 import { PromptModal } from './PromptModal';
 import { PromptPill } from './PromptPill';
@@ -881,6 +882,7 @@ export function Table({
               </div>
             )}
             <UndoBanners table={table} view={view} />
+            <RestartBanners table={table} view={view} />
             <DangerBanner view={view} seat={youSeat} onConcede={() => table.act({ type: 'concede', seat: youSeat })} />
             <CommanderReturnBanner view={view} seat={youSeat} onReturn={returnCommander} />
             {table.restarted && (
@@ -1031,7 +1033,7 @@ export function Table({
       )}
       {livePlacement === 'modal' && !minimized && <PromptModal prompt={prompt} onMinimize={minimize} />}
       {livePlacement === 'sheet' && prompt}
-      {view.over && !overDismissed && snapshot.queued === 0 && (
+      {view.over && !overDismissed && !table.restartRequest && snapshot.queued === 0 && (
         <GameOver
           view={view}
           falls={table.falls}

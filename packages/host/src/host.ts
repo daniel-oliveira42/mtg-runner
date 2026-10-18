@@ -24,7 +24,7 @@ import {
 } from '@mtg-runner/engine';
 import { DEFAULT_YIELD, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
-import type { AwayOp, FromWorker, PingTarget, RewindAnchor, RewindOutcome, ViewStep } from './protocol';
+import type { AwayOp, FromWorker, PingTarget, RestartRequest, RewindAnchor, RewindOutcome, ViewStep } from './protocol';
 import { applyUndo, diffState, type Patch } from './undoPatches';
 
 export type Sink = (message: FromWorker) => void;
@@ -108,6 +108,8 @@ export interface HostSnapshot {
    */
   rewindRequest?: { id: number; by: Seat; to: number; undone: string[]; waiting: Seat[]; accepted: Seat[] };
   nextRewindId?: number;
+  restartRequest?: RestartRequest;
+  nextRestartId?: number;
   /** Ring `seq`s keep counting after a wake, so an old anchor never names a new entry. */
   nextSeq?: number;
   /** The HostRing written with this snapshot carries the same number. */
@@ -149,6 +151,9 @@ export class Host {
   /** At most one at a time; any change to the table makes it stale. */
   private rewindRequest: RewindRequest | null = null;
   private nextRewindId = 0;
+  private restartRequest: RestartRequest | null = null;
+  private nextRestartId = 0;
+  private restartConfig?: () => GameConfig | undefined;
   /** Last `create()` config — `restart()` reuses decks and bumps the seed. */
   private lastConfig: GameConfig | null = null;
   /**
@@ -172,9 +177,10 @@ export class Host {
     return run;
   }
 
-  constructor(deps: { bots?: Map<Seat, PlayerController>; holdPriority?: boolean } = {}) {
+  constructor(deps: { bots?: Map<Seat, PlayerController>; holdPriority?: boolean; restartConfig?: () => GameConfig | undefined } = {}) {
     this.bots = deps.bots ?? new Map();
     this.defaultFullControl = deps.holdPriority ?? false;
+    this.restartConfig = deps.restartConfig;
   }
 
   /** Registers a sink for a seat (or 'god'); if a game is already running, sends it the current board right away. */
@@ -192,6 +198,7 @@ export class Host {
         if (id) sink(this.skipAheadStatus(seat, id));
       }
       if (this.rewindRequest) sink(this.rewindPendingMessage(this.rewindRequest));
+      if (this.restartRequest) sink({ type: 'restartPending', ...this.restartRequest });
     }
     if (!opts?.silent) this.broadcastPresence();
   }
@@ -199,6 +206,7 @@ export class Host {
   disconnect(viewer: Seat | 'god', opts?: ConnectOpts): void {
     this.sinks.delete(viewer);
     if (!opts?.silent) this.broadcastPresence();
+    if (!opts?.silent && this.restartRequest) void this.refreshRestart();
   }
 
   /**
@@ -518,6 +526,8 @@ export class Host {
       skipAheadSeen: [...this.skipAheadSeen].map(([seat, ids]) => ({ seat, ids: [...ids] })),
       ...(this.rewindRequest ? { rewindRequest: { ...this.rewindRequest, waiting: [...this.rewindRequest.waiting] } } : {}),
       nextRewindId: this.nextRewindId,
+      ...(this.restartRequest ? { restartRequest: { ...this.restartRequest, waiting: [...this.restartRequest.waiting], accepted: [...this.restartRequest.accepted] } } : {}),
+      nextRestartId: this.nextRestartId,
       nextSeq: this.nextSeq,
       ringVersion: this.ringVersion,
     };
@@ -586,6 +596,8 @@ export class Host {
     const req = snap.rewindRequest;
     this.rewindRequest = req ? { ...req, waiting: new Set(req.waiting), accepted: [...req.accepted] } : null;
     this.nextRewindId = snap.nextRewindId ?? 0;
+    this.restartRequest = snap.restartRequest ? { ...snap.restartRequest, waiting: [...snap.restartRequest.waiting], accepted: [...snap.restartRequest.accepted] } : null;
+    this.nextRestartId = snap.nextRestartId ?? 0;
   }
 
   /**
@@ -642,7 +654,77 @@ export class Host {
     }
   }
 
+  /** Network entry point: only connected, non-eliminated human seats must agree. */
+  async requestRestart(by: Seat, config?: () => GameConfig | undefined): Promise<void> {
+    return this.enqueue(async () => {
+      if (!this.state || !this.sinks.has(by) || !this.state.players[by]) return;
+      if (!this.state.over && this.state.players[by].lost) {
+        this.sinks.get(by)?.({ type: 'error', message: 'quem saiu da partida não reinicia' });
+        return;
+      }
+      if (this.restartRequest) {
+        this.sinks.get(by)?.({ type: 'error', message: 'já há um pedido de reinício esperando resposta' });
+        return;
+      }
+      if (config) this.restartConfig = config;
+      const waiting = this.state.players.map((_, i) => i as Seat).filter((s) => s !== by && this.canVoteRestart(s));
+      if (waiting.length === 0) return this.restartInner(by, this.restartConfig?.());
+      this.restartRequest = { id: this.nextRestartId++, by, waiting, accepted: [] };
+      this.broadcast({ type: 'restartPending', ...this.restartRequest });
+    });
+  }
+
+  async respondRestart(seat: Seat, id: number, accept: boolean, config?: () => GameConfig | undefined): Promise<void> {
+    return this.enqueue(async () => {
+      if (!this.sinks.has(seat)) return;
+      if (config) this.restartConfig = config;
+      const req = this.restartRequest;
+      if (!req || req.id !== id) {
+        this.sinks.get(seat)?.({ type: 'error', message: 'esse pedido de reinício não está mais aberto' });
+        return;
+      }
+      if (seat === req.by) {
+        if (!accept) this.resolveRestart('cancelled');
+        return;
+      }
+      if (!req.waiting.includes(seat) || !this.canVoteRestart(seat)) return;
+      if (!accept) return this.resolveRestart('refused', seat);
+      req.waiting = req.waiting.filter((s) => s !== seat);
+      req.accepted = [...req.accepted, seat];
+      await this.refreshRestartInner();
+    });
+  }
+
+  private canVoteRestart(seat: Seat): boolean {
+    return !!this.state?.players[seat] && !this.state.players[seat].lost && !this.bots.has(seat) && this.sinks.has(seat);
+  }
+
+  /** Called after rebuilding sinks on a Durable Object wake or socket close. */
+  async refreshRestart(): Promise<void> {
+    return this.enqueue(() => this.refreshRestartInner());
+  }
+
+  private async refreshRestartInner(): Promise<void> {
+    const req = this.restartRequest;
+    if (!req) return;
+    req.waiting = req.waiting.filter((seat) => this.canVoteRestart(seat));
+    if (req.waiting.length) return this.broadcast({ type: 'restartPending', ...req });
+    const next = this.restartConfig?.() ?? (this.lastConfig ? { ...this.lastConfig, seed: (this.lastConfig.seed + 1) >>> 0 } : undefined);
+    if (!next) return this.resolveRestart('stale');
+    this.resolveRestart('accepted');
+    this.broadcast({ type: 'restarted', by: req.by });
+    await this.createInner(next);
+  }
+
+  private resolveRestart(outcome: RewindOutcome, seat?: Seat): void {
+    const req = this.restartRequest;
+    if (!req) return;
+    this.restartRequest = null;
+    this.broadcast({ type: 'restartResolved', id: req.id, by: req.by, outcome, ...(seat === undefined ? {} : { seat }) });
+  }
+
   /**
+   * Trusted local operation; network messages must use requestRestart/respondRestart.
    * Fresh game, same table: keep sinks/bots/yield prefs, drop history and F6.
    * `config` wins when the room rebuilt it (new seed); otherwise bump the last
    * create's seed. Everyone hears `restarted`; an eliminated seat cannot
@@ -688,6 +770,7 @@ export class Host {
   }
 
   private resetGameBookkeeping(): void {
+    this.resolveRestart('stale');
     this.resolveRewind('stale');
     this.history = [];
     this.nextSeq = 0;
@@ -858,6 +941,7 @@ export class Host {
       sink({ type: 'steps', steps, pending: view.pending, anchors, view });
     }
     if (out.state.over) this.broadcast({ type: 'over', winner: out.state.over.winner });
+    await this.refreshRestartInner();
   }
 
   private broadcast(m: FromWorker): void {

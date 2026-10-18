@@ -1,6 +1,13 @@
 import type { en } from './en';
 /** Brazilian Portuguese, with the table's shared glossary. */
 export const pt: Record<keyof typeof en, string> = {
+  "Quem saiu da partida não reinicia.": "Quem saiu da partida não reinicia.",
+  "Já há um pedido de reinício esperando resposta.": "Já há um pedido de reinício esperando resposta.",
+  "Pedir o reinício da mesa?\nMesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.": "Pedir o reinício da mesa?\nMesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.",
+  "{0} quer reiniciar a partida. Mesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.": "{0} quer reiniciar a partida. Mesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.",
+  "{0} recusou o reinício da partida.": "{0} recusou o reinício da partida.",
+  "{0} cancelou o pedido de reinício.": "{0} cancelou o pedido de reinício.",
+  "O pedido de reinício não está mais aberto.": "O pedido de reinício não está mais aberto.",
   "Reiniciar partida?": "Reiniciar partida?",
   "Eliminar jogador?": "Eliminar jogador?",
   "Assumir assento?": "Assumir assento?",

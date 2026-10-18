@@ -1,6 +1,6 @@
 /**
  * Restarting a networked table: same decks, new seed, sinks stay connected.
- * Unilateral like rewind — everyone hears `restarted` then the new deal.
+ * Trusted restart operation — network messages first go through restart consent.
  */
 import { describe, expect, it } from 'vitest';
 import { fixtures, type GameConfig, type Seat } from '@mtg-runner/engine';

@@ -34,10 +34,11 @@ export type ToWorker =
   /**
    * Start a fresh game on the same table (same decks, new seed). Network only:
    * the host owns the config, the seat is the connection's. Solo remounts the
-   * Worker instead. No consent asked — the table hears `restarted` — but an
+   * Worker instead. Connected, non-eliminated humans must accept before `restarted`; an
    * eliminated seat cannot restart a game still going on.
    */
   | { type: 'restart' }
+  | { type: 'restartRespond'; id: number; accept: boolean }
   /**
    * network.worker.ts only (V1.2 passo 3a): dial a real host over WebSocket
    * instead of running a local game. The URL already carries the seat
@@ -125,6 +126,19 @@ export function isRestart(msg: unknown): msg is { type: 'restart' } {
   return !!msg && typeof msg === 'object' && (msg as { type?: unknown }).type === 'restart';
 }
 
+export function isRestartRespond(msg: unknown): msg is { type: 'restartRespond'; id: number; accept: boolean } {
+  if (!msg || typeof msg !== 'object') return false;
+  const m = msg as { type?: unknown; id?: unknown; accept?: unknown };
+  return m.type === 'restartRespond' && isIndex(m.id) && typeof m.accept === 'boolean';
+}
+
+export interface RestartRequest {
+  id: number;
+  by: Seat;
+  waiting: Seat[];
+  accepted: Seat[];
+}
+
 export interface ViewStep {
   event: GameEvent;
   /**
@@ -190,6 +204,8 @@ export type FromWorker =
    * queue on this message the same way rewind drops it on `view`.
    */
   | { type: 'restarted'; by: Seat }
+  | ({ type: 'restartPending' } & RestartRequest)
+  | { type: 'restartResolved'; id: number; by: Seat; outcome: RewindOutcome; seat?: Seat }
   /** A seat pointed something out (`ping`). Everyone gets it, the pinger included. */
   | { type: 'pinged'; by: Seat; target: PingTarget; at: number }
   | { type: 'error'; message: string }

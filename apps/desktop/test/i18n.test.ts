@@ -29,6 +29,8 @@ describe('interface localization', () => {
   it('maps known errors and hides unknown technical errors while retaining the original input', () => {
     expect(errorMessage('stale decision', 'en')).toBe('The decision changed. Check the current options.');
     expect(errorMessage('not your decision', 'pt-BR')).toBe('Aguarde sua vez de decidir.');
+    expect(errorMessage('já há um pedido de reinício esperando resposta', 'pt-BR')).toBe('Já há um pedido de reinício esperando resposta.');
+    expect(errorMessage('esse pedido de reinício não está mais aberto', 'en')).toBe('The restart request is no longer open.');
     const raw = 'Unexpected internal failure: secret debug information';
     expect(errorMessage(raw, 'en')).toBe('Could not perform this action. Try again.');
     expect(raw).toContain('secret debug information');

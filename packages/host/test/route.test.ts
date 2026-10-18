@@ -112,6 +112,10 @@ describe('routeSeatMessage', () => {
 
     // restart carries no seat in the payload — routeSeatMessage supplies the connection's
     await routeSeatMessage(host, 0 as Seat, JSON.stringify({ type: 'restart' }), hooks());
+    expect(host.getState()!.seed).toBe(firstSeed);
+    await routeSeatMessage(host, 0 as Seat, JSON.stringify({ type: 'restartRespond', id: 0, accept: true, seat: 1 }), hooks());
+    expect(host.getState()!.seed).toBe(firstSeed);
+    await routeSeatMessage(host, 1 as Seat, JSON.stringify({ type: 'restartRespond', id: 0, accept: true, seat: 0 }), hooks());
     expect(host.getState()!.seed).not.toBe(firstSeed);
   });
 

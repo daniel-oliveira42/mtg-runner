@@ -15,6 +15,9 @@ const known: Record<string, MessageKey> = {
   'já há um pedido de desfazer esperando resposta': 'Já há um pedido de desfazer esperando resposta.',
   'fora do alcance — só dentro do turno': 'Só dá para desfazer dentro do turno.',
   'esse pedido de desfazer não está mais aberto': 'Esse pedido de desfazer não está mais aberto.',
+  'quem saiu da partida não reinicia': 'Quem saiu da partida não reinicia.',
+  'já há um pedido de reinício esperando resposta': 'Já há um pedido de reinício esperando resposta.',
+  'esse pedido de reinício não está mais aberto': 'O pedido de reinício não está mais aberto.',
 };
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const patterns = (Object.keys(en) as MessageKey[]).flatMap(key => [pt[key], en[key]].map(template => ({

@@ -167,7 +167,7 @@ export function App() {
   const requestRestart = async () => {
     // a goldfish is a long solo test: one stray click would throw the board away (after the end there is none to lose)
     const message = table.mode === 'network'
-      ? tr("Reiniciar a mesa para todo mundo?\nMesmos decks, novas mãos.")
+      ? tr("Pedir o reinício da mesa?\nMesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.")
       : source?.mode === 'solo' && source.goldfish && !table.snapshot.view?.over
         ? tr("Reiniciar o Goldfish?\nMesmo deck, nova mão.")
         : null;

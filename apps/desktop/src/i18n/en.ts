@@ -1,5 +1,12 @@
 /** English interface catalog. Card and player content is never translated. */
 export const en = {
+  "Quem saiu da partida não reinicia.": "Eliminated players cannot request a restart.",
+  "Já há um pedido de reinício esperando resposta.": "A restart request is already waiting for answers.",
+  "Pedir o reinício da mesa?\nMesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.": "Request a table restart?\nSame decks, new hands. Connected players who have not been eliminated must accept.",
+  "{0} quer reiniciar a partida. Mesmos decks, novas mãos. Jogadores conectados e não eliminados precisam aceitar.": "{0} wants to restart the game. Same decks, new hands. Connected players who have not been eliminated must accept.",
+  "{0} recusou o reinício da partida.": "{0} refused the game restart.",
+  "{0} cancelou o pedido de reinício.": "{0} cancelled the restart request.",
+  "O pedido de reinício não está mais aberto.": "The restart request is no longer open.",
   "Reiniciar partida?": "Restart game?",
   "Eliminar jogador?": "Eliminate player?",
   "Assumir assento?": "Take over seat?",
