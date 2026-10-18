@@ -26,7 +26,8 @@ import { deckCard } from './game/deckGallery';
 import { useMediaQuery } from './ui/useMediaQuery';
 import { OnboardingInvite, TrainingGuide } from './ui/Onboarding';
 import { dismissOnboarding, onboardingDismissed } from './game/onboarding';
-import { parseLocationInvite } from './game/onlineInvite';
+import { buildClientInvite, parseLocationInvite, saveClaimedSeat } from './game/onlineInvite';
+import { requestNextGame, seatOfGameUrl } from './game/nextGame';
 import { useLanguage } from './i18n';
 import { installTurnAudioUnlock } from './game/turnAlerts';
 
@@ -135,6 +136,25 @@ export function App() {
     setHelp(false);
     setSettingsOpen(false);
   };
+  // "Próxima partida" (polimento 1.10): the room went back to its waiting room —
+  // every seat follows it there, its claim saved so the waiting room re-seats it
+  // on the lobby seat it started from (a seat link never saved one)
+  const nextGame = table.nextGame;
+  useEffect(() => {
+    if (!nextGame || source?.mode !== 'network') return;
+    const mine = seatOfGameUrl(source.url);
+    if (mine) saveClaimedSeat(nextGame.roomId, { seat: mine.seat, token: mine.token, url: source.url });
+    window.history.replaceState(null, '', buildClientInvite(window.location.origin, window.location.pathname, nextGame.roomId, nextGame.lobbyToken));
+    setSource(null);
+    setStayOnLanding(false);
+    setManual(false);
+    setHelp(false);
+    setSettingsOpen(false);
+    setTokens(null);
+  }, [nextGame, source]);
+  const networkUrl = source?.mode === 'network' ? source.url : null;
+  const askNextGame = useCallback(() => requestNextGame(networkUrl ?? ''), [networkUrl]);
+
   const closeTutorial = () => { dismissOnboarding(); setTutorialOpen(false); };
   const openTutorial = () => { setManual(false); setHelp(false); setSettingsOpen(false); setTutorialOpen(true); };
   const startTutorial = () => {
@@ -278,6 +298,7 @@ export function App() {
         onToggleHelp={toggleHelp}
         onLeave={leaveTable}
         onRestart={requestRestart}
+        onNextGame={networkUrl ? askNextGame : undefined}
         controls={
           <Controls
             table={table}

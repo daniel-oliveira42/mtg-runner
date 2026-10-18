@@ -280,6 +280,53 @@ export function parseRoomRules(body: { play?: unknown; firstPlayer?: unknown }):
   return { ok: true, rules };
 }
 
+/** What a room keeps per seat between the waiting room and the game. */
+export interface SeatRecords<D> {
+  tokens: Record<string, string>;
+  deckPicks: Record<string, number>;
+  customDecks: Record<string, D>;
+  names: Record<string, string>;
+}
+
+/**
+ * The room back at the waiting room after a game (polimento 1.10): every game
+ * seat in `present` goes back to the lobby seat it started from, with its token,
+ * deck and nickname, held for the reconnect grace like a lobby socket that just
+ * closed. Everyone else — bots and people away — leaves a free seat, its token
+ * rotated so an old link sits nowhere.
+ */
+export function backToLobby<D>(
+  byGame: SeatRecords<D>,
+  seatMap: Readonly<Record<string, number>>,
+  present: ReadonlySet<number>,
+  now: number,
+  freshToken: () => string,
+): SeatRecords<D> & { lastSeen: Record<string, number>; lobbyGrace: Record<string, number> } {
+  const out = {
+    tokens: {} as Record<string, string>,
+    deckPicks: {} as Record<string, number>,
+    customDecks: {} as Record<string, D>,
+    names: {} as Record<string, string>,
+    lastSeen: {} as Record<string, number>,
+    lobbyGrace: {} as Record<string, number>,
+  };
+  const lobbyOf = new Map(Object.entries(seatMap).map(([lobby, game]) => [game, lobby]));
+  for (const seat of ALL_SEATS) out.tokens[String(seat)] = freshToken();
+  for (const game of present) {
+    const lobby = lobbyOf.get(game);
+    const g = String(game);
+    const token = byGame.tokens[g];
+    if (lobby === undefined || !token) continue;
+    out.tokens[lobby] = token;
+    if (byGame.deckPicks[g] !== undefined) out.deckPicks[lobby] = byGame.deckPicks[g]!;
+    if (byGame.customDecks[g] !== undefined) out.customDecks[lobby] = byGame.customDecks[g]!;
+    if (byGame.names[g] !== undefined) out.names[lobby] = byGame.names[g]!;
+    out.lastSeen[lobby] = now;
+    out.lobbyGrace[lobby] = now + LOBBY_GRACE_MS;
+  }
+  return out;
+}
+
 /** Lobby-seat keyed records (names, decks) re-keyed to the dense game seats; seats left out of the game drop. */
 export function toGameSeats<T>(byLobby: Readonly<Record<string, T>>, seatMap: Readonly<Record<string, number>>): Record<string, T> {
   const out: Record<string, T> = {};

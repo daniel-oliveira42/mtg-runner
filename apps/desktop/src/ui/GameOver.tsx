@@ -3,17 +3,43 @@ import { tr } from '../i18n';
  * The end of the game, in the front door's language: the winner's commander
  * art behind a gold frame, "Vitória"/"Derrota"/"Empate" from your seat's point
  * of view, and every seat's fate in finishing order — the turn it fell on and
- * to what (gameSummary.ts). From here: play again (same decks, new hands), look at
- * the final board, or leave.
+ * to what (gameSummary.ts). From here: play again (same decks, new hands) — online,
+ * the next game, back in the room's waiting room (polimento 1.10) — look at the
+ * final board, or leave.
  */
+import { useCallback, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Crown, RotateCcw, LogOut, Eye } from 'lucide-react';
+import { Crown, RotateCcw, LogOut, Eye, Users } from 'lucide-react';
 import type { PlayerView, Seat } from '@mtg-runner/engine';
 import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
 import type { SeatPlate } from './frontdoor/seatPlate';
 import { useFx } from './frontdoor/useFx';
 import { gameOverSummary, reasonLabel, type Fall } from '../game/gameSummary';
+
+/** The online "Próxima partida" button: one request at a time, and what went wrong. */
+export type NextGameButton = { busy: boolean; error: string | null; go: () => void };
+
+/** `onFail` runs when the room said no — the topbar's button reopens this screen to show why. */
+export function useNextGame(request: (() => Promise<string | null>) | undefined, onFail?: () => void): NextGameButton {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef(false);
+  const go = useCallback(() => {
+    if (!request || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    // on success the room's `nextGame` message takes everyone to the waiting room (App.tsx)
+    void request().then((failed) => {
+      inFlight.current = false;
+      setBusy(false);
+      setError(failed);
+      if (failed) onFail?.();
+    });
+  }, [request, onFail]);
+  return { busy, error, go };
+}
 
 const TITLE = { get win() { return tr("Vitória"); }, get loss() { return tr("Derrota"); }, get draw() { return tr("Empate"); } } as const;
 
@@ -23,6 +49,7 @@ export function GameOver({
   youSeat,
   plateOf,
   onRestart,
+  nextGame,
   onLeave,
   onDismiss,
 }: {
@@ -31,6 +58,8 @@ export function GameOver({
   youSeat: Seat;
   plateOf: (seat: Seat) => SeatPlate;
   onRestart?: () => void;
+  /** online: back to the waiting room, in place of "Jogar de novo" */
+  nextGame?: NextGameButton;
   onLeave?: () => void;
   onDismiss: () => void;
 }) {
@@ -117,6 +146,10 @@ export function GameOver({
         </ol>
 
         <div className="gameover__actions">
+          {nextGame && (
+            <button type="button" className="btn-hero" disabled={nextGame.busy} onClick={nextGame.go}>
+              <Icon icon={Users} size={16} />{nextGame.busy ? tr("Voltando à sala…") : tr("Próxima partida")}</button>
+          )}
           {onRestart && (
             <button type="button" className="btn-hero" onClick={onRestart}>
               <Icon icon={RotateCcw} size={16} />{tr("Jogar de novo")}</button>
@@ -128,6 +161,7 @@ export function GameOver({
               <Icon icon={LogOut} size={15} />{tr("Voltar ao início")}</button>
           )}
         </div>
+        {nextGame?.error && <p className="banner banner--error gameover__error">{nextGame.error}</p>}
       </Frame>
     </div>
   );

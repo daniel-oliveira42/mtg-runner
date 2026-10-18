@@ -238,7 +238,7 @@ export default {
       }
     }
 
-    const roomMatch = url.pathname.match(/^\/rooms\/([^/]+)(?:\/(claim|start|art))?$/);
+    const roomMatch = url.pathname.match(/^\/rooms\/([^/]+)(?:\/(claim|start|art|next))?$/);
     if (roomMatch) {
       const roomId = roomMatch[1]!;
       const action = roomMatch[2];
@@ -273,6 +273,17 @@ export default {
       if (action === 'start' && request.method === 'POST') {
         const res = await stub.fetch(
           new Request('https://room/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: await request.text(),
+          }),
+        );
+        return withCors(request, env, res);
+      }
+
+      if (action === 'next' && request.method === 'POST') {
+        const res = await stub.fetch(
+          new Request('https://room/next', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: await request.text(),

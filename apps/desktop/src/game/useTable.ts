@@ -17,6 +17,7 @@ import type { DeckBundle } from './deck';
 import { preloadOpeningArt } from './preloadOpeningArt';
 import { NarrativeStore, narrativeDiagnostics, type Fact, type NarrativeSnapshot } from './narrative';
 import type { UndoNotice, UndoRequest } from './undo';
+import type { NextGame } from './nextGame';
 import { pace } from './pacing';
 import { trainingConfig } from './onboarding';
 import { TurnAlertPresenter, TurnAlertTracker } from './turnAlerts';
@@ -145,6 +146,8 @@ export interface Table {
   restarted: { by: Seat } | null;
   /** last seat someone took over from another device through the invite — null once dismissed */
   reclaimed: Seat | null;
+  /** the room went back to its waiting room ("Próxima partida", network): where it is, and who sent it there */
+  nextGame: NextGame | null;
   /** live pings, at most one per seat — a newer one from the same seat replaces it */
   pings: readonly PingFx[];
   /** point something out to the whole table */
@@ -225,6 +228,7 @@ export function useTable(source: TableSource | null): Table {
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [restarted, setRestarted] = useState<{ by: Seat } | null>(null);
   const [reclaimed, setReclaimed] = useState<Seat | null>(null);
+  const [nextGame, setNextGame] = useState<NextGame | null>(null);
   const [awaySince, setAwaySince] = useState<ReadonlyMap<Seat, number>>(() => new Map());
   const [pings, setPings] = useState<readonly PingFx[]>([]);
   const pingSeq = useRef(0);
@@ -277,6 +281,7 @@ export function useTable(source: TableSource | null): Table {
     setRewound(null);
     setRestarted(null);
     setReclaimed(null);
+    setNextGame(null);
     setError(null);
     setConnected(true);
     setDisconnectReason(null);
@@ -468,6 +473,9 @@ export function useTable(source: TableSource | null): Table {
           return;
         case 'seatReclaimed':
           if (source.mode === 'network' && m.seat !== source.seat) setReclaimed(m.seat);
+          return;
+        case 'nextGame':
+          if (source.mode === 'network') setNextGame({ by: m.by, roomId: m.roomId, lobbyToken: m.lobbyToken });
           return;
         case 'over':
           turnAlerts.clear();
@@ -724,6 +732,7 @@ export function useTable(source: TableSource | null): Table {
     undoFacts,
     restarted,
     reclaimed,
+    nextGame,
     pings,
     ping,
     cardLayoutId,

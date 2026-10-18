@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoClaim,
+  backToLobby,
   botsAtStart,
   dropSeat,
   firstFreeSeat,
@@ -174,5 +175,38 @@ describe('nicknames and room rules', () => {
 
   it('re-keys lobby seats to game seats, dropping seats out of the game', () => {
     expect(toGameSeats({ '1': 'Ana', '3': 'Beto', '2': 'Caio' }, { '1': 0, '3': 1 })).toEqual({ '0': 'Ana', '1': 'Beto' });
+  });
+});
+
+describe('back to the waiting room after a game', () => {
+  // lobby seats 1, 2, 3 played as game seats 0, 1, 2; game seat 1 is away
+  const seatMap = { '1': 0, '2': 1, '3': 2 };
+  const byGame = {
+    tokens: { '0': 'jean', '1': 'beto', '2': 'ana' },
+    deckPicks: { '0': 4, '1': 5 },
+    customDecks: { '2': { name: 'Colado' } },
+    names: { '0': 'Jean', '1': 'Beto', '2': 'Ana' },
+  };
+
+  it('the seats still at the table go back to their lobby seats with token, deck and nickname', () => {
+    let n = 0;
+    const back = backToLobby(byGame, seatMap, new Set([0, 2]), 1000, () => `fresh${n++}`);
+    expect(back.tokens['1']).toBe('jean');
+    expect(back.tokens['3']).toBe('ana');
+    expect(back.deckPicks).toEqual({ '1': 4 });
+    expect(back.customDecks).toEqual({ '3': { name: 'Colado' } });
+    expect(back.names).toEqual({ '1': 'Jean', '3': 'Ana' });
+    expect(back.lastSeen).toEqual({ '1': 1000, '3': 1000 });
+    expect(back.lobbyGrace).toEqual({ '1': 1000 + LOBBY_GRACE_MS, '3': 1000 + LOBBY_GRACE_MS });
+  });
+
+  it('a seat away is left free: no deck, no nickname, and its old token sits nowhere', () => {
+    let n = 0;
+    const back = backToLobby(byGame, seatMap, new Set([0, 2]), 1000, () => `fresh${n++}`);
+    expect(Object.values(back.tokens)).not.toContain('beto');
+    expect(back.tokens['0']).toMatch(/^fresh/);
+    expect(back.tokens['2']).toMatch(/^fresh/);
+    expect(back.lastSeen['2']).toBeUndefined();
+    expect(Object.keys(back.tokens).sort()).toEqual(['0', '1', '2', '3']);
   });
 });

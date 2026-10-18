@@ -14,6 +14,7 @@ import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPaylo
 import { resolveDecklist } from './decklist';
 import {
   autoClaim,
+  backToLobby,
   dropSeat,
   LOBBY_GRACE_MS,
   nextAlarmAt,
@@ -270,6 +271,72 @@ export class Room implements DurableObject {
     }
     edgeLog('room.takeover', { roomId: roomIdOf(this.ctx), seat });
     return Response.json(this.claimedPayload(seat));
+  }
+
+  /**
+   * "Próxima partida" (polimento 1.10): a person at a finished game takes the
+   * room back to the waiting room. Whoever has a game socket now keeps its
+   * lobby seat, deck and nickname; a seat away is left free. The rules stay
+   * the room's. Every game socket hears `nextGame` (with what it needs to find
+   * the waiting room) and closes with 4410; the next start is a new game.
+   */
+  private async nextGame(body: { seat?: number; token?: string }): Promise<Response> {
+    const meta = this.meta!;
+    // a second click lands after the first already took the room back: nothing to do
+    if (meta.phase !== 'playing' || !this.host) return Response.json({ error: 'not-playing' }, { status: 409 });
+    const seat = body.seat;
+    const n = meta.playerCount ?? 4;
+    const expected = seat === undefined ? undefined : meta.tokens[String(seat)];
+    if (
+      seat === undefined ||
+      !Number.isInteger(seat) ||
+      seat < 0 ||
+      seat >= n ||
+      meta.botSeats.includes(seat as Seat) ||
+      !body.token ||
+      !expected ||
+      !timingSafeEqual(body.token, expected)
+    ) {
+      return Response.json({ error: 'invalid token' }, { status: 403 });
+    }
+    if (!this.host.getState()?.over) return Response.json({ error: 'not-over' }, { status: 409 });
+
+    const sockets = this.ctx.getWebSockets();
+    const present = new Set<number>([seat]);
+    for (let s = 0; s < n; s++) {
+      if (!meta.botSeats.includes(s as Seat) && gameSocketsFor(sockets, s as Seat).length > 0) present.add(s);
+    }
+    const now = Date.now();
+    const back = backToLobby(
+      { tokens: meta.tokens, deckPicks: meta.deckPicks, customDecks: meta.customDecks, names: meta.names ?? {} },
+      meta.seatMap ?? {},
+      present,
+      now,
+      randomToken,
+    );
+    Object.assign(meta, back);
+    meta.phase = 'lobby';
+    meta.botSeats = [];
+    meta.seed = roomSeed();
+    delete meta.seatMap;
+    delete meta.playerCount;
+    this.host = null;
+    this.live = false;
+    await this.ctx.storage.delete(['host', 'ring']);
+    await this.persist();
+
+    const notice = JSON.stringify({ type: 'nextGame', by: seat as Seat, roomId: roomIdOf(this.ctx), lobbyToken: meta.lobbyToken } satisfies FromWorker);
+    for (const ws of sockets) {
+      if (readAttachment(ws)?.kind !== 'game') continue;
+      try {
+        ws.send(notice);
+        ws.close(4410, 'next game');
+      } catch {
+        /* closing */
+      }
+    }
+    edgeLog('room.next', { roomId: roomIdOf(this.ctx), seat, playerCount: present.size });
+    return Response.json(this.lobbyPayload(now));
   }
 
   /** Who sits where in a running game, for the invite's "Voltar ao assento" — names and presence are public. */
@@ -666,6 +733,17 @@ export class Room implements DurableObject {
         botCount: plan.botGameSeats.length,
       });
       return Response.json(this.lobbyPayload(now));
+    }
+
+    if (request.method === 'POST' && url.pathname === '/next') {
+      if (!this.meta) return Response.json({ error: 'no room' }, { status: 404 });
+      let body: { seat?: number; token?: string } = {};
+      try {
+        body = (await request.json()) as typeof body;
+      } catch {
+        return Response.json({ error: 'invalid json' }, { status: 400 });
+      }
+      return this.nextGame(body);
     }
 
     if (request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
