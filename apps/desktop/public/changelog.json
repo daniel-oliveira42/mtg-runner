@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.72+bad699f",
+    "date": "2026-10-18T03:14:02.765Z",
+    "highlights": [
+      "Na mesa online, a tela de fim leva todo mundo de volta à sala de espera com os decks e apelidos marcados; quem saiu deixa o assento vago"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.71+7d3a269",
     "date": "2026-10-18T02:49:50.734Z",
     "highlights": [
@@ -231,13 +239,5 @@
       "Implement turn alert settings and audio notifications"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.42+bde0fad",
-    "date": "2026-10-13T20:32:00.753Z",
-    "highlights": [],
-    "fixes": [
-      "Update skip-ahead logic to improve turn handling"
-    ]
   }
 ]
