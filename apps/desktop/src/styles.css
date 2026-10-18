@@ -13664,3 +13664,38 @@ body.is-table-dragging .card-counters {
 .seat--strip .strip-pop .card {
   --w: 62px;
 }
+
+/* ---- commander damage: the portrait's popover (Board.tsx CommanderHitAdjuster) */
+.cmd-hit-anchor > .cmd-damage {
+  position: fixed;
+  top: var(--pop-y);
+  left: var(--pop-x);
+  right: auto;
+  transform-origin: top left;
+}
+.cmd-damage__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  min-width: 220px;
+}
+.cmd-damage__title {
+  font-weight: 600;
+}
+.cmd-damage__amount {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.cmd-damage__input {
+  width: 4em;
+  text-align: center;
+  font-size: 1.25em;
+  font-variant-numeric: tabular-nums;
+}
+.cmd-damage__life {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}

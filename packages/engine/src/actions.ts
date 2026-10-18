@@ -92,7 +92,7 @@ export type Action =
    */
   | { type: 'manual.startTurn'; seat: Seat }
   /** commander damage `player` took from `commander`, by hand; never eliminates anyone */
-  | { type: 'manual.adjustCommanderDamage'; seat: Seat; player: Seat; commander: CardId; delta: number }
+  | { type: 'manual.adjustCommanderDamage'; seat: Seat; player: Seat; commander: CardId; delta: number; /** also move life by -delta; default true */ life?: boolean }
   /**
    * Arrows on the table. `turn` is the turn the gesture began in: a request
    * that arrives after the turn passed is refused. Adding an existing mark or

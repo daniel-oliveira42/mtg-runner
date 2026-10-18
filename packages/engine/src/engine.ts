@@ -927,11 +927,14 @@ function handleManual(ctx: Ctx, action: Action): void {
       const before = p.commanderDamage[action.commander] ?? 0;
       const total = Math.max(0, before + action.delta);
       if (total === before) return;
-      ctx.emit({ type: 'commanderDamageChanged', seat: action.player, cardId: action.commander, delta: total - before, total }, (d) => {
+      const delta = total - before;
+      const life = action.life !== false ? { before: p.life, after: p.life - delta } : undefined;
+      ctx.emit({ type: 'commanderDamageChanged', seat: action.player, cardId: action.commander, delta, total, ...(life ? { life } : {}) }, (d) => {
         const taken = d.players[action.player]!.commanderDamage;
         if (total === 0) delete taken[action.commander];
         else taken[action.commander] = total;
       });
+      if (life) changeLife(ctx, action.player, -delta, 'manual');
       return;
     }
     case 'manual.reorderStack': {

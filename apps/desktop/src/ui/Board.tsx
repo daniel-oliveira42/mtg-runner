@@ -29,6 +29,7 @@ import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from '.
 import { commanderDamageRows, commanderDamageTaken } from './commandZone';
 import { usePlateOf } from './frontdoor/seatPlate';
 import { useDismiss } from './useDismiss';
+import { PopoverPanel, usePopover } from './Popover';
 import { usePileApart } from './pileApart';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
@@ -657,7 +658,9 @@ function floatingPips(view: PlayerView, seat: Seat): [string, number][] {
  * A commander out of sight borrows its owner's remembered art — only when
  * that owner has one commander, so a partner never wears the other's face.
  */
-function CommanderHits({ view, seat, onAdjust }: { view: PlayerView; seat: Seat; onAdjust?: (commander: CardId, delta: number) => void }) {
+type CommanderDamageAdjust = (commander: CardId, delta: number, life: boolean) => void;
+
+function CommanderHits({ view, seat, onAdjust }: { view: PlayerView; seat: Seat; onAdjust?: CommanderDamageAdjust }) {
   const plateOf = usePlateOf(view);
   const hits = onAdjust ? commanderDamageRows(view, seat) : commanderDamageTaken(view, seat);
   if (hits.length === 0) return null;
@@ -667,31 +670,79 @@ function CommanderHits({ view, seat, onAdjust }: { view: PlayerView; seat: Seat;
         const o = h.object;
         const single = h.owner !== null && view.players[h.owner]?.commanders.length === 1;
         const art = o ? artCrop(artOf(o.oracleId, o.faceIndex, o.printId)) : single ? plateOf(h.owner!).art : undefined;
-        return (
-          <span
-            key={h.cardId}
-            className={`cmd-hit${h.lethal ? ' is-lethal' : ''}`}
-            data-hue={h.owner ?? undefined}
-            title={
-              onAdjust
-                ? tr("{0} de dano de comandante de {1} — clique soma 1, botão direito tira 1. Ninguém sai da mesa por isso.", [h.damage, h.name])
-                : tr("{0} de dano de comandante de {1} — 21 do mesmo comandante é letal", [h.damage, h.name])
-            }
-            {...(onAdjust
-              ? {
-                  role: 'button',
-                  onClick: (e: MouseEvent) => (e.stopPropagation(), onAdjust(h.cardId, 1)),
-                  onContextMenu: (e: MouseEvent) => (e.preventDefault(), e.stopPropagation(), onAdjust(h.cardId, -1)),
-                }
-              : {})}
-          >
+        const face = (
+          <>
             <i className="cmd-hit__art" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
               {art ? null : h.name.replace(/^#/, '').charAt(0)}
             </i>
             <b className="cmd-hit__n">{h.damage}</b>
-          </span>
+          </>
+        );
+        const className = `cmd-hit${h.lethal ? ' is-lethal' : ''}`;
+        if (!onAdjust) {
+          return (
+            <span key={h.cardId} className={className} data-hue={h.owner ?? undefined}
+              title={tr("{0} de dano de comandante de {1} — 21 do mesmo comandante é letal", [h.damage, h.name])}>
+              {face}
+            </span>
+          );
+        }
+        return (
+          <CommanderHitAdjuster key={h.cardId} className={className} hue={h.owner} name={h.name} damage={h.damage}
+            onApply={(delta, life) => onAdjust(h.cardId, delta, life)}>
+            {face}
+          </CommanderHitAdjuster>
         );
       })}
+    </span>
+  );
+}
+
+/** Click the portrait: [−1] [ n ] [+1] ☑ também tira vida [Aplicar ⏎] — type the amount, Enter, done. */
+function CommanderHitAdjuster({ className, hue, name, damage, onApply, children }: {
+  className: string; hue: Seat | null; name: string; damage: number;
+  onApply: (delta: number, life: boolean) => void; children: ReactNode;
+}) {
+  const pop = usePopover();
+  const [amount, setAmount] = useState('1');
+  const [life, setLife] = useState(true);
+  const input = useRef<HTMLInputElement>(null);
+  const n = Number.parseInt(amount, 10);
+  const valid = Number.isInteger(n) && n !== 0 && damage + n >= 0;
+  const step = (by: number) => setAmount(String((Number.isInteger(n) ? n : 0) + by));
+  // the bar clips overflow: the panel is fixed, placed under the portrait when it opens
+  const [at, setAt] = useState<CSSProperties>({});
+  const open = () => {
+    const r = pop.ref.current?.getBoundingClientRect();
+    if (r) setAt({ '--pop-x': `${Math.round(r.left)}px`, '--pop-y': `${Math.round(r.bottom + 8)}px` } as CSSProperties);
+    setAmount('1');
+    pop.setOpen(true);
+  };
+  useEffect(() => { if (pop.open) input.current?.select(); }, [pop.open]);
+  const apply = () => { if (!valid) return; onApply(n, life); pop.setOpen(false); };
+  return (
+    <span className="popover-anchor cmd-hit-anchor" ref={pop.ref} style={at} onClick={(e) => e.stopPropagation()}>
+      <span className={className} data-hue={hue ?? undefined} role="button" aria-haspopup="dialog" aria-expanded={pop.open}
+        title={tr("{0} de dano de comandante de {1} — clique para ajustar. Ninguém sai da mesa por isso.", [damage, name])}
+        onClick={() => (pop.open ? pop.setOpen(false) : open())}>
+        {children}
+      </span>
+      <PopoverPanel pop={pop} className="cmd-damage" label={tr("Dano de comandante de {0}", [name])}>
+        <form className="cmd-damage__form" onSubmit={(e) => { e.preventDefault(); apply(); }}>
+          <span className="cmd-damage__title">{tr("Dano de comandante de {0}", [name])}</span>
+          <span className="cmd-damage__amount">
+            <button type="button" className="btn-icon" aria-label={tr("menos 1")} onClick={() => step(-1)}>−1</button>
+            <input ref={input} className="cmd-damage__input" inputMode="numeric" aria-label={tr("quanto de dano")}
+              value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d-]/g, ''))} />
+            <button type="button" className="btn-icon" aria-label={tr("mais 1")} onClick={() => step(1)}>+1</button>
+          </span>
+          <label className="cmd-damage__life">
+            <input type="checkbox" checked={life} onChange={(e) => setLife(e.target.checked)} />
+            {tr("também tira vida")}
+          </label>
+          <button type="submit" className="btn btn--primary" disabled={!valid}>{tr("Aplicar ⏎")}</button>
+        </form>
+      </PopoverPanel>
     </span>
   );
 }
@@ -742,7 +793,7 @@ export function PlayerBar({
   manaControls?: ReactNode;
   onRemoveEmblem?: (emblemId: number) => void;
   /** the hand-played table: commander damage this seat took, adjusted by hand */
-  onCommanderDamage?: (commander: CardId, delta: number) => void;
+  onCommanderDamage?: CommanderDamageAdjust;
   /** click the bar to focus this seat's board (vista) when not picking an attack target */
   onFocusSeat?: (seat: Seat) => void;
   /** this seat's board is the one in focus: clicking the bar goes back to the table */

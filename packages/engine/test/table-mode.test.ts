@@ -201,7 +201,7 @@ describe('table mode: a table of humans', () => {
     let s = start(multiplayerConfig([cmdDeck, cmdDeck], { play: 'table', format: 'commander' })).state;
     const commander = s.players[1]!.commanders[0]!;
     let r = act(s, { type: 'manual.adjustCommanderDamage', seat: 0, player: 0, commander, delta: 15 });
-    expect(r.steps.map((st) => st.event)).toContainEqual({ type: 'commanderDamageChanged', seat: 0, cardId: commander, delta: 15, total: 15 });
+    expect(r.steps.map((st) => st.event)).toContainEqual({ type: 'commanderDamageChanged', seat: 0, cardId: commander, delta: 15, total: 15, life: { before: 40, after: 25 } });
     s = act(r.state, { type: 'manual.adjustCommanderDamage', seat: 0, player: 0, commander, delta: 7 }).state;
     expect(s.players[0]!.commanderDamage[commander]).toBe(22);
     expect(s.players[0]!.lost).toBe(false);
@@ -210,9 +210,31 @@ describe('table mode: a table of humans', () => {
     expect(s.players[0]!.commanderDamage[commander]).toBeUndefined();
     expect(project(s, 1).players[0]!.commanderDamage).toEqual({});
 
+    expect(s.players[0]!.life).toBe(40);
+
     const scripted = start(multiplayerConfig([cmdDeck, cmdDeck], { format: 'commander' })).state;
     r = apply(scripted, { type: 'manual.adjustCommanderDamage', seat: 0, player: 0, commander, delta: 1 });
     expect(r.error).toMatch(/not available/);
+  });
+
+  it('commander damage takes life with it by default, in one action, unless asked not to', () => {
+    const cmdDeck = fixtures.deck([[FOREST, 99]], [TEST_COMMANDER]);
+    let s = start(multiplayerConfig([cmdDeck, cmdDeck], { play: 'table', format: 'commander' })).state;
+    const commander = s.players[1]!.commanders[0]!;
+    const r = act(s, { type: 'manual.adjustCommanderDamage', seat: 1, player: 0, commander, delta: 7 });
+    expect(r.steps.map((st) => st.event)).toEqual([
+      { type: 'commanderDamageChanged', seat: 0, cardId: commander, delta: 7, total: 7, life: { before: 40, after: 33 } },
+      { type: 'lifeChanged', seat: 0, delta: -7, life: 33, reason: 'manual' },
+    ]);
+    s = r.state;
+    expect(s.players[0]!.life).toBe(33);
+    s = act(s, { type: 'manual.adjustCommanderDamage', seat: 1, player: 0, commander, delta: 2, life: false }).state;
+    expect(s.players[0]!.commanderDamage[commander]).toBe(9);
+    expect(s.players[0]!.life).toBe(33);
+    // a correction gives the life back, clamped like the damage
+    s = act(s, { type: 'manual.adjustCommanderDamage', seat: 1, player: 0, commander, delta: -20 }).state;
+    expect(s.players[0]!.commanderDamage[commander]).toBeUndefined();
+    expect(s.players[0]!.life).toBe(42);
   });
 
   it('no state-based actions: zero life, ten poison, lethal damage and zero toughness leave everything where it is', () => {

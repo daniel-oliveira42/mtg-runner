@@ -152,7 +152,7 @@ export type GameEvent =
   /** the commander-tax count was corrected by hand (casting from the command zone counts on its own) */
   | { type: 'commanderCastsChanged'; seat: Seat; cardId: CardId; count: number }
   /** table mode: commander damage `seat` has taken from `cardId`, adjusted by hand */
-  | { type: 'commanderDamageChanged'; seat: Seat; cardId: CardId; delta: number; total: number }
+  | { type: 'commanderDamageChanged'; seat: Seat; cardId: CardId; delta: number; total: number; /** set when life moved with it (a `lifeChanged` follows) */ life?: { before: number; after: number } }
   | { type: 'designationChanged'; designation: 'monarch' | 'initiative'; seat: Seat | null }
   | { type: 'dieRolled'; seat: Seat; sides: number; result: number }
   | { type: 'playPermissionChanged'; objectId: ObjectId; seat: Seat | null; until: PlayPermission['until'] }
