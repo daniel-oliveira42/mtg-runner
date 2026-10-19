@@ -133,10 +133,18 @@ Orçamento em 1280×600:
 **Faixa de oponente:**
 - Barra: apelido·comandante, vida, ✋N (só o número), grimório, cemitério e exílio (clique abre), dano de comandante,
   designações e selos (ausente, perigo).
-- Linha 1: criaturas e planeswalkers em mini cartas com P/T, fichas iguais ×N e cartas reveladas da mão. Até duas
-  linhas; acima disso, o chip "+N" abre o foco.
-- Linha 2: chips "⚙ artefatos", "✨ encantamentos/outros" e "⛰ N (k↻) com pips de cor". O hover no chip abre um popover
-  com as cartas; o hover numa carta alimenta o inspetor.
+- Configurações → Campos da mesa → "Permanentes" escolhe entre dois modos; só muda a sua tela.
+- **Sempre visíveis** (padrão): campo aberto, igual ao seu, ao da mesa clássica e ao do foco. Quatro seções, nesta
+  ordem, só as que têm carta — "Criaturas, planeswalkers e batalhas", "Artefatos", "Encantamentos e outros" e
+  "Terrenos" (o cabeçalho dos terrenos traz os pips de cor dos desvirados). Fichas iguais ×N, anexos atrás do
+  hospedeiro e cartas reveladas da mão numa seção "Mão" no fim. Todas as permanentes usam a mesma escala
+  (`--card-scale`, de "Tamanho das cartas"), em qualquer jogador e vista; as cartas quebram em linhas e, cheio, o
+  campo rola na vertical em vez de encolher.
+- **Modo reduzido**: a mesa compacta.
+  - Linha 1: criaturas, planeswalkers e batalhas em mini cartas com P/T, fichas iguais ×N e cartas reveladas da mão.
+    Até duas linhas; acima disso, o chip "+N" abre o foco.
+  - Linha 2: chips "⚙ artefatos", "✨ encantamentos/outros" e "⛰ N (k↻) com pips de cor". O hover no chip abre um
+    popover com as cartas; o hover numa carta alimenta o inspetor.
 
 **Foco (1–4):**
 - O jogador focado ocupa toda a área da mesa: só a barra, as informações visíveis da mão, as permanentes e os terrenos dele. O seu campo e as barras dos outros jogadores saem dessa vista.

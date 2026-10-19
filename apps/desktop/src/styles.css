@@ -3237,6 +3237,14 @@ button:disabled {
   transition: box-shadow 0.25s ease, background-color 0.25s ease;
 }
 
+/* In the classic grid the seat itself scrolls when its field grows. Keep the
+   player's controls and hand count in view while the cards move underneath. */
+.seats--classic .seat > .playerbar {
+  position: sticky;
+  top: 0;
+  flex: 0 0 auto;
+}
+
 /* The wash comes from the edge farthest from the middle of the table. */
 .seats--classic.seats--4 .seat:nth-child(1) {
   --corner: 0% 0%;
@@ -13671,4 +13679,110 @@ body.is-table-dragging .card-counters {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+}
+
+/* ---- "Permanentes sempre visíveis" (settings `permanentsDisplay`, Board.tsx
+   BattlefieldField). Every seat has its bar and open field; your own seat
+   also has your hand. The field holds the four sections at one card size for every
+   player and scrolls when they do not fit. Everything here is scoped to the
+   mode, so the compact table above stays as it was; the extra specificity is
+   what keeps its sizing rules (`--you-field-w`, the focused `--fit`, the strip
+   formulas) off the open field. */
+.table[data-permanents='visiveis'] .seat,
+.table[data-permanents='visiveis'] .seat.seat--strip {
+  overflow: hidden;
+}
+.table[data-permanents='visiveis'] .seat > .playerbar {
+  flex: 0 0 auto;
+}
+.table[data-permanents='visiveis'] .seat--you > .zone--hand {
+  flex: 0 0 var(--hand-h);
+  height: var(--hand-h);
+  margin-top: auto;
+}
+/* A classic quadrant is short: reserve only the height its hand cards use.
+   The fixed hand height above belongs to the roomy strip and focus views. */
+.table[data-permanents='visiveis'] .seats--classic .seat--you > .zone--hand {
+  flex-basis: auto;
+  height: auto;
+  margin-top: 0;
+}
+.table[data-permanents='visiveis'] .battlefield-field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  gap: 14px;
+  padding: 2px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+/* Sections grow with their cards; only the field owns vertical scrolling. */
+.table[data-permanents='visiveis'] .battlefield-field > .zone {
+  display: block;
+  flex: 0 0 auto;
+  container-type: normal;
+  min-height: auto;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+.table[data-permanents='visiveis'] .battlefield-field .board-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 0 0 auto;
+  min-width: 0;
+  width: 100%;
+  gap: 4px;
+}
+.table[data-permanents='visiveis'] .battlefield-field .board-group__head {
+  position: static;
+  align-self: stretch;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  height: auto;
+  min-height: 18px;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: normal;
+}
+.table[data-permanents='visiveis'] .battlefield-field :is(.board-group__tapped, .board-group__pips) {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.table[data-permanents='visiveis'] .board-group__pips .mana-orb .pip { width: 14px; height: 14px; font-size: 8px; }
+.table[data-permanents='visiveis'] .board-group__pips .mana-orb__n { font-size: 9px; }
+.table[data-permanents='visiveis'] .battlefield-field .board-group__cards {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 6px;
+}
+/* One source of permanent dimensions: neither type, player nor crowding scales it. */
+.table[data-permanents='visiveis'] .battlefield-field .board-group .card {
+  --w: calc(104px * var(--card-scale));
+}
+.table[data-permanents='visiveis'] .battlefield-field .card-stack { flex: 0 0 auto; }
+.table[data-permanents='visiveis'] .battlefield-field .card-pile {
+  max-width: 100%;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+/* the strip's small P/T and tags are for its small cards */
+.table[data-permanents='visiveis'] .seat--strip .card__pt {
+  right: 3px;
+  bottom: 3px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.table[data-permanents='visiveis'] .seat--strip .card__tag {
+  font-size: 8px;
 }

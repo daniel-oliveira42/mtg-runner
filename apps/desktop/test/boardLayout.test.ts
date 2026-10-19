@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, PlayerView } from '@mtg-runner/engine';
-import { apartTwins, attachmentsOf, groupOf, landPips, layoutRow, peekFor, pileOf, revealedHand, splitAttachments, stripChips, stripFrontCount, type BoardRow } from '../src/ui/boardLayout';
+import { apartTwins, attachmentsOf, groupOf, landPips, layoutRow, layoutSections, peekFor, pileOf, revealedHand, splitAttachments, stripChips, stripFrontCount, type BoardRow } from '../src/ui/boardLayout';
 
 let next = 1;
 function obj(name: string, types: string[], over: Partial<ObjectView> = {}): ObjectView {
@@ -300,6 +300,60 @@ describe('layoutRow', () => {
     expect(back.n).toBe(1);
     expect(back.gutter).toBe(0);
     expect(back.stackh).toBe(1);
+  });
+});
+
+describe('shared battlefield sections', () => {
+  it('shows every permanent type once, with the same priority as the logical rows', () => {
+    const cards = [
+      obj('Bear', ['Creature']), obj('Walker', ['Planeswalker']), obj('Siege', ['Battle']),
+      obj('Rock', ['Artifact']), obj('Glyph', ['Enchantment']), obj('Other', ['Kindred']),
+      obj('Gate', ['Artifact', 'Land']), obj('Living Tree', ['Land', 'Creature']),
+      obj('Construct', ['Artifact', 'Creature']), obj('Living Glyph', ['Enchantment', 'Creature']),
+      obj('Relic', ['Artifact', 'Enchantment']),
+    ];
+    const sections = layoutSections(view(cards), 0);
+    expect(sections.map((s) => [s.id, s.count])).toEqual([
+      ['combat', 5], ['artifact', 2], ['enchantment', 2], ['land', 2],
+    ]);
+    const hosts = sections.flatMap((s) => s.piles.flatMap((p) => p.slots.map((slot) => slot.host.objectId)));
+    expect(hosts).toHaveLength(cards.length);
+    expect(new Set(hosts)).toEqual(new Set(cards.map((c) => c.objectId)));
+    expect(sections[0]!.piles.flatMap((p) => p.slots.map((s) => s.host.name))).toContain('Siege');
+  });
+
+  it('keeps foreign and nested attachments with their host and an orphan in its own section', () => {
+    const bear = obj('Bear', ['Creature']);
+    const sword = obj('Sword', ['Artifact'], { controller: 1, attachedTo: bear.objectId });
+    const aura = obj('Aura', ['Enchantment'], { controller: 1, attachedTo: sword.objectId });
+    const orphan = obj('Orphan', ['Enchantment'], { attachedTo: 99999 });
+    const v = view([bear, sword, aura, orphan, obj('Theirs', ['Land'], { controller: 1 })]);
+    const sections = layoutSections(v, 0);
+    expect(sections.map((s) => s.id)).toEqual(['combat', 'enchantment']);
+    const slots = sections.flatMap((s) => s.piles.flatMap((p) => p.slots));
+    expect(slots[0]!.attached).toEqual([sword, aura]);
+    expect(slots[1]!.host).toBe(orphan);
+    const rendered = [...layoutSections(v, 0), ...layoutSections(v, 1)]
+      .flatMap((s) => s.piles.flatMap((p) => p.slots.flatMap((slot) => [slot.host, ...slot.attached])));
+    expect(rendered.map((c) => c.objectId).sort()).toEqual(v.battlefield.map((c) => c.objectId).sort());
+  });
+
+  it("preserves piles, tapped counts and the viewer's split preference", () => {
+    const tokens = [obj('Spirit', ['Creature'], { isToken: true }), obj('Spirit', ['Creature'], { isToken: true })];
+    const lands = [obj('Forest', ['Land']), obj('Forest', ['Land']), obj('Forest', ['Land'], { tapped: true })];
+    const v = view([...tokens, ...lands]);
+    const sections = layoutSections(v, 0);
+    expect(sections.map((s) => [s.id, s.count, s.tapped, s.piles.length])).toEqual([
+      ['combat', 2, 0, 1], ['land', 3, 1, 2],
+    ]);
+    expect(layoutSections(v, 0, new Set(tokens.map((c) => c.objectId)))[0]!.piles).toHaveLength(2);
+  });
+
+  it('omits empty sections and moves only lands when requested', () => {
+    expect(layoutSections(view([]), 0)).toEqual([]);
+    const v = view([obj('Siege', ['Battle']), obj('Rock', ['Artifact']), obj('Land', ['Land'])]);
+    expect(layoutSections(v, 0, undefined, true).map((s) => s.id)).toEqual(['land', 'combat', 'artifact']);
+    expect(layoutSections(v, 1)).toEqual([]);
   });
 });
 

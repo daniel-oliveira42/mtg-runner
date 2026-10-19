@@ -13,6 +13,17 @@ Configurações → Foco da mesa → "Seguir o jogador ativo": desligado por pad
 
 **Validado:** checagem de tipos nos três projetos; suíte completa, 198 arquivos / 3.322 testes. No navegador, solo com quatro assentos em 1280×720: foco por tecla em oponente com terrenos e criatura, sem seu campo nem barras dos demais; habilitar a opção no seu turno foca seu campo; passagem de rodada retorna ao seu foco; troca manual permanece utilizável. **Não revalidado:** `table:drive` online, mesa cheia e os demais viewports.
 
+## Permanentes sempre visíveis — 18–19/10/2026
+
+Iniciado pelo Codex em `codex/permanentes-visiveis` e terminado aqui; PR #113. Configurações → Campos da mesa → "Permanentes" (`permanentsDisplay`, salvo no aparelho; valor ausente ou inválido vira "Sempre visíveis"):
+
+- **Sempre visíveis** (padrão): todo campo — o seu, as faixas dos oponentes, a mesa clássica e o foco 1–4 — é o mesmo `BattlefieldField` (`Board.tsx`), com as quatro seções de `layoutSections` (`boardLayout.ts`): "Criaturas, planeswalkers e batalhas", "Artefatos", "Encantamentos e outros" e "Terrenos" (pips de cor no cabeçalho), só as que têm carta. Sem chips nem "+N". Toda permanente tem a mesma largura (`104px × --card-scale`) em qualquer jogador e vista; as cartas quebram em linhas e o campo rola em vez de encolher.
+- **Modo reduzido**: a mesa como estava no `develop`, sem mudança — faixas com a linha de criaturas, chips ⚙ ✨ ⛰ com popover e "+N" (`stripOverflow.ts`), terrenos menores, cartas que se ajustam ao espaço. Substituído o par Grade/Carrossel que o Codex tinha feito, a pedido do Daniel; o carrossel saiu.
+
+**Armadilhas:** o `Table` põe `data-permanents` na `.table`, e todo o CSS do modo aberto fica no fim do `styles.css` sob `.table[data-permanents='visiveis']`: as regras do modo reduzido continuam valendo no DOM e só perdem por especificidade (`--you-field-w`, o `--fit` do foco, as fórmulas da faixa, o `overflow: visible` da faixa para o popover). Regra nova do modo aberto entra nesse bloco, com o prefixo. Os dois modos usam o mesmo `BoardGroup` (pilhas, anexos, seleção); a seção aberta leva a classe `row--board` só como gancho, porque `useAttachmentPointer`, `ImpactLayer` e o tutorial procuram cartas por `.row--board [data-object-id]`. A mão do oponente no modo aberto é uma faixa de 64 px com costas de 40 px. No Chrome headless desta máquina o seletor de decks não produz frames com GPU: o roteiro precisa de `--disable-gpu`.
+
+**Validado:** checagem de tipos nos três projetos; suíte completa, 198 arquivos / 3.327 testes. Sala manual com dois assentos em 1280×720 (12 e 16 permanentes), nos dois modos. Sempre visíveis: faixas, foco 2 e mesa clássica com as quatro seções, todas as cartas com 104 px, nenhum chip, mão do oponente dentro da faixa. Reduzido: faixa com linha de criaturas e chips (⚙ 5, ✨ 2, ⛰ 4 com pips), popover do chip de artefatos com as 5 cartas, foco e clássica com as linhas de antes. Nos dois, `.row--board` acha todas as permanentes, sem rolagem horizontal da página, console limpo. **Não validado:** quatro assentos, 1280×600 e 1920×960, solo contra bots.
+
 ## Infra
 
 | Div. | O quê | Depende de | Esforço | Status | Branch / PR | Notas |

@@ -70,6 +70,7 @@ import { LibraryAccess } from './LibraryAccess';
 import { canLookLibrary, lookingSeats } from './manualLibrary';
 import {
   Battlefield,
+  BattlefieldField,
   Hand,
   PlayerBar,
   type InspectedCard,
@@ -577,6 +578,7 @@ export function Table({
     onFocusSeat: onVista ? focusSeat : undefined,
     shuffling: shufflingSeat === seat,
     landsAbove: seat === youSeat && settings.landsPosition === 'acima',
+    openField: settings.permanentsDisplay === 'visiveis',
   });
   // the bar of the board in focus is the way back to the table
   const focusSeat = (seat: Seat) => {
@@ -599,6 +601,7 @@ export function Table({
       data-play={view.play}
       data-playmat={settings.playmat}
       data-card-size={settings.cardSize}
+      data-permanents={settings.permanentsDisplay}
       data-hand-height={settings.handHeight}
     >
       <header className="topbar">
@@ -1045,6 +1048,8 @@ interface SeatPanelProps {
   shuffling?: boolean;
   /** your lands above your other permanents (settings, polimento §4.10); the bar stays first and the hand last */
   landsAbove?: boolean;
+  /** every permanent in view, in the open sections (settings `permanentsDisplay`) */
+  openField?: boolean;
 }
 
 /**
@@ -1163,6 +1168,8 @@ function SeatPanel(props: SeatPanelProps) {
   // sections inside the non-land band, not rows reserved in advance. The
   // focused vista (styles.css) sizes every present band from the room it has,
   // one line of cards, so an empty group never shrinks the cards that exist.
+  // With every permanent in view (`openField`) the bands give way to the open
+  // sections every vista shares (Board.tsx `BattlefieldField`).
   const apart = usePileApart();
   const front = layoutRow(view, seat, 'front', undefined, apart);
   const middle = layoutRow(view, seat, 'middle', undefined, apart);
@@ -1204,7 +1211,13 @@ function SeatPanel(props: SeatPanelProps) {
         .filter(Boolean)
         .join(' ')}
     >
-      {you ? (
+      {props.openField ? (
+        <>
+          {bar}
+          <BattlefieldField {...zones} seat={seat} landsAbove={props.landsAbove} />
+          {you && hand}
+        </>
+      ) : you ? (
         <>
           {bar}
           {props.landsAbove ? back : field}
@@ -1214,7 +1227,6 @@ function SeatPanel(props: SeatPanelProps) {
       ) : (
         <>
           {bar}
-          {hand}
           {back}
           {field}
           {!back && !field && <span className="strip__empty">{tr("nenhuma permanente")}</span>}

@@ -300,6 +300,47 @@ export function stripFrontCount(view: PlayerView, seat: Seat, apart?: ReadonlySe
   return front + revealedHand(view, seat).length;
 }
 
+/**
+ * The "permanentes sempre visíveis" presentation (settings `permanentsDisplay`):
+ * every seat, in every vista, opens the same four sections — combat,
+ * artifacts, enchantments/other, lands — with no chip folding anything away.
+ * Built from the three logical rows, so classification, piles and
+ * attachments follow the same rules as above.
+ */
+export interface BattlefieldSection {
+  id: 'combat' | 'artifact' | 'enchantment' | 'land';
+  row: BoardRow;
+  label: string;
+  count: number;
+  tapped: number;
+  piles: BoardPile[];
+}
+
+/** The open sections of one seat, empty ones left out; `landsAbove` moves only the lands to the top. */
+export function layoutSections(view: PlayerView, seat: Seat, apart?: ReadonlySet<ObjectId>, landsAbove = false): BattlefieldSection[] {
+  const rows = {
+    front: layoutRow(view, seat, 'front', undefined, apart).groups,
+    middle: layoutRow(view, seat, 'middle', undefined, apart).groups,
+    back: layoutRow(view, seat, 'back', undefined, apart).groups,
+  };
+  const definitions: { id: BattlefieldSection['id']; row: BoardRow; label: string; groups: readonly PermanentGroup[] }[] = [
+    { id: 'combat', row: 'front', label: tr("Criaturas, planeswalkers e batalhas"), groups: ROW_GROUPS.front },
+    { id: 'artifact', row: 'middle', label: GROUP_LABEL.artifact, groups: STRIP_CHIP_GROUPS.artifact.groups },
+    { id: 'enchantment', row: 'middle', label: tr("Encantamentos e outros"), groups: STRIP_CHIP_GROUPS.enchantment.groups },
+    { id: 'land', row: 'back', label: GROUP_LABEL.land, groups: STRIP_CHIP_GROUPS.land.groups },
+  ];
+  if (landsAbove) definitions.unshift(definitions.pop()!);
+  return definitions.flatMap(({ id, row, label, groups: only }) => {
+    const groups = rows[row].filter((g) => only.includes(g.id));
+    if (groups.length === 0) return [];
+    return [{ id, row, label,
+      count: groups.reduce((n, g) => n + g.count, 0),
+      tapped: groups.reduce((n, g) => n + g.tapped, 0),
+      piles: groups.flatMap((g) => g.piles),
+    }];
+  });
+}
+
 /** The cards of an opponent's hand you can see (revealed to you); the rest is only a count. */
 export function revealedHand(view: PlayerView, seat: Seat): ObjectView[] {
   if (seat === view.viewer) return [];
@@ -307,7 +348,7 @@ export function revealedHand(view: PlayerView, seat: Seat): ObjectView[] {
 }
 
 /**
- * The colours an opponent's untapped lands can still make, for the land chip:
+ * The colours untapped lands can still make, for the land chip and the land section's header:
  * what their mana abilities yield (`manaSources`, ADR-022), and for an
  * untapped land the engine has no mana ability for — an unscripted card from a
  * pasted deck — its colour identity from the card data (D4). A land with

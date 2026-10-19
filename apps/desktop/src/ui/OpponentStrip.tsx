@@ -20,14 +20,20 @@ import { tr } from '../i18n';
  * work. A chip lights up when a card in it is a choice right now, since that
  * card is not on screen until the panel opens.
  *
+ * That is the compact table ("modo reduzido", settings `permanentsDisplay`).
+ * With every permanent in view ("permanentes sempre visíveis") the strip is
+ * the seat bar over the same open field as every other vista
+ * (`BattlefieldField`): four sections, cards at the one shared size, the
+ * hand cards shown to you in a last section, and no chips.
+ *
  * The hand is only a number in the bar; its card backs stay mounted under the
  * count (`HandGhosts`), invisible, so a card leaving the hand still flies from
  * there (layoutId, ADR-006).
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type WheelEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject, type WheelEvent } from 'react';
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { Cog, Mountain, RotateCw, Sparkles, type LucideIcon } from 'lucide-react';
-import { Battlefield, ManaOrb, cardProps, type ZoneProps } from './Board';
+import { Battlefield, BattlefieldField, ManaOrb, cardProps, type ZoneProps } from './Board';
 import { CardBox, HiddenBox } from './CardBox';
 import { ANY_MANA } from './format';
 import { Icon } from './Icon';
@@ -45,6 +51,7 @@ import {
   type StripChipSummary,
 } from './boardLayout';
 import { usePileApart } from './pileApart';
+import { getSettings, subscribeSettings } from '../game/settings';
 
 type StripZones = Omit<ZoneProps, 'seat'>;
 
@@ -58,13 +65,7 @@ function chipLabel(id: StripChip): string {
 /** Grace before a hovered panel closes, so the pointer can cross from the chip into it. */
 const CLOSE_DELAY = 140;
 
-export function OpponentStrip({
-  zones,
-  seat,
-  bar,
-  cue,
-  onFocus,
-}: {
+type StripProps = {
   zones: StripZones;
   seat: Seat;
   bar: ReactNode;
@@ -72,7 +73,40 @@ export function OpponentStrip({
   cue?: ReactNode;
   /** open the focus on this seat (the "+N" chip) */
   onFocus?: () => void;
-}) {
+};
+
+export function OpponentStrip(props: StripProps) {
+  const { permanentsDisplay } = useSyncExternalStore(subscribeSettings, getSettings);
+  return permanentsDisplay === 'visiveis' ? <OpenStrip {...props} /> : <ReducedStrip {...props} />;
+}
+
+/** The seat bar over the open field: every permanent in view. */
+function OpenStrip({ zones, seat, bar, cue }: StripProps) {
+  const { view } = zones;
+  const p = view.players[seat];
+  if (!p) return null;
+  return (
+    <section
+      data-hue={seat}
+      className={['seat', 'seat--opponent', 'seat--strip', view.turn.active === seat ? 'is-active' : '', p.lost ? 'is-out' : '']
+        .filter(Boolean)
+        .join(' ')}
+      aria-label={p.name}
+    >
+      {bar}
+      <BattlefieldField {...zones} seat={seat} showRevealedHand />
+      {cue}
+    </section>
+  );
+}
+
+function ReducedStrip({
+  zones,
+  seat,
+  bar,
+  cue,
+  onFocus,
+}: StripProps) {
   const { view } = zones;
   const p = view.players[seat];
   const apart = usePileApart();
