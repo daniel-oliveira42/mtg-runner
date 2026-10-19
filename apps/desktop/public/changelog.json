@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.78+a4961a1",
+    "date": "2026-10-19T23:07:18.631Z",
+    "highlights": [
+      "Enhance life management and counter adjustments in UI"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.77+8518cc2",
     "date": "2026-10-19T17:12:01.636Z",
     "highlights": [
@@ -232,13 +240,5 @@
       "Desfazer continua valendo depois que a sala fica um tempo parada"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.48+e930ebe",
-    "date": "2026-10-14T21:24:58.530Z",
-    "highlights": [],
-    "fixes": [
-      "Desfazer não apaga mais a ação de outro jogador sem ele aceitar"
-    ]
   }
 ]
