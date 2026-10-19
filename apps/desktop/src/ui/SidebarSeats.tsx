@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { EditableNumber } from './EditableNumber';
 /**
  * The seats' zones. Yours lives in the sidebar, kept small so the inspector
  * above keeps the room: one whole card, your commander with its art (castable
@@ -199,6 +200,8 @@ export function YourCommand({
                 <b>+{slot.tax}</b>
                 {onSetCasts && (
                   <span className="cmdzone__tax-step">
+                    <EditableNumber value={slot.casts} min={0} label={tr("vezes conjurado da zona de comando")}
+                      onCommit={(count) => onSetCasts(slot.cardId, count)} />
                     <button type="button" aria-label={tr("diminuir a taxa")} disabled={slot.casts === 0} onClick={() => onSetCasts(slot.cardId, slot.casts - 1)}>
                       <Icon icon={Minus} size={11} />
                     </button>

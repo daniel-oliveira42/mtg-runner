@@ -11,6 +11,7 @@ import { SUPPORTED_KEYWORDS, type Ability, type Amount, type Selector } from './
 import type { ModifierFlag } from './state';
 import { envFor, evalCondition, resolveAmount } from './conditions';
 import type { ObjectId, Seat } from './ids';
+import { PT_CORRECTION, parsePtCounter } from './ptCounters';
 
 export interface Characteristics {
   name: string;
@@ -84,8 +85,21 @@ export function baseCharacteristics(state: GameState, obj: GameObject): Characte
 }
 
 export function computeCharacteristics(state: GameState, obj: GameObject): Characteristics {
+  return computeWithPt(state, obj).ch;
+}
+
+/**
+ * P/T a permanent would have, creature or not: printed (0 when none), statics,
+ * P/T counters and modifiers. What a manual P/T edit is measured against.
+ */
+export function latentPowerToughness(state: GameState, obj: GameObject): { power: number; toughness: number } {
+  const { p, t } = computeWithPt(state, obj);
+  return { power: p, toughness: t };
+}
+
+function computeWithPt(state: GameState, obj: GameObject): { ch: Characteristics; p: number; t: number } {
   const ch = baseCharacteristics(state, obj);
-  if (obj.zone !== 'battlefield') return ch;
+  if (obj.zone !== 'battlefield') return { ch, p: ch.power ?? 0, t: ch.toughness ?? 0 };
 
   let p = ch.power ?? 0;
   let t = ch.toughness ?? 0;
@@ -118,10 +132,13 @@ export function computeCharacteristics(state: GameState, obj: GameObject): Chara
   // a keyword counter grants its keyword (CR 122.1b: deathtouch, flying… counters)
   for (const [name, n] of Object.entries(obj.counters)) if (n > 0 && SUPPORTED_KEYWORDS.has(name)) kw.add(name);
 
-  const plus = obj.counters['+1/+1'] ?? 0;
-  const minus = obj.counters['-1/-1'] ?? 0;
-  p += plus - minus;
-  t += plus - minus;
+  for (const [name, count] of Object.entries(obj.counters)) {
+    const pt = parsePtCounter(name);
+    if (pt && count > 0) {
+      p += pt.power * count;
+      t += pt.toughness * count;
+    }
+  }
 
   for (const m of obj.modifiers) {
     p += m.power ?? 0;
@@ -133,11 +150,15 @@ export function computeCharacteristics(state: GameState, obj: GameObject): Chara
 
   ch.keywords = [...kw];
   ch.isCreature = ch.types.includes('Creature');
-  if (ch.isCreature) {
+  // a noncreature permanent shows P/T once someone annotated it at the table
+  // (a P/T counter or a manual correction); it is still no creature (no combat, no 704.5f)
+  const annotated = obj.modifiers.some((m) => m.note === PT_CORRECTION) ||
+    Object.entries(obj.counters).some(([name, n]) => n > 0 && parsePtCounter(name));
+  if (ch.isCreature || annotated) {
     ch.power = p;
     ch.toughness = t;
   }
-  return ch;
+  return { ch, p, t };
 }
 
 /**

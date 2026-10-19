@@ -60,7 +60,14 @@ self.onmessage = async (ev: MessageEvent<ToWorker & { training?: boolean }>) => 
     }
 
     case 'apply':
-      await host.submit(m.action);
+      {
+        const error = await host.submit(m.action);
+        if (m.requestId) {
+          const player = m.action.type === 'manual.adjustLife' || m.action.type === 'manual.setLife' ? m.action.player : undefined;
+          const life = player === undefined ? undefined : host.getState()?.players[player]?.life;
+          postMessage({ type: 'actionResult', requestId: m.requestId, ok: !error, ...(life === undefined ? {} : { life }) } satisfies FromWorker);
+        }
+      }
       return;
     case 'rewindRequest': {
       const seat = typeof viewer === 'number' ? viewer : 0;

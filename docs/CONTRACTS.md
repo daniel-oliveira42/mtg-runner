@@ -96,6 +96,12 @@ Três gestos `manual.*` valem nos dois modos:
 - `manual.adjustCounters { objectId, counter, delta }` soma um delta inteiro ao total que o host tem agora, nunca abaixo de 0, então dois assentos clicando ao mesmo tempo somam os dois. `manual.setCounters` (valor absoluto) continua existindo.
 - `manual.adjustPlayerCounter { player, counter, delta }` faz o mesmo com os contadores de jogador (veneno, energia, `mana:*`): delta inteiro sobre o total atual, nunca abaixo de 0; em 0 o contador some. `manual.setPlayerCounter` (valor absoluto) continua existindo.
 
+Valores digitados direto: `manual.setLife { player, life }` vira um `lifeChanged` manual com a diferença sobre a vida atual do host; `manual.setMana { player, pip, count }` grava o total de uma cor (contador `mana:*` na mesa, pool flutuante no automatizado). `manual.setPowerToughness { objectId, power?, toughness? }` acerta o P/T exibido de qualquer permanente no campo calculando contra o estado vivo (numa não criatura, contra o P/T impresso ou 0, mais marcadores e modificadores), num único modificador permanente por objeto (nota `manual P/T correction`): uma edição nova se soma a ele, e voltar ao valor sem correção o remove. O `modifierRemoved` dessa correção leva a mesma nota, e a mesa pinta o P/T novo sem esperar a fila. Os valores são inteiros; contagens nunca negativas.
+
+Marcadores com nome de P/T (`+1/+0`, `-2/+1`…) somam ao P/T por unidade; o nome é normalizado com sinal (`3/0` → `+3/+0`). Uma permanente não criatura com marcador de P/T ou correção manual passa a ter `power`/`toughness` na projeção, mas continua não sendo criatura: não combate e não morre por resistência 0. Marcador de habilidade (`flying`, `lifelink`…) concede a palavra-chave; a UI trata como ligado/desligado, sem quantidade.
+
+`apply` pode levar `requestId`; o host responde só a quem enviou com `actionResult { requestId, ok, life? }` (`life` nas ações de vida). A UI usa isso para segurar a vida otimista: cliques seguidos em ±vida são acumulados localmente e só vão ao host depois de uma pausa, como um único `manual.adjustLife`.
+
 `manual.createToken { token, count?, controller? }` cria `count` fichas iguais (inteiro de 1 a 99, padrão 1) numa ação só: entram juntas, e um desfazer leva todas. O controlador padrão é quem age; controlador fora da mesa ou já eliminado é recusado.
 
 Quem sai da partida (concessão ou derrota) leva junto o que é dele, e o controle que tinha sobre permanente alheio acaba (CR 800.4a): depois do `playerLost`, cada um volta ao dono com `controllerChanged`.

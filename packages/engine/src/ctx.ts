@@ -560,8 +560,11 @@ export function addModifier(ctx: Ctx, objectId: ObjectId, mod: Omit<Modifier, 'i
 
 export function removeModifier(ctx: Ctx, objectId: ObjectId, modifierId: number): void {
   const o = ctx.obj(objectId);
-  if (!o || !o.modifiers.some((m) => m.id === modifierId)) return;
-  ctx.emit({ type: 'modifierRemoved', objectId, modifierId }, (d) => {
+  const prior = o?.modifiers.find((m) => m.id === modifierId);
+  if (!o || !prior) return;
+  // the note lets the table tell a typed P/T correction from a pump, so the
+  // correction does not dwell on the board
+  ctx.emit({ type: 'modifierRemoved', objectId, modifierId, ...(prior.note ? { note: prior.note } : {}) }, (d) => {
     const obj = d.objects[objectId]!;
     obj.modifiers = obj.modifiers.filter((m) => m.id !== modifierId);
   });

@@ -75,7 +75,8 @@ export class NetworkRelay {
       // onerror already told the UI we're disconnected, so just drop it here —
       // deliberately not queued: see the file header on why there's no outbox.
       case 'apply':
-        if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m.action));
+        if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m.requestId ? { ...m.action, requestId: m.requestId } : m.action));
+        else if (m.requestId) this.deps.post({ type: 'actionResult', requestId: m.requestId, ok: false });
         return;
       case 'options':
         if (this.socket && this.socket.readyState === this.socket.OPEN) this.socket.send(JSON.stringify(m));

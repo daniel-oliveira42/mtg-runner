@@ -7174,7 +7174,43 @@ button.playerbar__crest:hover,
 .life-btns {
   display: inline-flex;
   gap: 2px;
+  align-items: center;
 }
+
+.editable-number {
+  width: 3.5em;
+  min-width: 0;
+  padding: 2px 3px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: #141821;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.editable-number:focus { outline: 2px solid var(--gold-1); }
+.life-btns .editable-number { width: 4em; }
+.mana-btns__row .editable-number { width: 3em; }
+.card-menu__new-counter, .card-menu__pt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+}
+.card-menu__new-counter > input:first-child { min-width: 0; width: 8em; }
+.card-menu__new-counter > button { width: auto; padding: 2px 5px; }
+.counter-picker { display: grid; gap: 5px; margin-top: 8px; }
+.counter-picker__row { display: flex; align-items: center; gap: 5px; }
+.counter-picker__row input.editable-number { width: 48px; }
+.counter-picker__row input:not(.editable-number) { min-width: 0; flex: 1; }
+.card-menu--sub:has(.counter-picker) { width: min(360px, calc(100vw - 16px)); max-width: 360px; }
+.counter-picker__keywords { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+.counter-picker__keywords button { display: flex; align-items: center; gap: 4px; min-width: 0; text-align: left; font-size: 11px; }
+.counter-picker__keywords button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.counter-picker__keywords button[aria-pressed="true"] { border-color: var(--accent); color: var(--gold-1); }
+.card-counters__label .editable-number { width: 2.8em; padding: 0 2px; font-size: inherit; }
 
 .mana-btns {
   display: flex;

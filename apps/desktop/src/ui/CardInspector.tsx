@@ -32,6 +32,7 @@ import { Icon } from './Icon';
 import { StatusGlyph } from './CardStatus';
 import { cardStatusItems, describeModifier } from './statusItems';
 import { useShowsScriptSplit } from './playMode';
+import { usePtPreview } from './ptPreview';
 
 const INSPECTOR_CARD_KEY = 'mesao.inspectorCard';
 
@@ -139,7 +140,7 @@ export function CardInspector({
   return (
     <div className="inspector" data-hue={card.controller}>
       {chrome}
-      <CardBox card={shown} def={def} art={art} layoutId="inspector-card" reference />
+      <CardBox card={shown} def={def} art={art} layoutId="inspector-card" reference ignorePtPreview={peeking} />
       <div className="inspector__text">
         {/* above the details, so it never moves while the pointer runs down it */}
         {attachments.length > 0 && (
@@ -173,6 +174,7 @@ export function CardInspector({
         <CardDetails
           card={shown}
           def={def}
+          ignorePtPreview={peeking}
           flip={
             (def?.faces.length ?? 0) > 1 && (
               <button className="inspector__flip" onClick={() => setPeekKey(peeking ? null : key)} title="ver a outra face">
@@ -194,10 +196,13 @@ export function faceShown(card: ObjectView, def: CardDefinition | undefined, fac
 }
 
 /** Name, cost, type line, oracle text and what the script leaves to the table — shared by the inspector and the Alt zoom. */
-export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardDefinition; flip?: ReactNode }) {
+export function CardDetails({ card, def, flip, ignorePtPreview }: { card: ObjectView; def?: CardDefinition; flip?: ReactNode; ignorePtPreview?: boolean }) {
   const face = def?.faces[card.faceIndex] ?? def?.faces[0];
   const cost = manaSymbols(face?.manaCost);
-  const creature = card.power !== null && card.toughness !== null;
+  const ptPreview = usePtPreview(card.objectId);
+  const power = !ignorePtPreview && ptPreview ? ptPreview.power : card.power;
+  const toughness = !ignorePtPreview && ptPreview ? ptPreview.toughness : card.toughness;
+  const creature = power !== null && toughness !== null;
   const manualText = face?.script?.manualText ?? [];
   // the hand-played table runs no script: no "papelão" split to tell, only the how-to
   const scriptSplit = useShowsScriptSplit();
@@ -223,7 +228,7 @@ export function CardDetails({ card, def, flip }: { card: ObjectView; def?: CardD
           {face.typeLine}
           {creature && (
             <b className="inspector__pt">
-              {card.power}/{card.toughness}
+              {power}/{toughness}
             </b>
           )}
         </div>

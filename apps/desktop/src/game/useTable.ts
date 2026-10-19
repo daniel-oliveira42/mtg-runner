@@ -22,6 +22,9 @@ import type { NextGame } from './nextGame';
 import { pace } from './pacing';
 import { trainingConfig } from './onboarding';
 import { TurnAlertPresenter, TurnAlertTracker } from './turnAlerts';
+import { LifeBurst } from '../ui/lifeBurst';
+import { LifePreviewStore } from '../ui/lifePreviewStore';
+import { beginPtEdit, clearPtPreviews, confirmPtEdit, settlePtPreview } from '../ui/ptPreview';
 
 /** Swallow a brief drop (F5 / lobby→game WS swap) before painting "ausente". */
 const AWAY_GRACE_MS = 2_500;
@@ -162,6 +165,11 @@ export interface Table {
   /** a hidden card's layoutId: its card's, when we have seen it move, else its object's */
   hiddenLayoutId(objectId: ObjectId): string;
   act(action: Action): void;
+  lifePreviewStore: LifePreviewStore;
+  adjustLife(player: Seat, delta: number): void;
+  setLife(player: Seat, life: number): void;
+  /** Paint `next` at once, then send the side the player typed. */
+  setPowerToughness(objectId: ObjectId, next: { power: number; toughness: number }, field: 'power' | 'toughness'): void;
   awayAct(seat: Seat, op: AwayOp): void;
   reconnect(): void;
   setViewer(v: Seat | 'god'): void;
@@ -203,6 +211,27 @@ export function useTable(source: TableSource | null): Table {
   const layoutAliases = useRef(new Map<CardId, string>());
   /** the host's latest view, to tell which objects this seat holds only as hidden boxes */
   const hostView = useRef<PlayerView | null>(null);
+  const lifeBursts = useRef(new Map<Seat, LifeBurst>());
+  const lifePreviewStoreRef = useRef<LifePreviewStore | null>(null);
+  if (!lifePreviewStoreRef.current) lifePreviewStoreRef.current = new LifePreviewStore();
+  const lifePreviewStore = lifePreviewStoreRef.current;
+  const clearLife = useCallback(() => {
+    for (const burst of lifeBursts.current.values()) burst.cancel();
+    lifeBursts.current.clear();
+    lifePreviewStore.clear();
+    clearPtPreviews();
+  }, [lifePreviewStore]);
+  const getLifeBurst = useCallback((player: Seat): LifeBurst => {
+    let burst = lifeBursts.current.get(player);
+    if (!burst) {
+      burst = new LifeBurst(
+        (delta, requestId) => workerRef.current?.postMessage({ type: 'apply', action: { type: 'manual.adjustLife', seat: sourceRef.current?.mode === 'network' ? sourceRef.current.seat : YOU, player, delta }, requestId } satisfies ToWorker),
+        (value) => lifePreviewStore.set(player, value),
+      );
+      lifeBursts.current.set(player, burst);
+    }
+    return burst;
+  }, [lifePreviewStore]);
 
   /** Bumps on solo restart so the create effect rolls a fresh seed. */
   const [soloDeal, setSoloDeal] = useState(0);
@@ -255,6 +284,7 @@ export function useTable(source: TableSource | null): Table {
   // No source chosen yet (the lobby is still up) means no game to create.
   useEffect(() => {
     if (source === null) {
+      clearLife();
       if (gameIdentity.current) {
         gameIdentity.current = null;
         narrativeStore.reset(YOU);
@@ -272,6 +302,7 @@ export function useTable(source: TableSource | null): Table {
     cardIds.current = new Map();
     layoutAliases.current = new Map();
     hostView.current = null;
+    clearLife();
     queue.replace(null, null);
     const sameGame = gameIdentity.current?.source === source && gameIdentity.current.deal === soloDeal;
     if (!sameGame) {
@@ -359,6 +390,7 @@ export function useTable(source: TableSource | null): Table {
             if (s.view) hostView.current = s.view;
           }
           hostView.current = m.view;
+          for (const [seat, burst] of lifeBursts.current) burst.reconcile(m.view.players[seat]?.life ?? 0);
           if (needsGap.current) {
             narrativeStore.replace(m.steps.find((s) => s.view)?.view ?? m.view, true);
             needsGap.current = false;
@@ -368,6 +400,7 @@ export function useTable(source: TableSource | null): Table {
           setAnchors(m.anchors);
           return;
         case 'view':
+          clearLife();
           hostView.current = m.view;
           observeTurn(m.view, false, true);
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
@@ -388,6 +421,7 @@ export function useTable(source: TableSource | null): Table {
           setAnchors(m.anchors);
           return;
         case 'rewound': {
+          clearLife();
           turnAlerts.clear();
           // read before rewind() marks them undone
           const facts = narrativeStore.factsFrom(m.to).map((f) => f.text);
@@ -419,6 +453,7 @@ export function useTable(source: TableSource | null): Table {
           if (m.outcome !== 'accepted') setRestartNotice(m);
           return;
         case 'restarted':
+          clearLife();
           setRestartRequest(null);
           setRestartNotice(null);
           turnAlerts.clear();
@@ -455,18 +490,29 @@ export function useTable(source: TableSource | null): Table {
           return;
         }
         case 'error':
+          // no clearLife: an unrelated refusal must not drop debounced presses;
+          // a refused life change comes back as its own failed actionResult
           // answering a request that closed while this seat was away: drop the stale prompt
           if (m.message === REQUEST_GONE) setRewindRequest(null);
           if (m.message === 'esse pedido de reinício não está mais aberto') setRestartRequest(null);
           setError(m.message);
           return;
         case 'disconnected':
+          clearLife();
           turnAlerts.clear();
           needsGap.current = true;
           setConnected(false);
           setDisconnectReason(m.reason);
           setRetrying(m.retrying === true);
           setReconnectAttempt(m.attempt ?? 0);
+          return;
+        case 'actionResult':
+          confirmPtEdit(m.requestId, m.ok);
+          for (const [seat, burst] of lifeBursts.current) {
+            burst.confirm(m.requestId, m.ok, m.life);
+            const displayed = queue.getSnapshot();
+            burst.settle(displayed.view?.players[seat]?.life, hostView.current?.players[seat]?.life, displayed.queued === 0 && displayed.event === null);
+          }
           return;
         case 'presence':
           if (source.mode !== 'network') return;
@@ -564,6 +610,36 @@ export function useTable(source: TableSource | null): Table {
     }
     workerRef.current?.postMessage({ type: 'apply', action } satisfies ToWorker);
   }, [queue]);
+
+  const adjustLife = useCallback((player: Seat, delta: number) => {
+    const current = hostView.current?.players[player]?.life ?? queue.getSnapshot().view?.players[player]?.life;
+    if (current === undefined) return;
+    setError(null);
+    getLifeBurst(player).click(delta, current);
+  }, [getLifeBurst, queue]);
+  const setLife = useCallback((player: Seat, life: number) => {
+    setError(null);
+    const requestId = getLifeBurst(player).set(life);
+    workerRef.current?.postMessage({ type: 'apply', action: { type: 'manual.setLife', seat: youSeat, player, life }, requestId } satisfies ToWorker);
+  }, [getLifeBurst, youSeat]);
+  const setPowerToughness = useCallback((objectId: ObjectId, next: { power: number; toughness: number }, field: 'power' | 'toughness') => {
+    setError(null);
+    const requestId = beginPtEdit(objectId, next);
+    workerRef.current?.postMessage({
+      type: 'apply',
+      action: { type: 'manual.setPowerToughness', seat: youSeat, objectId, [field]: next[field] },
+      requestId,
+    } satisfies ToWorker);
+  }, [youSeat]);
+
+  useEffect(() => {
+    const displayed = snapshot.view;
+    const authoritative = hostView.current;
+    for (const [seat, burst] of lifeBursts.current) {
+      burst.settle(displayed?.players[seat]?.life, authoritative?.players[seat]?.life, snapshot.queued === 0 && snapshot.event === null);
+    }
+    settlePtPreview(displayed);
+  }, [snapshot]);
 
   const awayAct = useCallback((seat: Seat, op: AwayOp) => {
     setError(null);
@@ -770,6 +846,10 @@ export function useTable(source: TableSource | null): Table {
     cardLayoutId,
     hiddenLayoutId,
     act,
+    lifePreviewStore,
+    adjustLife,
+    setLife,
+    setPowerToughness,
     awayAct,
     reconnect,
     setViewer,

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, Target } from '@mtg-runner/engine';
+import { SUPPORTED_KEYWORDS } from '@mtg-runner/engine';
+import { statusIcon } from '../src/ui/CardStatus';
+import { CircleDot } from 'lucide-react';
 import {
   STATUS_MAX,
   STATUS_MAX_COMPACT,
@@ -51,7 +54,9 @@ describe('cardStatusItems', () => {
   it('does not duplicate a keyword that also exists as a counter', () => {
     const items = cardStatusItems(view({ keywords: ['flying'], counters: { flying: 1, '+1/+1': 2 } }));
     expect(items.map((i) => i.kind)).toEqual(['keyword', 'plus']);
-    expect(items.find((i) => i.kind === 'plus')?.text).toBe('+2');
+    expect(items.find((i) => i.kind === 'plus')?.text).toBe('+2/+2');
+    expect(items[0]?.count).toBeUndefined();
+    expect(items[0]?.label).toBe('voar');
   });
 
   it('renders +1/+1 and −1/−1 as distinct chips, skipping walker loyalty', () => {
@@ -65,6 +70,22 @@ describe('cardStatusItems', () => {
     );
     expect(items.map((i) => i.kind)).toEqual(['plus', 'minus', 'counter']);
     expect(items.find((i) => i.kind === 'counter')?.label).toBe('charge 3');
+  });
+
+  it('has icons for all supported keyword counters, shown on or off without a quantity', () => {
+    expect(SUPPORTED_KEYWORDS.size).toBe(15);
+    for (const keyword of SUPPORTED_KEYWORDS) {
+      expect(statusIcon(keyword)).not.toBe(CircleDot);
+      const items = cardStatusItems(view({ keywords: [keyword], counters: { [keyword]: 3 } }));
+      expect(items).toHaveLength(1);
+      expect(items[0]?.count).toBeUndefined();
+      expect(items[0]?.label).not.toContain('×');
+    }
+  });
+
+  it('shows mixed P/T counters multiplied by quantity', () => {
+    const items = cardStatusItems(view({ counters: { '+3/+0': 2, '-2/+1': 3 } }));
+    expect(items.map((item) => item.text)).toEqual(['+6/+0', '−6/+3']);
   });
 
   it('sums temporary pumps and lists unique flags', () => {

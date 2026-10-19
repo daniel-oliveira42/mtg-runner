@@ -26,13 +26,17 @@ export type Action =
   /** `to: 'stack'` and moving a card off the stack are table-mode gestures only — in `'scripted'` the stack is the engine's (ADR-027) */
   | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean }
   | { type: 'manual.adjustLife'; seat: Seat; player: Seat; delta: number }
+  | { type: 'manual.setLife'; seat: Seat; player: Seat; life: number }
   /** cardboard mana credit (ADR-049) — `delta` ±1, total never negative */
   | { type: 'manual.addMana'; seat: Seat; player: Seat; pip: ManaType; delta: number }
+  | { type: 'manual.setMana'; seat: Seat; player: Seat; pip: ManaType; count: number }
   /** tap a recognized source into the floating pool; `pips` one chosen type per unit */
   | { type: 'manual.produceMana'; seat: Seat; objectId: ObjectId; pips: ManaType[] }
   | { type: 'manual.setCounters'; seat: Seat; objectId: ObjectId; counter: string; count: number }
   /** adds `delta` to whatever the host holds now — two seats clicking + at once both count; never below 0 */
   | { type: 'manual.adjustCounters'; seat: Seat; objectId: ObjectId; counter: string; delta: number }
+  /** Persistent correction to the current displayed P/T, calculated against the host's live state. */
+  | { type: 'manual.setPowerToughness'; seat: Seat; objectId: ObjectId; power?: number; toughness?: number }
   /**
    * `manual.moveCard` once per object, in the order given (the first ends on
    * top of a library or the stack). One object refused leaves the others

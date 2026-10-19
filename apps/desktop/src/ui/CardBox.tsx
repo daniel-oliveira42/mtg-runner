@@ -11,14 +11,16 @@ import { tr } from '../i18n';
 import { motion } from 'motion/react';
 import { useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
-import { Minus, Plus, RotateCw } from 'lucide-react';
+import { Minus, Plus, RotateCw, X } from 'lucide-react';
 import { manaSymbols } from './format';
 import { Icon } from './Icon';
 import { CardFlyovers, CardStatus, useCardFx } from './CardStatus';
-import { statusTitle } from './statusItems';
+import { KEYWORD_LABEL, statusTitle } from './statusItems';
 import { getSettings, subscribeSettings } from '../game/settings';
 import { useHandPlayed, useShowsScriptSplit } from './playMode';
 import { isRepeatClick } from './tableGestures';
+import { EditableNumber } from './EditableNumber';
+import { usePtPreview } from './ptPreview';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -59,6 +61,9 @@ export interface CardBoxProps {
   onTap?: () => void;
   /** the hand-played table: −/+ next to each counter already on the card, sent as a step */
   onAdjustCounter?: (counter: string, delta: number) => void;
+  onSetCounter?: (counter: string, count: number) => void;
+  /** peeking at the other face: show that face's printed P/T, not the typed preview */
+  ignorePtPreview?: boolean;
 }
 
 export function CardBox({
@@ -87,9 +92,14 @@ export function CardBox({
   reference,
   onTap,
   onAdjustCounter,
+  onSetCounter,
+  ignorePtPreview,
 }: CardBoxProps) {
   const cost = manaSymbols((def?.faces[card.faceIndex] ?? def?.faces[0])?.manaCost);
-  const creature = card.power !== null && card.toughness !== null;
+  const ptPreview = usePtPreview(card.objectId);
+  const power = !ignorePtPreview && ptPreview ? ptPreview.power : card.power;
+  const toughness = !ignorePtPreview && ptPreview ? ptPreview.toughness : card.toughness;
+  const creature = power !== null && toughness !== null;
   const walker = card.types.includes('Planeswalker') && !creature;
   const loyalty = card.counters.loyalty;
   const doesntUntap = card.modifiers.some((m) => m.flags?.includes('doesntUntap'));
@@ -217,7 +227,7 @@ export function CardBox({
         {/* overlays: readable on art and on the text fallback alike */}
         {creature && (
           <span key={ptPulse} className={`card__pt${ptPulse ? ' is-flash' : ''}`}>
-            {card.power}/{card.toughness}
+            {power}/{toughness}
             {card.damage > 0 && <em>−{card.damage}</em>}
           </span>
         )}
@@ -236,7 +246,7 @@ export function CardBox({
         )}
         {card.summoningSick && creature && !handPlayed && <span className="card__sick" title={tr("enjoo de invocação")} />}
         {badge && <div className="card__badge">{badge}</div>}
-        {onAdjustCounter && !reference && <CounterSteppers card={card} onAdjust={onAdjustCounter} />}
+        {onAdjustCounter && !reference && <CounterSteppers card={card} onAdjust={onAdjustCounter} onSet={onSetCounter} />}
         </motion.div>
         {settings.effectIntensity !== 'off' && (
           <CardFlyovers flies={flies} dismiss={dismiss} reduced={settings.effectIntensity === 'reduced'} speed={settings.animationSpeed} />
@@ -253,7 +263,7 @@ const COUNTER_SHORT: Record<string, string> = { '+1/+1': '+1/+1', '-1/-1': '−1
  * Creating the first counter of a kind stays in the card menu. The buttons
  * keep their clicks: no tap, no drag, no menu on the card under them.
  */
-function CounterSteppers({ card, onAdjust }: { card: ObjectView; onAdjust: (counter: string, delta: number) => void }) {
+function CounterSteppers({ card, onAdjust, onSet }: { card: ObjectView; onAdjust: (counter: string, delta: number) => void; onSet?: (counter: string, count: number) => void }) {
   const counters = Object.entries(card.counters).filter(([, n]) => n > 0);
   if (counters.length === 0) return null;
   const keep = (e: { stopPropagation(): void }) => e.stopPropagation();
@@ -265,14 +275,23 @@ function CounterSteppers({ card, onAdjust }: { card: ObjectView; onAdjust: (coun
   return (
     <div className="card-counters" data-no-gesture onPointerDown={keep} onClick={keep} onContextMenu={keep} onDoubleClick={keep}>
       {counters.map(([counter, n]) => {
-        const label = COUNTER_SHORT[counter] ?? counter;
+        const label = COUNTER_SHORT[counter] ?? KEYWORD_LABEL[counter] ?? counter;
+        // an ability counter is on or off: one button takes it off
+        if (KEYWORD_LABEL[counter]) return (
+          <span key={counter} className="card-counters__row" title={label}>
+            <span className="card-counters__label">{label}</span>
+            <button type="button" aria-label={tr("tirar {0}", [label])} onClick={step(counter, -n)}>
+              <Icon icon={X} size={9} />
+            </button>
+          </span>
+        );
         return (
           <span key={counter} className="card-counters__row" title={`${label}: ${n}`}>
             <button type="button" aria-label={tr("tirar um marcador {0}", [label])} onClick={step(counter, -1)}>
               <Icon icon={Minus} size={9} />
             </button>
             <span className="card-counters__label">
-              {label} <b>{n}</b>
+              {label} {onSet ? <EditableNumber value={n} min={0} label={tr("quantidade de {0}", [label])} onCommit={(count) => onSet(counter, count)} /> : <b>{n}</b>}
             </span>
             <button type="button" aria-label={tr("pôr um marcador {0}", [label])} onClick={step(counter, 1)}>
               <Icon icon={Plus} size={9} />

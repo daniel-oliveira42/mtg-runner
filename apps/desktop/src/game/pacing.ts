@@ -12,7 +12,7 @@
  * first, when it would take longer than `HARD_CAP_MS`. A zero hold is still
  * consumed (the log keeps it); it just never paints.
  */
-import type { GameEvent, MoveReason, PlayerView, Seat } from '@mtg-runner/engine';
+import { PT_CORRECTION, type GameEvent, type MoveReason, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { defaultDuration, type PlaybackStep } from './animationQueue';
 import type { ViewStep } from './protocol';
 
@@ -111,6 +111,13 @@ function actorOf(e: GameEvent, active: Seat | null): Seat | null {
 
 const isCombatHit = (e: GameEvent) => e.type === 'damageDealt' && e.combat;
 
+/** A typed P/T: remove the standing correction, then add the folded one. */
+function isPtCorrection(e: GameEvent): boolean {
+  if (e.type === 'modifierAdded') return e.modifier.note === PT_CORRECTION;
+  if (e.type === 'modifierRemoved') return e.note === PT_CORRECTION;
+  return false;
+}
+
 /**
  * `you`: the seat whose own actions keep the short default holds — the solo
  * human, or the claimed seat online. `null` (spectating) treats every seat as
@@ -147,6 +154,12 @@ export function pace(steps: readonly ViewStep[], you: Seat | null): PlaybackStep
       announced.add(key);
       if (repeat) return { ...s, holdMs: Math.min(REPEAT_TRIGGER_MS, defaultDuration(e, view)) };
     }
+    // Keep one paint so ImpactLayer can spawn the floating delta. Its effect
+    // outlives this short hold; the optimistic score already painted each press.
+    if (e.type === 'lifeChanged' && e.reason === 'manual') return { ...s, holdMs: 100 };
+    // Holding the remove paints the uncorrected P/T, then the add paints the
+    // typed one. Zero collapses the pair into the final view on drain.
+    if (isPtCorrection(e)) return { ...s, holdMs: 0 };
     if (own) return s;
     const beat = othersBeat(e);
     if (beat !== null) return { ...s, holdMs: beat };

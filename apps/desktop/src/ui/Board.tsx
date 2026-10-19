@@ -21,6 +21,8 @@ import type { AttackDrag, BlockDrag, Interaction } from './interaction';
 import { isLegalAttack } from './attackAssign';
 import { Icon } from './Icon';
 import { LifeCount } from './LifeCount';
+import { useLifePreview, type LifePreviewStore } from './lifePreviewStore';
+import { EditableNumber } from './EditableNumber';
 import { PlayerTimers } from './TableTimers';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
 import { GROUP_LABEL, GROUP_SINGULAR, landPips, layoutRow, layoutSections, revealedHand, splitAttachments, type BoardPile, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
@@ -68,6 +70,7 @@ export interface ZoneProps {
   onTapCard?: (card: ObjectView) => void;
   /** the hand-played table: −/+ on a counter already on a permanent */
   onAdjustCounter?: (card: ObjectView, counter: string, delta: number) => void;
+  onSetCounter?: (card: ObjectView, counter: string, count: number) => void;
   /** the hand-played table: a reorder in your hand left the strip and becomes a move (useTableGestures.ts) */
   onHandDragOut?: (objectId: ObjectId, e: PointerEvent, rect: DOMRect, grab: { x: number; y: number }) => void;
   /** the hand-played table: put a stack item at `position` from the top (0 = top) */
@@ -267,6 +270,7 @@ function BoardGroup({
   onToggleBatchMany,
   onTapCard,
   onAdjustCounter,
+  onSetCounter,
 }: Omit<ZoneProps, 'hiddenLayoutId'> & {
   id: string;
   label: string;
@@ -295,6 +299,7 @@ function BoardGroup({
     } : {}),
     onTap: onTapCard && o.controller === view.viewer ? () => onTapCard(o) : undefined,
     onAdjustCounter: onAdjustCounter ? (counter: string, delta: number) => onAdjustCounter(o, counter, delta) : undefined,
+    onSetCounter: onSetCounter ? (counter: string, count: number) => onSetCounter(o, counter, count) : undefined,
   });
   // A pile opens up while a decision offers any copy in it (a target, a cost,
   // a payment), so every copy can be chosen. Not for `reservable`:
@@ -810,6 +815,10 @@ function CommanderHitAdjuster({ className, hue, name, damage, onApply, children 
       <PopoverPanel pop={pop} className="cmd-damage" label={tr("Dano de comandante de {0}", [name])}>
         <form className="cmd-damage__form" onSubmit={(e) => { e.preventDefault(); apply(); }}>
           <span className="cmd-damage__title">{tr("Dano de comandante de {0}", [name])}</span>
+          <label>{tr("Total")}
+            <EditableNumber value={damage} min={0} label={tr("dano total de comandante de {0}", [name])}
+              onCommit={(total) => { onApply(total - damage, life); pop.setOpen(false); }} />
+          </label>
           <span className="cmd-damage__amount">
             <button type="button" className="btn-icon" aria-label={tr("menos 1")} onClick={() => step(-1)}>−1</button>
             <input ref={input} className="cmd-damage__input" inputMode="numeric" aria-label={tr("quanto de dano")}
@@ -864,6 +873,7 @@ export function PlayerBar({
   interaction,
   attackDrag,
   lifeControls,
+  lifePreviewStore,
   manaControls,
   onRemoveEmblem,
   onCommanderDamage,
@@ -882,7 +892,8 @@ export function PlayerBar({
   you?: boolean;
   interaction?: Interaction;
   attackDrag?: AttackDrag | null;
-  lifeControls?: ReactNode;
+  lifeControls?: () => ReactNode;
+  lifePreviewStore: LifePreviewStore;
   manaControls?: ReactNode;
   onRemoveEmblem?: (emblemId: number) => void;
   /** the hand-played table: commander damage this seat took, adjusted by hand */
@@ -907,6 +918,7 @@ export function PlayerBar({
   const vitalsRef = useRef<HTMLDivElement>(null);
   useDismiss(open ? () => setOpen(null) : null);
   const p = view.players[seat];
+  const lifePreview = useLifePreview(lifePreviewStore, seat);
   const z = view.zones[seat];
 
   useEffect(() => {
@@ -1004,10 +1016,10 @@ export function PlayerBar({
               className="playerbar__crest"
               title={tr("vida — clique para ajustar")}
               aria-expanded={open === 'life'}
-              aria-label={tr("vida {0}, ajustar", [p.life])}
+              aria-label={tr("vida {0}, ajustar", [lifePreview ?? p.life])}
               onClick={toggle('life')}
             >
-              <LifeCount value={p.life} />
+              {lifePreview !== null ? lifePreview : <LifeCount value={p.life} />}
             </button>
           ) : (
             <span className="playerbar__crest" title={tr("vida")}>
@@ -1016,7 +1028,7 @@ export function PlayerBar({
           )}
           {open === 'life' && lifeControls && (
             <span className="playerbar__expand playerbar__expand--life" onClick={(e) => e.stopPropagation()}>
-              {lifeControls}
+              {lifeControls()}
             </span>
           )}
         </span>

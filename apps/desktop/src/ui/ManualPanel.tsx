@@ -20,6 +20,8 @@ import { Crown } from 'lucide-react';
 import { Icon } from './Icon';
 import { Dialog } from './Dialog';
 import { LibraryControls } from './LibraryControls';
+import { EditableNumber } from './EditableNumber';
+import { useLifePreview } from './lifePreviewStore';
 
 const PLAYER_COUNTERS = ['poison', 'energy', 'experience'] as const;
 
@@ -98,7 +100,7 @@ export function ManualPanel({ table, view, onClose, onNewToken }: { table: Table
 
         <Section title={tr("Vida")} wide>
           <div className="manual__row">
-            <Stepper label={tr("de vida")} value={amount} min={1} max={99} onChange={setLife} />
+            <Stepper label={tr("de vida")} value={amount} min={1} max={Number.MAX_SAFE_INTEGER} onChange={setLife} />
             <button onClick={() => drain(amount)} title={tr("cada oponente perde, você ganha o total")}>{tr("Drenar")}{' '}{amount}
             </button>
           </div>
@@ -106,9 +108,9 @@ export function ManualPanel({ table, view, onClose, onNewToken }: { table: Table
             {alive.map((p) => (
               <span key={p.seat} className="manual__group" data-hue={p.seat}>
                 <b>{p.name}</b>
-                <em>{p.life}</em>
-                <button onClick={() => act({ type: 'manual.adjustLife', seat: you, player: p.seat, delta: -amount })}>−{amount}</button>
-                <button onClick={() => act({ type: 'manual.adjustLife', seat: you, player: p.seat, delta: amount })}>+{amount}</button>
+                <PanelLife table={table} seat={p.seat} name={p.name} life={p.life} />
+                <button onClick={() => table.adjustLife(p.seat, -amount)}>−{amount}</button>
+                <button onClick={() => table.adjustLife(p.seat, amount)}>+{amount}</button>
               </span>
             ))}
           </div>
@@ -124,8 +126,9 @@ export function ManualPanel({ table, view, onClose, onNewToken }: { table: Table
                     <button onClick={() => bumpCounter(p.seat, c, -1)} disabled={!(p.counters[c] ?? 0)}>
                       −
                     </button>
-                    <span>
-                      {COUNTER_LABEL[c]} {p.counters[c] ?? 0}
+                    <span>{COUNTER_LABEL[c]}
+                      <EditableNumber value={p.counters[c] ?? 0} min={0} label={tr("{0} de {1}", [COUNTER_LABEL[c], p.name])}
+                        onCommit={(count) => act({ type: 'manual.setPlayerCounter', seat: you, player: p.seat, counter: c, count })} />
                     </span>
                     <button onClick={() => bumpCounter(p.seat, c, 1)}>+</button>
                   </span>
@@ -160,13 +163,19 @@ function Section({ title, wide, children }: { title: string; wide?: boolean; chi
 }
 
 /** a small count picked with − / + instead of a number field */
+/** The score with this seat's pending presses, the same one the player bar shows. */
+function PanelLife({ table, seat, name, life }: { table: Table; seat: Seat; name: string; life: number }) {
+  const preview = useLifePreview(table.lifePreviewStore, seat);
+  return <EditableNumber value={preview ?? life} label={tr("vida de {0}", [name])} onCommit={(n) => table.setLife(seat, n)} />;
+}
+
 function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   return (
     <span className="manual__stepper">
       <button type="button" aria-label={tr("menos {0}", [label])} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
         −
       </button>
-      <b>{value}</b>
+      <EditableNumber value={value} min={min} label={label} onCommit={(n) => onChange(Math.min(max, n))} />
       <button type="button" aria-label={tr("mais {0}", [label])} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
         +
       </button>

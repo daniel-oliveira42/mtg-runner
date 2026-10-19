@@ -86,11 +86,18 @@ export async function routeSeatMessage(host: Host, seat: Seat, raw: string, hook
     return true;
   }
   const action = msg as Action;
+  const requestId = typeof (msg as { requestId?: unknown }).requestId === 'string' ? (msg as { requestId: string }).requestId : undefined;
   // The identity check: a socket may only ever act as the seat it connected as.
   if (action.seat !== seat) {
     hooks.reply({ type: 'error', message: 'not your seat' });
+    if (requestId) hooks.reply({ type: 'actionResult', requestId, ok: false });
     return false;
   }
-  await host.submit(action);
+  const error = await host.submit(action);
+  if (requestId) {
+    const player = action.type === 'manual.adjustLife' || action.type === 'manual.setLife' ? action.player : undefined;
+    const life = player === undefined ? undefined : host.getState()?.players[player]?.life;
+    hooks.reply({ type: 'actionResult', requestId, ok: !error, ...(life === undefined ? {} : { life }) });
+  }
   return true;
 }

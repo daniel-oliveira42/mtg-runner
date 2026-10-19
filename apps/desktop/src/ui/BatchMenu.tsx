@@ -23,6 +23,9 @@ import { useDismiss } from './useDismiss';
 import { COUNTER_LABEL } from './format';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
+import { CounterPicker } from './CounterPicker';
+import { KEYWORD_LABEL } from './statusItems';
+import { statusIcon } from './CardStatus';
 
 export interface BatchMenuAt {
   x: number;
@@ -76,6 +79,7 @@ export function BatchMenu({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState<Sub | null>(null);
+  const subCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (cards.length < 2) onClose();
@@ -92,6 +96,8 @@ export function BatchMenu({
   }, [at.x, at.y]);
 
   useDismiss(onClose);
+
+  useEffect(() => () => { if (subCloseTimer.current) clearTimeout(subCloseTimer.current); }, []);
 
   useEffect(() => {
     // pointerdown in capture: the table's gestures preventDefault their pointerdown,
@@ -122,18 +128,28 @@ export function BatchMenu({
   const transformable = cards.filter((c) => (view.defs[c.oracleId]?.faces.length ?? 1) > 1);
   const zonesSeen = new Set(cards.map((c) => c.zone));
 
-  // like the single-card menu, counters only make sense on the battlefield: +1/+1 and −1/−1 belong to
-  // creatures there, loyalty to planeswalkers there; any counter already on a card there shows too
+  // +1/+1 and −1/−1 are offered for any permanent, loyalty for planeswalkers on the battlefield;
+  // any counter already on a selected card shows too
   const counterKinds = [
     ...new Set([
-      ...(onBf.some((c) => c.types.includes('Creature')) ? ['+1/+1', '-1/-1'] : []),
+      ...(onBf.length ? ['+1/+1', '-1/-1'] : []),
       ...(onBf.some((c) => c.types.includes('Planeswalker')) ? ['loyalty'] : []),
-      ...onBf.flatMap((c) => Object.entries(c.counters).filter(([, n]) => n > 0).map(([k]) => k)),
+      ...cards.flatMap((c) => Object.entries(c.counters).filter(([, n]) => n > 0).map(([k]) => k)),
     ]),
   ];
+  /** Adding a counter kind the card does not have yet: P/T counters only on permanents, loyalty only on planeswalkers there. */
   const counterEligible = (c: ObjectView, kind: string) =>
-    c.zone === 'battlefield' &&
-    (kind === '+1/+1' || kind === '-1/-1' ? c.types.includes('Creature') : kind === 'loyalty' ? c.types.includes('Planeswalker') : (c.counters[kind] ?? 0) > 0);
+    (c.counters[kind] ?? 0) > 0 ||
+    (kind === '+1/+1' || kind === '-1/-1' ? c.zone === 'battlefield'
+      : kind === 'loyalty' ? c.zone === 'battlefield' && c.types.includes('Planeswalker')
+      : true);
+  const hasKeyword = (k: string) => cards.every((c) => (c.counters[k] ?? 0) > 0);
+  // an ability is on or off: on for every selected card, or off for all of them when all had it
+  const toggleKeyword = (k: string) => {
+    const count = hasKeyword(k) ? 0 : 1;
+    apply((c) => ((c.counters[k] ?? 0) > 0) === (count > 0) ? undefined
+      : { type: 'manual.setCounters', seat: you, objectId: c.objectId, counter: k, count });
+  };
 
   /** Runs `build` per card, skipping the ones it returns nothing for — a card outside the action's scope. */
   const apply = (build: (c: ObjectView) => Action | Action[] | undefined) => {
@@ -149,13 +165,24 @@ export function BatchMenu({
   };
   const bump = (kind: string, delta: number) =>
     apply((c) => {
-      if (!counterEligible(c, kind)) return undefined;
+      if (delta < 0 ? !(c.counters[kind] > 0) : !counterEligible(c, kind)) return undefined;
       if (view.play === 'table') return { type: 'manual.adjustCounters', seat: you, objectId: c.objectId, counter: kind, delta };
       const now = c.counters[kind] ?? 0;
       return { type: 'manual.setCounters', seat: you, objectId: c.objectId, counter: kind, count: Math.max(0, now + delta) };
     });
 
-  const openSub = (key: string, e: ReactMouseEvent<HTMLElement>) => setSub({ key, anchor: e.currentTarget.getBoundingClientRect() });
+  const cancelSubClose = () => {
+    if (subCloseTimer.current) clearTimeout(subCloseTimer.current);
+    subCloseTimer.current = null;
+  };
+  const closeSubSoon = () => {
+    cancelSubClose();
+    subCloseTimer.current = setTimeout(() => setSub(null), 500);
+  };
+  const openSub = (key: string, e: ReactMouseEvent<HTMLElement>) => {
+    cancelSubClose();
+    setSub({ key, anchor: e.currentTarget.getBoundingClientRect() });
+  };
 
   const item = (key: string, label: ReactNode, onClick: () => void, opts: ItemOpts = {}) => (
     <button
@@ -164,7 +191,7 @@ export function BatchMenu({
       role="menuitem"
       className={['card-menu__item', opts.className].filter(Boolean).join(' ')}
       title={opts.title}
-      onMouseEnter={opts.inSub ? undefined : () => setSub(null)}
+      onMouseEnter={opts.inSub ? undefined : closeSubSoon}
       onClick={onClick}
     >
       <span>{label}</span>
@@ -187,7 +214,7 @@ export function BatchMenu({
         <span>{label}</span>
         <em className="card-menu__chevron">▸</em>
       </button>
-      {sub?.key === key && !locked && <Flyout anchor={sub.anchor}>{children}</Flyout>}
+      {sub?.key === key && !locked && <Flyout anchor={sub.anchor} onMouseEnter={cancelSubClose}>{children}</Flyout>}
     </div>
   );
 
@@ -251,15 +278,19 @@ export function BatchMenu({
           </div>
         )}
 
-        {counterKinds.length > 0 && (
-          <div className="card-menu__group" onMouseEnter={() => setSub(null)}>
+        <div className="card-menu__group">
             <span className="card-menu__label">{tr("Marcadores")}<MenuKey k={keyOf('counters')} /></span>
-            {counterKinds.map((k) => (
+            {counterKinds.map((k) => KEYWORD_LABEL[k] ? (
               <div key={k} className="card-menu__stepper">
-                <span>
-                  {COUNTER_LABEL[k] ?? k}
-                  <MenuKey k={keyOf(k === '+1/+1' ? 'plusOne' : k === '-1/-1' ? 'minusOne' : undefined)} />
-                </span>
+                <span><Icon icon={statusIcon(k)} size={14} />{KEYWORD_LABEL[k]}</span>
+                <button type="button" aria-label={tr("tirar {0} de cada", [KEYWORD_LABEL[k]])}
+                  onClick={() => apply((c) => (c.counters[k] ?? 0) > 0 ? { type: 'manual.setCounters', seat: you, objectId: c.objectId, counter: k, count: 0 } : undefined)}>
+                  ×
+                </button>
+              </div>
+            ) : (
+              <div key={k} className="card-menu__stepper">
+                <span>{COUNTER_LABEL[k] ?? k}</span>
                 <button type="button" aria-label={tr("tirar {0} de cada", [k])} onClick={() => bump(k, -1)}>
                   −
                 </button>
@@ -268,8 +299,8 @@ export function BatchMenu({
                 </button>
               </div>
             ))}
-          </div>
-        )}
+            {submenu('new-counter', tr("Novo marcador"), <CounterPicker has={hasKeyword} onKeyword={toggleKeyword} onAdd={(counter, delta) => bump(counter, delta)} />)}
+        </div>
 
         {cards.every((c) => c.owner === you && (c.zone === 'hand' || (c.zone === 'exile' && c.faceDown))) && (
           <div className="card-menu__group">

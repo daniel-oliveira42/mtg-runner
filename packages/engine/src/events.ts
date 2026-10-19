@@ -120,7 +120,7 @@ export type GameEvent =
   | { type: 'lifeChanged'; seat: Seat; delta: number; life: number; reason: 'gain' | 'loss' | 'manual' }
   | { type: 'countersChanged'; objectId: ObjectId; counter: string; delta: number; total: number; manual?: boolean }
   | { type: 'modifierAdded'; objectId: ObjectId; modifier: Modifier }
-  | { type: 'modifierRemoved'; objectId: ObjectId; modifierId: number }
+  | { type: 'modifierRemoved'; objectId: ObjectId; modifierId: number; note?: string }
   | { type: 'attackersDeclared'; seat: Seat; attackers: { objectId: ObjectId; defender: Seat; planeswalker?: ObjectId }[] }
   | { type: 'blockersDeclared'; seat: Seat; blockers: { blocker: ObjectId; attacker: ObjectId }[] }
   | { type: 'combatEnded' }

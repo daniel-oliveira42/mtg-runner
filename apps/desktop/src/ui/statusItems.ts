@@ -5,7 +5,7 @@ import { withLanguage, type Language } from '../i18n';
  * temporary pumps and counters that are not already a keyword. Pure — the
  * overlay and the inspector both read this list.
  */
-import { SUPPORTED_KEYWORDS, type Modifier, type ModifierFlag, type ObjectView } from '@mtg-runner/engine';
+import { SUPPORTED_KEYWORDS, parsePtCounter, type Modifier, type ModifierFlag, type ObjectView } from '@mtg-runner/engine';
 
 export type StatusKind = 'keyword' | 'flag' | 'pump' | 'plus' | 'minus' | 'counter';
 
@@ -102,10 +102,10 @@ export function cardStatusItems(card: ObjectView): StatusItem[] {
     if (name === 'loyalty' && walker) continue;
     const lower = name.toLowerCase();
     if (SUPPORTED_KEYWORDS.has(lower) && keywordSet.has(lower)) continue;
-    if (name === '+1/+1') {
-      items.push({ id: 'c:+1/+1', kind: 'plus', key: '+1/+1', label: formatPump(n, n), count: n, text: `+${n}` });
-    } else if (name === '-1/-1') {
-      items.push({ id: 'c:-1/-1', kind: 'minus', key: '-1/-1', label: formatPump(-n, -n), count: n, text: `−${n}` });
+    const pt = parsePtCounter(name);
+    if (pt) {
+      const text = formatPump(pt.power * n, pt.toughness * n);
+      items.push({ id: `c:${name}`, kind: pt.power < 0 || pt.toughness < 0 ? 'minus' : 'plus', key: name, label: `${name} ×${n} (${text})`, count: n, text });
     } else {
       items.push({ id: `c:${name}`, kind: 'counter', key: name, label: `${name} ${n}`, count: n, text: String(n) });
     }

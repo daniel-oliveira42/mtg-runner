@@ -25,6 +25,12 @@ import { COUNTER_LABEL, fixedProducePips, pipClass, pipGlyph } from './format';
 import { apartTwins, pileOf } from './boardLayout';
 import { joinPile, splitPile, usePileApart } from './pileApart';
 import { CARD_KEY, type CardKey } from './tableKeymap';
+import { EditableNumber } from './EditableNumber';
+import { usePtPreview } from './ptPreview';
+import { CounterPicker } from './CounterPicker';
+import { KEYWORD_LABEL } from './statusItems';
+import { statusIcon } from './CardStatus';
+import { Icon } from './Icon';
 
 export interface CardMenuAt {
   objectId: ObjectId;
@@ -116,9 +122,11 @@ export function CardMenu({
   onCreateToken?: (objectId: ObjectId) => void;
 }) {
   const card = menuCard(view, at.objectId);
+  const ptPreview = usePtPreview(at.objectId);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState<Sub | null>(null);
+  const subCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const apart = usePileApart();
 
   useEffect(() => {
@@ -137,6 +145,8 @@ export function CardMenu({
   }, [at.x, at.y]);
 
   useDismiss(onClose);
+
+  useEffect(() => () => { if (subCloseTimer.current) clearTimeout(subCloseTimer.current); }, []);
 
   useEffect(() => {
     // pointerdown in capture: the table's gestures preventDefault their pointerdown,
@@ -167,21 +177,21 @@ export function CardMenu({
   const stuck = card.modifiers.filter((m) => m.flags?.includes('doesntUntap'));
   const creature = card.types.includes('Creature');
   // the identical copies drawn as one pile with this card, and the ones "Separar" split from it
+  const face = def?.faces[card.faceIndex] ?? def?.faces[0];
+  // a noncreature nobody annotated yet has no P/T in the view: start from the printed one, else 0
+  const shownPower = ptPreview?.power ?? card.power ?? face?.power ?? 0;
+  const shownToughness = ptPreview?.toughness ?? card.toughness ?? face?.toughness ?? 0;
   const pile = onBf ? pileOf(view, id, apart) : [];
   const twins = onBf && pile.length === 1 ? apartTwins(view, id, apart) : [];
 
-  // +1/+1 and −1/−1 belong to creatures, loyalty to planeswalkers; any counter already there shows too
-  const counterKinds = onBf
-    ? [
-        ...new Set([
-          ...(creature ? ['+1/+1', '-1/-1'] : []),
-          ...(card.types.includes('Planeswalker') ? ['loyalty'] : []),
-          ...Object.entries(card.counters)
-            .filter(([, n]) => n > 0)
-            .map(([k]) => k),
-        ]),
-      ]
-    : [];
+  // Show existing counters in every visible zone; +1/+1 and −1/−1 on any permanent, loyalty on planeswalkers.
+  const counterKinds = [
+    ...new Set([
+      ...(onBf ? ['+1/+1', '-1/-1'] : []),
+      ...(onBf && card.types.includes('Planeswalker') ? ['loyalty'] : []),
+      ...Object.entries(card.counters).filter(([, n]) => n > 0).map(([k]) => k),
+    ]),
+  ];
 
   const once = (...actions: Action[]) => {
     for (const a of actions) table.act(a);
@@ -193,7 +203,21 @@ export function CardMenu({
       ? table.act({ type: 'manual.adjustCounters', seat: you, objectId: id, counter, delta })
       : table.act({ type: 'manual.setCounters', seat: you, objectId: id, counter, count: Math.max(0, now + delta) });
 
-  const openSub = (key: string, e: ReactMouseEvent<HTMLElement>) => setSub({ key, anchor: e.currentTarget.getBoundingClientRect() });
+  const setCounter = (counter: string, count: number) =>
+    table.act({ type: 'manual.setCounters', seat: you, objectId: id, counter, count });
+
+  const cancelSubClose = () => {
+    if (subCloseTimer.current) clearTimeout(subCloseTimer.current);
+    subCloseTimer.current = null;
+  };
+  const closeSubSoon = () => {
+    cancelSubClose();
+    subCloseTimer.current = setTimeout(() => setSub(null), 500);
+  };
+  const openSub = (key: string, e: ReactMouseEvent<HTMLElement>) => {
+    cancelSubClose();
+    setSub({ key, anchor: e.currentTarget.getBoundingClientRect() });
+  };
 
   const src = view.players[you]?.manaSources.find((s) => s.objectId === id);
   const tableMode = view.play === 'table';
@@ -235,7 +259,7 @@ export function CardMenu({
       role="menuitem"
       className={['card-menu__item', opts.className].filter(Boolean).join(' ')}
       title={opts.title}
-      onMouseEnter={opts.inSub ? undefined : () => setSub(null)}
+      onMouseEnter={opts.inSub ? undefined : closeSubSoon}
       onClick={onClick}
     >
       <span>{label}</span>
@@ -260,7 +284,7 @@ export function CardMenu({
         <MenuKey k={keyOf(kbd)} />
         <em className="card-menu__chevron">▸</em>
       </button>
-      {sub?.key === key && !locked && <Flyout anchor={sub.anchor}>{children}</Flyout>}
+      {sub?.key === key && !locked && <Flyout anchor={sub.anchor} onMouseEnter={cancelSubClose}>{children}</Flyout>}
     </div>
   );
 
@@ -352,29 +376,43 @@ export function CardMenu({
           </div>
         )}
 
-        {counterKinds.length > 0 && (
-          <div className="card-menu__group" onMouseEnter={() => setSub(null)}>
-            <span className="card-menu__label">{tr("Marcadores")}<MenuKey k={keyOf('counters')} /></span>
-            {counterKinds.map((k) => {
-              const n = card.counters[k] ?? 0;
-              return (
-                <div key={k} className="card-menu__stepper">
-                  <span>
-                    {COUNTER_LABEL[k] ?? k}
-                    <MenuKey k={keyOf(k === '+1/+1' ? 'plusOne' : k === '-1/-1' ? 'minusOne' : undefined)} />
-                  </span>
-                  <button type="button" aria-label={tr("tirar {0}", [k])} disabled={n === 0} onClick={() => stepCounter(k, n, -1)}>
-                    −
-                  </button>
-                  <b>{n}</b>
-                  <button type="button" data-tutorial={k === '+1/+1' ? 'card-counter' : undefined} aria-label={tr("pôr {0}", [k])} onClick={() => stepCounter(k, n, 1)}>
-                    +
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <div className="card-menu__group">
+          {onBf && <div className="card-menu__pt">
+            <span>{tr("P/T")}</span>
+            <EditableNumber value={shownPower} label={tr("poder")}
+              onCommit={(power) => table.setPowerToughness(id, { power, toughness: shownToughness }, 'power')} />
+            <span>/</span>
+            <EditableNumber value={shownToughness} label={tr("resistência")}
+              onCommit={(toughness) => table.setPowerToughness(id, { power: shownPower, toughness }, 'toughness')} />
+          </div>}
+          <span className="card-menu__label">{tr("Marcadores")}<MenuKey k={keyOf('counters')} /></span>
+          {counterKinds.map((k) => {
+            const n = card.counters[k] ?? 0;
+            // an ability counter is on or off: no quantity to step
+            if (KEYWORD_LABEL[k]) return (
+              <div key={k} className="card-menu__stepper">
+                <span><Icon icon={statusIcon(k)} size={14} />{KEYWORD_LABEL[k]}</span>
+                <button type="button" aria-label={tr("tirar {0}", [KEYWORD_LABEL[k]])} onClick={() => setCounter(k, 0)}>×</button>
+              </div>
+            );
+            return (
+              <div key={k} className="card-menu__stepper">
+                <span>{COUNTER_LABEL[k] ?? k}</span>
+                <button type="button" aria-label={tr("tirar {0}", [k])} disabled={n === 0} onClick={() => stepCounter(k, n, -1)}>
+                  −
+                </button>
+                <EditableNumber value={n} min={0} label={tr("quantidade de {0}", [k])} onCommit={(count) => setCounter(k, count)} />
+                <button type="button" data-tutorial={k === '+1/+1' ? 'card-counter' : undefined} aria-label={tr("pôr {0}", [k])} onClick={() => stepCounter(k, n, 1)}>
+                  +
+                </button>
+              </div>
+            );
+          })}
+          {submenu('new-counter', tr("Novo marcador"),
+            <CounterPicker has={(k) => (card.counters[k] ?? 0) > 0}
+              onKeyword={(k) => setCounter(k, (card.counters[k] ?? 0) > 0 ? 0 : 1)}
+              onAdd={(counter, delta) => table.act({ type: 'manual.adjustCounters', seat: you, objectId: id, counter, delta })} />)}
+        </div>
 
         {(card.zone === 'hand' || (card.zone === 'exile' && card.faceDown)) && card.owner === you && (
           <div className="card-menu__group">
@@ -507,7 +545,7 @@ export function CardMenu({
 }
 
 /** A submenu beside its row, flipped to the left when the right edge has no room. */
-export function Flyout({ anchor, children }: { anchor: DOMRect; children: ReactNode }) {
+export function Flyout({ anchor, children, onMouseEnter }: { anchor: DOMRect; children: ReactNode; onMouseEnter?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
@@ -523,7 +561,7 @@ export function Flyout({ anchor, children }: { anchor: DOMRect; children: ReactN
   }, [anchor]);
 
   return (
-    <div ref={ref} role="menu" className="card-menu card-menu--sub" style={pos ?? { left: 0, top: 0, visibility: 'hidden' }}>
+    <div ref={ref} role="menu" className="card-menu card-menu--sub" onMouseEnter={onMouseEnter} style={pos ?? { left: 0, top: 0, visibility: 'hidden' }}>
       {children}
     </div>
   );

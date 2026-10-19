@@ -7,6 +7,9 @@ import { tr } from '../i18n';
 import { expandAssist, MANA_TYPES, type ManaSource, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { fixedProducePips, manaPoolOf, pipClass, pipGlyph } from './format';
+import { useEffect, useRef, useState } from 'react';
+import { EditableNumber } from './EditableNumber';
+import { useLifePreview } from './lifePreviewStore';
 
 /** The card's own shortcuts (ADR-034), each one a batch of `manual.*` actions. */
 export function AssistButtons({ card, view, table }: { card: ObjectView; view: PlayerView; table: Table }) {
@@ -36,11 +39,17 @@ export function choosingTargets(table: Table): boolean {
 }
 
 export function lifeButtons(table: Table, view: PlayerView, player: Seat) {
-  const you = table.youSeat;
+  return <LifeButtons key={player} table={table} value={view.players[player]!.life} player={player} />;
+}
+
+function LifeButtons({ table, value, player }: { table: Table; value: number; player: Seat }) {
   const locked = choosingTargets(table);
-  const bump = (delta: number) => table.act({ type: 'manual.adjustLife', seat: you, player, delta });
+  const preview = useLifePreview(table.lifePreviewStore, player);
+  const bump = (delta: number) => table.adjustLife(player, delta);
   return (
     <span className="life-btns">
+      <EditableNumber value={preview ?? value} label={tr("vida de {0}", [player])} disabled={locked}
+        onCommit={(life) => table.setLife(player, life)} />
       <button disabled={locked} onClick={(e) => (e.stopPropagation(), bump(-5))}>
         −5
       </button>
@@ -84,9 +93,10 @@ export function manaButtons(table: Table, view: PlayerView, player: Seat) {
             >
               −
             </button>
-            <b className={pipClass(pip)} title={pip}>
-              {pipGlyph(pip)}
-            </b>
+            <span className={pipClass(pip)} title={pip}>{pipGlyph(pip)}
+              <EditableNumber value={pool[pip] ?? 0} min={0} label={tr("mana {0}", [pip])} disabled={locked}
+                onCommit={(count) => table.act({ type: 'manual.setMana', seat: you, player, pip, count })} />
+            </span>
             <button type="button" disabled={locked} aria-label={tr("pôr {0}", [pip])} onClick={(e) => (e.stopPropagation(), bump(pip, 1))}>
               +
             </button>

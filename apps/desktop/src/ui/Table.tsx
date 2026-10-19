@@ -520,6 +520,10 @@ export function Table({
       ? (card: ObjectView, counter: string, delta: number) =>
           table.act({ type: 'manual.adjustCounters', seat: youSeat, objectId: card.objectId, counter, delta })
       : undefined,
+    onSetCounter: tableEdits
+      ? (card: ObjectView, counter: string, count: number) =>
+          table.act({ type: 'manual.setCounters', seat: youSeat, objectId: card.objectId, counter, count })
+      : undefined,
     onHandDragOut: gestures.beginFromHand,
     onReorderStack: gesturesOn ? (stackId: number, position: number) => table.act({ type: 'manual.reorderStack', seat: youSeat, stackId, position }) : undefined,
   };
@@ -1079,7 +1083,8 @@ function SeatBar({
       you={you}
       interaction={interaction}
       attackDrag={attackDrag}
-      lifeControls={view.players[table.youSeat]?.manualAllowed ? lifeButtons(table, view, seat) : undefined}
+      lifeControls={view.players[table.youSeat]?.manualAllowed ? () => lifeButtons(table, view, seat) : undefined}
+      lifePreviewStore={table.lifePreviewStore}
       manaControls={view.players[table.youSeat]?.manualAllowed ? manaButtons(table, view, seat) : undefined}
       onRemoveEmblem={
         view.players[table.youSeat]?.manualAllowed

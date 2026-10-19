@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, fixtures, project, type GameEvent, type PlayerView } from '@mtg-runner/engine';
+import { createGame, fixtures, project, PT_CORRECTION, type GameEvent, type PlayerView } from '@mtg-runner/engine';
 import { defaultDuration } from '../src/game/animationQueue';
 import { DEATH_MS, HARD_CAP_MS, REPEAT_TRIGGER_MS, VOLLEY_STAGGER_MS, pace } from '../src/game/pacing';
 import type { ViewStep } from '../src/game/protocol';
@@ -38,6 +38,30 @@ describe('pacing', () => {
   it("runs someone else's bookkeeping quick", () => {
     const [t] = pace([step(tap)], 0);
     expect(hold(t!)).toBeLessThan(defaultDuration(tap));
+  });
+
+  it('does not hold a typed P/T correction, and still holds a pump', () => {
+    const removed: GameEvent = { type: 'modifierRemoved', objectId: 5, modifierId: 1, note: PT_CORRECTION };
+    const added: GameEvent = {
+      type: 'modifierAdded', objectId: 5,
+      modifier: { id: 2, source: 'manual', power: 3, toughness: 0, until: null, note: PT_CORRECTION },
+    };
+    const pump: GameEvent = {
+      type: 'modifierAdded', objectId: 5,
+      modifier: { id: 3, source: 'manual', power: 2, toughness: 2, until: 'endOfTurn', note: 'manual +2/+2' },
+    };
+    const out = pace([step(removed), step(added, 1), step(pump, 2)], 0);
+    expect(out[0]!.holdMs).toBe(0);
+    expect(out[1]!.holdMs).toBe(0);
+    expect(out[2]!.holdMs).toBeUndefined();
+    expect(hold(out[2]!)).toBe(defaultDuration(pump));
+  });
+
+  it('paints the accumulated manual life event for its floating number without a long hold', () => {
+    const life: GameEvent = { type: 'lifeChanged', seat: 0, delta: -3, life: 37, reason: 'manual' };
+    const hold = pace([step(life, 0, viewFor(1))], 0)[0]?.holdMs;
+    expect(hold).toBeGreaterThan(0);
+    expect(hold).toBeLessThan(150);
   });
 
   it('plays combat damage as one volley: quick hits, the last one holds', () => {

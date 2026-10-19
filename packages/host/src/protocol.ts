@@ -8,7 +8,7 @@ import type { SkipAheadMode, YieldPolicyWire } from './autoPass';
 
 export type ToWorker =
   | { type: 'create'; config: GameConfig; viewer: Seat | 'god' }
-  | { type: 'apply'; action: Action }
+  | { type: 'apply'; action: Action; requestId?: string }
   | { type: 'setViewer'; viewer: Seat | 'god' }
   /** bots run inside the Worker: which seats are bots and with which profile */
   | { type: 'bots'; seats: { seat: Seat; profile: 'linear' | 'random' | 'horde'; seed?: number }[] }
@@ -165,6 +165,7 @@ export type Pending = DecisionRequest | PendingSummary | null;
 export type RewindOutcome = 'accepted' | 'refused' | 'cancelled' | 'stale';
 
 export type FromWorker =
+  | { type: 'actionResult'; requestId: string; ok: boolean; life?: number }
   | { type: 'skipAheadStatus'; seat: Seat; id: string; mode: SkipAheadMode | null; holdOnce: boolean }
   | {
       type: 'steps';

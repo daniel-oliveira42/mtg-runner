@@ -16,6 +16,7 @@ import { answerChooseObjects, answerOptional, continueResolution, runManaSideEff
 import { nextInt } from './rng';
 import { faceOf } from './characteristics';
 import { unsupportedScriptFeatures } from './effects';
+import { PT_CORRECTION, normalizeCounterName } from './ptCounters';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
 import { initialCounters } from './ids';
 import { seedRng, shuffleInPlace } from './rng';
@@ -68,7 +69,7 @@ import { beginCast, cancelCast, chooseCastTargets, chooseCastX, finishCast, play
 import { beginActivate, chooseActivateTargets, finishActivate } from './activate';
 import { chooseBottom, completeMigratedMulligan, decideMulligan, reconcileMulligan } from './mulligan';
 import { decideStartingRoll, reconcileRoll, startPregame } from './pregame';
-import { computeCharacteristics } from './characteristics';
+import { computeCharacteristics, latentPowerToughness } from './characteristics';
 import { canDeclareLoop, type LoopBreakReason } from './runaway';
 import { manaSideEffects, manaSources } from './options';
 import type { PlayMode, StartingPlayerRule } from './state';
@@ -340,6 +341,7 @@ function objectsActedOn(action: Action): ObjectId[] {
     case 'manual.produceMana':
     case 'manual.setCounters':
     case 'manual.adjustCounters':
+    case 'manual.setPowerToughness':
     case 'manual.tap':
     case 'manual.addModifier':
     case 'manual.removeModifier':
@@ -662,13 +664,30 @@ function handleManual(ctx: Ctx, action: Action): void {
       moveCardsManually(ctx, action);
       return;
     case 'manual.adjustLife':
+      if (!Number.isSafeInteger(action.delta)) throw new Error('life delta must be an integer');
       changeLife(ctx, action.player, action.delta, 'manual');
       return;
+    case 'manual.setLife': {
+      if (!Number.isSafeInteger(action.life)) throw new Error('life must be an integer');
+      const p = ctx.state.players[action.player];
+      if (!p || p.lost) throw new Error('no such player');
+      changeLife(ctx, action.player, action.life - p.life, 'manual');
+      return;
+    }
     case 'manual.addMana': {
       if (!ctx.state.players[action.player] || ctx.state.players[action.player]!.lost) throw new Error('no such player');
       if (!(MANA_TYPES as readonly string[]).includes(action.pip)) throw new Error('unknown mana type');
       if (action.delta !== 1 && action.delta !== -1) throw new Error('delta must be ±1');
       changeMana(ctx, action.player, action.pip, action.delta);
+      return;
+    }
+    case 'manual.setMana': {
+      const p = ctx.state.players[action.player];
+      if (!p || p.lost) throw new Error('no such player');
+      if (!(MANA_TYPES as readonly string[]).includes(action.pip)) throw new Error('unknown mana type');
+      if (!Number.isSafeInteger(action.count) || action.count < 0) throw new Error('mana count must be a non-negative integer');
+      if (ctx.state.play === 'table') setPlayerCounter(ctx, action.player, `mana:${action.pip}`, action.count);
+      else changeMana(ctx, action.player, action.pip, action.count - (p.mana?.[action.pip] ?? 0));
       return;
     }
     case 'manual.produceMana': {
@@ -692,7 +711,29 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.setCounters': {
       const o = ctx.obj(action.objectId);
       if (!o) throw new Error('no such object');
-      addCounters(ctx, action.objectId, action.counter, action.count - (o.counters[action.counter] ?? 0), true);
+      if (!Number.isSafeInteger(action.count) || action.count < 0) throw new Error('counter count must be a non-negative integer');
+      if (typeof action.counter !== 'string' || !action.counter.trim()) throw new Error('a counter needs a name');
+      const counter = o.counters[action.counter] !== undefined ? action.counter : normalizeCounterName(action.counter);
+      addCounters(ctx, action.objectId, counter, action.count - (o.counters[counter] ?? 0), true);
+      return;
+    }
+    case 'manual.setPowerToughness': {
+      const o = ctx.obj(action.objectId);
+      if (!o || o.zone !== 'battlefield') throw new Error('no such permanent');
+      if ((action.power === undefined && action.toughness === undefined) ||
+          (action.power !== undefined && !Number.isSafeInteger(action.power)) ||
+          (action.toughness !== undefined && !Number.isSafeInteger(action.toughness))) throw new Error('power and toughness must be integers');
+      // any permanent: a noncreature is measured against its latent P/T
+      const current = latentPowerToughness(ctx.state, o);
+      const power = (action.power ?? current.power) - current.power;
+      const toughness = (action.toughness ?? current.toughness) - current.toughness;
+      if (!power && !toughness) return;
+      // one standing correction per permanent: a new edit folds into it, so the
+      // card never piles up a modifier per typed value
+      const prior = o.modifiers.find((m) => m.source === 'manual' && m.until === null && m.note === PT_CORRECTION);
+      const total = { power: (prior?.power ?? 0) + power, toughness: (prior?.toughness ?? 0) + toughness };
+      if (prior) removeModifier(ctx, action.objectId, prior.id);
+      if (total.power || total.toughness) addModifier(ctx, action.objectId, { source: 'manual', ...total, until: null, note: PT_CORRECTION });
       return;
     }
     case 'manual.adjustCounters': {
@@ -700,9 +741,10 @@ function handleManual(ctx: Ctx, action: Action): void {
       if (!o) throw new Error('no such object');
       if (!Number.isInteger(action.delta)) throw new Error('delta must be an integer');
       if (typeof action.counter !== 'string' || !action.counter) throw new Error('a counter needs a name');
-      const before = o.counters[action.counter] ?? 0;
+      const counter = o.counters[action.counter] !== undefined ? action.counter : normalizeCounterName(action.counter);
+      const before = o.counters[counter] ?? 0;
       const total = Math.max(0, before + action.delta);
-      if (total !== before) addCounters(ctx, action.objectId, action.counter, total - before, true);
+      if (total !== before) addCounters(ctx, action.objectId, counter, total - before, true);
       return;
     }
     case 'manual.tap': {
