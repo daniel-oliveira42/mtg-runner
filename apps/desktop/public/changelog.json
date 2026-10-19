@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.77+8518cc2",
+    "date": "2026-10-19T17:12:01.636Z",
+    "highlights": [
+      "Enhance seat visibility and layout in classic grid mode",
+      "Permanentes sempre visíveis ou modo reduzido, à escolha nas configurações"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.76+8a8d662",
     "date": "2026-10-18T17:17:26.292Z",
     "highlights": [
@@ -230,14 +239,6 @@
     "highlights": [],
     "fixes": [
       "Desfazer não apaga mais a ação de outro jogador sem ele aceitar"
-    ]
-  },
-  {
-    "version": "0.0.47+82cabed",
-    "date": "2026-10-14T20:58:01.507Z",
-    "highlights": [],
-    "fixes": [
-      "Quem cai volta ao próprio assento pelo convite"
     ]
   }
 ]
