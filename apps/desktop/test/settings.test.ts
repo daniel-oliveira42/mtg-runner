@@ -21,7 +21,7 @@ describe('loadSettings / saveSettings', () => {
   it('migrates old settings to Portuguese and rejects invalid language choices', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 2 }));
-    expect(loadSettings()).toMatchObject({ language: 'pt-BR', animationSpeed: 2 });
+    expect(loadSettings()).toMatchObject({ language: 'pt-BR', animationSpeed: 2, permanentsDisplay: 'visiveis' });
     localStorage.setItem('mtg-runner:settings', JSON.stringify({ language: 'fr' }));
     expect(loadSettings().language).toBe('pt-BR');
   });
@@ -32,15 +32,27 @@ describe('loadSettings / saveSettings', () => {
 
   it('round-trips a full settings object through localStorage', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    const custom = { ...DEFAULT_SETTINGS, language: 'en', animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', tableLayout: 'classica', cardSize: 'g', landsPosition: 'acima', handHeight: 'compacta', turnAlertNotification: true, turnAlertVolume: 25 } as const;
+    const custom = { ...DEFAULT_SETTINGS, language: 'en', animationSpeed: 2, effectIntensity: 'reduced', showCardNameOverlay: true, playmat: 'roxo-arcano', tableLayout: 'classica', permanentsDisplay: 'reduzido', cardSize: 'g', landsPosition: 'acima', handHeight: 'compacta', turnAlertNotification: true, turnAlertVolume: 25 } as const;
     saveSettings({ ...custom, followActivePlayer: true });
     expect(loadSettings()).toEqual({ ...custom, followActivePlayer: true });
   });
 
   it('falls back to defaults for an unrecognized enum value (corrupt/old storage)', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 99, effectIntensity: 'garbled', playmat: 'nope', tableLayout: 'triptych', cardSize: 'xl', landsPosition: 'meio', handHeight: 7 }));
+    localStorage.setItem('mtg-runner:settings', JSON.stringify({ animationSpeed: 99, effectIntensity: 'garbled', playmat: 'nope', tableLayout: 'triptych', permanentsDisplay: 'chips', cardSize: 'xl', landsPosition: 'meio', handHeight: 7 }));
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('shows every permanent unless the compact table was chosen, preserving the rest', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    for (const permanentsDisplay of [undefined, null, 'chips', 'grid', 1, true]) {
+      localStorage.setItem('mtg-runner:settings', JSON.stringify({ permanentsDisplay, cardSize: 'g', tableLayout: 'classica' }));
+      expect(loadSettings()).toMatchObject({ permanentsDisplay: 'visiveis', cardSize: 'g', tableLayout: 'classica' });
+    }
+    for (const permanentsDisplay of ['reduzido', 'visiveis'] as const) {
+      saveSettings({ ...DEFAULT_SETTINGS, permanentsDisplay });
+      expect(loadSettings().permanentsDisplay).toBe(permanentsDisplay);
+    }
   });
 
   it('leaves automatic focus off for old or invalid preferences', () => {

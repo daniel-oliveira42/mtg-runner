@@ -1,6 +1,11 @@
 import type { en } from './en';
 /** Brazilian Portuguese, with the table's shared glossary. */
 export const pt: Record<keyof typeof en, string> = {
+  "Campos da mesa": "Campos da mesa",
+  "Modo reduzido": "Modo reduzido",
+  "Sempre visíveis": "Sempre visíveis",
+  "Criaturas, planeswalkers e batalhas": "Criaturas, planeswalkers e batalhas",
+  "No modo reduzido, as faixas guardam artefatos, encantamentos e terrenos em chips, e as cartas encolhem para caber. Sempre visíveis: todas as permanentes à mostra, no mesmo tamanho para todos os jogadores, e o campo rola quando falta espaço.": "No modo reduzido, as faixas guardam artefatos, encantamentos e terrenos em chips, e as cartas encolhem para caber. Sempre visíveis: todas as permanentes à mostra, no mesmo tamanho para todos os jogadores, e o campo rola quando falta espaço.",
   "Foco da mesa": "Foco da mesa",
   "Seguir o jogador ativo": "Seguir o jogador ativo",
   "Ao mudar o turno, mostra só a mesa do jogador ativo. Você pode trocar a vista até o próximo turno.": "Ao mudar o turno, mostra só a mesa do jogador ativo. Você pode trocar a vista até o próximo turno.",

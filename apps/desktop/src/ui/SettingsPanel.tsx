@@ -20,6 +20,7 @@ import {
   type EffectIntensity,
   type HandHeight,
   type LandsPosition,
+  type PermanentsDisplay,
   type Playmat,
 } from '../game/settings';
 
@@ -43,6 +44,11 @@ const CARD_SIZES: { value: CardSize; label: string }[] = [
   { value: 'p', get label() { return tr("Pequenas"); } },
   { value: 'm', get label() { return tr("Médias"); } },
   { value: 'g', get label() { return tr("Grandes"); } },
+];
+
+const PERMANENTS_DISPLAYS: { value: PermanentsDisplay; label: string }[] = [
+  { value: 'reduzido', get label() { return tr("Modo reduzido"); } },
+  { value: 'visiveis', get label() { return tr("Sempre visíveis"); } },
 ];
 
 const LANDS_POSITIONS: { value: LandsPosition; label: string }[] = [
@@ -114,8 +120,10 @@ export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; on
           <p className="settings-section__hint">{tr("Ao mudar o turno, mostra só a mesa do jogador ativo. Você pode trocar a vista até o próximo turno.")}</p>
         </section>
         <section className="help-section">
-          <h3 className="help-section__title">{tr("Seu campo")}</h3>
+          <h3 className="help-section__title">{tr("Campos da mesa")}</h3>
           <p className="settings-section__hint">{tr("Só muda a sua tela. = e − também trocam o tamanho das cartas.")}</p>
+          <SettingSeg label={tr("Permanentes")} options={PERMANENTS_DISPLAYS} value={settings.permanentsDisplay} onPick={(permanentsDisplay) => updateSettings({ permanentsDisplay })} />
+          <p className="settings-section__hint">{tr("No modo reduzido, as faixas guardam artefatos, encantamentos e terrenos em chips, e as cartas encolhem para caber. Sempre visíveis: todas as permanentes à mostra, no mesmo tamanho para todos os jogadores, e o campo rola quando falta espaço.")}</p>
           <SettingSeg label={tr("Tamanho das cartas")} options={CARD_SIZES} value={settings.cardSize} onPick={(cardSize) => updateSettings({ cardSize })} />
           <SettingSeg label={tr("Terrenos")} options={LANDS_POSITIONS} value={settings.landsPosition} onPick={(landsPosition) => updateSettings({ landsPosition })} />
           <SettingSeg label={tr("Altura da mão")} options={HAND_HEIGHTS} value={settings.handHeight} onPick={(handHeight) => updateSettings({ handHeight })} />

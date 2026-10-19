@@ -23,7 +23,7 @@ import { Icon } from './Icon';
 import { LifeCount } from './LifeCount';
 import { PlayerTimers } from './TableTimers';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
-import { GROUP_LABEL, GROUP_SINGULAR, layoutRow, splitAttachments, type BoardPile, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
+import { GROUP_LABEL, GROUP_SINGULAR, landPips, layoutRow, layoutSections, revealedHand, splitAttachments, type BoardPile, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 import { commanderDamageRows, commanderDamageTaken } from './commandZone';
@@ -163,20 +163,95 @@ function groupTitle(id: PermanentGroup, count: number, tapped: number): string {
 }
 
 /**
- * One battlefield row of one seat, organized by boardLayout.ts: named sections,
- * identical copies piled, attachments peeking out behind their host. Each card
- * is still its own CardBox with its own `layoutId` and `data-object-id`, so
- * the hand→campo flight, combat arrows, anchored prompts and the marquee find
- * it exactly as before.
+ * One battlefield row of one seat in the compact table ("modo reduzido"),
+ * organized by boardLayout.ts: named sections, identical copies piled,
+ * attachments peeking out behind their host. Each card is still its own
+ * CardBox with its own `layoutId` and `data-object-id`, so the hand→campo
+ * flight, combat arrows, anchored prompts and the marquee find it exactly as
+ * before.
  *
  * The row's metrics go to CSS as `--n` (card widths), `--gutter` (px of gaps)
  * and `--stackh` (tallest host + attachments, in card heights): the focused
  * vista (styles.css) sizes cards to fit the row with them. No effect on the
  * classic table, which scrolls sideways instead.
  */
-export function Battlefield({
-  row,
-  groups: only,
+export function Battlefield({ row, groups: only, ...zones }: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow; groups?: readonly PermanentGroup[] }) {
+  const apart = usePileApart();
+  const { groups, metrics } = layoutRow(zones.view, zones.seat, row, only, apart);
+  // No card of this row on the board: the section does not exist, so it cannot
+  // reserve a band. The seat only keeps hand, lands and non-land permanents.
+  if (groups.length === 0) return null;
+  // creatures and support share a band at one size; only the land row is smaller
+  const compact = row === 'back';
+  return (
+    <HorizontalScroll label={tr("Campo de batalha")} className="horizontal-scroll--board">
+      <div
+        className={`row row--board row--${row}`}
+        style={{ '--n': metrics.n, '--gutter': `${metrics.gutter}px`, '--stackh': metrics.stackh } as CSSProperties}
+      >
+        {groups.map((g) => (
+          <BoardGroup key={g.id} {...zones} id={g.id} label={g.label} count={g.count} tapped={g.tapped} piles={g.piles} title={groupTitle(g.id, g.count, g.tapped)} compact={compact} />
+        ))}
+      </div>
+    </HorizontalScroll>
+  );
+}
+
+/**
+ * One seat's whole battlefield with every permanent in view ("permanentes
+ * sempre visíveis"): the same four open sections in every vista
+ * (`layoutSections`), cards at one size for every player, wrapping onto new
+ * lines; the field scrolls when they do not fit. An opponent's strip also
+ * shows the hand cards revealed to you, in a last section.
+ */
+export function BattlefieldField({ landsAbove = false, showRevealedHand = false, ...zones }: Omit<ZoneProps, 'hiddenLayoutId'> & {
+  landsAbove?: boolean;
+  showRevealedHand?: boolean;
+}) {
+  const apart = usePileApart();
+  const sections = layoutSections(zones.view, zones.seat, apart, landsAbove);
+  const revealed = showRevealedHand ? revealedHand(zones.view, zones.seat) : [];
+  return (
+    <div className="battlefield-field">
+      {sections.map((s) => (
+        <div key={s.id} className={`zone zone--board zone--${s.row === 'back' ? 'back' : 'field'}`}>
+          <BoardGroup {...zones} id={s.id} label={s.label} count={s.count} tapped={s.tapped} piles={s.piles} title={tr('Viradas: {0} · Desviradas: {1}', [s.tapped, s.count - s.tapped])} standalone />
+        </div>
+      ))}
+      {revealed.length > 0 && (
+        <section className="board-group board-group--revealed" aria-label={tr("Mão")}>
+          <header className="board-group__head"><span>{tr("Mão")}</span><b>{revealed.length}</b></header>
+          <div className="board-group__cards">
+            {revealed.map((c) => (
+              <div key={c.objectId} className="strip__revealed" title={tr("{0} — na mão, revelada", [c.name])}>
+                <CardBox {...cardProps(c, zones.view, zones.interaction, zones.layoutIdFor(c), zones.onHoverCard, zones.blockDrag, zones.attackDrag, zones.onCardMenu, zones.batchSelect, zones.onToggleBatch)} />
+                <span className="strip__revealed-tag">{tr("mão")}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {sections.length === 0 && <span className="strip__empty">{tr("nenhuma permanente")}</span>}
+    </div>
+  );
+}
+
+/**
+ * One named section of permanents: its head (count, tapped, and for the
+ * lands of an open field the colours they make) over its piles and
+ * attachment stacks. `standalone` is an open-field section, not part of a
+ * row: it carries the `row--board` hook itself, which the attachment drag,
+ * the impact layer and the tutorial look cards up by.
+ */
+function BoardGroup({
+  id,
+  label,
+  count,
+  tapped,
+  piles,
+  title,
+  compact,
+  standalone = false,
   view,
   seat,
   interaction,
@@ -192,19 +267,21 @@ export function Battlefield({
   onToggleBatchMany,
   onTapCard,
   onAdjustCounter,
-}: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow; groups?: readonly PermanentGroup[] }) {
-  const apart = usePileApart();
-  const { groups, metrics } = layoutRow(view, seat, row, only, apart);
-  // No card of this row on the board: the section does not exist, so it cannot
-  // reserve a band. The seat only keeps hand, lands and non-land permanents.
-  if (groups.length === 0) return null;
-  // creatures and support share a band at one size; only the land row is smaller
-  const compact = row === 'back';
+}: Omit<ZoneProps, 'hiddenLayoutId'> & {
+  id: string;
+  label: string;
+  count: number;
+  tapped: number;
+  piles: readonly BoardPile[];
+  title: string;
+  compact?: boolean;
+  standalone?: boolean;
+}) {
+  const lands = standalone && id === 'land' ? landPips(view, seat) : [];
   const source = attachmentDrag ? view.battlefield.find((o) => o.objectId === attachmentDrag.from) : undefined;
   // a ctrl/cmd-click on any copy of a pile selects (or drops) the whole pile
   const pileIds = new Map<ObjectId, ObjectId[]>();
-  for (const g of groups)
-    for (const p of g.piles) if (p.slots.length > 1) for (const s of p.slots) pileIds.set(s.host.objectId, p.slots.map((t) => t.host.objectId));
+  for (const p of piles) if (p.slots.length > 1) for (const s of p.slots) pileIds.set(s.host.objectId, p.slots.map((t) => t.host.objectId));
   const props = (o: ObjectView) => ({
     ...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch),
     ...(onToggleBatch && onToggleBatchMany && pileIds.has(o.objectId) ? { onToggleBatch: () => onToggleBatchMany(pileIds.get(o.objectId)!) } : {}),
@@ -275,43 +352,45 @@ export function Battlefield({
     );
   };
   return (
-    <HorizontalScroll label={tr("Campo de batalha")} className="horizontal-scroll--board">
-      <div
-        className={`row row--board row--${row}`}
-        style={{ '--n': metrics.n, '--gutter': `${metrics.gutter}px`, '--stackh': metrics.stackh } as CSSProperties}
-      >
-        {groups.map((g) => (
-          <section key={g.id} className={`board-group board-group--${g.id}`} aria-label={g.label}>
-            <header className="board-group__head" title={groupTitle(g.id, g.count, g.tapped)}>
-              <span className="board-group__label">{g.label}</span>
-              <b className="board-group__count">{g.count}</b>
-              {g.tapped > 0 && (
-                <span className="board-group__tapped">
-                  <Icon icon={RotateCw} size={9} />
-                  {g.tapped}
-                </span>
-              )}
-            </header>
-            <div className="board-group__cards">
-              {g.piles.map((p) =>
-                p.slots.length === 1 ? (
-                  stack(p.slots[0]!)
-                ) : (
-                  <div
-                    key={p.key}
-                    className={`card-pile${p.slots[0]!.host.isToken ? ' card-pile--tokens' : ''}${spread(p) ? ' is-spread' : ''}`}
-                    title={tr("{0}× {1} — clique vira uma; ctrl-clique seleciona todas; o menu tem Virar todas e Separar", [p.slots.length, p.slots[0]!.host.name])}
-                  >
-                    {p.slots.map(stack)}
-                    <span className="card-pile__count">×{p.slots.length}</span>
-                  </div>
-                ),
-              )}
+    <section
+      className={`board-group board-group--${id}${standalone ? ' row--board' : ''}`}
+      data-battlefield-section={standalone ? id : undefined}
+      aria-label={label}
+    >
+      <header className="board-group__head" title={title}>
+        <span className="board-group__label">{label}</span>
+        <b className="board-group__count">{count}</b>
+        {tapped > 0 && (
+          <span className="board-group__tapped">
+            <Icon icon={RotateCw} size={9} />
+            {tapped}
+          </span>
+        )}
+        {lands.length > 0 && (
+          <span className="board-group__pips">
+            {lands.map(([symbol, n]) => (
+              <ManaOrb key={symbol} symbol={symbol} n={n} title={tr("{0} terreno(s) desvirado(s) que gera(m) {1}", [n, symbol === ANY_MANA ? tr("qualquer cor") : symbol])} />
+            ))}
+          </span>
+        )}
+      </header>
+      <div className="board-group__cards">
+        {piles.map((p) =>
+          p.slots.length === 1 ? (
+            stack(p.slots[0]!)
+          ) : (
+            <div
+              key={p.key}
+              className={`card-pile${p.slots[0]!.host.isToken ? ' card-pile--tokens' : ''}${spread(p) ? ' is-spread' : ''}`}
+              title={tr("{0}× {1} — clique vira uma; ctrl-clique seleciona todas; o menu tem Virar todas e Separar", [p.slots.length, p.slots[0]!.host.name])}
+            >
+              {p.slots.map(stack)}
+              <span className="card-pile__count">×{p.slots.length}</span>
             </div>
-          </section>
-        ))}
+          ),
+        )}
       </div>
-    </HorizontalScroll>
+    </section>
   );
 }
 

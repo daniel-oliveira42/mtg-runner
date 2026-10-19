@@ -11,7 +11,9 @@ export type EffectIntensity = 'full' | 'reduced' | 'off';
 export type Playmat = 'padrao' | 'verde-floresta' | 'azul-gelo' | 'roxo-arcano' | 'carvao';
 /** The whole-table vista: opponents in strips over your board, or the classic grid of equal seats. */
 export type TableLayout = 'faixas' | 'classica';
-/** Size of the cards on your own field (polimento §4.10): small, medium, large. */
+/** How the battlefields show permanents: the compact table (strips fold artifacts, enchantments and lands into chips; cards shrink to fit) or every permanent always in view, one size for all. */
+export type PermanentsDisplay = 'reduzido' | 'visiveis';
+/** Size of the cards: your field in the compact table, every permanent when they are always in view. */
 export type CardSize = 'p' | 'm' | 'g';
 /** Your lands above or below your other permanents, on your field only. */
 export type LandsPosition = 'abaixo' | 'acima';
@@ -29,6 +31,7 @@ export interface Settings {
   tableLayout: TableLayout;
   followActivePlayer: boolean;
   cardSize: CardSize;
+  permanentsDisplay: PermanentsDisplay;
   landsPosition: LandsPosition;
   handHeight: HandHeight;
   turnAlertSound: boolean;
@@ -48,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tableLayout: 'faixas',
   followActivePlayer: false,
   cardSize: 'm',
+  permanentsDisplay: 'visiveis',
   landsPosition: 'abaixo',
   handHeight: 'normal',
   turnAlertSound: true,
@@ -71,6 +75,7 @@ const ANIMATION_SPEEDS: AnimationSpeed[] = [0.5, 1, 2, 4];
 const EFFECT_INTENSITIES: EffectIntensity[] = ['full', 'reduced', 'off'];
 const PLAYMATS: Playmat[] = ['padrao', 'verde-floresta', 'azul-gelo', 'roxo-arcano', 'carvao'];
 const TABLE_LAYOUTS: TableLayout[] = ['faixas', 'classica'];
+const PERMANENTS_DISPLAYS: PermanentsDisplay[] = ['reduzido', 'visiveis'];
 export const CARD_SIZES: CardSize[] = ['p', 'm', 'g'];
 const LANDS_POSITIONS: LandsPosition[] = ['abaixo', 'acima'];
 const HAND_HEIGHTS: HandHeight[] = ['compacta', 'normal', 'grande'];
@@ -100,6 +105,8 @@ export function loadSettings(): Settings {
       tableLayout: TABLE_LAYOUTS.includes(parsed.tableLayout as TableLayout) ? (parsed.tableLayout as TableLayout) : DEFAULT_SETTINGS.tableLayout,
       followActivePlayer: typeof parsed.followActivePlayer === 'boolean' ? parsed.followActivePlayer : DEFAULT_SETTINGS.followActivePlayer,
       cardSize: CARD_SIZES.includes(parsed.cardSize as CardSize) ? (parsed.cardSize as CardSize) : DEFAULT_SETTINGS.cardSize,
+      permanentsDisplay: PERMANENTS_DISPLAYS.includes(parsed.permanentsDisplay as PermanentsDisplay)
+        ? (parsed.permanentsDisplay as PermanentsDisplay) : DEFAULT_SETTINGS.permanentsDisplay,
       landsPosition: LANDS_POSITIONS.includes(parsed.landsPosition as LandsPosition) ? (parsed.landsPosition as LandsPosition) : DEFAULT_SETTINGS.landsPosition,
       handHeight: HAND_HEIGHTS.includes(parsed.handHeight as HandHeight) ? (parsed.handHeight as HandHeight) : DEFAULT_SETTINGS.handHeight,
       turnAlertSound: typeof parsed.turnAlertSound === 'boolean' ? parsed.turnAlertSound : DEFAULT_SETTINGS.turnAlertSound,
