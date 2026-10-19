@@ -1214,7 +1214,6 @@ function SeatPanel(props: SeatPanelProps) {
       {props.openField ? (
         <>
           {bar}
-          {!you && hand}
           <BattlefieldField {...zones} seat={seat} landsAbove={props.landsAbove} />
           {you && hand}
         </>
@@ -1228,7 +1227,6 @@ function SeatPanel(props: SeatPanelProps) {
       ) : (
         <>
           {bar}
-          {hand}
           {back}
           {field}
           {!back && !field && <span className="strip__empty">{tr("nenhuma permanente")}</span>}

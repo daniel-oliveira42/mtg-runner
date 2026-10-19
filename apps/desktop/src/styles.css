@@ -3237,6 +3237,14 @@ button:disabled {
   transition: box-shadow 0.25s ease, background-color 0.25s ease;
 }
 
+/* In the classic grid the seat itself scrolls when its field grows. Keep the
+   player's controls and hand count in view while the cards move underneath. */
+.seats--classic .seat > .playerbar {
+  position: sticky;
+  top: 0;
+  flex: 0 0 auto;
+}
+
 /* The wash comes from the edge farthest from the middle of the table. */
 .seats--classic.seats--4 .seat:nth-child(1) {
   --corner: 0% 0%;
@@ -13674,8 +13682,8 @@ body.is-table-dragging .card-counters {
 }
 
 /* ---- "Permanentes sempre visíveis" (settings `permanentsDisplay`, Board.tsx
-   BattlefieldField). Every seat, in every vista, is its bar, the open field
-   and its hand. The field holds the four sections at one card size for every
+   BattlefieldField). Every seat has its bar and open field; your own seat
+   also has your hand. The field holds the four sections at one card size for every
    player and scrolls when they do not fit. Everything here is scoped to the
    mode, so the compact table above stays as it was; the extra specificity is
    what keeps its sizing rules (`--you-field-w`, the focused `--fit`, the strip
@@ -13692,17 +13700,12 @@ body.is-table-dragging .card-counters {
   height: var(--hand-h);
   margin-top: auto;
 }
-/* An opponent's hand is a short band of backs, sized to fit it in every vista. */
-.table[data-permanents='visiveis'] .seat--opponent > .zone--hand {
-  flex: 0 0 64px;
-  padding-block: 0;
-}
-.table[data-permanents='visiveis'] .seat--opponent > .zone--hand .row--hand {
-  align-items: center;
-  padding-block: 4px;
-}
-.table[data-permanents='visiveis'] .seat--opponent > .zone--hand .card {
-  --w: 40px;
+/* A classic quadrant is short: reserve only the height its hand cards use.
+   The fixed hand height above belongs to the roomy strip and focus views. */
+.table[data-permanents='visiveis'] .seats--classic .seat--you > .zone--hand {
+  flex-basis: auto;
+  height: auto;
+  margin-top: 0;
 }
 .table[data-permanents='visiveis'] .battlefield-field {
   display: flex;
