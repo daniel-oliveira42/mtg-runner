@@ -11,6 +11,7 @@ const known: Record<string, MessageKey> = {
   'not your decision': 'Aguarde sua vez de decidir.',
   'no pending decision': 'Não há uma decisão pendente.',
   'manual actions are not allowed for this seat': 'Ações manuais não estão disponíveis neste assento.',
+  "cannot act on another player's cards": 'Não é sua carta para esta ação.',
   // Host.requestRewind / respondRewind
   'quem saiu da partida não desfaz': 'Quem saiu da partida não desfaz.',
   'já há um pedido de desfazer esperando resposta': 'Já há um pedido de desfazer esperando resposta.',

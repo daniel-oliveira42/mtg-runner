@@ -6,6 +6,7 @@ export * from './state';
 export * from './decisions';
 export * from './actions';
 export * from './attachments';
+export * from './handler';
 export * from './events';
 export * from './characteristics';
 export * from './ptCounters';

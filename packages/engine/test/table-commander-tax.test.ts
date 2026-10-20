@@ -70,12 +70,11 @@ describe('table mode: commander tax on leaving the command zone', () => {
     expect(apply(s, move).state).toEqual(r.state);
   });
 
-  it("someone else's commander, moved by another seat, counts nothing", () => {
+  it("another seat cannot take someone else's commander out of the command zone", () => {
     const s = table();
     const r = apply(s, { type: 'manual.moveCard', seat: 1, objectId: commandOf(s, 0, 'Test Commander'), to: 'battlefield' });
-    expect(r.error).toBeUndefined();
-    expect(r.state.players[0]!.commanderCasts).toEqual({});
-    expect(r.state.players[1]!.commanderCasts).toEqual({});
+    expect(r.error).toMatch(/another player/);
+    expect(r.state).toBe(s);
   });
 
   it('the scripted game still counts only real casts', () => {

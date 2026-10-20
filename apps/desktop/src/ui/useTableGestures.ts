@@ -31,6 +31,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import type { Action, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { attachmentWouldCycle } from '@mtg-runner/engine';
 import { canOpenCardMenu, menuCard } from './CardMenu';
+import { handlesCard } from './ownSide';
 import { canSnapAttachment, isDraggableAttachment } from './attachmentDrag';
 import { objectIdsAt, seatAt } from './CombatArrows';
 import { TableGestureStore } from './tableGestureStore';
@@ -372,7 +373,7 @@ export function useTableGestures(opts: {
         stopWaiting();
         const sources = arrow
           ? dragSources(view, you, id, selection, domOrder(), (c) => c.zone === 'battlefield')
-          : dragSources(view, you, id, selection, domOrder());
+          : dragSources(view, you, id, selection, domOrder(), (c) => handlesCard(view, you, c));
         if (sources.length === 0) {
           menu?.dropAfterDrag();
           return;
@@ -413,7 +414,7 @@ export function useTableGestures(opts: {
     (id: ObjectId, e: PointerEvent, rect: DOMRect, grab: { x: number; y: number }) => {
       const { view, you, enabled, selection } = live.current;
       if (!enabled || !view || current.current) return;
-      const sources = dragSources(view, you, id, selection, domOrder());
+      const sources = dragSources(view, you, id, selection, domOrder(), (c) => handlesCard(view, you, c));
       if (sources.length === 0) return;
       run(
         { kind: 'transfer', sources, x: rect.left, y: rect.top, width: rect.width, height: rect.height, drop: null },

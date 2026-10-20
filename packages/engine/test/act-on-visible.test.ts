@@ -45,8 +45,8 @@ describe('you only act on what you see', () => {
     for (const action of gestures(0, theirs)) expectRefused(s, action);
   });
 
-  it('a gesture on another seat\'s battlefield card still goes through', () => {
-    let s = table();
+  it('in the scripted game a gesture on another seat\'s battlefield card still goes through', () => {
+    let s = start(twoPlayerConfig(mono(TEST_BEAR), mono(FOREST))).state;
     s = act(s, { type: 'manual.moveCard', seat: 1, objectId: s.zones[1]!.hand[0]!, to: 'battlefield' }).state;
     const land = s.battlefield.at(-1)!;
     expect(apply(s, { type: 'manual.tap', seat: 0, objectId: land, tapped: true }).error).toBeUndefined();
@@ -75,7 +75,8 @@ describe('you only act on what you see', () => {
   });
 
   it('a revealed card opens to the seats it was shown to, and only to them', () => {
-    const s = start(multiplayerConfig([mono(FOREST), mono(FOREST), mono(FOREST)], { play: 'table' })).state;
+    // the scripted game: at the table another seat's hand is its owner's to handle anyway
+    const s = start(multiplayerConfig([mono(FOREST), mono(FOREST), mono(FOREST)])).state;
     const card = s.zones[1]!.hand[0]!;
     const shown = act(s, { type: 'manual.reveal', seat: 1, objectIds: [card], to: [0], until: null }).state;
     expect(apply(shown, { type: 'manual.moveCard', seat: 0, objectId: card, to: 'graveyard' }).error).toBeUndefined();

@@ -9,6 +9,7 @@
 import type { GameObject, GameState, PlayerState, PlayerZones } from './state';
 import type { Action, TokenOverrides } from './actions';
 import { attachmentWouldCycle } from './attachments';
+import { handlerOf } from './handler';
 import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition, TokenSpec } from './cards';
 import { copiedOracleId, isScripted, MANA_TYPES, parseManaCost } from './cards';
@@ -326,6 +327,7 @@ function dispatch(ctx: Ctx, action: Action): void {
     return;
   }
   for (const id of objectsActedOn(action)) assertSees(ctx, action.seat, id);
+  assertOwnSide(ctx, action);
   handleManual(ctx, action);
   reissuePending(ctx);
 }
@@ -384,6 +386,53 @@ function objectsActedOn(action: Action): ObjectId[] {
   }
 }
 
+/**
+ * Table mode: a seat handles only its own side (`handlerOf`). Another seat's
+ * card is reached through your own: attach yours to it, give yours away, copy
+ * it as your token, point an arrow at it. Life, player counters, commander
+ * damage and designations stay open — the table settles them by voice. The
+ * scripted game keeps every card reachable: a bot never executes cardboard.
+ */
+function assertOwnSide(ctx: Ctx, action: Action): void {
+  if (ctx.state.play !== 'table') return;
+  const seat = action.seat;
+  for (const id of objectsHandled(action)) assertHandles(ctx, seat, id);
+  switch (action.type) {
+    case 'manual.untapAll':
+    case 'manual.mill':
+    case 'manual.draw':
+    case 'manual.shuffle':
+      if (action.player !== seat) throw new Error("cannot act on another player's cards");
+      return;
+    case 'manual.counter': {
+      const item = ctx.state.stack.find((s) => s.stackId === action.stackId);
+      if (item && item.controller !== seat) throw new Error("cannot act on another player's cards");
+      return;
+    }
+  }
+}
+
+/** Table mode: refuses a card whose handler is another seat. A missing object passes, so each gesture keeps its own "gone" answer. */
+function assertHandles(ctx: Ctx, seat: Seat, objectId: ObjectId): void {
+  if (ctx.state.play !== 'table') return;
+  const o = ctx.obj(objectId);
+  if (o && handlerOf({ zone: o.zone, controller: o.controller, owner: ctx.state.cards[o.cardId]!.owner }) !== seat) {
+    throw new Error("cannot act on another player's cards");
+  }
+}
+
+/** The objects a manual gesture changes — an attach host and a copied card are only aimed at. */
+function objectsHandled(action: Action): ObjectId[] {
+  switch (action.type) {
+    case 'manual.copyToken':
+      return [];
+    case 'manual.attach':
+      return [action.objectId];
+    default:
+      return objectsActedOn(action);
+  }
+}
+
 /** Gestures that only make sense at a table without priority, payment or combat. */
 const TABLE_ONLY: ReadonlySet<Action['type']> = new Set([
   'manual.setStep',
@@ -421,7 +470,7 @@ function trackTappedMana(ctx: Ctx, objectId: ObjectId): void {
  * Table mode: your own commander leaving the command zone for the stack or the
  * battlefield is a cast as far as the tax goes (CR 903.8), counted per
  * commander. The scripted game counts real casts only; a hand-moved commander
- * there never paid. Another seat moving it counts nothing — fix it by hand.
+ * there never paid. At the table no other seat moves it (`assertOwnSide`).
  */
 function taxCommanderLeaving(ctx: Ctx, seat: Seat, cardId: CardId): void {
   if (ctx.state.play !== 'table') return;
@@ -437,6 +486,7 @@ function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.move
   const o = ctx.obj(action.objectId);
   if (!o) throw new Error('no such object');
   assertSees(ctx, action.seat, action.objectId);
+  assertHandles(ctx, action.seat, action.objectId);
   const from = o.zone;
   // ADR-027: in the scripted game the stack is the engine's alone.
   if ((from === 'stack' || action.to === 'stack') && ctx.state.play !== 'table') throw new Error('cannot move a spell off the stack manually');

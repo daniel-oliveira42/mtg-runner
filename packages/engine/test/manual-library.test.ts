@@ -84,7 +84,7 @@ describe('ordered manual library looks', () => {
   it('cancels without reverting another player’s actions or retaining private visibility', () => {
     let opened = look(game());
     const removed = request(opened).cards[0]!;
-    opened = act(opened, { type: 'manual.draw', seat: 1, player: 0, count: 1 }).state;
+    opened = act(opened, { type: 'manual.draw', seat: 0, player: 0, count: 1 }).state;
     opened = act(opened, { type: 'manual.adjustLife', seat: 1, player: 1, delta: -2 }).state;
     expect(request(opened).cards).not.toContain(removed);
     const r = decide(opened, { kind: 'cancel' });
@@ -116,7 +116,7 @@ describe('ordered manual library looks', () => {
   it('reconciles removed cards and rejects stale decisions, outsiders and duplicate placements atomically', () => {
     const opened = look(game(), 3);
     const old = request(opened);
-    const changed = act(opened, { type: 'manual.draw', seat: 1, player: 0, count: 1 }).state;
+    const changed = act(opened, { type: 'manual.draw', seat: 0, player: 0, count: 1 }).state;
     expect(request(changed).cards).toEqual(old.cards.slice(1));
     expect(apply(changed, { type: 'decide', seat: 0, decisionId: old.id, choice: { kind: 'arrangeTop', placements: keep(opened) } }).error).toContain('stale');
     expect(() => decide(changed, { kind: 'arrangeTop', placements: keep(opened) })).toThrow('place every');
