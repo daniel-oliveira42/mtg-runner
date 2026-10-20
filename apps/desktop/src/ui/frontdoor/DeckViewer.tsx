@@ -69,7 +69,7 @@ export function DeckViewer({ bundle, onClose }: { bundle: DeckBundle; onClose: (
             <div className="deckviewer__facts">
               <ColorPips colors={card.colorIdentity} />
               <span>
-                {card.stats.total}{' '}{tr("cartas ·")}{' '}{card.stats.distinct}{' '}{tr("distintas ·")}{' '}{card.stats.scripted}{tr("scriptadas")}</span>
+                {card.stats.total}{' '}{tr("cartas ·")}{' '}{card.stats.distinct}{' '}{tr("distintas ·")}{' '}{card.stats.scripted}{' '}{tr("scriptadas")}</span>
             </div>
           </div>
           <div className="deckviewer__curve">

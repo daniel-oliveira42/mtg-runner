@@ -124,9 +124,9 @@ const TABLE_STEP_LABEL: Record<TableStep, string> = {
   get untap() { return tr("Desvirar"); },
   get upkeep() { return tr("Manutenção"); },
   get draw() { return tr("Compra"); },
-  get main1() { return tr("Principal"); },
+  get main1() { return tr("Principal 1"); },
   get beginCombat() { return tr("Combate"); },
-  get main2() { return tr("Principal"); },
+  get main2() { return tr("Principal 2"); },
   get end() { return tr("Final"); },
 };
 

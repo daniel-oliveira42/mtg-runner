@@ -8,7 +8,9 @@ import { Dialog } from './Dialog';
 import { tableKeyHelp } from './tableKeymap';
 import { useKeyPrefs } from '../game/keyPrefs';
 
-const GESTURES: { title: string; body: string }[] = [
+type Gesture = { title: string; body: string; mode?: 'table' | 'scripted' };
+
+const GESTURES: Gesture[] = [
   {
     get title() { return tr("Botão direito numa carta"); },
     get body() { return tr("Abre o menu da carta — mover zona, virar, marcadores, atalhos da carta e o resto do kit por carta."); },
@@ -18,12 +20,34 @@ const GESTURES: { title: string; body: string }[] = [
     get body() { return tr("Ctrl/Cmd+clique alterna cartas na seleção. Arraste no espaço vazio da mesa para selecionar com retângulo (Ctrl/Cmd+arraste adiciona). Clique no vazio limpa. Com 2+ cartas, botão direito abre ações em lote."); },
   },
   {
+    mode: 'table',
+    get title() { return tr("Mover cartas"); },
+    get body() { return tr("Arraste a carta até outra zona: campo, mão, cemitério, exílio, zona de comando ou grimório. Mover não paga custos nem executa o texto da carta."); },
+  },
+  {
+    mode: 'table',
+    get title() { return tr("Setas: ataque, bloqueio e apontar"); },
+    get body() { return tr("Shift+arraste (ou arraste com o botão direito) de uma permanente até um jogador ou outra permanente. W faz o mesmo sobre a carta sob o mouse: clique no alvo, Esc cancela. Até um jogador ou planeswalker é ataque, até um atacante é bloqueio, até o resto é só apontar. Desenhar a mesma seta de novo a apaga. As setas são indicações: vocês resolvem o dano e os efeitos."); },
+  },
+  {
+    mode: 'table',
+    get title() { return tr("Mana de terreno básico"); },
+    get body() { return tr("Virar um terreno com um só tipo de terreno básico soma 1 da mana desse tipo na sua barra de jogador. Gaste com − ali ou no kit. Outras fontes de mana você ajusta à mão."); },
+  },
+  {
+    mode: 'scripted',
     get title() { return tr("Combate"); },
     get body() { return tr("Arraste da criatura até o defensor (ataque) ou do bloqueador até o atacante (bloqueio). Confirme no botão “Sua vez”, no canto de cima."); },
   },
   {
+    mode: 'scripted',
     get title() { return tr("Encaixar equipamentos"); },
     get body() { return tr("Com ações manuais habilitadas, arraste um equipamento até uma criatura para anexar. Arraste a faixa do equipamento anexado até outra criatura para trocar, ou até um espaço vazio do campo para soltar. Esc cancela. É um ajuste manual; pague o custo de equipar separadamente. Com mais de três anexos, o campo mostra três e um +N; a lista completa fica no inspetor, e o botão direito num item dela solta ou troca o anexo."); },
+  },
+  {
+    mode: 'table',
+    get title() { return tr("Anexar"); },
+    get body() { return tr("A sobre um equipamento ou aura e clique na permanente que o recebe; Esc cancela. Pague o custo de equipar à parte. Com mais de três anexos, o campo mostra três e um +N; a lista completa fica no inspetor."); },
   },
   {
     title: 'Alt + mouse',
@@ -38,6 +62,7 @@ const GESTURES: { title: string; body: string }[] = [
     get body() { return tr("Ações da mesa que não são de uma carta só: biblioteca, fichas, vida, dado, monarca, emblemas."); },
   },
   {
+    mode: 'scripted',
     get title() { return tr("Sempre passar no turno alheio (⏩)"); },
     get body() { return tr("Botão na barra de cima — passa sua prioridade automaticamente enquanto não é seu turno. A seta abre os avanços até a etapa final, antes do seu turno ou até uma ação adversária. F6, Shift+Espaço ou o botão ⏭ ao lado passam o restante do turno atual até o início do próximo turno. Esc cancela o avanço. Se der ruim, Ctrl/Cmd+Z volta a fita."); },
   },
@@ -46,6 +71,11 @@ const GESTURES: { title: string; body: string }[] = [
     get body() { return tr("Reiniciar, velocidade, enviar feedback e voltar ao lobby. Conceder pede um segundo clique para confirmar."); },
   },
 ];
+
+/** The gestures the help lists: shared ones plus those of the table you are at. */
+export function helpGestures(tableMode: boolean): Gesture[] {
+  return GESTURES.filter(g => !g.mode || g.mode === (tableMode ? 'table' : 'scripted'));
+}
 
 const KEYS: { key: string; body: string }[] = [
   { get key() { return tr("Espaço"); }, get body() { return tr("Passar prioridade"); } },
@@ -101,7 +131,7 @@ export function HelpPanel({ onClose, onTutorial, tableMode = false }: { onClose:
         <section className="help-section">
           <h3 className="help-section__title">{tr("Gestos")}</h3>
           <ul className="help-list">
-            {GESTURES.filter(g => !tableMode || g.title !== tr('Sempre passar no turno alheio (⏩)')).map((g) => (
+            {helpGestures(tableMode).map((g) => (
               <li key={g.title}>
                 <strong>{g.title}</strong>
                 <span>{g.body}</span>

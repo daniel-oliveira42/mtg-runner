@@ -132,8 +132,7 @@ export function DeckPicker({
             <h2 className="deckhero__name">{chosen.name}</h2>
             <div className="deckhero__facts">
               <ColorPips colors={chosen.colorIdentity} />
-              <span>
-                {chosen.stats.total}{' '}{tr("cartas ·")}{' '}{chosen.stats.scripted}{tr("scriptadas")}</span>
+              <span>{tr("{0} cartas", [chosen.stats.total])}</span>
             </div>
           </div>
           {chosenBundle ? (
@@ -163,6 +162,7 @@ export function DeckPicker({
             onSelect={() => setSelected(i)}
             onHover={(on) => setHovered(on ? i : null)}
             onView={bundles[opt.index] ? () => setViewing(opt.index) : undefined}
+            scripted={false}
           />
         ))}
       </div>

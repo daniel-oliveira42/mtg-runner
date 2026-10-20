@@ -17,6 +17,7 @@ import {
   type SendResult,
 } from '../game/bugReport';
 import { Dialog } from './Dialog';
+import { displayVersion } from '../game/changelog';
 
 const REPORTER_KEY = 'mesao.reporter';
 
@@ -212,7 +213,7 @@ export function ReportBug({
                 <summary>{tr("Diagnóstico anexado")}</summary>
                 <pre className="report-bug__pre">
                   {[
-                    tr("versão {0}", [APP_VERSION]),
+                    tr("versão {0}", [displayVersion(APP_VERSION)]),
                     built.seed !== null ? `seed ${built.seed}` : tr("sem seed"),
                     tr("modo {0}", [mode ?? 'lobby']),
                     seat !== null ? tr("assento {0}", [seat]) : null,

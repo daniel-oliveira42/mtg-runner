@@ -261,6 +261,6 @@ export function manaPoolOf(view: PlayerView, seat: Seat): Partial<Record<string,
   if (!p) return {};
   if (view.play !== 'table') return p.mana ?? {};
   const out: Record<string, number> = {};
-  for (const [counter, n] of Object.entries(p.counters)) if (counter.startsWith(tr("mana:")) && n > 0) out[counter.slice(5)] = n;
+  for (const [counter, n] of Object.entries(p.counters)) if (counter.startsWith('mana:') && n > 0) out[counter.slice(5)] = n;
   return out;
 }
