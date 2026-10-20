@@ -24,7 +24,7 @@
 | Botão do meio | ping (mantém) |
 | Hover / Alt | inspetor / ampliar (mantém) |
 | Arrastar | mover, com a doca de destinos no topo (mantém). Equipamento sobre criatura anexa |
-| Shift+arrastar ou W sobre a carta | seta de ataque ou bloqueio (W: clicar no alvo depois) |
+| Arrastar com o botão direito, Shift+arrastar ou W sobre a carta | seta de ataque ou bloqueio (W: clicar no alvo depois; clique direito sem arrastar abre o menu) |
 | Marquee | só começa em área vazia do campo; nunca na mão, na barra ou nas docas |
 | Ctrl/Cmd+clique | alterna a carta na seleção |
 | Esc | sobe uma escada: gesto em curso → menu/popover → folha ou diálogo (folhas de grimório **minimizam**, nunca descartam escolhas) → seleção → foco de jogador |
