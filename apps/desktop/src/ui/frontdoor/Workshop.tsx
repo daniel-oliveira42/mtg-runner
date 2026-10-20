@@ -16,6 +16,7 @@ import { Icon } from '../Icon';
 import { ColorPips } from './DeckTile';
 import { DeckBuilder, type PlayMode } from './DeckBuilder';
 import { Frame } from './Frame';
+import { DecklistFormats } from './DecklistFormats';
 
 type Starting = null | 'paste';
 
@@ -141,9 +142,10 @@ export function Workshop({
             onChange={(e) => setPasted(e.target.value)}
             rows={10}
             spellCheck={false}
-            placeholder={tr("// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n35 Island")}
+            placeholder={tr("1 Nome do comandante\n\n1 Sol Ring\n35 Island")}
             autoFocus
           />
+          <DecklistFormats />
           <button type="button" className="btn-hero btn-hero--sm" disabled={!pasted.trim()} onClick={fromPaste}>{tr("Abrir na Oficina")}</button>
         </div>
       ) : null}

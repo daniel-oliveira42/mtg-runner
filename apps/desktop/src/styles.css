@@ -1549,6 +1549,27 @@ button:disabled {
   color: var(--muted);
 }
 
+.decklist-formats {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.decklist-formats strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.decklist-formats ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.customdeck__body .customdeck__warn {
+  margin-top: 2px;
+  color: #f0b8c2;
+}
+
 .pastedeck__missing {
   margin: 6px 0 0;
   padding-left: 18px;

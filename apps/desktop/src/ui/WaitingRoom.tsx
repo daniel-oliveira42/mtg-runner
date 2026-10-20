@@ -32,6 +32,7 @@ import { Frame } from './frontdoor/Frame';
 import { DeckTile } from './frontdoor/DeckTile';
 import { DeckViewer } from './frontdoor/DeckViewer';
 import { AwayFor } from './AwayFor';
+import { DecklistFormats } from './frontdoor/DecklistFormats';
 
 export type BundleOption = {
   index: number;
@@ -39,7 +40,12 @@ export type BundleOption = {
   stats?: { total: number; distinct: number; scripted: number; unscripted: number };
 };
 
-export type CustomDeckStats = { name: string; stats: NonNullable<BundleOption['stats']> };
+export type CustomDeckStats = {
+  name: string;
+  stats: NonNullable<BundleOption['stats']>;
+  /** absent from a room deployed before the lobby counted them */
+  commanders?: number;
+};
 
 /** A seat of the running game, as the room shows it to the invite (room.ts `gameSeats`). */
 export type GameSeat = {
@@ -680,6 +686,9 @@ export function WaitingRoom({
                 <strong>{myCustomDeck.name}</strong>
                 <span>
                   {myCustomDeck.stats.total}{' '}{tr("cartas ·")}{' '}{myCustomDeck.stats.scripted}{tr("scriptadas")}</span>
+                {myCustomDeck.commanders === 0 ? (
+                  <span className="customdeck__warn">{tr("Sem comandante: confira o formato da lista e cole de novo.")}</span>
+                ) : null}
               </span>
               <button
                 type="button"
@@ -746,9 +755,10 @@ export function WaitingRoom({
                     value={decklistText}
                     disabled={claiming || locked}
                     onChange={(e) => setDecklistText(e.target.value)}
-                    placeholder={tr("// commander\n1 Nome do comandante\n// deck\n1 Sol Ring\n...")}
+                    placeholder={tr("1 Nome do comandante\n\n1 Sol Ring\n1 Arcane Signet\n...")}
                     aria-label={tr("Sua decklist (assento {0})", [claimed.seat])}
                   />
+                  <DecklistFormats />
                   <div className="pastedeck__foot">
                     <span className="pastedeck__hint">{tr("Export do Moxfield/Archidekt com (SET) número traz a arte daquela impressão.")}</span>
                     <button type="button" className="btn-hero" disabled={claiming || locked || !decklistText.trim()} onClick={resolveDecklistText}>
