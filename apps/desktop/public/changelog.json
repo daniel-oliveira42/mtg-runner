@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.84+936ae89",
+    "date": "2026-10-20T04:03:22.323Z",
+    "highlights": [
+      "Na mesa manual, arrastar uma permanente com o botão direito desenha a seta de ataque ou bloqueio"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.83+fa22892",
     "date": "2026-10-20T03:48:30.162Z",
     "highlights": [],
@@ -232,14 +240,6 @@
     "highlights": [],
     "fixes": [
       "Na mesa manual, duplo clique vira uma vez só, o Kit fecha com Z e o enjoo de invocação some"
-    ]
-  },
-  {
-    "version": "0.0.54+e5796a9",
-    "date": "2026-10-15T20:14:00.979Z",
-    "highlights": [],
-    "fixes": [
-      "Cada jogador olha o próprio grimório ao mesmo tempo, sem travar a mesa"
     ]
   }
 ]
