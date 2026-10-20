@@ -17,7 +17,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Mous
 import type { Action, ObjectId, ObjectView, PlayerView } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { menuCard, MOVES, STACK_MOVE, Flyout, MARGIN, MenuKey, moveKey } from './CardMenu';
-import { CARD_KEY, type CardKey } from './tableKeymap';
+import { cardKeyLabel, keymapOf, type CardKey } from './tableKeymap';
+import { useKeyPrefs } from '../game/keyPrefs';
 import { choosingTargets } from './CardActions';
 import { useDismiss } from './useDismiss';
 import { COUNTER_LABEL } from './format';
@@ -115,6 +116,7 @@ export function BatchMenu({
     };
   }, [onClose]);
 
+  const keymap = keymapOf(useKeyPrefs());
   if (cards.length < 2) return null;
 
   const you = table.youSeat;
@@ -124,7 +126,7 @@ export function BatchMenu({
   const stuckIds = new Set(onBf.filter((c) => c.modifiers.some((m) => m.flags?.includes('doesntUntap'))).map((c) => c.objectId));
   const copyable = cards.filter((c) => c.zone !== 'hand');
   const tableMode = view.play === 'table';
-  const keyOf = (k: CardKey | undefined) => (tableMode && k ? CARD_KEY[k] : undefined);
+  const keyOf = (k: CardKey | undefined) => (tableMode && k ? cardKeyLabel(k, keymap) : undefined);
   const transformable = cards.filter((c) => (view.defs[c.oracleId]?.faces.length ?? 1) > 1);
   const zonesSeen = new Set(cards.map((c) => c.zone));
 

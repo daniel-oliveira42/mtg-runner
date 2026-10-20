@@ -17,6 +17,8 @@ import { GodPanel } from './ui/Inspector';
 import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
 import { TokenDialog, type TokenDialogOpen } from './ui/TokenDialog';
+import { newMacroId, type Macro } from './game/keyPrefs';
+import { tokenMacro } from './ui/MacroEditor';
 import { useDeckEmblems, useDeckTokens } from './game/deckTokens';
 import { HelpPanel } from './ui/HelpPanel';
 import { SettingsPanel } from './ui/SettingsPanel';
@@ -63,7 +65,12 @@ export function App() {
   const [inspected, setInspected] = useState<InspectedCard | null>(null);
   const { node, interaction, yourMove, dockStartsOpen } = usePrompt(table, setInspected);
   const [manual, setManual] = useState(false);
-  const closeManual = useCallback(() => setManual(false), []);
+  // the token window's "Guardar como macro" opens the kit straight into the macro editor
+  const [macroDraft, setMacroDraft] = useState<Macro | undefined>(undefined);
+  const closeManual = useCallback(() => {
+    setManual(false);
+    setMacroDraft(undefined);
+  }, []);
   const [tokens, setTokens] = useState<TokenDialogOpen | null>(null);
   const closeTokens = useCallback(() => setTokens(null), []);
   const deckTokens = useDeckTokens(source);
@@ -204,13 +211,14 @@ export function App() {
         setHelp(false);
         setSettingsOpen(false);
         setTokens(null);
-      }
+      } else setMacroDraft(undefined);
       return !m;
     });
   }, []);
   // N, the kit's "Nova ficha…" and a card's "Criar ficha…" (polimento 1.4b): the token window takes the kit's place
   const openTokens = useCallback((open: TokenDialogOpen = {}) => {
     setManual(false);
+    setMacroDraft(undefined);
     setHelp(false);
     setSettingsOpen(false);
     setTokens(open);
@@ -339,9 +347,24 @@ export function App() {
         }
         aside={view && <GodPanel view={view} />}
       />
-      {manual && view && <ManualPanel table={table} view={view} deckEmblems={deckEmblems} onClose={closeManual} onNewToken={() => openTokens()} />}
+      {manual && view && (
+        <ManualPanel table={table} view={view} deckTokens={deckTokens} deckEmblems={deckEmblems} editMacro={macroDraft} onClose={closeManual} onNewToken={() => openTokens()} />
+      )}
       {tokens && view?.players[table.youSeat]?.manualAllowed && (
-        <TokenDialog key={tokens.fromCard ?? 'kit'} table={table} view={view} deckTokens={deckTokens} deckEmblems={deckEmblems} open={tokens} onClose={closeTokens} />
+        <TokenDialog
+          key={tokens.fromCard ?? 'kit'}
+          table={table}
+          view={view}
+          deckTokens={deckTokens}
+          deckEmblems={deckEmblems}
+          open={tokens}
+          onClose={closeTokens}
+          onSaveAsMacro={view.play === 'table' ? (token, count) => {
+            closeTokens();
+            setMacroDraft(tokenMacro(newMacroId(), token, count));
+            setManual(true);
+          } : undefined}
+        />
       )}
       {help && <HelpPanel onClose={closeHelp} onTutorial={openTutorial} tableMode={view?.play === 'table'} />}
       {settingsOpen && <SettingsPanel onClose={closeSettings} onTutorial={openTutorial} />}

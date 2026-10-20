@@ -41,9 +41,28 @@ export interface Assist {
   steps: AssistStep[];
 }
 
+/** The steps that act on a card — an assist's own card. A table macro has none. */
+type CardStepKind = 'counters' | 'tapSelf' | 'moveSelf' | 'modifySelf' | 'copySelf';
+const CARD_STEPS: ReadonlySet<AssistStep['do']> = new Set<CardStepKind>(['counters', 'tapSelf', 'moveSelf', 'modifySelf', 'copySelf']);
+
+/** A step a table macro may hold: the table's, not a card's. */
+export type MacroStep = Exclude<AssistStep, { do: CardStepKind }>;
+
+export function isCardStep(step: AssistStep): step is Extract<AssistStep, { do: CardStepKind }> {
+  return CARD_STEPS.has(step.do);
+}
+
 /** The `manual.*` actions an assist stands for, for `seat` clicking it on card `objectId`. */
 export function expandAssist(view: PlayerView, seat: Seat, objectId: ObjectId, assist: Assist): Action[] {
-  const card = [
+  return expandSteps(view, seat, assist.steps, objectId);
+}
+
+/**
+ * The `manual.*` actions `steps` stand for, for `seat`. The card steps act on
+ * `objectId` and are skipped without one.
+ */
+export function expandSteps(view: PlayerView, seat: Seat, steps: readonly AssistStep[], objectId?: ObjectId): Action[] {
+  const card = objectId === undefined ? undefined : [
     ...view.battlefield,
     ...view.zones.flatMap((z) => [...z.graveyard, ...z.command, ...z.exile.filter((c) => !('hidden' in c)), ...z.hand.filter((c) => !('hidden' in c))]),
   ].find((c) => c.objectId === objectId) as { counters: Record<string, number> } | undefined;
@@ -51,10 +70,11 @@ export function expandAssist(view: PlayerView, seat: Seat, objectId: ObjectId, a
   const opponents = alive.filter((p) => p.seat !== seat).map((p) => p.seat);
   const out: Action[] = [];
 
-  for (const step of assist.steps) {
+  for (const step of steps) {
+    if (isCardStep(step) && objectId === undefined) continue;
     switch (step.do) {
       case 'createToken':
-        for (let i = 0; i < (step.count ?? 1); i++) out.push({ type: 'manual.createToken', seat, token: step.token });
+        out.push({ type: 'manual.createToken', seat, token: step.token, ...(step.count && step.count > 1 ? { count: step.count } : {}) });
         break;
       case 'adjustLife': {
         const who = step.who === 'you' ? [seat] : step.who === 'opponents' ? opponents : alive.map((p) => p.seat);
@@ -85,20 +105,20 @@ export function expandAssist(view: PlayerView, seat: Seat, objectId: ObjectId, a
         break;
       case 'counters': {
         const now = card?.counters[step.counter] ?? 0;
-        out.push({ type: 'manual.setCounters', seat, objectId, counter: step.counter, count: Math.max(0, now + step.delta) });
+        out.push({ type: 'manual.setCounters', seat, objectId: objectId!, counter: step.counter, count: Math.max(0, now + step.delta) });
         break;
       }
       case 'tapSelf':
-        out.push({ type: 'manual.tap', seat, objectId, tapped: step.tapped });
+        out.push({ type: 'manual.tap', seat, objectId: objectId!, tapped: step.tapped });
         break;
       case 'moveSelf':
-        out.push({ type: 'manual.moveCard', seat, objectId, to: step.to, ...(step.faceDown ? { faceDown: true } : {}) });
+        out.push({ type: 'manual.moveCard', seat, objectId: objectId!, to: step.to, ...(step.faceDown ? { faceDown: true } : {}) });
         break;
       case 'modifySelf':
         out.push({
           type: 'manual.addModifier',
           seat,
-          objectId,
+          objectId: objectId!,
           modifier: {
             ...(step.power !== undefined ? { power: step.power } : {}),
             ...(step.toughness !== undefined ? { toughness: step.toughness } : {}),
@@ -110,7 +130,7 @@ export function expandAssist(view: PlayerView, seat: Seat, objectId: ObjectId, a
         });
         break;
       case 'copySelf':
-        out.push({ type: 'manual.copyToken', seat, objectId, ...(step.count ? { count: step.count } : {}), ...(step.overrides ? { overrides: step.overrides } : {}) });
+        out.push({ type: 'manual.copyToken', seat, objectId: objectId!, ...(step.count ? { count: step.count } : {}), ...(step.overrides ? { overrides: step.overrides } : {}) });
         break;
       case 'playerCounter': {
         const who = step.who === 'you' ? [seat] : opponents;

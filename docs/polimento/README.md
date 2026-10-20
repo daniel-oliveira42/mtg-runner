@@ -95,7 +95,7 @@ decisão se apoia nos sete decks atuais; eles servem só como amostra de teste.
 | R12 | Grimório: uma sessão por assento, simultâneas; nada trava o Kit alheio; mudar de fase ou passar o turno não fecha sessão de ninguém | rodada 4 |
 | R13 | Próxima partida volta à sala com os decks anteriores marcados; troca opcional; assento ausente fica livre | rodada 4 |
 | R14 | Volta à partida: automática no mesmo navegador; em outro aparelho, o convite oferece "Voltar ao assento de X"; queda percebida em segundos | rodada 4 |
-| R15 | Teclado: a tecla age na carta sob o mouse ou na seleção, com padrões próximos do EDHPlay e a tecla escrita no menu; sem tela de reconfigurar por ora | rodada 5 |
+| R15 | Teclado: a tecla age na carta sob o mouse ou na seleção, com padrões próximos do EDHPlay e a tecla escrita no menu. Desde 2026-10-20 as teclas se trocam em Configurações, e macros da mesa (vários gestos, um desfazer) ficam no Kit | rodada 5 |
 | R16 | Botão e tecla "Começar turno" (desvira o que pode e compra 1); nunca automático | rodada 5 |
 | R17 | Fichas: sugestões do deck, recentes e formulário livre, com quantidade e controlador; fichas iguais empilham ×N | rodada 5 |
 | R18 | Acompanhar os outros: contorno na cor do autor, relato agrupado e resumo ao voltar à aba | rodada 5 |

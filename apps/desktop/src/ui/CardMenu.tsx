@@ -25,7 +25,8 @@ import { useDismiss } from './useDismiss';
 import { COUNTER_LABEL, fixedProducePips, pipClass, pipGlyph } from './format';
 import { apartTwins, pileOf } from './boardLayout';
 import { joinPile, splitPile, usePileApart } from './pileApart';
-import { CARD_KEY, type CardKey } from './tableKeymap';
+import { cardKeyLabel, keymapOf, type CardKey } from './tableKeymap';
+import { useKeyPrefs } from '../game/keyPrefs';
 import { EditableNumber } from './EditableNumber';
 import { usePtPreview } from './ptPreview';
 import { CounterPicker } from './CounterPicker';
@@ -165,6 +166,7 @@ export function CardMenu({
     };
   }, [onClose]);
 
+  const keymap = keymapOf(useKeyPrefs());
   if (!card) return null;
 
   const you = table.youSeat;
@@ -222,7 +224,7 @@ export function CardMenu({
 
   const src = view.players[you]?.manaSources.find((s) => s.objectId === id);
   const tableMode = view.play === 'table';
-  const keyOf = (k: CardKey | undefined) => (tableMode && k ? CARD_KEY[k] : undefined);
+  const keyOf = (k: CardKey | undefined) => (tableMode && k ? cardKeyLabel(k, keymap) : undefined);
   const produceItem = () => {
     // the hand-played table has no payment pool: tapping a basic land counts its mana instead
     if (tableMode || !onBf || !src || src.debt) return null;

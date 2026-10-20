@@ -11,6 +11,7 @@ import { Dialog } from './Dialog';
 import { LanguagePicker } from './Onboarding';
 import { NicknameField } from './NicknameField';
 import { TurnAlertSettings } from './TurnAlertSettings';
+import { KeysSettings } from './KeysSettings';
 import {
   getSettings,
   subscribeSettings,
@@ -164,6 +165,8 @@ export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; on
             ))}
           </div>
         </section>
+
+        <KeysSettings />
 
         <section className="help-section">
           <h3 className="help-section__title">{tr("Nome da carta na mesa")}</h3>

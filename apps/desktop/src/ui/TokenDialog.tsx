@@ -9,6 +9,9 @@ import { tr } from '../i18n';
  * device (recentTokens.ts). The free form is always there for anything else.
  * A chip only picks — the quantity field takes the focus, so "N, click, 3,
  * Enter" makes three; a double click makes the quantity at once.
+ *
+ * The macro editor opens it to pick a token instead of making one (`onPick`),
+ * and at the table "Guardar como macro" turns the pick into a macro.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { collectTokenSpecs, COLORS, tokenOracleId, type EmblemSpec, type ObjectId, type PlayerView, type Seat, type TokenSpec } from '@mtg-runner/engine';
@@ -51,6 +54,8 @@ export function TokenDialog({
   deckEmblems = [],
   open,
   onClose,
+  onPick,
+  onSaveAsMacro,
 }: {
   table: Table;
   view: PlayerView;
@@ -58,6 +63,10 @@ export function TokenDialog({
   deckEmblems?: readonly EmblemSpec[];
   open: TokenDialogOpen;
   onClose: () => void;
+  /** picking for a macro: nothing is made, the token and count go back */
+  onPick?: (token: TokenSpec, count: number) => void;
+  /** the table's "Guardar como macro": the token and count become a macro */
+  onSaveAsMacro?: (token: TokenSpec, count: number) => void;
 }) {
   const you = table.youSeat;
   const alive = view.players.filter((p) => !p.lost);
@@ -91,9 +100,13 @@ export function TokenDialog({
   const selectedEmblem = pick !== 'free' && pick.row === 'emblem' ? deckEmblems[pick.index] : null;
   const n = /^\d+$/.test(count.trim()) ? Number(count.trim()) : NaN;
   const amount = Number.isInteger(n) && n >= 1 && n <= MAX_COUNT ? n : null;
-  const locked = choosingTargets(table) || !view.players[you]?.manualAllowed || !!view.over;
+  const locked = !onPick && (choosingTargets(table) || !view.players[you]?.manualAllowed || !!view.over);
 
   const create = (token: TokenSpec | null = spec, emblem: EmblemSpec | null = selectedEmblem ?? null) => {
+    if (onPick) {
+      if (token && amount !== null) onPick(token, amount);
+      return;
+    }
     if ((!token && !emblem) || amount === null || locked) return;
     if (emblem) {
       for (let i = 0; i < amount; i++) table.act({ type: 'manual.createEmblem', seat: you, ...emblem, ...(controller !== you ? { controller } : {}) });
@@ -112,7 +125,7 @@ export function TokenDialog({
   const creature = isCreatureKind(free.kind);
 
   return (
-    <Dialog title={tr("Nova ficha")} eyebrow={tr("Fichas · N")} width="wide" className="token-modal" onClose={onClose}>
+    <Dialog title={onPick ? tr("Ficha da macro") : tr("Nova ficha")} eyebrow={onPick ? tr("Macros") : tr("Fichas · N")} width="wide" className="token-modal" onClose={onClose}>
       {locked && <div className="manual__warn">{tr("Indisponível enquanto você escolhe — termine a decisão primeiro")}</div>}
       <form
         className="tokens"
@@ -142,7 +155,7 @@ export function TokenDialog({
               })}
             </TokenRow>
           ))}
-          {deckEmblems.length > 0 && <TokenRow title={tr("Emblemas do seu deck")}>
+          {!onPick && deckEmblems.length > 0 && <TokenRow title={tr("Emblemas do seu deck")}>
             {deckEmblems.map((e, index) => <EmblemChip key={e.artId ?? `${e.name}-${index}`} spec={e} on={pick !== 'free' && pick.row === 'emblem' && pick.index === index}
               onPick={() => { setPick({ row: 'emblem', index }); countRef.current?.focus(); countRef.current?.select(); }} onMake={() => create(null, e)} />)}
           </TokenRow>}
@@ -214,7 +227,7 @@ export function TokenDialog({
               <span>{tr("Quantidade")}</span>
               <input ref={countRef} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} />
             </label>
-            {alive.length > 1 && (
+            {!onPick && alive.length > 1 && (
               <label className="tokens__field">
                 <span>{tr("Controlador")}</span>
                 <select value={controller} onChange={(e) => setController(Number(e.target.value) as Seat)}>
@@ -227,8 +240,17 @@ export function TokenDialog({
               </label>
             )}
             <span className="tokens__what">{selectedEmblem?.name ?? (spec ? tokenTitle(spec) : tr("Escolha uma ficha ou dê um nome"))}</span>
+            {onSaveAsMacro && (
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={!spec || amount === null}
+                title={tr("Uma tecla ou um clique no kit cria esta ficha nesta quantidade")}
+                onClick={() => spec && amount !== null && onSaveAsMacro(spec, amount)}
+              >{tr("Guardar como macro")}</button>
+            )}
             <button type="submit" className="tokens__create" data-tutorial="token-create" disabled={(!spec && !selectedEmblem) || amount === null}>
-              {amount !== null && amount > 1 ? tr("Criar {0}", [amount]) : tr("Criar")} <kbd>⏎</kbd>
+              {onPick ? tr("Usar na macro") : amount !== null && amount > 1 ? tr("Criar {0}", [amount]) : tr("Criar")} <kbd>⏎</kbd>
             </button>
           </div>
         </fieldset>
