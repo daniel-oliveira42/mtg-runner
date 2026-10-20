@@ -3586,14 +3586,6 @@ button:disabled {
   display: none;
 }
 
-.playerbar.is-focusable {
-  cursor: pointer;
-}
-
-.playerbar.is-focusable:hover {
-  outline: 1px solid var(--line);
-}
-
 /* Just an accent: your board is marked by where it sits, under the strips.
    background-image (not the
    shorthand) layers over .seat's own opaque background instead of replacing

@@ -880,8 +880,6 @@ export function PlayerBar({
   manaControls,
   onRemoveEmblem,
   onCommanderDamage,
-  onFocusSeat,
-  focused,
   away,
   seatTools,
   variant,
@@ -901,10 +899,6 @@ export function PlayerBar({
   onRemoveEmblem?: (emblemId: number) => void;
   /** the hand-played table: commander damage this seat took, adjusted by hand */
   onCommanderDamage?: CommanderDamageAdjust;
-  /** click the bar to focus this seat's board (vista) when not picking an attack target */
-  onFocusSeat?: (seat: Seat) => void;
-  /** this seat's board is the one in focus: clicking the bar goes back to the table */
-  focused?: boolean;
   away?: boolean;
   /** your own seat's quick actions at the hand-played table */
   seatTools?: ReactNode;
@@ -958,7 +952,6 @@ export function PlayerBar({
     isLegalAttack(attack.canAttack, attack.planeswalkers, source, { kind: 'player', seat });
   const dropHover = attackDrag?.hoverSeat === seat && legalDrop;
   const targeted = attack !== undefined && [...attack.assignments.values()].includes(seat);
-  const focusable = !!onFocusSeat && !clickable;
   const float = floatingPips(view, seat);
   const floatTotal = float.reduce((n, [, c]) => n + c, 0);
   const noMana = total === 0 && floatTotal === 0;
@@ -981,7 +974,6 @@ export function PlayerBar({
         p.lost ? 'playerbar--lost' : '',
         active ? 'is-active' : '',
         clickable ? 'is-choosable' : '',
-        focusable ? 'is-focusable' : '',
         players?.focused === seat ? 'is-focused' : '',
         droppable ? 'is-droppable' : '',
         dropHover ? 'is-drop-hover' : '',
@@ -990,25 +982,13 @@ export function PlayerBar({
       ]
         .filter(Boolean)
         .join(' ')}
-      onClick={
-        clickable
-          ? () => players!.onPlayer(seat)
-          : focusable
-            ? () => onFocusSeat!(seat)
-            : undefined
-      }
+      onClick={clickable ? () => players!.onPlayer(seat) : undefined}
       title={
         clickable
           ? tr("atacar este jogador")
           : droppable
             ? tr("solte aqui para atacar")
-            : focusable
-              ? focused
-                ? tr("voltar à mesa (Esc)")
-                : you
-                  ? tr("focar: só eu")
-                  : tr("focar {0}", [p.name])
-              : undefined
+            : undefined
       }
     >
       <div className="playerbar__vitals" ref={vitalsRef}>

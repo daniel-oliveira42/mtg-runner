@@ -569,12 +569,11 @@ export function Table({
     you: seat === youSeat,
     away: awaySeats.has(seat) && seat !== youSeat && !view.players[seat]?.lost,
     focused: isFocused(seat),
-    onFocusSeat: onVista ? focusSeat : undefined,
     shuffling: shufflingSeat === seat,
     landsAbove: seat === youSeat && settings.landsPosition === 'acima',
     openField: settings.permanentsDisplay === 'visiveis',
   });
-  // the bar of the board in focus is the way back to the table
+  // The strip's overflow button opens its seat; invoking it again returns to the table.
   const focusSeat = (seat: Seat) => {
     if (!onVista) return;
     if (isFocused(seat)) onVista({ kind: 'mesa' });
@@ -1040,7 +1039,6 @@ interface SeatPanelProps {
   you?: boolean;
   away?: boolean;
   focused?: boolean;
-  onFocusSeat?: (seat: Seat) => void;
   /** this seat's library is being shuffled right now: the event being animated */
   shuffling?: boolean;
   /** your lands above your other permanents (settings, polimento §4.10); the bar stays first and the hand last */
@@ -1063,8 +1061,6 @@ function SeatBar({
   table,
   you,
   away,
-  focused,
-  onFocusSeat,
   shuffling,
   variant,
 }: SeatPanelProps & { variant?: 'strip' }) {
@@ -1089,8 +1085,6 @@ function SeatBar({
           ? (commander, delta, life) => table.act({ type: 'manual.adjustCommanderDamage', seat: table.youSeat, player: seat, commander, delta, life })
           : undefined
       }
-      onFocusSeat={onFocusSeat}
-      focused={focused}
       away={away}
       variant={variant}
       commander={you ? undefined : <OpponentCommander {...zones} seat={seat} />}
