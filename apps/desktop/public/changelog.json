@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.79+3962f0a",
+    "date": "2026-10-20T00:53:58.578Z",
+    "highlights": [
+      "Optimize animation queue and UI components for performance"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.78+a4961a1",
     "date": "2026-10-19T23:07:18.631Z",
     "highlights": [
@@ -232,13 +240,5 @@
     "fixes": [
       "Cartas antigas reimpressas só no MTGO, como Library of Leng, voltam a ser aceitas no servidor"
     ]
-  },
-  {
-    "version": "0.0.49+a4053ca",
-    "date": "2026-10-15T01:30:38.525Z",
-    "highlights": [
-      "Desfazer continua valendo depois que a sala fica um tempo parada"
-    ],
-    "fixes": []
   }
 ]
