@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.99+321b14e",
+    "date": "2026-10-20T22:20:03.212Z",
+    "highlights": [
+      "Cartas que outro jogador mexeu ganham um contorno na cor dele, o relato agrupa compras e buscas, e ao voltar à aba aparece o que aconteceu enquanto você estava fora"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.98+2475ca4",
     "date": "2026-10-20T21:30:35.410Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "date": "2026-10-18T02:29:01.607Z",
     "highlights": [
       "Na mesa manual, quem chega a 0 de vida, 21 de um comandante ou 10 de veneno recebe um aviso para sair ou continuar, e os outros veem um selo na barra"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.69+89c8692",
-    "date": "2026-10-18T01:53:14.834Z",
-    "highlights": [
-      "Na mesa manual, o dano de comandante abre um ajuste no retrato e tira a vida junto, numa linha só no relato"
     ],
     "fixes": []
   }
