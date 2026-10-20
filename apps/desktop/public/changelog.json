@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.83+fa22892",
+    "date": "2026-10-20T03:48:30.162Z",
+    "highlights": [],
+    "fixes": [
+      "Na mesa online, o botão Limpar apaga só as suas setas, não as dos outros jogadores"
+    ]
+  },
+  {
     "version": "0.0.82+dd49bf4",
     "date": "2026-10-20T02:48:54.854Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "highlights": [],
     "fixes": [
       "Cada jogador olha o próprio grimório ao mesmo tempo, sem travar a mesa"
-    ]
-  },
-  {
-    "version": "0.0.53+f49f47b",
-    "date": "2026-10-15T19:16:15.576Z",
-    "highlights": [],
-    "fixes": [
-      "Na Oficina, só dá para salvar ou jogar Goldfish depois de escolher o comandante"
     ]
   }
 ]
