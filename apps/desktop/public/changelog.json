@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.85+f8a94a0",
+    "date": "2026-10-20T04:20:04.750Z",
+    "highlights": [
+      "Na mesa manual, clicar numa seta sua apaga só ela"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.84+936ae89",
     "date": "2026-10-20T04:03:22.323Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "highlights": [],
     "fixes": [
       "Na mesa manual, cliques simultâneos em contadores somam, fichas de cores diferentes não se misturam e o controle emprestado volta ao dono"
-    ]
-  },
-  {
-    "version": "0.0.55+8d2cd08",
-    "date": "2026-10-15T20:38:35.508Z",
-    "highlights": [],
-    "fixes": [
-      "Na mesa manual, duplo clique vira uma vez só, o Kit fecha com Z e o enjoo de invocação some"
     ]
   }
 ]
