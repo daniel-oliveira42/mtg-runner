@@ -685,7 +685,7 @@ export function WaitingRoom({
               <span className="customdeck__body">
                 <strong>{myCustomDeck.name}</strong>
                 <span>
-                  {myCustomDeck.stats.total}{' '}{tr("cartas ·")}{' '}{myCustomDeck.stats.scripted}{tr("scriptadas")}</span>
+                  {play === 'table' ? tr("{0} cartas", [myCustomDeck.stats.total]) : `${myCustomDeck.stats.total} ${tr("cartas ·")} ${myCustomDeck.stats.scripted} ${tr("scriptadas")}`}</span>
                 {myCustomDeck.commanders === 0 ? (
                   <span className="customdeck__warn">{tr("Sem comandante: confira o formato da lista e cole de novo.")}</span>
                 ) : null}
@@ -729,6 +729,7 @@ export function WaitingRoom({
                           disabled={claiming || locked}
                           onSelect={() => pickDeck(opt.index)}
                           onView={bundle ? () => setViewing(opt.index) : undefined}
+                          scripted={play !== 'table'}
                         />
                       );
                     })}

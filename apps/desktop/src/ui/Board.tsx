@@ -1073,7 +1073,7 @@ export function PlayerBar({
   const monarch = view.designations.monarch === seat;
   const initiative = view.designations.initiative === seat;
   // `mana:*` counters are the hand-played table's pool — shown with the mana, not as marks
-  const counters = Object.entries(p.counters).filter(([c, v]) => v > 0 && !c.startsWith(tr("mana:")));
+  const counters = Object.entries(p.counters).filter(([c, v]) => v > 0 && !c.startsWith('mana:'));
   const emblems = view.emblems.filter((e) => e.controller === seat);
   const players = interaction?.players;
   const attack = interaction?.attack;

@@ -33,6 +33,7 @@ export function DeckTile({
   onSelect,
   onHover,
   onView,
+  scripted = true,
 }: {
   card: DeckCard;
   selected?: boolean;
@@ -44,6 +45,8 @@ export function DeckTile({
   onSelect?: () => void;
   onHover?: (hovering: boolean) => void;
   onView?: () => void;
+  /** the automated table's count of scripted cards; the hand-played table shows the deck size */
+  scripted?: boolean;
 }) {
   const classes = ['decktile', selected && 'is-selected', taken && 'is-taken', disabled && 'is-disabled'].filter(Boolean).join(' ');
   return (
@@ -66,7 +69,7 @@ export function DeckTile({
           <span className="decktile__name">{card.name}</span>
           <span className="decktile__meta">
             <ColorPips colors={card.colorIdentity} />
-            <span className="decktile__stats">{card.stats.scripted}{' '}{tr("scriptadas")}</span>
+            <span className="decktile__stats">{scripted ? `${card.stats.scripted} ${tr("scriptadas")}` : tr("{0} cartas", [card.stats.total])}</span>
           </span>
         </span>
       </button>

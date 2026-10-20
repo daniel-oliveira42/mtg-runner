@@ -25,7 +25,7 @@ describe('interface localization', () => {
     }));
     expect(renderPhases()).toContain('Manutenção');
     updateSettings({ language: 'en' });
-    expect(PHASES.map(p => PHASE_LABEL[p])).toEqual(['Upkeep', 'Draw', 'Main', 'Combat', 'Main', 'End']);
+    expect(PHASES.map(p => PHASE_LABEL[p])).toEqual(['Upkeep', 'Draw', 'Main 1', 'Combat', 'Main 2', 'End']);
     expect(renderPhases()).toContain('Upkeep');
     expect(renderPhases()).not.toMatch(/Manutenção|Compra|Principal|Combate|Final/);
     const combat = renderToStaticMarkup(createElement(PhaseBar, {
