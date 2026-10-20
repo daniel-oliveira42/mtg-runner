@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.91+d0d9311",
+    "date": "2026-10-20T14:48:27.586Z",
+    "highlights": [
+      "Add development mode styles and notices for join card and play mode picker"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.90+6d23f17",
     "date": "2026-10-20T05:33:51.122Z",
     "highlights": [],
@@ -230,14 +238,6 @@
     "date": "2026-10-16T18:14:49.931Z",
     "highlights": [
       "Nas configurações você escolhe o tamanho das cartas do seu campo (também com = e −), os terrenos acima ou abaixo das permanentes e a altura da mão"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.61+639db72",
-    "date": "2026-10-16T17:36:12.994Z",
-    "highlights": [
-      "As teclas 1 a 4 focam um jogador e o 0 volta à mesa; a faixa cheia de criaturas rola de lado com um \"+N\" que abre o foco"
     ],
     "fixes": []
   }
