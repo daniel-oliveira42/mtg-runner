@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.81+6a33b70",
+    "date": "2026-10-20T02:18:43.758Z",
+    "highlights": [
+      "Emblemas do deck, como The Ring, podem ser criados com arte, e cópias de fichas mantêm a arte da original",
+      "Update card import process and validation checks"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.80+86a83d2",
     "date": "2026-10-20T01:07:30.359Z",
     "highlights": [
@@ -232,13 +241,5 @@
     "fixes": [
       "Na vista do seu campo, muitas cartas param de tremer e a faixa rola de lado"
     ]
-  },
-  {
-    "version": "0.0.51+7014916",
-    "date": "2026-10-15T03:54:44.259Z",
-    "highlights": [
-      "Botão de desfazer na mesa, com pedido para quem agiu depois aceitar ou recusar"
-    ],
-    "fixes": []
   }
 ]
