@@ -1308,28 +1308,32 @@ button:disabled {
   font-weight: 400;
 }
 
-.firstplayerpicker__opt--development {
-  padding-top: 116px;
-}
-
 .firstplayerpicker__options--play-mode > .firstplayerpicker__opt {
   align-content: start;
 }
 
-.firstplayerpicker__opt--development > .firstplayerpicker__icon {
-  position: absolute;
-  top: 12px;
-  left: 12px;
+/* the option keeps the others' layout (icon beside title and hint); a small ribbon sits in the corner */
+.firstplayerpicker__opt--development .development-ribbon {
+  width: 132px;
+  height: 84px;
+}
+
+.firstplayerpicker__opt--development .development-ribbon__text {
+  top: 28px;
+  right: -48px;
+  width: 200px;
+  padding: 3px 0;
+  font-size: 8px;
 }
 
 .firstplayerpicker__opt--development > .firstplayerpicker__title,
-.firstplayerpicker__opt--development > .firstplayerpicker__hint,
-.firstplayerpicker__opt--development > .development-notice {
-  grid-column: 1 / -1;
+.firstplayerpicker__opt--development > .firstplayerpicker__hint {
+  margin-right: 84px;
 }
 
 .firstplayerpicker__opt--development > .development-notice {
-  margin: 8px 0 0;
+  grid-column: 2;
+  margin: 6px 0 0;
 }
 
 /* ---------------------------------------------------------------- waiting room */
