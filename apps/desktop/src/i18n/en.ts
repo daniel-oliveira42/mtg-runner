@@ -1628,4 +1628,12 @@ export const en = {
   "tem outra face — segure Alt para ver": "has another face — hold Alt to see it",
   "Em desenvolvimento": "In development",
   "Modo experimental, ainda incompleto e sem polimento. O foco atual é a mesa manual.": "Experimental mode, still incomplete and unpolished. The current focus is the manual table.",
+  "Passar turno": "Pass turn",
+  "Fim do turno atual": "End of current turn",
+  "Antes do meu turno": "Before my turn",
+  "Ação / etapa final": "Action / end step",
+  "Passar o restante do turno atual e parar no início do próximo turno": "Pass the rest of the current turn and stop at the beginning of the next turn",
+  "Parar na sua prioridade na etapa final do turno atual": "Stop when you have priority in the current turn’s end step",
+  "Parar na etapa final do último jogador antes do seu próximo turno": "Stop in the end step of the last player before your next turn",
+  "Parar em uma mágica, habilidade na pilha ou ataque adversário, ou na próxima etapa final": "Stop at an opponent’s spell, ability on the stack or attack, or at the next end step",
 } as const;

@@ -142,7 +142,7 @@ export function deckSections(bundle: DeckBundle): DeckSection[] {
     const entries = groups.get(key);
     if (!entries) return [];
     entries.sort(byCostThenName);
-    return [{ key, label: SECTION_LABEL[key], count: entries.reduce((n, e) => n + e.count, 0), entries }];
+    return [{ key, get label() { return SECTION_LABEL[key]; }, count: entries.reduce((n, e) => n + e.count, 0), entries }];
   });
 }
 

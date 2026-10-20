@@ -1,4 +1,5 @@
 import type { Seat } from '@mtg-runner/engine';
+import { getSettings } from './settings';
 import type { Fact } from './narrative';
 import type { RewindAnchor, RewindOutcome } from './protocol';
 
@@ -40,7 +41,7 @@ export interface UndoSummary {
 
 export function summarizeUndo(facts: readonly Fact[], by: Seat): UndoSummary {
   return {
-    first: facts[0]?.text ?? null,
+    first: facts[0]?.translations?.[getSettings().language]?.text ?? facts[0]?.text ?? null,
     count: facts.length,
     others: facts.filter((f) => f.seat !== null && f.seat !== by),
   };

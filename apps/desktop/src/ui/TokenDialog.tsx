@@ -77,9 +77,9 @@ export function TokenDialog({
     const def = card ? view.defs[card.oracleId] : undefined;
     const fromCard = def ? collectTokenSpecs(def) : [];
     const all: Row[] = [
-      { key: 'card', title: tr("Desta carta"), specs: fromCard },
-      { key: 'deck', title: tr("Do seu deck"), specs: [...deckTokens] },
-      { key: 'recent', title: tr("Recentes"), specs: recents },
+      { key: 'card', get title() { return tr("Desta carta"); }, specs: fromCard },
+      { key: 'deck', get title() { return tr("Do seu deck"); }, specs: [...deckTokens] },
+      { key: 'recent', get title() { return tr("Recentes"); }, specs: recents },
     ];
     return all.filter((r) => r.specs.length > 0);
   }, [card, view.defs, deckTokens, recents]);

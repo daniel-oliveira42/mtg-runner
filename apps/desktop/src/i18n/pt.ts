@@ -1,6 +1,14 @@
 import type { en } from './en';
 /** Brazilian Portuguese, with the table's shared glossary. */
 export const pt: Record<keyof typeof en, string> = {
+  "Passar turno": "Passar turno",
+  "Fim do turno atual": "Fim do turno atual",
+  "Antes do meu turno": "Antes do meu turno",
+  "Ação / etapa final": "Ação / etapa final",
+  "Passar o restante do turno atual e parar no início do próximo turno": "Passar o restante do turno atual e parar no início do próximo turno",
+  "Parar na sua prioridade na etapa final do turno atual": "Parar na sua prioridade na etapa final do turno atual",
+  "Parar na etapa final do último jogador antes do seu próximo turno": "Parar na etapa final do último jogador antes do seu próximo turno",
+  "Parar em uma mágica, habilidade na pilha ou ataque adversário, ou na próxima etapa final": "Parar em uma mágica, habilidade na pilha ou ataque adversário, ou na próxima etapa final",
   "Trocar a tecla de {0}": "Trocar a tecla de {0}",
   "sem tecla": "sem tecla",
   "Aperte a nova tecla de {0}; Esc cancela": "Aperte a nova tecla de {0}; Esc cancela",

@@ -60,7 +60,7 @@ export function groupTargets(view: PlayerView, legal: readonly Target[], you: Se
   for (const seat of seats) {
     groups.push({
       key: `seat-${seat}`,
-      get label() { return seat === you ? tr("Seu campo") : tr("Campo de {0}", [view.players[seat]?.name ?? `assento ${seat}`]); },
+      get label() { return seat === you ? tr("Seu campo") : tr("Campo de {0}", [view.players[seat]?.name ?? tr("assento {0}", [seat])]); },
       hue: seat,
       targets: bySeat.get(seat)!.sort(byTypeThenName).map((x) => x.target),
     });

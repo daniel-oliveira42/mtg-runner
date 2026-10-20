@@ -7,9 +7,63 @@ import { errorMessage } from '../src/i18n/errors';
 import { DEFAULT_SETTINGS, updateSettings } from '../src/game/settings';
 import { NarrativeStore } from '../src/game/narrative';
 import { REPORT_KINDS } from '../src/game/bugReport';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SKIP_AHEAD_OPTIONS as HOST_SKIP_AHEAD_OPTIONS } from '@mtg-runner/host';
+import { PHASE_LABEL, PHASES, SKIP_AHEAD_OPTIONS } from '../src/game/autoPass';
+import { PhaseBar, TableStepBar } from '../src/ui/PhaseBar';
+import { addCard, buildSections, deckWarnings, emptyDeck } from '../src/game/deckBuild';
+import { deckSections } from '../src/game/deckGallery';
+import { BUNDLES } from '../src/game/setup';
+import { summarizeUndo } from '../src/game/undo';
 
 afterEach(() => updateSettings(DEFAULT_SETTINGS));
 describe('interface localization', () => {
+  it('renders phases and combat substeps in the selected language after modules are loaded', () => {
+    const renderPhases = () => renderToStaticMarkup(createElement(PhaseBar, {
+      step: 'upkeep', combatDamageSubstep: null, stops: new Set<never>(), onToggle: () => {}, yourPriority: true,
+    }));
+    expect(renderPhases()).toContain('Manutenção');
+    updateSettings({ language: 'en' });
+    expect(PHASES.map(p => PHASE_LABEL[p])).toEqual(['Upkeep', 'Draw', 'Main', 'Combat', 'Main', 'End']);
+    expect(renderPhases()).toContain('Upkeep');
+    expect(renderPhases()).not.toMatch(/Manutenção|Compra|Principal|Combate|Final/);
+    const combat = renderToStaticMarkup(createElement(PhaseBar, {
+      step: 'combatDamage', combatDamageSubstep: 'first', stops: new Set<never>(), onToggle: () => {}, yourPriority: true,
+    }));
+    expect(combat).toContain('Attackers');
+    expect(combat).toContain('Blockers');
+    expect(combat).not.toMatch(/Atacantes|Bloqueadores|Dano/);
+    const manual = renderToStaticMarkup(createElement(TableStepBar, { step: 'draw', canMove: true, onSet: () => {} }));
+    expect(manual).toContain('Draw');
+    expect(manual).not.toMatch(/Manutenção|Compra|Combate/);
+    updateSettings({ language: 'pt-BR' });
+    expect(renderPhases()).toContain('Manutenção');
+  });
+  it('translates auto-pass labels and tooltips without changing host command identifiers or shortcuts', () => {
+    expect(SKIP_AHEAD_OPTIONS.map(({ mode, key }) => ({ mode, key })))
+      .toEqual(HOST_SKIP_AHEAD_OPTIONS.map(({ mode, key }) => ({ mode, key })));
+    expect(SKIP_AHEAD_OPTIONS[0]!.label).toBe('Passar turno');
+    updateSettings({ language: 'en' });
+    expect(SKIP_AHEAD_OPTIONS.map(o => o.label)).toEqual(['Pass turn', 'End of current turn', 'Before my turn', 'Action / end step']);
+    for (const option of SKIP_AHEAD_OPTIONS) expect(option.title).toMatch(/^(Pass|Stop) /);
+    updateSettings({ language: 'pt-BR' });
+    expect(SKIP_AHEAD_OPTIONS[0]!.label).toBe('Passar turno');
+  });
+  it('refreshes cached deck section labels and fully translates deck warnings', () => {
+    const deck = addCard(emptyDeck('locale-test', 0), { name: 'Test Bear', typeLine: 'Creature — Bear', cmc: 2, colorIdentity: [] }, 0);
+    const sections = buildSections(deck);
+    const gallery = deckSections(BUNDLES[0]!);
+    const warnings = deckWarnings(deck);
+    expect(sections[0]!.label).toBe('Criaturas');
+    const galleryLabels = gallery.map(s => s.label);
+    updateSettings({ language: 'en' });
+    expect(sections[0]!.label).toBe('Creatures');
+    expect(gallery.map(s => s.label)).not.toEqual(galleryLabels);
+    expect(warnings.find(w => w.kind === 'size')!.text).not.toMatch(/Falta|Faltam/);
+    const unknown = deckWarnings({ ...deck, meta: {} }).find(w => w.kind === 'unknown')!.text;
+    expect(unknown).not.toMatch(/\bela\b|\belas\b/);
+  });
   it('has matching catalogs, interpolation and real plural selection', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(pt).sort());
     expect(tr('Turno {0}', [3], 'en')).toBe('Turn 3');
@@ -55,5 +109,6 @@ describe('interface localization', () => {
     expect(fact.translations?.en.spans?.some(span => span.kind === 'card')).toBe(false);
     updateSettings({ language: 'en' });
     expect(store.getSnapshot().turns[0]!.facts[0]).toBe(fact);
+    expect(summarizeUndo([fact], 0).first).toBe(fact.translations!.en.text);
   });
 });

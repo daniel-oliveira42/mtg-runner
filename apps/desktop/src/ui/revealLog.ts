@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { getSettings } from '../game/settings';
 /**
  * Past reveals archived in the seat-scoped narrative — what the table can still
  * consult after an end-of-turn grant expires (RevealSheet). Each moment is
@@ -25,7 +26,7 @@ export function revealMoments(narrative: NarrativeSnapshot): RevealMoment[] {
   return out.reverse();
 }
 
-const fold = (s: string) => s.toLocaleLowerCase('pt-BR');
+const fold = (s: string) => s.toLocaleLowerCase(getSettings().language);
 
 /** By who revealed and by card name, the fact's text or the turn number. */
 export function filterMoments(
@@ -37,7 +38,7 @@ export function filterMoments(
     (m) =>
       (seat === null || m.reveal.by === seat) &&
       (!q ||
-        fold(m.fact.text).includes(q) ||
+        fold(m.fact.translations?.[getSettings().language]?.text ?? m.fact.text).includes(q) ||
         m.reveal.cards.some((c) => fold(c.name).includes(q)) ||
         tr("turno {0}", [m.turn.number]).includes(q)),
   );

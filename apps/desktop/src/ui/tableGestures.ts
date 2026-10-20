@@ -119,7 +119,7 @@ export function dragSources(
 
 function names(view: PlayerView, seats: Map<Seat, number>, you: Seat): string {
   return [...seats]
-    .map(([seat, n]) => `${seat === you ? tr("sua") : tr("de {0}", [view.players[seat]?.name ?? `assento ${seat}`])}${seats.size > 1 ? ` (${n})` : ''}`)
+    .map(([seat, n]) => `${seat === you ? tr("sua") : tr("de {0}", [view.players[seat]?.name ?? tr("assento {0}", [seat])])}${seats.size > 1 ? ` (${n})` : ''}`)
     .join(', ');
 }
 

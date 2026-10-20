@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, updateSettings } from '../src/game/settings';
 import type { Fact, FactReveal, FactTurn, NarrativeSnapshot } from '../src/game/narrative';
 import { filterMoments, revealCardCount, revealMoments, revealSeats, revealZoneLabel } from '../src/ui/revealLog';
+
+afterEach(() => updateSettings(DEFAULT_SETTINGS));
 
 const card = (name: string, zone: 'hand' | 'library' | 'exile' = 'hand') => ({ name, oracleId: name, faceIndex: 0, zone });
 
@@ -49,6 +52,18 @@ describe('filterMoments', () => {
   });
   it('finds a turn', () => {
     expect(filterMoments(moments, { seat: null, query: 'turno 1' }).map((m) => m.id)).toEqual([1]);
+  });
+  it('searches translated history in the selected language, with a fallback for older facts', () => {
+    const translated = fact(20, 'Ana revelou uma carta', reveal({ by: 0, cards: [card('Plains')] }), {
+      translations: { 'pt-BR': { text: 'Ana revelou uma carta' }, en: { text: 'Ana reveals a card' } },
+    });
+    const moments = revealMoments(snap([turn(20, 1, [translated, plains])]));
+    updateSettings({ language: 'en' });
+    expect(filterMoments(moments, { seat: null, query: 'REVEALS' }).map(m => m.id)).toEqual([20]);
+    expect(filterMoments(moments, { seat: null, query: 'turn 1' })).toHaveLength(2);
+    expect(filterMoments(moments, { seat: null, query: 'revelou' }).map(m => m.id)).toEqual([1]);
+    updateSettings({ language: 'pt-BR' });
+    expect(filterMoments(moments, { seat: null, query: 'revelou' })).toHaveLength(2);
   });
 });
 

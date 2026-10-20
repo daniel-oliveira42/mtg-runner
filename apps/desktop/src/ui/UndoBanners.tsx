@@ -1,4 +1,4 @@
-import { plural, tr } from '../i18n';
+import { plural, tr, useLanguage } from '../i18n';
 /**
  * Undo with consent (§4.5): the open request as each seat sees it — the
  * requester can cancel, the seats it waits on accept or refuse, everyone else
@@ -10,6 +10,7 @@ import type { Table } from '../game/useTable';
 import { summarizeUndo, type UndoNotice } from '../game/undo';
 
 export function UndoBanners({ table, view }: { table: Table; view: PlayerView }) {
+  const language = useLanguage();
   const name = (s: Seat) => view.players[s]?.name ?? tr("assento {0}", [s]);
   const names = (seats: readonly Seat[]) => seats.map(name).join(', ');
   const you = table.youSeat;
@@ -33,7 +34,7 @@ export function UndoBanners({ table, view }: { table: Table; view: PlayerView })
               <span className="undo-request__also">
                 {tr("Também volta:")}
                 <ul>
-                  {summary.others.map((f) => <li key={f.id}>{f.text}</li>)}
+                  {summary.others.map((f) => <li key={f.id}>{f.translations?.[language]?.text ?? f.text}</li>)}
                 </ul>
               </span>
             )}

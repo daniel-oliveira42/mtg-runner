@@ -87,7 +87,7 @@ function whereLabel(view: PlayerView, you: Seat, card: ObjectView): string {
   // on the battlefield it is the controller's side that matters, anywhere else the owner's zone
   const seat = card.zone === 'battlefield' ? card.controller : card.owner;
   const [zone, yours] = ZONE_LABEL[card.zone] ?? [card.zone, card.zone];
-  return seat === you ? yours : tr("{0} de {1}", [zone, view.players[seat]?.name ?? `assento ${seat}`]);
+  return seat === you ? yours : tr("{0} de {1}", [zone, view.players[seat]?.name ?? tr("assento {0}", [seat])]);
 }
 
 /** The hand-played table's key for a move (tableKeymap.ts): none for the moves it has no key for. */

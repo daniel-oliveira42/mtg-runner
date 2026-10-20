@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { tr, useLanguage } from '../i18n';
 /**
  * Modal for playtest feedback: bugs, rules quirks, UI issues, or suggestions.
  * Free-text "o que aconteceu" is required; diagnostics (seed/log) are an annex.
@@ -65,6 +65,7 @@ export function ReportBug({
   diagnosticLines,
   nameOf,
 }: ReportBugProps) {
+  const language = useLanguage();
   const [kind, setKind] = useState<ReportKind>(initialKind);
   const [what, setWhat] = useState(initialWhat);
   const [reporter, setReporter] = useState(rememberedReporter);
@@ -115,7 +116,7 @@ export function ReportBug({
           nameOf: nameOfRef.current,
         },
       }),
-    [kind, what, reporter, mode, seat, frozenError, frozenLog, frozenDiagnostic],
+    [kind, what, reporter, mode, seat, frozenError, frozenLog, frozenDiagnostic, language],
   );
 
   if (!open) return null;

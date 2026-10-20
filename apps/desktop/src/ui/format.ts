@@ -86,7 +86,7 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
     case 'startingRollMade':
       return tr("{0} rola d20 para começar: {1}", [nameOf(e.seat), e.result]);
     case 'startingRollTied':
-      return tr("empate no dado — {0} rolam de novo", [e.seats.map(nameOf).join(' e ')]);
+      return tr("empate no dado — {0} rolam de novo", [e.seats.map(nameOf).join(tr(" e "))]);
     case 'startingPlayerChosen':
       return e.rule === 'd20' ? tr("{0} tira o maior dado e começa", [nameOf(e.seat)]) : tr("{0} foi sorteado para começar", [nameOf(e.seat)]);
     case 'turnBegan':

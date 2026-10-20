@@ -363,7 +363,7 @@ export function buildSections(deck: BuildDeck): BuildSection[] {
     const rows = groups.get(key);
     if (!rows) return [];
     rows.sort((a, b) => (a.meta?.cmc ?? 0) - (b.meta?.cmc ?? 0) || a.name.localeCompare(b.name));
-    return [{ key, label: SECTION_LABEL[key], count: rows.reduce((n, r) => n + r.count, 0), rows }];
+    return [{ key, get label() { return SECTION_LABEL[key]; }, count: rows.reduce((n, r) => n + r.count, 0), rows }];
   });
 }
 
@@ -376,7 +376,7 @@ export interface DeckWarning {
   cards?: string[];
 }
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+const plural = <T extends string>(n: number, one: T, many: T) => (n === 1 ? one : many);
 
 /** What a Commander table would object to. Nothing here stops the deck from being saved or played. */
 export function deckWarnings(deck: BuildDeck): DeckWarning[] {
@@ -387,8 +387,8 @@ export function deckWarnings(deck: BuildDeck): DeckWarning[] {
     out.push({
       kind: 'size',
       get text() { return diff > 0
-          ? tr("{0} {1} {2} para 100.", [plural(diff, 'Falta', 'Faltam'), diff, plural(diff, tr("carta"), tr("cartas"))])
-          : tr("{0} {1} {2} além de 100.", [plural(-diff, 'Sobra', 'Sobram'), -diff, plural(-diff, tr("carta"), tr("cartas"))]); },
+          ? tr("{0} {1} {2} para 100.", [tr(plural(diff, 'Falta', 'Faltam')), diff, plural(diff, tr("carta"), tr("cartas"))])
+          : tr("{0} {1} {2} além de 100.", [tr(plural(-diff, 'Sobra', 'Sobram')), -diff, plural(-diff, tr("carta"), tr("cartas"))]); },
     });
   }
   if (deck.commanders.length === 0) out.push({ kind: 'no-commander', get text() { return tr("Sem comandante."); } });
@@ -426,7 +426,7 @@ export function deckWarnings(deck: BuildDeck): DeckWarning[] {
   if (unknown.length) {
     out.push({
       kind: 'unknown',
-      get text() { return tr("{0} {1} do Scryfall: curva e avisos não contam com {2}.", [unknown.length, plural(unknown.length, tr("carta sem dados"), tr("cartas sem dados")), plural(unknown.length, 'ela', 'elas')]); },
+      get text() { return tr("{0} {1} do Scryfall: curva e avisos não contam com {2}.", [unknown.length, plural(unknown.length, tr("carta sem dados"), tr("cartas sem dados")), tr(plural(unknown.length, 'ela', 'elas'))]); },
       cards: unknown.map((c) => c.name),
     });
   }
