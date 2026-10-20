@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   arrowheadPoints,
+  arrowShot,
   clipBox,
   cubicArrowPath,
   curveControlPoints,
@@ -231,6 +232,19 @@ describe('edge-to-edge aiming', () => {
   it('fires over a neighbour: leaves by the top unless the shot is level', () => {
     expect(exitToward(card(0, 100), { x: 900, y: -100 }).y).toBe(100);
     expect(exitToward(card(0, 100), { x: 900, y: 152 })).toEqual({ x: 74, y: 152 });
+  });
+
+  it('stays finite when the source and the target collapse onto the same point', () => {
+    // both cards scrolled out below the field: each is a flat line on its bottom edge
+    const field = { left: 0, top: 100, right: 500, bottom: 335 };
+    const source = clipBox({ left: 33, top: 500, right: 107, bottom: 604 }, field);
+    const target = clipBox({ left: 33, top: 380, right: 107, bottom: 484 }, field);
+    const to = edgeToward(target, { x: (source.left + source.right) / 2, y: (source.top + source.bottom) / 2 });
+    const from = exitToward(source, to);
+    expect(from).toEqual({ x: 70, y: 335 });
+    const { d, head } = arrowShot(from, to);
+    expect(d).not.toContain('NaN');
+    expect(head).not.toContain('NaN');
   });
 
   // The playtest case: two of your blockers side by side in one row, the attacker a quadrant over.

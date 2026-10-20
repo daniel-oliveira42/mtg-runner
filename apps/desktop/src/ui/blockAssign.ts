@@ -226,8 +226,10 @@ export function exitToward(box: Box, toward: Point): Point {
   const cy = (box.top + box.bottom) / 2;
   const dx = toward.x - cx;
   const dy = toward.y - cy;
-  // flatter than ~10°: there is no top or bottom to leave by
-  if (Math.abs(dy) < 0.18 * Math.abs(dx)) return edgeToward(box, toward);
+  // flatter than ~10°: there is no top or bottom to leave by. Also catches a
+  // target sitting on the centre — a card and its target both scrolled out
+  // collapse onto the same point of the seat's edge.
+  if (Math.abs(dy) <= 0.18 * Math.abs(dx)) return edgeToward(box, toward);
   const hh = (box.bottom - box.top) / 2;
   return { x: clamp(cx + dx * (hh / Math.abs(dy)), box.left, box.right), y: dy < 0 ? box.top : box.bottom };
 }
