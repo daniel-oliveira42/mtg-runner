@@ -36,6 +36,7 @@ const SEARCH_LABEL: Record<SearchDestination, string> = {
   get graveyard() { return tr("cemitério"); },
   get exile() { return tr("exílio"); },
   get top() { return tr("topo"); },
+  get bottom() { return tr("fundo"); },
 };
 
 const ARRANGE_LABEL: Record<ArrangeDestination, string> = {
@@ -110,6 +111,9 @@ export function LibrarySearchOverlay({
       picks: livePicks.map(([objectId, x]) => ({ objectId, to: x.to, ...(x.tapped ? { tapped: true } : {}) })),
       shuffle: p.mustShuffle || shuffle,
     });
+  // a hand search closes untouched; one a resolving effect asked for must be answered
+  const handSearch = p.origin !== 'effect';
+  const cancel = () => decide({ kind: 'cancel' });
   usePromptPrimary(minimized ? null : confirm);
 
   if (minimized) return <Restore label={tr("Voltar à biblioteca")} onClick={() => setMinimized(false)} />;
@@ -150,6 +154,7 @@ export function LibrarySearchOverlay({
       hero="compact"
       tools={<SourceChip name={sourceName(view, p.origin)} />}
       onMinimize={() => setMinimized(true)}
+      onClose={handSearch ? cancel : undefined}
       footer={
         <>
           <HorizontalScroll label={tr("Cartas escolhidas")} className="horizontal-scroll--tray">
@@ -187,6 +192,7 @@ export function LibrarySearchOverlay({
               {tr('Embaralhar depois')}
             </label>
           )}
+          {handSearch && <button type="button" className="btn-ghost" onClick={cancel}>{tr("Cancelar")}</button>}
           <button type="button" className="btn-hero" onClick={confirm}>
             {primaryLabel} <kbd>Enter</kbd>
           </button>

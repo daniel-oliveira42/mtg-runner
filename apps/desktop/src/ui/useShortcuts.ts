@@ -40,7 +40,7 @@ export function useShortcuts({
   onTogglePile: (zone: PileZone) => void;
   clearBatchSelect: () => void;
   batchCount: number;
-  /** 1–4 / 0 switch the focus (vistaKeys.ts); true when the key meant a vista */
+  /** 1–4 / 0 switch the focus (vistaKeys.ts), Escape at the bottom of the ladder drops it; true when the key meant a vista */
   onVistaKey?: (key: string) => boolean;
   /** the hand-played table's own keys (tableKeymap.ts); absent while its gestures are off */
   tableKeys?: {
@@ -92,7 +92,7 @@ export function useShortcuts({
         }
       }
 
-      if (onVistaKey && !e.ctrlKey && !e.metaKey && !e.altKey && onVistaKey(e.key)) {
+      if (onVistaKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== 'Escape' && onVistaKey(e.key)) {
         e.preventDefault();
         return;
       }
@@ -159,21 +159,21 @@ export function useShortcuts({
         return;
       }
 
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !hasDismissLayer()) {
         // An open menu/panel takes Escape first (useDismiss.ts); only clear the
         // batch when nothing is open, so dismissing CardMenu does not wipe a
-        // selection mid-build.
-        if (!hasDismissLayer() && batchCount > 0) {
+        // selection mid-build. With no selection either, it drops the focus.
+        if (batchCount > 0) {
           e.preventDefault();
           clearBatchSelect();
-        }
+        } else if (onVistaKey?.('Escape')) e.preventDefault();
       }
     };
 
     /** The hand-played table (polimento §3.3): its keys act on the card under the pointer or the selection. */
     const tableKey = (e: KeyboardEvent) => {
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
-      if (onVistaKey && plain && onVistaKey(e.key)) {
+      if (onVistaKey && plain && e.key !== 'Escape' && onVistaKey(e.key)) {
         e.preventDefault();
         return;
       }
@@ -222,9 +222,12 @@ export function useShortcuts({
         if (tableKeys?.onCardKey(command.card)) e.preventDefault();
         return;
       }
-      if (e.key === 'Escape' && !hasDismissLayer() && batchCount > 0) {
-        e.preventDefault();
-        clearBatchSelect();
+      // the bottom of the Escape ladder (polimento §3.2): the selection, then the player focus
+      if (e.key === 'Escape' && !hasDismissLayer()) {
+        if (batchCount > 0) {
+          e.preventDefault();
+          clearBatchSelect();
+        } else if (onVistaKey?.('Escape')) e.preventDefault();
       }
     };
 

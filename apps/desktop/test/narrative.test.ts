@@ -313,6 +313,19 @@ describe('grouped lines (2.1)', () => {
     expect(facts(store)[0]!.cards?.map((c) => c.name)).toEqual(cards.map((c) => c.name));
     expect(facts(store)[0]!.seq).toBe(20);
   });
+  it('cards a search puts on top or at the bottom stay in its line', () => {
+    const store = new NarrativeStore();
+    const [a] = others;
+    const v = onField([a!]);
+    const steps = [
+      step({ type: 'librarySearched', seat: 1, player: 1, found: 1 }, 30, v),
+      step(searched(a!), 31, v),
+      step({ type: 'libraryShuffled', seat: 1 }, 32, v),
+      step({ type: 'libraryArranged', seat: 1, player: 1, top: 1, bottom: 2 }, 33, v),
+    ];
+    store.prepare(steps, v); store.consume(steps);
+    expect(facts(store).map((f) => f.text)).toEqual(['Beto busca no grimório: 1 carta → campo, 1 carta → topo, 2 cartas → fundo, e embaralha']);
+  });
   it('a search splits by destination, hides what you cannot see and names a single card', () => {
     const store = new NarrativeStore();
     const [a, b] = others;

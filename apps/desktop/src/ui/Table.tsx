@@ -172,6 +172,8 @@ export interface TableProps {
   onToggleTokens?: () => void;
   /** a card's "Criar ficha…" */
   onOpenTokens?: (open: TokenDialogOpen) => void;
+  /** counter kinds the card menus suggest (deckTokens.ts) */
+  counterSuggestions?: readonly string[];
   onToggleHelp?: () => void;
   /** Leave boot / cancel before the first view arrives — returns to the lobby. */
   onLeave?: () => void;
@@ -205,6 +207,7 @@ export function Table({
   onToggleManual,
   onToggleTokens,
   onOpenTokens,
+  counterSuggestions,
   onToggleHelp,
   onLeave,
   onRestart,
@@ -346,9 +349,12 @@ export function Table({
   );
   usePing({ view, enabled: connected, onPing: table.ping });
   const nPlayers = view?.players.length ?? 0;
+  // read through a ref: a vista change must not re-register the key handlers mid-event
+  const vistaRef = useRef(vista);
+  vistaRef.current = vista;
   const onVistaKey = useCallback(
     (key: string) => {
-      const next = onVista ? vistaForKey(key, nPlayers, table.youSeat) : null;
+      const next = onVista ? vistaForKey(key, nPlayers, table.youSeat, vistaRef.current) : null;
       if (next) onVista!(next);
       return !!next;
     },
@@ -970,6 +976,7 @@ export function Table({
           batchSelect={batchSelect}
           onToggleBatch={toggleBatch}
           onCreateToken={onOpenTokens ? (fromCard) => onOpenTokens({ fromCard }) : undefined}
+          counterSuggestions={counterSuggestions}
         />
       )}
       {batchMenuAt && (
@@ -981,6 +988,7 @@ export function Table({
           table={table}
           onClose={closeBatchMenu}
           onClear={clearBatchSelect}
+          counterSuggestions={counterSuggestions}
         />
       )}
       {zoom.open && safeInspected && <CardZoom inspected={safeInspected} side={zoom.side} />}

@@ -30,7 +30,7 @@ import { useKeyPrefs } from '../game/keyPrefs';
 import { EditableNumber } from './EditableNumber';
 import { usePtPreview } from './ptPreview';
 import { CounterPicker } from './CounterPicker';
-import { KEYWORD_LABEL } from './statusItems';
+import { describeModifier, KEYWORD_LABEL } from './statusItems';
 import { statusIcon } from './CardStatus';
 import { Icon } from './Icon';
 import { handlesCard } from './ownSide';
@@ -113,6 +113,7 @@ export function CardMenu({
   batchSelect,
   onToggleBatch,
   onCreateToken,
+  counterSuggestions = [],
 }: {
   at: CardMenuAt;
   view: PlayerView;
@@ -123,6 +124,8 @@ export function CardMenu({
   onToggleBatch?: (objectId: ObjectId) => void;
   /** "Criar ficha…": the token window, with this card's tokens and controller first */
   onCreateToken?: (objectId: ObjectId) => void;
+  /** "Outro marcador…" chips: the common kinds and your deck's (deckTokens.ts) */
+  counterSuggestions?: readonly string[];
 }) {
   const card = menuCard(view, at.objectId);
   const ptPreview = usePtPreview(at.objectId);
@@ -360,39 +363,10 @@ export function CardMenu({
                 onClose();
               }, { get title() { return tr("empilha de novo as cópias iguais, só na sua tela"); } })}
             {produceItem()}
-            {(def?.faces.length ?? 1) > 1 && item('transform', tr("Transformar"), () => once({ type: 'manual.transform', seat: you, objectId: id }), { kbd: 'transform' })}
-            {item('pump', tr("+2/+2 até o fim do turno"), () =>
-              once({
-                type: 'manual.addModifier',
-                seat: you,
-                objectId: id,
-                modifier: { power: 2, toughness: 2, until: 'endOfTurn', note: 'manual +2/+2' },
-              }),
-            )}
-            {stuck.length > 0
-              ? item('untap', tr("Pode desvirar de novo"), () =>
-                  once(...stuck.map((m): Action => ({ type: 'manual.removeModifier', seat: you, objectId: id, modifierId: m.id }))),
-                )
-              : item('stuck', tr("Não desvira"), () =>
-                  once({
-                    type: 'manual.addModifier',
-                    seat: you,
-                    objectId: id,
-                    modifier: { flags: ['doesntUntap'], until: null, note: 'does not untap' },
-                  }),
-                )}
           </div>
         )}
 
         {mine && <div className="card-menu__group">
-          {onBf && <div className="card-menu__pt">
-            <span>{tr("P/T")}</span>
-            <EditableNumber value={shownPower} label={tr("poder")}
-              onCommit={(power) => table.setPowerToughness(id, { power, toughness: shownToughness }, 'power')} />
-            <span>/</span>
-            <EditableNumber value={shownToughness} label={tr("resistência")}
-              onCommit={(toughness) => table.setPowerToughness(id, { power: shownPower, toughness }, 'toughness')} />
-          </div>}
           <span className="card-menu__label">{tr("Marcadores")}<MenuKey k={keyOf('counters')} /></span>
           {counterKinds.map((k) => {
             const n = card.counters[k] ?? 0;
@@ -416,11 +390,31 @@ export function CardMenu({
               </div>
             );
           })}
-          {submenu('new-counter', tr("Novo marcador"),
-            <CounterPicker has={(k) => (card.counters[k] ?? 0) > 0}
+          {submenu('new-counter', tr("Outro marcador…"),
+            <CounterPicker has={(k) => (card.counters[k] ?? 0) > 0} suggestions={counterSuggestions} shown={counterKinds}
               onKeyword={(k) => setCounter(k, (card.counters[k] ?? 0) > 0 ? 0 : 1)}
               onAdd={(counter, delta) => table.act({ type: 'manual.adjustCounters', seat: you, objectId: id, counter, delta })} />)}
         </div>}
+
+        {mine && onBf && (
+          <div className="card-menu__group">
+            <div className="card-menu__pt">
+              <span>{tr("P/T")}</span>
+              <EditableNumber value={shownPower} label={tr("poder")}
+                onCommit={(power) => table.setPowerToughness(id, { power, toughness: shownToughness }, 'power')} />
+              <span>/</span>
+              <EditableNumber value={shownToughness} label={tr("resistência")}
+                onCommit={(toughness) => table.setPowerToughness(id, { power: shownPower, toughness }, 'toughness')} />
+            </div>
+            {card.modifiers.map((m) => (
+              <div key={m.id} className="card-menu__stepper card-menu__modifier" data-modifier={m.id}>
+                <span>{describeModifier(m)}</span>
+                <button type="button" aria-label={tr("tirar {0}", [describeModifier(m)])}
+                  onClick={() => table.act({ type: 'manual.removeModifier', seat: you, objectId: id, modifierId: m.id })}>×</button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {(card.zone === 'hand' || (card.zone === 'exile' && card.faceDown)) && card.owner === you && (
           <div className="card-menu__group">
@@ -457,6 +451,35 @@ export function CardMenu({
             ),
           )}
 
+          {card.zone !== 'hand' &&
+            (creature
+              ? submenu(
+                  'copy',
+                  tr("Criar cópia"),
+                  <>
+                    {item('copy', tr("Ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { inSub: true, kbd: 'copy' })}
+                    {item(
+                      'insect',
+                      tr("Cópia 1/1 Inseto"),
+                      () =>
+                        once({
+                          type: 'manual.copyToken',
+                          seat: you,
+                          objectId: id,
+                          overrides: { power: 1, toughness: 1, colors: ['B', 'G'], subtypes: ['Insect'] },
+                        }),
+                      { inSub: true, get title() { return tr("uma cópia que é 1/1 Inseto preto e verde (Grist)"); } },
+                    )}
+                  </>,
+                )
+              : item('copy', tr("Criar ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { kbd: 'copy' }))}
+
+          {onCreateToken &&
+            item('token', tr("Criar ficha…"), () => {
+              onClose();
+              onCreateToken(id);
+            })}
+
           {mine && hosts.length > 0 &&
             submenu(
               'attach',
@@ -490,35 +513,21 @@ export function CardMenu({
                 ),
             )}
 
-          {card.zone !== 'hand' &&
-            (creature
-              ? submenu(
-                  'copy',
-                  tr("Criar cópia"),
-                  <>
-                    {item('copy', tr("Ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { inSub: true, kbd: 'copy' })}
-                    {item(
-                      'insect',
-                      tr("Cópia 1/1 Inseto"),
-                      () =>
-                        once({
-                          type: 'manual.copyToken',
-                          seat: you,
-                          objectId: id,
-                          overrides: { power: 1, toughness: 1, colors: ['B', 'G'], subtypes: ['Insect'] },
-                        }),
-                      { inSub: true, get title() { return tr("uma cópia que é 1/1 Inseto preto e verde (Grist)"); } },
-                    )}
-                  </>,
-                )
-              : item('copy', tr("Criar ficha cópia"), () => once({ type: 'manual.copyToken', seat: you, objectId: id }), { kbd: 'copy' }))}
+          {mine && onBf && (def?.faces.length ?? 1) > 1 &&
+            item('transform', tr("Transformar"), () => once({ type: 'manual.transform', seat: you, objectId: id }), { kbd: 'transform' })}
 
-          {onCreateToken &&
-            item('token', tr("Criar ficha…"), () => {
-              onClose();
-              onCreateToken(id);
-            })}
-
+          {mine && onBf && (stuck.length > 0
+            ? item('untap', tr("Pode desvirar de novo"), () =>
+                once(...stuck.map((m): Action => ({ type: 'manual.removeModifier', seat: you, objectId: id, modifierId: m.id }))),
+              )
+            : item('stuck', tr("Não desvira"), () =>
+                once({
+                  type: 'manual.addModifier',
+                  seat: you,
+                  objectId: id,
+                  modifier: { flags: ['doesntUntap'], until: null, note: 'does not untap' },
+                }),
+              ))}
           {mine && (card.zone === 'exile' || card.zone === 'graveyard') &&
             !tableMode &&
             alive.length > 1 &&

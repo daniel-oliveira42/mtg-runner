@@ -13,7 +13,13 @@ export function activePlayerVista(enabled: boolean, view: Pick<PlayerView, 'turn
   return view.turn.active === youSeat ? { kind: 'you' } : { kind: 'focus', seat: view.turn.active };
 }
 
-export function vistaForKey(key: string, nSeats: number, youSeat: Seat): TableVista | null {
+/**
+ * The vista a key asks for, or null when it asks for none. Escape, the last
+ * step of the hand-played table's ladder, goes back to the whole table from a
+ * focus — and means nothing when the table is already whole.
+ */
+export function vistaForKey(key: string, nSeats: number, youSeat: Seat, current?: TableVista): TableVista | null {
+  if (key === 'Escape') return current && current.kind !== 'mesa' ? { kind: 'mesa' } : null;
   if (key === '0') return { kind: 'mesa' };
   if (key === '1') return { kind: 'you' };
   const i = ['2', '3', '4'].indexOf(key);

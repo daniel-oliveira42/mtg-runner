@@ -68,6 +68,7 @@ export function BatchMenu({
   table,
   onClose,
   onClear,
+  counterSuggestions = [],
 }: {
   at: BatchMenuAt;
   ids: ObjectId[];
@@ -76,6 +77,8 @@ export function BatchMenu({
   onClose: () => void;
   /** drops the whole selection — offered alongside "clear" isn't the same as running an action */
   onClear: () => void;
+  /** "Outro marcador…" chips: the common kinds and your deck's (deckTokens.ts) */
+  counterSuggestions?: readonly string[];
 }) {
   // another seat's card in the selection is left out: it is its own player's to handle
   const cards = ids.map((id) => menuCard(view, id)).filter((c): c is ObjectView => !!c && handlesCard(view, table.youSeat, c));
@@ -257,13 +260,6 @@ export function BatchMenu({
                 // T taps what is untapped first: it untaps only a selection already all tapped
                 { kbd: onBf.every((c) => c.tapped) ? 'tap' : undefined },
               )}
-            {item('pump', tr("+2/+2 até o fim do turno ({0})", [onBf.length]), () =>
-              once((c) =>
-                c.zone === 'battlefield'
-                  ? { type: 'manual.addModifier', seat: you, objectId: c.objectId, modifier: { power: 2, toughness: 2, until: 'endOfTurn', note: 'manual +2/+2' } }
-                  : undefined,
-              ),
-            )}
             {onBf.some((c) => !stuckIds.has(c.objectId)) &&
               item('stuck', tr("Não desvira"), () =>
                 once((c) =>
@@ -303,7 +299,8 @@ export function BatchMenu({
                 </button>
               </div>
             ))}
-            {submenu('new-counter', tr("Novo marcador"), <CounterPicker has={hasKeyword} onKeyword={toggleKeyword} onAdd={(counter, delta) => bump(counter, delta)} />)}
+            {submenu('new-counter', tr("Outro marcador…"), <CounterPicker has={hasKeyword} suggestions={counterSuggestions} shown={counterKinds}
+              onKeyword={toggleKeyword} onAdd={(counter, delta) => bump(counter, delta)} />)}
         </div>
 
         {cards.every((c) => c.owner === you && (c.zone === 'hand' || (c.zone === 'exile' && c.faceDown))) && (

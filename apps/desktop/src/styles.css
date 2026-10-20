@@ -14406,3 +14406,5 @@ body.is-table-dragging .card-counters {
 .table[data-permanents='visiveis'] .seat--strip .card__tag {
   font-size: 8px;
 }
+.counter-picker__kinds { display: flex; flex-wrap: wrap; gap: 3px; }
+.counter-picker__kinds button { font-size: 11px; padding: 2px 7px; }

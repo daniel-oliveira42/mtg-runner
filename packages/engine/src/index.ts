@@ -10,6 +10,7 @@ export * from './handler';
 export * from './events';
 export * from './characteristics';
 export * from './ptCounters';
+export * from './counterKinds';
 export { effectPolarity, legalTargets, sameTarget } from './interpreter';
 export { autoPay, manaSources, paysCost, paysCostWithPool, planPayment, floatingMana, floatingPoolSources, floatingSpend, priorityOptions, canCastNow, affordableX, castCost } from './options';
 export type { ManaSource, PlanPaymentOptions } from './options';

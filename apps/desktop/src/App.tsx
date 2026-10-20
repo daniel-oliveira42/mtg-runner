@@ -19,7 +19,7 @@ import { ManualPanel } from './ui/ManualPanel';
 import { TokenDialog, type TokenDialogOpen } from './ui/TokenDialog';
 import { newMacroId, type Macro } from './game/keyPrefs';
 import { tokenMacro } from './ui/MacroEditor';
-import { useDeckEmblems, useDeckTokens } from './game/deckTokens';
+import { useDeckCounters, useDeckEmblems, useDeckTokens } from './game/deckTokens';
 import { HelpPanel } from './ui/HelpPanel';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { ReportBug } from './ui/ReportBug';
@@ -75,6 +75,7 @@ export function App() {
   const closeTokens = useCallback(() => setTokens(null), []);
   const deckTokens = useDeckTokens(source);
   const deckEmblems = useDeckEmblems(source);
+  const deckCounters = useDeckCounters(source);
   const [help, setHelp] = useState(false);
   const closeHelp = useCallback(() => setHelp(false), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -113,15 +114,6 @@ export function App() {
       setVista({ kind: 'mesa' });
     }
   }, [pending, followActivePlayer]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setVista({ kind: 'mesa' });
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -322,6 +314,7 @@ export function App() {
         onToggleManual={toggleManual}
         onToggleTokens={toggleTokens}
         onOpenTokens={openTokens}
+        counterSuggestions={deckCounters}
         onToggleHelp={toggleHelp}
         onLeave={leaveTable}
         onRestart={requestRestart}
