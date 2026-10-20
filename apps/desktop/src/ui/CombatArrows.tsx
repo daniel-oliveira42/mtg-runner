@@ -12,6 +12,7 @@
  * legal-target lists and no pending combat.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { tr } from '../i18n';
 import type { ObjectId, PlayerView, Seat, TableMark } from '@mtg-runner/engine';
 import {
   isLegalAttack,
@@ -49,8 +50,11 @@ function fanSlotsByX(froms: Point[]): FanSlot[] {
   return slots;
 }
 
-/** One arrow ready to draw. `hue` overrides the layer's (a table mark is in its author's). */
-type Shot = { key: string; d: string; head: string; drag?: boolean; ok?: boolean; hue?: Seat };
+/**
+ * One arrow ready to draw. `hue` overrides the layer's (a table mark is in its
+ * author's); `mark` is a table mark the viewer may erase with a click.
+ */
+type Shot = { key: string; d: string; head: string; drag?: boolean; ok?: boolean; hue?: Seat; mark?: TableMark };
 
 /** A player's bar: its visible box, and its full width for the fan's spread. */
 type SeatEdge = { box: Box; width: number };
@@ -286,7 +290,7 @@ function fanInto(
   width: number,
   key: (source: ObjectId) => string,
   bar?: SeatEdge,
-  hue?: (source: ObjectId) => Seat | undefined,
+  meta?: (source: ObjectId) => Pick<Shot, 'hue' | 'mark'>,
 ): void {
   const live = pack.filter((a) => edges.has(a));
   const froms = live.map((a) => exitToward(edges.get(a)!.box, target));
@@ -299,7 +303,7 @@ function fanInto(
       ? { x: clamp(target.x + fanOffset(slot.count, slot.index, spread), bar.box.left, bar.box.right), y: target.y }
       : fanEnd(from, target, slot, spread);
     const { d, head } = arrowShot(from, end, 11, slot);
-    arrows.push({ key: key(source), d, head, hue: hue?.(source) });
+    arrows.push({ key: key(source), d, head, ...meta?.(source) });
   });
 }
 
@@ -534,18 +538,44 @@ export function useAttackPointer(
  * A committed arrow draws itself on from the attacker (`pathLength` = 1, so
  * the dash animation is length-independent) and its head lands last; the live
  * drag preview stays a plain dashed line that follows the pointer.
+ *
+ * A shot carrying a `mark` is the viewer's own table arrow: a wide invisible
+ * stroke over the line (and its head) takes the pointer, and a left press
+ * erases it. The layer itself stays click-through, so the cards beside the
+ * line keep their clicks.
  */
-function ArrowLayer({ arrows, hue, declared, className }: { arrows: Shot[]; hue: Seat; declared?: boolean; className?: string }) {
+function ArrowLayer({ arrows, hue, declared, className, onRemove }: {
+  arrows: Shot[]; hue: Seat; declared?: boolean; className?: string; onRemove?: (mark: TableMark) => void;
+}) {
   if (arrows.length === 0) return null;
   return (
     <svg className={`combat-arrows${declared ? ' combat-arrows--declared' : ''}${className ? ` ${className}` : ''}`} data-hue={hue} aria-hidden>
-      {arrows.map((a) => (
-        <g key={a.key} className={`combat-arrows__shot${a.drag ? ' is-drag' : ''}${a.ok ? ' is-ok' : ''}`} data-hue={a.hue}>
-          {!a.drag && <path className="combat-arrows__glow" d={a.d} pathLength={1} />}
-          <path className="combat-arrows__line" d={a.d} pathLength={a.drag ? undefined : 1} />
-          <polygon className="combat-arrows__head" points={a.head} />
-        </g>
-      ))}
+      {arrows.map((a) => {
+        const mark = !a.drag && onRemove ? a.mark : undefined;
+        const erase = mark
+          ? (e: ReactPointerEvent) => {
+              if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+              e.preventDefault();
+              e.stopPropagation();
+              onRemove!(mark);
+            }
+          : undefined;
+        return (
+          <g
+            key={a.key}
+            className={`combat-arrows__shot${a.drag ? ' is-drag' : ''}${a.ok ? ' is-ok' : ''}${mark ? ' is-removable' : ''}`}
+            data-hue={a.hue}
+            data-no-gesture={mark ? '' : undefined}
+            onPointerDown={erase}
+          >
+            {mark && <title>{tr("Clique para apagar a seta")}</title>}
+            {!a.drag && <path className="combat-arrows__glow" d={a.d} pathLength={1} />}
+            <path className="combat-arrows__line" d={a.d} pathLength={a.drag ? undefined : 1} />
+            <polygon className="combat-arrows__head" points={a.head} />
+            {mark && <path className="combat-arrows__hit" d={a.d} />}
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -770,18 +800,21 @@ function markTargetKey(t: TableMark['target']): string {
  * The hand-played table's arrows (`view.marks`) for every seat: each one in
  * its author's hue, a blocker free to point at several attackers. Nothing here
  * checks a rule — the marks carry no legality and the engine reads none.
+ * With `onRemove`, the arrows `hue` drew erase on a click; the others' don't.
  */
 export function MarkArrows({
   containerRef,
   marks,
   preview,
   hue,
+  onRemove,
 }: {
   containerRef: RefObject<HTMLElement | null>;
   marks: readonly TableMark[];
   preview: MarkPreview | null;
-  /** the drawing seat: the preview's colour */
+  /** the drawing seat: the preview's colour, and the author whose arrows `onRemove` may erase */
   hue: Seat;
+  onRemove?: (mark: TableMark) => void;
 }) {
   const objectIds = [
     ...new Set([
@@ -808,14 +841,18 @@ export function MarkArrows({
   }
   for (const [gkey, g] of groups) {
     const sources = g.marks.map((m) => m.source);
-    const by = new Map(g.marks.map((m) => [m.source, m.by]));
+    const bySource = new Map(g.marks.map((m) => [m.source, m]));
     const key = (source: ObjectId) => `${gkey}:${source}`;
+    const meta = (source: ObjectId) => {
+      const m = bySource.get(source);
+      return { hue: m?.by, mark: onRemove && m?.by === hue ? m : undefined };
+    };
     if (g.target.kind === 'player') {
       const bar = seats.get(g.target.seat);
-      if (bar) fanInto(arrows, edges, sources, intoBar(edges, sources, bar), bar.width, key, bar, (s) => by.get(s));
+      if (bar) fanInto(arrows, edges, sources, intoBar(edges, sources, bar), bar.width, key, bar, meta);
     } else {
       const into = intoCard(edges, sources, g.target.objectId);
-      if (into) fanInto(arrows, edges, sources, into.point, into.width, key, undefined, (s) => by.get(s));
+      if (into) fanInto(arrows, edges, sources, into.point, into.width, key, undefined, meta);
     }
   }
 
@@ -833,5 +870,5 @@ export function MarkArrows({
     }
   }
 
-  return <ArrowLayer arrows={arrows} hue={hue} declared className="combat-arrows--marks" />;
+  return <ArrowLayer arrows={arrows} hue={hue} declared className="combat-arrows--marks" onRemove={onRemove} />;
 }

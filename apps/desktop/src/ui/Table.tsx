@@ -718,7 +718,17 @@ export function Table({
         )}
 
         <DeclaredCombatArrows containerRef={bodyRef} view={view} />
-        {view.play === 'table' && <TableMarkArrows containerRef={bodyRef} view={view} store={gestures.store} you={youSeat} />}
+        {view.play === 'table' && (
+          <TableMarkArrows
+            containerRef={bodyRef}
+            view={view}
+            store={gestures.store}
+            you={youSeat}
+            onRemove={tableEdits
+              ? (m) => table.act({ type: 'manual.removeMarks', seat: youSeat, turn: view.turn.number, marks: [{ kind: m.kind, source: m.source, target: m.target }] })
+              : undefined}
+          />
+        )}
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} hue={youSeat} />}
         {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} hue={youSeat} />}
         {view.turn.number > 0 && (

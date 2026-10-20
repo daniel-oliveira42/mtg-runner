@@ -7082,6 +7082,42 @@ button.playerbar__crest:hover,
   opacity: 0.9;
 }
 
+/* Your own table arrow erases on a click (MarkArrows): a wide invisible stroke
+   over the line, and the head, take the pointer; the layer stays click-through. */
+.combat-arrows__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.combat-arrows__shot.is-removable .combat-arrows__head {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.combat-arrows__shot.is-removable .combat-arrows__line,
+.combat-arrows__shot.is-removable .combat-arrows__glow {
+  transition: stroke-width 0.12s ease, opacity 0.12s ease;
+}
+
+.combat-arrows__shot.is-removable:hover .combat-arrows__line {
+  stroke-width: 4.6;
+  opacity: 1;
+}
+
+.combat-arrows__shot.is-removable:hover .combat-arrows__glow {
+  stroke-width: 14;
+  opacity: 0.55;
+}
+
+body.is-table-dragging .combat-arrows__hit,
+body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
+  pointer-events: none;
+}
+
 .card--attached {
   outline: 1px dashed var(--accent);
 }
