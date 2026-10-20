@@ -4510,6 +4510,24 @@ button:disabled {
   display: none;
 }
 
+/* bottom-left, over the artist credit: the top corners hold the name and cost */
+.card__faces {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 50%;
+  background: #12151ce6;
+  color: var(--text);
+}
+
+.card__tapmark ~ .card__faces {
+  left: 22px;
+}
+
 .card__sick {
   position: absolute;
   right: 3px;
@@ -6305,6 +6323,46 @@ kbd {
 
 .card-zoom__text .inspector__type {
   font-size: 12px;
+}
+
+/* a double-faced card: one column per face, both cards smaller so they fit */
+.card-zoom--faces {
+  align-items: stretch;
+}
+
+.card-zoom__face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, 24vw, calc(56vh / 1.4));
+}
+
+.card-zoom--faces .card {
+  --w: min(340px, 24vw, calc(56vh / 1.4));
+}
+
+.card-zoom--faces .card-zoom__text {
+  width: auto;
+  max-height: calc(80vh - min(340px, 24vw, calc(56vh / 1.4)) * 1.4);
+  overflow: hidden;
+}
+
+.card-zoom__face--other {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+
+.card-zoom__label {
+  position: absolute;
+  top: 6px;
+  left: 20px;
+  z-index: 4;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #12151ce6;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 @keyframes zoom-in {

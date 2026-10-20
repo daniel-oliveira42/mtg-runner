@@ -1536,4 +1536,9 @@ export const pt: Record<keyof typeof en, string> = {
   "P/T atual": "P/T atual",
   "vezes conjurado da zona de comando": "vezes conjurado da zona de comando",
   "Emblemas do seu deck": "Emblemas do seu deck",
+  "amplia as faces": "amplia as faces",
+  "ver a outra face": "ver a outra face",
+  "face atual": "face atual",
+  "outra face": "outra face",
+  "tem outra face — segure Alt para ver": "tem outra face — segure Alt para ver",
 };
