@@ -7,14 +7,14 @@ import { useConfirmation } from '../Confirmation';
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardPaste, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { DeckBundle } from '../../game/deck';
-import { commanderIdentity, deckSize, emptyDeck, fromDecklistText, metaOf, toDecklistText, COMMANDER_DECK_SIZE, type BuildDeck } from '../../game/deckBuild';
-import { resolveDeckOnEdge } from '../../game/deckResolve';
+import { commanderIdentity, deckSize, emptyDeck, fromDecklistText, metaOf, COMMANDER_DECK_SIZE, type BuildDeck } from '../../game/deckBuild';
+import { prepareGoldfish, type LobbyReturn } from '../../game/goldfish';
+import type { TableSource } from '../../game/useTable';
 import { hasUnsavedDeckChanges, loadCustomDecks, newDeckId, saveCustomDecks, upsertDeck } from '../../game/customDecks';
 import { artCrop } from '../../game/deckGallery';
 import { Icon } from '../Icon';
 import { ColorPips } from './DeckTile';
-import { DeckBuilder, type PlayMode } from './DeckBuilder';
+import { DeckBuilder } from './DeckBuilder';
 import { Frame } from './Frame';
 import { DecklistFormats } from './DecklistFormats';
 
@@ -27,15 +27,18 @@ function heroOf(deck: BuildDeck): string | undefined {
 
 export function Workshop({
   onBack,
-  onPlay,
+  onStart,
   onArt,
+  reopen,
 }: {
   onBack: () => void;
-  onPlay: (deck: DeckBundle, mode: PlayMode) => void;
+  onStart: (source: TableSource, returnTo: LobbyReturn) => void;
   onArt?: (art: string | undefined) => void;
+  /** the deck that was in the editor when its goldfish began — back in the editor, draft and all */
+  reopen?: BuildDeck;
 }) {
   const [decks, setDecks] = useState<BuildDeck[]>(() => loadCustomDecks());
-  const [open, setOpen] = useState<BuildDeck | null>(null);
+  const [open, setOpen] = useState<BuildDeck | null>(reopen ?? null);
   const [starting, setStarting] = useState<Starting>(null);
   const [pasted, setPasted] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -96,12 +99,10 @@ export function Workshop({
 
   const sorted = useMemo(() => [...decks].sort((a, b) => b.updatedAt - a.updatedAt), [decks]);
 
-  const play = async (deck: BuildDeck, mode: PlayMode) => {
-    if (deck.commanders.length === 0) return { error: tr("Escolha um comandante para salvar ou jogar Goldfish.") };
-    if (dirty && !await confirm({ title: tr("Jogar sem salvar?"), message: tr("Há alterações não salvas. Iniciar Goldfish sem salvar?"), confirmLabel: tr("Jogar sem salvar") })) return null;
-    const res = await resolveDeckOnEdge(toDecklistText(deck));
-    if (!res.ok) return { error: res.error, ...(res.missing ? { missing: res.missing } : {}) };
-    onPlay({ ...res.deck, name: deck.name }, mode);
+  const goldfish = async (deck: BuildDeck) => {
+    const start = await prepareGoldfish({ kind: 'workshop', deck });
+    if (!start.ok) return { error: start.error, ...(start.missing ? { missing: start.missing } : {}) };
+    onStart(start.source, start.returnTo);
     return null;
   };
 
@@ -120,7 +121,7 @@ export function Workshop({
           />
         }
       >
-        <DeckBuilder deck={open} onChange={put} onSave={save} dirty={dirty} saveFailed={saveFailed} onPlay={play} />
+        <DeckBuilder deck={open} onChange={put} onSave={save} dirty={dirty} saveFailed={saveFailed} onGoldfish={goldfish} />
       </Frame>
     );
   }

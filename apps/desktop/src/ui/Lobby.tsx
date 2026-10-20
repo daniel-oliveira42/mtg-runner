@@ -18,6 +18,7 @@ import type { PlayMode, Seat } from '@mtg-runner/engine';
 import { parseLocationInvite } from '../game/onlineInvite';
 import { BUNDLES, deckOptions } from '../game/setup';
 import type { TableSource } from '../game/useTable';
+import type { LobbyReturn } from '../game/goldfish';
 import type { ReportKind } from '../game/bugReport';
 import { APP_VERSION } from '../game/bugReport';
 import { displayVersion } from '../game/changelog';
@@ -50,12 +51,16 @@ function useCyclingArt(enabled: boolean): string | undefined {
 
 export function Lobby({
   onSource,
+  returnTo,
   initialNetwork,
   onReport,
   onSettings,
   onHelp,
 }: {
-  onSource: (source: TableSource) => void;
+  /** `returnTo`: the screen to open when the player leaves that table */
+  onSource: (source: TableSource, returnTo?: LobbyReturn) => void;
+  /** where the last table started from — leaving it lands back there */
+  returnTo?: LobbyReturn;
   /** last invite URL+seat this client used (V1.2 passo 4) — lets a rejoin skip retyping it */
   initialNetwork?: { url: string; seat: Seat };
   onReport: (opts?: { what?: string; kind?: ReportKind }) => void;
@@ -64,7 +69,9 @@ export function Lobby({
 }) {
   const fx = useFx();
   const [invite, setInvite] = useState(() => (typeof window === 'undefined' ? null : parseLocationInvite(window.location.href)));
-  const [screen, setScreen] = useState<Screen>(invite ? 'network' : 'choose');
+  const [screen, setScreen] = useState<Screen>(invite ? 'network' : returnTo?.screen ?? 'choose');
+  // only the first visit to the Oficina reopens the deck that was being goldfished
+  const [reopen, setReopen] = useState(() => (!invite && returnTo?.screen === 'workshop' ? returnTo.deck : undefined));
   const [play, setPlay] = useState<PlayMode>(loadPlayModeChoice);
   const [quip] = useState(pickQuip);
   const [claimedArt, setClaimedArt] = useState<string | undefined>();
@@ -72,6 +79,7 @@ export function Lobby({
   const onArt = useCallback((art: string | undefined) => setClaimedArt(art), []);
   const go = (next: Screen) => {
     setClaimedArt(undefined);
+    setReopen(undefined);
     setScreen(next);
   };
 
@@ -101,15 +109,16 @@ export function Lobby({
           {screen === 'solo' ? (
             <DeckPicker
               options={deckOptions()}
-              onPick={(yourDeckIndex, firstPlayer, seed) => onSource({ mode: 'solo', yourDeckIndex, firstPlayer, seed })}
-              onGoldfish={(yourDeckIndex, seed) => onSource({ mode: 'solo', yourDeckIndex, seed, goldfish: true })}
+              onPick={(yourDeckIndex, firstPlayer, seed) => onSource({ mode: 'solo', yourDeckIndex, firstPlayer, seed }, { screen: 'solo' })}
+              onGoldfish={onSource}
               onBack={() => go('choose')}
               onArt={onArt}
             />
           ) : screen === 'workshop' ? (
             <Workshop
               onBack={() => go('choose')}
-              onPlay={(customDeck, mode) => onSource({ mode: 'solo', yourDeckIndex: -1, customDeck, goldfish: mode === 'goldfish' })}
+              onStart={onSource}
+              reopen={reopen}
               onArt={onArt}
             />
           ) : screen === 'online-mode' ? (
