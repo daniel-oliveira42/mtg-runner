@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.92+38cd0fd",
+    "date": "2026-10-20T17:35:01.650Z",
+    "highlights": [
+      "Dá para arrastar suas permanentes para mudar a ordem delas no campo"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.91+d0d9311",
     "date": "2026-10-20T14:48:27.586Z",
     "highlights": [
@@ -230,14 +238,6 @@
     "date": "2026-10-16T18:54:11.841Z",
     "highlights": [
       "Na mesa online você aparece pelo apelido, e o modo de jogo e quem começa ficam iguais para todos na sala"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.62+95e0dce",
-    "date": "2026-10-16T18:14:49.931Z",
-    "highlights": [
-      "Nas configurações você escolhe o tamanho das cartas do seu campo (também com = e −), os terrenos acima ou abaixo das permanentes e a altura da mão"
     ],
     "fixes": []
   }
