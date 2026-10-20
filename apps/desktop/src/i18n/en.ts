@@ -1,5 +1,8 @@
 /** English interface catalog. Card and player content is never translated. */
 export const en = {
+  "Não é possível criar um ciclo de anexos.": "Attachments cannot form a cycle.",
+  "Desanexar": "Detach",
+  "Desanexar {0}": "Detach {0}",
   "Campos da mesa": "Battlefields",
   "Modo reduzido": "Compact",
   "Sempre visíveis": "Always visible",

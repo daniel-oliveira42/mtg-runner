@@ -4,6 +4,7 @@ import { en } from './en';
 import { pt } from './pt';
 
 const known: Record<string, MessageKey> = {
+  'attachment would create a cycle': 'Não é possível criar um ciclo de anexos.',
   'game is over': 'A partida terminou.',
   'player has lost': 'Você já saiu da partida.',
   'stale decision': 'A decisão mudou. Confira as opções atuais.',

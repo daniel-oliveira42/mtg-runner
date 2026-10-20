@@ -1,9 +1,10 @@
 import { tr } from '../i18n';
+import { attachmentWouldCycle } from '@mtg-runner/engine';
 /**
  * Right click on a card: every EDHPlay-style gesture on that one card, each a
  * `manual.*` action through the engine (ADR-004/027) — never a free client
- * move. It is the only home of per-card manipulation: the sidebar inspector is
- * read-only, and the table-wide kit is the ⚡ modal (ManualPanel.tsx).
+ * move. The sidebar inspector also offers a direct detach button; the
+ * table-wide kit is the ⚡ modal (ManualPanel.tsx).
  *
  * The menu holds an ObjectId, not the ObjectView it was opened on, and reads
  * the card from the live view on every render: bumping a counter twice must
@@ -173,7 +174,7 @@ export function CardMenu({
   const def = view.defs[card.oracleId];
   const assists = def?.faces[card.faceIndex]?.script?.assists ?? [];
   const alive = view.players.filter((p) => !p.lost);
-  const hosts = onBf ? view.battlefield.filter((o) => o.objectId !== id) : [];
+  const hosts = onBf ? view.battlefield.filter((o) => !attachmentWouldCycle(id, o.objectId, (id) => view.battlefield.find((c) => c.objectId === id))) : [];
   const stuck = card.modifiers.filter((m) => m.flags?.includes('doesntUntap'));
   const creature = card.types.includes('Creature');
   // the identical copies drawn as one pile with this card, and the ones "Separar" split from it
@@ -454,8 +455,6 @@ export function CardMenu({
               'attach',
               card.attachedTo === null ? tr("Anexar a") : tr("Anexada a"),
               <>
-                {card.attachedTo !== null &&
-                  item('detach', tr("Soltar"), () => once({ type: 'manual.attach', seat: you, objectId: id, to: null }), { inSub: true })}
                 {hosts.map((h) =>
                   item(String(h.objectId), h.name, () => once({ type: 'manual.attach', seat: you, objectId: id, to: h.objectId }), {
                     inSub: true,
@@ -466,6 +465,9 @@ export function CardMenu({
               </>,
               'attach',
             )}
+          {onBf && card.attachedTo !== null && item('detach', tr("Desanexar"), () =>
+            once({ type: 'manual.attach', seat: you, objectId: id, to: null }),
+          )}
 
           {onBf &&
             alive.length > 1 &&

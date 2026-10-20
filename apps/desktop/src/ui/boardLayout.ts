@@ -187,6 +187,7 @@ export function apartTwins(view: PlayerView, objectId: ObjectId, apart: Readonly
 
 /** Everything attached to `hostId`, attachments of attachments flattened depth-first, so an aura on an equipment sits right next to that equipment. */
 export function attachmentsOf(battlefield: readonly ObjectView[], hostId: number, seen = new Set<number>()): ObjectView[] {
+  seen.add(hostId);
   const out: ObjectView[] = [];
   for (const a of battlefield) {
     if (a.attachedTo !== hostId || seen.has(a.objectId)) continue;
@@ -194,6 +195,31 @@ export function attachmentsOf(battlefield: readonly ObjectView[], hostId: number
     out.push(a, ...attachmentsOf(battlefield, a.objectId, seen));
   }
   return out;
+}
+
+/** Recover an older circular state by displaying one cycle member as its root. */
+function boardHosts(battlefield: readonly ObjectView[]): Set<ObjectId> {
+  const objects = new Map(battlefield.map((o) => [o.objectId, o]));
+  const roots = new Set<ObjectId>();
+  for (const card of battlefield) {
+    const path: ObjectId[] = [];
+    let current = card;
+    while (true) {
+      const cycleStart = path.indexOf(current.objectId);
+      if (cycleStart !== -1) {
+        roots.add(Math.min(...path.slice(cycleStart)));
+        break;
+      }
+      path.push(current.objectId);
+      const parent = current.attachedTo === null ? undefined : objects.get(current.attachedTo);
+      if (!parent) {
+        roots.add(current.objectId);
+        break;
+      }
+      current = parent;
+    }
+  }
+  return roots;
 }
 
 /**
@@ -215,8 +241,8 @@ export function splitAttachments(
 
 /** `only` keeps just those sections of the row (an opponent strip's chip shows one part of the middle row); `apart` are the cards the viewer split out of their pile (pileApart.ts), each drawn alone. */
 export function layoutRow(view: PlayerView, seat: Seat, row: BoardRow, only?: readonly PermanentGroup[], apart?: ReadonlySet<ObjectId>): RowLayout {
-  const onField = new Set(view.battlefield.map((o) => o.objectId));
-  const isHost = (o: ObjectView) => o.attachedTo === null || !onField.has(o.attachedTo);
+  const hostsOnBoard = boardHosts(view.battlefield);
+  const isHost = (o: ObjectView) => hostsOnBoard.has(o.objectId);
 
   const groups: BoardGroup[] = [];
   for (const id of ROW_GROUPS[row]) {
@@ -280,8 +306,8 @@ export interface StripChipSummary {
 }
 
 export function stripChips(view: PlayerView, seat: Seat): StripChipSummary[] {
-  const onField = new Set(view.battlefield.map((o) => o.objectId));
-  const isHost = (o: ObjectView) => o.attachedTo === null || !onField.has(o.attachedTo);
+  const hostsOnBoard = boardHosts(view.battlefield);
+  const isHost = (o: ObjectView) => hostsOnBoard.has(o.objectId);
   return (Object.keys(STRIP_CHIP_GROUPS) as StripChip[]).map((id) => {
     const { groups } = STRIP_CHIP_GROUPS[id];
     const hosts = view.battlefield.filter((o) => o.controller === seat && isHost(o) && groups.includes(groupOf(o)));

@@ -8,6 +8,7 @@
  */
 import type { GameObject, GameState, PlayerState, PlayerZones } from './state';
 import type { Action, TokenOverrides } from './actions';
+import { attachmentWouldCycle } from './attachments';
 import type { DecisionRequest, Choice } from './decisions';
 import type { CardDefinition, TokenSpec } from './cards';
 import { copiedOracleId, isScripted, MANA_TYPES, parseManaCost } from './cards';
@@ -799,6 +800,7 @@ function handleManual(ctx: Ctx, action: Action): void {
         if (action.to === action.objectId) throw new Error('cannot attach to itself');
         const host = ctx.obj(action.to);
         if (!host || host.zone !== 'battlefield') throw new Error('attach host must be on the battlefield');
+        if (attachmentWouldCycle(action.objectId, action.to, (id) => ctx.obj(id))) throw new Error('attachment would create a cycle');
       }
       ctx.emit({ type: 'attached', objectId: action.objectId, to: action.to }, (d) => {
         d.objects[action.objectId]!.attachedTo = action.to;

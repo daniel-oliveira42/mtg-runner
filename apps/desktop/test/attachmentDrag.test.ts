@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView } from '@mtg-runner/engine';
 import { attachmentDrop, canSnapAttachment, isDraggableAttachment } from '../src/ui/attachmentDrag';
-import { layoutRow } from '../src/ui/boardLayout';
+import { attachmentsOf, layoutRow, stripChips } from '../src/ui/boardLayout';
 import type { PlayerView } from '@mtg-runner/engine';
 
 function card(objectId: number, over: Partial<ObjectView> = {}): ObjectView {
@@ -12,6 +12,23 @@ function card(objectId: number, over: Partial<ObjectView> = {}): ObjectView {
 }
 
 describe('equipment drag and snap', () => {
+  it.each([2, 3])('keeps all cards in a saved %i-card cycle visible exactly once', (size) => {
+    const field = Array.from({ length: size }, (_, i) => card(i + 1, {
+      attachedTo: (i + 1) % size + 1,
+      controller: i % 2 as 0 | 1,
+    }));
+    // A child outside the cycle must also remain reachable.
+    field.push(card(size + 1, { attachedTo: 2 }));
+    const view = { battlefield: field } as PlayerView;
+    const drawn = [0, 1].flatMap((seat) => layoutRow(view, seat as 0 | 1, 'middle').groups
+      .flatMap((g) => g.piles.flatMap((p) => p.slots.flatMap((s) => [s.host, ...s.attached]))));
+    const expected = field.map((o) => o.objectId).sort();
+    expect(drawn.map((o) => o.objectId).sort()).toEqual(expected);
+    const chips = [0, 1].flatMap((seat) => stripChips(view, seat as 0 | 1).flatMap((c) => c.objects));
+    expect(chips.map((o) => o.objectId).sort()).toEqual(expected);
+    expect(attachmentsOf(field, 1).some((o) => o.objectId === 1)).toBe(false);
+  });
+
   const equipment = card(1);
   const creature = card(2, { types: ['Creature'], subtypes: [] });
   const other = card(3, { types: ['Creature'], subtypes: [], controller: 1 });

@@ -25,6 +25,7 @@ import { tr } from '../i18n';
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { Action, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import { attachmentWouldCycle } from '@mtg-runner/engine';
 import { canOpenCardMenu, menuCard } from './CardMenu';
 import { canSnapAttachment, isDraggableAttachment } from './attachmentDrag';
 import { objectIdsAt, seatAt } from './CombatArrows';
@@ -201,7 +202,8 @@ export function useTableGestures(opts: {
   const attachHostAt = (x: number, y: number, sources: readonly ObjectId[]): ObjectId | null => {
     const view = live.current.view;
     if (!view) return null;
-    return objectIdsAt(x, y).find((id) => !sources.includes(id) && view.battlefield.some((o) => o.objectId === id)) ?? null;
+    return objectIdsAt(x, y).find((id) => view.battlefield.some((o) => o.objectId === id) &&
+      sources.every((source) => !attachmentWouldCycle(source, id, (id) => view.battlefield.find((o) => o.objectId === id)))) ?? null;
   };
 
   // ---- the gesture once it is a drag --------------------------------------

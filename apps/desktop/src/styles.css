@@ -6222,6 +6222,12 @@ kbd {
   font-size: 11px;
 }
 
+.inspector__detach {
+  flex: none;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+
 .inspector__effects-label {
   display: block;
   font-size: 10px;

@@ -2,11 +2,12 @@ import { tr } from '../i18n';
 /**
  * Sidebar preview of the card currently under the mouse — the only place on
  * the table where rules text is legible without holding Alt (CardZoom.tsx
- * blows the same card up over the table). Read-only: no onClick, no
- * game-decision wiring, just `card`/`def`/`art` handed to `CardBox` as an
+ * blows the same card up over the table). The preview has no game-decision
+ * wiring, just `card`/`def`/`art` handed to `CardBox` as an
  * upright reference (`reference` — a tapped permanent stays tilted only on
  * the board). What you
- * can do to a card is on its right-click menu (CardMenu.tsx), not here.
+ * can do to a card is on its right-click menu (CardMenu.tsx), with a direct
+ * detach button beside each attachment here.
  *
  * Sticky on purpose: it keeps showing the last-hovered card instead of
  * clearing on mouseleave, so it doesn't flash empty while the mouse crosses
@@ -14,8 +15,8 @@ import { tr } from '../i18n';
  *
  * A permanent with attachments lists them all above its text — the board shows
  * at most three strips (boardLayout.ts). Hovering an item shows that card here
- * without losing the host; right-clicking it opens its card menu, the way to
- * detach or move one tucked out of reach on the board.
+ * without losing the host; its detach button also reaches cards tucked behind
+ * the host. Right-clicking it opens its card menu for the other actions.
  *
  * The enlarged card (and its oracle text) can be collapsed to give the
  * command zones and "Em vigor" below it more room — Alt zoom still works
@@ -56,10 +57,12 @@ export function CardInspector({
   inspected,
   manual,
   onCardMenu,
+  onDetach,
 }: {
   inspected: InspectedCard | null;
   manual?: boolean;
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
+  onDetach?: (card: ObjectView) => void;
 }) {
   const [peekKey, setPeekKey] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ host: number; id: number } | null>(null);
@@ -165,6 +168,16 @@ export function CardInspector({
                   <span className="inspector__attach-art" style={a.art ? { backgroundImage: `url("${a.art}")` } : undefined} />
                   <span className="inspector__attach-name">{a.card.name}</span>
                   {a.card.tapped && <Icon icon={RotateCw} size={11} />}
+                  {onDetach && !inspected.archived && (
+                    <button
+                      type="button"
+                      className="inspector__detach"
+                      aria-label={tr("Desanexar {0}", [a.card.name])}
+                      onClick={(e) => { e.stopPropagation(); onDetach(a.card); }}
+                    >
+                      {tr("Desanexar")}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

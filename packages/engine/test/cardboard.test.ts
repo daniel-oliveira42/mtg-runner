@@ -128,6 +128,23 @@ describe('doesntUntap', () => {
 });
 
 describe('manual.attach', () => {
+  it('rejects direct and indirect cycles atomically and still allows detaching', () => {
+    let s = start(twoPlayerConfig(deck([[FOREST, 40]]), deck([[MOUNTAIN, 40]]))).state;
+    for (let i = 0; i < 3; i++) s = place(s, 0, 'Forest');
+    const [a, b, c] = s.battlefield as [number, number, number];
+    s = act(s, { type: 'manual.attach', seat: 0, objectId: a, to: b }).state;
+    const direct = apply(s, { type: 'manual.attach', seat: 0, objectId: b, to: a });
+    expect(direct.error).toBe('attachment would create a cycle');
+    expect(direct.state).toEqual(s);
+    s = act(s, { type: 'manual.attach', seat: 0, objectId: b, to: c }).state;
+    const indirect = apply(s, { type: 'manual.attach', seat: 0, objectId: c, to: a });
+    expect(indirect.error).toBe('attachment would create a cycle');
+    expect(indirect.state).toEqual(s);
+    s = act(s, { type: 'manual.attach', seat: 0, objectId: a, to: null }).state;
+    expect(s.objects[a]!.attachedTo).toBeNull();
+    expect(s.battlefield).toHaveLength(3);
+  });
+
   it('records the host on the view and clears on detach', () => {
     const r = start(twoPlayerConfig(deck([[FOREST, 20], [TEST_BEAR, 20]]), deck([[MOUNTAIN, 40]])));
     let s = place(r.state, 0, 'Test Bear');

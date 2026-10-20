@@ -19,8 +19,8 @@ import { errorMessage } from '../i18n/errors';
  * card with its tax (SidebarSeats.tsx) — the
  * opponents' commanders, graveyards and exiles are on their strips — and
  * "Em vigor" folded into a bar at the foot (ActiveEffects.tsx). Alt zoom
- * still reads any card. The sidebar only shows: every gesture on a card is
- * its right-click menu (CardMenu.tsx), wherever the card is drawn, and the
+ * still reads any card. The sidebar offers detach buttons on attachments;
+ * other card gestures live in its right-click menu (CardMenu.tsx), and the
  * table-wide kit is the ⚡ modal.
  * Nothing covers your hand: the docks (selection, arrows, the stack, whose
  * panel opens by itself when something is cast — StackDock.tsx), the notices
@@ -872,7 +872,10 @@ export function Table({
 
       <aside className="sidebar" data-fx={fx.level}>
         <header className="sidebar__head"><span>{tr("Referência")}</span><h2>{tr("Cartas e zonas")}</h2></header>
-        <CardInspector inspected={safeInspected} manual={manual} onCardMenu={onCardMenu} />
+        <CardInspector inspected={safeInspected} manual={manual} onCardMenu={onCardMenu}
+          onDetach={connected && (attachmentEnabled || gesturesOn)
+            ? (card) => act({ type: 'manual.attach', seat: youSeat, objectId: card.objectId, to: null })
+            : undefined} />
         {aside}
 
         <SeatsAccordion

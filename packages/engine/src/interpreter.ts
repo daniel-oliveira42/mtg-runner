@@ -7,6 +7,7 @@
  * interruptible, and replays from the action log like everything else.
  */
 import type { Draft } from 'immer';
+import { attachmentWouldCycle } from './attachments';
 import type { GameObject, GameState, Resolution, Target } from './state';
 import type { Effect, Selector, TargetSpec } from './effects';
 import type { ArrangeDestination, Choice, DecisionRequest } from './decisions';
@@ -356,7 +357,7 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
       if (host === undefined) break;
       for (const id of objectRefs(s(), effect.what, env)) {
         const o = s().objects[id];
-        if (!o || o.zone !== 'battlefield' || id === host || o.attachedTo === host) continue;
+        if (!o || o.zone !== 'battlefield' || o.attachedTo === host || attachmentWouldCycle(id, host, (id) => s().objects[id])) continue;
         ctx.emit({ type: 'attached', objectId: id, to: host }, (d) => {
           d.objects[id]!.attachedTo = host;
         });

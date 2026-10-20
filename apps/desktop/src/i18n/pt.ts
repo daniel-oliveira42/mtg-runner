@@ -1,6 +1,9 @@
 import type { en } from './en';
 /** Brazilian Portuguese, with the table's shared glossary. */
 export const pt: Record<keyof typeof en, string> = {
+  "Não é possível criar um ciclo de anexos.": "Não é possível criar um ciclo de anexos.",
+  "Desanexar": "Desanexar",
+  "Desanexar {0}": "Desanexar {0}",
   "Campos da mesa": "Campos da mesa",
   "Modo reduzido": "Modo reduzido",
   "Sempre visíveis": "Sempre visíveis",
