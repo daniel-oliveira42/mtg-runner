@@ -13,7 +13,7 @@ import { tr } from '../i18n';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Eraser, MoveRight } from 'lucide-react';
-import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
+import type { ObjectView, PlayerView, Seat, TableMark } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
 import { menuCard } from './CardMenu';
 import { Icon } from './Icon';
@@ -70,9 +70,14 @@ function useBoardHighlights(view: PlayerView, you: Seat, gesture: TableGesture |
   }, [!!moving, owners, hoverZone, band, bandName, you]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-/** Only this overlay and the arrow preview subscribe to pointer coordinates. */
-export function TableMarkArrows({ view, you, store, containerRef }: {
+/**
+ * Only this overlay and the arrow preview subscribe to pointer coordinates.
+ * Your own arrows erase on a click, but not while a gesture is in the air: a
+ * drag crossing one must not rub it out.
+ */
+export function TableMarkArrows({ view, you, store, containerRef, onRemove }: {
   view: PlayerView; you: Seat; store: TableGestureStore; containerRef: RefObject<HTMLElement | null>;
+  onRemove?: (mark: TableMark) => void;
 }) {
   const gesture = useSyncExternalStore(store.subscribe, store.getSnapshot);
   let preview: MarkPreview | null = null;
@@ -85,7 +90,7 @@ export function TableMarkArrows({ view, you, store, containerRef }: {
       : drop === null ? null : drop.kind === 'block' ? { kind: 'object', objectId: drop.attacker } : drop.target;
     preview = { sources: gesture.sources, at: { x: gesture.x - r.left, y: gesture.y - r.top }, target };
   }
-  return <MarkArrows containerRef={containerRef} marks={view.marks ?? []} preview={preview} hue={you} />;
+  return <MarkArrows containerRef={containerRef} marks={view.marks ?? []} preview={preview} hue={you} onRemove={gesture ? undefined : onRemove} />;
 }
 
 export function TableDragLayer({ view, you, store }: { view: PlayerView; you: Seat; store: TableGestureStore }) {

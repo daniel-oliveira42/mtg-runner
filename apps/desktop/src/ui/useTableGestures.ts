@@ -16,6 +16,7 @@ import { tr } from '../i18n';
  *
  * W and A over a card (useCardKeys.ts) aim the same arrow, or an attachment,
  * from the keyboard: it follows the pointer and the next left click lands it.
+ * A left click on an arrow you drew erases it (MarkArrows in CombatArrows.tsx).
  *
  * A drag in your own sorted hand stays Hand.tsx's reorder until it leaves the
  * strip, then hands over here (`beginFromHand`). Empty space is the marquee
