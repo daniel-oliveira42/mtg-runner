@@ -5,6 +5,20 @@ sessão: status, branch, PR, e nas notas os desvios do plano e as armadilhas que
 
 Status: `pendente` · `em curso` · `em PR` · `feito` · `adiado`. Esforço do modelo sugerido: alto, médio ou baixo.
 
+## Performance de runtime — 19/10/2026
+
+Implementada e validada em `perf/mesa-fluidez`, sem commit ou PR. Quatro mudanças: gesto com
+coordenadas isoladas, geometria de setas por invalidação, reutilização de view idêntica no drain e fronteiras rasas
+de render nos campos/mão. Nenhum item 2.1–2.6 foi implementado; engine, host, protocolo e CONTRACTS não mudaram.
+
+Medições, viewports, testes e limitações estão em [performance-mesa.md](performance-mesa.md). Oito setas paradas
+ficaram sem leituras de geometria. Arraste medido passou de mediana 3.770 para oito renders de CardBox, sem render
+de campo/mão. Os picos de F6 ainda não demonstraram melhora consistente; precisam de profiling específico.
+
+**Checks:** typecheck e build verdes; suíte completa com quatro workers: 208 arquivos / 3.367 testes. A execução
+com concorrência padrão teve um timeout no onboarding, que passou isoladamente e na repetição integral, sem alterar
+o teste. Mesa cheia validada no `table:drive` em 1280×600, 1536×730, 1920×960 e 1920×1080.
+
 ## Correção do foco — 18/10/2026
 
 Implementado em `codex/foco-jogador-ativo`, sem PR. A pedido dos players, o foco 2–4/menu Vista agora mostra só a mesa do oponente na área inteira, incluindo a barra dele, informações visíveis da mão, terrenos e permanentes. Substitui a divisão entre oponente e seu campo descrita nas notas históricas da 1.1c abaixo; as faixas e a mesa clássica continuam acessíveis por 0/Esc.

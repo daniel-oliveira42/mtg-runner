@@ -7,6 +7,7 @@
  */
 import type { GameEvent, PlayerView } from '@mtg-runner/engine';
 import type { Pending, ViewStep } from './protocol';
+import { reuseEqualView } from './reuseEqualView';
 
 export type { Pending };
 
@@ -229,7 +230,7 @@ export class AnimationQueue {
       if (!step) {
         this.timer = null;
         this.set({
-          view: this.hasHeldView ? this.heldView : this.snapshot.view,
+          view: this.hasHeldView ? reuseEqualView(this.snapshot.view, this.heldView) : this.snapshot.view,
           event: null,
           pending: this.heldPending,
           queued: 0,
