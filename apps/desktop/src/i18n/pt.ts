@@ -137,7 +137,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Anular {0} — sai da stack sem resolver": "Anular {0}, removendo da pilha sem resolver",
   "Anéis estáticos, sem pulso; textos flutuantes mais curtos.": "Contornos sem pulsação e textos flutuantes que desaparecem mais rápido.",
   "Ao vivo": "Ao vivo",
-  "Apagar todas as setas da mesa": "Apagar todas as setas da mesa",
+  "Apagar as setas que você desenhou": "Apagar as setas que você desenhou",
   "Apontar uma carta, pilha ou jogador para a mesa toda": "Apontar uma carta, pilha ou jogador para a mesa toda",
   "Arraste até uma criatura": "Arraste até uma criatura",
   "Arraste da criatura até o defensor (ataque) ou do bloqueador até o atacante (bloqueio). Confirme no botão “Sua vez”, no canto de cima.": "Arraste da criatura até o defensor (ataque) ou do bloqueador até o atacante (bloqueio). Na mesa automatizada, confirme no botão “Sua vez”. Na mesa manual, as setas são indicações e vocês resolvem o combate.",

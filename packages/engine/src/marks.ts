@@ -88,7 +88,20 @@ export function removeMarks(ctx: Ctx, by: Seat, specs: MarkSpec[]): void {
   });
 }
 
+/**
+ * A seat clears only the arrows it drew (plus the blocks left pointing at an
+ * attack of its that went), never another seat's. The host (`null`) wipes them all.
+ */
 export function clearMarks(ctx: Ctx, by: Seat | null): void {
+  if (by !== null) {
+    const own = ctx.state.marks.filter((m) => m.by === by);
+    if (own.length === 0) return;
+    const removed = [...own, ...orphanBlocks(ctx.state.marks.filter((m) => !own.includes(m)))];
+    ctx.emit({ type: 'marksRemoved', by, marks: removed }, (d) => {
+      d.marks = d.marks.filter((m) => !removed.some((r) => sameMark(r, m)));
+    });
+    return;
+  }
   const count = ctx.state.marks.length;
   if (count === 0) return;
   ctx.emit({ type: 'marksCleared', by, count }, (d) => {

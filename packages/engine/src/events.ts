@@ -180,7 +180,7 @@ export type GameEvent =
   | { type: 'marksAdded'; by: Seat; marks: TableMark[]; skipped?: ObjectId[] }
   /** `by: null` when an endpoint left the table or stopped attacking */
   | { type: 'marksRemoved'; by: Seat | null; marks: TableMark[] }
-  /** every arrow wiped — by a seat's click, or by the host (`null`) as the turn passes or the game ends */
+  /** every arrow wiped by the host (`null`) as the turn passes or the game ends; a seat's "Limpar" is a `marksRemoved` of its own */
   | { type: 'marksCleared'; by: Seat | null; count: number }
   /** table mode: `seat` moved a stack item to `position` from the top (0 = top) */
   | { type: 'stackReordered'; seat: Seat; stackId: number; name: string; position: number };
