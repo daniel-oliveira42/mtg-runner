@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.95+6c2947f",
+    "date": "2026-10-20T20:24:11.113Z",
+    "highlights": [
+      "O kit mostra os marcadores de jogador alinhados e agora inclui rad e bilhetes"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.94+1190c62",
     "date": "2026-10-20T19:54:32.258Z",
     "highlights": [
@@ -230,14 +238,6 @@
     "date": "2026-10-16T21:27:01.237Z",
     "highlights": [
       "Fichas iguais no campo viram uma pilha ×N, com Virar todas, Separar e Ctrl+clique para selecionar a pilha"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.65+e69bfc7",
-    "date": "2026-10-16T20:43:33.233Z",
-    "highlights": [
-      "A tecla N abre uma janela de fichas com as do seu deck, as recentes e uma ficha livre, com quantidade e controlador"
     ],
     "fixes": []
   }
