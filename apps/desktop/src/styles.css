@@ -7390,6 +7390,20 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   outline-offset: 1px;
 }
 
+/* another seat just played, tapped or changed it (game/touches.ts): a ring in
+   their hue until you hover it or your turn begins. Drawn inside the tilt, so
+   it turns with a tapped card, survives the strips' overflow clipping and sits
+   beside the foreign-attachment outline. */
+.card--touched .card__tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--touch), inset 0 0 12px 2px color-mix(in srgb, var(--touch) 60%, transparent);
+  pointer-events: none;
+}
+
 .card--stuck .card__inner {
   box-shadow: inset 0 0 0 2px #c9a227;
 }
@@ -10507,6 +10521,27 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   outline-offset: 2px;
 }
 
+.history__more {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.history__more:hover,
+.history__more:focus-visible {
+  color: var(--gold-2);
+}
+
+.history__cards {
+  display: block;
+  margin-top: 2px;
+}
+
 .history__turn + .history__turn {
   margin-top: 6px;
 }
@@ -12417,6 +12452,21 @@ button.reveal-card:focus-visible,
 }
 .live-narrative__head strong { flex: 1; font: 600 17px/1.2 var(--font-display); color: var(--gold-1); }
 .live-narrative__head button { flex-shrink: 0; display: flex; padding: 4px; }
+.live-narrative__away {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gold-1) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold-1) 30%, transparent);
+}
+.live-narrative__away-head { display: flex; align-items: center; gap: 8px; }
+.live-narrative__away-head strong { flex: 1; color: var(--gold-1); }
+.live-narrative__away-head button { display: flex; padding: 2px; }
+.live-narrative__away p { margin: 0; }
+.live-narrative__away ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.live-narrative__away li b { color: var(--hue); }
 .live-narrative__turn {
   flex: 1;
   min-width: 0;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, fixtures, project, PT_CORRECTION, type GameEvent, type PlayerView } from '@mtg-runner/engine';
 import { defaultDuration } from '../src/game/animationQueue';
-import { DEATH_MS, HARD_CAP_MS, REPEAT_TRIGGER_MS, VOLLEY_STAGGER_MS, pace } from '../src/game/pacing';
+import { DEATH_MS, HARD_CAP_MS, PLAY_FROM_HAND_MS, REPEAT_TRIGGER_MS, VOLLEY_STAGGER_MS, pace } from '../src/game/pacing';
 import type { ViewStep } from '../src/game/protocol';
 
 const game = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES,
@@ -10,6 +10,7 @@ const viewFor = (active = 1, turn = 3): PlayerView => {
   const v = project(game.state, 0);
   return { ...v, turn: { ...v.turn, number: turn, active } };
 };
+const tableView = (active = 1): PlayerView => ({ ...viewFor(active), play: 'table' });
 const step = (event: GameEvent, seq = 0, view: PlayerView | undefined = viewFor()): ViewStep => ({ event, seq, view });
 const cast = (seat: number): GameEvent => ({ type: 'spellCast', seat, stackId: 1, objectId: 1, cardId: 1,
   name: 'Faísca', scripted: true, fromZone: 'hand', targets: [], x: 0 });
@@ -115,5 +116,28 @@ describe('pacing', () => {
     expect(total).toBeLessThanOrEqual(HARD_CAP_MS);
     expect(out.slice(0, 31).every((s) => s.holdMs === 0)).toBe(true);
     expect(out.slice(-30).every((s) => hold(s) >= 800)).toBe(true);
+  });
+
+  it("holds someone else's play from hand to the battlefield or the stack, whoever's turn it is", () => {
+    const put = (to: 'battlefield' | 'stack'): GameEvent => ({ type: 'cardMoved', cardId: 7, oldObjectId: 7, newObjectId: 8,
+      from: 'hand', to, owner: 1, controller: 1, reason: 'manual' });
+    const anchors = [{ seq: 0, label: 'a', seat: 1 }, { seq: 2, label: 'b', seat: 0 }];
+    // your turn (active 0), but seat 1 acted: the anchor names the actor
+    const [field, stack, mine] = pace([step(put('battlefield'), 0, tableView(0)), step(put('stack'), 1, tableView(0)),
+      step(put('battlefield'), 2, tableView(0))], 0, anchors);
+    expect(hold(field!)).toBeGreaterThanOrEqual(PLAY_FROM_HAND_MS);
+    expect(hold(stack!)).toBeGreaterThanOrEqual(PLAY_FROM_HAND_MS);
+    expect(mine!.holdMs).toBeUndefined();
+  });
+
+  it("at the hand-played table an anchor makes your gesture yours, on someone else's turn", () => {
+    const [t] = pace([step(tap, 4, tableView(1))], 0, [{ seq: 3, label: 'virar', seat: 0 }]);
+    expect(t!.holdMs).toBeUndefined();
+  });
+
+  it('in the automated table a bot turn inside your pass stays theirs', () => {
+    // your pass started the batch; the bot's spell came out of the same drive
+    const [t] = pace([step(cast(1), 4, viewFor(1))], 0, [{ seq: 3, label: 'passar', seat: 0 }]);
+    expect(hold(t!)).toBeGreaterThanOrEqual(800);
   });
 });

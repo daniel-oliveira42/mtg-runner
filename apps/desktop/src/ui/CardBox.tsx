@@ -9,7 +9,7 @@ import { tr } from '../i18n';
  * zones (ADR-006).
  */
 import { motion } from 'motion/react';
-import { useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { Minus, Plus, RotateCcw, RotateCw, X } from 'lucide-react';
 import { manaSymbols } from './format';
@@ -22,6 +22,7 @@ import { isRepeatClick } from './tableGestures';
 import { EditableNumber } from './EditableNumber';
 import { usePtPreview } from './ptPreview';
 import { otherFaceIndexes } from './cardFaces';
+import { seeTouch, useTouchedBy } from '../game/touches';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -109,6 +110,9 @@ export function CardBox({
   const scriptSplit = useShowsScriptSplit();
   const handPlayed = useHandPlayed();
   const lastTapClick = useRef<number | null>(null);
+  // another seat just played, tapped or changed it: its hue until you look (game/touches.ts)
+  const touchedBy = useTouchedBy(card.objectId);
+  const touched = touchedBy !== null && !reference;
 
   const cls = [
     'card',
@@ -135,6 +139,7 @@ export function CardBox({
     // urgency signal is "lethal damage incoming", not "look at this card".
     card.attacking !== null ? 'card--attacking-live' : '',
     card.blocking.length || blockingPreview ? 'card--blocking' : '',
+    touched ? 'card--touched' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -166,8 +171,10 @@ export function CardBox({
       data-card-creature={card.types.includes('Creature') ? '' : undefined}
       data-reference-card={reference ? '' : undefined}
       data-hue={hue}
+      data-touched-by={touched ? touchedBy : undefined}
+      style={touched ? { '--touch': `var(--hue-${touchedBy})` } as CSSProperties : undefined}
       onClick={onClick || onToggleBatch || onTap ? handleClick : undefined}
-      onMouseEnter={onHover}
+      onMouseEnter={touched ? () => { seeTouch(card.objectId); onHover?.(); } : onHover}
       onFocus={onHover}
       tabIndex={onHover || onContextMenu || onClick || onTap ? 0 : undefined}
       onKeyDown={e => {

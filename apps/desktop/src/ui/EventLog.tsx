@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import { useLanguage } from '../i18n';
 /** History renders archived text; card links use oracle ids frozen into the fact. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CardDefinition } from '@mtg-runner/engine';
 import type { Fact, FactCard, FactTurn, NarrativeSnapshot } from '../game/narrative';
 import { artOf } from '../game/setup';
@@ -77,6 +77,35 @@ function FactText({
         ) : (
           <span key={i}>{span.text}</span>
         ),
+      )}
+      {!!fact.cards?.length && <FactCards cards={fact.cards} onHoverCard={onHoverCard} />}
+    </>
+  );
+}
+
+/** A grouped line's cards ("Ana compra 12 cartas [ver]"), folded until asked for. */
+function FactCards({ cards, onHoverCard }: { cards: readonly FactCard[]; onHoverCard?: (card: FactCard) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {' '}
+      <button type="button" className="history__more" aria-expanded={open} onClick={() => setOpen(!open)}>
+        [{open ? tr("esconder") : tr("ver")}]
+      </button>
+      {open && (
+        <span className="history__cards" role="list" aria-label={tr("Cartas da linha")}>
+          {cards.map((card, i) => (
+            <Fragment key={i}>
+              {i ? ', ' : ''}
+              {onHoverCard ? (
+                <button type="button" role="listitem" className="history__card" data-zoom
+                  onMouseEnter={() => onHoverCard(card)} onFocus={() => onHoverCard(card)}>
+                  {card.name}
+                </button>
+              ) : <span role="listitem">{card.name}</span>}
+            </Fragment>
+          ))}
+        </span>
       )}
     </>
   );

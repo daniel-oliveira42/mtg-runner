@@ -84,6 +84,26 @@ export function tableInBackground(): boolean {
   return document.visibilityState !== 'visible' || !document.hasFocus();
 }
 
+/** `leave` when the table goes to the background (another tab, Discord), `back` when it returns. */
+export function watchTableAway(leave: () => void, back: () => void): () => void {
+  let away = tableInBackground();
+  if (away) leave();
+  const check = () => {
+    const now = tableInBackground();
+    if (now === away) return;
+    away = now;
+    if (now) leave(); else back();
+  };
+  window.addEventListener('focus', check);
+  window.addEventListener('blur', check);
+  document.addEventListener('visibilitychange', check);
+  return () => {
+    window.removeEventListener('focus', check);
+    window.removeEventListener('blur', check);
+    document.removeEventListener('visibilitychange', check);
+  };
+}
+
 /** Owns the transient title and notification, cleared on focus, exit or turn change. */
 export class TurnAlertPresenter {
   private notification: Notification | null = null;

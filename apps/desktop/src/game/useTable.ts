@@ -21,7 +21,8 @@ import type { UndoNotice, UndoRequest } from './undo';
 import type { NextGame } from './nextGame';
 import { pace } from './pacing';
 import { trainingConfig } from './onboarding';
-import { TurnAlertPresenter, TurnAlertTracker } from './turnAlerts';
+import { TurnAlertPresenter, TurnAlertTracker, watchTableAway } from './turnAlerts';
+import { applyTouches, clearTouches, touchesFrom } from './touches';
 import { LifeBurst } from '../ui/lifeBurst';
 import { LifePreviewStore } from '../ui/lifePreviewStore';
 import { beginPtEdit, clearPtPreviews, confirmPtEdit, settlePtPreview } from '../ui/ptPreview';
@@ -127,6 +128,8 @@ export interface Table {
   awaySince: ReadonlyMap<Seat, number>;
   log: GameEvent[];
   narrative: NarrativeSnapshot;
+  /** closes the "Enquanto você estava fora" block */
+  dismissAway: () => void;
   diagnosticLines: string[];
   seed: number | null;
   /** every seat's elimination this game, with its turn — kept apart from the capped log (GameOver.tsx) */
@@ -277,6 +280,7 @@ export function useTable(source: TableSource | null): Table {
   const getSnapshot = useCallback(() => queue.getSnapshot(), [queue]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
 
+  useEffect(() => watchTableAway(() => narrativeStore.leave(Date.now()), () => narrativeStore.back(Date.now())), [narrativeStore]);
   useEffect(() => queue.onConsume((steps) => { narrativeStore.consume(steps); }), [queue, narrativeStore]);
 
   // One Worker per game. `soloDeal` in the deps is what makes solo restart() a
@@ -312,6 +316,7 @@ export function useTable(source: TableSource | null): Table {
       setYieldState(preferences);
       passTurnArmedOn.current = null;
       narrativeStore.reset(source.mode === 'solo' ? YOU : source.seat);
+      clearTouches();
       needsGap.current = false;
     } else needsGap.current = narrativeStore.getSnapshot().turns.length > 0;
     gameIdentity.current = { source, deal: soloDeal };
@@ -396,7 +401,9 @@ export function useTable(source: TableSource | null): Table {
             needsGap.current = false;
           }
           narrativeStore.prepare(m.steps, m.view);
-          queue.push(pace(m.steps, source.mode === 'solo' ? YOU : source.seat), m.pending, m.view);
+          // hand-played table only: the automated drive runs bots inside a human's action
+          if (m.view.play === 'table') applyTouches(touchesFrom(m.steps, m.anchors, source.mode === 'solo' ? YOU : source.seat));
+          queue.push(pace(m.steps, source.mode === 'solo' ? YOU : source.seat, m.anchors), m.pending, m.view);
           setAnchors(m.anchors);
           return;
         case 'view':
@@ -463,6 +470,7 @@ export function useTable(source: TableSource | null): Table {
           hostView.current = null;
           queue.replace(null, null);
           narrativeStore.reset(source.mode === 'solo' ? YOU : source.seat);
+          clearTouches();
           setAnchors([]);
           setRewound(null);
           setRewindRequest(null);
@@ -825,6 +833,7 @@ export function useTable(source: TableSource | null): Table {
     awaySince,
     log: narrativeStore.snapshotFor(youSeat).raw,
     narrative,
+    dismissAway: narrativeStore.dismissAway.bind(narrativeStore),
     diagnosticLines: narrativeDiagnostics(narrativeStore.snapshotFor(youSeat)),
     seed,
     falls: narrativeStore.getFalls(),
