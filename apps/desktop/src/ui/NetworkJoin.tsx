@@ -11,7 +11,7 @@ import { useState } from 'react';
 import type { PlayMode, Seat } from '@mtg-runner/engine';
 import { edgeHttpBase, edgeWorkerUrl } from '../game/edgeBase';
 import { edgeHttpError } from '../game/edgeHttp';
-import { buildClientInvite, type LobbyInvite } from '../game/onlineInvite';
+import { buildClientInvite, clearLocationInvite, type LobbyInvite } from '../game/onlineInvite';
 import type { TableSource } from '../game/useTable';
 import { DoorOpen } from 'lucide-react';
 import { InviteJoin } from './InviteJoin';
@@ -114,7 +114,7 @@ export function NetworkJoin({
     setRoom(null);
     setError(null);
     onArt?.(undefined);
-    window.history.replaceState(null, '', window.location.pathname);
+    clearLocationInvite();
   };
 
   if (room && onlineReady) {
