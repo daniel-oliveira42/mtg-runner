@@ -16,7 +16,7 @@ export function OnlineModePicker({ onPick, onBack, onInvite, initialInvite }: {
 }) {
   return (
     <Frame title={tr("Como vocês querem jogar?")} subtitle={tr("Jogar online · escolha o tipo de mesa antes de criar uma sala")} onBack={onBack}>
-      <div className="joincards">
+      <div className="joincards online-mode__choices">
         <section className="joincard">
           <span className="joincard__icon"><Icon icon={Hand} size={22} /></span>
           <h2 className="joincard__title">{tr("Mesa manual")}</h2>

@@ -1188,6 +1188,15 @@ button:disabled {
   margin-top: 14px;
 }
 
+.online-mode__choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.online-mode__choices .joincard__cta {
+  min-height: 64px;
+  flex-shrink: 0;
+}
+
 .joincard {
   display: flex;
   flex-direction: column;
@@ -2050,7 +2059,8 @@ button:disabled {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .joincards {
+  .joincards,
+  .online-mode__choices {
     grid-template-columns: 1fr;
   }
 
