@@ -770,7 +770,7 @@ export function Table({
             {view.play === 'table' && (
               <MarksDock
                 count={view.marks?.length ?? 0}
-                onClear={tableEdits ? () => table.act({ type: 'manual.clearMarks', seat: youSeat, turn: view.turn.number }) : undefined}
+                onClear={tableEdits && view.marks?.some((m) => m.by === youSeat) ? () => table.act({ type: 'manual.clearMarks', seat: youSeat, turn: view.turn.number }) : undefined}
               />
             )}
             <StackDockButton view={view} dock={stackDock} />

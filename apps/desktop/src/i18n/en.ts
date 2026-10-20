@@ -136,7 +136,7 @@ export const en = {
   "Anular {0} — sai da stack sem resolver": "Counter {0}, removing it from the stack without resolving",
   "Anéis estáticos, sem pulso; textos flutuantes mais curtos.": "Static rings, no pulses; shorter floating text.",
   "Ao vivo": "Live",
-  "Apagar todas as setas da mesa": "Clear all arrows on the table",
+  "Apagar as setas que você desenhou": "Clear the arrows you drew",
   "Apontar uma carta, pilha ou jogador para a mesa toda": "Point out a card, stack item or player to everyone",
   "Arraste até uma criatura": "Drag to a creature",
   "Arraste da criatura até o defensor (ataque) ou do bloqueador até o atacante (bloqueio). Confirme no botão “Sua vez”, no canto de cima.": "Drag from a creature to its defender (attack), or from a blocker to an attacker (block). On an automated table, confirm with “Your move” at the top.",

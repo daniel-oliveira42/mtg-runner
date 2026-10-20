@@ -179,12 +179,31 @@ describe('table marks', () => {
     expect(apply(next, { type: 'manual.clearMarks', seat: 0, turn: 1 }).error).toMatch(/turn already passed/);
   });
 
-  it('clear all is one click for any seat', () => {
-    const { s, a1, a2 } = table4();
-    let r = act(s, { type: 'manual.addMarks', seat: 0, turn: 1, marks: [attack(a1, 1), attack(a2, 3)] });
-    r = act(r.state, { type: 'manual.clearMarks', seat: 3, turn: 1 });
-    expect(r.state.marks).toEqual([]);
-    expect(r.steps[0]!.event).toEqual({ type: 'marksCleared', by: 3, count: 2 });
+  it('a seat clears only the arrows it drew, and the blocks on its attacks go with them', () => {
+    const { s, a1, a2, b1, b2 } = table4();
+    let r = act(s, { type: 'manual.addMarks', seat: 0, turn: 1, marks: [attack(a1, 1), attack(a2, 2)] });
+    r = act(r.state, { type: 'manual.addMarks', seat: 1, turn: 1, marks: [block(b1, a1)] });
+    r = act(r.state, { type: 'manual.addMarks', seat: 2, turn: 1, marks: [attack(b2, 1)] });
+    const marked = r.state;
+
+    // someone else's click leaves seat 0's arrows alone
+    r = act(marked, { type: 'manual.clearMarks', seat: 3, turn: 1 });
+    expect(r.steps).toEqual([]);
+    expect(r.state.marks).toEqual(marked.marks);
+
+    r = act(marked, { type: 'manual.clearMarks', seat: 0, turn: 1 });
+    expect(r.state.marks).toEqual([{ kind: 'attack', source: b2, target: { kind: 'player', seat: 1 }, by: 2 }]);
+    expect(r.steps.map((st) => st.event)).toEqual([
+      {
+        type: 'marksRemoved',
+        by: 0,
+        marks: [
+          { kind: 'attack', source: a1, target: { kind: 'player', seat: 1 }, by: 0 },
+          { kind: 'attack', source: a2, target: { kind: 'player', seat: 2 }, by: 0 },
+          { kind: 'block', source: b1, target: { kind: 'object', objectId: a1 }, by: 1 },
+        ],
+      },
+    ]);
   });
 
   it('marks are refused in the scripted game', () => {

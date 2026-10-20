@@ -183,7 +183,7 @@ export function MarksDock({ count, onClear }: { count: number; onClear?: () => v
         {count}{' '}{tr("seta")}{count === 1 ? '' : 's'}
       </span>
       {onClear && (
-        <button type="button" className="marks-dock__clear" onClick={onClear} title={tr("Apagar todas as setas da mesa")}>
+        <button type="button" className="marks-dock__clear" onClick={onClear} title={tr("Apagar as setas que você desenhou")}>
           <Icon icon={Eraser} size={12} />{tr("Limpar")}</button>
       )}
     </div>
