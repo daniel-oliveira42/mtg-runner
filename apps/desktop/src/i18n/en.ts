@@ -1670,4 +1670,5 @@ export const en = {
   "Virar um terreno com um só tipo de terreno básico soma 1 da mana desse tipo na sua barra de jogador. Gaste com − ali ou no kit. Outras fontes de mana você ajusta à mão.": "Tapping a land with exactly one basic land type adds 1 mana of that type to your player bar. Spend it with − there or in the manual tools. Adjust other mana sources by hand.",
   "A sobre um equipamento ou aura e clique na permanente que o recebe; Esc cancela. Pague o custo de equipar à parte. Com mais de três anexos, o campo mostra três e um +N; a lista completa fica no inspetor.": "A over an equipment or aura, then click the permanent that gets it; Esc cancels. Pay the equip cost separately. With more than three attachments the field shows three and a +N; the full list is in the inspector.",
   "Anexar": "Attach",
+  "arte indisponível": "art unavailable",
 } as const;
