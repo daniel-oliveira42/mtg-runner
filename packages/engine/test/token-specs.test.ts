@@ -4,10 +4,24 @@
  * separate per-card registry duplicating what the script already says.
  */
 import { describe, expect, it } from 'vitest';
-import { collectTokenSpecs, tokenOracleId, type CardDefinition, type FaceScript, type TokenSpec } from '@mtg-runner/engine';
+import { collectTokenSpecs, copiedOracleId, tokenOracleId, type CardDefinition, type FaceScript, type TokenSpec } from '@mtg-runner/engine';
 
 const HUMAN: TokenSpec = { name: 'Human', colors: ['W'], types: ['Creature'], subtypes: ['Human'], power: 1, toughness: 1, keywords: [] };
 const TREASURE: TokenSpec = { name: 'Treasure', colors: [], types: ['Artifact'], subtypes: ['Treasure'], keywords: [] };
+
+describe('copy art source ids', () => {
+  it('round-trips complete token ids, including a token script hash', () => {
+    for (const token of [TREASURE, { ...HUMAN, keywords: ['flying'] }]) {
+      const original = tokenOracleId(token);
+      const copy = tokenOracleId({ ...token, copyOf: original });
+      expect(copiedOracleId(copy)).toBe(original);
+      expect(copiedOracleId(tokenOracleId({ ...token, copyOf: copiedOracleId(copy)! }))).toBe(original);
+      const legacy = copy.replace(encodeURIComponent(original), original);
+      expect(copiedOracleId(legacy)).toBe(original);
+    }
+    expect(copiedOracleId(tokenOracleId({ ...HUMAN, copyOf: 'real-card' }))).toBe('real-card');
+  });
+});
 
 function defWithScript(script: FaceScript): CardDefinition {
   return {

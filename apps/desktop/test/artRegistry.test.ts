@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { artOf, artVersion, registerArt, subscribeArt } from '../src/game/artRegistry';
+import { tokenArtId, tokenOracleId, TREASURE_TOKEN } from '@mtg-runner/engine';
 
 describe('art registry (ADR-055)', () => {
+  it('gives a copy of a token the source art, including when only the palette art key is registered', () => {
+    const original = tokenOracleId(TREASURE_TOKEN);
+    const copy = tokenOracleId({ ...TREASURE_TOKEN, copyOf: original });
+    registerArt({ art: { [tokenArtId(TREASURE_TOKEN)]: 'https://cdn/treasure-palette.jpg' } });
+    expect(artOf(copy)).toBe('https://cdn/treasure-palette.jpg');
+    registerArt({ art: { [original]: 'https://cdn/treasure-original.jpg' } });
+    expect(artOf(copy)).toBe('https://cdn/treasure-original.jpg');
+    expect(artOf(copy.replace(encodeURIComponent(original), original))).toBe('https://cdn/treasure-original.jpg');
+  });
   it('serves art registered by oracle id', () => {
     registerArt({ art: { 'oracle-bolt': 'https://cdn/bolt.jpg' } });
     expect(artOf('oracle-bolt')).toBe('https://cdn/bolt.jpg');

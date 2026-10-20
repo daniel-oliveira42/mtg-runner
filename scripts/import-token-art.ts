@@ -53,7 +53,7 @@ async function main(): Promise<void> {
     (r) => r.token_print_id,
   );
   const printIds = [...new Set([...curated, ...related])];
-  console.log(`${related.length} fichas relacionadas a cartas, ${curated.length} curadas`);
+  console.log(`${related.length} impressões de fichas/emblemas relacionadas a cartas, ${curated.length} curadas`);
 
   let kept = 0;
   const notFound: string[] = [];

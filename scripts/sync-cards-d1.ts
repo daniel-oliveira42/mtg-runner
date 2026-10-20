@@ -24,7 +24,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tokenOracleId, type CardDefinition, type FaceScript } from '@mtg-runner/engine';
 import { cardTokens } from '../packages/cards/src/cardTokens';
-import { curatedTokenArt, loadTokenParts, openDatabase, type Db } from '../packages/cards/src/db';
+import { curatedTokenArt, loadEmblemParts, loadTokenParts, openDatabase, type Db } from '../packages/cards/src/db';
 import { TOKEN_LAYOUTS } from '../packages/cards/src/import';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -131,11 +131,13 @@ function main(): void {
     const scripts = loadScripts(db);
     const rows = loadRows(db);
     const parts = loadTokenParts(db);
+    const emblemParts = loadEmblemParts(db);
     const curated = curatedTokenArt(db);
 
     const cardValues: string[] = [];
     const nameValues: string[] = [];
     const tokenValues: string[] = [];
+    const emblemValues: string[] = [];
     const seenNames = new Set<string>();
 
     for (const r of rows) {
@@ -157,6 +159,10 @@ function main(): void {
         tokenValues.push(
           `(${sqlString(r.oracleId)}, ${sqlString(tokenOracleId(t.spec))}, ${sqlString(JSON.stringify(t.spec))}, ${sqlValue(t.art ?? null)})`,
         );
+      }
+
+      for (const e of emblemParts.get(r.oracleId) ?? []) {
+        emblemValues.push(`(${sqlString(r.oracleId)}, ${sqlString(e.spec.artId!)}, ${sqlString(JSON.stringify(e.spec))}, ${sqlValue(e.art ?? null)})`);
       }
 
       for (const name of new Set([r.name, r.faceName])) {
@@ -183,9 +189,13 @@ function main(): void {
     for (const batch of chunkByBytes(tokenValues, MAX_STATEMENT_BYTES)) {
       sql += `INSERT OR REPLACE INTO card_tokens (oracle_id, token_id, spec_json, art) VALUES\n${batch.join(',\n')};\n`;
     }
+    sql += 'DELETE FROM card_emblems;\n';
+    for (const batch of chunkByBytes(emblemValues, MAX_STATEMENT_BYTES)) {
+      sql += `INSERT OR REPLACE INTO card_emblems (oracle_id, emblem_id, spec_json, art) VALUES\n${batch.join(',\n')};\n`;
+    }
 
     writeFileSync(OUT_PATH, sql);
-    console.log(`${rows.length} cartas, ${nameValues.length} nomes, ${tokenValues.length} fichas → ${OUT_PATH}`);
+    console.log(`${rows.length} cartas, ${nameValues.length} nomes, ${tokenValues.length} fichas, ${emblemValues.length} emblemas → ${OUT_PATH}`);
   } finally {
     db.close();
   }

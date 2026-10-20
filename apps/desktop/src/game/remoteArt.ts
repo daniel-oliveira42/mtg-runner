@@ -11,10 +11,10 @@
  * tokens this seat's deck makes, for the token window (deckTokens.ts).
  */
 import { useEffect, useRef } from 'react';
-import { visibleObjects, type PlayerView, type TokenSpec } from '@mtg-runner/engine';
+import { visibleObjects, type EmblemSpec, type PlayerView, type TokenSpec } from '@mtg-runner/engine';
 import { edgeHttpBase } from './edgeBase';
 import { artOf, registerArt, type ArtPatch } from './artRegistry';
-import { setRemoteDeckTokens } from './deckTokens';
+import { setRemoteDeckEmblems, setRemoteDeckTokens } from './deckTokens';
 import type { TableSource } from './useTable';
 
 /** `wss://…/rooms/<id>?seat=0&token=…` → the same room's HTTP art endpoint. */
@@ -41,9 +41,10 @@ export async function loadRemoteArt(source: TableSource | null, signal?: AbortSi
   try {
     const res = await fetch(url, { ...(signal ? { signal } : {}), credentials: 'include' });
     if (!res.ok) return;
-    const body = (await res.json()) as ArtPatch & { tokens?: TokenSpec[] };
+    const body = (await res.json()) as ArtPatch & { tokens?: TokenSpec[]; emblems?: EmblemSpec[] };
     registerArt(body);
     if (source?.mode === 'network' && Array.isArray(body.tokens)) setRemoteDeckTokens(source.url, body.tokens);
+    if (source?.mode === 'network' && Array.isArray(body.emblems)) setRemoteDeckEmblems(source.url, body.emblems);
   } catch {
     // offline, Access expired, room gone: the table still plays
   }
@@ -54,6 +55,7 @@ export function missingArt(view: PlayerView | null): string[] {
   if (!view) return [];
   const keys = new Set<string>();
   for (const o of visibleObjects(view)) if (!artOf(o.oracleId, 0, o.printId)) keys.add(o.printId ?? o.oracleId);
+  for (const emblem of view.emblems) if (emblem.artId && !artOf(emblem.artId)) keys.add(emblem.artId);
   return [...keys].sort();
 }
 

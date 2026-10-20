@@ -5,13 +5,15 @@
  * populated by `pnpm cards:sync-d1` from `data/cards.sqlite` (`apps/edge/
  * schema.sql`); this module only reads it.
  */
-import type { CardDefinition, DeckEntry, OracleId, TokenSpec } from '@mtg-runner/engine';
+import type { CardDefinition, DeckEntry, EmblemSpec, OracleId, TokenSpec } from '@mtg-runner/engine';
 import {
   deckTokens,
+  deckEmblems,
   fetchPrintingArt,
   parseDecklist,
   printKey,
   type CardToken,
+  type CardEmblem,
   type ParsedLine,
   type PrintingArt,
   type PrintingHint,
@@ -55,6 +57,17 @@ async function tokensOf(db: D1Database, oracleIds: OracleId[]): Promise<CardToke
       res.results.map((r) => ({ spec: JSON.parse(r.spec_json) as TokenSpec, ...(r.art ? { art: r.art } : {}) })),
     );
   } catch {
+    return [];
+  }
+}
+
+async function emblemsOf(db: D1Database, oracleIds: OracleId[]): Promise<CardEmblem[][]> {
+  try {
+    const stmt = db.prepare('SELECT spec_json, art FROM card_emblems WHERE oracle_id = ? ORDER BY rowid');
+    const results = await db.batch<TokenRow>(oracleIds.map((id) => stmt.bind(id)));
+    return results.map((res) => res.results.map((r) => ({ spec: JSON.parse(r.spec_json) as EmblemSpec, ...(r.art ? { art: r.art } : {}) })));
+  } catch {
+    // Existing deployments can resolve decks before the emblem data migration.
     return [];
   }
 }
@@ -162,6 +175,8 @@ export async function resolveDecklist(
   }
 
   const { tokens, art: tokenArt } = deckTokens(await tokensOf(db, [...defs.keys()]));
+  const { emblems, art: emblemArt } = deckEmblems(await emblemsOf(db, [...defs.keys()]));
+  for (const [id, src] of Object.entries(emblemArt)) art[id] ??= src;
   for (const [id, src] of Object.entries(tokenArt)) art[id] ??= src;
 
   const isLand = (d: CardDefinition) => d.faces[0]?.types.includes('Land') ?? false;
@@ -178,6 +193,7 @@ export async function resolveDecklist(
     ...(Object.keys(printArt).length ? { printArt } : {}),
     ...(Object.keys(printArtBack).length ? { printArtBack } : {}),
     ...(tokens.length ? { tokens } : {}),
+    ...(emblems.length ? { emblems } : {}),
     stats: { total, distinct: defs.size, scripted: scripted.length, unscripted: nonland.length - scripted.length },
   };
   return { ok: true, deck };

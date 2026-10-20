@@ -35,3 +35,12 @@ CREATE TABLE IF NOT EXISTS card_tokens (
   art        TEXT,                        -- Scryfall CDN URL
   PRIMARY KEY (oracle_id, token_id)
 );
+
+-- Related emblems are command-zone objects, not permanent tokens.
+CREATE TABLE IF NOT EXISTS card_emblems (
+  oracle_id TEXT NOT NULL REFERENCES cards(oracle_id),
+  emblem_id TEXT NOT NULL,
+  spec_json TEXT NOT NULL,
+  art TEXT,
+  PRIMARY KEY (oracle_id, emblem_id)
+);

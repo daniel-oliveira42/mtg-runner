@@ -1534,4 +1534,5 @@ export const pt: Record<keyof typeof en, string> = {
   "Adicionar": "Adicionar",
   "P/T atual": "P/T atual",
   "vezes conjurado da zona de comando": "vezes conjurado da zona de comando",
+  "Emblemas do seu deck": "Emblemas do seu deck",
 };

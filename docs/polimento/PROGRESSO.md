@@ -5,6 +5,49 @@ sessão: status, branch, PR, e nas notas os desvios do plano e as armadilhas que
 
 Status: `pendente` · `em curso` · `em PR` · `feito` · `adiado`. Esforço do modelo sugerido: alto, médio ou baixo.
 
+## Fichas de decks importados — 19/10/2026
+
+Correção operacional aplicada no D1 publicado `mtg-runner-cards`, com autorização do Daniel; registro em
+`codex/fichas-importadas-d1`, sem commit ou PR. A consulta anterior confirmou que `card_tokens` não existia:
+o resolvedor ignorava a falha e preparava decks colados sem sugestões de fichas. A pendência de publicação
+descrita na 1.4a abaixo está resolvida para esta tabela.
+
+Aplicado somente o schema de `card_tokens` e os upserts de fichas derivados de `data/d1-sync.sql`, limitados
+às cartas já presentes no servidor. Nenhuma sincronização completa de cartas, alteração de partida/lista,
+mudança de API ou deploy de aplicação. O SQL de execução está em `apps/edge/.wrangler/token-repair.sql`
+(artefato local ignorado pelo Git; os dados são regeneráveis pelo pipeline existente).
+
+**Validado no D1 publicado:** 3.743 associações para 3.583 cartas, todas com arte; `PRAGMA foreign_key_check`
+sem ocorrências. Katara, Water Tribe's Hope aponta para `token:ally-1-1:creature-ally-w`, Ally branco 1/1,
+com URL de arte do Scryfall. Antes da aplicação, o SQL passou em SQLite em memória, inclusive reaplicação
+sem duplicações e filtragem de cartas ausentes.
+
+**Checks:** `pnpm typecheck` e `pnpm test` verdes; 208 arquivos / 3.370 testes. Incluem resolução de
+decklist com fichas e arte, sugestões do deck, entrega de fichas somente ao próprio assento e carregamento
+de arte remota. `git diff --check` sem ocorrências.
+
+**Limite da validação publicada:** o navegador de teste chegou ao login do Cloudflare Access; o endpoint
+`POST /decks/resolve` respondeu 401 sem uma credencial de aplicação disponível. Não foi possível observar
+uma nova sala publicada, o Ally na janela N ou a ficha criada. O isolamento das sugestões por assento
+é coberto pelos testes existentes, não por uma nova sessão visual publicada.
+
+**Armadilhas:** salas abertas antes da correção conservam os bundles antigos; recarregar a página não
+recalcula suas fichas. Para receber os dados novos, selecionar/importar o deck novamente em uma nova sala;
+no solo da Oficina, iniciar uma nova mesa resolve a lista outra vez.
+
+**Emblemas com arte e arte de cópias (mesma branch, depois):** o import segue relações `all_parts` de
+emblema (inclusive `combo_piece`, como The Ring) e grava `card_emblems` no D1; bundles ganham `emblems`.
+Janela N e Kit manual sugerem os emblemas do deck; o selo na barra abre arte e texto. Controle manual: níveis
+e portador do Ring não são automatizados. Cópia de ficha passa a achar a arte da ficha original (o `copyOf`
+com `:` era cortado). Validado na mesa solo local com Aragorn (The Ring com arte, cópia de Human Soldier com
+arte); typecheck e 3.379 testes verdes.
+
+`card_emblems` aplicado no D1 publicado em 19/10/2026, com autorização do Daniel: só o `CREATE TABLE` e os
+upserts de emblemas extraídos de `data/d1-sync.sql`, filtrados às cartas presentes no servidor (sem
+sincronização completa). 142 associações, todas com arte; `foreign_key_check` limpo; Boromir e Frodo → The
+Ring, Serra the Benevolent → seu emblema. O resolvedor publicado só lê a tabela depois do deploy do edge
+desta branch; até lá, decklists coladas seguem sem emblemas.
+
 ## Performance de runtime — 19/10/2026
 
 Implementada e validada em `perf/mesa-fluidez`, sem commit ou PR. Quatro mudanças: gesto com

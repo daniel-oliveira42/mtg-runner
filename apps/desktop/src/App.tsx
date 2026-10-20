@@ -16,7 +16,7 @@ import { GodPanel } from './ui/Inspector';
 import { Lobby } from './ui/Lobby';
 import { ManualPanel } from './ui/ManualPanel';
 import { TokenDialog, type TokenDialogOpen } from './ui/TokenDialog';
-import { useDeckTokens } from './game/deckTokens';
+import { useDeckEmblems, useDeckTokens } from './game/deckTokens';
 import { HelpPanel } from './ui/HelpPanel';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { ReportBug } from './ui/ReportBug';
@@ -67,6 +67,7 @@ export function App() {
   const [tokens, setTokens] = useState<TokenDialogOpen | null>(null);
   const closeTokens = useCallback(() => setTokens(null), []);
   const deckTokens = useDeckTokens(source);
+  const deckEmblems = useDeckEmblems(source);
   const [help, setHelp] = useState(false);
   const closeHelp = useCallback(() => setHelp(false), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -338,9 +339,9 @@ export function App() {
         }
         aside={view && <GodPanel view={view} />}
       />
-      {manual && view && <ManualPanel table={table} view={view} onClose={closeManual} onNewToken={() => openTokens()} />}
+      {manual && view && <ManualPanel table={table} view={view} deckEmblems={deckEmblems} onClose={closeManual} onNewToken={() => openTokens()} />}
       {tokens && view?.players[table.youSeat]?.manualAllowed && (
-        <TokenDialog key={tokens.fromCard ?? 'kit'} table={table} view={view} deckTokens={deckTokens} open={tokens} onClose={closeTokens} />
+        <TokenDialog key={tokens.fromCard ?? 'kit'} table={table} view={view} deckTokens={deckTokens} deckEmblems={deckEmblems} open={tokens} onClose={closeTokens} />
       )}
       {help && <HelpPanel onClose={closeHelp} onTutorial={openTutorial} tableMode={view?.play === 'table'} />}
       {settingsOpen && <SettingsPanel onClose={closeSettings} onTutorial={openTutorial} />}

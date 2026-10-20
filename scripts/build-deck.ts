@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { tokenOracleId, type CardDefinition, type DeckEntry, type OracleId } from '@mtg-runner/engine';
 import { parseDecklist, type ParsedLine } from '../packages/cards/src/decklist';
 import { fetchPrintingArt, printKey, type PrintingArt, type PrintingHint } from '../packages/cards/src/printings';
-import { getCardByName, getDefinition, openDatabase, tokensOfDeck, type Db } from '../packages/cards/src/db';
+import { emblemsOfDeck, getCardByName, getDefinition, openDatabase, tokensOfDeck, type Db } from '../packages/cards/src/db';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
@@ -106,6 +106,8 @@ async function exportDeck(db: Db, listPath: string): Promise<void> {
   // Fichas: as que os scripts do deck criam e as que o Scryfall relaciona às
   // cartas (`all_parts`), com a arte curada (ADR-053) ou a da impressão.
   const { tokens, art: tokenArt } = tokensOfDeck(db, [...defs.values()]);
+  const { emblems, art: emblemArt } = emblemsOfDeck(db, [...defs.values()]);
+  for (const [id, src] of Object.entries(emblemArt)) art[id] ??= src;
   for (const [id, src] of Object.entries(tokenArt)) art[id] ??= src;
   const tokensMissingArt = tokens.filter((t) => !art[tokenOracleId(t)]).map((t) => t.name);
 
@@ -124,6 +126,7 @@ async function exportDeck(db: Db, listPath: string): Promise<void> {
     ...(Object.keys(printArt).length ? { printArt } : {}),
     ...(Object.keys(printArtBack).length ? { printArtBack } : {}),
     ...(tokens.length ? { tokens } : {}),
+    ...(emblems.length ? { emblems } : {}),
     stats: { total, distinct: defs.size, scripted: scripted.length, unscripted: nonland.length - scripted.length },
   };
 

@@ -137,6 +137,17 @@ describe('undo patches', () => {
 });
 
 describe('Host rewind ring across hibernation', () => {
+  it('keeps emblem art through hibernation and removes the whole emblem on undo', async () => {
+    const { host, sinks } = await table();
+    const emblem = { name: 'Keeper Emblem', text: 'Remember.', artId: 'emblem:keeper:0' };
+    await host.submit({ type: 'manual.createEmblem', seat: PROSPER, ...emblem });
+    const to = lastOwn(sinks[PROSPER]!, PROSPER);
+    const woke = wake(host);
+    expect(project(woke.host.getState()!, THIRD).emblems).toEqual([{ id: 1, controller: PROSPER, ...emblem }]);
+    await woke.host.requestRewind(PROSPER, to);
+    expect(woke.host.getState()!.emblems).toEqual([]);
+    expect(woke.host.getState()!.counters.emblem).toBe(1);
+  });
   it('undoes your own action after snapshot → restore, at once', async () => {
     const { host, sinks } = await table();
     const handBefore = hand(host.getState()!, PROSPER).length;

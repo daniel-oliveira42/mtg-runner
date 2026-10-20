@@ -19,7 +19,7 @@ interface FakeTokenRow {
  * `card_tokens` keyed by oracle id → rows. `tokens: null` is a D1 synced
  * before `card_tokens` existed: the query throws.
  */
-function fakeD1(byNameLower: Record<string, FakeRow>, tokens: Record<string, FakeTokenRow[]> | null = {}): D1Database {
+function fakeD1(byNameLower: Record<string, FakeRow>, tokens: Record<string, FakeTokenRow[]> | null = {}, emblems: Record<string, FakeTokenRow[]> | null = {}): D1Database {
   // `.bind()` must return a NEW statement (real D1 statements are immutable) —
   // `resolveDecklist` calls `.bind()` once per name on the same prepared
   // statement, so a shared mutable object here would make every bound
@@ -40,6 +40,10 @@ function fakeD1(byNameLower: Record<string, FakeRow>, tokens: Record<string, Fak
       return stmts.map((s) => {
         const { sql, boundArgs } = s as Fake;
         const [key] = boundArgs();
+        if (sql.includes('card_emblems')) {
+          if (!emblems) throw new Error('D1_ERROR: no such table: card_emblems');
+          return { results: (emblems[String(key)] ?? []) as T[], success: true, meta: {} as never } as D1Result<T>;
+        }
         if (sql.includes('card_tokens')) {
           if (!tokens) throw new Error('D1_ERROR: no such table: card_tokens');
           return { results: (tokens[String(key)] ?? []) as T[], success: true, meta: {} as never } as D1Result<T>;
@@ -143,6 +147,18 @@ describe('resolveDecklist, tokens the cards make', () => {
     'sproutcaller mystic': row({ oracleId: MYSTIC.oracleId, name: MYSTIC.name, definition: MYSTIC }),
     'sol ring': row({ oracleId: SOL_RING.oracleId, name: SOL_RING.name, definition: SOL_RING }),
   };
+
+  it('resolves related emblems with text and art alongside tokens, and tolerates an old D1', async () => {
+    const emblem = { name: 'Keeper Emblem', text: 'Remember the chosen creature.', artId: 'emblem:keeper:0' };
+    const result = await resolveDecklist(fakeD1(cards, {}, { mystic: [{ spec_json: JSON.stringify(emblem), art: 'https://cdn/keeper.jpg' }] }), '1 Sproutcaller Mystic');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deck.emblems).toEqual([emblem]);
+    expect(result.deck.art[emblem.artId]).toBe('https://cdn/keeper.jpg');
+    expect(result.deck.tokens).toBeUndefined();
+    const old = await resolveDecklist(fakeD1(cards, {}, null), '1 Sproutcaller Mystic');
+    expect(old.ok && old.deck.emblems).toBeUndefined();
+  });
 
   it('gives every card with a token relation its token, with art under the token id', async () => {
     const db = fakeD1(cards, {

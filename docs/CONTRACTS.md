@@ -169,6 +169,26 @@ A janela de fichas do cliente (N) sugere, nessa ordem, as fichas do script da ca
 
 Pipeline: `cards:import` grava as relações em `token_parts`; `cards:tokens` busca todas as impressões de ficha relacionadas mais as curadas (`/cards/collection`), inclusive fichas de duas faces, guardadas pelo print id. Impressão de ficha nunca responde a busca por nome (`getCardByName`, `searchCards`) nem vai para `cards`/`card_names` no D1. `cards:sync-d1` grava a lista já resolvida de cada carta em `card_tokens` (D1) e reescreve a tabela inteira; o resolvedor do edge só junta as linhas e, num D1 sem `card_tokens`, resolve o deck sem fichas.
 
+Emblemas com arte são separados das fichas permanentes: `DeckBundle.emblems?: EmblemSpec[]`, com
+`{ name, text, artId? }`, e a imagem no mapa `art[artId]`. O import mantém também relações `all_parts`
+cujo `type_line` contém `Emblem`, mesmo quando `component` é `combo_piece`. Aceita o layout `emblem`
+e a face de emblema de `double_faced_token` (The Ring), sem adicionar Emblem aos tipos de permanente.
+As relações locais continuam em `token_parts`; o D1 recebe `card_emblems` (carta, chave de arte,
+spec e URL), separado de `card_tokens`. Ambos os resolvedores e o exportador do catálogo incluem
+essas sugestões. Um D1 anterior à migração ainda resolve o deck, sem sugestões de emblemas.
+
+O `/art` envia `emblems` apenas ao dono do deck. Depois de criado, o emblema e sua chave de arte são
+públicos; a arte correspondente pode ser enviada aos outros assentos. `manual.createEmblem` aceita
+`artId?` e `controller?` (padrão: autor), preservados no evento, vista e snapshot/desfazer. Nome e texto
+livres continuam válidos. Na janela N e no Kit manual, as sugestões criam emblemas manualmente; o selo
+na barra do jogador abre imagem e texto, com remoção manual. Níveis, portador e habilidades do Ring
+não são automatizados.
+
+A arte de uma ficha cópia resolve a identidade completa da origem, inclusive quando a origem é outra
+ficha. Novos ids escapam o `copyOf` com `encodeURIComponent`; a leitura aceita também ids antigos que
+continham `:` sem escape. O fallback de arte de ficha vale também para a origem de uma cópia, e o
+filtro de arte pública do edge inclui essa origem e sua chave de arte.
+
 Oficina (deck builder): o cliente busca cartas ao vivo no Scryfall (`api.scryfall.com`, uma requisição por vez, cache em memória) e guarda os decks no `localStorage` (`mtg-runner.customDecks`) como lista por nome mais um cache de metadados. Nada disso vira `CardDefinition` no cliente: para jogar, a lista vira texto de decklist e o edge resolve no D1, o mesmo resolver do `/claim`.
 
 - Online: a aba "Meus decks" da sala de espera manda o texto pelo `/claim` (`decklistText`).

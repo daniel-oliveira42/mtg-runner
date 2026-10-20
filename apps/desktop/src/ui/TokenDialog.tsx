@@ -11,13 +11,14 @@ import { tr } from '../i18n';
  * Enter" makes three; a double click makes the quantity at once.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { collectTokenSpecs, COLORS, tokenOracleId, type ObjectId, type PlayerView, type Seat, type TokenSpec } from '@mtg-runner/engine';
+import { collectTokenSpecs, COLORS, tokenOracleId, type EmblemSpec, type ObjectId, type PlayerView, type Seat, type TokenSpec } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { artOf } from '../game/artRegistry';
 import { loadRecentTokens, rememberToken } from '../game/recentTokens';
 import { choosingTargets } from './CardActions';
 import { menuCard } from './CardMenu';
 import { Dialog } from './Dialog';
+import { EmblemChip } from './EmblemArt';
 import { pipClass, pipGlyph } from './format';
 import { KEYWORD_LABEL } from './statusItems';
 import {
@@ -41,18 +42,20 @@ export interface TokenDialogOpen {
 const MAX_COUNT = 99;
 
 type Row = { key: 'card' | 'deck' | 'recent'; title: string; specs: TokenSpec[] };
-type Pick = { row: Row['key']; index: number } | 'free';
+type Pick = { row: Row['key'] | 'emblem'; index: number } | 'free';
 
 export function TokenDialog({
   table,
   view,
   deckTokens,
+  deckEmblems = [],
   open,
   onClose,
 }: {
   table: Table;
   view: PlayerView;
   deckTokens: readonly TokenSpec[];
+  deckEmblems?: readonly EmblemSpec[];
   open: TokenDialogOpen;
   onClose: () => void;
 }) {
@@ -85,14 +88,19 @@ export function TokenDialog({
   }, []);
 
   const spec = pick === 'free' ? freeTokenSpec(free) : (rows.find((r) => r.key === pick.row)?.specs[pick.index] ?? null);
+  const selectedEmblem = pick !== 'free' && pick.row === 'emblem' ? deckEmblems[pick.index] : null;
   const n = /^\d+$/.test(count.trim()) ? Number(count.trim()) : NaN;
   const amount = Number.isInteger(n) && n >= 1 && n <= MAX_COUNT ? n : null;
   const locked = choosingTargets(table) || !view.players[you]?.manualAllowed || !!view.over;
 
-  const create = (token: TokenSpec | null = spec) => {
-    if (!token || amount === null || locked) return;
-    table.act({ type: 'manual.createToken', seat: you, token, ...(amount > 1 ? { count: amount } : {}), ...(controller !== you ? { controller } : {}) });
-    rememberToken(token);
+  const create = (token: TokenSpec | null = spec, emblem: EmblemSpec | null = selectedEmblem ?? null) => {
+    if ((!token && !emblem) || amount === null || locked) return;
+    if (emblem) {
+      for (let i = 0; i < amount; i++) table.act({ type: 'manual.createEmblem', seat: you, ...emblem, ...(controller !== you ? { controller } : {}) });
+    } else if (token) {
+      table.act({ type: 'manual.createToken', seat: you, token, ...(amount > 1 ? { count: amount } : {}), ...(controller !== you ? { controller } : {}) });
+      rememberToken(token);
+    }
     onClose();
   };
 
@@ -128,13 +136,17 @@ export function TokenDialog({
                       countRef.current?.focus();
                       countRef.current?.select();
                     }}
-                    onMake={() => create(s)}
+                    onMake={() => create(s, null)}
                   />
                 );
               })}
             </TokenRow>
           ))}
-          {rows.length === 0 && <p className="tokens__empty">{tr("Nenhuma sugestão do seu deck ainda. Descreva a ficha abaixo.")}</p>}
+          {deckEmblems.length > 0 && <TokenRow title={tr("Emblemas do seu deck")}>
+            {deckEmblems.map((e, index) => <EmblemChip key={e.artId ?? `${e.name}-${index}`} spec={e} on={pick !== 'free' && pick.row === 'emblem' && pick.index === index}
+              onPick={() => { setPick({ row: 'emblem', index }); countRef.current?.focus(); countRef.current?.select(); }} onMake={() => create(null, e)} />)}
+          </TokenRow>}
+          {rows.length === 0 && deckEmblems.length === 0 && <p className="tokens__empty">{tr("Nenhuma sugestão do seu deck ainda. Descreva a ficha abaixo.")}</p>}
 
           <TokenRow title={tr("Livre")} free on={pick === 'free'}>
             <div className="tokens__free">
@@ -214,8 +226,8 @@ export function TokenDialog({
                 </select>
               </label>
             )}
-            <span className="tokens__what">{spec ? tokenTitle(spec) : tr("Escolha uma ficha ou dê um nome")}</span>
-            <button type="submit" className="tokens__create" data-tutorial="token-create" disabled={!spec || amount === null}>
+            <span className="tokens__what">{selectedEmblem?.name ?? (spec ? tokenTitle(spec) : tr("Escolha uma ficha ou dê um nome"))}</span>
+            <button type="submit" className="tokens__create" data-tutorial="token-create" disabled={(!spec && !selectedEmblem) || amount === null}>
               {amount !== null && amount > 1 ? tr("Criar {0}", [amount]) : tr("Criar")} <kbd>⏎</kbd>
             </button>
           </div>

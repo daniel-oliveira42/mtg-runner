@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { manaValue, parseManaCost, type CardDefinition, type FaceScript, type OracleId } from '@mtg-runner/engine';
 import { cardTokens, deckTokens, toTokenSpec, tokenFaceIndex, type CardToken } from './cardTokens';
 import { TOKEN_LAYOUTS, type ImportRow } from './import';
+import { deckEmblems, toEmblemSpec, type CardEmblem } from './cardEmblems';
 import { TOKEN_ART } from './tokenArt';
 
 export type Db = DatabaseSync;
@@ -256,7 +257,7 @@ export function getPrinting(db: Db, printId: string): PrintingRow | null {
  * A relation whose printing `pnpm cards:tokens` has not fetched (or that is
  * no token the engine can model, like "Copy") is left out.
  */
-export function loadTokenParts(db: Db): Map<OracleId, CardToken[]> {
+function relatedPrintings(db: Db) {
   const rows = db
     .prepare(
       `SELECT tp.oracle_id, tp.token_name, c.definition_json, p.image_url, p.image_url_back
@@ -266,7 +267,12 @@ export function loadTokenParts(db: Db): Map<OracleId, CardToken[]> {
        ORDER BY tp.rowid`,
     )
     .all() as unknown as { oracle_id: string; token_name: string; definition_json: string; image_url: string | null; image_url_back: string | null }[];
+  return rows;
+}
+
+export function loadTokenParts(db: Db): Map<OracleId, CardToken[]> {
   const byCard = new Map<OracleId, CardToken[]>();
+  const rows = relatedPrintings(db);
   for (const r of rows) {
     const def = JSON.parse(r.definition_json) as CardDefinition;
     const spec = toTokenSpec(def, r.token_name);
@@ -277,6 +283,26 @@ export function loadTokenParts(db: Db): Map<OracleId, CardToken[]> {
     byCard.set(r.oracle_id, list);
   }
   return byCard;
+}
+
+export function loadEmblemParts(db: Db): Map<OracleId, CardEmblem[]> {
+  const byCard = new Map<OracleId, CardEmblem[]>();
+  for (const r of relatedPrintings(db)) {
+    const def = JSON.parse(r.definition_json) as CardDefinition;
+    const spec = toEmblemSpec(def, r.token_name);
+    if (!spec) continue;
+    const index = Number(spec.artId!.split(':').at(-1));
+    const art = (index === 1 ? r.image_url_back : r.image_url) ?? undefined;
+    const list = byCard.get(r.oracle_id) ?? [];
+    list.push({ spec, ...(art ? { art } : {}) });
+    byCard.set(r.oracle_id, list);
+  }
+  return byCard;
+}
+
+export function emblemsOfDeck(db: Db, defs: readonly CardDefinition[]): ReturnType<typeof deckEmblems> {
+  const parts = loadEmblemParts(db);
+  return deckEmblems(defs.map((d) => parts.get(d.oracleId) ?? []));
 }
 
 /** The hand-picked art of a token art key (`TOKEN_ART`), when its printing is in the database. */

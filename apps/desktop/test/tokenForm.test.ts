@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tokenOracleId, type TokenSpec } from '@mtg-runner/engine';
 import { EMPTY_FREE_TOKEN, freeTokenSpec, parseSubtypes, tokenDetail, tokenTitle } from '../src/ui/tokenForm';
 import { pushRecent, RECENT_MAX } from '../src/game/recentTokens';
-import { deckTokensFor, setRemoteDeckTokens } from '../src/game/deckTokens';
+import { deckEmblemsFor, deckTokensFor, setRemoteDeckEmblems, setRemoteDeckTokens } from '../src/game/deckTokens';
 
 const SPROUT: TokenSpec = { name: 'Sprout', colors: ['G'], types: ['Creature'], subtypes: ['Plant'], power: 0, toughness: 1, keywords: ['defender'] };
 
@@ -81,6 +81,14 @@ describe('recent tokens', () => {
 });
 
 describe('deck tokens', () => {
+  it('offers solo and remote emblems only from the selected deck and seat', () => {
+    const emblem = { name: 'Keeper Emblem', text: 'Remember.', artId: 'emblem:keeper:0' };
+    expect(deckEmblemsFor({ mode: 'solo', yourDeckIndex: 0, customDeck: { emblems: [emblem] } as never })).toEqual([emblem]);
+    const source = { mode: 'network' as const, url: 'wss://edge/rooms/emblem-test?seat=1&token=t', seat: 1 as const };
+    setRemoteDeckEmblems(source.url, [emblem]);
+    expect(deckEmblemsFor(source)).toEqual([emblem]);
+    expect(deckEmblemsFor({ ...source, url: 'wss://edge/rooms/emblem-test?seat=0&token=other' })).toEqual([]);
+  });
   it('a pasted solo deck offers its own tokens, once each', () => {
     const deck = { tokens: [SPROUT, SPROUT] } as never;
     expect(deckTokensFor({ mode: 'solo', yourDeckIndex: 0, customDeck: deck })).toEqual([SPROUT]);

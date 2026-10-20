@@ -268,6 +268,16 @@ describe('face down and "may play"', () => {
 });
 
 describe('untap all, extra combat, emblems', () => {
+  it('preserves manual emblem art and controller in public serialized views', () => {
+    const r = start(multiplayerConfig([mono(FOREST), mono(MOUNTAIN), mono(PLAINS)]));
+    const emblem = { name: 'Keeper Emblem', text: 'Remember.', artId: 'emblem:keeper:0' };
+    const result = act(r.state, { type: 'manual.createEmblem', seat: 0, controller: 1, ...emblem });
+    const restored = JSON.parse(JSON.stringify(result.state)) as GameState;
+    expect(project(restored, 2).emblems).toEqual([{ id: 1, controller: 1, ...emblem }]);
+    expect(result.steps.at(-1)!.event).toMatchObject({ type: 'emblemCreated', emblem: { ...emblem, controller: 1 } });
+    expect(act(restored, { type: 'manual.removeEmblem', seat: 0, emblemId: 1 }).state.emblems).toEqual([]);
+    expect(apply(restored, { type: 'manual.createEmblem', seat: 0, controller: 9 as Seat, ...emblem }).error).toContain('no such player');
+  });
   it('manual.untapAll untaps only that player\'s permanents', () => {
     const r = start(twoPlayerConfig(mono(FOREST), mono(MOUNTAIN)));
     let s = place(place(r.state, 0, 'Forest'), 1, 'Mountain');

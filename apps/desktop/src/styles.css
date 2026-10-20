@@ -3586,14 +3586,6 @@ button:disabled {
   display: none;
 }
 
-.playerbar.is-focusable {
-  cursor: pointer;
-}
-
-.playerbar.is-focusable:hover {
-  outline: 1px solid var(--line);
-}
-
 /* Just an accent: your board is marked by where it sits, under the strips.
    background-image (not the
    shorthand) layers over .seat's own opaque background instead of replacing
@@ -7754,6 +7746,13 @@ button.playerbar__crest:hover,
 .playerbar__emblem {
   color: var(--accent);
 }
+
+.emblem-badge { display: inline-flex; }
+.emblem-badge__button { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px; max-width: 130px; color: var(--accent); }
+.emblem-badge__button img { width: 22px; height: 30px; object-fit: cover; border-radius: 2px; }
+.emblem-badge__button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emblem-detail__art { display: block; width: min(100%, 280px); margin: 0 auto 12px; border-radius: 10px; }
+.emblem-detail__text { white-space: pre-line; font-weight: normal; }
 
 .playerbar__emblem button {
   display: inline-flex;

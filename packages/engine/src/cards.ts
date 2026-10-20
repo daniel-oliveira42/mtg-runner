@@ -167,7 +167,7 @@ export function tokenOracleId(spec: TokenSpec): OracleId {
     script: spec.script ?? null,
   };
   const extra = rest.keywords.length || rest.supertypes.length || rest.script ? `:${hashJson(rest)}` : '';
-  const head = spec.copyOf ? `token:copy:${spec.copyOf}:${tokenSlug(spec)}` : tokenArtId(spec);
+  const head = spec.copyOf ? `token:copy:${encodeURIComponent(spec.copyOf)}:${tokenSlug(spec)}` : tokenArtId(spec);
   return `${head}:${shape}${extra}`;
 }
 
@@ -208,7 +208,25 @@ function hashJson(value: unknown): string {
 /** The real card a copy token was made from, read back out of its oracle id — for its art. */
 export function copiedOracleId(oracleId: OracleId): OracleId | null {
   if (!oracleId.startsWith('token:copy:')) return null;
-  return oracleId.slice('token:copy:'.length).split(':')[0] ?? null;
+  const parts = oracleId.slice('token:copy:'.length).split(':');
+  // Old snapshots embedded token ids without escaping their colons. Strip
+  // the copy's slug, shape and optional hash to recover the complete source.
+  if (parts[0] === 'token' && parts.length >= 5) {
+    const shape = parts.length - (parts.at(-1)!.includes('-') ? 1 : 2);
+    return parts.slice(0, shape - 1).join(':');
+  }
+  try {
+    return decodeURIComponent(parts[0]!);
+  } catch {
+    return null;
+  }
+}
+
+/** A deck suggestion for a manually created emblem; art lives in the bundle registry. */
+export interface EmblemSpec {
+  name: string;
+  text: string;
+  artId?: OracleId;
 }
 
 function isTokenSpec(v: unknown): v is TokenSpec {

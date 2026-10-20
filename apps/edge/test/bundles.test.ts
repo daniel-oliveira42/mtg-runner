@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply, createGame, fixtures, type GameState } from '@mtg-runner/engine';
-import { bundleCatalog, deckLabels, labelsFromPicks, roomConfig, seatArtPayload, seatDeckTokens, visibleCardIds } from '../src/bundles';
+import { bundleCatalog, deckLabels, labelsFromPicks, roomConfig, seatArtPayload, seatDeckEmblems, seatDeckTokens, visibleCardIds } from '../src/bundles';
 
 describe('edge roomConfig', () => {
   it('builds a commander config for N dense seats', () => {
@@ -140,6 +140,22 @@ describe('visibleCardIds', () => {
     while (r.pending) r = apply(r.state, { type: 'decide', seat: r.pending.seat, decisionId: r.pending.id, choice: { kind: 'mulligan', keep: true } });
     return r.state;
   };
+
+  it('keeps suggestions private but serves a created emblem and copied token art to everyone who sees them', () => {
+    const emblem = { name: 'Keeper Emblem', text: 'Remember.', artId: 'emblem:keeper:0' };
+    const pasted = { emblems: [emblem], art: { [emblem.artId]: 'https://cdn/emblem.jpg' } } as never;
+    expect(seatDeckEmblems({}, { '1': pasted }, 1)).toEqual([emblem]);
+    expect(seatDeckEmblems({}, { '1': pasted }, 0)).toEqual([]);
+    expect(seatArtPayload({ '1': pasted }, 0, new Set()).art).toEqual({});
+    let s = apply(table(), { type: 'manual.createEmblem', seat: 1, ...emblem }).state;
+    expect(seatArtPayload({ '1': pasted }, 0, visibleCardIds(s, 0)).art[emblem.artId]).toBe('https://cdn/emblem.jpg');
+    s = apply(s, { type: 'manual.createToken', seat: 1, token: { name: 'Coin', types: ['Artifact'], subtypes: ['Coin'], colors: [], keywords: [] } }).state;
+    const original = s.battlefield.at(-1)!;
+    const sourceId = s.cards[s.objects[original]!.cardId]!.oracleId;
+    s = apply(s, { type: 'manual.copyToken', seat: 1, objectId: original }).state;
+    expect(visibleCardIds(s, 0).has(sourceId)).toBe(true);
+    expect(visibleCardIds(s, 0).has('token:coin')).toBe(true);
+  });
 
   it('names the cards a seat sees and none of a hidden hand', () => {
     const s = table();
