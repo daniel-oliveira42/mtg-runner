@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.100+23a3ba3",
+    "date": "2026-10-20T23:09:28.893Z",
+    "highlights": [
+      "Menu da carta na ordem do jogo, sugestões de marcador do seu deck, modificadores com remover, busca com fundo e cancelar, e Esc que minimiza o grimório"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.99+321b14e",
     "date": "2026-10-20T22:20:03.212Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "date": "2026-10-18T02:49:50.734Z",
     "highlights": [
       "Na mesa manual, tirar o comandante da zona de comando para a pilha ou o campo soma a taxa, e quando ele vai para o cemitério, exílio, mão ou grimório a mesa pergunta se ele volta para a zona de comando"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.70+e0c0d0d",
-    "date": "2026-10-18T02:29:01.607Z",
-    "highlights": [
-      "Na mesa manual, quem chega a 0 de vida, 21 de um comandante ou 10 de veneno recebe um aviso para sair ou continuar, e os outros veem um selo na barra"
     ],
     "fixes": []
   }
