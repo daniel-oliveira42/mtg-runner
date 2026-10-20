@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.80+86a83d2",
+    "date": "2026-10-20T01:07:30.359Z",
+    "highlights": [
+      "Add attachment detachment functionality and UI improvements"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.79+3962f0a",
     "date": "2026-10-20T00:53:58.578Z",
     "highlights": [
@@ -232,13 +240,5 @@
       "Botão de desfazer na mesa, com pedido para quem agiu depois aceitar ou recusar"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.50+9cb333f",
-    "date": "2026-10-15T03:08:35.714Z",
-    "highlights": [],
-    "fixes": [
-      "Cartas antigas reimpressas só no MTGO, como Library of Leng, voltam a ser aceitas no servidor"
-    ]
   }
 ]
