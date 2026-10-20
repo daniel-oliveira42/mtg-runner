@@ -452,6 +452,8 @@ export function Table({
   const setCounter = useCallback((card: ObjectView, counter: string, count: number) =>
     act({ type: 'manual.setCounters', seat: youSeat, objectId: card.objectId, counter, count }), [act, youSeat]);
   const reorderStack = useCallback((stackId: number, position: number) => act({ type: 'manual.reorderStack', seat: youSeat, stackId, position }), [act, youSeat]);
+  const reorderPermanents = useCallback((objectIds: ObjectId[], before: ObjectId | null) =>
+    act({ type: 'manual.reorderPermanents', seat: youSeat, objectIds, before }), [act, youSeat]);
   // A menu reads the current view/selection, while unrelated local UI keeps its callback identity.
   const onCardMenu = useCallback((card: ObjectView, e: MouseEvent) => {
     if (!view) return;
@@ -516,6 +518,8 @@ export function Table({
     onSetCounter: tableEdits ? setCounter : undefined,
     onHandDragOut: gestures.beginFromHand,
     onReorderStack: gesturesOn ? reorderStack : undefined,
+    onReorderPermanents: gesturesOn ? reorderPermanents : undefined,
+    onFieldDragOut: gestures.beginFromHand,
   };
   const shufflingSeat = snapshot.event?.type === 'libraryShuffled' ? snapshot.event.seat : null;
   // a manual roll of anyone's, or your own "quem começa?" d20 — the others roll on their plates

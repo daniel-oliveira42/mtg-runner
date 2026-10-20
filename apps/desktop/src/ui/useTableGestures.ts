@@ -19,7 +19,8 @@ import { tr } from '../i18n';
  * A left click on an arrow you drew erases it (MarkArrows in CombatArrows.tsx).
  *
  * A drag in your own sorted hand stays Hand.tsx's reorder until it leaves the
- * strip, then hands over here (`beginFromHand`). Empty space is the marquee
+ * strip, then hands over here (`beginFromHand`); a drag of your permanent
+ * inside its section of the field does the same (Board.tsx `useFieldSort`). Empty space is the marquee
  * (useMarqueeSelect.ts). The click that follows a drag is swallowed, and
  * Escape cancels the gesture before it closes anything else.
  *
@@ -358,6 +359,8 @@ export function useTableGestures(opts: {
       if (arrow && card.zone !== 'battlefield') return;
       // your own sorted hand reorders on its own and hands the drag over once it leaves the strip
       if (!arrow && el.closest('[data-hand-sortable]')) return;
+      // so does your own section of the field (Board.tsx `useFieldSort`), for the card that sorts
+      if (!arrow && el.closest('[data-board-sortable]')?.getAttribute('data-board-sortable') === String(id)) return;
       if (arrow) e.preventDefault();
       const rect = el.getBoundingClientRect();
       const start = { x: e.clientX, y: e.clientY };

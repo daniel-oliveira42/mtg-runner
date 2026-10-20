@@ -9,7 +9,7 @@
  * The god view (seat 'god') sees everything — use it to develop bots.
  */
 import type { Emblem, FirstPlayerState, GameState, Modifier, PlayMode, PlayPermission, StackItem, Step, TableMark, Target } from './state';
-import { librarySessionOf, librarySessions } from './state';
+import { displayOrder, librarySessionOf, librarySessions } from './state';
 import type { CardDefinition, CardType, ManaType } from './cards';
 import type { DecisionRequest, PendingSummary } from './decisions';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
@@ -212,7 +212,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     };
   });
 
-  const battlefield = state.battlefield.map((id) => seen(objectView(state, id)));
+  const battlefield = displayOrder(state.battlefield, state.boardOrder).map((id) => seen(objectView(state, id)));
   const stack = state.stack.map((item) => ({
     ...item,
     spell: item.objectId !== null && state.objects[item.objectId] ? seen(objectView(state, item.objectId)) : null,

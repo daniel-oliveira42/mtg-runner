@@ -183,4 +183,6 @@ export type GameEvent =
   /** every arrow wiped by the host (`null`) as the turn passes or the game ends; a seat's "Limpar" is a `marksRemoved` of its own */
   | { type: 'marksCleared'; by: Seat | null; count: number }
   /** table mode: `seat` moved a stack item to `position` from the top (0 = top) */
-  | { type: 'stackReordered'; seat: Seat; stackId: number; name: string; position: number };
+  | { type: 'stackReordered'; seat: Seat; stackId: number; name: string; position: number }
+  /** `seat` laid its permanents out anew; `order` is the whole battlefield as the table now draws it */
+  | { type: 'permanentsReordered'; seat: Seat; objectIds: ObjectId[]; before: ObjectId | null; order: ObjectId[] };

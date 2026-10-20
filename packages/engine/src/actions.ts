@@ -113,4 +113,6 @@ export type Action =
   | { type: 'manual.removeMarks'; seat: Seat; turn: number; marks: MarkSpec[] }
   | { type: 'manual.clearMarks'; seat: Seat; turn: number }
   /** moves one stack item to `position` counted from the top (0 = top); nothing resolves, nothing else moves */
-  | { type: 'manual.reorderStack'; seat: Seat; stackId: number; position: number };
+  | { type: 'manual.reorderStack'; seat: Seat; stackId: number; position: number }
+  /** lays your permanents out on the table: `objectIds` (one card, or a pile) go right before `before` (`null` = last); display only */
+  | { type: 'manual.reorderPermanents'; seat: Seat; objectIds: ObjectId[]; before: ObjectId | null };

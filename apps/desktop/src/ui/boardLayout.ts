@@ -392,3 +392,48 @@ export function landPips(view: PlayerView, seat: Seat): [string, number][] {
   }
   return [...out];
 }
+
+/** A pile's place on screen, for a drag inside its section. */
+export interface PileRect {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Your permanents dragged inside their section: the pile `key` moves before
+ * the first other pile of its own type group that the pointer is ahead of, in
+ * reading order — an earlier line, or the same line left of its center (a
+ * wrapped open field has several lines). Other groups of the section keep
+ * their place: the type still decides which part a card sits in. `before` is
+ * what `manual.reorderPermanents` takes: the first copy of the pile that
+ * follows inside the group, `null` at the group's end. Null when nothing moves.
+ */
+export function reorderPiles(
+  piles: readonly BoardPile[],
+  key: string,
+  at: { x: number; y: number },
+  rectOf: (key: string) => PileRect | undefined,
+): { keys: string[]; objectIds: ObjectId[]; before: ObjectId | null } | null {
+  const moving = piles.find((p) => p.key === key);
+  if (!moving) return null;
+  const group = groupOf(moving.slots[0]!.host);
+  const peers = piles.filter((p) => groupOf(p.slots[0]!.host) === group);
+  const rest = peers.filter((p) => p !== moving);
+  let to = rest.length;
+  for (let i = 0; i < rest.length; i++) {
+    const r = rectOf(rest[i]!.key);
+    if (!r) continue;
+    if (at.y < r.top || (at.y <= r.bottom && at.x < (r.left + r.right) / 2)) {
+      to = i;
+      break;
+    }
+  }
+  const next = [...rest.slice(0, to), moving, ...rest.slice(to)];
+  if (next.every((p, i) => p === peers[i])) return null;
+  let k = 0;
+  const keys = piles.map((p) => (groupOf(p.slots[0]!.host) === group ? next[k++]!.key : p.key));
+  const after = rest[to];
+  return { keys, objectIds: moving.slots.map((s) => s.host.objectId), before: after ? after.slots[0]!.host.objectId : null };
+}

@@ -396,6 +396,12 @@ export interface GameState {
   zones: PlayerZones[];
   /** ordered by timestamp */
   battlefield: ObjectId[];
+  /**
+   * How the table lays the battlefield out (`manual.reorderPermanents`) — display
+   * only, every rule reads `battlefield`. Ids that left are skipped and
+   * permanents missing from it follow in timestamp order (`displayOrder`).
+   */
+  boardOrder?: ObjectId[];
   /** last = top */
   stack: StackItem[];
   turn: TurnState;
@@ -512,4 +518,17 @@ export function migrateState(state: GameState): GameState {
   // A table snapshot from before per-seat library sessions kept its one session in `pending` alone.
   if (raw.play === 'table' && raw.turn?.number > 0 && openOut.length === 0 && isLibrarySession(raw.pending)) openOut = [raw.pending];
   return { ...raw, play: raw.play ?? 'scripted', open: openOut, firstPlayer, mulligan, marks: Array.isArray(raw.marks) ? raw.marks : [] };
+}
+
+/**
+ * The battlefield as the table draws it: the ids `boardOrder` keeps that are
+ * still there, then the rest in timestamp order — a permanent that just
+ * entered (or came back with a new ObjectId) goes last.
+ */
+export function displayOrder(battlefield: readonly ObjectId[], boardOrder: readonly ObjectId[] | undefined): ObjectId[] {
+  if (!boardOrder || boardOrder.length === 0) return [...battlefield];
+  const present = new Set(battlefield);
+  const kept = boardOrder.filter((id) => present.has(id));
+  const known = new Set(kept);
+  return [...kept, ...battlefield.filter((id) => !known.has(id))];
 }

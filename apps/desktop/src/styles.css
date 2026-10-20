@@ -3847,6 +3847,18 @@ button:disabled {
   cursor: grab;
 }
 
+/* your permanent (or pile) being dragged to a new place in its section (Board.tsx useFieldSort) */
+.card-stack.is-sorting,
+.card-pile.is-sorting {
+  z-index: 6;
+  cursor: grabbing;
+}
+
+.card-stack.is-sorting > .card:last-child .card__inner,
+.card-pile.is-sorting .card__inner {
+  box-shadow: 0 0 0 1px var(--accent), 0 10px 16px rgba(0, 0, 0, 0.55);
+}
+
 /* ---- battlefield rows (boardLayout.ts): named sections side by side, each
    a head over its cards. The head sticks to the row's left edge while the
    section scrolls past, so a half-visible section still says what it is. */

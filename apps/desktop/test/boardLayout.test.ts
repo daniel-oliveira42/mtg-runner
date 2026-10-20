@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, PlayerView } from '@mtg-runner/engine';
-import { apartTwins, attachmentsOf, groupOf, landPips, layoutRow, layoutSections, peekFor, pileOf, revealedHand, splitAttachments, stripChips, stripFrontCount, type BoardRow } from '../src/ui/boardLayout';
+import { apartTwins, attachmentsOf, groupOf, landPips, layoutRow, layoutSections, peekFor, pileOf, reorderPiles, revealedHand, splitAttachments, stripChips, stripFrontCount, type BoardRow, type PileRect } from '../src/ui/boardLayout';
 
 let next = 1;
 function obj(name: string, types: string[], over: Partial<ObjectView> = {}): ObjectView {
@@ -435,5 +435,53 @@ describe('landPips: the colours an untapped land can still make', () => {
       ],
     } as unknown as PlayerView;
     expect(Object.fromEntries(landPips(v, 1))).toEqual({ G: 1, '*': 1, R: 1, W: 1 });
+  });
+});
+
+describe('reorderPiles', () => {
+  // one line, piles 100px wide side by side, in the order they are drawn
+  const rects = (keys: string[], perLine = 99): ((key: string) => PileRect | undefined) => (key) => {
+    const i = keys.indexOf(key);
+    if (i < 0) return undefined;
+    const line = Math.floor(i / perLine);
+    const col = i % perLine;
+    return { left: col * 100, right: col * 100 + 90, top: line * 150, bottom: line * 150 + 140 };
+  };
+
+  it('moves a pile before the one the pointer is left of, and names that one as `before`', () => {
+    const [a, b, c] = [obj('A', ['Creature']), obj('B', ['Creature']), obj('C', ['Creature'])];
+    const { piles } = layoutSections(view([a, b, c]), 0)[0]!;
+    const keys = piles.map((p) => p.key);
+    const r = reorderPiles(piles, keys[2]!, { x: 10, y: 50 }, rects(keys));
+    expect(r).toEqual({ keys: [keys[2], keys[0], keys[1]], objectIds: [c.objectId], before: a.objectId });
+    expect(reorderPiles(piles, keys[0]!, { x: 280, y: 50 }, rects(keys))).toMatchObject({ before: null, objectIds: [a.objectId] });
+    expect(reorderPiles(piles, keys[1]!, { x: 120, y: 50 }, rects(keys))).toBeNull();
+  });
+
+  it('a pile of copies moves whole', () => {
+    const t = () => obj('Soldier', ['Creature'], { oracleId: 'soldier', isToken: true });
+    const [x, s1, s2] = [obj('X', ['Creature']), t(), t()];
+    const { piles } = layoutSections(view([x, s1, s2]), 0)[0]!;
+    const keys = piles.map((p) => p.key);
+    expect(keys).toHaveLength(2);
+    expect(reorderPiles(piles, keys[1]!, { x: 0, y: 50 }, rects(keys))).toMatchObject({ objectIds: [s1.objectId, s2.objectId], before: x.objectId });
+  });
+
+  it('stays inside its type group in a mixed section', () => {
+    const [c1, c2, pw] = [obj('C1', ['Creature']), obj('C2', ['Creature']), obj('PW', ['Planeswalker'])];
+    const { piles } = layoutSections(view([c1, c2, pw]), 0)[0]!;
+    const keys = piles.map((p) => p.key);
+    // dropping the walker left of the creatures does nothing: creatures come first
+    expect(reorderPiles(piles, keys[2]!, { x: 0, y: 50 }, rects(keys))).toBeNull();
+    // the second creature dragged past the walker only goes to its group's end
+    expect(reorderPiles(piles, keys[0]!, { x: 290, y: 50 }, rects(keys))).toEqual({ keys: [keys[1], keys[0], keys[2]], objectIds: [c1.objectId], before: null });
+  });
+
+  it('reads a wrapped field line by line', () => {
+    const cards = ['A', 'B', 'C', 'D'].map((n) => obj(n, ['Creature']));
+    const { piles } = layoutSections(view(cards), 0)[0]!;
+    const keys = piles.map((p) => p.key);
+    // two per line: the pointer on the second line, left of D, puts A between C and D
+    expect(reorderPiles(piles, keys[0]!, { x: 120, y: 200 }, rects(keys, 2))).toMatchObject({ before: cards[3]!.objectId });
   });
 });

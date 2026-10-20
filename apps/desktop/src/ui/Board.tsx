@@ -25,7 +25,7 @@ import { useLifePreview, type LifePreviewStore } from './lifePreviewStore';
 import { EditableNumber } from './EditableNumber';
 import { PlayerTimers } from './TableTimers';
 import { STACK_KIND_LABEL, stackEntries } from './stackView';
-import { GROUP_LABEL, GROUP_SINGULAR, landPips, layoutRow, layoutSections, revealedHand, splitAttachments, type BoardPile, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
+import { GROUP_LABEL, GROUP_SINGULAR, landPips, layoutRow, layoutSections, reorderPiles, revealedHand, splitAttachments, type BoardPile, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 import { commanderDamageRows, commanderDamageTaken } from './commandZone';
@@ -76,6 +76,10 @@ export interface ZoneProps {
   onHandDragOut?: (objectId: ObjectId, e: PointerEvent, rect: DOMRect, grab: { x: number; y: number }) => void;
   /** the hand-played table: put a stack item at `position` from the top (0 = top) */
   onReorderStack?: (stackId: number, position: number) => void;
+  /** the hand-played table: lay your own permanents out — `objectIds` (a card or a pile) go right before `before` (`null` = last) */
+  onReorderPermanents?: (objectIds: ObjectId[], before: ObjectId | null) => void;
+  /** the hand-played table: a reorder in your section of the field left it and becomes a move (useTableGestures.ts) */
+  onFieldDragOut?: (objectId: ObjectId, e: PointerEvent, rect: DOMRect, grab: { x: number; y: number }) => void;
 }
 
 /** A reorder in the hand turns into a move once the pointer is this far outside the strip. */
@@ -243,6 +247,124 @@ export const BattlefieldField = memo(function BattlefieldField({ landsAbove = fa
 });
 
 /**
+ * Your own section of the field, dragged into a new order — the hand's
+ * gesture (Hand below): past the threshold the pile follows the pointer live,
+ * inside its type group (`reorderPiles`); leaving the section hands the same
+ * press to the move to another zone, and it never turns back. The release
+ * sends `manual.reorderPermanents`, and the preview holds until the next view
+ * comes in, so the round trip to the room does not flicker.
+ */
+function useFieldSort(
+  piles: readonly BoardPile[],
+  view: PlayerView,
+  seat: Seat,
+  onReorder: ZoneProps['onReorderPermanents'],
+  onDragOut: ZoneProps['onFieldDragOut'],
+) {
+  const ref = useRef<HTMLElement>(null);
+  const [preview, setPreview] = useState<{ keys: string[]; held: boolean } | null>(null);
+  const [key, setKey] = useState<string | null>(null);
+  const drag = useRef<{ key: string; id: ObjectId; x: number; y: number; active: boolean; last: { objectIds: ObjectId[]; before: ObjectId | null } | null } | null>(null);
+  // a new view is the table's answer (or someone else's move): it wins over a held preview
+  useEffect(() => setPreview((p) => (p?.held ? null : p)), [view]);
+
+  const byKey = new Map(piles.map((p) => [p.key, p]));
+  const shown = preview
+    ? [...preview.keys.flatMap((k) => byKey.get(k) ?? []), ...piles.filter((p) => !preview.keys.includes(p.key))]
+    : piles;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const enabled = !!onReorder && seat === view.viewer && piles.length > 1;
+
+  const rectOf = (k: string) => ref.current?.querySelector<HTMLElement>(`[data-pile-key="${CSS.escape(k)}"]`)?.getBoundingClientRect();
+
+  const onMove = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.active) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      d.active = true;
+      setKey(d.key);
+    }
+    // Out of the section: the preview is dropped and the same gesture becomes
+    // a move to another zone. It never turns back into a reorder.
+    const box = ref.current?.getBoundingClientRect();
+    if (onDragOut && box && (e.clientX < box.left - HAND_EXIT || e.clientX > box.right + HAND_EXIT || e.clientY < box.top - HAND_EXIT || e.clientY > box.bottom + HAND_EXIT)) {
+      const card = ref.current?.querySelector<HTMLElement>(`[data-object-id="${d.id}"]`);
+      drag.current = null;
+      setPreview(null);
+      setKey(null);
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        onDragOut(d.id, e, rect, { x: d.x - rect.left, y: d.y - rect.top });
+      }
+      return;
+    }
+    const next = reorderPiles(shownRef.current, d.key, { x: e.clientX, y: e.clientY }, rectOf);
+    if (!next) return;
+    d.last = { objectIds: next.objectIds, before: next.before };
+    setPreview({ keys: next.keys, held: false });
+  };
+
+  const finish = (commit: boolean) => {
+    const d = drag.current;
+    drag.current = null;
+    setKey(null);
+    if (d?.active && commit) {
+      // the click this release produces is the end of a reorder, not a tap
+      const swallow = (ev: globalThis.MouseEvent) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      window.addEventListener('click', swallow, true);
+      setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+      if (d.last && onReorder) {
+        onReorder(d.last.objectIds, d.last.before);
+        setPreview((p) => (p ? { ...p, held: true } : p));
+        return;
+      }
+    }
+    setPreview(null);
+  };
+
+  // listens on the window from the press on, like the hand: a quick flick may
+  // already be outside the section on its first move
+  const press = (e: ReactPointerEvent, pileKey: string, id: ObjectId) => {
+    if (!enabled || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    // a press on an attachment strip is not a press on its host
+    if ((e.target as Element).closest('[data-object-id]')?.getAttribute('data-object-id') !== String(id)) return;
+    drag.current = { key: pileKey, id, x: e.clientX, y: e.clientY, active: false, last: null };
+    const pointerId = e.pointerId;
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId === pointerId) onMove(ev);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      stop();
+      finish(ev.type === 'pointerup');
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
+  return {
+    ref,
+    enabled,
+    key,
+    piles: shown,
+    press,
+    /** a lone card is its own pile: its stack carries the pile's key */
+    single: (k: string) => byKey.get(k)?.slots.length === 1,
+  };
+}
+
+/**
  * One named section of permanents: its head (count, tapped, and for the
  * lands of an open field the colours they make) over its piles and
  * attachment stacks. `standalone` is an open-field section, not part of a
@@ -274,6 +396,8 @@ function BoardGroup({
   onTapCard,
   onAdjustCounter,
   onSetCounter,
+  onReorderPermanents,
+  onFieldDragOut,
 }: Omit<ZoneProps, 'hiddenLayoutId'> & {
   id: string;
   label: string;
@@ -285,6 +409,7 @@ function BoardGroup({
   standalone?: boolean;
 }) {
   const lands = standalone && id === 'land' ? landPips(view, seat) : [];
+  const sorting = useFieldSort(piles, view, seat, onReorderPermanents, onFieldDragOut);
   const source = attachmentDrag ? view.battlefield.find((o) => o.objectId === attachmentDrag.from) : undefined;
   // a ctrl/cmd-click on any copy of a pile selects (or drops) the whole pile
   const pileIds = new Map<ObjectId, ObjectId[]>();
@@ -316,6 +441,9 @@ function BoardGroup({
   // under the mouse; a click taps the top copy, and "Separar" (CardMenu.tsx)
   // lays them out.
   const combat = !!interaction.attack || !!interaction.block;
+  // your own permanents reorder by dragging inside their section; a card in a
+  // selection of several still moves with the selection
+  const sortable = (host: ObjectView) => sorting.enabled && !combat && !attachmentDrag && !(batchSelect && batchSelect.size > 1 && batchSelect.has(host.objectId));
   const spread = (p: BoardPile) => {
     const picked = p.slots.filter((s) => batchSelect?.has(s.host.objectId)).length;
     const open = (o: ObjectView) => interaction.choosable.has(o.objectId) || interaction.selected.has(o.objectId) || !!interaction.spotlight?.has(o.objectId);
@@ -326,7 +454,7 @@ function BoardGroup({
   // so a tucked one is never the thing to aim at. Tucked cards stay mounted
   // behind the strips: their layoutId flights, arrows and anchored prompts
   // still find them.
-  const stack = (slot: BoardSlot) => {
+  const stack = (slot: BoardSlot, pileKey: string) => {
     const { shown, tucked } = splitAttachments(slot.host, slot.attached, live);
     const open = tucked.length === 0 || tucked.some(live);
     const box = (a: ObjectView) => (
@@ -338,8 +466,17 @@ function BoardGroup({
       />
     );
     const hostProps = props(slot.host);
+    const sorts = sortable(slot.host);
+    const lone = sorting.single(pileKey);
     return (
-      <div key={slot.host.objectId} className="card-stack" style={{ '--peek': open ? slot.openPeek : slot.peek } as CSSProperties}>
+      <div
+        key={slot.host.objectId}
+        className={`card-stack${lone && sorting.key === pileKey ? ' is-sorting' : ''}`}
+        style={{ '--peek': open ? slot.openPeek : slot.peek } as CSSProperties}
+        data-pile-key={lone ? pileKey : undefined}
+        data-board-sortable={sorts ? slot.host.objectId : undefined}
+        onPointerDown={sorts ? (e) => sorting.press(e, pileKey, slot.host.objectId) : undefined}
+      >
         {open ? (
           slot.attached.map(box)
         ) : (
@@ -361,6 +498,7 @@ function BoardGroup({
   };
   return (
     <section
+      ref={sorting.ref}
       className={`board-group board-group--${id}${standalone ? ' row--board' : ''}`}
       data-battlefield-section={standalone ? id : undefined}
       aria-label={label}
@@ -383,16 +521,17 @@ function BoardGroup({
         )}
       </header>
       <div className="board-group__cards">
-        {piles.map((p) =>
+        {sorting.piles.map((p) =>
           p.slots.length === 1 ? (
-            stack(p.slots[0]!)
+            stack(p.slots[0]!, p.key)
           ) : (
             <div
               key={p.key}
-              className={`card-pile${p.slots[0]!.host.isToken ? ' card-pile--tokens' : ''}${spread(p) ? ' is-spread' : ''}`}
+              data-pile-key={p.key}
+              className={`card-pile${p.slots[0]!.host.isToken ? ' card-pile--tokens' : ''}${spread(p) ? ' is-spread' : ''}${sorting.key === p.key ? ' is-sorting' : ''}`}
               title={tr("{0}× {1} — clique vira uma; ctrl-clique seleciona todas; o menu tem Virar todas e Separar", [p.slots.length, p.slots[0]!.host.name])}
             >
-              {p.slots.map(stack)}
+              {p.slots.map((slot) => stack(slot, p.key))}
               <span className="card-pile__count">×{p.slots.length}</span>
             </div>
           ),
