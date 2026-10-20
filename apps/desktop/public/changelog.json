@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.96+a581cec",
+    "date": "2026-10-20T21:12:30.007Z",
+    "highlights": [
+      "Na mesa manual cada um mexe só nas próprias cartas; nas dos outros você age anexando, dando o controle ou copiando"
+    ],
+    "fixes": [
+      "O card da mesa automatizada nas regras da sala ficou alinhado com os outros"
+    ]
+  },
+  {
     "version": "0.0.95+6c2947f",
     "date": "2026-10-20T20:24:11.113Z",
     "highlights": [
@@ -230,14 +240,6 @@
     "date": "2026-10-17T04:30:30.508Z",
     "highlights": [
       "Na mesa manual, teclas agem na carta sob o mouse ou na seleção, e os menus mostram a tecla de cada ação"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.66+af89fb2",
-    "date": "2026-10-16T21:27:01.237Z",
-    "highlights": [
-      "Fichas iguais no campo viram uma pilha ×N, com Virar todas, Separar e Ctrl+clique para selecionar a pilha"
     ],
     "fixes": []
   }
