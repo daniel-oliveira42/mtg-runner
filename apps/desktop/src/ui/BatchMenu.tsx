@@ -17,6 +17,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Mous
 import type { Action, ObjectId, ObjectView, PlayerView } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { menuCard, MOVES, STACK_MOVE, Flyout, MARGIN, MenuKey, moveKey } from './CardMenu';
+import { handlesCard } from './ownSide';
 import { cardKeyLabel, keymapOf, type CardKey } from './tableKeymap';
 import { useKeyPrefs } from '../game/keyPrefs';
 import { choosingTargets } from './CardActions';
@@ -76,7 +77,8 @@ export function BatchMenu({
   /** drops the whole selection — offered alongside "clear" isn't the same as running an action */
   onClear: () => void;
 }) {
-  const cards = ids.map((id) => menuCard(view, id)).filter((c): c is ObjectView => !!c);
+  // another seat's card in the selection is left out: it is its own player's to handle
+  const cards = ids.map((id) => menuCard(view, id)).filter((c): c is ObjectView => !!c && handlesCard(view, table.youSeat, c));
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState<Sub | null>(null);

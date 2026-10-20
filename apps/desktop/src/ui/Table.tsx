@@ -103,6 +103,7 @@ import { PromptPill } from './PromptPill';
 import { placementFor } from './promptPlacement';
 import { lifeButtons, manaButtons } from './CardActions';
 import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
+import { handlesCard } from './ownSide';
 import { expandMacro, getKeyPrefs } from '../game/keyPrefs';
 import type { TokenDialogOpen } from './TokenDialog';
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
@@ -316,10 +317,23 @@ export function Table({
       setNotice(tr("{0} permanente{1} já tinha saído do campo", [event.skipped.length, event.skipped.length === 1 ? '' : 's']));
     }
   }, [event, youSeat]);
+  // at the hand-played table a lasso picks up only your own cards: another seat's have nothing to do in bulk
+  const marqueeView = useRef(view);
+  marqueeView.current = view;
+  const setOwnBatchSelect = useCallback((next: Set<ObjectId> | ((prev: Set<ObjectId>) => Set<ObjectId>)) =>
+    setBatchSelect((prev) => {
+      const picked = typeof next === 'function' ? next(prev) : next;
+      const v = marqueeView.current;
+      if (!v) return picked;
+      return new Set([...picked].filter((id) => {
+        const c = menuCard(v, id);
+        return !c || handlesCard(v, youSeat, c);
+      }));
+    }), [youSeat]);
   const { onPointerDown: onMarqueePointerDown, marqueeRect } = useMarqueeSelect(
     bodyRef,
     marqueeEnabled,
-    setBatchSelect,
+    setOwnBatchSelect,
     clearBatchSelect,
   );
   // C / X: your graveyard / exile; with a pile open, the other key switches zone

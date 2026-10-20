@@ -291,7 +291,9 @@ describe('manual.moveCards', () => {
     const mine = r.id;
     r = onField(r.state, 1, 'Test Bear');
     const theirs = r.id;
-    s = act(r.state, { type: 'manual.moveCards', seat: 0, objectIds: [mine, theirs], to: 'graveyard' }).state;
+    // seat 0 handles only what it controls: seat 1 hands its bear over first
+    s = act(r.state, { type: 'manual.setController', seat: 1, objectId: theirs, controller: 0 }).state;
+    s = act(s, { type: 'manual.moveCards', seat: 0, objectIds: [mine, theirs], to: 'graveyard' }).state;
     expect(s.zones[0]!.graveyard).toHaveLength(1);
     expect(s.zones[1]!.graveyard).toHaveLength(1);
   });
@@ -302,13 +304,13 @@ describe('manual.adjustCounters', () => {
     const s0 = start(tableOf(2)).state;
     const { state: s, id } = onField(s0, 0, 'Test Bear');
     let r = act(s, { type: 'manual.adjustCounters', seat: 0, objectId: id, counter: '+1/+1', delta: 1 });
-    r = act(r.state, { type: 'manual.adjustCounters', seat: 1, objectId: id, counter: '+1/+1', delta: 1 });
+    r = act(r.state, { type: 'manual.adjustCounters', seat: 0, objectId: id, counter: '+1/+1', delta: 1 });
     expect(r.state.objects[id]!.counters['+1/+1']).toBe(2);
-    r = act(r.state, { type: 'manual.adjustCounters', seat: 1, objectId: id, counter: '+1/+1', delta: -5 });
+    r = act(r.state, { type: 'manual.adjustCounters', seat: 0, objectId: id, counter: '+1/+1', delta: -5 });
     expect(r.state.objects[id]!.counters['+1/+1']).toBeUndefined();
     expect(r.steps[0]!.event).toMatchObject({ type: 'countersChanged', delta: -2, total: 0 });
-    expect(apply(r.state, { type: 'manual.adjustCounters', seat: 1, objectId: id, counter: '+1/+1', delta: -1 }).steps).toEqual([]);
-    expect(apply(r.state, { type: 'manual.adjustCounters', seat: 1, objectId: id, counter: '+1/+1', delta: 0.5 }).error).toBeTruthy();
+    expect(apply(r.state, { type: 'manual.adjustCounters', seat: 0, objectId: id, counter: '+1/+1', delta: -1 }).steps).toEqual([]);
+    expect(apply(r.state, { type: 'manual.adjustCounters', seat: 0, objectId: id, counter: '+1/+1', delta: 0.5 }).error).toBeTruthy();
   });
 });
 

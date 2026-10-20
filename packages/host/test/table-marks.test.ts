@@ -65,13 +65,14 @@ describe('Host: table marks', () => {
     }
   });
 
-  it('two seats acting at once both count: counters by delta, and arrows by explicit operations', async () => {
+  it('gestures sent at once all count: counters by delta, and arrows by explicit operations', async () => {
     const { host } = await table();
     const a = await bearOnField(host, 0);
     const b = await bearOnField(host, 1);
     await Promise.all([
-      host.submit({ type: 'manual.adjustCounters', seat: 1, objectId: a, counter: '+1/+1', delta: 1 }),
-      host.submit({ type: 'manual.adjustCounters', seat: 2, objectId: a, counter: '+1/+1', delta: 1 }),
+      // two clicks of the controller before the first comes back
+      host.submit({ type: 'manual.adjustCounters', seat: 0, objectId: a, counter: '+1/+1', delta: 1 }),
+      host.submit({ type: 'manual.adjustCounters', seat: 0, objectId: a, counter: '+1/+1', delta: 1 }),
       host.submit({ type: 'manual.addMarks', seat: 0, turn: 1, marks: [{ kind: 'attack', source: a, target: { kind: 'player', seat: 2 } }] }),
       host.submit({ type: 'manual.addMarks', seat: 3, turn: 1, marks: [{ kind: 'attack', source: b, target: { kind: 'player', seat: 3 } }] }),
     ]);

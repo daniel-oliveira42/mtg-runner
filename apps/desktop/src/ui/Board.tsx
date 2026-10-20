@@ -29,6 +29,7 @@ import { STACK_KIND_LABEL, stackEntries } from './stackView';
 import { GROUP_LABEL, GROUP_SINGULAR, landPips, layoutRow, layoutSections, reorderPiles, revealedHand, splitAttachments, type BoardPile, type BoardRow, type BoardSlot, type PermanentGroup } from './boardLayout';
 import { applyHandOrder, reorderByPointer } from './handOrder';
 import { canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
+import { handlesCard } from './ownSide';
 import { commanderDamageRows, commanderDamageTaken } from './commandZone';
 import { usePlateOf } from './frontdoor/seatPlate';
 import { useDismiss } from './useDismiss';
@@ -132,7 +133,7 @@ export function cardProps(
   const art = artOf(card.oracleId, card.faceIndex, card.printId);
   // the stack is the engine's to move (manual.counter lives on the stack item),
   // so a spell there is never part of a batch selection either
-  const batchable = !!onToggleBatch && card.zone !== 'stack';
+  const batchable = !!onToggleBatch && card.zone !== 'stack' && handlesCard(view, view.viewer, card);
   return {
     card,
     def,
@@ -417,9 +418,9 @@ function BoardGroup({
   for (const p of piles) if (p.slots.length > 1) for (const s of p.slots) pileIds.set(s.host.objectId, p.slots.map((t) => t.host.objectId));
   const props = (o: ObjectView) => ({
     ...cardProps(o, view, interaction, layoutIdFor(o), onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch),
-    ...(onToggleBatch && onToggleBatchMany && pileIds.has(o.objectId) ? { onToggleBatch: () => onToggleBatchMany(pileIds.get(o.objectId)!) } : {}),
+    ...(onToggleBatch && onToggleBatchMany && pileIds.has(o.objectId) && handlesCard(view, view.viewer, o) ? { onToggleBatch: () => onToggleBatchMany(pileIds.get(o.objectId)!) } : {}),
     ...(attachmentEnabled ? {
-      grabbable: isDraggableAttachment(o),
+      grabbable: isDraggableAttachment(o) && handlesCard(view, view.viewer, o),
       droppable: !!source && canSnapAttachment(source, o, view.battlefield),
       dropHover: attachmentDrag?.hover === o.objectId,
       dragging: attachmentDrag?.from === o.objectId,
@@ -427,8 +428,8 @@ function BoardGroup({
       ...(source && (source.objectId === o.objectId || canSnapAttachment(source, o, view.battlefield)) ? { dimmed: false } : {}),
     } : {}),
     onTap: onTapCard && o.controller === view.viewer ? () => onTapCard(o) : undefined,
-    onAdjustCounter: onAdjustCounter ? (counter: string, delta: number) => onAdjustCounter(o, counter, delta) : undefined,
-    onSetCounter: onSetCounter ? (counter: string, count: number) => onSetCounter(o, counter, count) : undefined,
+    onAdjustCounter: onAdjustCounter && handlesCard(view, view.viewer, o) ? (counter: string, delta: number) => onAdjustCounter(o, counter, delta) : undefined,
+    onSetCounter: onSetCounter && handlesCard(view, view.viewer, o) ? (counter: string, count: number) => onSetCounter(o, counter, count) : undefined,
   });
   // A pile opens up while a decision offers any copy in it (a target, a cost,
   // a payment), so every copy can be chosen. Not for `reservable`:
@@ -808,7 +809,7 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
                 </div>
               )}
             </div>
-            {onCounterStack && (
+            {onCounterStack && (view.play !== 'table' || e.controller === view.viewer) && (
               <button
                 type="button"
                 className="btn-icon stack__counter"

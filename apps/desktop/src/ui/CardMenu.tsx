@@ -18,7 +18,7 @@ import { attachmentWouldCycle } from '@mtg-runner/engine';
  * them.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { expandAssist, MANA_TYPES, type Action, type ManualZone, type ObjectId, type Zone, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
+import { expandAssist, handlerOf, MANA_TYPES, type Action, type ManualZone, type ObjectId, type Zone, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { useDismiss } from './useDismiss';
@@ -33,6 +33,7 @@ import { CounterPicker } from './CounterPicker';
 import { KEYWORD_LABEL } from './statusItems';
 import { statusIcon } from './CardStatus';
 import { Icon } from './Icon';
+import { handlesCard } from './ownSide';
 
 export interface CardMenuAt {
   objectId: ObjectId;
@@ -171,6 +172,8 @@ export function CardMenu({
 
   const you = table.youSeat;
   const id = card.objectId;
+  // another seat's card: only what you make of it with your own (a copy, a token) — attach and control go from your card
+  const mine = handlesCard(view, you, card);
   const locked = choosingTargets(table);
   const onBf = card.zone === 'battlefield';
   const def = view.defs[card.oracleId];
@@ -302,7 +305,7 @@ export function CardMenu({
       <div className="card-menu__head">
         <span className="card-menu__head-row">
           <span className="card-menu__name">{card.name}</span>
-          {onToggleBatch && (
+          {onToggleBatch && mine && (
             <button
               type="button"
               data-tutorial="card-select" className={`card-menu__batch-toggle ${batchSelect?.has(id) ? 'is-on' : ''}`}
@@ -325,7 +328,9 @@ export function CardMenu({
       {locked && <em className="card-menu__warn">{tr("Indisponível enquanto você escolhe alvos")}</em>}
 
       <fieldset className="card-menu__body" disabled={locked}>
-        {assists.length > 0 && (
+        {!mine && <em className="card-menu__warn">{tr("Só {0} mexe nesta carta", [view.players[handlerOf(card)]?.name ?? ''])}</em>}
+
+        {mine && assists.length > 0 && (
           <div className="card-menu__group">
             <span className="card-menu__label">{tr("Atalhos da carta")}</span>
             {assists.map((a) =>
@@ -334,7 +339,7 @@ export function CardMenu({
           </div>
         )}
 
-        {onBf && (
+        {mine && onBf && (
           <div className="card-menu__group">
             {item('tap', card.tapped ? tr("Desvirar") : tr("Virar"), () =>
               once({ type: 'manual.tap', seat: you, objectId: id, tapped: !card.tapped }),
@@ -379,7 +384,7 @@ export function CardMenu({
           </div>
         )}
 
-        <div className="card-menu__group">
+        {mine && <div className="card-menu__group">
           {onBf && <div className="card-menu__pt">
             <span>{tr("P/T")}</span>
             <EditableNumber value={shownPower} label={tr("poder")}
@@ -415,7 +420,7 @@ export function CardMenu({
             <CounterPicker has={(k) => (card.counters[k] ?? 0) > 0}
               onKeyword={(k) => setCounter(k, (card.counters[k] ?? 0) > 0 ? 0 : 1)}
               onAdd={(counter, delta) => table.act({ type: 'manual.adjustCounters', seat: you, objectId: id, counter, delta })} />)}
-        </div>
+        </div>}
 
         {(card.zone === 'hand' || (card.zone === 'exile' && card.faceDown)) && card.owner === you && (
           <div className="card-menu__group">
@@ -431,7 +436,7 @@ export function CardMenu({
         )}
 
         <div className="card-menu__group">
-          {submenu(
+          {mine && submenu(
             'move',
             tr("Mover para"),
             [...MOVES, ...(view.play === 'table' ? [STACK_MOVE] : [])].filter((m) => m.to !== card.zone).map((m) =>
@@ -452,7 +457,7 @@ export function CardMenu({
             ),
           )}
 
-          {hosts.length > 0 &&
+          {mine && hosts.length > 0 &&
             submenu(
               'attach',
               card.attachedTo === null ? tr("Anexar a") : tr("Anexada a"),
@@ -467,11 +472,11 @@ export function CardMenu({
               </>,
               'attach',
             )}
-          {onBf && card.attachedTo !== null && item('detach', tr("Desanexar"), () =>
+          {mine && onBf && card.attachedTo !== null && item('detach', tr("Desanexar"), () =>
             once({ type: 'manual.attach', seat: you, objectId: id, to: null }),
           )}
 
-          {onBf &&
+          {mine && onBf &&
             alive.length > 1 &&
             submenu(
               'control',
@@ -514,7 +519,7 @@ export function CardMenu({
               onCreateToken(id);
             })}
 
-          {(card.zone === 'exile' || card.zone === 'graveyard') &&
+          {mine && (card.zone === 'exile' || card.zone === 'graveyard') &&
             !tableMode &&
             alive.length > 1 &&
             submenu(

@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Action, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { canOpenCardMenu, menuCard } from './CardMenu';
+import { handlesCard } from './ownSide';
 import { cardKeyActions, isAimKey, type CardKey } from './tableKeymap';
 
 /** The card under a screen point that a key can act on: the topmost one that is not a reference copy. */
@@ -74,7 +75,9 @@ export function useCardKeys(opts: {
     if (!enabled || !view) return false;
     const at = pointer.current;
     const hovered = at && menuId === null && !batchOpen ? keyCardAt(at.x, at.y) : null;
-    const cards = keyTargets(view, you, { menuId, batchOpen, selection, hovered });
+    const targets = keyTargets(view, you, { menuId, batchOpen, selection, hovered });
+    // another seat's card: a key only points at it (W) or copies it as yours (X)
+    const cards = kind === 'arrow' || kind === 'copy' ? targets : targets.filter((c) => handlesCard(view, you, c));
     if (cards.length === 0) return false;
     if (isAimKey(kind)) {
       if (kind === 'counters') {

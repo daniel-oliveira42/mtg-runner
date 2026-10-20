@@ -374,6 +374,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Histórico parcial: este intervalo não foi recebido": "Histórico parcial: este intervalo não foi recebido",
   "Import de decklist não está configurado nesta implantação.": "Import de decklist não está configurado nesta implantação.",
   "Indisponível enquanto você escolhe alvos": "Indisponível enquanto você escolhe alvos",
+  "Só {0} mexe nesta carta": "Só {0} mexe nesta carta",
   "Indisponível enquanto você escolhe — termine a decisão primeiro": "Conclua a escolha atual para usar as ações manuais",
   "Instantâneas": "Instantâneas",
   "Intensidade de efeito": "Intensidade de efeito",

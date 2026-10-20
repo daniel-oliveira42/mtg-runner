@@ -373,6 +373,7 @@ export const en = {
   "Histórico parcial: este intervalo não foi recebido": "Partial history: this interval was not received",
   "Import de decklist não está configurado nesta implantação.": "Decklist import is not configured.",
   "Indisponível enquanto você escolhe alvos": "Unavailable while choosing targets",
+  "Só {0} mexe nesta carta": "Only {0} handles this card",
   "Indisponível enquanto você escolhe — termine a decisão primeiro": "Finish your current choice to use manual actions",
   "Instantâneas": "Instants",
   "Intensidade de efeito": "Effect intensity",

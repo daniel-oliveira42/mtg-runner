@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { ObjectView, PlayerView, ObjectId } from '@mtg-runner/engine';
 import { attachmentDrop, canSnapAttachment, isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
+import { handlesCard } from './ownSide';
 
 export function useAttachmentPointer(
   containerRef: RefObject<HTMLElement | null>,
@@ -26,7 +27,7 @@ export function useAttachmentPointer(
     const element = (e.target as Element).closest<HTMLElement>('.row--board [data-object-id]');
     const sourceId = Number(element?.dataset.objectId);
     const source = live.current.view?.battlefield.find((o) => o.objectId === sourceId);
-    if (!element || !source || !isDraggableAttachment(source)) return;
+    if (!element || !source || !isDraggableAttachment(source) || !handlesCard(live.current.view!, live.current.view!.viewer, source)) return;
     cleanup.current?.();
     const bounds = element.getBoundingClientRect();
     const startX = e.clientX, startY = e.clientY, pointerId = e.pointerId;
