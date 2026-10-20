@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.101+6f54677",
+    "date": "2026-10-20T23:35:26.156Z",
+    "highlights": [],
+    "fixes": [
+      "Ajuda e tutorial da mesa manual com os gestos certos, deck sem contagem de automatizadas, Principal 1 e 2 e Zona de comando"
+    ]
+  },
+  {
     "version": "0.0.100+23a3ba3",
     "date": "2026-10-20T23:09:28.893Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "date": "2026-10-18T03:14:02.765Z",
     "highlights": [
       "Na mesa online, a tela de fim leva todo mundo de volta à sala de espera com os decks e apelidos marcados; quem saiu deixa o assento vago"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.71+7d3a269",
-    "date": "2026-10-18T02:49:50.734Z",
-    "highlights": [
-      "Na mesa manual, tirar o comandante da zona de comando para a pilha ou o campo soma a taxa, e quando ele vai para o cemitério, exílio, mão ou grimório a mesa pergunta se ele volta para a zona de comando"
     ],
     "fixes": []
   }
