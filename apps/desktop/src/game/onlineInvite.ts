@@ -64,6 +64,11 @@ export function parseLocationInvite(href: string): LobbyInvite | null {
   return parsed?.kind === 'lobby' ? parsed : null;
 }
 
+/** Drops `?room=&lobby=` from the address bar, so a reload or a copied link no longer points at that room. */
+export function clearLocationInvite(): void {
+  window.history.replaceState(null, '', window.location.pathname);
+}
+
 export function buildClientInvite(
   origin: string,
   pathname: string,

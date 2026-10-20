@@ -27,7 +27,7 @@ import { deckCard } from './game/deckGallery';
 import { useMediaQuery } from './ui/useMediaQuery';
 import { OnboardingInvite, TrainingGuide } from './ui/Onboarding';
 import { dismissOnboarding, onboardingDismissed } from './game/onboarding';
-import { buildClientInvite, parseLocationInvite, saveClaimedSeat } from './game/onlineInvite';
+import { buildClientInvite, clearLocationInvite, parseLocationInvite, saveClaimedSeat } from './game/onlineInvite';
 import { requestNextGame, seatOfGameUrl } from './game/nextGame';
 import { useLanguage } from './i18n';
 import { installTurnAudioUnlock } from './game/turnAlerts';
@@ -51,9 +51,6 @@ export function App() {
   // Survives setSource(null) (the "sair da partida" path) so a dropped connection's
   // invite URL can pre-fill NetworkJoin instead of making the player retype it (V1.2 passo 4).
   const [lastNetwork, setLastNetwork] = useState<{ url: string; seat: Seat } | null>(null);
-  // Leaving a table with `?room=&lobby=` still in the URL must land on choose,
-  // not auto-rejoin the waiting room (which would bounce back into the game).
-  const [stayOnLanding, setStayOnLanding] = useState(false);
   const training = source?.mode === 'solo' && !!source.training;
   const table = useTable(source);
   // Art of decklists other seats pasted (ADR-055) arrives after the first
@@ -138,7 +135,6 @@ export function App() {
     setTutorialOpen(false);
     if (s.mode === 'network') setLastNetwork({ url: s.url, seat: s.seat });
     setSource(s);
-    setStayOnLanding(false);
     setVista({ kind: 'mesa' });
     setAsideOpen(!asideDrawer);
     setManual(false);
@@ -146,8 +142,9 @@ export function App() {
   };
 
   const leaveTable = () => {
+    // the room stays in the URL during a game (a reload rejoins it); leaving drops it
+    clearLocationInvite();
     setSource(null);
-    setStayOnLanding(!training);
     setManual(false);
     setHelp(false);
     setSettingsOpen(false);
@@ -162,7 +159,6 @@ export function App() {
     if (mine) saveClaimedSeat(nextGame.roomId, { seat: mine.seat, token: mine.token, url: source.url });
     window.history.replaceState(null, '', buildClientInvite(window.location.origin, window.location.pathname, nextGame.roomId, nextGame.lobbyToken));
     setSource(null);
-    setStayOnLanding(false);
     setManual(false);
     setHelp(false);
     setSettingsOpen(false);
@@ -270,7 +266,6 @@ export function App() {
           onReport={openReport}
           onSettings={toggleSettings}
           onHelp={toggleHelp}
-          skipInvite={stayOnLanding}
         />
         {settingsOpen && <SettingsPanel onClose={closeSettings} onTutorial={openTutorial} />}
         {help && <HelpPanel onClose={closeHelp} onTutorial={openTutorial} tableMode />}
