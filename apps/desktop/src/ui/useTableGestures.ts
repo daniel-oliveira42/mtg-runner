@@ -11,6 +11,8 @@ import { tr } from '../i18n';
  *                         a zone; a lone Equipment still attaches to a creature
  *                         or comes off onto your empty field
  *   Shift + drag        → draws an arrow from a permanent (or the selected ones)
+ *   right-button drag   → the same arrow; a right click that does not move
+ *                         still opens the card menu
  *
  * W and A over a card (useCardKeys.ts) aim the same arrow, or an attachment,
  * from the keyboard: it follows the pointer and the next left click lands it.
@@ -106,6 +108,35 @@ function swallowNextClick(): void {
   };
   window.addEventListener('click', swallow, true);
   setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+}
+
+/**
+ * The menu a right press would open, held while the press may still become an
+ * arrow. Windows fires `contextmenu` after the release, macOS and Linux on the
+ * press: either way it is swallowed here, and `release` reopens it on the card
+ * when the press stayed a click. After a drag, `dropAfterDrag` keeps eating
+ * the late one Windows still sends.
+ */
+function holdContextMenu(el: Element) {
+  let seen = false;
+  const swallow = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    seen = true;
+  };
+  window.addEventListener('contextmenu', swallow, true);
+  const stop = () => window.removeEventListener('contextmenu', swallow, true);
+  return {
+    release(at: { x: number; y: number }) {
+      stop();
+      // not fired yet (Windows): the browser's own one is still on its way
+      if (!seen || !el.isConnected) return;
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, button: 2 }));
+    },
+    dropAfterDrag() {
+      setTimeout(stop, 300);
+    },
+  };
 }
 
 export function useTableGestures(opts: {
@@ -209,7 +240,7 @@ export function useTableGestures(opts: {
   // ---- the gesture once it is a drag --------------------------------------
 
   const run = useCallback(
-    (first: TableGesture, pointerId: number, origin: { x: number; y: number }, offset: { x: number; y: number }) => {
+    (first: TableGesture, pointerId: number, origin: { x: number; y: number }, offset: { x: number; y: number }, onEnd?: () => void) => {
       teardown.current?.();
       const turn = live.current.view?.turn.number ?? 0;
       const cards = () => {
@@ -246,6 +277,7 @@ export function useTableGestures(opts: {
       window.addEventListener('blur', stop);
       teardown.current = () => {
         frame.cancel();
+        onEnd?.();
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', stop);
@@ -309,7 +341,8 @@ export function useTableGestures(opts: {
   const onPointerDownCapture = useCallback(
     (e: ReactPointerEvent) => {
       const { view, you, enabled, selection } = live.current;
-      if (!enabled || !view || e.button !== 0 || current.current) return;
+      const right = e.button === 2;
+      if (!enabled || !view || (e.button !== 0 && !right) || current.current) return;
       if (e.ctrlKey || e.metaKey || (e.altKey && !e.shiftKey)) return;
       const target = e.target as Element;
       if (target.closest('button, input, textarea, select, a, [data-no-gesture]')) return;
@@ -319,7 +352,8 @@ export function useTableGestures(opts: {
       const id = Number(el.dataset.objectId);
       const card = menuCard(view, id);
       if (!card || !canOpenCardMenu(view, you, card)) return;
-      const arrow = e.shiftKey;
+      const arrow = e.shiftKey || right;
+      // off the battlefield a right press is only the card menu
       if (arrow && card.zone !== 'battlefield') return;
       // your own sorted hand reorders on its own and hands the drag over once it leaves the strip
       if (!arrow && el.closest('[data-hand-sortable]')) return;
@@ -327,6 +361,7 @@ export function useTableGestures(opts: {
       const rect = el.getBoundingClientRect();
       const start = { x: e.clientX, y: e.clientY };
       const pointerId = e.pointerId;
+      const menu = right ? holdContextMenu(el) : null;
       const wait = (ev: PointerEvent) => {
         if (ev.pointerId !== pointerId) return;
         if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < DRAG_THRESHOLD) return;
@@ -334,25 +369,37 @@ export function useTableGestures(opts: {
         const sources = arrow
           ? dragSources(view, you, id, selection, domOrder(), (c) => c.zone === 'battlefield')
           : dragSources(view, you, id, selection, domOrder());
-        if (sources.length === 0) return;
+        if (sources.length === 0) {
+          menu?.dropAfterDrag();
+          return;
+        }
         const first: TableGesture = arrow
           ? { kind: 'arrow', sources, x: ev.clientX, y: ev.clientY, drop: null, choice: null }
           : { kind: 'transfer', sources, x: rect.left, y: rect.top, width: rect.width, height: rect.height, drop: null };
-        run(first, pointerId, { x: ev.clientX, y: ev.clientY }, { x: start.x - rect.left, y: start.y - rect.top });
+        run(first, pointerId, { x: ev.clientX, y: ev.clientY }, { x: start.x - rect.left, y: start.y - rect.top }, menu?.dropAfterDrag);
       };
       const stopWaiting = () => {
         window.removeEventListener('pointermove', wait);
-        window.removeEventListener('pointerup', stopWaiting);
-        window.removeEventListener('pointercancel', stopWaiting);
-        window.removeEventListener('blur', stopWaiting);
-        if (teardown.current === stopWaiting) teardown.current = null;
+        window.removeEventListener('pointerup', release);
+        window.removeEventListener('pointercancel', abort);
+        window.removeEventListener('blur', abort);
+        if (teardown.current === abort) teardown.current = null;
+      };
+      const release = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        stopWaiting();
+        menu?.release(start);
+      };
+      const abort = () => {
+        stopWaiting();
+        menu?.dropAfterDrag();
       };
       teardown.current?.();
-      teardown.current = stopWaiting;
+      teardown.current = abort;
       window.addEventListener('pointermove', wait);
-      window.addEventListener('pointerup', stopWaiting);
-      window.addEventListener('pointercancel', stopWaiting);
-      window.addEventListener('blur', stopWaiting);
+      window.addEventListener('pointerup', release);
+      window.addEventListener('pointercancel', abort);
+      window.addEventListener('blur', abort);
     },
     [run],
   );

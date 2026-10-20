@@ -14,7 +14,7 @@
  *   shot <seat> [name]                               PNG in the OS temp dir (path printed)
  *   eval <seat> <file.js>                            async function body run in the seat's page
  *   click <seat> <selector | x,y> [--button right] [--mod Shift]
- *   hover <seat> <x,y> · key <seat> <key> · drag <seat> <x,y> <x,y> [--mod Shift]
+ *   hover <seat> <x,y> · key <seat> <key> · drag <seat> <x,y> <x,y> [--button right] [--mod Shift]
  *   goto <seat> <url> · reload <seat> · tab <seat> [url] · close <seat> · add · viewport <seat|all> <w> <h> · logs · stop
  *
  * `tab` closes the seat's tab and opens another in the same browser (its localStorage stays); `close` drops the
@@ -237,10 +237,10 @@ async function serve(flags: Flags): Promise<void> {
       const [x2, y2] = point(to!);
       await withMods(p, f.mod, async () => {
         await p.mouse.move(x1, y1);
-        await p.mouse.down();
+        await p.mouse.down({ button: f.button ?? 'left' });
         await p.mouse.move(x2, y2, { steps: 12 });
         await sleep(150);
-        await p.mouse.up();
+        await p.mouse.up({ button: f.button ?? 'left' });
       });
       return 'ok';
     },
