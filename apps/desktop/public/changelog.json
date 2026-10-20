@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.88+55f43d0",
+    "date": "2026-10-20T05:04:04.822Z",
+    "highlights": [],
+    "fixes": [
+      "Colar a decklist do Moxfield, do Archidekt ou com o comandante no topo separado por uma linha em branco já marca o comandante"
+    ]
+  },
+  {
     "version": "0.0.87+394734c",
     "date": "2026-10-20T04:41:20.030Z",
     "highlights": [
@@ -231,14 +239,6 @@
     "highlights": [
       "A mesa clássica, com todos os assentos do mesmo tamanho, continua disponível na Vista",
       "Os oponentes ficam em faixas no topo da mesa, com criaturas à vista e o resto em chips"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.58+46434fb",
-    "date": "2026-10-15T22:09:03.229Z",
-    "highlights": [
-      "Na mesa manual, dá para puxar uma seta de qualquer permanente para qualquer outra, só para mostrar"
     ],
     "fixes": []
   }
