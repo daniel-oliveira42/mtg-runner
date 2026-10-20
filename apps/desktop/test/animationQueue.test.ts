@@ -47,6 +47,61 @@ describe('AnimationQueue', () => {
 
   const queue = () => new AnimationQueue(() => FIXED);
 
+  it('keeps the painted view identity at drain while publishing event/pending and every fact', () => {
+    const q = queue();
+    const step = steps.at(-1)!;
+    const final = structuredClone(step.view!);
+    const consumed: number[] = [];
+    q.onConsume((batch) => consumed.push(...batch.map((s) => s.seq)));
+    q.push([step], PENDING, final);
+    expect(q.getSnapshot().view).toBe(step.view);
+    vi.advanceTimersByTime(FIXED);
+    expect(q.getSnapshot().view).toBe(step.view);
+    expect(q.getSnapshot().view).not.toBe(final);
+    expect(q.getSnapshot().event).toBeNull();
+    expect(q.getSnapshot().pending).toBe(PENDING);
+    expect(q.getSnapshot().queued).toBe(0);
+    expect(consumed).toEqual([step.seq]);
+  });
+
+  it('adopts changed final timing and silent final state instead of keeping stale visuals', () => {
+    const q = queue();
+    const step = steps.at(-1)!;
+    const final = structuredClone(step.view!);
+    final.turn.step = final.turn.step === 'end' ? 'main1' : 'end';
+    final.timing = { tableStartedAt: 1, turnStartedAt: 2, endedAt: null };
+    q.push([step, { event: { type: 'priorityPassed', seat: 0 }, seq: 999, holdMs: 0 }], null, final);
+    vi.runAllTimers();
+    expect(q.getSnapshot().view).toBe(final);
+  });
+
+  it('uses the newest final view when another batch arrives during playback', () => {
+    const q = queue();
+    const step = steps.at(-1)!;
+    q.push([step], null, structuredClone(step.view!));
+    const changed = structuredClone(step.view!);
+    changed.players[0]!.life--;
+    const next = { ...step, seq: 999, view: changed };
+    q.push([next], PENDING, structuredClone(changed));
+    vi.runAllTimers();
+    expect(q.getSnapshot().view).toBe(changed);
+    expect(q.getSnapshot().pending).toBe(PENDING);
+  });
+
+  it('keeps replace and flush identities and epochs intact for rewind and skips', () => {
+    const q = queue();
+    const step = steps.at(-1)!;
+    const final = structuredClone(step.view!);
+    q.push([step], null, final);
+    q.flush();
+    expect(q.getSnapshot().view).toBe(final);
+    const epoch = q.getSnapshot().epoch;
+    const rewind = structuredClone(final);
+    q.replace(rewind, null);
+    expect(q.getSnapshot().view).toBe(rewind);
+    expect(q.getSnapshot().epoch).toBe(epoch + 1);
+  });
+
   it('updates the board before publishing consumed facts, including flush', () => {
     const q = queue();
     const seen: number[] = [];

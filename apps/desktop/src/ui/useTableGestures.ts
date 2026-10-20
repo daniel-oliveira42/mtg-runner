@@ -23,11 +23,13 @@ import { tr } from '../i18n';
  * Everything shown while dragging is local: the ghost, the highlighted places
  * and the arrow preview. The table changes once the host accepts the action.
  */
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { Action, ObjectId, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { canOpenCardMenu, menuCard } from './CardMenu';
 import { canSnapAttachment, isDraggableAttachment } from './attachmentDrag';
-import { objectIdsAt, seatAt, type MarkPreview } from './CombatArrows';
+import { objectIdsAt, seatAt } from './CombatArrows';
+import { TableGestureStore } from './tableGestureStore';
+import { pointerFrame } from './pointerFrame';
 import { useDismiss } from './useDismiss';
 import {
   alreadyThere,
@@ -114,8 +116,8 @@ export function useTableGestures(opts: {
   act: (action: Action) => void;
   notify: (message: string) => void;
 }) {
-  const { containerRef } = opts;
-  const [gesture, setGesture] = useState<TableGesture | null>(null);
+  const [store] = useState(() => new TableGestureStore());
+  const board = useSyncExternalStore(store.subscribeBoard, store.getBoardSnapshot);
   const live = useRef<Live>(opts);
   live.current = opts;
   const current = useRef<TableGesture | null>(null);
@@ -123,8 +125,8 @@ export function useTableGestures(opts: {
 
   const show = useCallback((g: TableGesture | null) => {
     current.current = g;
-    setGesture(g);
-  }, []);
+    store.set(g);
+  }, [store]);
 
   const cancel = useCallback(() => {
     teardown.current?.();
@@ -132,11 +134,11 @@ export function useTableGestures(opts: {
     show(null);
   }, [show]);
 
-  useDismiss(gesture ? cancel : null);
+  useDismiss(board.active ? cancel : null);
   useEffect(() => () => teardown.current?.(), []);
   // disconnected, game over, a library session opened: drop whatever is in the air
   useEffect(() => {
-    if (!opts.enabled && current.current) cancel();
+    if (!opts.enabled && teardown.current) cancel();
   }, [opts.enabled, cancel]);
 
   // ---- hit tests ---------------------------------------------------------
@@ -219,13 +221,15 @@ export function useTableGestures(opts: {
           show({ ...first, x, y, ...markDropAt(x, y, first.sources) });
         }
       };
+      const frame = pointerFrame(update);
       const move = (e: PointerEvent) => {
         if (e.pointerId !== pointerId) return;
         e.preventDefault();
-        update(e.clientX, e.clientY);
+        frame.move(e.clientX, e.clientY);
       };
       const up = (e: PointerEvent) => {
         if (e.pointerId !== pointerId) return;
+        frame.finish(e.clientX, e.clientY);
         const g = current.current;
         teardown.current?.();
         teardown.current = null;
@@ -239,6 +243,7 @@ export function useTableGestures(opts: {
       window.addEventListener('pointercancel', stop);
       window.addEventListener('blur', stop);
       teardown.current = () => {
+        frame.cancel();
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', stop);
@@ -337,10 +342,15 @@ export function useTableGestures(opts: {
         window.removeEventListener('pointermove', wait);
         window.removeEventListener('pointerup', stopWaiting);
         window.removeEventListener('pointercancel', stopWaiting);
+        window.removeEventListener('blur', stopWaiting);
+        if (teardown.current === stopWaiting) teardown.current = null;
       };
+      teardown.current?.();
+      teardown.current = stopWaiting;
       window.addEventListener('pointermove', wait);
       window.addEventListener('pointerup', stopWaiting);
       window.addEventListener('pointercancel', stopWaiting);
+      window.addEventListener('blur', stopWaiting);
     },
     [run],
   );
@@ -380,13 +390,14 @@ export function useTableGestures(opts: {
             ? { kind: 'arrow', sources, x, y, ...markDropAt(x, y, sources) }
             : { kind: 'attach', sources, x, y, host: attachHostAt(x, y, sources) },
         );
-      const move = (e: PointerEvent) => update(e.clientX, e.clientY);
+      const frame = pointerFrame(update);
+      const move = (e: PointerEvent) => frame.move(e.clientX, e.clientY);
       const down = (e: PointerEvent) => {
         if (e.button !== 0) return;
         e.preventDefault();
         e.stopPropagation();
         swallowNextClick();
-        update(e.clientX, e.clientY);
+        frame.finish(e.clientX, e.clientY);
         const g = current.current;
         if (g?.kind === 'arrow' && !g.drop && g.choice) return;
         teardown.current?.();
@@ -399,6 +410,7 @@ export function useTableGestures(opts: {
       window.addEventListener('pointerdown', down, true);
       window.addEventListener('blur', stop);
       teardown.current = () => {
+        frame.cancel();
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerdown', down, true);
         window.removeEventListener('blur', stop);
@@ -409,22 +421,9 @@ export function useTableGestures(opts: {
     [show, cancel],
   );
 
-  const preview = (): MarkPreview | null => {
-    const container = containerRef.current;
-    if (!gesture || gesture.kind === 'transfer' || !container) return null;
-    const r = container.getBoundingClientRect();
-    if (gesture.kind === 'attach') {
-      const target = gesture.host === null ? null : { kind: 'object' as const, objectId: gesture.host };
-      return { sources: gesture.sources, at: { x: gesture.x - r.left, y: gesture.y - r.top }, target };
-    }
-    const d = gesture.drop;
-    const target = d === null ? null : d.kind === 'block' ? { kind: 'object' as const, objectId: d.attacker } : d.target;
-    return { sources: gesture.sources, at: { x: gesture.x - r.left, y: gesture.y - r.top }, target };
-  };
-
   return {
-    gesture,
-    markPreview: preview(),
+    store,
+    transfer: board.transfer,
     onPointerDownCapture: opts.enabled ? onPointerDownCapture : undefined,
     beginFromHand: opts.enabled ? beginFromHand : undefined,
     aim,

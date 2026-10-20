@@ -1,4 +1,4 @@
-import { plural, tr } from '../i18n';
+import { plural, tr, useLanguage } from '../i18n';
 /**
  * The zones. Everything here renders `view` — the PlayerView of the event being
  * animated — and reports clicks upward; none of it knows a rule.
@@ -10,7 +10,7 @@ import { plural, tr } from '../i18n';
  */
 import { HorizontalScroll } from './HorizontalScroll';
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { ArrowRight, Award, Ban, Castle, Crown, Droplet, GripVertical, Link, RotateCw, Sparkles, Star, TriangleAlert, X, Zap, type LucideIcon } from 'lucide-react';
 import { CardBox, HiddenBox } from './CardBox';
@@ -56,7 +56,7 @@ export interface ZoneProps {
   onHoverCard?: (info: InspectedCard) => void;
   blockDrag?: BlockDrag | null;
   attackDrag?: AttackDrag | null;
-  attachmentDrag?: AttachmentDrag | null;
+  attachmentDrag?: Pick<AttachmentDrag, 'from' | 'hover'> | null;
   attachmentEnabled?: boolean;
   onCardMenu?: (card: ObjectView, e: MouseEvent) => void;
   onOpenZone?: (seat: Seat, zone: 'graveyard' | 'exile') => void;
@@ -178,7 +178,8 @@ function groupTitle(id: PermanentGroup, count: number, tapped: number): string {
  * vista (styles.css) sizes cards to fit the row with them. No effect on the
  * classic table, which scrolls sideways instead.
  */
-export function Battlefield({ row, groups: only, ...zones }: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow; groups?: readonly PermanentGroup[] }) {
+export const Battlefield = memo(function Battlefield({ row, groups: only, ...zones }: Omit<ZoneProps, 'hiddenLayoutId'> & { row: BoardRow; groups?: readonly PermanentGroup[] }) {
+  useLanguage();
   const apart = usePileApart();
   const { groups, metrics } = layoutRow(zones.view, zones.seat, row, only, apart);
   // No card of this row on the board: the section does not exist, so it cannot
@@ -198,7 +199,7 @@ export function Battlefield({ row, groups: only, ...zones }: Omit<ZoneProps, 'hi
       </div>
     </HorizontalScroll>
   );
-}
+});
 
 /**
  * One seat's whole battlefield with every permanent in view ("permanentes
@@ -207,10 +208,11 @@ export function Battlefield({ row, groups: only, ...zones }: Omit<ZoneProps, 'hi
  * lines; the field scrolls when they do not fit. An opponent's strip also
  * shows the hand cards revealed to you, in a last section.
  */
-export function BattlefieldField({ landsAbove = false, showRevealedHand = false, ...zones }: Omit<ZoneProps, 'hiddenLayoutId'> & {
+export const BattlefieldField = memo(function BattlefieldField({ landsAbove = false, showRevealedHand = false, ...zones }: Omit<ZoneProps, 'hiddenLayoutId'> & {
   landsAbove?: boolean;
   showRevealedHand?: boolean;
 }) {
+  useLanguage();
   const apart = usePileApart();
   const sections = layoutSections(zones.view, zones.seat, apart, landsAbove);
   const revealed = showRevealedHand ? revealedHand(zones.view, zones.seat) : [];
@@ -237,7 +239,7 @@ export function BattlefieldField({ landsAbove = false, showRevealedHand = false,
       {sections.length === 0 && <span className="strip__empty">{tr("nenhuma permanente")}</span>}
     </div>
   );
-}
+});
 
 /**
  * One named section of permanents: its head (count, tapped, and for the
@@ -399,7 +401,8 @@ function BoardGroup({
   );
 }
 
-export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch, onHandDragOut }: ZoneProps) {
+export const Hand = memo(function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onHoverCard, blockDrag, attackDrag, onCardMenu, batchSelect, onToggleBatch, onHandDragOut }: ZoneProps) {
+  useLanguage();
   const raw = view.zones[seat]?.hand ?? [];
   const sortable = view.viewer === seat && raw.length > 1 && raw.every((c) => !('hidden' in c));
   const rowRef = useRef<HTMLDivElement>(null);
@@ -524,7 +527,7 @@ export function Hand({ view, seat, interaction, layoutIdFor, hiddenLayoutId, onH
       </div>
     </HorizontalScroll>
   );
-}
+});
 
 /**
  * The stack, top first (stackView.ts): the item that resolves next is the big

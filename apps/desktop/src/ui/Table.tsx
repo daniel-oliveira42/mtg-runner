@@ -78,7 +78,7 @@ import {
 } from './Board';
 import { GROUP_GAP, attachmentsOf, layoutRow } from './boardLayout';
 import { pruneApart, usePileApart } from './pileApart';
-import { AttackArrows, CombatArrows, DeclaredCombatArrows, MarkArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
+import { AttackArrows, CombatArrows, DeclaredCombatArrows, useAttackPointer, useBlockPointer } from './CombatArrows';
 import { NO_INTERACTION, type AttackDrag, type BlockDrag, type Interaction } from './interaction';
 import { CardInspector } from './CardInspector';
 import { CardZoom, useAltZoom } from './CardZoom';
@@ -133,7 +133,7 @@ import { createPortal } from 'react-dom';
 import { useAttachmentPointer } from './useAttachmentPointer';
 import { PlayModeContext } from './playMode';
 import { useTableGestures } from './useTableGestures';
-import { MarksDock, TableDragLayer } from './TableDragLayer';
+import { MarksDock, TableDragLayer, TableMarkArrows } from './TableDragLayer';
 import { batchOutcome, selectionMenu } from './tableGestures';
 import { isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 import { BookOpen, Play, RotateCcw } from 'lucide-react';
@@ -441,13 +441,46 @@ export function Table({
 
   const stackDock = useStackDock(view?.stack.length ?? 0);
   const corner = useFieldCorner(bodyRef);
+  const manual = !!view?.players[youSeat]?.manualAllowed;
+  const tableEdits = view?.play === 'table' && manual && !view.over && connected;
+  const layoutIdFor = useCallback((card: ObjectView) => cardLayoutId(card.cardId), [cardLayoutId]);
+  const onOpenZone = useCallback((seat: Seat, zone: 'graveyard' | 'exile') => setPile({ seat, zone }), []);
+  const counterStack = useCallback((stackId: number) => act({ type: 'manual.counter', seat: youSeat, stackId }), [act, youSeat]);
+  const tapCard = useCallback((card: ObjectView) => act({ type: 'manual.tap', seat: youSeat, objectId: card.objectId, tapped: !card.tapped }), [act, youSeat]);
+  const adjustCounter = useCallback((card: ObjectView, counter: string, delta: number) =>
+    act({ type: 'manual.adjustCounters', seat: youSeat, objectId: card.objectId, counter, delta }), [act, youSeat]);
+  const setCounter = useCallback((card: ObjectView, counter: string, count: number) =>
+    act({ type: 'manual.setCounters', seat: youSeat, objectId: card.objectId, counter, count }), [act, youSeat]);
+  const reorderStack = useCallback((stackId: number, position: number) => act({ type: 'manual.reorderStack', seat: youSeat, stackId, position }), [act, youSeat]);
+  // A menu reads the current view/selection, while unrelated local UI keeps its callback identity.
+  const onCardMenu = useCallback((card: ObjectView, e: MouseEvent) => {
+    if (!view) return;
+    setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex, card.printId) });
+    if (!canOpenCardMenu(view, youSeat, card)) {
+      setMenu(null);
+      setBatchMenuAt(null);
+      return;
+    }
+    if (batchSelect.size > 1 && batchSelect.has(card.objectId)) {
+      setMenu(null);
+      setBatchMenuAt({ x: e.clientX, y: e.clientY });
+    } else {
+      setBatchMenuAt(null);
+      setMenu({ objectId: card.objectId, x: e.clientX, y: e.clientY });
+    }
+  }, [view, youSeat, batchSelect, setInspected]);
+  const g = gestures.transfer;
+  const tableAttachDrag = useMemo<Pick<AttachmentDrag, 'from' | 'hover'> | null>(() => {
+    const equipment = g?.sources.length === 1 ? view?.battlefield.find((o) => o.objectId === g.sources[0]) : undefined;
+    return g && equipment && isDraggableAttachment(equipment)
+      ? { from: equipment.objectId, hover: g.drop?.kind === 'attach' ? g.drop.host : null }
+      : null;
+  }, [g, view]);
 
   if (!view) {
     return <LoadingScreen art={bootArt} error={error} onLeave={onLeave} />;
   }
 
-  const layoutIdFor = (card: ObjectView) => cardLayoutId(card.cardId);
-  const manual = !!view.players[youSeat]?.manualAllowed;
   const inspectedObject = inspected && !inspected.archived ? visibleObjects(view).get(inspected.card.objectId) : undefined;
   const inspectedOf = (o: ObjectView): InspectedCard => ({ card: o, def: view.defs[o.oracleId], art: artOf(o.oracleId, o.faceIndex, o.printId) });
   // derived from the current view like the card itself, so the list never goes stale
@@ -462,43 +495,6 @@ export function Table({
   const hoverFactCard = (card: FactCard) => {
     setInspected(inspectedFromFact(card, { ...narrative.defs, ...view.defs }));
   };
-  // a card that's part of a 2+ selection opens the batch menu instead of its own; anything else,
-  // including a lone selected card, keeps the familiar single-card menu
-  const onCardMenu = (card: ObjectView, e: MouseEvent) => {
-    setInspected({ card, def: view.defs[card.oracleId], art: artOf(card.oracleId, card.faceIndex, card.printId) });
-    if (!canOpenCardMenu(view, youSeat, card)) {
-      setMenu(null);
-      setBatchMenuAt(null);
-      return;
-    }
-    if (batchSelect.size > 1 && batchSelect.has(card.objectId)) {
-      setMenu(null);
-      setBatchMenuAt({ x: e.clientX, y: e.clientY });
-    } else {
-      setBatchMenuAt(null);
-      setMenu({ objectId: card.objectId, x: e.clientX, y: e.clientY });
-    }
-  };
-  const onOpenZone = (seat: Seat, zone: 'graveyard' | 'exile') => setPile({ seat, zone });
-  const onCounterStack = manual
-    ? (stackId: number) => table.act({ type: 'manual.counter', seat: youSeat, stackId })
-    : undefined;
-  // a lone Equipment dragged at the hand-played table lights its hosts like the scripted drag does
-  const g = gestures.gesture;
-  const tableEquip = g?.kind === 'transfer' && g.sources.length === 1 ? view.battlefield.find((o) => o.objectId === g.sources[0]) : undefined;
-  const tableAttachDrag: AttachmentDrag | null =
-    g?.kind === 'transfer' && tableEquip && isDraggableAttachment(tableEquip)
-      ? {
-          from: tableEquip.objectId,
-          hover: g.drop?.kind === 'attach' ? g.drop.host : null,
-          x: g.x,
-          y: g.y,
-          width: g.width,
-          height: g.height,
-          detach: g.drop?.kind === 'detach',
-        }
-      : null;
-  const tableEdits = view.play === 'table' && manual && !view.over && connected;
   const zones = {
     interaction,
     layoutIdFor,
@@ -511,21 +507,15 @@ export function Table({
     attachmentEnabled: attachmentEnabled || gesturesOn,
     onCardMenu,
     onOpenZone,
-    onCounterStack,
+    onCounterStack: manual ? counterStack : undefined,
     batchSelect,
     onToggleBatch: manual ? toggleBatch : undefined,
     onToggleBatchMany: manual ? toggleBatchMany : undefined,
-    onTapCard: gesturesOn ? (card: ObjectView) => table.act({ type: 'manual.tap', seat: youSeat, objectId: card.objectId, tapped: !card.tapped }) : undefined,
-    onAdjustCounter: tableEdits
-      ? (card: ObjectView, counter: string, delta: number) =>
-          table.act({ type: 'manual.adjustCounters', seat: youSeat, objectId: card.objectId, counter, delta })
-      : undefined,
-    onSetCounter: tableEdits
-      ? (card: ObjectView, counter: string, count: number) =>
-          table.act({ type: 'manual.setCounters', seat: youSeat, objectId: card.objectId, counter, count })
-      : undefined,
+    onTapCard: gesturesOn ? tapCard : undefined,
+    onAdjustCounter: tableEdits ? adjustCounter : undefined,
+    onSetCounter: tableEdits ? setCounter : undefined,
     onHandDragOut: gestures.beginFromHand,
-    onReorderStack: gesturesOn ? (stackId: number, position: number) => table.act({ type: 'manual.reorderStack', seat: youSeat, stackId, position }) : undefined,
+    onReorderStack: gesturesOn ? reorderStack : undefined,
   };
   const shufflingSeat = snapshot.event?.type === 'libraryShuffled' ? snapshot.event.seat : null;
   // a manual roll of anyone's, or your own "quem começa?" d20 — the others roll on their plates
@@ -729,7 +719,7 @@ export function Table({
         )}
 
         <DeclaredCombatArrows containerRef={bodyRef} view={view} />
-        {view.play === 'table' && <MarkArrows containerRef={bodyRef} marks={view.marks ?? []} preview={gestures.markPreview} hue={youSeat} />}
+        {view.play === 'table' && <TableMarkArrows containerRef={bodyRef} view={view} store={gestures.store} you={youSeat} />}
         {interaction.block && <CombatArrows containerRef={bodyRef} block={interaction.block} drag={blockDrag} hue={youSeat} />}
         {interaction.attack && <AttackArrows containerRef={bodyRef} attack={interaction.attack} drag={attackDrag} hue={youSeat} />}
         {view.turn.number > 0 && (
@@ -762,7 +752,7 @@ export function Table({
           </div>
         </div>
       )}
-      <TableDragLayer view={view} you={youSeat} gesture={gestures.gesture} />
+      <TableDragLayer view={view} you={youSeat} store={gestures.store} />
       {/* principle 5: docks and notices float in the top right corner of your field, never over your hand (fieldCorner.ts) */}
       <div className={['table-corner', view.turn.number === 0 ? 'table-corner--pregame' : ''].filter(Boolean).join(' ')} style={corner}>
         {view.turn.number > 0 && (

@@ -10,7 +10,7 @@ import { tr } from '../i18n';
  * through classes set here on the live DOM, so no zone component has to know
  * a drag exists.
  */
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Eraser, MoveRight } from 'lucide-react';
 import type { ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
@@ -18,6 +18,8 @@ import { artOf } from '../game/setup';
 import { menuCard } from './CardMenu';
 import { Icon } from './Icon';
 import type { TableGesture } from './useTableGestures';
+import type { TableGestureStore } from './tableGestureStore';
+import { MarkArrows, type MarkPreview } from './CombatArrows';
 import { bandLabel, bandOf, dropMovesAny, MARK_DROP_LABEL, markDropKey, transferSummary, ZONE_DROPS } from './tableGestures';
 
 function sourcesOf(view: PlayerView, ids: readonly number[]): ObjectView[] {
@@ -68,7 +70,26 @@ function useBoardHighlights(view: PlayerView, you: Seat, gesture: TableGesture |
   }, [!!moving, owners, hoverZone, band, bandName, you]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export function TableDragLayer({ view, you, gesture }: { view: PlayerView; you: Seat; gesture: TableGesture | null }) {
+/** Only this overlay and the arrow preview subscribe to pointer coordinates. */
+export function TableMarkArrows({ view, you, store, containerRef }: {
+  view: PlayerView; you: Seat; store: TableGestureStore; containerRef: RefObject<HTMLElement | null>;
+}) {
+  const gesture = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  let preview: MarkPreview | null = null;
+  const container = containerRef.current;
+  if (gesture && gesture.kind !== 'transfer' && container) {
+    const r = container.getBoundingClientRect();
+    const drop = gesture.kind === 'arrow' ? gesture.drop : null;
+    const target: MarkPreview['target'] = gesture.kind === 'attach'
+      ? gesture.host === null ? null : { kind: 'object', objectId: gesture.host }
+      : drop === null ? null : drop.kind === 'block' ? { kind: 'object', objectId: drop.attacker } : drop.target;
+    preview = { sources: gesture.sources, at: { x: gesture.x - r.left, y: gesture.y - r.top }, target };
+  }
+  return <MarkArrows containerRef={containerRef} marks={view.marks ?? []} preview={preview} hue={you} />;
+}
+
+export function TableDragLayer({ view, you, store }: { view: PlayerView; you: Seat; store: TableGestureStore }) {
+  const gesture = useSyncExternalStore(store.subscribe, store.getSnapshot);
   useBoardHighlights(view, you, gesture);
   const active = gesture !== null;
   // no text selection, a grabbing cursor, while anything is in the air

@@ -88,15 +88,36 @@ export function seatAt(x: number, y: number): Seat | null {
  * its arrow leaves from where the card hides instead of from behind the
  * neighbouring seat.
  */
-function visibleBox(el: Element, container: HTMLElement, origin: DOMRect): Box {
-  const r = el.getBoundingClientRect();
+/** A measurement pass shares rects and clipping styles across all endpoints. */
+function geometryPass(container: HTMLElement) {
+  const rects = new Map<Element, DOMRect>();
+  const clips = new Map<Element, { x: boolean; y: boolean }>();
+  const rect = (el: Element) => {
+    let value = rects.get(el);
+    if (!value) { value = el.getBoundingClientRect(); rects.set(el, value); }
+    return value;
+  };
+  const clip = (el: Element) => {
+    let value = clips.get(el);
+    if (!value) {
+      const style = getComputedStyle(el);
+      value = { x: style.overflowX !== 'visible', y: style.overflowY !== 'visible' };
+      clips.set(el, value);
+    }
+    return value;
+  };
+  return { origin: rect(container), rect, clip };
+}
+type GeometryPass = ReturnType<typeof geometryPass>;
+
+function visibleBox(el: Element, container: HTMLElement, pass: GeometryPass): Box {
+  const { origin } = pass;
+  const r = pass.rect(el);
   let box: Box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   for (let node = el.parentElement; node; node = node.parentElement) {
-    const style = getComputedStyle(node);
-    const clipX = style.overflowX !== 'visible';
-    const clipY = style.overflowY !== 'visible';
+    const { x: clipX, y: clipY } = pass.clip(node);
     if (clipX || clipY) {
-      const c = node.getBoundingClientRect();
+      const c = pass.rect(node);
       box = clipBox(box, {
         left: clipX ? c.left : -Infinity,
         top: clipY ? c.top : -Infinity,
@@ -109,34 +130,32 @@ function visibleBox(el: Element, container: HTMLElement, origin: DOMRect): Box {
   return { left: box.left - origin.left, top: box.top - origin.top, right: box.right - origin.left, bottom: box.bottom - origin.top };
 }
 
-function measureCards(container: HTMLElement, ids: Iterable<ObjectId>): Map<ObjectId, CardEdges> {
-  const origin = container.getBoundingClientRect();
+function measureCards(container: HTMLElement, ids: Iterable<ObjectId>, pass: GeometryPass): Map<ObjectId, CardEdges> {
   const out = new Map<ObjectId, CardEdges>();
   for (const id of ids) {
     const el = container.querySelector(`[data-object-id="${id}"]`);
     if (!el) continue;
-    const box = visibleBox(el, container, origin);
+    const box = visibleBox(el, container, pass);
     const cx = (box.left + box.right) / 2;
     out.set(id, {
       top: { x: cx, y: box.top },
       bottom: { x: cx, y: box.bottom },
       center: { x: cx, y: (box.top + box.bottom) / 2 },
       // the fan's spread follows the whole card, not the slice in view
-      width: el.getBoundingClientRect().width,
+      width: pass.rect(el).width,
       box,
     });
   }
   return out;
 }
 
-function measureSeats(container: HTMLElement, seats: Iterable<Seat>): Map<Seat, SeatEdge> {
-  const origin = container.getBoundingClientRect();
+function measureSeats(container: HTMLElement, seats: Iterable<Seat>, pass: GeometryPass): Map<Seat, SeatEdge> {
   const out = new Map<Seat, SeatEdge>();
   for (const seat of seats) {
     const el = container.querySelector(`[data-seat="${seat}"]`);
     if (!el) continue;
-    const box = visibleBox(el, container, origin);
-    out.set(seat, { box, width: el.getBoundingClientRect().width });
+    const box = visibleBox(el, container, pass);
+    out.set(seat, { box, width: pass.rect(el).width });
   }
   return out;
 }
@@ -155,39 +174,89 @@ function sameBoxes<K>(a: ReadonlyMap<K, { box: Box; width: number }>, b: Readonl
 }
 
 /**
- * Card and seat-bar edges relative to `containerRef`, re-measured every frame
- * while there is something to point at: a seat or a row scrolls, cards fly in,
- * a land joins the row and shifts the rest — none of it resizes the container.
- * State changes only when a box moved, so a still table does not re-render.
+ * Invalidate on layout/scroll/resize and Motion's transform writes. Only a live
+ * pointer needs continuous sampling; settled arrows do no geometry work.
  */
 function useEdges(
   containerRef: RefObject<HTMLElement | null>,
   objectIds: readonly ObjectId[],
   seatList: readonly Seat[],
+  moving = false,
 ): { edges: Map<ObjectId, CardEdges>; seats: Map<Seat, SeatEdge> } {
   const [edges, setEdges] = useState<Map<ObjectId, CardEdges>>(new Map());
   const [seats, setSeats] = useState<Map<Seat, SeatEdge>>(new Map());
-  const live = useRef({ objectIds, seatList });
-  live.current = { objectIds, seatList };
+  const live = useRef({ objectIds, seatList, moving });
+  live.current = { objectIds, seatList, moving };
+  const objectsKey = objectIds.join(',');
+  const seatsKey = seatList.join(',');
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    let raf = 0;
-    const tick = () => {
-      const { objectIds: ids, seatList: list } = live.current;
-      if (ids.length) {
-        const next = measureCards(container, ids);
-        setEdges((prev) => (sameBoxes(prev, next) ? prev : next));
+    if (!objectsKey && !seatsKey) {
+      setEdges((old) => old.size ? new Map() : old);
+      setSeats((old) => old.size ? new Map() : old);
+      return;
+    }
+    let raf: number | null = null;
+    let refresh = true;
+    let targets: Element[] = [];
+    const observeTargets = () => {
+      resize.disconnect();
+      targets = [
+        ...live.current.objectIds.map((id) => container.querySelector(`[data-object-id="${id}"]`)),
+        ...live.current.seatList.map((seat) => container.querySelector(`[data-seat="${seat}"]`)),
+      ].filter((el): el is Element => el !== null);
+      const watched = new Set<Element>([container]);
+      for (const target of targets) {
+        for (let el: Element | null = target; el; el = el.parentElement) {
+          watched.add(el);
+          if (el === container) break;
+        }
       }
-      if (list.length) {
-        const next = measureSeats(container, list);
-        setSeats((prev) => (sameBoxes(prev, next) ? prev : next));
-      }
-      raf = requestAnimationFrame(tick);
+      for (const el of watched) resize.observe(el);
+      refresh = false;
     };
-    tick();
-    return () => cancelAnimationFrame(raf);
-  }, [containerRef]);
+    const tick = () => {
+      raf = null;
+      if (refresh) observeTargets();
+      const { objectIds: ids, seatList: list } = live.current;
+      const pass = geometryPass(container);
+      const nextEdges = measureCards(container, ids, pass);
+      const nextSeats = measureSeats(container, list, pass);
+      setEdges((prev) => sameBoxes(prev, nextEdges) ? prev : nextEdges);
+      setSeats((prev) => sameBoxes(prev, nextSeats) ? prev : nextSeats);
+      if (live.current.moving) schedule();
+    };
+    const schedule = () => { if (raf === null) raf = requestAnimationFrame(tick); };
+    const resize = new ResizeObserver(schedule);
+    const mutation = new MutationObserver((records) => {
+      let changed = false;
+      for (const record of records) {
+        const el = record.target;
+        if (!(el instanceof Element) || el.closest('.combat-arrows')) continue;
+        if (record.type === 'childList') {
+          // Cards entering/leaving or siblings changing size can shift an endpoint.
+          if (el.closest('.card, .player-timers')) continue;
+          refresh = true;
+          changed = true;
+        } else if (el === container || el.contains(container) || targets.some((target) => el.contains(target))) changed = true;
+      }
+      if (changed) schedule();
+    });
+    mutation.observe(container.closest('.table') ?? container, {
+      subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class'],
+    });
+    container.addEventListener('scroll', schedule, { capture: true, passive: true });
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => {
+      if (raf !== null) cancelAnimationFrame(raf);
+      resize.disconnect();
+      mutation.disconnect();
+      container.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [containerRef, objectsKey, seatsKey, moving]);
   return { edges, seats };
 }
 
@@ -495,7 +564,7 @@ export function CombatArrows({ containerRef, block, drag, hue, declared }: Block
   const ids = [...new Set([...block.canBlock.keys(), ...block.attackers, ...block.assignments.keys(), ...block.assignments.values()])].sort(
     (a, b) => a - b,
   );
-  const { edges } = useEdges(containerRef, ids, []);
+  const { edges } = useEdges(containerRef, ids, [], !!drag);
 
   const byAttacker = new Map<ObjectId, ObjectId[]>();
   for (const [blocker, attacker] of block.assignments) {
@@ -562,7 +631,7 @@ export function AttackArrows({ containerRef, attack, drag, hue, declared }: Atta
   ].sort((a, b) => a - b);
   const seatList = [...new Set([...attack.canAttack.values()].flat())].sort((a, b) => a - b);
 
-  const { edges, seats } = useEdges(containerRef, objectIds, seatList);
+  const { edges, seats } = useEdges(containerRef, objectIds, seatList, !!drag);
 
   const bySeat = new Map<Seat, ObjectId[]>();
   const byWalker = new Map<ObjectId, ObjectId[]>();
@@ -727,7 +796,7 @@ export function MarkArrows({
       ...(preview?.target?.kind === 'player' ? [preview.target.seat] : []),
     ]),
   ].sort((a, b) => a - b);
-  const { edges, seats } = useEdges(containerRef, objectIds, seatList);
+  const { edges, seats } = useEdges(containerRef, objectIds, seatList, !!preview);
 
   const arrows: Shot[] = [];
   const groups = new Map<string, { target: TableMark['target']; marks: TableMark[] }>();
