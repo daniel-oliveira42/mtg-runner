@@ -3,7 +3,7 @@ import { tr } from '../i18n';
  * A card. With art it is the real thing at the real aspect ratio (5:7); the
  * printed name is already in the scan, so the overlay name lives only in the
  * inspector. Without art it falls back to a text box, so fixtures and
- * unimported cards still render.
+ * unimported cards still render, and so does a scan that failed to load.
  *
  * `layoutId` is the CardId so Motion carries the same physical card between
  * zones (ADR-006).
@@ -23,6 +23,7 @@ import { EditableNumber } from './EditableNumber';
 import { usePtPreview } from './ptPreview';
 import { otherFaceIndexes } from './cardFaces';
 import { seeTouch, useTouchedBy } from '../game/touches';
+import { markArtFailed, useArtFailed } from './artFailures';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -113,10 +114,13 @@ export function CardBox({
   // another seat just played, tapped or changed it: its hue until you look (game/touches.ts)
   const touchedBy = useTouchedBy(card.objectId);
   const touched = touchedBy !== null && !reference;
+  // a scan that failed to load is the text frame until a background retry gets it
+  const artFailed = useArtFailed(art);
+  const scan = artFailed ? undefined : art;
 
   const cls = [
     'card',
-    art ? 'card--art' : 'card--text',
+    scan ? 'card--art' : 'card--text',
     compact ? 'card--compact' : '',
     !reference && card.tapped ? 'card--tapped' : '',
     card.attachedTo !== null ? 'card--attached' : '',
@@ -203,18 +207,19 @@ export function CardBox({
           animate={{ rotateY: 0, opacity: 1 }}
           transition={{ duration: 0.6, ease: 'easeOut' }}
         >
-        {art ? (
+        {scan ? (
           <>
             {/* what shows until the Scryfall image arrives (it paints over this) */}
             <span className="card__placeholder" aria-hidden>
               <b>{card.name}</b>
               <i>{card.types.join(' ')}</i>
             </span>
-            <img className="card__art" src={art} alt={card.name} draggable={false} loading="lazy" />
+            <img className="card__art" src={scan} alt={card.name} draggable={false} loading="lazy"
+              onError={() => markArtFailed(scan)} />
             {settings.showCardNameOverlay && <span className="card__name-overlay">{card.name}</span>}
           </>
         ) : (
-          <div className="card__text">
+          <div className="card__text" title={artFailed ? tr("arte indisponível") : undefined}>
             <div className="card__head">
               <span className="card__name">{card.name}</span>
               <span className="card__cost">
@@ -323,7 +328,8 @@ export function HiddenBox({ layoutId }: { layoutId: string }) {
     <motion.div layout layoutId={layoutId} className="card card--hidden" transition={{ duration: 0.22 }}>
       <div className="card__tilt">
         <div className="card__inner">
-          <img className="card__art" src="/card-back.jpg" alt="" draggable={false} />
+          <img className="card__art" src="/card-back.jpg" alt="" draggable={false}
+            onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
         </div>
       </div>
     </motion.div>

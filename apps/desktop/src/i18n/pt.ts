@@ -1671,4 +1671,5 @@ export const pt: Record<keyof typeof en, string> = {
   "Virar um terreno com um só tipo de terreno básico soma 1 da mana desse tipo na sua barra de jogador. Gaste com − ali ou no kit. Outras fontes de mana você ajusta à mão.": "Virar um terreno com um só tipo de terreno básico soma 1 da mana desse tipo na sua barra de jogador. Gaste com − ali ou no kit. Outras fontes de mana você ajusta à mão.",
   "A sobre um equipamento ou aura e clique na permanente que o recebe; Esc cancela. Pague o custo de equipar à parte. Com mais de três anexos, o campo mostra três e um +N; a lista completa fica no inspetor.": "A sobre um equipamento ou aura e clique na permanente que o recebe; Esc cancela. Pague o custo de equipar à parte. Com mais de três anexos, o campo mostra três e um +N; a lista completa fica no inspetor.",
   "Anexar": "Anexar",
+  "arte indisponível": "arte indisponível",
 };
