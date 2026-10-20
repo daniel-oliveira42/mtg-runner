@@ -113,6 +113,23 @@ describe('resolveDecklist', () => {
     expect(result.deck.stats.distinct).toBe(3);
   });
 
+  it('takes the card on top of a blank line as the commander of a pasted list', async () => {
+    const db = fakeD1({
+      'sol ring': row({ oracleId: SOL_RING.oracleId, name: SOL_RING.name, definition: SOL_RING }),
+      plains: row({ oracleId: PLAINS.oracleId, name: PLAINS.name, definition: PLAINS }),
+      'aragorn, king of gondor': row({ oracleId: COMMANDER.oracleId, name: COMMANDER.name, definition: COMMANDER }),
+    });
+    const result = await resolveDecklist(db, '1 Aragorn, King of Gondor\n\n1 Sol Ring\n7 Plains');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deck.name).toBe('Aragorn, King of Gondor');
+    expect(result.deck.list.commanders).toEqual(['aragorn']);
+    expect(result.deck.list.cards).toEqual([
+      { oracleId: 'sol-ring', count: 1 },
+      { oracleId: 'plains', count: 7 },
+    ]);
+  });
+
   it('never calls Scryfall for a list that names no printing', async () => {
     const db = fakeD1({ 'sol ring': row({ oracleId: SOL_RING.oracleId, name: SOL_RING.name, definition: SOL_RING }) });
     const fetchImpl = vi.fn();

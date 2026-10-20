@@ -112,6 +112,16 @@ describe('decklist text', () => {
     expect(fromDecklistText(text)).toEqual({ commanders: d.commanders, cards: d.cards });
   });
 
+  it('puts the card on top of a blank line in the command zone', () => {
+    expect(fromDecklistText('1 Vessa, Tidebinder\n\n1 Quiet Orb\n30 Island')).toEqual({
+      commanders: [{ name: 'Vessa, Tidebinder', count: 1 }],
+      cards: [
+        { name: 'Quiet Orb', count: 1 },
+        { name: 'Island', count: 30 },
+      ],
+    });
+  });
+
   it('merges repeated lines and keeps a printing hint', () => {
     const parsed = fromDecklistText('1x Quiet Orb (ABC) 12 [Ramp]\n2 Island\n3 Island');
     expect(parsed.cards).toEqual([

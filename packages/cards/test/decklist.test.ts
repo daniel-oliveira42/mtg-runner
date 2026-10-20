@@ -54,11 +54,74 @@ describe('parseDecklist', () => {
   });
 
   it('skips blank lines', () => {
-    const text = `1 Sol Ring\n\n\n1 Arcane Signet`;
-    expect(parseDecklist(text)).toEqual([
-      { count: 1, name: 'Sol Ring', commander: false },
-      { count: 1, name: 'Arcane Signet', commander: false },
+    const text = `1 Sol Ring\n1 Mind Stone\n1 Fellwar Stone\n\n\n1 Arcane Signet`;
+    expect(parseDecklist(text).map((e) => [e.name, e.commander])).toEqual([
+      ['Sol Ring', false],
+      ['Mind Stone', false],
+      ['Fellwar Stone', false],
+      ['Arcane Signet', false],
     ]);
+  });
+
+  describe('where the commander is', () => {
+    const commanders = (text: string) => parseDecklist(text).filter((e) => e.commander).map((e) => e.name);
+
+    it('takes one card on top of a blank line as the commander', () => {
+      expect(commanders('1 Quiet Leader\n\n1 Sol Ring\n7 Plains')).toEqual(['Quiet Leader']);
+    });
+
+    it('takes two single cards on top of a blank line as partner commanders', () => {
+      const text = '1 Quiet Leader (ABC) 12\n1 Loud Partner\n\n1 Sol Ring\n7 Plains';
+      expect(commanders(text)).toEqual(['Quiet Leader', 'Loud Partner']);
+      expect(parseDecklist(text).find((e) => e.name === 'Plains')).toEqual({ count: 7, name: 'Plains', commander: false });
+    });
+
+    it('leaves a first block of three cards in the deck', () => {
+      expect(commanders('1 Sol Ring\n1 Mind Stone\n1 Fellwar Stone\n\n7 Plains')).toEqual([]);
+    });
+
+    it('leaves a first block with several copies in the deck', () => {
+      expect(commanders('7 Plains\n\n1 Sol Ring')).toEqual([]);
+    });
+
+    it('needs a block after the top one', () => {
+      expect(commanders('1 Sol Ring\n1 Mind Stone')).toEqual([]);
+    });
+
+    it('lets a // commander marker win over the blank line', () => {
+      const text = '1 Sol Ring\n\n// commander\n1 Quiet Leader\n// deck\n7 Plains';
+      expect(commanders(text)).toEqual(['Quiet Leader']);
+    });
+
+    it('reads the bare headers of a Moxfield/Arena export and drops the sideboard', () => {
+      const text = 'Commander\n1 Quiet Leader (ABC) 12\n\nDeck\n1 Sol Ring\n7 Plains\n\nSideboard\n1 Spare Bolt';
+      expect(commanders(text)).toEqual(['Quiet Leader']);
+      expect(parseDecklist(text).map((e) => e.name)).toEqual(['Quiet Leader', 'Sol Ring', 'Plains']);
+    });
+
+    it('accepts headers with a colon or a count', () => {
+      expect(commanders('Commander:\n1 Quiet Leader\nMainboard (2)\n1 Sol Ring\n1 Mind Stone')).toEqual(['Quiet Leader']);
+    });
+
+    it('does not take a card whose name starts like a header for one', () => {
+      expect(parseDecklist("1 Commander's Sphere\n1 Deckhand Golem").map((e) => e.name)).toEqual([
+        "Commander's Sphere",
+        'Deckhand Golem',
+      ]);
+    });
+
+    it('reads the commander category of an Archidekt export', () => {
+      const text = '1x Sol Ring (ltr) 123 [Ramp]\n1x Quiet Leader (abc) 12 [Commander{top}]\n7x Plains [Land]';
+      expect(parseDecklist(text)).toEqual([
+        { count: 1, name: 'Sol Ring', commander: false, print: { set: 'LTR', number: '123' } },
+        { count: 1, name: 'Quiet Leader', commander: true, print: { set: 'ABC', number: '12' } },
+        { count: 7, name: 'Plains', commander: false },
+      ]);
+    });
+
+    it('does not guess from the blank line when Archidekt already named the commander', () => {
+      expect(commanders('1 Sol Ring\n\n1 Quiet Leader [Commander]\n7 Plains')).toEqual(['Quiet Leader']);
+    });
   });
 
   it('returns an empty list for empty input', () => {
