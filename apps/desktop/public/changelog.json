@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.93+5d6b29e",
+    "date": "2026-10-20T18:44:51.211Z",
+    "highlights": [
+      "Goldfish funciona igual no catálogo e na Oficina, e sair da partida volta para onde você estava"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.92+38cd0fd",
     "date": "2026-10-20T17:35:01.650Z",
     "highlights": [
@@ -230,14 +238,6 @@
     "date": "2026-10-16T19:31:25.732Z",
     "highlights": [
       "Qualquer deck, até colado, já sabe quais fichas suas cartas criam"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.63+a1aff25",
-    "date": "2026-10-16T18:54:11.841Z",
-    "highlights": [
-      "Na mesa online você aparece pelo apelido, e o modo de jogo e quem começa ficam iguais para todos na sala"
     ],
     "fixes": []
   }
