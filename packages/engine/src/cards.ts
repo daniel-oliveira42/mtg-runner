@@ -70,6 +70,12 @@ export interface TokenSpec {
   supertypes?: Supertype[];
   /** a copy of a real card: the art (and the token's identity) come from that card (ADR-029) */
   copyOf?: OracleId;
+  /** a manual emblem played as a card on the table: type line "Emblem", no card types */
+  emblem?: true;
+  /** printed text, shown on the card; tokens from scripts leave it out */
+  text?: string;
+  /** an explicit art registry key (a deck emblem's), instead of the name/P/T key */
+  artId?: OracleId;
 }
 
 export interface ManaCost {
@@ -165,9 +171,15 @@ export function tokenOracleId(spec: TokenSpec): OracleId {
     keywords: spec.keywords.map((k) => k.toLowerCase()).sort(),
     supertypes: [...(spec.supertypes ?? [])].sort(),
     script: spec.script ?? null,
+    ...(spec.emblem ? { emblem: true } : {}),
+    ...(spec.text ? { text: spec.text } : {}),
   };
-  const extra = rest.keywords.length || rest.supertypes.length || rest.script ? `:${hashJson(rest)}` : '';
-  const head = spec.copyOf ? `token:copy:${encodeURIComponent(spec.copyOf)}:${tokenSlug(spec)}` : tokenArtId(spec);
+  const extra = rest.keywords.length || rest.supertypes.length || rest.script || spec.emblem || spec.text ? `:${hashJson(rest)}` : '';
+  const head = spec.copyOf
+    ? `token:copy:${encodeURIComponent(spec.copyOf)}:${tokenSlug(spec)}`
+    : spec.artId
+      ? `token:~${encodeURIComponent(spec.artId)}:${tokenSlug(spec)}`
+      : tokenArtId(spec);
   return `${head}:${shape}${extra}`;
 }
 
@@ -176,13 +188,22 @@ export function tokenOracleId(spec: TokenSpec): OracleId {
  * every color and text variant of a token shares one picture.
  */
 export function tokenArtId(spec: TokenSpec): OracleId {
-  return `token:${tokenSlug(spec)}`;
+  return spec.artId ?? `token:${tokenSlug(spec)}`;
 }
 
 /** The art key of a plain token's oracle id (`tokenArtId`); null for a real card or a copy token. */
 export function tokenArtIdOf(oracleId: OracleId): OracleId | null {
   if (!oracleId.startsWith('token:') || oracleId.startsWith('token:copy:')) return null;
-  return oracleId.split(':').slice(0, 2).join(':');
+  const head = oracleId.split(':')[1] ?? '';
+  // `~` never appears in a slug: it marks an explicit, escaped art key (a deck emblem's).
+  if (head.startsWith('~')) {
+    try {
+      return decodeURIComponent(head.slice(1));
+    } catch {
+      return null;
+    }
+  }
+  return `token:${head}`;
 }
 
 function tokenSlug(spec: TokenSpec): string {
@@ -276,7 +297,7 @@ export function tokenToDefinition(spec: TokenSpec): CardDefinition {
     faces: [
       {
         name: spec.name,
-        typeLine: `Token ${spec.types.join(' ')}${spec.subtypes.length ? ' — ' + spec.subtypes.join(' ') : ''}`,
+        typeLine: spec.emblem ? 'Emblem' : `Token ${spec.types.join(' ')}${spec.subtypes.length ? ' — ' + spec.subtypes.join(' ') : ''}`,
         supertypes: [...(spec.supertypes ?? [])],
         types: [...spec.types],
         subtypes: [...spec.subtypes],
@@ -284,7 +305,7 @@ export function tokenToDefinition(spec: TokenSpec): CardDefinition {
         power: spec.power,
         toughness: spec.toughness,
         keywords: spec.keywords.map((k) => k.toLowerCase()),
-        oracleText: '',
+        oracleText: spec.text ?? '',
         script: spec.script ?? { abilities: [] },
       },
     ],

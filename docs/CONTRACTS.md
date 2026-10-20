@@ -179,10 +179,16 @@ essas sugestões. Um D1 anterior à migração ainda resolve o deck, sem sugest�
 
 O `/art` envia `emblems` apenas ao dono do deck. Depois de criado, o emblema e sua chave de arte são
 públicos; a arte correspondente pode ser enviada aos outros assentos. `manual.createEmblem` aceita
-`artId?` e `controller?` (padrão: autor), preservados no evento, vista e snapshot/desfazer. Nome e texto
-livres continuam válidos. Na janela N e no Kit manual, as sugestões criam emblemas manualmente; o selo
-na barra do jogador abre imagem e texto, com remoção manual. Níveis, portador e habilidades do Ring
-não são automatizados.
+`artId?` e `controller?` (padrão: autor). Nome e texto livres continuam válidos.
+
+O emblema criado à mão é uma carta na mesa: `manual.createEmblem` cria uma ficha no campo com
+`TokenSpec.emblem` (linha de tipo `Emblem`, sem tipos de carta), `text` (o texto impresso) e `artId`
+(a chave de arte do deck). Com `artId`, o id da ficha começa com `token:~<artId escapado>:` e
+`tokenArtIdOf` devolve a chave de volta, para o cliente e o filtro de arte do edge. Assim ele recebe
+marcadores, menu, cópia e sai da mesa como qualquer ficha — e, para a engine, é uma permanente. Os
+emblemas de script (`createEmblem` de Chandra, Sephiroth) continuam em `state.emblems`, na zona de
+comando, onde seus gatilhos funcionam; o selo na barra do jogador mostra só esses. Níveis, portador e
+habilidades do Ring não são automatizados.
 
 A arte de uma ficha cópia resolve a identidade completa da origem, inclusive quando a origem é outra
 ficha. Novos ids escapam o `copyOf` com `encodeURIComponent`; a leitura aceita também ids antigos que

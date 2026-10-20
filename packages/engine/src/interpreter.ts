@@ -701,6 +701,7 @@ export function copySpecOf(state: GameState, o: GameObject, overrides: Partial<T
     ...(face.toughness !== undefined ? { toughness: face.toughness } : {}),
     keywords: [...face.keywords],
     ...(face.script ? { script: face.script } : {}),
+    ...(face.typeLine === 'Emblem' ? { emblem: true as const, ...(face.oracleText ? { text: face.oracleText } : {}) } : {}),
     copyOf: copiedOracleId(oracleId) ?? oracleId,
     ...overrides,
   };

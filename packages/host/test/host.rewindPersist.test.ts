@@ -4,7 +4,7 @@
  * the stored state. A ring from another moment is never applied.
  */
 import { describe, expect, it } from 'vitest';
-import { fixtures, project, type Action, type GameConfig, type GameState, type Seat } from '@mtg-runner/engine';
+import { fixtures, project, tokenArtIdOf, type Action, type GameConfig, type GameState, type Seat } from '@mtg-runner/engine';
 import { Host, type FromWorker, type HostRing, type HostSnapshot, type RewindAnchor } from '@mtg-runner/host';
 import { applyUndo, diffState } from '../src/undoPatches';
 
@@ -140,13 +140,14 @@ describe('Host rewind ring across hibernation', () => {
   it('keeps emblem art through hibernation and removes the whole emblem on undo', async () => {
     const { host, sinks } = await table();
     const emblem = { name: 'Keeper Emblem', text: 'Remember.', artId: 'emblem:keeper:0' };
+    const before = host.getState()!.battlefield.length;
     await host.submit({ type: 'manual.createEmblem', seat: PROSPER, ...emblem });
     const to = lastOwn(sinks[PROSPER]!, PROSPER);
     const woke = wake(host);
-    expect(project(woke.host.getState()!, THIRD).emblems).toEqual([{ id: 1, controller: PROSPER, ...emblem }]);
+    const seen = project(woke.host.getState()!, THIRD).battlefield.filter((o) => o.name === emblem.name);
+    expect(seen.map((o) => [o.controller, tokenArtIdOf(o.oracleId)])).toEqual([[PROSPER, emblem.artId]]);
     await woke.host.requestRewind(PROSPER, to);
-    expect(woke.host.getState()!.emblems).toEqual([]);
-    expect(woke.host.getState()!.counters.emblem).toBe(1);
+    expect(woke.host.getState()!.battlefield).toHaveLength(before);
   });
   it('undoes your own action after snapshot → restore, at once', async () => {
     const { host, sinks } = await table();

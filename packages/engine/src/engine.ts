@@ -937,14 +937,22 @@ function handleManual(ctx: Ctx, action: Action): void {
       });
       return;
     case 'manual.createEmblem': {
+      // A hand-made emblem is a card on the table, so it can carry counters (The Ring's level).
+      // Scripted emblems (`createEmblem`) stay in the command zone, where their triggers work.
       const name = action.name.trim();
       if (!name) throw new Error('an emblem needs a name');
       const controller = action.controller ?? action.seat;
       if (!ctx.state.players[controller] || ctx.state.players[controller]!.lost) throw new Error('no such player');
-      const emblem = { id: ctx.state.counters.emblem, controller, name, text: action.text.trim(), ...(action.artId ? { artId: action.artId } : {}) };
-      ctx.emit({ type: 'emblemCreated', emblem }, (d) => {
-        d.counters.emblem++;
-        d.emblems.push(emblem);
+      const text = action.text.trim();
+      createToken(ctx, controller, {
+        name,
+        colors: [],
+        types: [],
+        subtypes: [],
+        keywords: [],
+        emblem: true,
+        ...(text ? { text } : {}),
+        ...(action.artId ? { artId: action.artId } : {}),
       });
       return;
     }
@@ -1087,6 +1095,7 @@ function copySpec(state: GameState, o: GameObject, overrides: TokenOverrides): T
     ...(face.toughness !== undefined ? { toughness: face.toughness } : {}),
     keywords: [...face.keywords],
     ...(face.script ? { script: face.script } : {}),
+    ...(face.typeLine === 'Emblem' ? { emblem: true as const, ...(face.oracleText ? { text: face.oracleText } : {}) } : {}),
     copyOf: source,
     ...overrides,
   };

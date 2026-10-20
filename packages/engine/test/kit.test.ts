@@ -11,6 +11,7 @@ import {
   apply,
   copiedOracleId,
   fixtures,
+  tokenArtIdOf,
   objectView,
   project,
   type DecisionRequest,
@@ -268,14 +269,23 @@ describe('face down and "may play"', () => {
 });
 
 describe('untap all, extra combat, emblems', () => {
-  it('preserves manual emblem art and controller in public serialized views', () => {
+  it('a manual emblem is a card on the table: art key, text, controller and counters survive serialization', () => {
     const r = start(multiplayerConfig([mono(FOREST), mono(MOUNTAIN), mono(PLAINS)]));
     const emblem = { name: 'Keeper Emblem', text: 'Remember.', artId: 'emblem:keeper:0' };
-    const result = act(r.state, { type: 'manual.createEmblem', seat: 0, controller: 1, ...emblem });
-    const restored = JSON.parse(JSON.stringify(result.state)) as GameState;
-    expect(project(restored, 2).emblems).toEqual([{ id: 1, controller: 1, ...emblem }]);
-    expect(result.steps.at(-1)!.event).toMatchObject({ type: 'emblemCreated', emblem: { ...emblem, controller: 1 } });
-    expect(act(restored, { type: 'manual.removeEmblem', seat: 0, emblemId: 1 }).state.emblems).toEqual([]);
+    let s = act(r.state, { type: 'manual.createEmblem', seat: 0, controller: 1, ...emblem }).state;
+    const id = onField(s, 'Keeper Emblem')[0]!;
+    expect(s.emblems).toEqual([]);
+    s = act(s, { type: 'manual.adjustCounters', seat: 1, objectId: id, counter: 'level', delta: 2 }).state;
+    const restored = JSON.parse(JSON.stringify(s)) as GameState;
+    expect(objectView(restored, id)).toMatchObject({ name: 'Keeper Emblem', controller: 1, types: [], isToken: true, counters: { level: 2 } });
+    const oracleId = restored.cards[restored.objects[id]!.cardId]!.oracleId;
+    expect(restored.defs[oracleId]!.faces[0]).toMatchObject({ typeLine: 'Emblem', oracleText: 'Remember.' });
+    expect(tokenArtIdOf(oracleId)).toBe('emblem:keeper:0');
+    const copied = act(restored, { type: 'manual.copyToken', seat: 1, objectId: id }).state;
+    const copy = onField(copied, 'Keeper Emblem').find((o) => o !== id)!;
+    const copyId = copied.cards[copied.objects[copy]!.cardId]!.oracleId;
+    expect(copied.defs[copyId]!.faces[0]).toMatchObject({ typeLine: 'Emblem', oracleText: 'Remember.' });
+    expect(tokenArtIdOf(copiedOracleId(copyId)!)).toBe('emblem:keeper:0');
     expect(apply(restored, { type: 'manual.createEmblem', seat: 0, controller: 9 as Seat, ...emblem }).error).toContain('no such player');
   });
   it('manual.untapAll untaps only that player\'s permanents', () => {
@@ -303,15 +313,15 @@ describe('untap all, extra combat, emblems', () => {
     expect(s.turn.extraCombats).toBe(0);
   });
 
-  it('an emblem lives in the view until removed, and leaves with its player', () => {
+  it('a manual emblem leaves like any token, and with its player', () => {
     const r = start(multiplayerConfig([mono(FOREST), mono(MOUNTAIN), mono(PLAINS)]));
     let s = act(r.state, { type: 'manual.createEmblem', seat: 1, name: 'Super Nova', text: 'Whenever a creature dies…' }).state;
-    expect(project(s, 0).emblems).toEqual([{ id: 1, controller: 1, name: 'Super Nova', text: 'Whenever a creature dies…' }]);
     s = act(s, { type: 'manual.createEmblem', seat: 2, name: 'Other', text: '' }).state;
-    s = act(s, { type: 'manual.removeEmblem', seat: 2, emblemId: 2 }).state;
-    expect(s.emblems.map((e) => e.name)).toEqual(['Super Nova']);
+    s = act(s, { type: 'manual.moveCard', seat: 2, objectId: onField(s, 'Other')[0]!, to: 'exile' }).state;
+    expect(onField(s, 'Other')).toEqual([]);
+    expect(onField(s, 'Super Nova')).toHaveLength(1);
     s = act(s, { type: 'concede', seat: 1 }).state;
-    expect(s.emblems).toEqual([]);
+    expect(onField(s, 'Super Nova')).toEqual([]);
   });
 });
 
