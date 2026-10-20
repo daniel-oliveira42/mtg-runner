@@ -11,7 +11,7 @@ import { tr } from '../i18n';
 import { motion } from 'motion/react';
 import { useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
-import { Minus, Plus, RotateCw, X } from 'lucide-react';
+import { Minus, Plus, RotateCcw, RotateCw, X } from 'lucide-react';
 import { manaSymbols } from './format';
 import { Icon } from './Icon';
 import { CardFlyovers, CardStatus, useCardFx } from './CardStatus';
@@ -21,6 +21,7 @@ import { useHandPlayed, useShowsScriptSplit } from './playMode';
 import { isRepeatClick } from './tableGestures';
 import { EditableNumber } from './EditableNumber';
 import { usePtPreview } from './ptPreview';
+import { otherFaceIndexes } from './cardFaces';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -245,6 +246,12 @@ export function CardBox({
           </span>
         )}
         {card.summoningSick && creature && !handPlayed && <span className="card__sick" title={tr("enjoo de invocação")} />}
+        {/* the back is public: tell everyone it is there, Alt shows it */}
+        {!reference && otherFaceIndexes(card, def).length > 0 && (
+          <span className="card__faces" title={tr("tem outra face — segure Alt para ver")}>
+            <Icon icon={RotateCcw} size={compact ? 8 : 10} />
+          </span>
+        )}
         {badge && <div className="card__badge">{badge}</div>}
         {onAdjustCounter && !reference && <CounterSteppers card={card} onAdjust={onAdjustCounter} onSet={onSetCounter} />}
         </motion.div>

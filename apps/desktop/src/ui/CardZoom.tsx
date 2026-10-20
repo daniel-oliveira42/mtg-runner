@@ -13,8 +13,11 @@
  * the board, and a second element carrying it would confuse them.
  */
 import { useEffect, useState } from 'react';
+import { tr } from '../i18n';
+import { artOf } from '../game/setup';
 import { CardBox } from './CardBox';
-import { CardDetails } from './CardInspector';
+import { CardDetails, faceShown } from './CardInspector';
+import { otherFaceIndexes } from './cardFaces';
 import type { InspectedCard } from './Board';
 
 export type ZoomSide = 'left' | 'right';
@@ -67,12 +70,39 @@ export function useAltZoom(): { open: boolean; side: ZoomSide } {
 
 export function CardZoom({ inspected, side }: { inspected: InspectedCard; side: ZoomSide }) {
   const { card, def, art } = inspected;
-  return (
-    <div className={`card-zoom card-zoom--${side}`} aria-hidden>
-      <CardBox card={card} def={def} art={art} layoutId="zoom-card" reference />
-      <div className="card-zoom__text inspector__text">
-        <CardDetails card={card} def={def} />
+  const others = otherFaceIndexes(card, def);
+  if (others.length === 0) {
+    return (
+      <div className={`card-zoom card-zoom--${side}`} aria-hidden>
+        <CardBox card={card} def={def} art={art} layoutId="zoom-card" reference />
+        <div className="card-zoom__text inspector__text">
+          <CardDetails card={card} def={def} />
+        </div>
       </div>
+    );
+  }
+  // a double-faced card: every face side by side, the one that is up first, so
+  // nobody has to transform it (or ask its owner to) just to read the back
+  return (
+    <div className={`card-zoom card-zoom--faces card-zoom--${side}`} aria-hidden>
+      <div className="card-zoom__face">
+        <CardBox card={card} def={def} art={art} layoutId="zoom-card" reference />
+        <div className="card-zoom__text inspector__text">
+          <CardDetails card={card} def={def} />
+        </div>
+      </div>
+      {others.map((i) => {
+        const shown = faceShown(card, def, i);
+        return (
+          <div key={i} className="card-zoom__face card-zoom__face--other">
+            <span className="card-zoom__label">{tr("outra face")}</span>
+            <CardBox card={shown} def={def} art={artOf(card.oracleId, i, card.printId)} layoutId={`zoom-card-${i}`} reference ignorePtPreview />
+            <div className="card-zoom__text inspector__text">
+              <CardDetails card={shown} def={def} ignorePtPreview />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

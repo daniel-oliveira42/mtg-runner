@@ -34,6 +34,7 @@ import { StatusGlyph } from './CardStatus';
 import { cardStatusItems, describeModifier } from './statusItems';
 import { useShowsScriptSplit } from './playMode';
 import { usePtPreview } from './ptPreview';
+import { otherFaceIndexes } from './cardFaces';
 
 const INSPECTOR_CARD_KEY = 'mesao.inspectorCard';
 
@@ -102,7 +103,7 @@ export function CardInspector({
     <div className="inspector__chrome">
       {inspected ? (
         <span className="inspector__zoomhint">
-          <kbd>Alt</kbd>{' '}{tr("amplia")}{manual && tr(" · botão direito: ações")}
+          <kbd>Alt</kbd>{' '}{otherFaceIndexes(inspected.card, inspected.def).length ? tr("amplia as faces") : tr("amplia")}{manual && tr(" · botão direito: ações")}
         </span>
       ) : (
         <span className="inspector__chrome-spacer" />
@@ -189,9 +190,9 @@ export function CardInspector({
           def={def}
           ignorePtPreview={peeking}
           flip={
-            (def?.faces.length ?? 0) > 1 && (
-              <button className="inspector__flip" onClick={() => setPeekKey(peeking ? null : key)} title="ver a outra face">
-                <Icon icon={RotateCcw} size={12} /> {peeking ? 'face atual' : 'outra face'}
+            otherFaceIndexes(card, def).length > 0 && (
+              <button className="inspector__flip" onClick={() => setPeekKey(peeking ? null : key)} title={tr("ver a outra face")}>
+                <Icon icon={RotateCcw} size={12} /> {peeking ? tr("face atual") : tr("outra face")}
               </button>
             )
           }

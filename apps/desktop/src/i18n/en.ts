@@ -1535,4 +1535,9 @@ export const en = {
   "P/T atual": "Current P/T",
   "vezes conjurado da zona de comando": "casts from command zone",
   "Emblemas do seu deck": "Emblems from your deck",
+  "amplia as faces": "zooms both faces",
+  "ver a outra face": "see the other face",
+  "face atual": "current face",
+  "outra face": "other face",
+  "tem outra face — segure Alt para ver": "has another face — hold Alt to see it",
 } as const;
