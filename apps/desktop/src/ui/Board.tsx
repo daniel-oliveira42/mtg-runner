@@ -12,7 +12,8 @@ import { HorizontalScroll } from './HorizontalScroll';
 import { motion } from 'motion/react';
 import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { ArrowRight, Award, Ban, Castle, Crown, Droplet, GripVertical, Link, RotateCw, Sparkles, Star, TriangleAlert, X, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Award, Ban, Castle, Crown, GripVertical, Link, RotateCw, Sparkles, TriangleAlert, X, Zap } from 'lucide-react';
+import { PLAYER_COUNTER_ICON } from './playerCounters';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
 import { artCrop } from '../game/deckGallery';
@@ -1002,12 +1003,6 @@ function HandGlyph() {
   );
 }
 
-const COUNTER_ICON: Record<string, LucideIcon> = {
-  poison: Droplet,
-  energy: Zap,
-  experience: Star,
-};
-
 export function PlayerBar({
   view,
   seat,
@@ -1206,7 +1201,7 @@ export function PlayerBar({
                 )}
                 {counters.map(([c, v]) => (
                   <b key={c} className={`playerbar__counter playerbar__counter--${c}`} title={tr("{0} de {1}", [v, COUNTER_LABEL[c] ?? c])}>
-                    <Icon icon={COUNTER_ICON[c] ?? Sparkles} size={12} />
+                    <Icon icon={PLAYER_COUNTER_ICON[c] ?? Sparkles} size={12} />
                     {v}
                   </b>
                 ))}

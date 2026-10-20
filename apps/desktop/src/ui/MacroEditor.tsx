@@ -12,6 +12,7 @@ import type { Table } from '../game/useTable';
 import { deleteMacro, MACRO_LABEL_MAX, MACRO_STEPS_MAX, saveMacro, setKeyPrefs, useKeyPrefs, type Macro } from '../game/keyPrefs';
 import { Dialog } from './Dialog';
 import { COUNTER_LABEL } from './format';
+import { PLAYER_COUNTERS, type PlayerCounter } from './playerCounters';
 import { KeyCapture } from './KeyCapture';
 import { useKeyBinder } from './KeysSettings';
 import { TokenDialog } from './TokenDialog';
@@ -79,14 +80,12 @@ const KINDS: { kind: Kind; label: () => string }[] = [
   { kind: 'initiative', label: () => tr("Tomar a iniciativa") },
 ];
 
-const COUNTERS = ['poison', 'energy', 'experience'] as const;
-
 /** The fields of the step being added; `amount` is the number every kind with one uses. */
 interface Draft {
   kind: Kind;
   amount: number;
   who: 'you' | 'opponents' | 'each';
-  counter: (typeof COUNTERS)[number];
+  counter: PlayerCounter;
   sides: number;
 }
 
@@ -203,7 +202,7 @@ export function MacroEditor({ table, view, deckTokens, initial, onDone }: {
             )}
             {draft.kind === 'counter' && (
               <select aria-label={tr("Marcador")} value={draft.counter} onChange={(e) => setDraft({ ...draft, counter: e.target.value as Draft['counter'] })}>
-                {COUNTERS.map((c) => <option key={c} value={c}>{COUNTER_LABEL[c]}</option>)}
+                {PLAYER_COUNTERS.map((c) => <option key={c} value={c}>{COUNTER_LABEL[c]}</option>)}
               </select>
             )}
             {numbered && (

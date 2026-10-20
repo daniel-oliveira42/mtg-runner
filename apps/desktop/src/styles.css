@@ -7951,25 +7951,45 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   margin-right: 2px;
 }
 
+.manual__markers-scroll {
+  overflow-x: auto;
+}
+
 .manual__markers {
-  display: flex;
-  flex-direction: column;
-}
-
-.manual__marker-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  display: grid;
   align-items: center;
-  padding: 5px 0;
+  column-gap: var(--sp-3);
+  min-width: max-content;
 }
 
-.manual__marker-row + .manual__marker-row {
-  border-top: 1px solid var(--line);
+/* each player's row lays its cells straight into the grid, so columns line up */
+.manual__marker-row {
+  display: contents;
 }
+
+.manual__marker-row > * {
+  margin: 5px 0;
+}
+
+.manual__marker-head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-bottom: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.manual__marker-head--poison { color: #9ad36a; }
+.manual__marker-head--energy { color: #ffd35c; }
+.manual__marker-head--experience { color: #d9b3ff; }
+.manual__marker-head--rad { color: #b8e05a; }
+.manual__marker-head--ticket { color: #f0a868; }
 
 .manual__marker-who {
-  width: 92px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -7979,19 +7999,31 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 .manual__counter {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 2px;
 }
 
-.manual__counter > span {
-  min-width: 72px;
-  text-align: center;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+.manual .manual__counter button,
+.manual .manual__designation {
+  width: var(--h-sm);
+  justify-content: center;
+  padding: 0;
 }
 
-.manual__counter button {
-  width: 22px;
-  padding: 3px 0;
+.manual__designation {
+  justify-self: center;
+}
+
+.manual__count.editable-number {
+  width: 2.6em;
+  height: var(--h-sm);
+  padding: 0 2px;
+  border-color: rgba(216, 164, 74, 0.35);
+}
+
+.manual__counter.is-zero .manual__count:not(:focus) {
+  color: var(--muted);
+  border-color: var(--line);
 }
 
 .playerbar__marks {
@@ -8045,6 +8077,14 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 
 .playerbar__counter--experience {
   color: #d9b3ff;
+}
+
+.playerbar__counter--rad {
+  color: #b8e05a;
+}
+
+.playerbar__counter--ticket {
+  color: #f0a868;
 }
 
 .playerbar__emblem {
