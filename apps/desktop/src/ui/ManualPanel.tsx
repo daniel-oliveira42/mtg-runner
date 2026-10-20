@@ -16,15 +16,14 @@ import type { Action, EmblemSpec, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { COUNTER_LABEL } from './format';
-import { Crown } from 'lucide-react';
+import { Castle, Crown } from 'lucide-react';
+import { PLAYER_COUNTERS, PLAYER_COUNTER_ICON } from './playerCounters';
 import { Icon } from './Icon';
 import { Dialog } from './Dialog';
 import { EmblemChip } from './EmblemArt';
 import { LibraryControls } from './LibraryControls';
 import { EditableNumber } from './EditableNumber';
 import { useLifePreview } from './lifePreviewStore';
-
-const PLAYER_COUNTERS = ['poison', 'energy', 'experience'] as const;
 
 export function ManualPanel({ table, view, deckEmblems = [], onClose, onNewToken }: { table: Table; view: PlayerView; deckEmblems?: readonly EmblemSpec[]; onClose: () => void; onNewToken: () => void }) {
   const you = table.youSeat;
@@ -121,35 +120,49 @@ export function ManualPanel({ table, view, deckEmblems = [], onClose, onNewToken
         </Section>
 
         <Section title={tr("Marcadores")} wide>
-          <div className="manual__markers">
-            {alive.map((p) => (
-              <div key={p.seat} className="manual__marker-row" data-hue={p.seat}>
-                <b className="manual__marker-who">{p.name}</b>
-                {PLAYER_COUNTERS.map((c) => (
-                  <span key={c} className="manual__counter" title={COUNTER_LABEL[c]}>
-                    <button onClick={() => bumpCounter(p.seat, c, -1)} disabled={!(p.counters[c] ?? 0)}>
-                      −
-                    </button>
-                    <span>{COUNTER_LABEL[c]}
-                      <EditableNumber value={p.counters[c] ?? 0} min={0} label={tr("{0} de {1}", [COUNTER_LABEL[c], p.name])}
-                        onCommit={(count) => act({ type: 'manual.setPlayerCounter', seat: you, player: p.seat, counter: c, count })} />
-                    </span>
-                    <button onClick={() => bumpCounter(p.seat, c, 1)}>+</button>
-                  </span>
-                ))}
-                <button
-                  className={view.designations.monarch === p.seat ? 'is-on' : ''}
-                  title={tr("monarca")}
-                  onClick={() => setDesignation('monarch', p.seat)}
-                >
-                  <Icon icon={Crown} size={13} />{tr("monarca")}</button>
-                <button
-                  className={view.designations.initiative === p.seat ? 'is-on' : ''}
-                  title={tr("iniciativa")}
-                  onClick={() => setDesignation('initiative', p.seat)}
-                >{tr("iniciativa")}</button>
-              </div>
-            ))}
+          {/* one column per counter, one row per player: every −/value/+ lines up under its icon */}
+          <div className="manual__markers-scroll">
+            <div className="manual__markers" style={{ gridTemplateColumns: `minmax(64px, 1fr) repeat(${PLAYER_COUNTERS.length + 2}, auto)` }}>
+              <span />
+              {PLAYER_COUNTERS.map((c) => (
+                <span key={c} className={`manual__marker-head manual__marker-head--${c}`} title={COUNTER_LABEL[c]}>
+                  <Icon icon={PLAYER_COUNTER_ICON[c]!} size={13} />{COUNTER_LABEL[c]}
+                </span>
+              ))}
+              <span className="manual__marker-head" title={tr("monarca")}><Icon icon={Crown} size={13} /></span>
+              <span className="manual__marker-head" title={tr("iniciativa")}><Icon icon={Castle} size={13} /></span>
+              {alive.map((p) => (
+                <div key={p.seat} className="manual__marker-row" data-hue={p.seat}>
+                  <b className="manual__marker-who" title={p.name}>{p.name}</b>
+                  {PLAYER_COUNTERS.map((c) => {
+                    const n = p.counters[c] ?? 0;
+                    const label = tr("{0} de {1}", [COUNTER_LABEL[c], p.name]);
+                    return (
+                      <span key={c} className={`manual__counter${n ? '' : ' is-zero'}`}>
+                        <button aria-label={tr("menos {0}", [label])} onClick={() => bumpCounter(p.seat, c, -1)} disabled={!n}>−</button>
+                        <EditableNumber className="editable-number manual__count" value={n} min={0} label={label}
+                          onCommit={(count) => act({ type: 'manual.setPlayerCounter', seat: you, player: p.seat, counter: c, count })} />
+                        <button aria-label={tr("mais {0}", [label])} onClick={() => bumpCounter(p.seat, c, 1)}>+</button>
+                      </span>
+                    );
+                  })}
+                  <button
+                    className={`manual__designation${view.designations.monarch === p.seat ? ' is-on' : ''}`}
+                    title={tr("monarca")}
+                    aria-label={tr("{0} de {1}", [tr("monarca"), p.name])}
+                    aria-pressed={view.designations.monarch === p.seat}
+                    onClick={() => setDesignation('monarch', p.seat)}
+                  ><Icon icon={Crown} size={13} /></button>
+                  <button
+                    className={`manual__designation${view.designations.initiative === p.seat ? ' is-on' : ''}`}
+                    title={tr("iniciativa")}
+                    aria-label={tr("{0} de {1}", [tr("iniciativa"), p.name])}
+                    aria-pressed={view.designations.initiative === p.seat}
+                    onClick={() => setDesignation('initiative', p.seat)}
+                  ><Icon icon={Castle} size={13} /></button>
+                </div>
+              ))}
+            </div>
           </div>
         </Section>
       </fieldset>

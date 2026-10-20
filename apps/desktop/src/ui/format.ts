@@ -227,6 +227,8 @@ export const COUNTER_LABEL: Record<string, string> = {
   get poison() { return tr("veneno"); },
   get energy() { return tr("energia"); },
   get experience() { return tr("experiência"); },
+  get rad() { return tr("rad"); },
+  get ticket() { return tr("bilhetes"); },
   get 'mana:W'() { return tr("mana W"); },
   get 'mana:U'() { return tr("mana U"); },
   get 'mana:B'() { return tr("mana B"); },
