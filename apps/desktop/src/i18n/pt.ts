@@ -1547,4 +1547,6 @@ export const pt: Record<keyof typeof en, string> = {
   "face atual": "face atual",
   "outra face": "outra face",
   "tem outra face — segure Alt para ver": "tem outra face — segure Alt para ver",
+  "Em desenvolvimento": "Em desenvolvimento",
+  "Modo experimental, ainda incompleto e sem polimento. O foco atual é a mesa manual.": "Modo experimental, ainda incompleto e sem polimento. O foco atual é a mesa manual.",
 };

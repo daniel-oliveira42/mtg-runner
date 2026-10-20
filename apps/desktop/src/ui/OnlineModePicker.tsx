@@ -2,6 +2,7 @@ import { tr } from '../i18n';
 import { Hand, Sparkles } from 'lucide-react';
 import type { PlayMode } from '@mtg-runner/engine';
 import { Icon } from './Icon';
+import { DevelopmentNotice, DevelopmentRibbon } from './DevelopmentRibbon';
 import { Frame } from './frontdoor/Frame';
 import { InviteJoin } from './InviteJoin';
 import type { ParsedInvite } from '../game/onlineInvite';
@@ -22,10 +23,12 @@ export function OnlineModePicker({ onPick, onBack, onInvite, initialInvite }: {
           <p className="joincard__hint">{tr("Vocês movem as cartas e resolvem os efeitos e as regras à mão, como numa mesa física. Só pessoas, sem bots.")}</p>
           <button type="button" className="btn-hero joincard__cta" onClick={() => onPick('table')}>{tr("Jogar na mesa manual")}</button>
         </section>
-        <section className="joincard">
+        <section className="joincard joincard--development">
+          <DevelopmentRibbon />
           <span className="joincard__icon"><Icon icon={Sparkles} size={22} /></span>
           <h2 className="joincard__title">{tr("Mesa scripted")}</h2>
           <p className="joincard__hint">{tr("O app cuida da prioridade, da pilha, do combate e dos efeitos com script. Efeitos sem script ficam com vocês. Aceita bots.")}</p>
+          <DevelopmentNotice />
           <button type="button" className="btn-hero joincard__cta" onClick={() => onPick('scripted')}>{tr("Jogar na mesa scripted")}</button>
         </section>
       </div>

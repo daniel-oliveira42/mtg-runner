@@ -1546,4 +1546,6 @@ export const en = {
   "face atual": "current face",
   "outra face": "other face",
   "tem outra face — segure Alt para ver": "has another face — hold Alt to see it",
+  "Em desenvolvimento": "In development",
+  "Modo experimental, ainda incompleto e sem polimento. O foco atual é a mesa manual.": "Experimental mode, still incomplete and unpolished. The current focus is the manual table.",
 } as const;

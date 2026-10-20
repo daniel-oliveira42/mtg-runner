@@ -9,6 +9,7 @@ import { tr } from '../i18n';
 import { Hand, Sparkles } from 'lucide-react';
 import type { PlayMode } from '@mtg-runner/engine';
 import { Icon } from './Icon';
+import { DevelopmentNotice, DevelopmentRibbon } from './DevelopmentRibbon';
 
 const STORAGE_KEY = 'mtg-runner.playMode';
 
@@ -32,17 +33,19 @@ export function PlayModePicker({ value, onChange }: { value: PlayMode; onChange:
   return (
     <div className="firstplayerpicker">
       <span className="firstplayerpicker__label">{tr("Regras")}</span>
-      <div className="firstplayerpicker__options">
+      <div className="firstplayerpicker__options firstplayerpicker__options--play-mode">
         <button
           type="button"
-          className={`firstplayerpicker__opt ${value === 'scripted' ? 'is-picked' : ''}`}
+          className={`firstplayerpicker__opt firstplayerpicker__opt--development ${value === 'scripted' ? 'is-picked' : ''}`}
           onClick={() => onChange('scripted')}
         >
+          <DevelopmentRibbon />
           <span className="firstplayerpicker__icon">
             <Icon icon={Sparkles} size={16} />
           </span>
           <span className="firstplayerpicker__title">{tr("Mesa scripted")}</span>
           <span className="firstplayerpicker__hint">{tr("A engine cuida de prioridade, pilha e combate; aceita bots")}</span>
+          <DevelopmentNotice />
         </button>
         <button
           type="button"
