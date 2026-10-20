@@ -5,6 +5,8 @@ import type { GameEvent, ManaSource, PlayerView, Seat, Step, Target } from '@mtg
 import { describeModifier } from './statusItems';
 import { reasonLabel } from '../game/gameSummary';
 
+const cardCount = (n: number) => (n === 1 ? tr("1 carta") : tr("{0} cartas", [n]));
+
 /**
  * Gold tag on a player bar. Driven by the *settled* decision (`pending`, or
  * `nextPending` while the queue is still playing) — never `view.turn.priority`,
@@ -140,7 +142,7 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
     case 'combatEnded':
       return null;
     case 'revealed':
-      return tr("{0} revelou {1} carta(s)", [nameOf(e.by), e.objectIds.length]);
+      return tr("{0} revelou {1}", [nameOf(e.by), cardCount(e.objectIds.length)]);
     case 'drewFromEmptyLibrary':
       return tr("{0} compra de uma biblioteca vazia", [nameOf(e.seat)]);
     case 'playerLost':
@@ -154,9 +156,9 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
           : tr("{0} fica com a mão inicial", [nameOf(e.seat)])
         : tr("{0} dá mulligan", [nameOf(e.seat)]);
     case 'cardsBottomed':
-      return tr("{0} põe {1} carta(s) no fundo", [nameOf(e.seat), e.objectIds.length]);
+      return tr("{0} põe {1} no fundo", [nameOf(e.seat), cardCount(e.objectIds.length)]);
     case 'discarded':
-      return tr("{0} descarta {1} carta(s) (limite de mão)", [nameOf(e.seat), e.objectIds.length]);
+      return tr("{0} descarta {1} (limite de mão)", [nameOf(e.seat), cardCount(e.objectIds.length)]);
     case 'spellCountered':
       return tr("{0} é anulada", [e.name]);
     case 'attached':
@@ -169,11 +171,11 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
       if (e.look === 'all') return tr("{0} olha o grimório inteiro ({1} cartas)", [nameOf(e.seat), e.count]);
       return e.look === 'search'
         ? tr("{0} abre a biblioteca{1}", [nameOf(e.seat), e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : ''])
-        : tr("{0} olha as {1} carta(s) do topo", [nameOf(e.seat), e.count]);
+        : tr("{0} olha {1} do topo", [nameOf(e.seat), cardCount(e.count)]);
     case 'libraryShuffled':
       return tr("{0} embaralha a biblioteca", [nameOf(e.seat)]);
     case 'librarySearched':
-      return tr("{0} procura na biblioteca{1} e tira {2} carta(s)", [nameOf(e.seat), e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : '', e.found]);
+      return tr("{0} procura no grimório{1} e tira {2}", [nameOf(e.seat), e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : '', cardCount(e.found)]);
     case 'libraryArranged':
       return tr("{0} olha o topo: {1} no topo, {2} no fundo", [nameOf(e.seat), e.top, e.bottom]);
     case 'libraryClosed':
@@ -207,7 +209,7 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
     case 'cardsMovedBatch':
       return e.failed.length === 0
         ? null
-        : tr("{0} move {1} carta(s) para {2}; {3} ficaram onde estavam", [nameOf(e.seat), e.moved.length, ZONE_LABEL[e.to] ?? e.to, e.failed.length]);
+        : tr("{0} move {1} para {2}; {3} ficaram onde estavam", [nameOf(e.seat), cardCount(e.moved.length), ZONE_LABEL[e.to] ?? e.to, e.failed.length]);
     case 'marksAdded':
       return tr("{0} marca {1} {2}", [
         nameOf(e.by),

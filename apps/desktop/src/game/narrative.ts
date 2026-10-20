@@ -47,7 +47,28 @@ export interface Fact {
   spans?: readonly FactSpan[];
   /** set on `kind === 'revealed'` */
   reveal?: FactReveal;
+  /** a grouped line ("Ana compra 12 cartas"): the cards this observer saw, behind "ver" */
+  cards?: readonly FactCard[];
   undone?: boolean;
+}
+/** One seat while this observer was away from the tab. */
+export interface AwaySeat {
+  seat: Seat;
+  name: string;
+  lifeBefore: number;
+  lifeAfter: number;
+  /** put onto the battlefield, as far as this observer could see */
+  played: FactCard[];
+  /** put onto the battlefield without a name this observer could see */
+  hidden: number;
+}
+/** "Enquanto você estava fora": what changed while the tab was in the background. */
+export interface AwaySummary {
+  id: number;
+  awayMs: number;
+  /** turns that began meanwhile, in order */
+  turns: { number: number; name: string }[];
+  seats: AwaySeat[];
 }
 export interface FactTurn {
   id: number;
@@ -62,7 +83,21 @@ export interface NarrativeSnapshot {
   raw: GameEvent[];
   /** Oracle defs seen while writing facts — history hover must not depend on today's board. */
   defs: Record<string, CardDefinition>;
+  /** set on return to the tab after `AWAY_MS` or more, until dismissed */
+  away?: AwaySummary;
 }
+/** Shorter absences are a glance at Discord: nothing to sum up. */
+export const AWAY_MS = 30_000;
+interface Absence {
+  since: number;
+  before: PlayerView | null;
+  turns: { number: number; name: string }[];
+  played: Map<Seat, { cards: FactCard[]; hidden: number }>;
+}
+/** A run of steps folded into one line while `prepare` walks a burst. */
+type Group =
+  | { kind: 'draw'; head: number; owner: Seat; count: number; cards: FactCard[] }
+  | { kind: 'search'; head: number; seat: Seat; player: Seat; found: number; moved: { to: Zone; card: FactCard | null }[]; shuffled: boolean };
 interface KnownCard {
   name: string;
   controller: Seat;
@@ -149,7 +184,7 @@ const zones: Record<string, string> = {
 };
 const reasons: Record<string, string> = {
   get destroy() { return tr("destruída"); }, get sba() { return tr("ação baseada no estado"); }, get exile() { return tr("exilada"); }, get bounce() { return tr("devolvida"); },
-  get sacrifice() { return tr("sacrificada"); }, get commanderReturn() { return tr("retorno do comandante"); }, manual: 'manual',
+  get sacrifice() { return tr("sacrificada"); }, get commanderReturn() { return tr("retorno do comandante"); },
   get discard() { return tr("descartada"); }, get mill() { return tr("moída"); }, get search() { return tr("busca"); }, mulligan: 'mulligan',
 };
 
@@ -209,7 +244,7 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
     case 'tapped':
       if (!e.manual) return null;
       seat = object(e.objectId)?.controller ?? null;
-      built = factLine([labelOf(e.objectId), e.tapped ? tr(" é virada (manual)") : tr(" é desvirada (manual)")]);
+      built = factLine([labelOf(e.objectId), e.tapped ? tr(" é virada") : tr(" é desvirada")]);
       break;
     case 'cardMoved': {
       // These have a named semantic event; don't narrate the same act twice.
@@ -404,6 +439,24 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
   return reveal ? { text, spans, seat, reveal } : { text, spans, seat };
 }
 
+const cardCount = (n: number) => (n === 1 ? tr("1 carta") : tr("{0} cartas", [n]));
+const capitalize = (text: string) => text.replace(/^./u, (c) => c.toUpperCase());
+
+function groupLine(g: Group, view: PlayerView): { text: string; spans: FactSpan[] } {
+  const player = (seat: Seat) => view.players[seat]?.name ?? tr("Assento {0}", [seat]);
+  if (g.kind === 'draw') return factLine([capitalize(tr("{0} compra {1} cartas", [player(g.owner), g.count]))]);
+  const who = capitalize(g.player === g.seat
+    ? tr("{0} busca no grimório", [player(g.seat)])
+    : tr("{0} busca no grimório de {1}", [player(g.seat), player(g.player)]));
+  const shuffled = g.shuffled ? tr(", e embaralha") : '';
+  if (!g.moved.length) return factLine([who, g.found ? '' : tr(" e não tira nada"), shuffled]);
+  const only = g.moved.length === 1 ? g.moved[0]!.card : null;
+  if (only) return factLine([`${who}: `, only, ` → ${zones[g.moved[0]!.to]}`, shuffled]);
+  const byZone = new Map<Zone, number>();
+  for (const m of g.moved) byZone.set(m.to, (byZone.get(m.to) ?? 0) + 1);
+  return factLine([`${who}: `, [...byZone].map(([to, n]) => `${cardCount(n)} → ${zones[to]}`).join(', '), shuffled]);
+}
+
 export class NarrativeStore {
   private records = new Map<Viewer, RecordForViewer>();
   private viewer: Viewer = 0;
@@ -412,6 +465,7 @@ export class NarrativeStore {
   private epoch = 0;
   private lastSeq = -1;
   private fallEvents = new Map<string, { epoch: number; seq: number; fall: Fall }>();
+  private absence: Absence | null = null;
   private record(viewer = this.viewer): RecordForViewer {
     let r = this.records.get(viewer);
     if (!r) {
@@ -426,6 +480,7 @@ export class NarrativeStore {
   private emit() { for (const fn of this.listeners) fn(); }
   reset(viewer: Viewer) {
     this.records.clear(); this.fallEvents.clear(); this.epoch = 0; this.lastSeq = -1;
+    if (this.absence) this.absence = { ...this.absence, before: null, turns: [], played: new Map() };
     this.viewer = viewer; this.record(); this.emit();
   }
   getFalls(): readonly Fall[] {
@@ -473,6 +528,7 @@ export class NarrativeStore {
     }
     const r = this.record();
     rememberDefs(r.defs, final);
+    let group: Group | null = null;
     for (const s of steps) {
       this.lastSeq = Math.max(this.lastSeq, s.seq);
       const e = s.event;
@@ -506,7 +562,103 @@ export class NarrativeStore {
           if (prev.seq < s.seq && p?.fact && p.event.type === 'cardMoved' && p.event.reason === 'draw' && p.event.owner === e.seat) p.fact = null;
         }
       }
+      group = this.fold(group, s, view ?? final, r);
+      if (this.absence) this.noteAbsence(e, view ?? final, r);
     }
+  }
+  /**
+   * "Ana compra 12 cartas", "Grist busca no grimório: 16 cartas → campo": a run
+   * of draws by one seat, or a search with the moves and shuffle that follow it,
+   * is one line. The head keeps its own seq and epoch (the undo prompt reads
+   * them); the folded steps keep no fact. Steps without a line do not break a run.
+   */
+  private fold(g: Group | null, s: ViewStep, view: PlayerView, r: RecordForViewer): Group | null {
+    const e = s.event;
+    const p = r.prepared.get(s.seq)!;
+    const seen = (id: number): FactCard | null => {
+      const o = r.known.get(id);
+      return o ? factCard(o) : null;
+    };
+    if (e.type === 'cardMoved' && e.reason === 'draw' && p.fact) {
+      const card = seen(e.newObjectId);
+      if (g?.kind !== 'draw' || g.owner !== e.owner) return { kind: 'draw', head: s.seq, owner: e.owner, count: 1, cards: card ? [card] : [] };
+      g.count++;
+      if (card) g.cards.push(card);
+      p.fact = null;
+      this.writeGroup(g, view, r);
+      return g;
+    }
+    if (e.type === 'librarySearched') {
+      const next: Group = { kind: 'search', head: s.seq, seat: e.seat, player: e.player, found: e.found, moved: [], shuffled: false };
+      this.writeGroup(next, view, r);
+      return next;
+    }
+    if (g?.kind === 'search' && e.type === 'cardMoved' && e.reason === 'search') {
+      g.moved.push({ to: e.to, card: seen(e.newObjectId) });
+      p.fact = null;
+      this.writeGroup(g, view, r);
+      return g;
+    }
+    if (g?.kind === 'search' && e.type === 'libraryShuffled' && e.seat === g.player) {
+      g.shuffled = true;
+      p.fact = null;
+      this.writeGroup(g, view, r);
+      return null;
+    }
+    return p.fact ? null : g;
+  }
+  private writeGroup(g: Group, view: PlayerView, r: RecordForViewer): void {
+    const head = r.prepared.get(g.head);
+    if (!head?.fact) return;
+    const line = (language: Language) => withLanguage(language, () => groupLine(g, view));
+    const pt = line('pt-BR');
+    const cards = g.kind === 'draw' ? g.cards : g.moved.flatMap((m) => (m.card ? [m.card] : []));
+    head.fact = {
+      ...head.fact, seat: g.kind === 'draw' ? g.owner : g.seat, text: pt.text, spans: pt.spans,
+      translations: { 'pt-BR': pt, en: line('en') },
+      ...(cards.length > 1 ? { cards } : {}),
+    };
+  }
+  private noteAbsence(e: GameEvent, view: PlayerView, r: RecordForViewer): void {
+    const a = this.absence!;
+    if (e.type === 'turnBegan') a.turns.push({ number: e.turn, name: view.players[e.active]?.name ?? tr("Assento {0}", [e.active]) });
+    if (e.type !== 'cardMoved' || e.to !== 'battlefield' || e.from === 'battlefield') return;
+    const played = a.played.get(e.controller) ?? { cards: [], hidden: 0 };
+    const o = r.known.get(e.newObjectId);
+    if (o) played.cards.push(factCard(o));
+    else played.hidden++;
+    a.played.set(e.controller, played);
+  }
+  /** The tab went to the background: start counting what happens. */
+  leave(now: number): void {
+    if (this.absence) return;
+    this.absence = { since: now, before: this.record().previous, turns: [], played: new Map() };
+  }
+  /** Back after `AWAY_MS` or more: the summary goes into the snapshot until dismissed. */
+  back(now: number): void {
+    const a = this.absence;
+    this.absence = null;
+    if (!a || now - a.since < AWAY_MS) return;
+    const r = this.record();
+    const after = r.previous;
+    if (!after) return;
+    const seats: AwaySeat[] = [];
+    for (const p of after.players) {
+      const lifeBefore = a.before?.players[p.seat]?.life ?? p.life;
+      const played = a.played.get(p.seat) ?? { cards: [], hidden: 0 };
+      if (lifeBefore === p.life && !played.cards.length && !played.hidden) continue;
+      seats.push({ seat: p.seat, name: p.name, lifeBefore, lifeAfter: p.life, played: played.cards, hidden: played.hidden });
+    }
+    if (!seats.length && !a.turns.length) return;
+    r.snapshot = { ...r.snapshot, away: { id: this.nextId++, awayMs: now - a.since, turns: a.turns, seats } };
+    this.emit();
+  }
+  dismissAway(): void {
+    const r = this.record();
+    if (!r.snapshot.away) return;
+    const { away: _, ...rest } = r.snapshot;
+    r.snapshot = rest;
+    this.emit();
   }
   consume(steps: readonly ViewStep[]): { event: GameEvent; turn: number }[] {
     const r = this.record();
@@ -533,7 +685,7 @@ export class NarrativeStore {
       };
     }
     if (consumed.length) {
-      r.snapshot = { turns, raw: raw.slice(-200), defs: { ...r.defs } };
+      r.snapshot = { ...r.snapshot, turns, raw: raw.slice(-200), defs: { ...r.defs } };
       this.emit();
     }
     return consumed;

@@ -14,7 +14,8 @@
  */
 import { PT_CORRECTION, type GameEvent, type MoveReason, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { defaultDuration, type PlaybackStep } from './animationQueue';
-import type { ViewStep } from './protocol';
+import type { RewindAnchor, ViewStep } from './protocol';
+import { actorAt } from './touches';
 
 /** Longest a single batch may play at speed 1 before its oldest turns are dropped. */
 export const HARD_CAP_MS = 40_000;
@@ -111,6 +112,14 @@ function actorOf(e: GameEvent, active: Seat | null): Seat | null {
 
 const isCombatHit = (e: GameEvent) => e.type === 'damageDealt' && e.combat;
 
+/** Someone else's play from hand to the battlefield or the stack: long enough to see what it was. */
+export const PLAY_FROM_HAND_MS = 450;
+function isPlayFromHand(e: GameEvent): boolean {
+  if (e.type === 'landPlayed') return true;
+  // a cast already holds on its spellCast beat
+  return e.type === 'cardMoved' && e.from === 'hand' && (e.to === 'battlefield' || e.to === 'stack') && e.reason !== 'cast';
+}
+
 /** A typed P/T: remove the standing correction, then add the folded one. */
 function isPtCorrection(e: GameEvent): boolean {
   if (e.type === 'modifierAdded') return e.modifier.note === PT_CORRECTION;
@@ -121,9 +130,10 @@ function isPtCorrection(e: GameEvent): boolean {
 /**
  * `you`: the seat whose own actions keep the short default holds — the solo
  * human, or the claimed seat online. `null` (spectating) treats every seat as
- * someone else.
+ * someone else. `anchors` name who submitted each action: at the hand-played
+ * table anyone acts on anyone's turn, so there the active player is only a fallback.
  */
-export function pace(steps: readonly ViewStep[], you: Seat | null): PlaybackStep[] {
+export function pace(steps: readonly ViewStep[], you: Seat | null, anchors: readonly RewindAnchor[] = []): PlaybackStep[] {
   let view: PlayerView | null = null;
   let active: Seat | null = null;
   // the turn each step belongs to, to drop whole turns when over budget
@@ -141,7 +151,9 @@ export function pace(steps: readonly ViewStep[], you: Seat | null): PlaybackStep
     turnOf.push(turn);
     // ADR-051: the pregame deal and mulligans keep their own pacing.
     if (view && view.turn.number === 0) return s;
-    const own = you !== null && actorOf(e, active) === you;
+    // the automated drive runs bots inside a human's action: there the anchor would name the human
+    const actor = view?.play === 'table' ? actorAt(anchors, s.seq) ?? actorOf(e, active) : actorOf(e, active);
+    const own = you !== null && actor === you;
     if (isCombatHit(e)) {
       const next = steps[i + 1]?.event;
       const last = !next || !isCombatHit(next);
@@ -161,6 +173,7 @@ export function pace(steps: readonly ViewStep[], you: Seat | null): PlaybackStep
     // typed one. Zero collapses the pair into the final view on drain.
     if (isPtCorrection(e)) return { ...s, holdMs: 0 };
     if (own) return s;
+    if (isPlayFromHand(e)) return { ...s, holdMs: Math.max(PLAY_FROM_HAND_MS, othersBeat(e) ?? 0, defaultDuration(e, s.view)) };
     const beat = othersBeat(e);
     if (beat !== null) return { ...s, holdMs: beat };
     if (isMinor(e)) return { ...s, holdMs: MINOR };

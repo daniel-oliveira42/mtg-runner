@@ -134,7 +134,7 @@ describe('seat-visible facts', () => {
     expect(resolveFact({ type: 'priorityPassed', seat: 0 }, viewFor(), null)).toBeNull();
     expect(resolveFact({ type: 'stepBegan', active: 1, step: 'main1' }, viewFor(), null)).toBeNull();
     expect(resolveFact({ type: 'tapped', objectId: own.objectId, tapped: true }, viewFor(), null)).toBeNull();
-    expect(resolveFact({ type: 'tapped', objectId: own.objectId, tapped: true, manual: true }, viewFor(), null)?.text).toContain('manual');
+    expect(resolveFact({ type: 'tapped', objectId: own.objectId, tapped: true, manual: true }, viewFor(), null)?.text).toBe(`${own.name} é virada`);
     expect(resolveFact({ type: 'unscriptedResolved', controller: 1, stackId: 1, name: 'Mystery' }, viewFor(), null)?.text)
       .toBe('Beto: Mystery resolve sem automação. Resolva os efeitos manualmente');
   });
@@ -262,5 +262,124 @@ describe('narrative archive and playback', () => {
     const changes = facts(store).filter((f) => f.kind === 'lifeChanged');
     expect(changes.map((f) => !!f.undone)).toEqual([false, false, false, true]);
     expect(changes.map((f) => f.epoch)).toEqual([0, 0, 1, 1]);
+  });
+});
+
+describe('grouped lines (2.1)', () => {
+  const others = project(game.state, 1).zones[1]!.hand as ObjectView[];
+  const mine = project(game.state, 0).zones[0]!.hand as ObjectView[];
+  /** seat 1's hand cards, as they would sit on the battlefield after a search */
+  const onField = (cards: ObjectView[]): PlayerView => {
+    const v = viewFor();
+    return { ...v, battlefield: cards.map((c) => ({ ...c, zone: 'battlefield' as const })) };
+  };
+  const searched = (card: ObjectView, to: 'battlefield' | 'hand' = 'battlefield'): GameEvent => ({ type: 'cardMoved', cardId: card.cardId,
+    oldObjectId: null, newObjectId: card.objectId, from: 'library', to, owner: 1, controller: 1, reason: 'search' });
+
+  it('folds a run of draws by one seat into one line, keeping the first seq', () => {
+    const store = new NarrativeStore();
+    const steps = others.slice(0, 3).map((c, i) => step(draw(c), 10 + i));
+    store.prepare(steps, viewFor()); store.consume(steps);
+    expect(facts(store).map((f) => f.text)).toEqual(['Beto compra 3 cartas']);
+    expect(facts(store)[0]).toMatchObject({ seq: 10, epoch: 0, seat: 1 });
+    expect(facts(store)[0]!.cards).toBeUndefined();
+    expect(facts(store)[0]!.translations?.en.text).toBe('Beto draws 3 cards');
+    expect(store.factsFrom(10)).toHaveLength(1);
+  });
+  it('your own grouped draw keeps the names behind "ver"', () => {
+    const store = new NarrativeStore();
+    const steps = mine.slice(0, 2).map((c, i) => step(draw(c), i));
+    store.prepare(steps, viewFor()); store.consume(steps);
+    expect(facts(store)[0]!.text).toBe('Ana compra 2 cartas');
+    expect(facts(store)[0]!.cards?.map((c) => c.name)).toEqual(mine.slice(0, 2).map((c) => c.name));
+  });
+  it('a draw by another seat starts a new line', () => {
+    const store = new NarrativeStore();
+    const steps = [step(draw(others[0]!), 1), step(draw(others[1]!), 2), step(draw(mine[0]!), 3), step(draw(mine[1]!), 4)];
+    store.prepare(steps, viewFor()); store.consume(steps);
+    expect(facts(store).map((f) => f.text)).toEqual(['Beto compra 2 cartas', 'Ana compra 2 cartas']);
+  });
+  it('a search, its moves and the shuffle are one line', () => {
+    const store = new NarrativeStore();
+    const cards = others.slice(0, 3);
+    const v = onField(cards);
+    const steps = [
+      step({ type: 'librarySearched', seat: 1, player: 1, found: 3 }, 20, v),
+      ...cards.map((c, i) => step(searched(c), 21 + i, v)),
+      step({ type: 'libraryShuffled', seat: 1 }, 24, v),
+    ];
+    store.prepare(steps, v); store.consume(steps);
+    expect(facts(store).map((f) => f.text)).toEqual(['Beto busca no grimório: 3 cartas → campo, e embaralha']);
+    expect(facts(store)[0]!.cards?.map((c) => c.name)).toEqual(cards.map((c) => c.name));
+    expect(facts(store)[0]!.seq).toBe(20);
+  });
+  it('a search splits by destination, hides what you cannot see and names a single card', () => {
+    const store = new NarrativeStore();
+    const [a, b] = others;
+    const v = onField([a!]);
+    // b goes to Beto's hand: Ana never sees it
+    const steps = [step({ type: 'librarySearched', seat: 1, player: 1, found: 2 }, 1, v), step(searched(a!), 2, v), step(searched(b!, 'hand'), 3, v)];
+    store.prepare(steps, v); store.consume(steps);
+    expect(facts(store)[0]!.text).toBe('Beto busca no grimório: 1 carta → campo, 1 carta → mão');
+    expect(facts(store)[0]!.text).not.toContain(b!.name);
+    const one = new NarrativeStore();
+    const single = [step({ type: 'librarySearched', seat: 1, player: 1, found: 1 }, 1, v), step(searched(a!), 2, v)];
+    one.prepare(single, v); one.consume(single);
+    expect(facts(one)[0]!.text).toBe(`Beto busca no grimório: ${a!.name} → campo`);
+    const none = new NarrativeStore();
+    const empty = [step({ type: 'librarySearched', seat: 1, player: 1, found: 0 }, 1, v)];
+    none.prepare(empty, v); none.consume(empty);
+    expect(facts(none)[0]!.text).toBe('Beto busca no grimório e não tira nada');
+  });
+  it('drops "(manual)" from taps', () => {
+    const v = onField([others[0]!]);
+    const text = resolveFact({ type: 'tapped', objectId: others[0]!.objectId, tapped: true, manual: true }, v, null)?.text;
+    expect(text).toBe(`${others[0]!.name} é virada`);
+  });
+});
+
+describe('away summary (2.1)', () => {
+  const lifeView = (ana: number, beto: number, turn = 1): PlayerView => {
+    const v = viewFor(0, turn);
+    return { ...v, players: v.players.map((p) => ({ ...p, life: p.seat === 0 ? ana : beto })) };
+  };
+  it('sums up life, turns and what was put onto the battlefield after 30 s away', () => {
+    const store = new NarrativeStore();
+    store.replace(lifeView(40, 40));
+    store.leave(1_000);
+    const card = project(game.state, 1).zones[1]!.hand[0] as ObjectView;
+    const after = { ...lifeView(33, 40, 2), battlefield: [{ ...card, zone: 'battlefield' as const }] };
+    const steps = [
+      step({ type: 'turnBegan', turn: 2, active: 1 }, 1, after),
+      step({ type: 'cardMoved', cardId: card.cardId, oldObjectId: card.objectId, newObjectId: card.objectId, from: 'hand',
+        to: 'battlefield', owner: 1, controller: 1, reason: 'manual' }, 2, after),
+      step({ type: 'lifeChanged', seat: 0, delta: -7, life: 33, reason: 'manual' }, 3, after),
+    ];
+    store.prepare(steps, after); store.consume(steps);
+    store.back(1_000 + 31_000);
+    const away = store.getSnapshot().away!;
+    expect(away.turns).toEqual([{ number: 2, name: 'Beto' }]);
+    expect(away.seats).toEqual([
+      { seat: 0, name: 'Ana', lifeBefore: 40, lifeAfter: 33, played: [], hidden: 0 },
+      { seat: 1, name: 'Beto', lifeBefore: 40, lifeAfter: 40, played: [expect.objectContaining({ name: card.name })], hidden: 0 },
+    ]);
+    // a later consume keeps it until dismissed
+    const more = [step(life(), 4, after)];
+    store.prepare(more, after); store.consume(more);
+    expect(store.getSnapshot().away?.id).toBe(away.id);
+    store.dismissAway();
+    expect(store.getSnapshot().away).toBeUndefined();
+  });
+  it('says nothing after a short absence or when nothing happened', () => {
+    const store = new NarrativeStore();
+    store.replace(lifeView(40, 40));
+    store.leave(0);
+    const steps = [step({ type: 'lifeChanged', seat: 1, delta: -2, life: 38, reason: 'manual' }, 1, lifeView(40, 38))];
+    store.prepare(steps, lifeView(40, 38)); store.consume(steps);
+    store.back(29_999);
+    expect(store.getSnapshot().away).toBeUndefined();
+    store.leave(100_000);
+    store.back(200_000);
+    expect(store.getSnapshot().away).toBeUndefined();
   });
 });

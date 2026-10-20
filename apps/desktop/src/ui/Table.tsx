@@ -220,6 +220,7 @@ export function Table({
     cardLayoutId,
     hiddenLayoutId,
     narrative,
+    dismissAway,
     log,
     error,
     youSeat,
@@ -681,6 +682,7 @@ export function Table({
             onHistory={() => setHistoryOpen(true)}
             onReveals={() => setRevealsOpen(true)}
             onHoverCard={hoverFactCard}
+            onDismissAway={dismissAway}
           />
           {controls}
           {showDock && (

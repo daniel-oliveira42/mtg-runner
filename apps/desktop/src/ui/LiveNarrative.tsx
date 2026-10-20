@@ -1,18 +1,22 @@
 import { tr } from '../i18n';
 import { HorizontalScroll } from './HorizontalScroll';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, Eye, ScrollText, X } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
-import type { FactCard, NarrativeSnapshot } from '../game/narrative';
+import type { AwaySummary, FactCard, NarrativeSnapshot } from '../game/narrative';
 import { FactLines, turnLabel } from './EventLog';
 import { PopoverPanel, usePopover } from './Popover';
 
-export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHoverCard }: {
+export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHoverCard, onDismissAway }: {
   narrative: NarrativeSnapshot; youSeat: Seat; onHistory: () => void;
   onReveals?: () => void;
   onHoverCard?: (card: FactCard) => void;
+  onDismissAway?: () => void;
 }) {
   const pop = usePopover();
+  const awayId = narrative.away?.id;
+  // back at the tab after a while: the relato opens on what happened meanwhile
+  useEffect(() => { if (awayId !== undefined) pop.setOpen(true); }, [awayId]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = narrative.turns.at(-1);
   const summaries = narrative.turns.filter((t) => t.complete && t.number > 0 && t.active !== youSeat).slice(-3);
   const [selected, setSelected] = useState<number | null>(null);
@@ -38,6 +42,7 @@ export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHove
         <button type="button" className="btn-ghost" aria-label={tr("Fechar relato")} title={tr("Fechar (Esc)")}
           onClick={() => pop.setOpen(false)}><X size={16} aria-hidden="true" /></button>
       </div>
+      {narrative.away && <AwayBlock away={narrative.away} onHoverCard={onHoverCard} onDismiss={onDismissAway} />}
       <div className="live-narrative__turn">{showing ? turnLabel(showing) : tr("Aguardando a partida")}</div>
       {recap ? <button type="button" className="btn-ghost live-narrative__return" onClick={() => {
         setSelected(null); follow.current = true;
@@ -80,4 +85,30 @@ export function LiveNarrative({ narrative, youSeat, onHistory, onReveals, onHove
       )}
     </PopoverPanel>
   </div>;
+}
+
+function AwayBlock({ away, onHoverCard, onDismiss }: {
+  away: AwaySummary; onHoverCard?: (card: FactCard) => void; onDismiss?: () => void;
+}) {
+  const card = (c: FactCard, i: number) => <Fragment key={i}>{i ? ', ' : ''}{onHoverCard
+    ? <button type="button" className="history__card" data-zoom onMouseEnter={() => onHoverCard(c)} onFocus={() => onHoverCard(c)}>{c.name}</button>
+    : c.name}</Fragment>;
+  return <section className="live-narrative__away" aria-label={tr("Enquanto você estava fora")}>
+    <div className="live-narrative__away-head">
+      <strong>{tr("Enquanto você estava fora")}</strong>
+      {onDismiss && <button type="button" className="btn-ghost" aria-label={tr("Fechar resumo")} title={tr("Fechar resumo")}
+        onClick={onDismiss}><X size={14} aria-hidden="true" /></button>}
+    </div>
+    {!!away.turns.length && <p>{tr("Turnos: {0}", [away.turns.map((t) => `${t.number} · ${t.name}`).join(', ')])}</p>}
+    <ul>
+      {away.seats.map((s) => <li key={s.seat} data-hue={s.seat}>
+        <b>{s.name}</b>
+        {s.lifeBefore !== s.lifeAfter && <span>{' — '}{tr("vida {0} → {1}", [s.lifeBefore, s.lifeAfter])}</span>}
+        {(s.played.length > 0 || s.hidden > 0) && <span>
+          {s.lifeBefore !== s.lifeAfter ? '; ' : ' — '}{tr("pôs no campo: ")}{s.played.map(card)}
+          {s.hidden > 0 && `${s.played.length ? ', ' : ''}${tr("{0} sem nome visível", [s.hidden])}`}
+        </span>}
+      </li>)}
+    </ul>
+  </section>;
 }
