@@ -160,6 +160,8 @@ export type GameEvent =
   | { type: 'combatAdded'; seat: Seat; extraCombats: number }
   /** table mode: `seat` started its turn by hand — emitted last, after the untaps, the draw and `stepBegan main1` */
   | { type: 'turnStarted'; seat: Seat; untapped: number; drew: number }
+  /** `seat` ran a table macro (`manual.sequence`): emitted first, before what it does */
+  | { type: 'macroUsed'; seat: Seat; label: string }
   | { type: 'emblemCreated'; emblem: Emblem }
   | { type: 'emblemRemoved'; emblemId: number }
   /** a double-faced permanent turned to its other face, in place (ADR-032) */

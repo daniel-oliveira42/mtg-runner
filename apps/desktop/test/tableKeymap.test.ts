@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, PlayerView } from '@mtg-runner/engine';
-import { cardKeyActions, cardKeyOf, tableGlobalOf } from '../src/ui/tableKeymap';
+import { cardKeyActions, cardKeyLabel, cardKeyOf, chordOf, commandOf, findConflict, keymapOf, tableGlobalOf } from '../src/ui/tableKeymap';
 
 const key = (k: string, mods: Partial<KeyboardEvent> = {}) =>
   ({ key: k, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
@@ -97,5 +97,37 @@ describe('the hand-played table keymap', () => {
 
   it('the aiming keys send nothing by themselves', () => {
     for (const kind of ['attach', 'arrow', 'counters'] as const) expect(cardKeyActions(kind, [card(1)], view, 0)).toEqual([]);
+  });
+});
+
+describe('keys you move', () => {
+  it('reads a chord the way the table binds it', () => {
+    expect(chordOf(key('G', { shiftKey: true }))).toEqual({ key: 'g', shift: true });
+    expect(chordOf(key('+', { shiftKey: true }))).toEqual({ key: '+' });
+    expect(chordOf(key('z', { metaKey: true }))).toEqual({ key: 'z', ctrl: true });
+    expect(chordOf(key('F6', { shiftKey: true }))).toEqual({ key: 'F6', shift: true });
+    expect(chordOf(key('Shift', { shiftKey: true }))).toBeNull();
+  });
+
+  it('follows your keys, and leaves the fixed ones where they are', () => {
+    const map = keymapOf({ bindings: { tap: { key: 'y' }, draw: null }, macros: [{ id: 'm1', label: 'Lanche', chord: { key: 'q', shift: true } }] });
+    expect(cardKeyOf(key('y'), map)).toBe('tap');
+    expect(cardKeyOf(key('t'), map)).toBeNull();
+    expect(tableGlobalOf(key('d'), map)).toBeNull();
+    expect(commandOf(key('Q', { shiftKey: true }), map)).toEqual({ macro: 'm1' });
+    expect(tableGlobalOf(key('z', { ctrlKey: true }), map)).toBe('undo');
+    expect(tableGlobalOf(key('F1'), map)).toBe('help');
+    expect(cardKeyLabel('tap', map)).toBe('Y');
+  });
+
+  it('tells who holds a key, and refuses the ones the table or the browser keeps', () => {
+    const prefs = { bindings: {}, macros: [{ id: 'm1', label: 'Lanche', chord: { key: 'q' } }] };
+    expect(findConflict(prefs, 'tap', { key: 'h' })).toEqual({ command: 'hand' });
+    expect(findConflict(prefs, 'tap', { key: 'q' })).toEqual({ macro: 'm1' });
+    expect(findConflict(prefs, { macro: 'm1' }, { key: 'q' })).toBeNull();
+    expect(findConflict(prefs, 'tap', { key: 't' })).toBeNull();
+    for (const c of [{ key: '1' }, { key: 'Escape' }, { key: 'z', ctrl: true as const }, { key: 'w', ctrl: true as const }, { key: 'k', alt: true as const }]) {
+      expect(findConflict(prefs, 'tap', c)).toHaveProperty('reserved');
+    }
   });
 });

@@ -103,6 +103,7 @@ import { PromptPill } from './PromptPill';
 import { placementFor } from './promptPlacement';
 import { lifeButtons, manaButtons } from './CardActions';
 import { CardMenu, canOpenCardMenu, menuCard, type CardMenuAt } from './CardMenu';
+import { expandMacro, getKeyPrefs } from '../game/keyPrefs';
 import type { TokenDialogOpen } from './TokenDialog';
 import { BatchDock, BatchMenu, type BatchMenuAt } from './BatchMenu';
 import { ZoneOverlay, type PileZone } from './ZoneOverlay';
@@ -375,6 +376,11 @@ export function Table({
             // Ctrl+A: the permanents you control, wherever they are drawn
             onSelectField: () =>
               setBatchSelect(new Set(view?.battlefield.filter((o) => o.controller === youSeat).map((o) => o.objectId) ?? [])),
+            onMacro: (id: string) => {
+              const macro = getKeyPrefs().macros.find((m) => m.id === id);
+              const action = macro && expandMacro(view, youSeat, macro);
+              if (action) act(action);
+            },
           }
         : undefined,
     [gesturesOn, onCardKey, act, youSeat, view],

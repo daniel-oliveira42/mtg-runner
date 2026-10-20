@@ -6,6 +6,7 @@ import { tr } from '../i18n';
  */
 import { Dialog } from './Dialog';
 import { tableKeyHelp } from './tableKeymap';
+import { useKeyPrefs } from '../game/keyPrefs';
 
 const GESTURES: { title: string; body: string }[] = [
   {
@@ -74,7 +75,7 @@ function KeyList({ keys }: { keys: { key: string; body: string }[] }) {
   return (
     <dl className="help-keys">
       {keys.map((k) => (
-        <div className="help-keys__row" key={k.key}>
+        <div className="help-keys__row" key={`${k.key}:${k.body}`}>
           <dt>
             {k.key.split(' / ').map((part, i) => (
               <span key={part}>
@@ -92,7 +93,8 @@ function KeyList({ keys }: { keys: { key: string; body: string }[] }) {
 
 export function HelpPanel({ onClose, onTutorial, tableMode = false }: { onClose: () => void; onTutorial?: () => void; tableMode?: boolean }) {
   // the hand-played table has its own map (tableKeymap.ts); the scripted game keeps this one
-  const tableKeys = tableMode ? tableKeyHelp() : null;
+  const keyPrefs = useKeyPrefs();
+  const tableKeys = tableMode ? tableKeyHelp(keyPrefs) : null;
   return (
     <Dialog title={tr("Ajuda")} eyebrow={tr("Gestos e atalhos")} width="wide" className="help-modal" onClose={onClose}>
       <div className="help-modal__body">
@@ -120,6 +122,14 @@ export function HelpPanel({ onClose, onTutorial, tableMode = false }: { onClose:
           <h3 className="help-section__title">{tr("Teclado")}</h3>
           <KeyList keys={tableKeys?.global ?? KEYS} />
         </section>
+
+        {tableKeys && tableKeys.macros.length > 0 && (
+          <section className="help-section">
+            <h3 className="help-section__title">{tr("Suas macros")}</h3>
+            <p className="help-section__lede">{tr("Também no kit (Z). Troque teclas e macros em Configurações.")}</p>
+            <KeyList keys={tableKeys.macros} />
+          </section>
+        )}
       </div>
       {onTutorial && (
         <section className="help-section help-modal__tutorial" aria-labelledby="help-tutorial-title">

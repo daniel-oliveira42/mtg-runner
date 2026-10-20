@@ -196,6 +196,8 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
       return tr("{0} adiciona uma fase de combate", [nameOf(e.seat)]);
     case 'turnStarted':
       return tr("{0} começa o turno: desvira {1}, compra {2}", [nameOf(e.seat), e.untapped, e.drew]);
+    case 'macroUsed':
+      return e.label ? tr("{0} usa a macro {1}", [nameOf(e.seat), e.label]) : tr("{0} usa uma macro", [nameOf(e.seat)]);
     case 'emblemCreated':
       return tr("{0} ganha o emblema {1}", [nameOf(e.emblem.controller), e.emblem.name]);
     case 'emblemRemoved':

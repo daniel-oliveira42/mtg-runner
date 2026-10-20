@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { EMPTY_KEY_PREFS, setKeyPrefs } from '../src/game/keyPrefs';
 import type { Table } from '../src/game/useTable';
 import { getSettings, updateSettings } from '../src/game/settings';
 import { useShortcuts } from '../src/ui/useShortcuts';
@@ -167,17 +168,35 @@ describe('the hand-played table map', () => {
     const onCardKey = vi.fn((kind: string) => kind !== 'hand');
     const onDraw = vi.fn();
     const onSelectField = vi.fn();
+    const onMacro = vi.fn();
     useShortcuts({
       table, onToggleManual, onToggleHelp: vi.fn(), onTogglePile, clearBatchSelect: vi.fn(), batchCount: 0,
-      tableKeys: withTableKeys ? { onCardKey, onDraw, onStartTurn: vi.fn(), onSelectField } : undefined,
+      tableKeys: withTableKeys ? { onCardKey, onDraw, onStartTurn: vi.fn(), onSelectField, onMacro } : undefined,
     });
     const press = (key: string, mods: Partial<KeyboardEvent> = {}) => {
       const preventDefault = vi.fn();
       listener({ key, repeat: false, defaultPrevented: false, target: null, preventDefault, ...mods } as unknown as KeyboardEvent);
       return preventDefault;
     };
-    return { press, onTogglePile, onToggleManual, onCardKey, onDraw, onSelectField, flush };
+    return { press, onTogglePile, onToggleManual, onCardKey, onDraw, onSelectField, onMacro, flush };
   }
+
+  it('follows the keys you moved, and runs your macros by their key', () => {
+    setKeyPrefs({
+      bindings: { tap: { key: 'y' } },
+      macros: [{ id: 'm1', label: 'Lanche', steps: [{ do: 'roll', sides: 20 }], chord: { key: 'q' } }],
+    });
+    try {
+      const k = keys('table');
+      k.press('t');
+      k.press('y');
+      expect(k.onCardKey.mock.calls.map(([kind]) => kind)).toEqual(['tap']);
+      expect(k.press('q')).toHaveBeenCalledOnce();
+      expect(k.onMacro).toHaveBeenCalledWith('m1');
+    } finally {
+      setKeyPrefs(EMPTY_KEY_PREFS);
+    }
+  });
 
   it('hands card keys to the table, and takes the key only when it found cards', () => {
     const k = keys('table');

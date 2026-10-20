@@ -29,7 +29,9 @@
 | Ctrl/Cmd+clique | alterna a carta na seleção |
 | Esc | sobe uma escada: gesto em curso → menu/popover → folha ou diálogo (folhas de grimório **minimizam**, nunca descartam escolhas) → seleção → foco de jogador |
 
-### 3.3 Teclado (mapa inicial, módulo único; vale só na mesa manual, e o automatizado mantém o mapa atual)
+### 3.3 Teclado (mapa padrão, módulo único; vale só na mesa manual, e o automatizado mantém o mapa atual)
+
+O mapa abaixo é o padrão. Cada jogador troca as teclas em Configurações → "Teclas da mesa", que fica só no navegador dele (exporta e importa em JSON). Ficam fixas: Esc, Enter, ? / F1, Ctrl+Z, os números e = / −. Alt fica para ampliar, e as teclas com Ctrl que o navegador usa são recusadas. Tecla de outra ação pede "Trocar" antes de mudar.
 
 **Sobre a carta sob o mouse, ou sobre a seleção se a carta faz parte dela:**
 
@@ -68,6 +70,8 @@
 - diálogo aberto não engole as teclas da mesa;
 - Z, ? e Esc fecham o que abriram;
 - H, E/B/R e Espaço do automatizado não existem na mesa manual.
+
+**Macros da mesa:** uma tecla, ou um botão no Kit, manda vários gestos da mesa (fichas, vida, drenar, comprar, moer, olhar o topo, embaralhar, desvirar tudo, dado, marcador de jogador, monarca, iniciativa) como uma `manual.sequence`: um Ctrl+Z desfaz a macro inteira, e o relato abre com "X usa a macro Y". Nada age sobre uma carta, e nada aplica regra sozinho. Cria-se no Kit ("Nova macro…") ou na janela de fichas ("Guardar como macro", que já leva a ficha e a quantidade).
 
 ### 3.4 Seleção e lote
 
