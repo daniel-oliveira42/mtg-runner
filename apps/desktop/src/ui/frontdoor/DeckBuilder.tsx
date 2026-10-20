@@ -7,7 +7,7 @@ import { tr } from '../../i18n';
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Color } from '@mtg-runner/engine';
-import { Copy, Crown, Fish, Loader2, Minus, Monitor, Save, Plus, Search, Trash2, Undo2 } from 'lucide-react';
+import { Copy, Crown, Loader2, Minus, Monitor, Save, Plus, Search, Trash2, Undo2 } from 'lucide-react';
 import {
   addCard,
   buildCurve,
@@ -34,12 +34,11 @@ import {
 import { scryfall } from '../../game/scryfallClient';
 import { Icon } from '../Icon';
 import { ColorPips } from './DeckTile';
+import { GoldfishButton } from '../GoldfishButton';
 import { ManaCurve } from './DeckViewer';
 import { CostSymbols, PipBreakdown } from './PipBreakdown';
 
 const SEARCH_DEBOUNCE_MS = 250;
-
-export type PlayMode = 'goldfish' | 'bots';
 
 /** What happened to the last thing removed, so "Desfazer" can put it back where it was. */
 interface Removed {
@@ -89,7 +88,7 @@ function useSearch(query: string, identity: Color[] | null) {
 export function DeckBuilder({
   deck,
   onChange,
-  onPlay,
+  onGoldfish,
   onSave,
   dirty,
   saveFailed = false,
@@ -99,8 +98,8 @@ export function DeckBuilder({
   onSave: () => void;
   dirty: boolean;
   saveFailed?: boolean;
-  /** resolve on the edge and sit down with it; resolves to an error to show, or null once the table opens */
-  onPlay: (deck: BuildDeck, mode: PlayMode) => Promise<{ error: string; missing?: string[] } | null>;
+  /** goldfish this deck (prepareGoldfish); resolves to an error to show, or null once the table opens */
+  onGoldfish: (deck: BuildDeck) => Promise<{ error: string; missing?: string[] } | null>;
 }) {
   const [query, setQuery] = useState('');
   const identity = useMemo(() => commanderIdentity(deck), [deck]);
@@ -109,7 +108,7 @@ export function DeckBuilder({
   const [preview, setPreview] = useState<CardMeta | null>(null);
   const [removed, setRemoved] = useState<Removed | null>(null);
   const [copied, setCopied] = useState(false);
-  const [playing, setPlaying] = useState<PlayMode | null>(null);
+  const [playing, setPlaying] = useState(false);
   const [playError, setPlayError] = useState<{ error: string; missing?: string[] } | null>(null);
   const [hydrating, setHydrating] = useState(false);
   const [commanderLimitWarning, setCommanderLimitWarning] = useState(false);
@@ -214,14 +213,14 @@ export function DeckBuilder({
     }
   };
 
-  const play = async (mode: PlayMode) => {
-    setPlaying(mode);
+  const goldfish = async () => {
+    setPlaying(true);
     setPlayError(null);
     try {
-      const failed = await onPlay(deck, mode);
+      const failed = await onGoldfish(deck);
       if (failed) setPlayError(failed);
     } finally {
-      setPlaying(null);
+      setPlaying(false);
     }
   };
 
@@ -442,10 +441,8 @@ export function DeckBuilder({
             <Icon icon={Copy} size={14} /> {copied ? tr("Copiada!") : tr("Copiar lista")}
           </button>
           <span className="builder__spacer" />
-          <button type="button" className="btn-ghost" disabled={!!playing || size === 0 || noCommander} onClick={() => play('goldfish')}>
-            <Icon icon={playing === 'goldfish' ? Loader2 : Fish} size={14} className={playing === 'goldfish' ? 'builder__spin' : undefined} /> Goldfish
-          </button>
-          <button type="button" className="btn-hero btn-hero--sm" disabled={!!playing || !dirty || noCommander} onClick={onSave}>
+          <GoldfishButton disabled={size === 0 || noCommander} onStart={goldfish} />
+          <button type="button" className="btn-hero btn-hero--sm" disabled={playing || !dirty || noCommander} onClick={onSave}>
             <Icon icon={Save} size={14} />{tr("Salvar")}</button>
         </footer>
       </section>

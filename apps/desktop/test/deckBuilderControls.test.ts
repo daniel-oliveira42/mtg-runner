@@ -38,7 +38,7 @@ function editor(initial: BuildDeck, results: CardMeta[] = []) {
   hooks.states[2] = results; // useSearch's result state
   const render = () => {
     hooks.stateIndex = hooks.refIndex = 0;
-    return elements(DeckBuilder({ deck: draft, onChange, onPlay: async () => null, onSave: () => {}, dirty: hasUnsavedDeckChanges(draft, initial) }));
+    return elements(DeckBuilder({ deck: draft, onChange, onGoldfish: async () => null, onSave: () => {}, dirty: hasUnsavedDeckChanges(draft, initial) }));
   };
   return { render, onChange, draft: () => draft };
 }

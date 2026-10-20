@@ -3,6 +3,7 @@ import { useConfirmation } from './ui/Confirmation';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Seat } from '@mtg-runner/engine';
 import { useTable, type TableSource } from './game/useTable';
+import type { LobbyReturn } from './game/goldfish';
 import { useRemoteArt } from './game/remoteArt';
 import { artVersion, subscribeArt } from './game/artRegistry';
 import type { Pending } from './game/animationQueue';
@@ -48,6 +49,8 @@ export function App() {
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const [tutorialOpen, setTutorialOpen] = useState(() => !onboardingDismissed() && !parseLocationInvite(window.location.href));
   const [source, setSource] = useState<TableSource | null>(null);
+  // where that table started from in the lobby: leaving it lands back there (the Oficina reopens the deck)
+  const [returnTo, setReturnTo] = useState<LobbyReturn | undefined>();
   // Survives setSource(null) (the "sair da partida" path) so a dropped connection's
   // invite URL can pre-fill NetworkJoin instead of making the player retype it (V1.2 passo 4).
   const [lastNetwork, setLastNetwork] = useState<{ url: string; seat: Seat } | null>(null);
@@ -131,8 +134,9 @@ export function App() {
     setNewsEntries([]);
   };
 
-  const chooseSource = (s: TableSource) => {
+  const chooseSource = (s: TableSource, from?: LobbyReturn) => {
     setTutorialOpen(false);
+    setReturnTo(from);
     if (s.mode === 'network') setLastNetwork({ url: s.url, seat: s.seat });
     setSource(s);
     setVista({ kind: 'mesa' });
@@ -262,6 +266,7 @@ export function App() {
       <>
         <Lobby
           onSource={chooseSource}
+          returnTo={returnTo}
           initialNetwork={lastNetwork ?? undefined}
           onReport={openReport}
           onSettings={toggleSettings}

@@ -4,16 +4,20 @@ import { tr } from '../i18n';
  * get whatever is left of the pool, assigned by `assignBotDecks` once a seed
  * exists (see `useTable`). A tile selects; "Jogar" commits the deck, the
  * optional seed and who starts (ADR-051) together. The last deck played comes
- * back selected. "Goldfish" commits the same deck to the hand-played table,
- * alone — no bots, no first-player rule.
+ * back selected. "Goldfish" takes the same deck and seed through
+ * `prepareGoldfish`, the door the Oficina uses too — alone, no bots, no
+ * first-player rule.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, Fish, Play, SlidersHorizontal } from 'lucide-react';
+import { Eye, Play, SlidersHorizontal } from 'lucide-react';
 import type { StartingPlayerRule } from '@mtg-runner/engine';
 import { BUNDLES, hasRealDecks, type DeckOption } from '../game/setup';
 import { deckCard, manaCurve, type DeckCard } from '../game/deckGallery';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
 import { parseSeedInput, SeedField } from './SeedField';
+import { GoldfishButton } from './GoldfishButton';
+import { prepareGoldfish, type LobbyReturn } from '../game/goldfish';
+import type { TableSource } from '../game/useTable';
 import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
 import { ColorPips, DeckTile } from './frontdoor/DeckTile';
@@ -58,7 +62,7 @@ export function DeckPicker({
   options: DeckOption[];
   onPick: (index: number, firstPlayer: StartingPlayerRule, seed?: number) => void;
   /** you alone at the hand-played table (`play: 'table'`), to test the deck */
-  onGoldfish?: (index: number, seed?: number) => void;
+  onGoldfish?: (source: TableSource, returnTo: LobbyReturn) => void;
   onBack: () => void;
   /** the stage behind the gallery follows the deck in focus */
   onArt?: (art: string | undefined) => void;
@@ -76,7 +80,7 @@ export function DeckPicker({
     setFirstPlayer(choice);
     saveFirstPlayerChoice(choice);
   };
-  const commit = (index: number, goldfish = false) => {
+  const commit = async (index: number, goldfish = false) => {
     const seed = parseSeedInput(seedText);
     if (seed === 'invalid') {
       setSeedError(tr("Use só números, ou deixe vazia."));
@@ -84,8 +88,9 @@ export function DeckPicker({
     }
     setSeedError(null);
     saveLastDeck(index);
-    if (goldfish && onGoldfish) onGoldfish(index, seed);
-    else onPick(index, firstPlayer, seed);
+    if (!goldfish || !onGoldfish) return onPick(index, firstPlayer, seed);
+    const start = await prepareGoldfish({ kind: 'catalog', index }, seed);
+    if (start.ok) onGoldfish(start.source, start.returnTo);
   };
 
   const focus = hovered ?? selected;
@@ -118,7 +123,7 @@ export function DeckPicker({
   const viewingBundle = viewing === null ? undefined : bundles[viewing];
 
   return (
-    <Frame title={tr("Escolha seu deck")} subtitle={tr("você contra três bots — eles ficam com o que sobrar")} onBack={onBack} width="wide">
+    <Frame title={tr("Escolha seu deck")} subtitle={tr("Jogar enfrenta três bots com os decks que sobram; Goldfish é só você e o deck")} onBack={onBack} width="wide">
       {chosen ? (
         <div className="deckhero">
           <div className="deckhero__art" style={chosen.heroArt ? { backgroundImage: `url("${chosen.heroArt}")` } : undefined} />
@@ -141,17 +146,7 @@ export function DeckPicker({
               <button type="button" className="btn-ghost" onClick={() => setViewing(options[selected]!.index)}>
                 <Icon icon={Eye} size={14} />{tr("Ver deck")}</button>
             ) : null}
-            {onGoldfish ? (
-              <button
-                type="button"
-                className="btn-ghost"
-                title={tr("Só você e o deck, na mesa à mão: sem bot, sem oponente")}
-                onClick={() => commit(options[selected]!.index, true)}
-              >
-                <Icon icon={Fish} size={14} />
-                Goldfish
-              </button>
-            ) : null}
+            {onGoldfish ? <GoldfishButton onStart={() => commit(options[selected]!.index, true)} /> : null}
             <button type="button" className="btn-hero" onClick={() => commit(options[selected]!.index)}>
               <Icon icon={Play} size={16} />{tr("Jogar")}</button>
           </div>
