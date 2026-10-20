@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.90+6d23f17",
+    "date": "2026-10-20T05:33:51.122Z",
+    "highlights": [],
+    "fixes": [
+      "Sair de uma partida online limpa o endereço da sala, e recarregar a página não volta mais para ela"
+    ]
+  },
+  {
     "version": "0.0.89+70eaad8",
     "date": "2026-10-20T05:19:37.480Z",
     "highlights": [
@@ -230,14 +238,6 @@
     "date": "2026-10-16T17:36:12.994Z",
     "highlights": [
       "As teclas 1 a 4 focam um jogador e o 0 volta à mesa; a faixa cheia de criaturas rola de lado com um \"+N\" que abre o foco"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.60+a9c7c07",
-    "date": "2026-10-16T15:03:04.027Z",
-    "highlights": [
-      "Sua mão fica sempre inteira na mesa, e a pilha, a seleção, as setas e os avisos flutuam no canto do seu campo"
     ],
     "fixes": []
   }
