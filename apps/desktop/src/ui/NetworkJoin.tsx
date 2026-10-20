@@ -61,7 +61,7 @@ export function NetworkJoin({
 
   const createRoom = async () => {
     if (!onlineReady) {
-      setError(tr("VITE_EDGE_URL não configurada neste build."));
+      setError(tr("Nenhum servidor configurado."));
       return;
     }
     setCreating(true);
@@ -80,9 +80,7 @@ export function NetworkJoin({
         return;
       }
       if (!res.ok) {
-        setError(
-          tr("Falha ao criar sala ({0}). Confira o proxy /api/edge (EDGE_URL + service token ou EDGE_PROXY_SECRET no Pages).", [res.status]),
-        );
+        setError(tr("Falha ao criar sala ({0}). Tente de novo em instantes.", [res.status]));
         return;
       }
       const data = (await res.json()) as {
@@ -101,10 +99,7 @@ export function NetworkJoin({
         lobbyToken: data.lobbyToken,
       });
     } catch {
-      setError(
-        tr("Não alcançou o edge via /api/edge. No Pages: EDGE_URL + CF_ACCESS_CLIENT_ID/SECRET (service token) ") +
-          tr("ou remova Access do Worker e use EDGE_PROXY_SECRET. Redeploy do Pages depois do env."),
-      );
+      setError(tr("Não foi possível falar com o servidor. Tente de novo em instantes."));
     } finally {
       setCreating(false);
     }
@@ -160,17 +155,6 @@ export function NetworkJoin({
         }} />
       </div>
       {error ? <p className="banner banner--error">{errorMessage(error)}</p> : null}
-      <details className="techdetails">
-        <summary>{tr("Detalhes técnicos")}</summary>
-        {onlineReady ? (
-          <p>{tr("HTTP passa pelo proxy same-origin (")}<code>/api/edge</code>{tr("). WebSocket usa")}{' '}
-            <a href={workerUrl} target="_blank" rel="noreferrer">
-              {workerUrl}
-            </a>{tr(". Access no Pages; no Worker use service token no proxy (ou secret se o Access do Worker foi removido).")}</p>
-        ) : (
-          <p>{tr("VITE_EDGE_URL não configurada neste build.")}</p>
-        )}
-      </details>
     </Frame>
   );
 }

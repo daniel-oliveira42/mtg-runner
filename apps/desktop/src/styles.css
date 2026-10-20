@@ -560,26 +560,6 @@ button:disabled {
   margin: 0 0 12px;
 }
 
-.techdetails {
-  margin-top: 16px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.techdetails summary {
-  cursor: pointer;
-}
-
-.techdetails p {
-  margin: 6px 0 0;
-  line-height: 1.5;
-  word-break: break-word;
-}
-
-.techdetails a {
-  color: var(--accent);
-}
-
 /* ADR-051: "quem começa" — restyled for the front door, same component */
 .firstplayerpicker {
   margin-bottom: 14px;

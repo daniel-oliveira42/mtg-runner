@@ -244,7 +244,7 @@ export function WaitingRoom({
     (mine: ClaimedSeat) => {
       if (joined.current || intentionalClose.current) return;
       if (!workerUrl) {
-        setError(tr("VITE_EDGE_URL não configurada neste build."));
+        setError(tr("Nenhum servidor configurado."));
         return;
       }
       try {
