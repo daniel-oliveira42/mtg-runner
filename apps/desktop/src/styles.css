@@ -10768,13 +10768,44 @@ button.reveal-card:focus-visible,
   background: #8a2f3f;
 }
 
-.inspector__flip {
-  margin-left: auto;
-  padding: 1px 6px;
-  font-size: 11px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* the enlarged card in the sidebar, with its flip button on the corner */
+.inspector__card {
+  position: relative;
+  width: min(100%, 30vh);
+}
+
+.inspector__card .card {
+  --w: 100%;
+}
+
+.inspector__flip.btn--icon {
+  position: absolute;
+  /* on the art, below the name and mana cost */
+  top: 14%;
+  right: 8px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #0d0f14cc;
+  border: 1px solid #d8a44a60;
+  color: var(--gold-1);
+  box-shadow: 0 1px 4px #0008;
+}
+
+.inspector__flip.btn--icon:hover {
+  background: #0d0f14ee;
+  border-color: var(--gold-2);
+}
+
+.inspector__flip[aria-pressed="true"] {
+  background: var(--gold-2);
+  border-color: var(--gold-1);
+  color: #1a1d24;
+}
+
+.inspector__flip[aria-pressed="true"]:hover {
+  background: var(--gold-1);
 }
 
 /* ---------------------------------------------------------------- feedback / report */

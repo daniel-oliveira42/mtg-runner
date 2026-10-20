@@ -21,8 +21,11 @@ import { tr } from '../i18n';
  * The enlarged card (and its oracle text) can be collapsed to give the
  * command zones and "Em vigor" below it more room — Alt zoom still works
  * either way. The preference sticks in localStorage.
+ *
+ * A double-faced card carries a flip button on the enlarged card itself: it
+ * only peeks at the other face here, the card on the table stays as it is.
  */
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw, RotateCw } from 'lucide-react';
 import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
@@ -144,7 +147,21 @@ export function CardInspector({
   return (
     <div className="inspector" data-hue={card.controller}>
       {chrome}
-      <CardBox card={shown} def={def} art={art} layoutId="inspector-card" reference ignorePtPreview={peeking} />
+      <div className="inspector__card">
+        <CardBox card={shown} def={def} art={art} layoutId="inspector-card" reference ignorePtPreview={peeking} />
+        {otherFaceIndexes(card, def).length > 0 && (
+          <button
+            type="button"
+            className="inspector__flip btn--icon"
+            onClick={() => setPeekKey(peeking ? null : key)}
+            title={peeking ? tr("face atual") : tr("ver a outra face")}
+            aria-label={peeking ? tr("face atual") : tr("ver a outra face")}
+            aria-pressed={peeking}
+          >
+            <Icon icon={RotateCcw} size={14} />
+          </button>
+        )}
+      </div>
       <div className="inspector__text">
         {/* above the details, so it never moves while the pointer runs down it */}
         {attachments.length > 0 && (
@@ -185,18 +202,7 @@ export function CardInspector({
           </div>
         )}
         {previewed && <div className="inspector__attached-to">{tr("anexado a")}{' '}{host.name}</div>}
-        <CardDetails
-          card={shown}
-          def={def}
-          ignorePtPreview={peeking}
-          flip={
-            otherFaceIndexes(card, def).length > 0 && (
-              <button className="inspector__flip" onClick={() => setPeekKey(peeking ? null : key)} title={tr("ver a outra face")}>
-                <Icon icon={RotateCcw} size={12} /> {peeking ? tr("face atual") : tr("outra face")}
-              </button>
-            )
-          }
-        />
+        <CardDetails card={shown} def={def} ignorePtPreview={peeking} />
       </div>
     </div>
   );
@@ -210,7 +216,7 @@ export function faceShown(card: ObjectView, def: CardDefinition | undefined, fac
 }
 
 /** Name, cost, type line, oracle text and what the script leaves to the table — shared by the inspector and the Alt zoom. */
-export function CardDetails({ card, def, flip, ignorePtPreview }: { card: ObjectView; def?: CardDefinition; flip?: ReactNode; ignorePtPreview?: boolean }) {
+export function CardDetails({ card, def, ignorePtPreview }: { card: ObjectView; def?: CardDefinition; ignorePtPreview?: boolean }) {
   const face = def?.faces[card.faceIndex] ?? def?.faces[0];
   const cost = manaSymbols(face?.manaCost);
   const ptPreview = usePtPreview(card.objectId);
@@ -226,7 +232,6 @@ export function CardDetails({ card, def, flip, ignorePtPreview }: { card: Object
     <>
       <div className="inspector__head">
         <span className="inspector__name">{face?.name ?? card.name}</span>
-        {flip}
         {cost.length > 0 && (
           <span className="inspector__cost">
             {cost.map((s, i) => (
