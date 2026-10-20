@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.97+5408c6b",
+    "date": "2026-10-20T21:22:37.145Z",
+    "highlights": [
+      "Enhance online mode selection layout with new styles and structure"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.96+a581cec",
     "date": "2026-10-20T21:12:30.007Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "date": "2026-10-17T15:03:45.254Z",
     "highlights": [
       "Na mesa manual, Começar turno (botão ou U) desvira o que pode, compra 1 e vai para a Principal num gesto só"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.67+41ba160",
-    "date": "2026-10-17T04:30:30.508Z",
-    "highlights": [
-      "Na mesa manual, teclas agem na carta sob o mouse ou na seleção, e os menus mostram a tecla de cada ação"
     ],
     "fixes": []
   }
