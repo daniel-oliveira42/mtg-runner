@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.102+563601c",
+    "date": "2026-10-20T23:58:26.021Z",
+    "highlights": [],
+    "fixes": [
+      "Carta sem arte disponível mostra nome, custo e tipo em vez de imagem quebrada, e tenta carregar de novo"
+    ]
+  },
+  {
     "version": "0.0.101+6f54677",
     "date": "2026-10-20T23:35:26.156Z",
     "highlights": [],
@@ -232,14 +240,6 @@
     "date": "2026-10-18T16:25:51.373Z",
     "highlights": [
       "Integrate confirmation dialogs across various components"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.72+bad699f",
-    "date": "2026-10-18T03:14:02.765Z",
-    "highlights": [
-      "Na mesa online, a tela de fim leva todo mundo de volta à sala de espera com os decks e apelidos marcados; quem saiu deixa o assento vago"
     ],
     "fixes": []
   }
