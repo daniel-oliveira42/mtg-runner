@@ -10,7 +10,8 @@ import { getSettings, stepCardSize, updateSettings } from '../game/settings';
 import type { Table } from '../game/useTable';
 import { myUndoAnchor } from '../game/undo';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
-import { cardKeyOf, tableGlobalOf, type CardKey } from './tableKeymap';
+import { getKeyPrefs } from '../game/keyPrefs';
+import { commandOf, keymapOf, type CardKey } from './tableKeymap';
 import type { PileZone } from './ZoneOverlay';
 import { hasDismissLayer, useEscapeAdvance } from './useDismiss';
 
@@ -48,6 +49,8 @@ export function useShortcuts({
     onDraw: () => void;
     onStartTurn: () => void;
     onSelectField: () => void;
+    /** one of your macros (game/keyPrefs.ts), by id */
+    onMacro: (id: string) => void;
   };
 }): void {
   useEscapeAdvance(table.skipAhead || table.passTurn ? table.cancelAdvance : null);
@@ -188,10 +191,15 @@ export function useShortcuts({
         e.preventDefault();
         return;
       }
-      const global = tableGlobalOf(e);
-      if (global) {
+      const command = commandOf(e, keymapOf(getKeyPrefs()));
+      if (command && 'macro' in command) {
         e.preventDefault();
-        switch (global) {
+        tableKeys?.onMacro(command.macro);
+        return;
+      }
+      if (command && 'global' in command) {
+        e.preventDefault();
+        switch (command.global) {
           case 'undo': {
             const mine = myUndoAnchor(table.anchors, table.youSeat);
             if (mine && !table.rewindRequest) table.rewind(mine.seq);
@@ -210,9 +218,8 @@ export function useShortcuts({
           default: return;
         }
       }
-      const card = cardKeyOf(e);
-      if (card) {
-        if (tableKeys?.onCardKey(card)) e.preventDefault();
+      if (command && 'card' in command) {
+        if (tableKeys?.onCardKey(command.card)) e.preventDefault();
         return;
       }
       if (e.key === 'Escape' && !hasDismissLayer() && batchCount > 0) {

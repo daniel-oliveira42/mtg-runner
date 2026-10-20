@@ -321,9 +321,32 @@ function dispatch(ctx: Ctx, action: Action): void {
   if (ctx.state.play === 'table' ? SCRIPTED_ONLY.has(action.type) : TABLE_ONLY.has(action.type)) {
     throw new Error(`${action.type} is not available in ${ctx.state.play} mode`);
   }
+  if (action.type === 'manual.sequence') {
+    runSequence(ctx, action);
+    return;
+  }
   for (const id of objectsActedOn(action)) assertSees(ctx, action.seat, id);
   handleManual(ctx, action);
   reissuePending(ctx);
+}
+
+/** The most gestures one macro may hold. */
+const SEQUENCE_MAX = 60;
+
+/**
+ * A table macro: each gesture goes through `dispatch` with its own checks, on
+ * the same Ctx — one refused throws and `apply` keeps the state as it was.
+ */
+function runSequence(ctx: Ctx, action: Extract<Action, { type: 'manual.sequence' }>): void {
+  const { actions } = action;
+  if (!Array.isArray(actions) || actions.length < 1 || actions.length > SEQUENCE_MAX) throw new Error(`a macro holds 1 to ${SEQUENCE_MAX} actions`);
+  for (const a of actions) {
+    if (a.seat !== action.seat) throw new Error('a macro acts for its own seat only');
+    if (typeof a.type !== 'string' || !a.type.startsWith('manual.') || a.type === 'manual.sequence') throw new Error('a macro holds manual gestures only');
+  }
+  const label = typeof action.label === 'string' ? action.label.trim().slice(0, 60) : '';
+  ctx.emit({ type: 'macroUsed', seat: action.seat, label });
+  for (const a of actions) dispatch(ctx, a);
 }
 
 /**

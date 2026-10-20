@@ -5229,6 +5229,104 @@ button:disabled {
   color: var(--muted);
 }
 
+/* settings → "Teclas da mesa" (KeysSettings.tsx) and the macro editor: one line per key */
+.keys-group {
+  margin: var(--sp-3) 0 var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.keys-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keys-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 30px;
+  font-size: var(--fs-sm);
+}
+
+.keys-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keys-row__tool {
+  width: 26px;
+  height: 26px;
+}
+
+.key-capture {
+  min-width: 64px;
+  height: 26px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.key-capture:hover {
+  border-color: rgba(216, 164, 74, 0.45);
+}
+
+.key-capture kbd {
+  color: var(--gold-1);
+}
+
+.key-capture--listening {
+  width: 120px;
+  cursor: default;
+  border-color: var(--gold-1);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(216, 164, 74, 0.25);
+}
+
+.key-capture__none {
+  color: var(--muted);
+}
+
+.keys-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  background: var(--panel-2);
+  border: 1px solid rgba(216, 164, 74, 0.35);
+  border-radius: var(--r-sm);
+}
+
+.keys-notice span {
+  flex: 1;
+}
+
+.keys-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
 /* nickname (NicknameField.tsx): in settings and in the waiting room */
 .nickname {
   display: flex;
@@ -8293,6 +8391,166 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 }
 
 .tokens button.tokens__create:disabled {
+  opacity: 0.5;
+}
+
+/* the kit's macros (ManualPanel.tsx): run button, then a small edit button */
+.manual__macro {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.manual .manual__macro > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.manual .manual__macro-edit {
+  padding: 0 var(--sp-2);
+  color: var(--muted);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* the macro editor (MacroEditor.tsx) */
+.macro-editor__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  font-size: var(--fs-sm);
+}
+
+.macro-editor__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.macro-editor__field > span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold-2);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
+.macro-editor__field input,
+.macro-editor__add input,
+.macro-editor__add select {
+  height: var(--h-sm);
+  padding: 0 var(--sp-3);
+  font: inherit;
+  color: inherit;
+  background: rgba(10, 12, 16, 0.6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.macro-editor__field input {
+  max-width: 360px;
+}
+
+.macro-editor__field input:focus,
+.macro-editor__add input:focus,
+.macro-editor__add select:focus {
+  outline: none;
+  border-color: var(--frame-edge);
+}
+
+.macro-editor__add select option {
+  background: var(--panel-2);
+}
+
+.macro-editor__add button {
+  height: var(--h-sm);
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(23, 27, 36, 0.8);
+  border: 1px solid rgba(216, 164, 74, 0.2);
+  border-radius: var(--r-sm);
+}
+
+.macro-editor__add button:hover:not(:disabled) {
+  color: var(--gold-1);
+  border-color: var(--frame-edge);
+}
+
+.macro-editor__add button:disabled {
+  opacity: 0.5;
+}
+
+.macro-editor__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding-left: var(--sp-5, 20px);
+}
+
+.macro-editor__steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.macro-editor__steps li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.macro-editor__steps .btn-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.macro-editor__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: rgba(10, 12, 16, 0.4);
+  border: 1px solid rgba(216, 164, 74, 0.14);
+  border-radius: var(--r-md);
+}
+
+.macro-editor__add legend {
+  padding: 0 var(--sp-1);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold-2);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
+.macro-editor__amount {
+  width: 72px;
+}
+
+.macro-editor__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.macro-editor__spacer {
+  flex: 1;
+}
+
+.macro-editor__foot .tokens__create {
+  height: var(--h-md, 36px);
+  padding: 0 var(--sp-5, 20px);
+  font-weight: 600;
+  color: #2a1c06;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+  border: 1px solid #f7e2a8;
+  border-radius: var(--r-sm);
+}
+
+.macro-editor__foot .tokens__create:disabled {
   opacity: 0.5;
 }
 

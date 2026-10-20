@@ -101,7 +101,6 @@ engine usam só fixtures inventadas, como manda o `CLAUDE.md`.
 - issues da primeira noite triadas.
 
 **Fica para depois:**
-- tela de reconfigurar teclas;
 - posição livre no campo;
 - celular, tablet e trackpad;
 - desfazer além do turno, replay e log persistido (ROADMAP itens 3 e 4);

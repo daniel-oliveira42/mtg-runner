@@ -106,6 +106,8 @@ Marcadores com nome de P/T (`+1/+0`, `-2/+1`…) somam ao P/T por unidade; o nom
 
 `manual.createToken { token, count?, controller? }` cria `count` fichas iguais (inteiro de 1 a 99, padrão 1) numa ação só: entram juntas, e um desfazer leva todas. O controlador padrão é quem age; controlador fora da mesa ou já eliminado é recusado.
 
+`manual.sequence { label, actions }` é a macro da mesa: de 1 a 60 gestos `manual.*` do mesmo assento, aplicados em ordem como uma ação só. Cada gesto passa pelas próprias checagens (modo, "só age sobre o que vê", sessão de grimório) no mesmo passo de `apply`; um recusado recusa a macro inteira e o estado fica intacto. Ação interna de outro assento, fora de `manual.*` ou outra `manual.sequence` dentro é recusada. Antes dos gestos sai `macroUsed { seat, label }`, que não muda nada: vira a linha de cabeçalho no relato e o rótulo do ponto de desfazer. Como só o primeiro passo de uma ação enviada leva o assento, a macro inteira é um Ctrl+Z. As macros moram no navegador de quem as criou (`mtg-runner:keys`), junto com as teclas trocadas; o host só vê a ação.
+
 Quem sai da partida (concessão ou derrota) leva junto o que é dele, e o controle que tinha sobre permanente alheio acaba (CR 800.4a): depois do `playerLost`, cada um volta ao dono com `controllerChanged`.
 
 A taxa de comandante (CR 903.8) é `players[].commanderCasts` por `CardId`, público na projeção: conjurar da zona de comando soma sozinho; `manual.setCommanderCasts` corrige à mão (só os próprios comandantes). Em `'scripted'` o caminho papelão para o campo não conta como conjuração; na mesa manual, sair da zona de comando para a pilha ou o campo conta (ver "Modos de jogo").

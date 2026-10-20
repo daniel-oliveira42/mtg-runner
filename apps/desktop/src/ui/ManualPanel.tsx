@@ -10,24 +10,41 @@ import { tr } from '../i18n';
  * library search that opens its own overlay, a die) closes the modal; the ones
  * clicked in runs — life, player counters — keep it open. Tokens have their
  * own window (TokenDialog.tsx), which "Nova ficha…" opens in place of this one.
+ *
+ * At the table your macros (game/keyPrefs.ts) come first: one click runs one,
+ * and the editor (MacroEditor.tsx) opens in place of the kit.
  */
 import { useState, type ReactNode } from 'react';
-import type { Action, EmblemSpec, PlayerView, Seat } from '@mtg-runner/engine';
+import type { Action, EmblemSpec, PlayerView, Seat, TokenSpec } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { COUNTER_LABEL } from './format';
-import { Crown } from 'lucide-react';
+import { Crown, Pencil } from 'lucide-react';
 import { Icon } from './Icon';
 import { Dialog } from './Dialog';
 import { EmblemChip } from './EmblemArt';
 import { LibraryControls } from './LibraryControls';
 import { EditableNumber } from './EditableNumber';
 import { useLifePreview } from './lifePreviewStore';
+import { expandMacro, newMacroId, useKeyPrefs, type Macro } from '../game/keyPrefs';
+import { MacroEditor, stepText } from './MacroEditor';
+import { formatChord } from './tableKeymap';
 
 const PLAYER_COUNTERS = ['poison', 'energy', 'experience'] as const;
 
-export function ManualPanel({ table, view, deckEmblems = [], onClose, onNewToken }: { table: Table; view: PlayerView; deckEmblems?: readonly EmblemSpec[]; onClose: () => void; onNewToken: () => void }) {
+export function ManualPanel({ table, view, deckTokens = [], deckEmblems = [], editMacro, onClose, onNewToken }: {
+  table: Table;
+  view: PlayerView;
+  deckTokens?: readonly TokenSpec[];
+  deckEmblems?: readonly EmblemSpec[];
+  /** opens straight into the editor with this macro (the token window's "Guardar como macro") */
+  editMacro?: Macro;
+  onClose: () => void;
+  onNewToken: () => void;
+}) {
   const you = table.youSeat;
+  const { macros } = useKeyPrefs();
+  const [editing, setEditing] = useState<Macro | null>(editMacro ?? null);
   // At the table your own library session locks only the library section (LibraryControls); nobody else's locks anything (R12).
   const ownLook = (view.pending?.kind === 'librarySearch' || view.pending?.kind === 'arrangeTop') && view.pending.seat === you;
   const locked = choosingTargets(table) || (ownLook && view.play !== 'table');
@@ -50,12 +67,41 @@ export function ManualPanel({ table, view, deckEmblems = [], onClose, onNewToken
     act({ type: 'manual.adjustPlayerCounter', seat: you, player, counter, delta });
   const setDesignation = (designation: 'monarch' | 'initiative', player: Seat) =>
     act({ type: 'manual.setDesignation', seat: you, designation, player: view.designations[designation] === player ? null : player });
+  const runMacro = (macro: Macro) => {
+    const action = expandMacro(view, you, macro);
+    if (action) once(action);
+  };
+
+  if (editing) {
+    // the editor opened from the token window closes back to the table; from the kit, back to the kit
+    return <MacroEditor table={table} view={view} deckTokens={deckTokens} initial={editing} onDone={editMacro ? onClose : () => setEditing(null)} />;
+  }
 
   return (
     <Dialog title={tr("Kit manual")} eyebrow={tr("Atalhos da mesa · Z")} width="wide" className="manual-modal" onClose={onClose}>
       {locked && <div className="manual__warn">{tr("Indisponível enquanto você escolhe — termine a decisão primeiro")}</div>}
 
       <fieldset className="manual" disabled={locked}>
+        {view.play === 'table' && (
+          <Section title={tr("Macros")} wide>
+            <div className="manual__row manual__macros">
+              {macros.map((m) => (
+                <span key={m.id} className="manual__macro">
+                  <button onClick={() => runMacro(m)} title={m.steps.map(stepText).join(' · ')}>
+                    {m.label}{m.chord && <>{' '}<kbd>{formatChord(m.chord)}</kbd></>}
+                  </button>
+                  <button className="manual__macro-edit" aria-label={tr("Editar {0}", [m.label])} title={tr("Editar")} onClick={() => setEditing(m)}>
+                    <Icon icon={Pencil} size={13} />
+                  </button>
+                </span>
+              ))}
+              <button onClick={() => setEditing({ id: newMacroId(), label: '', steps: [] })} title={tr("vários gestos numa tecla ou num clique, desfeitos de uma vez")}>
+                {tr("Nova macro…")}
+              </button>
+            </div>
+          </Section>
+        )}
+
         <Section title={tr("Grimório")}>
           <LibraryControls table={table} view={view} onClose={onClose} />
         </Section>

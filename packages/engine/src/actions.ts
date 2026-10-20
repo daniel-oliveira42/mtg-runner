@@ -115,4 +115,10 @@ export type Action =
   /** moves one stack item to `position` counted from the top (0 = top); nothing resolves, nothing else moves */
   | { type: 'manual.reorderStack'; seat: Seat; stackId: number; position: number }
   /** lays your permanents out on the table: `objectIds` (one card, or a pile) go right before `before` (`null` = last); display only */
-  | { type: 'manual.reorderPermanents'; seat: Seat; objectIds: ObjectId[]; before: ObjectId | null };
+  | { type: 'manual.reorderPermanents'; seat: Seat; objectIds: ObjectId[]; before: ObjectId | null }
+  /**
+   * A table macro: `actions` (1–60 `manual.*` gestures of the same seat, no
+   * sequence inside) applied in order as one submission — one undo, all or
+   * nothing. `label` names it in the log.
+   */
+  | { type: 'manual.sequence'; seat: Seat; label: string; actions: Action[] };
