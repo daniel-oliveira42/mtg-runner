@@ -74,7 +74,7 @@ import { computeCharacteristics, latentPowerToughness } from './characteristics'
 import { canDeclareLoop, type LoopBreakReason } from './runaway';
 import { manaSideEffects, manaSources } from './options';
 import type { PlayMode, StartingPlayerRule } from './state';
-import { TABLE_STEPS, isLibrarySession, type LibrarySession } from './state';
+import { TABLE_STEPS, displayOrder, isLibrarySession, type LibrarySession } from './state';
 import { pruneSubjectMemory } from './trigger-subjects';
 import { addMarks, clearMarks, pruneMarks, removeMarks } from './marks';
 import { seesObject } from './view';
@@ -354,6 +354,7 @@ function objectsActedOn(action: Action): ObjectId[] {
     case 'manual.attach':
       return action.to === null ? [action.objectId] : [action.objectId, action.to];
     case 'manual.reveal':
+    case 'manual.reorderPermanents':
       return Array.isArray(action.objectIds) ? action.objectIds : [];
     default:
       return [];
@@ -1034,6 +1035,26 @@ function handleManual(ctx: Ctx, action: Action): void {
       ctx.emit({ type: 'stackReordered', seat: action.seat, stackId: item.stackId, name: item.name, position: action.position }, (d) => {
         const [moved] = d.stack.splice(from, 1);
         d.stack.splice(to, 0, moved!);
+      });
+      return;
+    }
+    case 'manual.reorderPermanents': {
+      const ids = action.objectIds;
+      if (!Array.isArray(ids) || ids.length === 0 || new Set(ids).size !== ids.length) throw new Error('nothing to reorder');
+      const yours = (id: ObjectId) => {
+        const o = ctx.obj(id);
+        return !!o && o.zone === 'battlefield' && o.controller === action.seat;
+      };
+      if (!ids.every(yours)) throw new Error('not a permanent you control');
+      if (action.before !== null && (ids.includes(action.before) || !yours(action.before))) throw new Error('no such place on your battlefield');
+      const current = displayOrder(ctx.state.battlefield, ctx.state.boardOrder);
+      const moving = new Set(ids);
+      const rest = current.filter((id) => !moving.has(id));
+      const at = action.before === null ? rest.length : rest.indexOf(action.before);
+      const order = [...rest.slice(0, at), ...ids, ...rest.slice(at)];
+      if (order.every((id, i) => id === current[i])) return;
+      ctx.emit({ type: 'permanentsReordered', seat: action.seat, objectIds: [...ids], before: action.before, order }, (d) => {
+        d.boardOrder = order;
       });
       return;
     }
