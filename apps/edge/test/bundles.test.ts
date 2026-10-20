@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply, createGame, fixtures, type GameState } from '@mtg-runner/engine';
-import { bundleCatalog, deckLabels, labelsFromPicks, roomConfig, seatArtPayload, seatDeckEmblems, seatDeckTokens, visibleCardIds } from '../src/bundles';
+import { bundleCatalog, deckLabels, labelsFromPicks, roomConfig, seatArtPayload, seatDeckCounters, seatDeckEmblems, seatDeckTokens, visibleCardIds } from '../src/bundles';
 
 describe('edge roomConfig', () => {
   it('builds a commander config for N dense seats', () => {
@@ -168,5 +168,20 @@ describe('visibleCardIds', () => {
   it('is empty without a game or for a seat that is not at it', () => {
     expect(visibleCardIds(null, 0).size).toBe(0);
     expect(visibleCardIds(table(), 3).size).toBe(0);
+  });
+});
+
+describe('seatDeckCounters: "Outro marcador…" suggests only your own deck', () => {
+  const face = { name: 'Glimmer Well', manaCost: '{2}', types: ['Artifact'], colors: [], oracleText: 'Put a glimmer counter on it. Remove a +1/+1 counter: Scry 1.' };
+  const pasted = { name: 'Decklist colada', list: { cards: [] }, defs: [{ oracleId: 'x', name: 'Glimmer Well', layout: 'normal', faces: [face], colorIdentity: [] }], art: {}, stats: { total: 0, distinct: 0, scripted: 0, unscripted: 0 } } as never;
+
+  it("reads a pasted deck's oracle text for its seat only", () => {
+    expect(seatDeckCounters({}, { '1': pasted }, 1)).toEqual(['+1/+1', 'glimmer']);
+    expect(seatDeckCounters({}, { '1': pasted }, 0)).toEqual([]);
+  });
+
+  it('a catalog pick reads the shared bundle; no pick, nothing', () => {
+    expect(seatDeckCounters({ '0': 0 }, {}, 0).length).toBeGreaterThan(0);
+    expect(seatDeckCounters({ '0': 99 }, {}, 0)).toEqual([]);
   });
 });

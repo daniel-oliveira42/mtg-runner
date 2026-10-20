@@ -97,7 +97,9 @@ interface Absence {
 /** A run of steps folded into one line while `prepare` walks a burst. */
 type Group =
   | { kind: 'draw'; head: number; owner: Seat; count: number; cards: FactCard[] }
-  | { kind: 'search'; head: number; seat: Seat; player: Seat; found: number; moved: { to: Zone; card: FactCard | null }[]; shuffled: boolean };
+  | { kind: 'search'; head: number; seat: Seat; player: Seat; found: number; moved: { to: Zone; card: FactCard | null }[]; shuffled: boolean;
+    /** found cards put back on top or at the bottom, after the shuffle */
+    top: number; bottom: number };
 interface KnownCard {
   name: string;
   controller: Seat;
@@ -449,12 +451,16 @@ function groupLine(g: Group, view: PlayerView): { text: string; spans: FactSpan[
     ? tr("{0} busca no grimório", [player(g.seat)])
     : tr("{0} busca no grimório de {1}", [player(g.seat), player(g.player)]));
   const shuffled = g.shuffled ? tr(", e embaralha") : '';
-  if (!g.moved.length) return factLine([who, g.found ? '' : tr(" e não tira nada"), shuffled]);
-  const only = g.moved.length === 1 ? g.moved[0]!.card : null;
+  const placed = [
+    ...(g.top ? [`${cardCount(g.top)} → ${tr("topo")}`] : []),
+    ...(g.bottom ? [`${cardCount(g.bottom)} → ${tr("fundo")}`] : []),
+  ];
+  if (!g.moved.length && !placed.length) return factLine([who, g.found ? '' : tr(" e não tira nada"), shuffled]);
+  const only = g.moved.length === 1 && !placed.length ? g.moved[0]!.card : null;
   if (only) return factLine([`${who}: `, only, ` → ${zones[g.moved[0]!.to]}`, shuffled]);
   const byZone = new Map<Zone, number>();
   for (const m of g.moved) byZone.set(m.to, (byZone.get(m.to) ?? 0) + 1);
-  return factLine([`${who}: `, [...byZone].map(([to, n]) => `${cardCount(n)} → ${zones[to]}`).join(', '), shuffled]);
+  return factLine([`${who}: `, [...[...byZone].map(([to, n]) => `${cardCount(n)} → ${zones[to]}`), ...placed].join(', '), shuffled]);
 }
 
 export class NarrativeStore {
@@ -589,7 +595,7 @@ export class NarrativeStore {
       return g;
     }
     if (e.type === 'librarySearched') {
-      const next: Group = { kind: 'search', head: s.seq, seat: e.seat, player: e.player, found: e.found, moved: [], shuffled: false };
+      const next: Group = { kind: 'search', head: s.seq, seat: e.seat, player: e.player, found: e.found, moved: [], shuffled: false, top: 0, bottom: 0 };
       this.writeGroup(next, view, r);
       return next;
     }
@@ -601,6 +607,14 @@ export class NarrativeStore {
     }
     if (g?.kind === 'search' && e.type === 'libraryShuffled' && e.seat === g.player) {
       g.shuffled = true;
+      p.fact = null;
+      this.writeGroup(g, view, r);
+      return g;
+    }
+    if (g?.kind === 'search' && e.type === 'libraryArranged' && e.seat === g.seat && e.player === g.player) {
+      // cards the search put back on top or at the bottom: the same line, not "olha o topo"
+      g.top += e.top;
+      g.bottom += e.bottom;
       p.fact = null;
       this.writeGroup(g, view, r);
       return null;

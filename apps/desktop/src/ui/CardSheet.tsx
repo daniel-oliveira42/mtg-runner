@@ -57,10 +57,12 @@ export function CardSheet({
   const fx = useFx();
   const still = fx.level === 'off';
 
-  useDismiss(onClose ?? onMinimize ?? null);
+  // a sheet that can be minimized never discards its picks on Escape or a stray click (polimento 2.2)
+  const away = onMinimize ?? onClose;
+  useDismiss(away ?? null);
 
   return (
-    <div className={`sheet${className ? ` ${className}` : ''}`} data-fx={fx.level} onClick={onClose}>
+    <div className={`sheet${className ? ` ${className}` : ''}`} data-fx={fx.level} onClick={away}>
       <motion.div
         className={`sheet__panel sheet__panel--${size}`}
         data-hue={hue ?? undefined}
@@ -88,12 +90,12 @@ export function CardSheet({
           <div className="sheet__tools">
             {tools}
             {onMinimize && (
-              <button type="button" className="btn-ghost sheet__icon" onClick={onMinimize} title={onClose ? tr("Minimizar") : tr("Minimizar (Esc)")} aria-label={tr("Minimizar")}>
+              <button type="button" className="btn-ghost sheet__icon" onClick={onMinimize} title={tr("Minimizar (Esc)")} aria-label={tr("Minimizar")}>
                 <Icon icon={Minus} size={16} />
               </button>
             )}
             {onClose && (
-              <button type="button" className="btn-ghost sheet__icon" data-tutorial="sheet-close" onClick={onClose} title={tr("Fechar (Esc)")} aria-label={tr("Fechar")}>
+              <button type="button" className="btn-ghost sheet__icon" data-tutorial="sheet-close" onClick={onClose} title={onMinimize ? tr("Fechar") : tr("Fechar (Esc)")} aria-label={tr("Fechar")}>
                 <Icon icon={X} size={16} />
               </button>
             )}

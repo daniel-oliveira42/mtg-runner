@@ -22,6 +22,15 @@ describe('vistaForKey', () => {
   });
 });
 
+describe('Escape at the bottom of the ladder', () => {
+  it('drops a focus back to the whole table, and means nothing there', () => {
+    expect(vistaForKey('Escape', 4, 0, { kind: 'focus', seat: 2 })).toEqual({ kind: 'mesa' });
+    expect(vistaForKey('Escape', 4, 0, { kind: 'you' })).toEqual({ kind: 'mesa' });
+    expect(vistaForKey('Escape', 4, 0, { kind: 'mesa' })).toBeNull();
+    expect(vistaForKey('Escape', 4, 0)).toBeNull();
+  });
+});
+
 describe('automatic focus', () => {
   const game = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES,
     players: [{ name: 'Ana', deck: fixtures.RED_AGGRO }, { name: 'Beto', deck: fixtures.GREEN_STOMPY }] });

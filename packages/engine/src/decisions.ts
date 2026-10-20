@@ -306,7 +306,7 @@ export type DecisionRequest =
    * or name a living winner. `cancel` is refused (ADR-052).
    */
   | { id: number; seat: Seat; kind: 'loopBreak'; reason: LoopBreakReason; alive: Seat[] };
-export type SearchDestination = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top';
+export type SearchDestination = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'top' | 'bottom';
 export type ArrangeDestination = 'top' | 'bottom' | 'graveyard' | 'exile' | 'hand' | 'battlefield';
 
 /** What another seat is allowed to know about a pending decision. */

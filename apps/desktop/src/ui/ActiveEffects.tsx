@@ -3,9 +3,10 @@ import { tr } from '../i18n';
  * The sidebar's "Em vigor" list (inForce.ts), grouped by how long each
  * thing lasts. Folded into a thin bar at the foot of the sidebar with a count,
  * so it never takes height from the inspector; opened, it lays over the seats
- * above it (Escape or the bar closes it). Hovering a line shows its card in the inspector; right-click
- * opens the card's menu, the same one it has on the table — the way to take a
- * forgotten pump off without hunting for the creature.
+ * above it (Escape or the bar closes it). Hovering a line shows its card in the inspector; a click
+ * or right-click opens the card's menu, the same one it has on the table, whose
+ * P/T group lists each modifier with an × — the way to take a forgotten pump
+ * off without hunting for the creature.
  */
 import { useState, type MouseEvent } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -66,6 +67,8 @@ export function ActiveEffects({
                             }
                           : undefined
                       }
+                      onClick={card && onCardMenu ? (ev) => onCardMenu(card, ev) : undefined}
+                      title={card && onCardMenu ? tr("clique para abrir o menu da carta e tirar o efeito") : undefined}
                     >
                       <i className="effects__dot" />
                       <span className="effects__label">{e.label}</span>

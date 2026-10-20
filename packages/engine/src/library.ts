@@ -10,7 +10,7 @@ import type { LibrarySession } from './state';
 import { moveCard, orderOpen, setOpen, type Ctx } from './ctx';
 import { shuffleInPlace } from './rng';
 
-const ALL_SEARCH: SearchDestination[] = ['hand', 'battlefield', 'graveyard', 'exile', 'top'];
+const ALL_SEARCH: SearchDestination[] = ['hand', 'battlefield', 'graveyard', 'exile', 'top', 'bottom'];
 const ALL_ARRANGE: ArrangeDestination[] = ['top', 'bottom', 'hand', 'battlefield', 'graveyard', 'exile'];
 
 export function shuffleLibrary(ctx: Ctx, seat: Seat): void {
@@ -112,28 +112,31 @@ export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice,
     if (!p.destinations.includes(pick.to)) throw new Error(`cannot put it into ${pick.to}`);
   }
   const shuffle = !p.fromTop && (p.mustShuffle || choice.shuffle);
-  const out = choice.picks.filter((x) => x.to !== 'top');
+  const out = choice.picks.filter((x) => x.to !== 'top' && x.to !== 'bottom');
   const toTop = choice.picks.filter((x) => x.to === 'top').map((x) => x.objectId);
+  // after the shuffle, so they stay where they were put
+  const toBottom = choice.picks.filter((x) => x.to === 'bottom').map((x) => x.objectId);
 
   closeSession(ctx, p);
   ctx.emit({ type: 'librarySearched', seat: p.seat, player: p.player, found: out.length });
   const moved: ObjectId[] = [];
   for (const pick of out) {
     moved.push(
-      moveCard(ctx, pick.objectId, pick.to as Exclude<SearchDestination, 'top'>, 'search', {
+      moveCard(ctx, pick.objectId, pick.to as Exclude<SearchDestination, 'top' | 'bottom'>, 'search', {
         controller: p.seat,
         ...(pick.tapped || p.tapped ? { tapped: true } : {}),
       }),
     );
   }
   if (shuffle) shuffleLibrary(ctx, p.player);
-  if (toTop.length) {
-    ctx.emit({ type: 'libraryArranged', seat: p.seat, player: p.player, top: toTop.length, bottom: 0 }, (d) => {
+  if (toTop.length || toBottom.length) {
+    ctx.emit({ type: 'libraryArranged', seat: p.seat, player: p.player, top: toTop.length, bottom: toBottom.length }, (d) => {
       const z = d.zones[p.player]!;
-      z.library = [...toTop, ...z.library.filter((id) => !toTop.includes(id))];
+      const placed = new Set([...toTop, ...toBottom]);
+      z.library = [...toTop, ...z.library.filter((id) => !placed.has(id)), ...toBottom];
     });
   }
-  return [...moved, ...toTop];
+  return [...moved, ...toTop, ...toBottom];
 }
 
 export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choice, { kind: 'arrangeTop' }>): ObjectId[] {

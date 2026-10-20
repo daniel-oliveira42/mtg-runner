@@ -157,8 +157,8 @@ describe('GET /rooms/:id/art', () => {
     expect(byLobby.status).toBe(403);
     const bySeat = await call(env, `/rooms/${roomId}/art?seat=${seat.seat}&token=${seat.token}`);
     expect(bySeat.status).toBe(200);
-    // no deck picked yet: no art to send and no tokens to suggest
-    expect(await bySeat.json()).toEqual({ art: {}, artBack: {}, printArt: {}, printArtBack: {}, tokens: [], emblems: [] });
+    // no deck picked yet: no art to send and no tokens or counters to suggest
+    expect(await bySeat.json()).toEqual({ art: {}, artBack: {}, printArt: {}, printArtBack: {}, tokens: [], emblems: [], counters: [] });
     const wrongSeat = await call(env, `/rooms/${roomId}/art?seat=${(seat.seat + 1) % 4}&token=${seat.token}`);
     expect(wrongSeat.status).toBe(403);
   });

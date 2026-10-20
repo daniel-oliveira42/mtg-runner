@@ -25,4 +25,18 @@ describe('CounterPicker', () => {
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toMatch(/aria-pressed="true" title="voar"/);
   });
+
+  it('offers the suggested kinds as chips that add the quantity, minus the ones already shown', () => {
+    const added: [string, number][] = [];
+    const html = renderToStaticMarkup(createElement(CounterPicker, {
+      has: () => false, onKeyword: () => {}, onAdd: (k: string, n: number) => added.push([k, n]),
+      suggestions: ['+1/+1', 'charge', 'glimmer'], shown: ['+1/+1'],
+    }));
+    expect(html).toContain('data-counter-kind="charge"');
+    expect(html).toContain('>carga<');
+    expect(html).toContain('data-counter-kind="glimmer"');
+    expect(html).not.toContain('data-counter-kind="+1/+1"');
+    // free text is always there
+    expect(html).toContain('aria-label="novo marcador"');
+  });
 });

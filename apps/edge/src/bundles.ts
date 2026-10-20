@@ -3,7 +3,7 @@
  * (ADR-011). Explicit imports so Wrangler bundles them without Vite glob.
  */
 import type { CardDefinition, DeckList, EmblemSpec, GameConfig, GameState, OracleId, PlayMode, Seat, StartingPlayerRule, TokenSpec } from '@mtg-runner/engine';
-import { copiedOracleId, project, tokenArtIdOf, seedRng, shuffleInPlace, visibleObjects } from '@mtg-runner/engine';
+import { copiedOracleId, deckCounterKinds, project, tokenArtIdOf, seedRng, shuffleInPlace, visibleObjects } from '@mtg-runner/engine';
 import aragorn from '../../desktop/src/decks/aragorn.json';
 import cloud from '../../desktop/src/decks/cloud.json';
 import giada from '../../desktop/src/decks/giada.json';
@@ -77,6 +77,22 @@ export function seatDeckTokens(
   if (custom) return custom.tokens ?? [];
   const idx = deckBySeat[String(seat)];
   return isBundleIndex(idx) ? (BUNDLES[idx]!.tokens ?? []) : [];
+}
+
+/**
+ * The counter kinds `seat`'s own deck names in its oracle text (polimento 2.2),
+ * for the card menu's "Outro marcador…". Like the tokens, only ever the asker's
+ * own deck: another seat's would tell what is in it.
+ */
+export function seatDeckCounters(
+  deckBySeat: Readonly<Record<string, number>>,
+  customBySeat: Readonly<Record<string, DeckBundle>>,
+  seat: number,
+): string[] {
+  const custom = customBySeat[String(seat)];
+  if (custom) return deckCounterKinds(custom.defs);
+  const idx = deckBySeat[String(seat)];
+  return isBundleIndex(idx) ? deckCounterKinds(BUNDLES[idx]!.defs) : [];
 }
 
 /** Oracle and print ids of every card `seat` sees in `state` — a copy token counts the card it copies, a plain token its art key. */

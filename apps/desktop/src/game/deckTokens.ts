@@ -5,13 +5,14 @@
  * an online room, from `GET /rooms/:id/art`, which sends a seat its own deck's
  * tokens — the client may not hold the bundle of a pasted decklist.
  */
-import { useSyncExternalStore } from 'react';
-import { BEAR_TOKEN, tokenOracleId, type EmblemSpec, type TokenSpec } from '@mtg-runner/engine';
+import { useMemo, useSyncExternalStore } from 'react';
+import { BEAR_TOKEN, COMMON_COUNTER_KINDS, deckCounterKinds, tokenOracleId, type EmblemSpec, type TokenSpec } from '@mtg-runner/engine';
 import { BUNDLES, hasRealDecks } from './setup';
 import type { TableSource } from './useTable';
 
 const remote = new Map<string, TokenSpec[]>();
 const remoteEmblems = new Map<string, EmblemSpec[]>();
+const remoteCounters = new Map<string, string[]>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -72,4 +73,34 @@ export function deckEmblemsFor(source: TableSource | null): EmblemSpec[] {
 export function useDeckEmblems(source: TableSource | null): EmblemSpec[] {
   useSyncExternalStore(subscribe, () => version);
   return deckEmblemsFor(source);
+}
+
+/** What the room said the seat behind `url` names in its oracle text (`GET /rooms/:id/art`, `counters`). */
+export function setRemoteDeckCounters(url: string, counters: readonly string[]): void {
+  const next = counters.filter((c): c is string => typeof c === 'string');
+  if (JSON.stringify(remoteCounters.get(url) ?? null) === JSON.stringify(next)) return;
+  remoteCounters.set(url, next);
+  version++;
+  for (const l of listeners) l();
+}
+
+/**
+ * "Outro marcador…" suggestions (polimento 2.2): the common kinds first, then
+ * the ones your deck's oracle text names. A deck without data still gets the
+ * common ones; the free text field is always there.
+ */
+export function deckCountersFor(source: TableSource | null): string[] {
+  let deck: string[] = [];
+  if (source?.mode === 'network') deck = remoteCounters.get(source.url) ?? [];
+  else if (source && !source.training) {
+    const bundle = source.customDeck ?? (hasRealDecks ? BUNDLES[source.yourDeckIndex] : undefined);
+    deck = bundle ? deckCounterKinds(bundle.defs) : [];
+  }
+  return [...new Set([...COMMON_COUNTER_KINDS, ...deck])];
+}
+
+export function useDeckCounters(source: TableSource | null): string[] {
+  const v = useSyncExternalStore(subscribe, () => version);
+  // the bundle's oracle text is read once per source, not on every render
+  return useMemo(() => deckCountersFor(source), [source, v]);
 }

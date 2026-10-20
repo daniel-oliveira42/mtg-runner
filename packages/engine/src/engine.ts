@@ -674,6 +674,14 @@ function handleChoice(ctx: Ctx, pending: DecisionRequest, choice: Choice): void 
       if (choice.kind !== 'enterUntapped') throw new Error('expected an enterUntapped choice');
       return finishEnterUntapped(ctx, pending, choice);
     case 'librarySearch': {
+      if (choice.kind === 'cancel') {
+        // a hand search closes untouched: nothing taken, no shuffle
+        if (pending.origin === 'effect') throw new Error('an effect search must be completed');
+        closeSession(ctx, pending);
+        resumeSuspended(ctx);
+        ctx.emit({ type: 'libraryClosed', seat: pending.seat, player: pending.player, cancelled: true });
+        return;
+      }
       if (choice.kind !== 'librarySearch') throw new Error('expected a librarySearch choice');
       const moved = finishSearch(ctx, pending, choice);
       return pending.origin === 'effect' ? resumeResolution(ctx, moved) : resumeSuspended(ctx);
