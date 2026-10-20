@@ -33,8 +33,20 @@ uma nova sala publicada, o Ally na janela N ou a ficha criada. O isolamento das 
 
 **Armadilhas:** salas abertas antes da correção conservam os bundles antigos; recarregar a página não
 recalcula suas fichas. Para receber os dados novos, selecionar/importar o deck novamente em uma nova sala;
-no solo da Oficina, iniciar uma nova mesa resolve a lista outra vez. The Ring e emblemas com arte continuam
-fora desta correção.
+no solo da Oficina, iniciar uma nova mesa resolve a lista outra vez.
+
+**Emblemas com arte e arte de cópias (mesma branch, depois):** o import segue relações `all_parts` de
+emblema (inclusive `combo_piece`, como The Ring) e grava `card_emblems` no D1; bundles ganham `emblems`.
+Janela N e Kit manual sugerem os emblemas do deck; o selo na barra abre arte e texto. Controle manual: níveis
+e portador do Ring não são automatizados. Cópia de ficha passa a achar a arte da ficha original (o `copyOf`
+com `:` era cortado). Validado na mesa solo local com Aragorn (The Ring com arte, cópia de Human Soldier com
+arte); typecheck e 3.379 testes verdes.
+
+`card_emblems` aplicado no D1 publicado em 19/10/2026, com autorização do Daniel: só o `CREATE TABLE` e os
+upserts de emblemas extraídos de `data/d1-sync.sql`, filtrados às cartas presentes no servidor (sem
+sincronização completa). 142 associações, todas com arte; `foreign_key_check` limpo; Boromir e Frodo → The
+Ring, Serra the Benevolent → seu emblema. O resolvedor publicado só lê a tabela depois do deploy do edge
+desta branch; até lá, decklists coladas seguem sem emblemas.
 
 ## Performance de runtime — 19/10/2026
 

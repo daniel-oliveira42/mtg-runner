@@ -4,3 +4,4 @@ export * from './scripts';
 export * from './decklist';
 export * from './printings';
 export * from './cardTokens';
+export * from './cardEmblems';

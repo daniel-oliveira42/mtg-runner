@@ -29,7 +29,7 @@ export function toRows(card: ScryfallCard): ImportRow | null {
   if (!isWantedPrinting(card)) return null;
   const row = buildRow(card);
   if (!row) return null;
-  const parts = new Map((card.all_parts ?? []).filter((p) => p.component === 'token').map((p) => [p.id, p]));
+  const parts = new Map((card.all_parts ?? []).filter((p) => p.component === 'token' || /\bEmblem\b/.test(p.type_line ?? '')).map((p) => [p.id, p]));
   const tokenParts = [...parts.values()].map((p) => ({ oracle_id: row.cards.oracle_id, token_print_id: p.id, token_name: p.name }));
   return { ...row, tokenParts };
 }
@@ -51,8 +51,8 @@ export function toTokenRow(card: ScryfallCard): ImportRow | null {
   return row && { ...row, cards: { ...row.cards, layout: card.layout } };
 }
 
-/** Scryfall layouts of a token printing; a double-faced one carries two tokens, one per face. */
-export const TOKEN_LAYOUTS: readonly string[] = ['token', 'double_faced_token'];
+/** Auxiliary printings, excluded from playable card lookups; a double-faced one may carry an emblem. */
+export const TOKEN_LAYOUTS: readonly string[] = ['token', 'double_faced_token', 'emblem'];
 
 function buildRow(card: ScryfallCard): ImportRow | null {
   const def = toCardDefinition(card);
@@ -61,7 +61,7 @@ function buildRow(card: ScryfallCard): ImportRow | null {
    * "Card" or "Stickers"; planes, schemes and vanguards parse to nothing the
    * engine models either. No recognized type = not a playable card = not ours.
    */
-  if (!def.faces.some((f) => f.types.length > 0)) return null;
+  if (!def.faces.some((f) => f.types.length > 0 || (TOKEN_LAYOUTS.includes(card.layout) && /^Emblem\b/.test(f.typeLine)))) return null;
   return {
     cards: {
       oracle_id: def.oracleId,

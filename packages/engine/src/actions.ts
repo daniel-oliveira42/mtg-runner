@@ -4,7 +4,7 @@
  * THROUGH the engine, produce events like everything else, and are refused for
  * seats without `manualAllowed` (bots).
  */
-import type { CardId, ObjectId, Seat } from './ids';
+import type { CardId, ObjectId, OracleId, Seat } from './ids';
 import type { Choice } from './decisions';
 import type { Modifier, PlayPermission, TableMark, TableStep, Zone } from './state';
 import type { ManaType, TokenSpec } from './cards';
@@ -82,7 +82,7 @@ export type Action =
   | { type: 'manual.grantPlay'; seat: Seat; objectId: ObjectId; to: Seat | null; until: PlayPermission['until'] }
   | { type: 'manual.untapAll'; seat: Seat; player: Seat }
   | { type: 'manual.addCombat'; seat: Seat }
-  | { type: 'manual.createEmblem'; seat: Seat; name: string; text: string }
+  | { type: 'manual.createEmblem'; seat: Seat; name: string; text: string; artId?: OracleId; controller?: Seat }
   | { type: 'manual.removeEmblem'; seat: Seat; emblemId: number }
   // --- table mode (`play: 'table'`) only ------------------------------------
   /** moves the phase marker; nothing happens with it — no untap, no draw, no trigger */

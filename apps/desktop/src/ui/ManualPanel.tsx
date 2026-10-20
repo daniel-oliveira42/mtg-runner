@@ -12,20 +12,21 @@ import { tr } from '../i18n';
  * own window (TokenDialog.tsx), which "Nova ficha…" opens in place of this one.
  */
 import { useState, type ReactNode } from 'react';
-import type { Action, PlayerView, Seat } from '@mtg-runner/engine';
+import type { Action, EmblemSpec, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { COUNTER_LABEL } from './format';
 import { Crown } from 'lucide-react';
 import { Icon } from './Icon';
 import { Dialog } from './Dialog';
+import { EmblemChip } from './EmblemArt';
 import { LibraryControls } from './LibraryControls';
 import { EditableNumber } from './EditableNumber';
 import { useLifePreview } from './lifePreviewStore';
 
 const PLAYER_COUNTERS = ['poison', 'energy', 'experience'] as const;
 
-export function ManualPanel({ table, view, onClose, onNewToken }: { table: Table; view: PlayerView; onClose: () => void; onNewToken: () => void }) {
+export function ManualPanel({ table, view, deckEmblems = [], onClose, onNewToken }: { table: Table; view: PlayerView; deckEmblems?: readonly EmblemSpec[]; onClose: () => void; onNewToken: () => void }) {
   const you = table.youSeat;
   // At the table your own library session locks only the library section (LibraryControls); nobody else's locks anything (R12).
   const ownLook = (view.pending?.kind === 'librarySearch' || view.pending?.kind === 'arrangeTop') && view.pending.seat === you;
@@ -88,6 +89,9 @@ export function ManualPanel({ table, view, onClose, onNewToken }: { table: Table
         </Section>
 
         <Section title={tr("Emblema")}>
+          {deckEmblems.length > 0 && <div className="tokens__chips" aria-label={tr("Emblemas do seu deck")}>
+            {deckEmblems.map((e, index) => <EmblemChip key={e.artId ?? `${e.name}-${index}`} spec={e} onPick={() => once({ type: 'manual.createEmblem', seat: you, ...e })} />)}
+          </div>}
           <div className="manual__row manual__emblem">
             <input placeholder={tr("nome")} value={emblem.name} onChange={(e) => setEmblem({ ...emblem, name: e.target.value })} />
             <input placeholder={tr("texto")} value={emblem.text} onChange={(e) => setEmblem({ ...emblem, text: e.target.value })} />

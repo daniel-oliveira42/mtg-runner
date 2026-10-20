@@ -939,7 +939,9 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.createEmblem': {
       const name = action.name.trim();
       if (!name) throw new Error('an emblem needs a name');
-      const emblem = { id: ctx.state.counters.emblem, controller: action.seat, name, text: action.text.trim() };
+      const controller = action.controller ?? action.seat;
+      if (!ctx.state.players[controller] || ctx.state.players[controller]!.lost) throw new Error('no such player');
+      const emblem = { id: ctx.state.counters.emblem, controller, name, text: action.text.trim(), ...(action.artId ? { artId: action.artId } : {}) };
       ctx.emit({ type: 'emblemCreated', emblem }, (d) => {
         d.counters.emblem++;
         d.emblems.push(emblem);

@@ -2,7 +2,7 @@
  * Commander deck bundles for cloud rooms — same JSON the desktop ships
  * (ADR-011). Explicit imports so Wrangler bundles them without Vite glob.
  */
-import type { CardDefinition, DeckList, GameConfig, GameState, OracleId, PlayMode, Seat, StartingPlayerRule, TokenSpec } from '@mtg-runner/engine';
+import type { CardDefinition, DeckList, EmblemSpec, GameConfig, GameState, OracleId, PlayMode, Seat, StartingPlayerRule, TokenSpec } from '@mtg-runner/engine';
 import { copiedOracleId, project, tokenArtIdOf, seedRng, shuffleInPlace, visibleObjects } from '@mtg-runner/engine';
 import aragorn from '../../desktop/src/decks/aragorn.json';
 import cloud from '../../desktop/src/decks/cloud.json';
@@ -23,6 +23,7 @@ export interface DeckBundle {
   printArtBack?: Record<string, string>;
   /** the tokens the deck's cards make; art in `art` under `tokenOracleId(spec)` */
   tokens?: TokenSpec[];
+  emblems?: EmblemSpec[];
   stats: { total: number; distinct: number; scripted: number; unscripted: number };
 }
 
@@ -86,9 +87,24 @@ export function visibleCardIds(state: GameState | null, seat: Seat): Set<string>
     ids.add(o.oracleId);
     const artId = copiedOracleId(o.oracleId) ?? tokenArtIdOf(o.oracleId);
     if (artId) ids.add(artId);
+    const sourceArt = artId && tokenArtIdOf(artId);
+    if (sourceArt) ids.add(sourceArt);
     if (o.printId) ids.add(o.printId);
   }
+  for (const emblem of state.emblems) if (emblem.artId) ids.add(emblem.artId);
   return ids;
+}
+
+/** Suggestions belong only to their deck's owner; created emblems are public. */
+export function seatDeckEmblems(
+  deckBySeat: Readonly<Record<string, number>>,
+  customBySeat: Readonly<Record<string, DeckBundle>>,
+  seat: number,
+): EmblemSpec[] {
+  const custom = customBySeat[String(seat)];
+  if (custom) return custom.emblems ?? [];
+  const idx = deckBySeat[String(seat)];
+  return isBundleIndex(idx) ? (BUNDLES[idx]!.emblems ?? []) : [];
 }
 
 const BUNDLES: DeckBundle[] = [aragorn, cloud, giada, grist, hearthhull, prosper, sephiroth] as DeckBundle[];

@@ -6,11 +6,12 @@
  * tokens — the client may not hold the bundle of a pasted decklist.
  */
 import { useSyncExternalStore } from 'react';
-import { BEAR_TOKEN, tokenOracleId, type TokenSpec } from '@mtg-runner/engine';
+import { BEAR_TOKEN, tokenOracleId, type EmblemSpec, type TokenSpec } from '@mtg-runner/engine';
 import { BUNDLES, hasRealDecks } from './setup';
 import type { TableSource } from './useTable';
 
 const remote = new Map<string, TokenSpec[]>();
+const remoteEmblems = new Map<string, EmblemSpec[]>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -52,4 +53,23 @@ export function deckTokensFor(source: TableSource | null): TokenSpec[] {
 export function useDeckTokens(source: TableSource | null): TokenSpec[] {
   useSyncExternalStore(subscribe, () => version);
   return deckTokensFor(source);
+}
+
+export function setRemoteDeckEmblems(url: string, emblems: readonly EmblemSpec[]): void {
+  if (JSON.stringify(remoteEmblems.get(url) ?? null) === JSON.stringify(emblems)) return;
+  remoteEmblems.set(url, [...emblems]);
+  version++;
+  for (const l of listeners) l();
+}
+
+export function deckEmblemsFor(source: TableSource | null): EmblemSpec[] {
+  if (!source || (source.mode === 'solo' && source.training)) return [];
+  if (source.mode === 'network') return remoteEmblems.get(source.url) ?? [];
+  if (source.customDeck) return source.customDeck.emblems ?? [];
+  return hasRealDecks ? BUNDLES[source.yourDeckIndex]?.emblems ?? [] : [];
+}
+
+export function useDeckEmblems(source: TableSource | null): EmblemSpec[] {
+  useSyncExternalStore(subscribe, () => version);
+  return deckEmblemsFor(source);
 }

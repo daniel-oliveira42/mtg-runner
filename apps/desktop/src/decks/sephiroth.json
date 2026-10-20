@@ -5443,6 +5443,7 @@
     "afaef788-34d1-460b-b884-9d7ae6ddeb18": "https://cards.scryfall.io/normal/front/d/e/de5afccc-8d42-4bd6-b068-b9ea2361655e.jpg?1783903236",
     "4e0b647a-6e1a-421b-bca9-8d5e346bda80": "https://cards.scryfall.io/normal/front/b/1/b1f73271-b70f-40ae-be64-f8de7805923a.jpg?1783921900",
     "240e85d3-e495-4877-8609-4b4056c402f7": "https://cards.scryfall.io/normal/front/e/e/ee008d81-df28-49a8-917d-44f66527e469.jpg?1783907079",
+    "emblem:e4070954-0ca7-4625-9f00-56f2db1e7cf7:0": "https://cards.scryfall.io/normal/front/0/3/03165625-1cb9-4e7b-85be-df400adc4487.jpg?1783906129",
     "token:thrull-1-1:creature-thrull-b": "https://cards.scryfall.io/normal/front/d/c/dc5604c5-4fff-4bb6-bf6d-69027e4eeb21.jpg?1783915255",
     "token:thrull-1-1": "https://cards.scryfall.io/normal/front/d/c/dc5604c5-4fff-4bb6-bf6d-69027e4eeb21.jpg?1783915255",
     "token:zombie-2-2:creature-zombie-b:1qin87r": "https://cards.scryfall.io/normal/front/b/0/b0d6fd21-48f0-4151-9671-762c25d95592.jpg?1783903573",
@@ -5684,6 +5685,13 @@
       "keywords": [],
       "power": 2,
       "toughness": 2
+    }
+  ],
+  "emblems": [
+    {
+      "name": "Sephiroth, One-Winged Angel Emblem",
+      "text": "Whenever a creature dies, target opponent loses 1 life and you gain 1 life.",
+      "artId": "emblem:e4070954-0ca7-4625-9f00-56f2db1e7cf7:0"
     }
   ],
   "stats": {

@@ -71,6 +71,7 @@ export function artOf(oracleId: OracleId, faceIndex = 0, printId?: PrintId): str
     const printed = faceIndex > 0 ? PRINT_ART_BACK[printId] : PRINT_ART[printId];
     if (printed) return resolveArtSrc(printed);
   }
-  const id = ART[oracleId] ? oracleId : (copiedOracleId(oracleId) ?? tokenArtIdOf(oracleId) ?? oracleId);
+  const source = copiedOracleId(oracleId) ?? oracleId;
+  const id = ART[oracleId] ? oracleId : ART[source] ? source : (tokenArtIdOf(source) ?? source);
   return resolveArtSrc((faceIndex > 0 ? ART_BACK[id] : undefined) ?? ART[id]);
 }

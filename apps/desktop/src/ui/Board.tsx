@@ -34,6 +34,7 @@ import { useDismiss } from './useDismiss';
 import { PopoverPanel, usePopover } from './Popover';
 import { usePileApart } from './pileApart';
 import { dangersOf, dangerTitle } from './danger';
+import { EmblemBadge } from './EmblemArt';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -1071,14 +1072,7 @@ export function PlayerBar({
                   </b>
                 ))}
                 {emblems.map((e) => (
-                  <b key={e.id} className="playerbar__emblem" title={tr("emblema {0}{1}", [e.name, e.text ? `: ${e.text}` : ''])}>
-                    <Icon icon={Award} size={13} />
-                    {onRemoveEmblem && (
-                      <button type="button" onClick={(ev) => (ev.stopPropagation(), onRemoveEmblem(e.id))} title={tr("remover emblema")}>
-                        <Icon icon={X} size={10} />
-                      </button>
-                    )}
-                  </b>
+                  <EmblemBadge key={e.id} emblem={e} onRemove={onRemoveEmblem} />
                 ))}
               </span>
             )}

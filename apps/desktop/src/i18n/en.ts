@@ -1533,4 +1533,5 @@ export const en = {
   "Adicionar": "Add",
   "P/T atual": "Current P/T",
   "vezes conjurado da zona de comando": "casts from command zone",
+  "Emblemas do seu deck": "Emblems from your deck",
 } as const;

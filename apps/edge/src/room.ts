@@ -10,7 +10,7 @@
 import { LinearBot } from '@mtg-runner/ai';
 import type { GameConfig, PlayerController, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { Host, routeSeatMessage, type FromWorker, type HostRing, type HostSnapshot } from '@mtg-runner/host';
-import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPayload, seatDeckTokens, visibleCardIds, type DeckBundle } from './bundles';
+import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPayload, seatDeckEmblems, seatDeckTokens, visibleCardIds, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
 import {
   autoClaim,
@@ -535,7 +535,8 @@ export class Room implements DurableObject {
       if (!token || !seatToken || !timingSafeEqual(token, seatToken)) return Response.json({ error: 'invalid token' }, { status: 403 });
       const visible = this.meta.phase === 'playing' ? visibleCardIds(this.host?.getState() ?? null, seat) : new Set<string>();
       const tokens = seatDeckTokens(this.meta.deckPicks, this.meta.customDecks, seat);
-      return Response.json({ ...seatArtPayload(this.meta.customDecks, seat, visible), tokens });
+      const emblems = seatDeckEmblems(this.meta.deckPicks, this.meta.customDecks, seat);
+      return Response.json({ ...seatArtPayload(this.meta.customDecks, seat, visible), tokens, emblems });
     }
 
     if (request.method === 'POST' && url.pathname === '/claim') {

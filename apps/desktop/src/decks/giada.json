@@ -4881,6 +4881,7 @@
     "b349f018-c20b-48b0-9e65-d5fd56b24b88": "https://cards.scryfall.io/normal/front/f/f/ff4411bc-ed4e-4d54-9e1b-21fc77b0e415.jpg?1783909633",
     "4eb813fd-2d5a-4b02-8193-662681ef4e7d": "https://cards.scryfall.io/normal/front/1/1/114d2180-093b-4838-97ad-badbc8ee50b0.jpg?1783913032",
     "34515b16-c9a4-4f98-8c77-416a7a523407": "https://cards.scryfall.io/normal/front/5/3/537d2b05-3f52-45d6-8fe3-26282085d0c6.jpg?1783915706",
+    "emblem:757a42bb-ac7e-496c-a923-226e2bdcd67b:0": "https://cards.scryfall.io/normal/front/8/7/87dbb0b0-d898-491a-8ed9-efefca04e6e6.jpg?1783933218",
     "token:warrior-1-1:creature-warrior-w:14pm6cr": "https://cards.scryfall.io/normal/front/3/0/3053e02b-7157-4fb6-9427-d64a68ea29c3.jpg?1783909134",
     "token:warrior-1-1": "https://cards.scryfall.io/normal/front/3/0/3053e02b-7157-4fb6-9427-d64a68ea29c3.jpg?1783909134",
     "token:angel-3-3:creature-angel-w:8tvkkk": "https://cards.scryfall.io/normal/front/d/3/d3d8c502-e053-425f-ba40-27a627ca12a0.jpg?1783911529",
@@ -5047,6 +5048,13 @@
       "keywords": [],
       "power": 1,
       "toughness": 1
+    }
+  ],
+  "emblems": [
+    {
+      "name": "Serra the Benevolent Emblem",
+      "text": "If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.",
+      "artId": "emblem:757a42bb-ac7e-496c-a923-226e2bdcd67b:0"
     }
   ],
   "stats": {

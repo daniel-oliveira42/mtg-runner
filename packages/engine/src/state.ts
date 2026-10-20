@@ -138,6 +138,8 @@ export interface Emblem {
   controller: Seat;
   name: string;
   text: string;
+  /** Optional image registry key; absent on older snapshots and custom emblems. */
+  artId?: OracleId;
   /** an emblem's triggered abilities trigger from the command zone (ADR-032) */
   script?: FaceScript;
 }
