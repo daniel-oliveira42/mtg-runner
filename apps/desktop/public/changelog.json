@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.87+394734c",
+    "date": "2026-10-20T04:41:20.030Z",
+    "highlights": [
+      "Segurar Alt sobre uma carta dupla mostra as duas faces, sem precisar transformar"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.86+7c07cda",
     "date": "2026-10-20T04:31:11.984Z",
     "highlights": [],
@@ -233,13 +241,5 @@
       "Na mesa manual, dá para puxar uma seta de qualquer permanente para qualquer outra, só para mostrar"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.57+caaa781",
-    "date": "2026-10-15T21:52:08.537Z",
-    "highlights": [],
-    "fixes": [
-      "Na mesa online, as setas acompanham o scroll do campo e não saem mais de cartas escondidas"
-    ]
   }
 ]
