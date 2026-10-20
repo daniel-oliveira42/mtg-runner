@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.98+2475ca4",
+    "date": "2026-10-20T21:30:35.410Z",
+    "highlights": [
+      "Add localization for skip ahead options and enhance deck section labels"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.97+5408c6b",
     "date": "2026-10-20T21:22:37.145Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "date": "2026-10-18T01:53:14.834Z",
     "highlights": [
       "Na mesa manual, o dano de comandante abre um ajuste no retrato e tira a vida junto, numa linha só no relato"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.68+9a8f184",
-    "date": "2026-10-17T15:03:45.254Z",
-    "highlights": [
-      "Na mesa manual, Começar turno (botão ou U) desvira o que pode, compra 1 e vai para a Principal num gesto só"
     ],
     "fixes": []
   }
