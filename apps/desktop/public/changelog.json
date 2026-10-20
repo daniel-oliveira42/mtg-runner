@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.82+dd49bf4",
+    "date": "2026-10-20T02:48:54.854Z",
+    "highlights": [
+      "Emblemas criados à mão viram carta no campo, com arte e texto, e aceitam marcadores"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.81+6a33b70",
     "date": "2026-10-20T02:18:43.758Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "highlights": [],
     "fixes": [
       "Na Oficina, só dá para salvar ou jogar Goldfish depois de escolher o comandante"
-    ]
-  },
-  {
-    "version": "0.0.52+145535c",
-    "date": "2026-10-15T18:50:46.380Z",
-    "highlights": [],
-    "fixes": [
-      "Na vista do seu campo, muitas cartas param de tremer e a faixa rola de lado"
     ]
   }
 ]
