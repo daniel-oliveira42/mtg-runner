@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.86+7c07cda",
+    "date": "2026-10-20T04:31:11.984Z",
+    "highlights": [],
+    "fixes": [
+      "Na mesa manual, a seta de uma carta rolada para fora do campo não some mais com erro"
+    ]
+  },
+  {
     "version": "0.0.85+f8a94a0",
     "date": "2026-10-20T04:20:04.750Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "highlights": [],
     "fixes": [
       "Na mesa online, as setas acompanham o scroll do campo e não saem mais de cartas escondidas"
-    ]
-  },
-  {
-    "version": "0.0.56+14983cf",
-    "date": "2026-10-15T21:06:20.058Z",
-    "highlights": [],
-    "fixes": [
-      "Na mesa manual, cliques simultâneos em contadores somam, fichas de cores diferentes não se misturam e o controle emprestado volta ao dono"
     ]
   }
 ]
