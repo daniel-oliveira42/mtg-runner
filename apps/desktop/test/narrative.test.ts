@@ -74,6 +74,25 @@ describe('seat-visible facts', () => {
     const flipped = up.steps[0]!.event;
     expect(resolveFact(flipped, project(up.state, 0), project(down.state, 0))!.text).toBe(`Beto vira para cima ${name.name}`);
   });
+  it('a stack note names its source only as the reader sees it', () => {
+    const table = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES, play: 'table',
+      players: [{ name: 'Ana', deck: fixtures.RED_AGGRO }, { name: 'Beto', deck: fixtures.GREEN_STOMPY }] });
+    let s = table.state;
+    while (s.open.length) {
+      const r = s.open[0]!;
+      const choice = r.kind === 'startingRoll' ? { kind: 'startingRoll' as const } : { kind: 'mulligan' as const, keep: true };
+      s = apply(s, { type: 'decide', seat: r.seat, decisionId: r.id, choice }).state;
+    }
+    const card = s.zones[1]!.hand[0]!;
+    const name = (project(s, 1).zones[1]!.hand.find((c) => c.objectId === card) as ObjectView).name;
+    const noted = apply(s, { type: 'manual.stackNote', seat: 1, text: 'Channel: draw two', sourceObjectId: card });
+    expect(noted.error).toBeUndefined();
+    const e = noted.steps[0]!.event;
+    expect(resolveFact(e, project(noted.state, 1), project(s, 1))!.text).toBe(`Beto põe na pilha: Channel: draw two (de ${name})`);
+    expect(resolveFact(e, project(noted.state, 0), project(s, 0))!.text).toBe('Beto põe na pilha: Channel: draw two (de uma carta)');
+    const off = apply(noted.state, { type: 'manual.counter', seat: 1, stackId: noted.state.stack[0]!.stackId });
+    expect(resolveFact(off.steps[0]!.event, project(off.state, 0), project(noted.state, 0))!.text).toBe('Beto tira da pilha: Channel: draw two');
+  });
   it("a card taken from another player's library into their hand is named to the searcher and the owner, not to a third seat", () => {
     const table = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES, play: 'table',
       players: [{ name: 'Ana', deck: fixtures.RED_AGGRO }, { name: 'Beto', deck: fixtures.GREEN_STOMPY }, { name: 'Caio', deck: fixtures.RED_AGGRO }] });

@@ -226,6 +226,10 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
       return e.by === null ? null : tr("{0} limpa as setas da mesa", [nameOf(e.by)]);
     case 'stackReordered':
       return tr("{0} põe {1} na posição {2} da pilha", [nameOf(e.seat), e.name, e.position + 1]);
+    case 'stackNoteAdded':
+      return tr("{0} põe na pilha: {1}", [nameOf(e.seat), e.text]);
+    case 'stackNoteRemoved':
+      return tr("{0} tira da pilha: {1}", [nameOf(e.seat), e.text]);
     case 'permanentsReordered':
       return null;
   }

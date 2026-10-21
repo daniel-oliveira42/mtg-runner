@@ -12,6 +12,7 @@ export const STACK_KIND_LABEL: Record<StackKind, string> = {
   get spell() { return tr("Mágica"); },
   get triggered() { return tr("Gatilho"); },
   get activated() { return tr("Habilidade"); },
+  get note() { return tr("Nota"); },
 };
 
 export interface StackTarget {
@@ -35,7 +36,7 @@ export interface StackEntry {
   scripted: boolean;
   /** the spell itself (rendered as the card), or null for an ability */
   spell: ObjectView | null;
-  /** an ability's source when it is still somewhere visible — for its art */
+  /** an ability's or a note's source when it is still somewhere visible — for its art */
   source: ObjectView | null;
 }
 
@@ -47,7 +48,9 @@ export function stackEntries(view: PlayerView): StackEntry[] {
     const source =
       item.kind === 'spell'
         ? null
-        : ((item.objectId !== null ? byObject(item.objectId) : null) ?? objects.find((o) => o.cardId === item.cardId) ?? null);
+        : ((item.objectId !== null ? byObject(item.objectId) : null) ??
+          (item.cardId !== null ? objects.find((o) => o.cardId === item.cardId) : undefined) ??
+          null);
     return {
       stackId: item.stackId,
       position: i + 1,

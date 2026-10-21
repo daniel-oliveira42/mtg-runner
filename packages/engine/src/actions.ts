@@ -54,7 +54,7 @@ export type Action =
   | { type: 'manual.reveal'; seat: Seat; objectIds: ObjectId[]; to: Seat[] | 'all'; until: 'endOfTurn' | null }
   /** `count` tokens (1–99, default 1) enter at once, in one step */
   | { type: 'manual.createToken'; seat: Seat; token: TokenSpec; count?: number; controller?: Seat }
-  /** remove a stack item without resolving it — the only legal way off the stack (ADR-027) */
+  /** remove a stack item without resolving it — the only legal way off the stack (ADR-027); a note just leaves */
   | { type: 'manual.counter'; seat: Seat; stackId: number; to?: 'graveyard' | 'exile' }
   | { type: 'manual.attach'; seat: Seat; objectId: ObjectId; to: ObjectId | null }
   /** turn a double-faced permanent over, in place (ADR-037: a papelão transform) */
@@ -124,6 +124,12 @@ export type Action =
   | { type: 'manual.clearMarks'; seat: Seat; turn: number }
   /** moves one stack item to `position` counted from the top (0 = top); nothing resolves, nothing else moves */
   | { type: 'manual.reorderStack'; seat: Seat; stackId: number; position: number }
+  /**
+   * puts a free-text item on top of the stack — an ability, a trigger, a copy
+   * of a spell — with an optional source card you can see; it reorders and
+   * leaves (`manual.counter`) like the others and never resolves
+   */
+  | { type: 'manual.stackNote'; seat: Seat; text: string; sourceObjectId?: ObjectId }
   /** lays your permanents out on the table: `objectIds` (one card, or a pile) go right before `before` (`null` = last); display only */
   | { type: 'manual.reorderPermanents'; seat: Seat; objectIds: ObjectId[]; before: ObjectId | null }
   /**

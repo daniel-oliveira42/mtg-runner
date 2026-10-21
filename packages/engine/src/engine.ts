@@ -379,6 +379,8 @@ function objectsActedOn(action: Action): ObjectId[] {
     case 'manual.copyToken':
     case 'manual.grantPlay':
       return [action.objectId];
+    case 'manual.stackNote':
+      return action.sourceObjectId === undefined ? [] : [action.sourceObjectId];
     case 'manual.attach':
       return action.to === null ? [action.objectId] : [action.objectId, action.to];
     case 'manual.reveal':
@@ -428,6 +430,7 @@ function assertHandles(ctx: Ctx, seat: Seat, objectId: ObjectId): void {
 function objectsHandled(action: Action): ObjectId[] {
   switch (action.type) {
     case 'manual.copyToken':
+    case 'manual.stackNote':
       return [];
     case 'manual.attach':
       return [action.objectId];
@@ -435,6 +438,9 @@ function objectsHandled(action: Action): ObjectId[] {
       return objectsActedOn(action);
   }
 }
+
+/** The longest text a stack note holds. */
+const STACK_NOTE_MAX = 200;
 
 /** Gestures that only make sense at a table without priority, payment or combat. */
 const TABLE_ONLY: ReadonlySet<Action['type']> = new Set([
@@ -447,6 +453,7 @@ const TABLE_ONLY: ReadonlySet<Action['type']> = new Set([
   'manual.removeMarks',
   'manual.clearMarks',
   'manual.reorderStack',
+  'manual.stackNote',
   'manual.turnFaceUp',
 ]);
 /** Gestures that only serve the scripted engine — payment, priority windows, combat steps. */
@@ -518,9 +525,9 @@ function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.move
     grantReveal(ctx, o.controller, [action.objectId], 'all', null);
   }
   if (from === 'stack') {
-    // the item comes off as it is — nothing resolves
+    // the item comes off as it is — nothing resolves; a note naming the card stays
     ctx.set((d) => {
-      d.stack = d.stack.filter((s) => s.objectId !== action.objectId);
+      d.stack = d.stack.filter((s) => s.kind === 'note' || s.objectId !== action.objectId);
     });
   }
   const newId = moveCard(ctx, action.objectId, action.to, 'manual', {
@@ -888,13 +895,19 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.counter': {
       const item = ctx.state.stack.find((s) => s.stackId === action.stackId);
       if (!item) throw new Error('no such stack item');
+      if (item.kind === 'note') {
+        ctx.emit({ type: 'stackNoteRemoved', seat: action.seat, stackId: item.stackId, text: item.name }, (d) => {
+          d.stack = d.stack.filter((s) => s.stackId !== item.stackId);
+        });
+        return;
+      }
       const to = action.to ?? 'graveyard';
       ctx.emit({ type: 'spellCountered', stackId: item.stackId, name: item.name, controller: item.controller, to }, (d) => {
         d.stack = d.stack.filter((s) => s.stackId !== action.stackId);
         d.turn.passed = [];
       });
       if (item.kind === 'spell' && item.objectId !== null && ctx.obj(item.objectId)) {
-        if (isCommanderCard(ctx.state, item.cardId)) putInGraveyardOrCommandZone(ctx, item.objectId, 'counter');
+        if (isCommanderCard(ctx.state, item.cardId!)) putInGraveyardOrCommandZone(ctx, item.objectId, 'counter');
         else moveCard(ctx, item.objectId, to, 'counter');
       }
       return;
@@ -1100,7 +1113,7 @@ function handleManual(ctx: Ctx, action: Action): void {
       const from = ctx.obj(objectId)!.zone;
       if (from === 'command') throw new Error('already in the command zone');
       if (from === 'stack') ctx.set((d) => {
-        d.stack = d.stack.filter((s) => s.objectId !== objectId);
+        d.stack = d.stack.filter((s) => s.kind === 'note' || s.objectId !== objectId);
       });
       moveCard(ctx, objectId, 'command', 'commanderReturn', { manual: true });
       return;
@@ -1154,6 +1167,33 @@ function handleManual(ctx: Ctx, action: Action): void {
       ctx.emit({ type: 'stackReordered', seat: action.seat, stackId: item.stackId, name: item.name, position: action.position }, (d) => {
         const [moved] = d.stack.splice(from, 1);
         d.stack.splice(to, 0, moved!);
+      });
+      return;
+    }
+    case 'manual.stackNote': {
+      const text = typeof action.text === 'string' ? action.text.trim() : '';
+      if (!text) throw new Error('a stack note needs some text');
+      if (text.length > STACK_NOTE_MAX) throw new Error(`a stack note holds at most ${STACK_NOTE_MAX} characters`);
+      const source = action.sourceObjectId ?? null;
+      if (source !== null && !ctx.obj(source)) throw new Error('no such object');
+      const stackId = ctx.state.counters.stackItem;
+      ctx.emit({ type: 'stackNoteAdded', seat: action.seat, stackId, text, sourceObjectId: source }, (d) => {
+        d.counters.stackItem++;
+        d.stack.push({
+          stackId,
+          kind: 'note',
+          controller: action.seat,
+          name: text,
+          description: '',
+          objectId: source,
+          cardId: null,
+          scripted: false,
+          permanent: false,
+          effect: null,
+          targetSpecs: [],
+          targets: [],
+          x: 0,
+        });
       });
       return;
     }

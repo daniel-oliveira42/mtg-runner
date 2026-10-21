@@ -11,8 +11,8 @@ import { plural, tr, useLanguage } from '../i18n';
 import { HorizontalScroll } from './HorizontalScroll';
 import { motion } from 'motion/react';
 import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { ArrowRight, Award, Ban, Castle, Crown, GripVertical, Link, RotateCw, Sparkles, TriangleAlert, X, Zap } from 'lucide-react';
+import { hidesFace, MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
+import { ArrowRight, Award, Ban, Castle, Crown, GripVertical, Link, RotateCw, Sparkles, StickyNote, TriangleAlert, X, Zap } from 'lucide-react';
 import { PLAYER_COUNTER_ICON } from './playerCounters';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
@@ -79,6 +79,8 @@ export interface ZoneProps {
   onHandDragOut?: (objectId: ObjectId, e: PointerEvent, rect: DOMRect, grab: { x: number; y: number }) => void;
   /** the hand-played table: put a stack item at `position` from the top (0 = top) */
   onReorderStack?: (stackId: number, position: number) => void;
+  /** the hand-played table: a text item on top of the stack, from no card (StackDock.tsx) */
+  onStackNote?: (text: string) => void;
   /** the hand-played table: lay your own permanents out — `objectIds` (a card or a pile) go right before `before` (`null` = last) */
   onReorderPermanents?: (objectIds: ObjectId[], before: ObjectId | null) => void;
   /** the hand-played table: a reorder in your section of the field left it and becomes a move (useTableGestures.ts) */
@@ -738,7 +740,8 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
   return (
     <ol className="stack" ref={listRef}>
       {entries.map((e, i) => {
-        const art = e.source ? artOf(e.source.oracleId, e.source.faceIndex, e.source.printId) : undefined;
+        const art = e.source && !hidesFace(e.source) ? artOf(e.source.oracleId, e.source.faceIndex, e.source.printId) : undefined;
+        const note = e.kind === 'note';
         const hoverSource =
           e.source && onHoverCard ? () => onHoverCard({ card: e.source!, def: view.defs[e.source!.oracleId], art }) : undefined;
         return (
@@ -782,7 +785,7 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
                 <CardBox {...cardProps(e.spell, view, interaction, layoutIdFor(e.spell), onHoverCard, blockDrag, attackDrag, onCardMenu)} dimmed={false} compact />
               ) : (
                 <span className="stack__art" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
-                  <Icon icon={e.kind === 'triggered' ? Zap : Sparkles} size={14} />
+                  <Icon icon={note ? StickyNote : e.kind === 'triggered' ? Zap : Sparkles} size={14} />
                 </span>
               )}
             </div>
@@ -798,6 +801,7 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
                 {!e.scripted && view.play !== 'table' && <em className="stack__paper">{tr("papelão")}</em>}
               </div>
               {e.description && <div className="stack__desc">{e.description}</div>}
+              {note && e.source && <div className="stack__desc">{tr("de {0}", [cardName(e.source)])}</div>}
               {(e.targets.length > 0 || e.x > 0) && (
                 <div className="stack__targets">
                   <Icon icon={ArrowRight} size={12} />
@@ -814,11 +818,11 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
               <button
                 type="button"
                 className="btn-icon stack__counter"
-                title={tr("Anular {0} — sai da stack sem resolver", [e.name])}
-                aria-label={tr("anular {0}", [e.name])}
+                title={note ? tr("Tirar da pilha — nada resolve") : tr("Anular {0} — sai da stack sem resolver", [e.name])}
+                aria-label={note ? tr("tirar {0} da pilha", [e.name]) : tr("anular {0}", [e.name])}
                 onClick={() => onCounterStack(e.stackId)}
               >
-                <Icon icon={Ban} size={14} />
+                <Icon icon={note ? X : Ban} size={14} />
               </button>
             )}
           </motion.li>

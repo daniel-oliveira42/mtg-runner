@@ -243,9 +243,10 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
   const battlefield = displayOrder(state.battlefield, state.boardOrder).map((id) =>
     viewer === 'god' || seesObject(state, id, viewer) ? seen(objectView(state, id)) : faceDownView(state, id),
   );
+  // a note's source is only pointed at, never shown through the item: it may be face down by now
   const stack = state.stack.map((item) => ({
     ...item,
-    spell: item.objectId !== null && state.objects[item.objectId] ? seen(objectView(state, item.objectId)) : null,
+    spell: item.kind !== 'note' && item.objectId !== null && state.objects[item.objectId] ? seen(objectView(state, item.objectId)) : null,
   }));
 
   const players: PlayerPublic[] = state.players.map((p) => ({
