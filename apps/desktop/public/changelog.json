@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.108+0fe42dd",
+    "date": "2026-10-21T05:25:37.858Z",
+    "highlights": [
+      "Dá para pôr na pilha um item de texto, como gatilho, habilidade ou cópia de mágica"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.107+0252b7f",
     "date": "2026-10-21T04:58:50.246Z",
     "highlights": [
@@ -233,14 +241,6 @@
     "date": "2026-10-20T00:53:58.578Z",
     "highlights": [
       "Optimize animation queue and UI components for performance"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.78+a4961a1",
-    "date": "2026-10-19T23:07:18.631Z",
-    "highlights": [
-      "Enhance life management and counter adjustments in UI"
     ],
     "fixes": []
   }
