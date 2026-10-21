@@ -50,6 +50,7 @@ export interface ZoneDrop {
 
 export const ZONE_DROPS: readonly ZoneDrop[] = [
   { key: 'battlefield', zone: 'battlefield', get label() { return tr("Campo"); } },
+  { key: 'battlefield-down', zone: 'battlefield', faceDown: true, get label() { return tr("Campo, virada para baixo"); } },
   { key: 'hand', zone: 'hand', get label() { return tr("Mão"); } },
   { key: 'graveyard', zone: 'graveyard', get label() { return tr("Cemitério"); } },
   { key: 'exile', zone: 'exile', get label() { return tr("Exílio"); } },

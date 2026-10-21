@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import { withLanguage, type Language, type MessageDescriptor } from '../i18n';
 /** Seat-scoped, client-only facts. Views are used at arrival, never archived. */
-import type { CardDefinition, GameEvent, ObjectView, PlayerView, Seat, Target, Viewer, Zone } from '@mtg-runner/engine';
+import { FACE_DOWN_ORACLE, type CardDefinition, type GameEvent, type ObjectView, type PlayerView, type Seat, type Target, type Viewer, type Zone } from '@mtg-runner/engine';
 import type { ViewStep } from './protocol';
 import { describeEvent } from '../ui/format';
 import { describeModifier } from '../ui/statusItems';
@@ -203,9 +203,11 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
   const now = visibleObjects(view);
   const before = visibleObjects(previous?.viewer === view?.viewer ? previous : null);
   const object = (id: number) => now.get(id) ?? before.get(id) ?? known.get(id);
+  // a face-down permanent this seat may not look at: no card to link, only what it is
+  const faceHidden = (o: ObjectView | KnownCard | undefined) => o?.oracleId === FACE_DOWN_ORACLE;
   const cardOf = (id: number): FactCard | null => {
     const o = object(id);
-    return o ? factCard(o) : null;
+    return o && !faceHidden(o) ? factCard(o) : null;
   };
   const named = (label: string, id?: number | null): string | FactCard => {
     if (id != null) {
@@ -229,7 +231,8 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
     }
     return label;
   };
-  const labelOf = (id: number): string | FactCard => cardOf(id) ?? object(id)?.name ?? tr("uma carta");
+  const labelOf = (id: number): string | FactCard =>
+    cardOf(id) ?? (faceHidden(object(id)) ? tr("uma carta virada para baixo") : object(id)?.name) ?? tr("uma carta");
   const player = (seat: Seat) => view?.players[seat]?.name ?? previous?.players[seat]?.name ?? tr("Assento {0}", [seat]);
   const target = (t: Target): string | FactCard => (t.kind === 'player' ? player(t.seat) : labelOf(t.objectId));
   const targetName = (t: Target) => {
@@ -254,7 +257,7 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
           (e.from === 'stack' && ['resolve', 'counter', 'fizzle'].includes(e.reason))) return null;
       // A new hidden object must not inherit a name via a physical card ID.
       const card = now.get(e.newObjectId) ?? (e.oldObjectId === null ? undefined : before.get(e.oldObjectId) ?? known.get(e.oldObjectId));
-      const label: string | FactCard = card ? factCard(card) : tr("uma carta");
+      const label: string | FactCard = !card ? tr("uma carta") : faceHidden(card) ? tr("uma carta virada para baixo") : factCard(card);
       if (e.reason === 'draw') {
         const drawn = now.get(e.newObjectId);
         built = factLine([tr("{0} compra ", [player(e.owner)]), drawn ? factCard(drawn) : tr("uma carta")]);
@@ -267,6 +270,7 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
           e.ceased
             ? tr("deixa o campo e deixa de existir")
             : tr("{0}vai para {1}", [e.from ? tr("sai de {0} e ", [zones[e.from]]) : '', zones[e.to]]),
+          e.faceDown && e.to === 'battlefield' && !faceHidden(card) ? tr(" virada para baixo") : '',
           reasons[e.reason] ? ` (${reasons[e.reason]})` : '',
         ]);
       }
@@ -405,6 +409,9 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
       break;
     case 'transformed':
       built = factLine([tr("Transforma: "), named(e.name)]);
+      break;
+    case 'turnedFaceUp':
+      built = factLine([tr("{0} vira para cima ", [player(e.seat)]), named(e.name, e.objectId)]);
       break;
     case 'marksAdded': {
       // table arrows: "A marca: Urso ataca Bia; Lobo bloqueia Urso; Anel aponta para Lobo"

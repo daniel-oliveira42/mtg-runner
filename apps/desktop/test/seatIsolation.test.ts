@@ -11,11 +11,11 @@
  *
  * Both play modes: the scripted game above, and the hand-played table, where
  * the test itself drives the gestures that move hidden cards (draw, search,
- * face-down exile, a card put on top). In both, every event a seat receives
+ * face-down exile, a card put on top, a face-down permanent). In both, every event a seat receives
  * is checked against what that seat sees, and no message carries the seed.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { findVisibleObject, isFullDecision, type Action, type GameConfig, type GameEvent, type PlayerView, type Seat } from '@mtg-runner/engine';
+import { findVisibleObject, hidesFace, isFullDecision, type Action, type GameConfig, type GameEvent, type PlayerView, type Seat } from '@mtg-runner/engine';
 import { LinearBot } from '@mtg-runner/ai';
 import { Host } from '../src/game/host';
 import { MemoryServer, MemoryWebSocket } from './support/memoryTransport';
@@ -135,6 +135,13 @@ class AutoClient {
         this.violations.push(`seat ${this.seat}: saw seat ${other}'s hand contents`);
       }
     }
+    // another seat's face-down permanent: a nameless 2/2, no card, oracle or print id
+    for (const o of view.battlefield) {
+      if (!o.faceDown || o.controller === this.seat || this.granted.has(o.objectId)) continue;
+      if (!hidesFace(o) || o.name !== '' || o.cardId >= 0 || o.printId !== undefined) {
+        this.violations.push(`seat ${this.seat}: saw the face of seat ${o.controller}'s face-down permanent ${o.objectId}`);
+      }
+    }
   }
 
   /** Full DecisionRequest only for the decider; PendingSummary (no options) for everyone else. */
@@ -201,7 +208,7 @@ describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo
     for (const c of clients) expect(c.moves.some((e) => e.cardId === null)).toBe(true);
   }, 60000);
 
-  it('the hand-played table hides mulligans, draws, searches, face-down exiles and tucks from the other seats', async () => {
+  it('the hand-played table hides mulligans, draws, searches, face-down exiles, tucks and face-down permanents from the other seats', async () => {
     const base = tableConfig(7, 0);
     const config: GameConfig = { ...base, play: 'table', players: base.players.map(({ manualAllowed: _, ...p }) => p) };
     const host = new Host({});
@@ -219,12 +226,14 @@ describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo
     clients[1]!.act({ type: 'manual.searchLibrary', seat: 1 });
     clients[2]!.act({ type: 'manual.moveCard', seat: 2, objectId: hand(2)[0]!, to: 'exile', faceDown: true });
     clients[3]!.act({ type: 'manual.moveCard', seat: 3, objectId: hand(3)[0]!, to: 'library', position: 'top' });
+    clients[0]!.act({ type: 'manual.moveCard', seat: 0, objectId: hand(0)[1]!, to: 'battlefield', faceDown: true });
 
     const gestures: [Seat, (e: CardMoved) => boolean][] = [
       [0, (e) => e.reason === 'draw' && e.to === 'hand' && e.from === 'library'],
       [1, (e) => e.reason === 'search' && e.to === 'hand'],
       [2, (e) => e.from === 'hand' && e.to === 'exile'],
       [3, (e) => e.from === 'hand' && e.to === 'library'],
+      [0, (e) => e.from === 'hand' && e.to === 'battlefield' && !!e.faceDown],
     ];
     // every gesture after the deal, as each seat received it
     const after = (c: AutoClient, owner: Seat, match: (e: CardMoved) => boolean) =>

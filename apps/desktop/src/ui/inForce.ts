@@ -8,6 +8,7 @@ import { tr } from '../i18n';
  */
 import type { Modifier, ObjectView, PlayerView, Seat } from '@mtg-runner/engine';
 import { describeModifier } from './statusItems';
+import { cardName } from './cardFaces';
 
 export type EffectKind = 'turn' | 'play' | 'designation' | 'lasting';
 
@@ -50,8 +51,8 @@ export function activeEffects(view: PlayerView): ActiveEffect[] {
   for (const o of view.battlefield) {
     const turn = o.modifiers.filter((m) => m.until === 'endOfTurn');
     const lasting = o.modifiers.filter((m) => m.until === null);
-    if (turn.length) out.push({ key: `t${o.objectId}`, kind: 'turn', label: o.name, detail: modifierText(turn), card: o, hue: o.controller });
-    if (lasting.length) out.push({ key: `l${o.objectId}`, kind: 'lasting', label: o.name, detail: modifierText(lasting), card: o, hue: o.controller });
+    if (turn.length) out.push({ key: `t${o.objectId}`, kind: 'turn', label: cardName(o), detail: modifierText(turn), card: o, hue: o.controller });
+    if (lasting.length) out.push({ key: `l${o.objectId}`, kind: 'lasting', label: cardName(o), detail: modifierText(lasting), card: o, hue: o.controller });
   }
 
   for (const z of view.zones) {

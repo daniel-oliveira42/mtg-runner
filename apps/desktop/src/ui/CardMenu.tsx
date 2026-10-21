@@ -34,6 +34,7 @@ import { describeModifier, KEYWORD_LABEL } from './statusItems';
 import { statusIcon } from './CardStatus';
 import { Icon } from './Icon';
 import { handlesCard } from './ownSide';
+import { cardName } from './cardFaces';
 
 export interface CardMenuAt {
   objectId: ObjectId;
@@ -62,6 +63,14 @@ export function canOpenCardMenu(view: PlayerView, seat: Seat, card: ObjectView):
 
 /** The hand-played table only: put a card on the stack by hand — nothing resolves it. */
 export const STACK_MOVE: { label: string; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean } = { get label() { return tr("Pilha"); }, to: 'stack' };
+
+/** The hand-played table only: morph, manifest, disguise, cloak — a nameless 2/2 only you look at. */
+export const FACE_DOWN_MOVE: { label: string; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean } = { get label() { return tr("Campo, virada para baixo"); }, to: 'battlefield', faceDown: true };
+
+/** The moves a menu offers: the table adds the face-down battlefield and the stack. */
+export function menuMoves(tableMode: boolean): { label: string; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean }[] {
+  return tableMode ? [MOVES[0]!, FACE_DOWN_MOVE, ...MOVES.slice(1), STACK_MOVE] : MOVES;
+}
 
 export const MOVES: { label: string; to: ManualZone; position?: 'top' | 'bottom'; faceDown?: boolean }[] = [
   { get label() { return tr("Campo"); }, to: 'battlefield' },
@@ -307,7 +316,7 @@ export function CardMenu({
     >
       <div className="card-menu__head">
         <span className="card-menu__head-row">
-          <span className="card-menu__name">{card.name}</span>
+          <span className="card-menu__name">{cardName(card)}</span>
           {onToggleBatch && mine && (
             <button
               type="button"
@@ -433,7 +442,7 @@ export function CardMenu({
           {mine && submenu(
             'move',
             tr("Mover para"),
-            [...MOVES, ...(view.play === 'table' ? [STACK_MOVE] : [])].filter((m) => m.to !== card.zone).map((m) =>
+            menuMoves(tableMode).filter((m) => m.to !== card.zone).map((m) =>
               item(
                 `move-${m.to}${m.faceDown ? '-facedown' : ''}${m.position ? `-${m.position}` : ''}`,
                 m.label,
@@ -451,7 +460,7 @@ export function CardMenu({
             ),
           )}
 
-          {card.zone !== 'hand' &&
+          {card.zone !== 'hand' && !(onBf && card.faceDown) &&
             (creature
               ? submenu(
                   'copy',
@@ -486,7 +495,7 @@ export function CardMenu({
               card.attachedTo === null ? tr("Anexar a") : tr("Anexada a"),
               <>
                 {hosts.map((h) =>
-                  item(String(h.objectId), h.name, () => once({ type: 'manual.attach', seat: you, objectId: id, to: h.objectId }), {
+                  item(String(h.objectId), cardName(h), () => once({ type: 'manual.attach', seat: you, objectId: id, to: h.objectId }), {
                     inSub: true,
                     hint: view.players[h.controller]?.name,
                     className: h.objectId === card.attachedTo ? 'is-picked' : undefined,
@@ -513,7 +522,12 @@ export function CardMenu({
                 ),
             )}
 
-          {mine && onBf && (def?.faces.length ?? 1) > 1 &&
+          {mine && onBf && card.faceDown &&
+            item('turn-face-up', tr("Virar para cima"), () => once({ type: 'manual.turnFaceUp', seat: you, objectId: id }), {
+              get title() { return tr("mostra a carta a todos; ela continua no campo"); },
+              kbd: 'transform',
+            })}
+          {mine && onBf && !card.faceDown && (def?.faces.length ?? 1) > 1 &&
             item('transform', tr("Transformar"), () => once({ type: 'manual.transform', seat: you, objectId: id }), { kbd: 'transform' })}
 
           {mine && onBf && (stuck.length > 0

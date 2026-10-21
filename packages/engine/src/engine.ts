@@ -358,7 +358,9 @@ function runSequence(ctx: Ctx, action: Extract<Action, { type: 'manual.sequence'
  * missing object passes, so each gesture keeps its own "gone" answer.
  */
 function assertSees(ctx: Ctx, seat: Seat, objectId: ObjectId): void {
-  if (ctx.obj(objectId) && !seesObject(ctx.state, objectId, seat)) throw new Error('cannot act on a card you cannot see');
+  const o = ctx.obj(objectId);
+  // a face-down permanent is still on the table to attach to or aim at — only its face is hidden
+  if (o && o.zone !== 'battlefield' && !seesObject(ctx.state, objectId, seat)) throw new Error('cannot act on a card you cannot see');
 }
 
 /** The objects a manual gesture touches. Moves check each card in `moveCardManually`, so a batch refuses one card at a time. */
@@ -373,6 +375,7 @@ function objectsActedOn(action: Action): ObjectId[] {
     case 'manual.removeModifier':
     case 'manual.transform':
     case 'manual.setController':
+    case 'manual.turnFaceUp':
     case 'manual.copyToken':
     case 'manual.grantPlay':
       return [action.objectId];
@@ -444,6 +447,7 @@ const TABLE_ONLY: ReadonlySet<Action['type']> = new Set([
   'manual.removeMarks',
   'manual.clearMarks',
   'manual.reorderStack',
+  'manual.turnFaceUp',
 ]);
 /** Gestures that only serve the scripted engine — payment, priority windows, combat steps. */
 const SCRIPTED_ONLY: ReadonlySet<Action['type']> = new Set(['manual.addMana', 'manual.produceMana', 'manual.addCombat', 'manual.grantPlay']);
@@ -492,7 +496,14 @@ function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.move
   if ((from === 'stack' || action.to === 'stack') && ctx.state.play !== 'table') throw new Error('cannot move a spell off the stack manually');
   if (from === 'stack' && action.to === 'stack') throw new Error('already on the stack');
   const owner = ctx.state.cards[o.cardId]!.owner;
-  if (action.faceDown && action.to !== 'exile') throw new Error('only exile can hold a face-down card');
+  if (action.faceDown && action.to !== 'exile' && !(action.to === 'battlefield' && ctx.state.play === 'table')) {
+    throw new Error('only exile, or the battlefield at the table, can hold a face-down card');
+  }
+  // CR 708.9: a face-down permanent leaving the battlefield is revealed — shown
+  // to everyone before it lands where they could not see it
+  if (from === 'battlefield' && o.faceDown && (action.to === 'hand' || action.to === 'library' || (action.to === 'exile' && action.faceDown))) {
+    grantReveal(ctx, o.controller, [action.objectId], 'all', null);
+  }
   if (from === 'stack') {
     // the item comes off as it is — nothing resolves
     ctx.set((d) => {
@@ -892,6 +903,7 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.transform': {
       const o = ctx.obj(action.objectId);
       if (!o || o.zone !== 'battlefield') throw new Error('only a permanent on the battlefield can transform');
+      if (o.faceDown) throw new Error('turn it face up first');
       const def = ctx.state.defs[ctx.state.cards[o.cardId]!.oracleId];
       if (!def || def.faces.length < 2) throw new Error('only a double-faced card can transform');
       const faceIndex = o.faceIndex === 0 ? 1 : 0;
@@ -908,6 +920,16 @@ function handleManual(ctx: Ctx, action: Action): void {
       if (o.controller === action.controller) return;
       ctx.emit({ type: 'controllerChanged', objectId: action.objectId, controller: action.controller }, (d) => {
         d.objects[action.objectId]!.controller = action.controller;
+      });
+      return;
+    }
+    case 'manual.turnFaceUp': {
+      const o = ctx.obj(action.objectId);
+      if (!o || o.zone !== 'battlefield') throw new Error('only a permanent on the battlefield turns face up');
+      if (!o.faceDown) throw new Error('already face up');
+      const def = ctx.state.defs[ctx.state.cards[o.cardId]!.oracleId]!;
+      ctx.emit({ type: 'turnedFaceUp', seat: action.seat, objectId: action.objectId, cardId: o.cardId, name: (def.faces[o.faceIndex] ?? def.faces[0])!.name }, (d) => {
+        delete d.objects[action.objectId]!.faceDown;
       });
       return;
     }
@@ -988,6 +1010,8 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.copyToken': {
       const o = ctx.obj(action.objectId);
       if (!o || o.zone === 'library' || o.zone === 'stack') throw new Error('can only copy a card you can see');
+      // the copy would carry the face's name and art (`copySpec`)
+      if (o.faceDown && o.zone === 'battlefield') throw new Error('cannot copy a face-down permanent');
       const count = action.count ?? 1;
       if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error('copy 1 to 20 times');
       const spec = copySpec(ctx.state, o, action.overrides ?? {});

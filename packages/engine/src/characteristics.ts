@@ -39,7 +39,26 @@ export function defOf(state: GameState, obj: GameObject): CardDefinition {
   return def;
 }
 
+/**
+ * A face-down permanent is a 2/2 creature with no name, no text, no subtypes
+ * and no mana cost (CR 708.2) — morph, manifest, disguise, cloak alike. The
+ * table plays the abilities its face-down form grants by hand.
+ */
+export const FACE_DOWN_FACE: CardFace = {
+  name: '',
+  typeLine: 'Creature',
+  supertypes: [],
+  types: ['Creature'],
+  subtypes: [],
+  colors: [],
+  power: 2,
+  toughness: 2,
+  keywords: [],
+  oracleText: '',
+};
+
 export function faceOf(state: GameState, obj: GameObject): CardFace {
+  if (obj.faceDown && obj.zone === 'battlefield') return FACE_DOWN_FACE;
   const def = defOf(state, obj);
   const face = (def.faces[obj.faceIndex] ?? def.faces[0]) as CardFace;
   // Table mode reads no script: statics, keywords granted by script and the

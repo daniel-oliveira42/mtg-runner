@@ -21,6 +21,7 @@ import type { TableGesture } from './useTableGestures';
 import type { TableGestureStore } from './tableGestureStore';
 import { MarkArrows, type MarkPreview } from './CombatArrows';
 import { bandLabel, bandOf, dropMovesAny, MARK_DROP_LABEL, markDropKey, transferSummary, ZONE_DROPS } from './tableGestures';
+import { cardName } from './cardFaces';
 
 function sourcesOf(view: PlayerView, ids: readonly number[]): ObjectView[] {
   return ids.map((id) => menuCard(view, id)).filter((c): c is ObjectView => !!c);
@@ -117,7 +118,7 @@ export function TableDragLayer({ view, you, store }: { view: PlayerView; you: Se
     drop?.kind === 'zone'
       ? transferSummary(view, you, cards, drop.drop)
       : drop?.kind === 'attach'
-        ? tr("Encaixar em {0}", [host?.name ?? tr("criatura")])
+        ? tr("Encaixar em {0}", [host ? cardName(host) : tr("criatura")])
         : drop?.kind === 'detach'
           ? tr("Soltar equipamento")
           : cards.length > 1

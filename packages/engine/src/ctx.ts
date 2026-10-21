@@ -257,7 +257,8 @@ export function moveCard(
   const rememberSource = lastKnown && referencedSources(ctx.state).has(objectId);
   const attached = from === 'battlefield' ? ctx.state.battlefield.filter((id) => ctx.state.objects[id]?.attachedTo === objectId) : [];
   const ceased = card.isToken && to !== 'battlefield';
-  const enteringIsCreature = to === 'battlefield' && computeCharacteristics(ctx.state, obj).isCreature;
+  const faceDown = !!opts.faceDown && (to === 'exile' || to === 'battlefield');
+  const enteringIsCreature = to === 'battlefield' && (faceDown || computeCharacteristics(ctx.state, obj).isCreature);
   // CR 711.8: a double-faced card enters with its front face up unless told otherwise.
   const faceIndex = to === 'battlefield' || to === 'stack' ? (opts.faceIndex ?? 0) : 0;
   const entry = to === 'battlefield' ? entryTapped(ctx.state, obj, controller, faceIndex) : { tapped: false, ask: false, forced: false };
@@ -277,6 +278,7 @@ export function moveCard(
       reason,
       ...(ceased ? { ceased: true } : {}),
       ...(opts.manual ? { manual: true } : {}),
+      ...(faceDown ? { faceDown: true as const } : {}),
     },
     (d) => {
       d.counters.object++;
@@ -301,7 +303,7 @@ export function moveCard(
           controller,
           faceIndex,
           tapped: entry.tapped || (to === 'battlefield' && !!opts.tapped),
-          ...(to === 'exile' && opts.faceDown ? { faceDown: true } : {}),
+          ...(faceDown ? { faceDown: true } : {}),
           enteredFrom: opts.enteredFrom ?? from,
           summoningSick: enteringIsCreature,
           damage: 0,

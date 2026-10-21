@@ -206,6 +206,8 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
       return tr("emblema removido");
     case 'transformed':
       return tr("transforma: {0}", [e.name]);
+    case 'turnedFaceUp':
+      return `${tr("{0} vira para cima ", [nameOf(e.seat)])}${e.name}`;
     case 'cardsMovedBatch':
       return e.failed.length === 0
         ? null

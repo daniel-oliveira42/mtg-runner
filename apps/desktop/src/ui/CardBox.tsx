@@ -10,7 +10,7 @@ import { tr } from '../i18n';
  */
 import { motion } from 'motion/react';
 import { useRef, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
+import { hidesFace, type CardDefinition, type ObjectView } from '@mtg-runner/engine';
 import { Minus, Plus, RotateCcw, RotateCw, X } from 'lucide-react';
 import { manaSymbols } from './format';
 import { Icon } from './Icon';
@@ -21,7 +21,7 @@ import { useHandPlayed, useShowsScriptSplit } from './playMode';
 import { isRepeatClick } from './tableGestures';
 import { EditableNumber } from './EditableNumber';
 import { usePtPreview } from './ptPreview';
-import { otherFaceIndexes } from './cardFaces';
+import { cardName, otherFaceIndexes } from './cardFaces';
 import { seeTouch, useTouchedBy } from '../game/touches';
 import { markArtFailed, useArtFailed } from './artFailures';
 
@@ -116,12 +116,17 @@ export function CardBox({
   const touched = touchedBy !== null && !reference;
   // a scan that failed to load is the text frame until a background retry gets it
   const artFailed = useArtFailed(art);
-  const scan = artFailed ? undefined : art;
+  // face down on the battlefield: its controller sees the face, the others the back
+  const faceDown = !!card.faceDown && card.zone === 'battlefield';
+  const hidden = hidesFace(card);
+  const scan = hidden ? '/card-back.jpg' : artFailed ? undefined : art;
+  const name = cardName(card);
 
   const cls = [
     'card',
     scan ? 'card--art' : 'card--text',
     compact ? 'card--compact' : '',
+    faceDown && !hidden ? 'card--facedown' : '',
     !reference && card.tapped ? 'card--tapped' : '',
     card.attachedTo !== null ? 'card--attached' : '',
     hue !== undefined ? 'card--foreign' : '',
@@ -211,17 +216,17 @@ export function CardBox({
           <>
             {/* what shows until the Scryfall image arrives (it paints over this) */}
             <span className="card__placeholder" aria-hidden>
-              <b>{card.name}</b>
+              <b>{name}</b>
               <i>{card.types.join(' ')}</i>
             </span>
-            <img className="card__art" src={scan} alt={card.name} draggable={false} loading="lazy"
+            <img className="card__art" src={scan} alt={name} draggable={false} loading="lazy"
               onError={() => markArtFailed(scan)} />
-            {settings.showCardNameOverlay && <span className="card__name-overlay">{card.name}</span>}
+            {settings.showCardNameOverlay && !hidden && <span className="card__name-overlay">{name}</span>}
           </>
         ) : (
           <div className="card__text" title={artFailed ? tr("arte indisponível") : undefined}>
             <div className="card__head">
-              <span className="card__name">{card.name}</span>
+              <span className="card__name">{name}</span>
               <span className="card__cost">
                 {cost.map((s, i) => (
                   <i key={i} className={`pip pip--${s}`}>
@@ -251,6 +256,11 @@ export function CardBox({
         )}
         <CardStatus card={card} compact={compact} />
         {card.isToken && <span className="card__tag">{tr("ficha")}</span>}
+        {faceDown && (
+          <span className="card__tag card__tag--facedown" title={hidden ? undefined : tr("os outros veem um 2/2 virado para baixo")}>
+            {tr("virada para baixo")}
+          </span>
+        )}
         {!card.scripted && scriptSplit && <span className="card__tag card__tag--paper">{tr("papelão")}</span>}
         {!reference && card.tapped && card.zone === 'battlefield' && (
           <span className="card__tapmark" aria-label={tr("virado")}>
