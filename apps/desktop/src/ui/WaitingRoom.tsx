@@ -9,6 +9,7 @@ import { useConfirmation } from './Confirmation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { edgeHttpError } from '../game/edgeHttp';
+import { LobbyLifetime } from '../game/lobbyLifetime';
 import {
   buildClientInvite,
   forgetClaimedSeat,
@@ -157,6 +158,7 @@ export function WaitingRoom({
   });
   const [claimed, setClaimed] = useState<ClaimedSeat | null>(() => loadClaimedSeat(roomId));
   const [error, setError] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
   const [starting, setStarting] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -187,8 +189,13 @@ export function WaitingRoom({
   const autoClaimed = useRef(false);
   const claimedRef = useRef<ClaimedSeat | null>(claimed);
   const socketRef = useRef<WebSocket | null>(null);
-  const reconnectTimer = useRef<number | null>(null);
   const intentionalClose = useRef(false);
+  const [lifetime] = useState(() => new LobbyLifetime(() => {
+    intentionalClose.current = true;
+    setExpired(true);
+    socketRef.current?.close();
+    socketRef.current = null;
+  }));
 
   const roomInvite = buildClientInvite(window.location.origin, window.location.pathname, roomId, lobbyToken);
   const roomApi = `${edgeUrl}/rooms/${roomId}`;
@@ -201,13 +208,10 @@ export function WaitingRoom({
 
   const enterTable = useCallback(
     (mine: ClaimedSeat) => {
-      if (joined.current) return;
+      if (joined.current || lifetime.expired) return;
       joined.current = true;
       intentionalClose.current = true;
-      if (reconnectTimer.current !== null) {
-        window.clearTimeout(reconnectTimer.current);
-        reconnectTimer.current = null;
-      }
+      lifetime.stop();
       try {
         socketRef.current?.close();
       } catch {
@@ -220,11 +224,12 @@ export function WaitingRoom({
         seat: mine.seat,
       });
     },
-    [onJoin],
+    [lifetime, onJoin],
   );
 
   const applyLobby = useCallback(
     (data: LobbyState, join?: ClaimedSeat | null) => {
+      if (lifetime.expired) return;
       setLobby({
         ...data,
         catalog: data.catalog ?? [],
@@ -242,12 +247,12 @@ export function WaitingRoom({
         enterTable(resolved);
       }
     },
-    [enterTable],
+    [enterTable, lifetime],
   );
 
   const connectLobbyWs = useCallback(
     (mine: ClaimedSeat) => {
-      if (joined.current || intentionalClose.current) return;
+      if (joined.current || intentionalClose.current || lifetime.expired) return;
       if (!workerUrl) {
         setError(tr("Nenhum servidor configurado."));
         return;
@@ -269,6 +274,7 @@ export function WaitingRoom({
         }
         if (!msg || typeof msg !== 'object' || (msg as { type?: string }).type !== 'lobby') return;
         const { type: _t, ...rest } = msg as { type: 'lobby' } & LobbyState;
+        if (lifetime.expired) return;
         setError(null);
         applyLobby(rest);
       };
@@ -281,29 +287,40 @@ export function WaitingRoom({
         if (joined.current || intentionalClose.current) return;
         // Server closed lobby sockets after start — enterTable / lobby push handles join.
         if (ev.code === 1000 && ev.reason === 'started') return;
-        if (reconnectTimer.current !== null) window.clearTimeout(reconnectTimer.current);
-        reconnectTimer.current = window.setTimeout(() => {
-          reconnectTimer.current = null;
+        if (!lifetime.retryClose(ev.code, ev.reason)) return;
+        lifetime.scheduleRetry(() => {
           const still = claimedRef.current;
-          if (still && !joined.current && !intentionalClose.current) connectLobbyWs(still);
+          if (still && !joined.current && !intentionalClose.current) {
+            // Upgrade failures hide HTTP status from WebSocket clients. Probe the
+            // room before retrying so a missed expiration close still terminates.
+            void edgeFetch(`${roomApi}?lobby=${encodeURIComponent(lobbyToken)}`)
+              .then((res) => {
+                if (lifetime.acceptStatus(res.status) && !joined.current && !intentionalClose.current) connectLobbyWs(still);
+              })
+              .catch(() => { if (!intentionalClose.current) connectLobbyWs(still); });
+          }
         }, RECONNECT_MS);
       };
     },
-    [applyLobby, roomId, workerUrl],
+    [applyLobby, lifetime, lobbyToken, roomApi, roomId, workerUrl],
   );
 
   /** The game started without a seat for this browser: ask the room who sits where. */
   const loadInProgress = useCallback(async () => {
+    if (lifetime.expired) return;
     const res = await edgeFetch(`${roomApi}?lobby=${encodeURIComponent(lobbyToken)}`).catch(() => null);
+    if (res && !lifetime.acceptStatus(res.status)) return;
     if (!res?.ok) return;
     const state = (await res.json()) as LobbyState;
+    if (lifetime.expired) return;
     setInProgress((state.game ?? []).filter((g) => !g.bot));
-  }, [lobbyToken, roomApi]);
+  }, [lifetime, lobbyToken, roomApi]);
 
   const claim = useCallback(
     async (
       opts: { prefer?: Seat; deckIndex?: number; decklistText?: string; takeover?: Seat; play?: PlayMode; firstPlayer?: StartingPlayerRule } = {},
     ) => {
+      if (lifetime.expired) return null;
       setClaiming(true);
       setError(null);
       setDeckError(null);
@@ -325,6 +342,7 @@ export function WaitingRoom({
             firstPlayer: opts.firstPlayer,
           }),
         });
+        if (!lifetime.acceptStatus(res.status)) return null;
         const denied = accessError(res);
         if (denied) {
           setError(denied);
@@ -378,7 +396,7 @@ export function WaitingRoom({
         setClaiming(false);
       }
     },
-    [connectLobbyWs, enterTable, loadInProgress, lobbyToken, roomApi, roomId],
+    [connectLobbyWs, enterTable, lifetime, loadInProgress, lobbyToken, roomApi, roomId],
   );
 
   useEffect(() => {
@@ -408,7 +426,7 @@ export function WaitingRoom({
       // browser can still fill several lobby seats.
       else
         void edgeFetch(`${roomApi}?lobby=${encodeURIComponent(lobbyToken)}`)
-          .then((res) => (res.ok ? (res.json() as Promise<LobbyState>) : null))
+          .then((res) => (lifetime.acceptStatus(res.status) && res.ok ? (res.json() as Promise<LobbyState>) : null))
           .catch(() => null)
           .then((state) => {
             if (intentionalClose.current || joined.current) return;
@@ -419,10 +437,7 @@ export function WaitingRoom({
     }
     return () => {
       intentionalClose.current = true;
-      if (reconnectTimer.current !== null) {
-        window.clearTimeout(reconnectTimer.current);
-        reconnectTimer.current = null;
-      }
+      lifetime.stop();
       try {
         socketRef.current?.close();
       } catch {
@@ -430,14 +445,14 @@ export function WaitingRoom({
       }
       socketRef.current = null;
     };
-  }, [applyLobby, claim, connectLobbyWs, lobbyToken, preferSeat, roomApi, roomId]);
+  }, [applyLobby, claim, connectLobbyWs, lifetime, lobbyToken, preferSeat, roomApi, roomId]);
 
   const showingInProgress = inProgress !== null;
   useEffect(() => {
-    if (!showingInProgress) return;
-    const interval = window.setInterval(() => void loadInProgress(), IN_PROGRESS_REFRESH_MS);
-    return () => window.clearInterval(interval);
-  }, [loadInProgress, showingInProgress]);
+    if (!showingInProgress || expired) return;
+    lifetime.startPolling(() => void loadInProgress(), IN_PROGRESS_REFRESH_MS);
+    return () => lifetime.stopPolling();
+  }, [expired, lifetime, loadInProgress, showingInProgress]);
 
   const confirm = useConfirmation();
   const takeOver = async (g: GameSeat) => {
@@ -472,6 +487,7 @@ export function WaitingRoom({
   };
 
   const start = async () => {
+    if (lifetime.expired) return;
     setStarting(true);
     setError(null);
     try {
@@ -483,6 +499,7 @@ export function WaitingRoom({
         // the rules are the room's, already there
         body: JSON.stringify({ lobbyToken, botCount: bots }),
       });
+      if (!lifetime.acceptStatus(res.status)) return;
       const denied = accessError(res);
       if (denied) {
         setError(denied);
@@ -563,6 +580,14 @@ export function WaitingRoom({
   }, [myArt, onArt]);
   const viewingBundle = catalogBundle(viewing);
   const locked = lobby.phase !== 'lobby';
+
+  if (expired) {
+    return (
+      <Frame title={tr("Sala de espera")} onBack={onBack}>
+        <p className="banner" role="status">{tr("A sala expirou")}</p>
+      </Frame>
+    );
+  }
 
   if (inProgress) {
     return (

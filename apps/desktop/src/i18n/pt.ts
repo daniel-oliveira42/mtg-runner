@@ -1093,6 +1093,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Land destruction builds character": "Land destruction builds character",
   "Isso gera trigger?": "Isso gera trigger?",
   "a sala expirou": "a sala expirou",
+  "A sala expirou": "A sala expirou",
   "Scryfall respondeu {0}.": "Scryfall respondeu {0}.",
   "Em vigor": "Em vigor",
   "Nada em vigor": "Nada em vigor",

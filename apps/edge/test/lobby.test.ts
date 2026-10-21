@@ -125,15 +125,15 @@ describe('waiting-room occupancy', () => {
     const lastActive = 1_000_000;
     const ttl = 6 * 60 * 60 * 1000;
     const graceAt = lastActive + LOBBY_GRACE_MS;
-    expect(nextAlarmAt(lastActive, { '0': graceAt }, ttl, lastActive)).toBe(graceAt);
-    expect(nextAlarmAt(lastActive, {}, ttl, lastActive)).toBe(lastActive + ttl);
+    expect(nextAlarmAt(lastActive + ttl, { '0': graceAt }, lastActive)).toBe(graceAt);
+    expect(nextAlarmAt(lastActive + ttl, {}, lastActive)).toBe(lastActive + ttl);
   });
 
   it('wakes up for a game seat that never connected turning away', () => {
     const lastActive = 1_000_000;
     const ttl = 6 * 60 * 60 * 1000;
-    expect(nextAlarmAt(lastActive, {}, ttl, lastActive, lastActive + 20_000)).toBe(lastActive + 20_000);
-    expect(nextAlarmAt(lastActive, {}, ttl, lastActive, null)).toBe(lastActive + ttl);
+    expect(nextAlarmAt(lastActive + ttl, {}, lastActive, lastActive + 20_000)).toBe(lastActive + 20_000);
+    expect(nextAlarmAt(lastActive + ttl, {}, lastActive, null)).toBe(lastActive + ttl);
   });
 
   it('lists seats whose reconnect grace has elapsed without a live socket', () => {

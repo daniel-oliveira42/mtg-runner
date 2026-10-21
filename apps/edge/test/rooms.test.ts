@@ -3,12 +3,13 @@
  * rate limiter held in memory: what a client gets back when it opens a room,
  * claims a seat and asks for art.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { project, type GameState, type Seat } from '@mtg-runner/engine';
 import type { Host, RewindAnchor } from '@mtg-runner/host';
 import { bundleCatalog } from '../src/bundles';
 import worker, { Room } from '../src/index';
-import type { Env } from '../src/room';
+import type { Env, RoomMeta } from '../src/room';
+import { GAME_EMPTY_MS, GAME_OVER_MS, LOBBY_EMPTY_MS, LOBBY_IDLE_MS, ROOM_TTL_MS } from '../src/ttl';
 
 /** A Durable Object id: the room id is its string form. */
 const objectId = (name: string) => ({ toString: () => name, equals: (o: { toString(): string }) => o.toString() === name, name });
@@ -25,7 +26,7 @@ class FakeSocket {
     return this.att;
   }
   send(m: string) {
-    this.sent.push(JSON.parse(m));
+    this.sent.push(m === 'pong' ? m : JSON.parse(m));
   }
   close(code: number, reason: string) {
     this.closed = { code, reason };
@@ -35,6 +36,7 @@ class FakeSocket {
 /** Storage and sockets outlive the object, as they do through hibernation: a second Room over the same pair is a wake-up. */
 function memoryState(name: string, data = new Map<string, unknown>(), sockets: FakeSocket[] = []) {
   let ready: Promise<unknown> = Promise.resolve();
+  let alarmAt: number | null = null;
   const state = {
     id: objectId(name),
     data,
@@ -53,12 +55,12 @@ function memoryState(name: string, data = new Map<string, unknown>(), sockets: F
         for (const k of Array.isArray(key) ? key : [key]) data.delete(k);
       },
       deleteAll: async () => data.clear(),
-      setAlarm: async () => {},
-      getAlarm: async () => null,
-      deleteAlarm: async () => {},
+      setAlarm: async (at: number) => { alarmAt = at; },
+      getAlarm: async () => alarmAt,
+      deleteAlarm: async () => { alarmAt = null; },
     },
     getWebSockets: () => sockets,
-    acceptWebSocket: () => {},
+    acceptWebSocket: (ws: FakeSocket) => { sockets.push(ws); },
     setWebSocketAutoResponse: () => {},
     blockConcurrencyWhile: (fn: () => Promise<unknown>) => (ready = fn()),
     ready: () => ready,
@@ -271,6 +273,400 @@ describe('presence when a game socket closes', () => {
 type Sent = { type: string; anchors?: RewindAnchor[]; id?: number; outcome?: string };
 const sentOf = (ws: FakeSocket) => ws.sent as Sent[];
 const hostOf = (m: MemoryRoom) => (m.room as unknown as { host: Host }).host;
+
+describe('room lifecycle', () => {
+  const origin = 1_800_000_000_000;
+  const metaOf = (m: MemoryRoom) => m.state.data.get('meta') as RoomMeta;
+  const current = (env: Env, roomId: string) => roomsOf.get(env)!.get(roomId)!;
+  const at = (ms: number) => vi.setSystemTime(origin + ms);
+  const message = (m: MemoryRoom, ws: FakeSocket, value: unknown) => m.room.webSocketMessage(ws as never, JSON.stringify(value));
+  const open = async (env: Env, roomId: string, seat: Seated) => {
+    const res = await call(env, `/rooms/${roomId}?seat=${seat.seat}&token=${seat.token}`, { headers: { Upgrade: 'websocket' } });
+    expect(res.status).toBe(101);
+    return current(env, roomId).state.sockets.at(-1)!;
+  };
+  const leave = async (m: MemoryRoom, ws: FakeSocket) => {
+    await m.room.webSocketClose(ws as never, 1000, '', true);
+    m.state.sockets.splice(m.state.sockets.indexOf(ws), 1);
+  };
+  const lobby = async (env: Env) => {
+    const created = await (await post(env, '/rooms', {})).json() as { roomId: string; lobbyToken: string };
+    return { ...created, m: current(env, created.roomId) };
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    at(0);
+    // Only the upgrade envelope is faked; auth, attachment, presence and lifecycle
+    // run through the real Room handlers, including the mid-close socket listing.
+    const NativeResponse = Response;
+    vi.stubGlobal('Response', class extends NativeResponse {
+      constructor(body?: BodyInit | null, init?: ResponseInit) {
+        super(body, init?.status === 101 ? { ...init, status: 200 } : init);
+        if (init?.status === 101) Object.defineProperty(this, 'status', { value: 101 });
+      }
+    });
+    vi.stubGlobal('WebSocketPair', class {
+      0 = new FakeSocket();
+      1 = new FakeSocket();
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('expires a never-used lobby at five minutes and deletes storage/alarm idempotently', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    expect(await m.state.storage.getAlarm()).toBe(origin + LOBBY_EMPTY_MS);
+    at(LOBBY_EMPTY_MS - 1);
+    await m.room.alarm();
+    expect((await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).status).toBe(200);
+    at(LOBBY_EMPTY_MS);
+    await m.room.alarm();
+    expect(m.state.data.size).toBe(0);
+    expect(await m.state.storage.getAlarm()).toBeNull();
+    await m.room.alarm();
+    expect((await post(env, `/rooms/${roomId}/claim`, { lobbyToken })).status).toBe(404);
+  });
+
+  it('waits 45 seconds for an initial claim, cleans it without activity, then expires five minutes later', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0, nickname: 'Ana' })).json() as Seated;
+    expect(metaOf(m).emptySince).toBeNull();
+    expect(await m.state.storage.getAlarm()).toBe(origin + 45_000);
+    at(44_999);
+    await m.room.alarm();
+    expect(metaOf(m).tokens['0']).toBe(seat.token);
+    at(45_000);
+    await m.room.alarm();
+    expect(metaOf(m)).toMatchObject({ lastActiveAt: origin, emptySince: origin + 45_000, lastSeen: {}, names: {}, deckPicks: {} });
+    expect(metaOf(m).tokens['0']).not.toBe(seat.token);
+    expect(await m.state.storage.getAlarm()).toBe(origin + 45_000 + LOBBY_EMPTY_MS);
+    at(45_000 + LOBBY_EMPTY_MS - 1);
+    await m.room.alarm();
+    expect(m.state.data.has('meta')).toBe(true);
+    at(45_000 + LOBBY_EMPTY_MS);
+    await m.room.alarm();
+    expect(m.state.data.size).toBe(0);
+  });
+
+  it('uses the real reservation deadline even when cleanup and the expiry alarm are delayed', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken });
+    at(45_000 + LOBBY_EMPTY_MS);
+    expect((await post(env, `/rooms/${roomId}/claim`, { lobbyToken, nickname: 'late' })).status).toBe(404);
+    expect(m.state.data.size).toBe(0);
+  });
+
+  it('preserves the 25-second disconnect grace; refreshing HTTP does not extend it or count as activity', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0 })).json() as Seated;
+    const ws = await open(env, roomId, seat);
+    at(10 * 60_000);
+    await leave(m, ws);
+    expect(await m.state.storage.getAlarm()).toBe(origin + 10 * 60_000 + 25_000);
+    at(10 * 60_000 + 20_000);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seat.token, deckIndex: 0 });
+    expect(metaOf(m).lastActiveAt).toBe(origin);
+    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 10 * 60_000 + 25_000);
+    at(10 * 60_000 + 25_000);
+    await m.room.alarm();
+    expect(metaOf(m).emptySince).toBe(origin + 10 * 60_000 + 25_000);
+    expect(metaOf(m).lastSeen).toEqual({});
+  });
+
+  it('a lobby reconnect cancels absence without renewing activity, and a new departure gets a fresh grace', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken })).json() as Seated;
+    const ws = await open(env, roomId, seat);
+    at(1000);
+    await leave(m, ws);
+    at(20_000);
+    const back = await open(env, roomId, seat);
+    expect(metaOf(m)).toMatchObject({ emptySince: null, lastActiveAt: origin, lobbyGrace: {} });
+    at(30_000);
+    await leave(m, back);
+    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 55_000);
+    await m.room.webSocketClose(back as never, 1000, '', true);
+    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 55_000);
+  });
+
+  it('expires an occupied lobby at 30 idle minutes despite reads, heartbeats and saved-token claims', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken })).json() as Seated;
+    const ws = await open(env, roomId, seat);
+    at(LOBBY_IDLE_MS - 1);
+    await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seat.token });
+    await m.room.webSocketMessage(ws as never, 'ping');
+    expect(metaOf(m).lastActiveAt).toBe(origin);
+    at(LOBBY_IDLE_MS);
+    await m.room.alarm();
+    expect(ws.closed).toEqual({ code: 1001, reason: 'room expired' });
+    expect(m.state.data.size).toBe(0);
+  });
+
+  it('renews activity on effective lobby changes and new human occupancy, not rejected or identical claims', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0 })).json() as Seated;
+    await open(env, roomId, seat);
+    at(1000);
+    expect((await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seat.token, play: 'wrong' })).status).toBe(400);
+    expect(metaOf(m).lastActiveAt).toBe(origin);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seat.token, nickname: 'Ana', play: 'table', firstPlayer: 'd20', deckIndex: 1 });
+    expect(metaOf(m).lastActiveAt).toBe(origin + 1000);
+    at(2000);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seat.token, nickname: ' Ana ', play: 'table', firstPlayer: 'd20', deckIndex: 1 });
+    expect(metaOf(m).lastActiveAt).toBe(origin + 1000);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken });
+    expect(metaOf(m).lastActiveAt).toBe(origin + 2000);
+  });
+
+  it('starts a 15-minute transition on start; old lobby sockets and bots do not keep the game present', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0 })).json() as Seated;
+    await open(env, roomId, seat);
+    at(1000);
+    await post(env, `/rooms/${roomId}/start`, { lobbyToken });
+    expect(metaOf(m)).toMatchObject({ phase: 'playing', emptySince: origin + 1000, lastActiveAt: origin + 1000 });
+    at(1000 + GAME_EMPTY_MS - 1);
+    await m.room.alarm();
+    expect(m.state.data.has('meta')).toBe(true);
+    at(1000 + GAME_EMPTY_MS);
+    await m.room.alarm();
+    expect(m.state.data.size).toBe(0);
+  });
+
+  it('cancels game absence on reconnect; displacing a socket cannot clobber the new presence or renew activity', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    const m = current(env, roomId);
+    const first = await open(env, roomId, seats[0]!);
+    at(1000);
+    await leave(m, first);
+    expect(metaOf(m).emptySince).toBe(origin + 1000);
+    at(GAME_EMPTY_MS);
+    const back = await open(env, roomId, seats[0]!);
+    expect(metaOf(m)).toMatchObject({ emptySince: null, lastActiveAt: origin });
+    at(GAME_EMPTY_MS + 1000);
+    const replacement = await open(env, roomId, seats[0]!);
+    await leave(m, back);
+    expect(metaOf(m).emptySince).toBeNull();
+    await leave(m, replacement);
+    expect(metaOf(m).emptySince).toBe(origin + GAME_EMPTY_MS + 1000);
+  });
+
+  it('keeps game inactivity at six hours, including after hibernation, and rejects a late action before mutation', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    const ws = await open(env, roomId, seats[0]!);
+    at(ROOM_TTL_MS - 1);
+    const m = await wake(env, roomId);
+    await m.room.alarm();
+    expect(metaOf(m).lastActiveAt).toBe(origin);
+    expect(await m.state.storage.getAlarm()).toBe(origin + ROOM_TTL_MS);
+    at(ROOM_TTL_MS);
+    await message(m, ws, { type: 'concede', seat: 0 });
+    expect(m.state.data.size).toBe(0);
+    expect(ws.closed).toEqual({ code: 1001, reason: 'room expired' });
+    await leave(m, ws);
+    expect(m.state.data.size).toBe(0);
+  });
+
+  it('does not renew activity on errors, takeover or duplicate policy; accepted decisions and consent changes do renew it', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, seats } = await startedTable(env, 3);
+    const m = current(env, roomId);
+    const ws = await open(env, roomId, seats[0]!);
+    await open(env, roomId, seats[1]!);
+    at(1000);
+    await m.room.webSocketMessage(ws as never, '{');
+    await message(m, ws, { type: 'concede', seat: 1 });
+    await message(m, ws, { type: 'decide', seat: 0, decisionId: -1, choice: { kind: 'pass' } });
+    await message(m, ws, { type: 'restartRespond', id: -1, accept: true });
+    expect(metaOf(m).lastActiveAt).toBe(origin);
+    await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 2, takeover: true });
+    expect(metaOf(m).lastActiveAt).toBe(origin);
+    await message(m, ws, { type: 'options', policy: { fullControl: true } });
+    expect(metaOf(m).lastActiveAt).toBe(origin + 1000);
+    at(2000);
+    await message(m, ws, { type: 'options', policy: { fullControl: true } });
+    expect(metaOf(m).lastActiveAt).toBe(origin + 1000);
+    await message(m, ws, { type: 'restart' });
+    expect(metaOf(m).lastActiveAt).toBe(origin + 2000);
+    at(3000);
+    await message(m, ws, { type: 'concede', seat: 0 });
+    expect(metaOf(m).lastActiveAt).toBe(origin + 3000);
+  });
+
+  it('retains the finished-game deadline across reads, reconnect and hibernation, then closes at 30 minutes', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, seats } = await startedTable(env, 2);
+    let m = current(env, roomId);
+    let ws = await open(env, roomId, seats[0]!);
+    at(1000);
+    await message(m, ws, { type: 'concede', seat: 0 });
+    const end = origin + 1000;
+    expect(metaOf(m).endedAt).toBe(end);
+    at(60_000);
+    await leave(m, ws);
+    ws = await open(env, roomId, seats[0]!);
+    await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`);
+    m = await wake(env, roomId);
+    expect(metaOf(m).endedAt).toBe(end);
+    expect(await m.state.storage.getAlarm()).toBe(end + GAME_OVER_MS);
+    at(1000 + GAME_OVER_MS - 1);
+    await m.room.alarm();
+    expect(m.state.data.has('meta')).toBe(true);
+    at(1000 + GAME_OVER_MS);
+    await m.room.alarm();
+    expect(ws.closed).toEqual({ code: 1001, reason: 'room expired' });
+    expect(m.state.data.size).toBe(0);
+  });
+
+  it.each(['next', 'restart'] as const)('%s clears the old post-game deadline and begins a new cycle', async (op) => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    const m = current(env, roomId);
+    const ws = await open(env, roomId, seats[0]!);
+    at(1000);
+    await message(m, ws, { type: 'concede', seat: 0 });
+    at(2000);
+    if (op === 'next') await post(env, `/rooms/${roomId}/next`, { seat: 0, token: seats[0]!.token });
+    else await message(m, ws, { type: 'restart' });
+    expect(metaOf(m)).toMatchObject({ phase: op === 'next' ? 'lobby' : 'playing', endedAt: null, lastActiveAt: origin + 2000 });
+    expect(await m.state.storage.getAlarm()).not.toBe(origin + 1000 + GAME_OVER_MS);
+  });
+
+  it('migrates old empty rooms once without changing activity, and preserves absence across later wakes', async () => {
+    const env = memoryEnv();
+    const { roomId, m } = await lobby(env);
+    const old = metaOf(m);
+    delete old.lifetimeVersion;
+    delete old.emptySince;
+    delete old.endedAt;
+    at(60_000);
+    const first = await wake(env, roomId);
+    expect(metaOf(first)).toMatchObject({ lifetimeVersion: 1, lastActiveAt: origin, emptySince: origin + 60_000, endedAt: null });
+    at(120_000);
+    const second = await wake(env, roomId);
+    expect(metaOf(second).emptySince).toBe(origin + 60_000);
+    expect(await second.state.storage.getAlarm()).toBe(origin + 60_000 + LOBBY_EMPTY_MS);
+  });
+
+  it('recovers the finished time from a legacy snapshot instead of granting another post-game window', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    const m = current(env, roomId);
+    const ws = await open(env, roomId, seats[0]!);
+    at(1000);
+    await message(m, ws, { type: 'concede', seat: 0 });
+    const old = metaOf(m);
+    delete old.lifetimeVersion;
+    delete old.emptySince;
+    delete old.endedAt;
+    at(60_000);
+    const restored = await wake(env, roomId);
+    expect(metaOf(restored)).toMatchObject({ lastActiveAt: origin + 1000, endedAt: origin + 1000, emptySince: null });
+    expect(await restored.state.storage.getAlarm()).toBe(origin + 1000 + GAME_OVER_MS);
+  });
+
+  it('starts game absence only after the final human leaves and preserves it through alarms, errors and hibernation', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    let m = current(env, roomId);
+    const ws0 = await open(env, roomId, seats[0]!);
+    const ws1 = await open(env, roomId, seats[1]!);
+    at(1000);
+    await leave(m, ws0);
+    expect(metaOf(m).emptySince).toBeNull();
+    at(2000);
+    await m.room.webSocketError(ws1 as never, new Error('network'));
+    m.state.sockets.splice(m.state.sockets.indexOf(ws1), 1);
+    expect(metaOf(m)).toMatchObject({ emptySince: origin + 2000, lastActiveAt: origin });
+    at(3000);
+    // The platform may report close after error; that must be idempotent.
+    await m.room.webSocketClose(ws1 as never, 1011, '', false);
+    await m.room.alarm();
+    m = await wake(env, roomId);
+    expect(metaOf(m).emptySince).toBe(origin + 2000);
+    expect(await m.state.storage.getAlarm()).toBe(origin + 2000 + GAME_EMPTY_MS);
+    at(2000 + GAME_EMPTY_MS);
+    expect((await call(env, `/rooms/${roomId}?seat=0&token=${seats[0]!.token}`, { headers: { Upgrade: 'websocket' } })).status).toBe(404);
+    expect(m.state.data.size).toBe(0);
+  });
+
+  it('uses the shorter empty deadline after the game ends, without extending the post-game deadline on a pending restart', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    const m = current(env, roomId);
+    const ws0 = await open(env, roomId, seats[0]!);
+    const ws1 = await open(env, roomId, seats[1]!);
+    at(1000);
+    await message(m, ws0, { type: 'concede', seat: 0 });
+    at(2000);
+    // The eliminated author still needs the living opponent's consent.
+    await message(m, ws0, { type: 'restart' });
+    expect(hostOf(m).snapshot()?.restartRequest).toBeDefined();
+    expect(metaOf(m).endedAt).toBe(origin + 1000);
+    const request = hostOf(m).snapshot()!.restartRequest!;
+    await message(m, ws1, { type: 'restartRespond', id: request.id, accept: false });
+    at(3000);
+    await leave(m, ws0);
+    await leave(m, ws1);
+    expect(await m.state.storage.getAlarm()).toBe(origin + 3000 + GAME_EMPTY_MS);
+    at(3000 + GAME_EMPTY_MS);
+    await m.room.alarm();
+    expect(m.state.data.size).toBe(0);
+  });
+
+  it('handles lobby socket errors with the same 25-second grace, and does not extend it on a duplicate close', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken })).json() as Seated;
+    const ws = await open(env, roomId, seat);
+    at(1000);
+    await m.room.webSocketError(ws as never, new Error('network'));
+    m.state.sockets.splice(m.state.sockets.indexOf(ws), 1);
+    at(2000);
+    await m.room.webSocketClose(ws as never, 1011, '', false);
+    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 26_000);
+    expect(metaOf(m).lastActiveAt).toBe(origin);
+    at(26_000);
+    await m.room.alarm();
+    expect(metaOf(m).emptySince).toBe(origin + 26_000);
+  });
+
+  it('supplies an unknown legacy finished time only once without changing activity or connected presence', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    const m = current(env, roomId);
+    const ws = await open(env, roomId, seats[0]!);
+    at(1000);
+    await message(m, ws, { type: 'concede', seat: 0 });
+    const old = metaOf(m);
+    delete old.lifetimeVersion;
+    delete old.emptySince;
+    delete old.endedAt;
+    const snap = m.state.data.get('host') as ReturnType<Host['snapshot']>;
+    delete snap!.timing;
+    at(60_000);
+    const first = await wake(env, roomId);
+    expect(metaOf(first)).toMatchObject({ emptySince: null, endedAt: origin + 60_000, lastActiveAt: origin + 1000 });
+    at(120_000);
+    const second = await wake(env, roomId);
+    expect(metaOf(second).endedAt).toBe(origin + 60_000);
+  });
+});
 
 describe('restart consent across hibernation', () => {
   it('waits for connected players, then restarts when the last pending voter disconnects after a wake', async () => {

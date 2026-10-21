@@ -1084,6 +1084,7 @@ export const en = {
   "Land destruction builds character": "Land destruction builds character",
   "Isso gera trigger?": "Does that trigger?",
   "a sala expirou": "the room expired",
+  "A sala expirou": "The room expired",
   "Scryfall respondeu {0}.": "Scryfall responded {0}.",
   "Em vigor": "Active effects",
   "Nada em vigor": "No active effects",

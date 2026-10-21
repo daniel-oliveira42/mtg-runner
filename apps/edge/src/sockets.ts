@@ -1,8 +1,7 @@
 /**
  * Seat-socket bookkeeping for the `Room` Durable Object (I4, ADR-050), split out
- * so it's unit-testable without a DO: `room.ts` has zero test coverage (hibernation
- * WebSockets can't be faked cheaply), but everything here is a pure function over
- * a list of sockets and their attachments.
+ * so presence decisions can also be tested as pure functions over a list of
+ * sockets and their attachments, independently of the Room lifecycle tests.
  */
 import type { Seat } from '@mtg-runner/engine';
 
