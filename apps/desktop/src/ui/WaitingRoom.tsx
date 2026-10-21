@@ -21,7 +21,7 @@ import {
 import { SEATS } from '../game/setup';
 import type { TableSource } from '../game/useTable';
 import { Bot, Check, Link2, Minus, Play, Plus, ScrollText, SlidersHorizontal, Undo2, UserRound } from 'lucide-react';
-import { bundleByName, deckCard } from '../game/deckGallery';
+import { artCrop, bundleByName, deckCard } from '../game/deckGallery';
 import { warmDecks } from '../game/artWarmup';
 import { loadCustomDecks } from '../game/customDecks';
 import { buildDeckCard, toDecklistText } from '../game/deckBuild';
@@ -47,6 +47,8 @@ export type CustomDeckStats = {
   stats: NonNullable<BundleOption['stats']>;
   /** absent from a room deployed before the lobby counted them */
   commanders?: number;
+  /** the first commander's card image; absent without a commander or from an older room */
+  art?: string;
 };
 
 /** A seat of the running game, as the room shows it to the invite (room.ts `gameSeats`). */
@@ -585,7 +587,7 @@ export function WaitingRoom({
   const catalogBundle = (index: number | null | undefined) =>
     index === null || index === undefined ? undefined : bundleByName(lobby.catalog.find((c) => c.index === index)?.name);
   const myBundle = catalogBundle(myDeck);
-  const myArt = myBundle ? deckCard(myBundle).heroArt : undefined;
+  const myArt = myBundle ? deckCard(myBundle).heroArt : artCrop(claimedCustomDeck?.art);
   useEffect(() => {
     onArt?.(myArt);
   }, [myArt, onArt]);
@@ -643,8 +645,8 @@ export function WaitingRoom({
           const name = occupied ? lobby.names?.[String(seat)] : undefined;
           const bot = !occupied && botSeatsPlanned.includes(seat);
           const bundle = occupied ? bundleByName(label) : undefined;
-          const art = bundle ? deckCard(bundle).heroArt : undefined;
           const custom = occupied && !bundle && label !== '—';
+          const art = bundle ? deckCard(bundle).heroArt : custom ? artCrop(lobby.customDecks[String(seat)]?.art) : undefined;
           const status = mine ? tr("você") : occupied ? tr("na sala") : bot ? tr("bot entra aqui") : tr("vazio");
           const state = mine ? 'is-you' : occupied ? 'is-taken' : bot ? 'is-bot' : 'is-empty';
           return (

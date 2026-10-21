@@ -468,8 +468,13 @@ export class Room implements DurableObject {
       // Name/stats only — the client doesn't need the full CardDefinition[]/art
       // just to show what a seat resolved, and def art art/scripts can be large.
       // The commander count lets the lobby warn about a list read without one.
+      // The first commander's art dresses the seat, as a catalog pick's does.
       customDecks: Object.fromEntries(
-        Object.entries(this.meta.customDecks).map(([seat, d]) => [seat, { name: d.name, stats: d.stats, commanders: d.list.commanders?.length ?? 0 }]),
+        Object.entries(this.meta.customDecks).map(([seat, d]) => {
+          const first = d.list.commanders?.[0];
+          const art = first ? d.art[first] : undefined;
+          return [seat, { name: d.name, stats: d.stats, commanders: d.list.commanders?.length ?? 0, ...(art ? { art } : {}) }];
+        }),
       ),
       seatMap: this.meta.seatMap ?? null,
       playerCount: this.meta.playerCount ?? null,
