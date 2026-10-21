@@ -7,31 +7,26 @@ import { tr } from '../i18n';
  * (and optionally the Worker via service token). LAN (`ws://ip:port`,
  * `pnpm host`) was removed in I0 (ADR-056) — online is the only transport now.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PlayMode, Seat } from '@mtg-runner/engine';
 import { edgeHttpBase, edgeWorkerUrl } from '../game/edgeBase';
 import { edgeHttpError } from '../game/edgeHttp';
 import { buildClientInvite, clearLocationInvite, type LobbyInvite } from '../game/onlineInvite';
 import type { TableSource } from '../game/useTable';
-import { DoorOpen } from 'lucide-react';
-import { InviteJoin } from './InviteJoin';
 import { WaitingRoom } from './WaitingRoom';
 import { loadFirstPlayerChoice } from './FirstPlayerPicker';
-import { Icon } from './Icon';
+import { CreatingRoom } from './frontdoor/CreatingRoom';
 import { Frame } from './frontdoor/Frame';
 
 export function NetworkJoin({
   onJoin,
   onBack,
-  initial,
   initialInvite,
   initialPlay,
   onArt,
 }: {
   onJoin: (source: Extract<TableSource, { mode: 'network' }>) => void;
   onBack: () => void;
-  /** pre-fills the invite field after a drop (V1.2 passo 4) — same link, no retyping */
-  initial?: { url: string; seat: Seat };
   /** deep link `?room=&lobby=` (I2) */
   initialInvite?: LobbyInvite | null;
   /** Explicit choice made in the online mode step. */
@@ -105,11 +100,19 @@ export function NetworkJoin({
     }
   };
 
+  // without an invite this screen exists to create the room: the mode was picked one step before
+  const created = useRef(false);
+  useEffect(() => {
+    if (room || created.current) return;
+    created.current = true;
+    void createRoom();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const leaveRoom = () => {
-    setRoom(null);
-    setError(null);
     onArt?.(undefined);
     clearLocationInvite();
+    onBack();
   };
 
   if (room && onlineReady) {
@@ -128,33 +131,17 @@ export function NetworkJoin({
     );
   }
 
+  const modeLabel = initialPlay === 'table' ? tr("Mesa manual") : tr("Mesa scripted");
+  if (!error) return <CreatingRoom mode={modeLabel} onBack={onBack} />;
+
   return (
-    <Frame title={tr("Jogar online")} subtitle={tr("{0} · crie uma sala ou entre com convite", [initialPlay === 'table' ? 'Mesa manual' : tr("Mesa scripted")])} onBack={onBack} width="normal">
-      <div className="joincards">
-        <section className="joincard">
-          <span className="joincard__icon">
-            <Icon icon={DoorOpen} size={22} />
-          </span>
-          <h2 className="joincard__title">{tr("Criar sala")}</h2>
-          <p className="joincard__hint">{initialPlay === 'table' ? tr("Você recebe o convite para chamar seus amigos. A mesa manual precisa de pelo menos duas pessoas.") : tr("Você recebe o convite e escolhe quantos bots completam a mesa.")}</p>
-          {onlineReady ? (
-            <button className="btn-hero joincard__cta" onClick={() => void createRoom()} disabled={creating}>
-              {creating ? tr("Criando…") : tr("Criar sala")}
-            </button>
-          ) : (
-            <p className="banner">{tr("Este build não tem servidor configurado — só dá pra entrar com um convite.")}</p>
-          )}
-        </section>
-        <InviteJoin initial={initial?.url} onJoin={(parsed) => {
-          setError(null);
-          if (parsed.kind === 'lobby') {
-            setRoom({ roomId: parsed.roomId, lobbyToken: parsed.lobby, preferSeat: parsed.seat });
-          } else {
-            onJoin({ mode: 'network', url: parsed.url, seat: parsed.seat });
-          }
-        }} />
-      </div>
-      {error ? <p className="banner banner--error">{errorMessage(error)}</p> : null}
+    <Frame title={tr("Criar sala")} subtitle={modeLabel} onBack={onBack} width="narrow">
+      <p className="banner banner--error">{errorMessage(error)}</p>
+      {onlineReady ? (
+        <button type="button" className="btn-hero" onClick={() => void createRoom()} disabled={creating}>
+          {creating ? tr("Criando…") : tr("Tentar de novo")}
+        </button>
+      ) : null}
     </Frame>
   );
 }

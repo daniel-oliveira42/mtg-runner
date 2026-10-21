@@ -145,7 +145,6 @@ export function Lobby({
               onJoin={onSource}
               onBack={() => go('online-mode')}
               initialPlay={play}
-              initial={initialNetwork}
               initialInvite={invite}
               onArt={onArt}
             />
