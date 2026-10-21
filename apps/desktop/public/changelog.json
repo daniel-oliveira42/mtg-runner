@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.112+fe9a162",
+    "date": "2026-10-21T17:28:48.449Z",
+    "highlights": [
+      "Arte das cartas carrega antes de entrar na mesa"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.111+000e430",
     "date": "2026-10-21T16:09:58.704Z",
     "highlights": [
@@ -234,13 +242,5 @@
     "fixes": [
       "Na mesa online, o botão Limpar apaga só as suas setas, não as dos outros jogadores"
     ]
-  },
-  {
-    "version": "0.0.82+dd49bf4",
-    "date": "2026-10-20T02:48:54.854Z",
-    "highlights": [
-      "Emblemas criados à mão viram carta no campo, com arte e texto, e aceitam marcadores"
-    ],
-    "fixes": []
   }
 ]
