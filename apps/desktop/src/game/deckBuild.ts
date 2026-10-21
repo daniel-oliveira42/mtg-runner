@@ -12,7 +12,7 @@ import { tr } from '../i18n';
 import type { Color } from '@mtg-runner/engine';
 import { parseDecklist, type PrintHint } from '@mtg-runner/cards/decklist';
 import { resolveArtSrc, type DeckBundle } from './deck';
-import { manaValue, SECTION_LABEL, type SectionKey } from './deckGallery';
+import { artCrop, manaValue, SECTION_LABEL, type DeckCard, type SectionKey } from './deckGallery';
 
 /** What the workshop knows about a card, cached from Scryfall (or from a catalog bundle). */
 export interface CardMeta {
@@ -248,6 +248,25 @@ export function commanderIdentity(deck: BuildDeck): Color[] | null {
   if (deck.commanders.length === 0) return null;
   const set = new Set(deck.commanders.flatMap((c) => metaOf(deck, c.name)?.colorIdentity ?? []));
   return WUBRG.filter((c) => set.has(c));
+}
+
+/**
+ * A workshop deck as the gallery tile reads it. The art is the first
+ * commander's Scryfall image cropped to the illustration; the scripted count
+ * is unknown here (that needs the card database), so only `total` is real.
+ */
+export function buildDeckCard(deck: BuildDeck): DeckCard {
+  const first = deck.commanders[0];
+  const card = first ? metaOf(deck, first.name)?.image : undefined;
+  const total = deckSize(deck);
+  return {
+    name: deck.name,
+    commanderNames: deck.commanders.map((c) => c.name),
+    heroArt: artCrop(card),
+    commanderCard: card,
+    colorIdentity: commanderIdentity(deck) ?? [],
+    stats: { total, distinct: deck.commanders.length + deck.cards.length, scripted: 0, unscripted: total },
+  };
 }
 
 export interface BuildCurve {

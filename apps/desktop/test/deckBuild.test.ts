@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addCard,
   buildCurve,
+  buildDeckCard,
   buildSections,
   colorPips,
   costPips,
@@ -275,5 +276,23 @@ describe('customDecks storage', () => {
     store.m.set(CUSTOM_DECKS_KEY, '{nope');
     expect(loadCustomDecks(store)).toEqual([]);
     expect(loadCustomDecks(undefined)).toEqual([]);
+  });
+});
+
+describe('gallery tile', () => {
+  it('crops the first commander image to its illustration and counts the deck', () => {
+    let deck = setCommander(fresh(), { ...LEADER, image: 'https://cards.scryfall.io/normal/front/a/b/ab.jpg' }, T);
+    deck = addCard(addCard(deck, BEAR, T), BEAR, T);
+    const card = buildDeckCard(deck);
+    expect(card.heroArt).toBe('https://cards.scryfall.io/art_crop/front/a/b/ab.jpg');
+    expect(card.commanderNames).toEqual([LEADER.name]);
+    expect(card.colorIdentity).toEqual(['W', 'U']);
+    expect(card.stats.total).toBe(deckSize(deck));
+  });
+
+  it('has no art without a commander image', () => {
+    const deck = setCommander(fresh(), LEADER, T);
+    expect(buildDeckCard(deck).heroArt).toBeUndefined();
+    expect(buildDeckCard(fresh()).colorIdentity).toEqual([]);
   });
 });

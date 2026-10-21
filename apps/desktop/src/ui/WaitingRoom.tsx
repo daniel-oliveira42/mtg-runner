@@ -22,7 +22,7 @@ import type { TableSource } from '../game/useTable';
 import { Bot, Check, Link2, Minus, Play, Plus, ScrollText, SlidersHorizontal, Undo2, UserRound } from 'lucide-react';
 import { bundleByName, deckCard } from '../game/deckGallery';
 import { loadCustomDecks } from '../game/customDecks';
-import { deckSize, toDecklistText } from '../game/deckBuild';
+import { buildDeckCard, toDecklistText } from '../game/deckBuild';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
 import { PlayModePicker, savePlayModeChoice } from './PlayModePicker';
 import { NicknameField } from './NicknameField';
@@ -738,16 +738,18 @@ export function WaitingRoom({
                   <p className="banner">{tr("Carregando os decks…")}</p>
                 )
               ) : deckMode === 'mine' ? (
-                <ul className="mydecks">
+                <div className="deckgallery deckgallery--compact">
                   {myDecks.map((d) => (
-                    <li key={d.id}>
-                      <button type="button" className="btn-ghost" disabled={claiming || locked} onClick={() => void claim({ decklistText: toDecklistText(d) })}>
-                        <strong>{d.name}</strong>
-                        <span>{deckSize(d)}{' '}{tr("cartas")}</span>
-                      </button>
-                    </li>
+                    <DeckTile
+                      key={d.id}
+                      card={buildDeckCard(d)}
+                      hue={myHue}
+                      disabled={claiming || locked}
+                      onSelect={() => void claim({ decklistText: toDecklistText(d) })}
+                      scripted={false}
+                    />
                   ))}
-                </ul>
+                </div>
               ) : (
                 <div className="pastedeck">
                   <textarea

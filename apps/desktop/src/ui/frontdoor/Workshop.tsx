@@ -7,11 +7,10 @@ import { useConfirmation } from '../Confirmation';
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardPaste, Pencil, Plus, Trash2 } from 'lucide-react';
-import { commanderIdentity, deckSize, emptyDeck, fromDecklistText, metaOf, COMMANDER_DECK_SIZE, type BuildDeck } from '../../game/deckBuild';
+import { buildDeckCard, commanderIdentity, deckSize, emptyDeck, fromDecklistText, COMMANDER_DECK_SIZE, type BuildDeck } from '../../game/deckBuild';
 import { prepareGoldfish, type LobbyReturn } from '../../game/goldfish';
 import type { TableSource } from '../../game/useTable';
 import { hasUnsavedDeckChanges, loadCustomDecks, newDeckId, saveCustomDecks, upsertDeck } from '../../game/customDecks';
-import { artCrop } from '../../game/deckGallery';
 import { Icon } from '../Icon';
 import { ColorPips } from './DeckTile';
 import { DeckBuilder } from './DeckBuilder';
@@ -20,10 +19,7 @@ import { DecklistFormats } from './DecklistFormats';
 
 type Starting = null | 'paste';
 
-function heroOf(deck: BuildDeck): string | undefined {
-  const first = deck.commanders[0];
-  return first ? artCrop(metaOf(deck, first.name)?.image) : undefined;
-}
+const heroOf = (deck: BuildDeck): string | undefined => buildDeckCard(deck).heroArt;
 
 export function Workshop({
   onBack,
