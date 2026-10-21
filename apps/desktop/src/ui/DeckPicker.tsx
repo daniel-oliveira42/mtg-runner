@@ -13,6 +13,7 @@ import { Eye, Play, SlidersHorizontal } from 'lucide-react';
 import type { StartingPlayerRule } from '@mtg-runner/engine';
 import { BUNDLES, hasRealDecks, type DeckOption } from '../game/setup';
 import { deckCard, manaCurve, type DeckCard } from '../game/deckGallery';
+import { warmCommanders } from '../game/artWarmup';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
 import { parseSeedInput, SeedField } from './SeedField';
 import { GoldfishButton } from './GoldfishButton';
@@ -94,6 +95,7 @@ export function DeckPicker({
   };
 
   const focus = hovered ?? selected;
+  useEffect(() => warmCommanders(bundles), [bundles]);
   useEffect(() => {
     onArt?.(cards[focus]?.heroArt);
   }, [focus, cards, onArt]);

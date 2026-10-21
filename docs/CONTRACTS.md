@@ -179,7 +179,7 @@ Ainda em aberto (ver `docs/ROADMAP.md`): regra das lendas e a escolha "para a zo
 
 ## Dados
 
-`pnpm cards:deck` exporta `DeckBundle` (lista, definições, URL de arte do Scryfall). O browser faz lazy-load; JPEG de carta não entra no git nem no `dist`. Anotação `(SET) número` na decklist escolhe a impressão. Comandante no bundle é por oracle id.
+`pnpm cards:deck` exporta `DeckBundle` (lista, definições, URL de arte do Scryfall). O browser baixa a arte antes da carta aparecer (`game/artWarmup.ts`): o deck do próprio assento, os `art_crop` dos comandantes e os decks do catálogo dos outros assentos, achados pelo comandante. Deck colado de outro assento nunca é pré-carregado; a arte dele chega por `/art` quando a carta fica visível e entra na fila na hora. Com economia de dados, só o próprio deck. JPEG de carta não entra no git nem no `dist`. Anotação `(SET) número` na decklist escolhe a impressão. Comandante no bundle é por oracle id.
 
 Fichas do deck: `DeckBundle.tokens?: TokenSpec[]` lista as fichas que as cartas do deck criam, nos três caminhos (`pnpm cards:deck`, `/claim` com `decklistText`, `POST /decks/resolve`). A arte de cada uma vai no próprio `art`, sob `tokenOracleId(spec)` e, se livre, sob `tokenArtId(spec)`. A lista sai de `cardTokens`/`deckTokens` (`packages/cards/src/cardTokens.ts`):
 

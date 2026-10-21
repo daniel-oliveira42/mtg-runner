@@ -236,6 +236,7 @@ export function LibrarySearchOverlay({
                     def={view.defs[c.oracleId]}
                     art={artOf(c.oracleId, 0, c.printId)}
                     layoutId={`lib-${c.cardId}`}
+                    lazy
                     dimmed={!legal}
                     onClick={legal ? () => toggle(c.objectId) : undefined}
                     onHover={onHover ? () => onHover(c) : undefined}
