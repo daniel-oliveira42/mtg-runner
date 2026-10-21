@@ -1184,12 +1184,8 @@ button:disabled {
   gap: 14px;
 }
 
-.online-mode__invite {
-  margin-top: 14px;
-}
-
 .online-mode__choices {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .online-mode__choices .joincard__cta {
@@ -1947,6 +1943,135 @@ button:disabled {
   margin-top: 10px;
   padding: 6px 12px;
   font-size: 12px;
+}
+
+/* creating an online room: the table from above, its four seats lighting up in turn */
+.roomforge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  animation: fade-up 0.4s var(--ease-back) both;
+}
+
+.roomforge__table {
+  position: relative;
+  width: 260px;
+  height: 200px;
+  margin-bottom: 6px;
+}
+
+.roomforge__rim,
+.roomforge__felt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.roomforge__rim {
+  width: 172px;
+  height: 120px;
+  padding: 2px;
+  background: conic-gradient(from var(--roomforge-sweep, 0deg), transparent 0deg, var(--gold-2) 50deg, transparent 110deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: roomforge-sweep 2.4s linear infinite;
+}
+
+@property --roomforge-sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes roomforge-sweep {
+  to {
+    --roomforge-sweep: 360deg;
+  }
+}
+
+.roomforge__felt {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 108px;
+  color: var(--gold-1);
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(216, 164, 74, 0.16), transparent 70%),
+    radial-gradient(ellipse at center, #1c2230, #0b0e14);
+  box-shadow:
+    inset 0 0 0 1px rgba(216, 164, 74, 0.35),
+    inset 0 0 26px rgba(0, 0, 0, 0.7),
+    0 14px 30px rgba(0, 0, 0, 0.55);
+}
+
+.roomforge__felt > svg {
+  filter: drop-shadow(0 0 10px rgba(243, 212, 138, 0.45));
+  animation: caption-breathe 2.4s ease-in-out infinite;
+}
+
+.roomforge__seat {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--hue) 80%, white);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--hue) 40%, #1a1f2a), #0d1015);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 60%, transparent), 0 0 18px color-mix(in srgb, var(--hue) 45%, transparent);
+  animation: roomforge-seat 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.6s);
+}
+
+/* clockwise from the bottom, where you sit */
+.roomforge__seat--0 { left: 50%; top: calc(100% - 20px); }
+.roomforge__seat--1 { left: 20px; top: 50%; }
+.roomforge__seat--2 { left: 50%; top: 20px; }
+.roomforge__seat--3 { left: calc(100% - 20px); top: 50%; }
+
+@keyframes roomforge-seat {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(0.86);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 35%, transparent);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.roomforge__caption {
+  animation: caption-breathe 1.8s ease-in-out infinite;
+}
+
+.roomforge__mode {
+  margin: -4px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c9b48a;
+}
+
+.backdrop--off .roomforge,
+.backdrop--off .roomforge__rim,
+.backdrop--off .roomforge__felt > svg,
+.backdrop--off .roomforge__seat,
+.backdrop--off .roomforge__caption {
+  animation: none;
+}
+
+.backdrop--off .roomforge__rim {
+  background: rgba(216, 164, 74, 0.45);
 }
 
 /* ---------------------------------------------------------------- versus intro */
@@ -14408,3 +14533,74 @@ body.is-table-dragging .card-counters {
 }
 .counter-picker__kinds { display: flex; flex-wrap: wrap; gap: 3px; }
 .counter-picker__kinds button { font-size: 11px; padding: 2px 7px; }
+
+/* Short screens (1280×600): the waiting room fits without scrolling the page; the deck list scrolls inside. */
+@media (max-height: 760px) {
+  .lobby .backdrop__content {
+    padding-top: 48px;
+  }
+
+  .frame {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .frame__head {
+    margin-bottom: 12px;
+  }
+
+  .frame__title::after {
+    margin-top: 6px;
+  }
+
+  .frame__subtitle {
+    margin-top: 6px;
+  }
+
+  .plinths {
+    margin-bottom: 10px;
+  }
+
+  .plinth__art {
+    height: 40px;
+  }
+
+  .plinth__glyph {
+    display: none;
+  }
+
+  .matchopts {
+    margin-top: 10px;
+  }
+
+  .waiting__nickname {
+    margin-top: 10px;
+  }
+
+  .waiting__nickname .nickname {
+    display: grid;
+    grid-template-columns: auto minmax(0, 260px) auto;
+    align-items: center;
+    column-gap: 12px;
+    max-width: none;
+  }
+
+  .waiting__deck {
+    margin-top: 10px;
+  }
+
+  .waiting__deck .segmented {
+    margin-bottom: 8px;
+  }
+
+  .waiting__deck .deckgallery--compact,
+  .waiting__deck .mydecks {
+    max-height: 136px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .waiting__deck .pastedeck__text {
+    height: 96px;
+  }
+}

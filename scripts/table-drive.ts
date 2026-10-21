@@ -150,8 +150,7 @@ async function serve(flags: Flags): Promise<void> {
       await sleep(2000);
       await run(0, JS.dismiss);
       await p0.click('text=Jogar online');
-      await p0.click('text=Jogar na mesa manual');
-      await p0.locator('button', { hasText: 'Criar sala' }).last().click();
+      await p0.locator('.online-mode__choices button', { hasText: 'Criar sala' }).first().click();
       await p0.waitForSelector('.decktile', { timeout: 15_000 });
       const url: string = p0.url();
       const decks = f.decks?.split(',').map((d) => d.trim());

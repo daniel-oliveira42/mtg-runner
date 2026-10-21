@@ -588,7 +588,7 @@ export function WaitingRoom({
   }
 
   return (
-    <Frame title={tr("Sala de espera")} subtitle={tr("todo mundo escolhe um deck; quem apertar Começar sobe a mesa")} onBack={onBack} width="wide">
+    <Frame title={tr("Sala de espera")} subtitle={`${play === 'table' ? tr("Mesa manual") : tr("Mesa scripted")} · ${tr("todo mundo escolhe um deck; quem apertar Começar sobe a mesa")}`} onBack={onBack} width="wide">
       <div className="plinths">
         {SEATS.map((seat) => {
           const row = lobby.occupancy.find((s) => s.seat === seat);
