@@ -89,8 +89,16 @@ function buildD6(): DieModel {
 }
 
 function buildCoin(): DieModel {
-  const g = new CylinderGeometry(1, 1, 0.14, 64, 1).toNonIndexed();
-  // groups: the rim, then the top cap, then the bottom cap; the rim stays blank
+  const cylinder = new CylinderGeometry(1, 1, 0.16, 96, 3);
+  // Narrow cap rings leave a rounded, bevelled lip around the struck faces.
+  const pos = cylinder.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    if (Math.abs(pos.getY(i)) > 0.07) pos.setXYZ(i, pos.getX(i) * 0.95, pos.getY(i), pos.getZ(i) * 0.95);
+  }
+  cylinder.computeVertexNormals();
+  const g = cylinder.toNonIndexed();
+  cylinder.dispose();
+  // Groups: milled edge, obverse, reverse.
   return fromGroups(g, 2, [0, 1, 2], [2, 2], 0.3);
 }
 
@@ -118,7 +126,7 @@ function fromGroups(g: BufferGeometry, sides: 2 | 6, order: number[], [cols, row
       for (let k = 0; k < 3; k++) {
         const l = own(t, k);
         if (mirrored) l.x = 1 - l.x;
-        cellUv(uv, t * 3 + k, v ? v - 1 : sides, v ? l : new Vector2(0.5, 0.5), cols, rows);
+        cellUv(uv, t * 3 + k, v ? v - 1 : sides, v || sides === 2 ? l : new Vector2(0.5, 0.5), cols, rows);
       }
     }
   });

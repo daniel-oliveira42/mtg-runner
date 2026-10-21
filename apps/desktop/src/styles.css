@@ -9308,13 +9308,59 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 }
 
 .flat-die--coin {
+  width: 69%;
+  height: 69%;
+  border: 0;
   border-radius: 50%;
-  font-size: 16px;
+  background: none;
+  filter: drop-shadow(0 5px 9px #0008);
 }
 
-.flat-die__symbol {
-  width: 60%;
-  height: 60%;
+.coin-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.coin-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  perspective: 900px;
+}
+
+.coin-fallback__body {
+  position: relative;
+  display: block;
+  width: 69%;
+  height: 69%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.coin-fallback__edge,
+.coin-fallback__face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.coin-fallback__edge {
+  background: linear-gradient(135deg, #ead29b, #806039 38%, #c8aa71 60%, #6e4e2c);
+  border: 1px solid #c8aa71;
+}
+
+.coin-fallback__face {
+  backface-visibility: hidden;
+}
+
+.coin-fallback__face--front {
+  transform: translateZ(3px);
+}
+
+.coin-fallback__face--back {
+  transform: rotateX(180deg) translateZ(3px);
 }
 
 .die-stage {

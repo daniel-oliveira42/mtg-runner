@@ -1,15 +1,45 @@
 /**
- * What the coin carries instead of words: a face on heads (value 1), a crown
- * on tails (value 2). SVG paths in a 100×100 box, filled even-odd — the 3D atlas
- * (diceScene.ts) draws them through Path2D, the flat coin (D20Svg.tsx) inline.
+ * Die-cut artwork shared by the metal atlas and the lightweight SVG coin.
+ * A classical profile on the obverse and a crowned shield on the reverse.
+ * Coordinates are in a 100×100 medallion; fine cuts use COIN_DETAILS as strokes.
  */
 export const COIN_SYMBOLS: Record<1 | 2, string> = {
-  // a round face: the rim, two eyes and a smile
-  1: [circle(50, 50, 42), circle(50, 50, 33), circle(37, 40, 6), circle(63, 40, 6), 'M30 58Q50 82 70 58Q50 70 30 58Z'].join(''),
-  // a three-pointed crown with a jewel on each point, on a band
-  2: ['M14 72L10 36L32 54L50 26L68 54L90 36L86 72Z', 'M14 78H86V88H14Z', circle(10, 28, 6), circle(50, 17, 6), circle(90, 28, 6)].join(''),
+  1: 'M23 83Q28 76 38 73L42 64Q35 60 34 51Q28 45 31 33Q32 20 45 17Q58 13 66 23L68 32L66 38L73 47Q74 49 69 50L67 51L68 56L65 59Q67 64 61 66L54 66L54 72Q64 74 74 83Z',
+  2: 'M32 39H68V57Q67 72 50 82Q33 72 32 57ZM33 32L29 19L40 24L50 14L60 24L71 19L67 32ZM34 34H66V37H34Z',
 };
 
-function circle(cx: number, cy: number, r: number): string {
-  return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-}
+export const COIN_DETAILS: Record<1 | 2, string> = {
+  1: [
+    'M34 34Q36 20 49 21Q60 20 63 29M33 39Q37 27 48 27Q57 25 62 31',
+    'M34 45Q36 34 46 32M37 52Q36 44 42 40Q47 37 48 43Q48 48 43 49Q42 45 44 43',
+    'M58 38L64 38M61 40L63 40M64 53L68 53M45 54Q46 61 54 63M43 66Q47 70 51 71',
+    'M33 81Q41 75 49 76L61 82M39 79L44 83M45 78L52 83M52 78L59 83',
+    'M33 51Q25 36 37 24M31 43L26 38M31 36L28 29M34 29L33 23M38 25L40 19',
+    'M36 31Q40 23 48 24M39 33Q44 27 52 28M47 19Q55 17 61 23',
+    'M37 38Q42 31 48 31M34 42Q37 35 39 34M32 45Q32 40 34 37',
+    'M56 35Q61 33 65 36M58 40Q60 42 64 41M66 42L67 46L70 48',
+    'M63 51L65 51M65 55L67 55M63 59Q62 62 58 63M55 60L57 62',
+    'M50 48Q50 53 56 55M49 51Q50 55 54 56M49 54L51 57M47 57L49 60',
+    'M47 64L47 68M49 65L49 69M51 66L51 70M42 72L47 74M38 75L42 76',
+    'M30 81L37 78M30 83L38 80M57 75L63 78M59 78L68 82',
+    'M30 43Q24 43 25 38Q30 38 30 43M31 36Q26 34 28 30Q32 31 31 36',
+    'M34 29Q30 26 33 23Q36 25 34 29M38 24Q35 20 39 18Q41 22 38 24',
+  ].join(''),
+  2: [
+    'M36 43H64V57Q63 68 50 77Q37 68 36 57ZM50 44V75M37 55H63',
+    'M43 46V52M40 49H46M56 61L60 66M60 61L56 66M42 61L46 66M46 61L42 66',
+    'M38 28H62M50 20V28M37 24L39 28M63 24L61 28',
+    'M45 86Q17 77 20 48M55 86Q83 77 80 48',
+    'M22 63Q12 59 15 51Q24 53 22 63M24 72Q13 70 15 62Q24 63 24 72',
+    'M29 80Q18 81 19 72Q27 72 29 80M37 85Q27 89 26 80Q33 77 37 85',
+    'M78 63Q88 59 85 51Q76 53 78 63M76 72Q87 70 85 62Q76 63 76 72',
+    'M71 80Q82 81 81 72Q73 72 71 80M63 85Q73 89 74 80Q67 77 63 85',
+    'M39 58V64M40 66L45 71M42 67L47 72M55 72L60 67M57 72L62 66',
+    'M39 41H61M34 21L36 28M66 21L64 28M47 26H53',
+  ].join(''),
+};
+
+export const COIN_BEADS = Array.from({ length: 64 }, (_, i) => {
+  const angle = i * Math.PI * 2 / 64;
+  return { x: 50 + Math.cos(angle) * 44, y: 50 + Math.sin(angle) * 44 };
+});

@@ -34,6 +34,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  NoColorSpace,
   PerspectiveCamera,
   PMREMGenerator,
   PointLight,
@@ -48,10 +49,13 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildDie, restingQuaternion, type DieModel } from './diceFaces';
 import { accentOf, type DieSides } from './dieLabels';
 import { rollPath, rollTurns } from './rollPath';
-import { COIN_SYMBOLS } from './coinSymbols';
+import { COIN_BEADS, COIN_DETAILS, COIN_SYMBOLS } from './coinSymbols';
+import { coinPose } from './coinMotion';
 
 export interface TumbleOptions {
   durationMs: number;
+  /** Resume the toss already visible in the lightweight coin while WebGL loaded. */
+  elapsedMs?: number;
   /** push the camera in while the die slows down (the centre stage) */
   dolly?: boolean;
 }
@@ -177,14 +181,17 @@ function kitFor(sides: DieSides, hue: string): Kit {
   let kit = kits.get(id);
   if (!kit) {
     const model = buildDie(sides);
-    const body = new Color(hue).lerp(new Color(SHADE), 0.52);
+    const coin = sides === 2;
+    const body = coin ? new Color('#b39560') : new Color(hue).lerp(new Color(SHADE), 0.52);
     const atlas = paintAtlas(model, `#${body.getHexString()}`);
+    const relief = coin ? paintAtlas(model, '#777777', true) : null;
     kit = {
       model,
       atlas,
-      material: new MeshStandardMaterial({ map: atlas, metalness: 0.45, roughness: 0.4, flatShading: true }),
+      material: new MeshStandardMaterial({ map: atlas, metalness: coin ? 0.78 : 0.45, roughness: coin ? 0.34 : 0.4,
+        flatShading: !coin, bumpMap: relief, bumpScale: coin ? 0.035 : 0 }),
       edges: new EdgesGeometry(model.geometry, 20),
-      edgeMaterial: new LineBasicMaterial({ color: EDGE }),
+      edgeMaterial: new LineBasicMaterial({ color: coin ? '#c7a76a' : EDGE, transparent: coin, opacity: coin ? 0.45 : 1 }),
       faces: model.faces.map((f) => faceGeometry(model, f.normal)),
     };
     kits.set(id, kit);
@@ -223,8 +230,11 @@ function faceGeometry(model: DieModel, normal: Vector3): BufferGeometry {
 export async function warmDice(): Promise<void> {
   await loadFont();
   const e = getEngine();
-  const { scene, camera } = stageFor(kitFor(20, GOLD), GOLD, e.env);
-  await e.renderer.compileAsync(scene, camera);
+  for (const sides of [20, 2, 6] as const) {
+    const { scene, camera, glow } = stageFor(kitFor(sides, GOLD), GOLD, e.env);
+    await e.renderer.compileAsync(scene, camera);
+    (glow.material as MeshBasicMaterial).dispose();
+  }
 }
 
 function loadFont(): Promise<unknown> {
@@ -234,7 +244,7 @@ function loadFont(): Promise<unknown> {
 function stageFor(kit: Kit, hue: string, env: Texture) {
   const scene = new Scene();
   scene.environment = env;
-  scene.environmentIntensity = 0.35;
+  scene.environmentIntensity = kit.model.sides === 2 ? 0.85 : 0.35;
   const camera = new PerspectiveCamera(30, 1, 0.1, 50);
   camera.position.set(0, 0, CAMERA_Z);
   const mesh = new Mesh(kit.model.geometry, kit.material);
@@ -259,7 +269,7 @@ function stageFor(kit: Kit, hue: string, env: Texture) {
 // ---------------------------------------------------------------- one die
 
 export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: DieSides; motion: 'full' | 'reduced' }): Promise<DieScene> {
-  await loadFont();
+  if (opts.sides !== 2) await loadFont();
   const e = getEngine();
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('no 2d context');
@@ -269,7 +279,9 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
   const glowMaterial = glow.material as MeshBasicMaterial;
   let glowTarget = 0;
   const baseRim = rim.color.clone();
-  mesh.quaternion.setFromAxisAngle(new Vector3(1, 0.4, 0.2).normalize(), 0.7);
+  const coinFront = restingQuaternion(kit.model.faces[0]!);
+  if (opts.sides === 2) mesh.quaternion.copy(coinFront).premultiply(TILT[2]);
+  else mesh.quaternion.setFromAxisAngle(new Vector3(1, 0.4, 0.2).normalize(), 0.7);
 
   let dirty = true;
   const resize = () => {
@@ -294,17 +306,29 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
   let duration = 0;
   let dolly = false;
   let bounces = 0;
+  let coinToss = false;
+  let rollValue = 1;
   let done: (() => void) | null = null;
   let path: ReturnType<typeof rollPath> | null = null;
   const target = new Quaternion();
+  const poseRotation = new Quaternion();
+  const poseEuler = new Euler();
 
   const tumble = (now: number) => {
-    const t = Math.min(1, (now - t0) / duration);
-    path!(t, mesh.quaternion);
-    // bounces that shrink, down on the table well before the die stops turning
-    const b = Math.min(1, t / 0.7);
-    lift.position.y = bounces ? Math.abs(Math.sin(b * Math.PI * bounces)) * 0.45 * Math.pow(1 - b, 1.3) : 0.5 * (1 - b) * (1 - b);
-    if (dolly) camera.position.z = CAMERA_Z - (CAMERA_Z - DOLLY_Z) * easeInOut(t);
+    const t = Math.max(0, Math.min(1, (now - t0) / Math.max(1, duration)));
+    if (coinToss) {
+      const p = coinPose(t, rollValue, duration, dolly);
+      mesh.quaternion.copy(coinFront).premultiply(poseRotation.setFromAxisAngle(X, p.flip));
+      mesh.quaternion.premultiply(poseRotation.setFromEuler(poseEuler.set(-0.2, p.yaw, p.wobble)));
+      lift.position.y = p.height;
+      camera.position.z = p.cameraZ;
+    } else {
+      path!(t, mesh.quaternion);
+      // Bounces shrink, down on the table well before the die stops turning.
+      const b = Math.min(1, t / 0.7);
+      lift.position.y = bounces ? Math.abs(Math.sin(b * Math.PI * bounces)) * 0.45 * Math.pow(1 - b, 1.3) : 0.5 * (1 - b) * (1 - b);
+      if (dolly) camera.position.z = CAMERA_Z - (CAMERA_Z - DOLLY_Z) * easeInOut(t);
+    }
     if (t >= 1) {
       mesh.quaternion.copy(target);
       lift.position.y = 0;
@@ -347,10 +371,13 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
     rimTarget = accent ? 4 : RIM;
     glow.geometry = kit.faces[value - 1]!;
     // brighter than any lit face, and never tinted: the number must stay legible
-    glowMaterial.color.setScalar(1.6);
-    glowTarget = 1;
+    glowMaterial.color.setScalar(opts.sides === 2 ? 1.05 : 1.6);
+    glowTarget = opts.sides === 2 ? 0.12 : 1;
     dirty = true;
   };
+
+  // Never replace the detailed loading coin with an empty canvas for one frame.
+  draw(e, scene, camera, ctx);
 
   return {
     show(value, how) {
@@ -359,6 +386,7 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
       rim.color.copy(baseRim);
       rimTarget = RIM;
       glowMaterial.opacity = glowTarget = 0;
+      coinToss = false;
       dirty = true;
       if (value === null) {
         mode = 'idle';
@@ -370,6 +398,7 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
         lift.position.y = 0;
         mode = 'rest';
         land(value);
+        draw(e, scene, camera, ctx);
         return Promise.resolve();
       }
       if (how === 'drop') {
@@ -382,17 +411,21 @@ export async function createDieScene(canvas: HTMLCanvasElement, opts: { sides: D
         dolly = false;
       } else {
         duration = how.durationMs;
-        path = rollPath(mesh.quaternion, target, { turns: rollTurns(duration), spins: Math.random() < 0.5 ? 1 : 0 });
+        coinToss = opts.sides === 2;
+        rollValue = value;
+        if (!coinToss) path = rollPath(mesh.quaternion, target, { turns: rollTurns(duration), spins: Math.random() < 0.5 ? 1 : 0 });
         bounces = 3;
         dolly = !!how.dolly;
       }
-      t0 = performance.now();
+      t0 = performance.now() - (typeof how === 'object' ? how.elapsedMs ?? 0 : 0);
       mode = 'roll';
       return new Promise<void>((resolve) => {
         done = () => {
           land(value);
           resolve();
         };
+        tumble(performance.now());
+        draw(e, scene, camera, ctx);
       });
     },
     dispose() {
@@ -409,34 +442,44 @@ function easeInOut(t: number): number {
 }
 
 /** The label atlas: the body colour everywhere, each value in ivory in its own cell. */
-function paintAtlas(model: DieModel, body: string): CanvasTexture {
-  const cell = 256;
+function paintAtlas(model: DieModel, body: string, relief = false): CanvasTexture {
+  const cell = model.sides === 2 ? 512 : 256;
   const c = document.createElement('canvas');
   c.width = model.cols * cell;
   c.height = model.rows * cell;
   const g = c.getContext('2d')!;
   g.fillStyle = body;
   g.fillRect(0, 0, c.width, c.height);
+  if (model.sides === 2) {
+    // The third atlas cell wraps around the edge: fine vertical milling catches the light.
+    const edgeY = cell;
+    g.fillStyle = relief ? '#999' : '#c3a16a';
+    g.fillRect(0, edgeY, cell, cell);
+    for (let x = 0; x < cell; x += 4) {
+      g.fillStyle = relief ? '#444' : '#806039';
+      g.fillRect(x, edgeY, 1, cell);
+      g.fillStyle = relief ? '#ccc' : '#dcc18a';
+      g.fillRect(x + 1, edgeY, 1, cell);
+    }
+  }
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   model.labels.forEach((label, i) => {
     const col = i % model.cols;
     const row = Math.floor(i / model.cols);
+    if (model.sides === 2) {
+      g.save();
+      g.translate(col * cell, row * cell);
+      g.scale(cell / 100, cell / 100);
+      paintCoinFace(g, i === 0 ? 1 : 2, relief);
+      g.restore();
+      return;
+    }
     const x = (col + model.anchor[0]) * cell;
     const y = (row + 1 - model.anchor[1]) * cell;
     g.shadowColor = 'rgba(0, 0, 0, 0.85)';
     g.shadowBlur = cell * 0.05;
     g.fillStyle = INK;
-    if (model.sides === 2) {
-      // the coin carries a face and a crown, not words
-      const size = cell * 0.62;
-      g.save();
-      g.translate(x - size / 2, y - size / 2);
-      g.scale(size / 100, size / 100);
-      g.fill(new Path2D(COIN_SYMBOLS[i === 0 ? 1 : 2]), 'evenodd');
-      g.restore();
-      return;
-    }
     const size = cell * model.labelScale * (label.length > 2 ? 0.62 : 1);
     g.font = `600 ${size}px Fraunces, Georgia, serif`;
     g.fillText(label, x, y);
@@ -447,7 +490,63 @@ function paintAtlas(model: DieModel, body: string): CanvasTexture {
     }
   });
   const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
+  tex.colorSpace = relief ? NoColorSpace : SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;
+}
+
+/** Restrained struck relief: the light comes from the material, not white icon ink. */
+function paintCoinFace(g: CanvasRenderingContext2D, value: 1 | 2, relief: boolean) {
+  const field = g.createRadialGradient(35, 28, 1, 50, 50, 65);
+  field.addColorStop(0, relief ? '#777' : '#c5ab76');
+  field.addColorStop(1, relief ? '#777' : '#a0804b');
+  g.fillStyle = field;
+  g.fillRect(0, 0, 100, 100);
+  const ring = (r: number, color: string, width: number) => {
+    g.beginPath();
+    g.arc(50, 50, r, 0, Math.PI * 2);
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.stroke();
+  };
+  ring(45.5, relief ? '#bbb' : '#d7bd86', 1.1);
+  ring(41.5, relief ? '#444' : '#876435', 0.5);
+  ring(41, relief ? '#999' : '#c7ac73', 0.4);
+  g.fillStyle = relief ? '#ccc' : '#d5ba81';
+  for (const p of COIN_BEADS) {
+    g.beginPath();
+    g.arc(p.x, p.y, 0.65, 0, Math.PI * 2);
+    g.fill();
+  }
+  // Fine, deterministic tooling marks keep the surface from reading as plastic.
+  g.strokeStyle = relief ? '#737373' : '#ad8d56';
+  g.lineWidth = 0.12;
+  for (let i = 0; i < 150; i++) {
+    const x = (i * 37.19) % 100;
+    const y = (i * 61.73) % 100;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + 1.2, y + 0.25);
+    g.stroke();
+  }
+  const symbol = new Path2D(COIN_SYMBOLS[value]);
+  g.save();
+  g.translate(0, 0.65);
+  g.fillStyle = relief ? '#555' : '#836237';
+  g.fill(symbol);
+  g.restore();
+  const raised = g.createLinearGradient(25, 20, 75, 85);
+  raised.addColorStop(0, relief ? '#ccc' : '#d0b780');
+  raised.addColorStop(0.55, relief ? '#aaa' : '#c6aa72');
+  raised.addColorStop(1, relief ? '#999' : '#b99a61');
+  g.fillStyle = raised;
+  g.fill(symbol);
+  g.strokeStyle = relief ? '#ddd' : '#e2ca96';
+  g.lineWidth = 0.35;
+  g.stroke(symbol);
+  g.strokeStyle = relief ? '#666' : '#8b693b';
+  g.lineWidth = 0.45;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.stroke(new Path2D(COIN_DETAILS[value]));
 }
