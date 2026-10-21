@@ -8094,6 +8094,32 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 }
 
 .manual__group b,
+.manual__marker-name {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manual__dn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.manual__dn .editable-number {
+  width: 3.4em;
+  height: var(--h-sm);
+}
+
+.manual__new-marker {
+  margin-top: var(--sp-2);
+}
+
+.manual__new-marker select {
+  height: var(--h-sm);
+  font: inherit;
+}
+
 .manual__marker-who {
   color: color-mix(in srgb, var(--hue) 70%, #fff);
 }

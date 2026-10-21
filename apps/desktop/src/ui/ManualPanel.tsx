@@ -19,7 +19,7 @@ import type { Action, EmblemSpec, PlayerView, Seat, TokenSpec } from '@mtg-runne
 import type { Table } from '../game/useTable';
 import { choosingTargets } from './CardActions';
 import { COUNTER_LABEL } from './format';
-import { Castle, Crown, Pencil } from 'lucide-react';
+import { Castle, Crown, Pencil, Sparkles } from 'lucide-react';
 import { PLAYER_COUNTERS, PLAYER_COUNTER_ICON } from './playerCounters';
 import { Icon } from './Icon';
 import { Dialog } from './Dialog';
@@ -50,9 +50,17 @@ export function ManualPanel({ table, view, deckTokens = [], deckEmblems = [], ed
   const act = table.act;
   const [life, setLife] = useState(1);
   const [emblem, setEmblem] = useState({ name: '', text: '' });
+  const [sides, setSides] = useState(4);
+  const [marker, setMarker] = useState({ name: '', player: you });
   const alive = view.players.filter((p) => !p.lost);
   const opponents = alive.filter((p) => p.seat !== you);
   const amount = Math.max(1, Math.floor(life) || 1);
+  // the listed counters, then any other one a player has (named by hand); the pool's `mana:*` lives with the mana
+  const counterNames = [
+    ...PLAYER_COUNTERS,
+    ...[...new Set(alive.flatMap((p) => Object.keys(p.counters)))].filter((c) => !c.startsWith('mana:') && !(PLAYER_COUNTERS as readonly string[]).includes(c)).sort(),
+  ];
+  const markerName = marker.name.trim().toLowerCase().slice(0, 40);
 
   const once = (...actions: Action[]) => {
     for (const a of actions) act(a);
@@ -130,6 +138,11 @@ export function ManualPanel({ table, view, deckTokens = [], deckEmblems = [], ed
             <button onClick={() => once({ type: 'manual.roll', seat: you, sides: 6 })}>d6</button>
             <button onClick={() => once({ type: 'manual.roll', seat: you, sides: 20 })}>d20</button>
             <button onClick={() => once({ type: 'manual.roll', seat: you, sides: 2 })}>{tr("Moeda")}</button>
+            <span className="manual__dn">
+              <span>d</span>
+              <EditableNumber value={sides} min={2} label={tr("lados do dado")} onCommit={(n) => setSides(Math.min(1000, Math.max(2, n)))} />
+              <button onClick={() => once({ type: 'manual.roll', seat: you, sides })} title={tr("dado de 2 a 1000 lados")}>{tr("Rolar")}</button>
+            </span>
           </div>
         </Section>
 
@@ -168,11 +181,11 @@ export function ManualPanel({ table, view, deckTokens = [], deckEmblems = [], ed
         <Section title={tr("Marcadores")} wide>
           {/* one column per counter, one row per player: every −/value/+ lines up under its icon */}
           <div className="manual__markers-scroll">
-            <div className="manual__markers" style={{ gridTemplateColumns: `minmax(64px, 1fr) repeat(${PLAYER_COUNTERS.length + 2}, auto)` }}>
+            <div className="manual__markers" style={{ gridTemplateColumns: `minmax(64px, 1fr) repeat(${counterNames.length + 2}, auto)` }}>
               <span />
-              {PLAYER_COUNTERS.map((c) => (
-                <span key={c} className={`manual__marker-head manual__marker-head--${c}`} title={COUNTER_LABEL[c]}>
-                  <Icon icon={PLAYER_COUNTER_ICON[c]!} size={13} />{COUNTER_LABEL[c]}
+              {counterNames.map((c) => (
+                <span key={c} className={`manual__marker-head manual__marker-head--${c}`} title={COUNTER_LABEL[c] ?? c}>
+                  <Icon icon={PLAYER_COUNTER_ICON[c] ?? Sparkles} size={13} /><span className="manual__marker-name">{COUNTER_LABEL[c] ?? c}</span>
                 </span>
               ))}
               <span className="manual__marker-head" title={tr("monarca")}><Icon icon={Crown} size={13} /></span>
@@ -180,9 +193,9 @@ export function ManualPanel({ table, view, deckTokens = [], deckEmblems = [], ed
               {alive.map((p) => (
                 <div key={p.seat} className="manual__marker-row" data-hue={p.seat}>
                   <b className="manual__marker-who" title={p.name}>{p.name}</b>
-                  {PLAYER_COUNTERS.map((c) => {
+                  {counterNames.map((c) => {
                     const n = p.counters[c] ?? 0;
-                    const label = tr("{0} de {1}", [COUNTER_LABEL[c], p.name]);
+                    const label = tr("{0} de {1}", [COUNTER_LABEL[c] ?? c, p.name]);
                     return (
                       <span key={c} className={`manual__counter${n ? '' : ' is-zero'}`}>
                         <button aria-label={tr("menos {0}", [label])} onClick={() => bumpCounter(p.seat, c, -1)} disabled={!n}>−</button>
@@ -210,6 +223,22 @@ export function ManualPanel({ table, view, deckTokens = [], deckEmblems = [], ed
               ))}
             </div>
           </div>
+          <form
+            className="manual__row manual__emblem manual__new-marker"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!markerName) return;
+              bumpCounter(marker.player, markerName, 1);
+              setMarker({ ...marker, name: '' });
+            }}
+          >
+            <input placeholder={tr("outro marcador (nome)")} aria-label={tr("nome do marcador")} maxLength={40}
+              value={marker.name} onChange={(e) => setMarker({ ...marker, name: e.target.value })} />
+            <select aria-label={tr("jogador do marcador")} value={marker.player} onChange={(e) => setMarker({ ...marker, player: Number(e.target.value) as Seat })}>
+              {alive.map((p) => <option key={p.seat} value={p.seat}>{p.name}</option>)}
+            </select>
+            <button type="submit" disabled={!markerName} title={tr("cria o marcador com 1; depois ele ganha a própria coluna")}>{tr("Criar")}</button>
+          </form>
         </Section>
       </fieldset>
     </Dialog>

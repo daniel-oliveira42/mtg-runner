@@ -995,6 +995,7 @@ function handleManual(ctx: Ctx, action: Action): void {
     case 'manual.setPlayerCounter': {
       if (!ctx.state.players[action.player]) throw new Error('no such player');
       if (!Number.isInteger(action.count) || action.count < 0) throw new Error('a counter count is a non-negative integer');
+      assertCounterName(action.counter);
       setPlayerCounter(ctx, action.player, action.counter, action.count);
       return;
     }
@@ -1002,6 +1003,7 @@ function handleManual(ctx: Ctx, action: Action): void {
       const p = ctx.state.players[action.player];
       if (!p) throw new Error('no such player');
       if (!Number.isInteger(action.delta)) throw new Error('a counter delta is an integer');
+      assertCounterName(action.counter);
       setPlayerCounter(ctx, action.player, action.counter, Math.max(0, (p.counters[action.counter] ?? 0) + action.delta));
       return;
     }
@@ -1228,6 +1230,13 @@ function handleManual(ctx: Ctx, action: Action): void {
       return;
     default:
       throw new Error(`unknown action ${(action as Action).type}`);
+  }
+}
+
+/** A player counter is named by hand at the table ("rad", "a lenda de Zelda"): 1 to 40 characters, no edge spaces. */
+function assertCounterName(counter: string): void {
+  if (typeof counter !== 'string' || !counter.trim() || counter !== counter.trim() || counter.length > 40) {
+    throw new Error('a counter name is 1 to 40 characters with no edge spaces');
   }
 }
 
