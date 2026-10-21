@@ -7,14 +7,15 @@ import { tr } from '../../i18n';
  * - with `tumble` set, the die rolls onto it — the full theatre;
  * - after waiting on this same mount, it drops onto it briefly;
  * - on a fresh mount without `tumble` (a reconnect, a later beat), it is just there.
- * A roll that was due while the chunk was still loading is shortened by the
- * time already lost, so the queue's hold still lines up with the landing.
+ * Dice shorten a late roll to match the queue. Coins start in the lightweight
+ * renderer immediately, then WebGL resumes the same toss at the elapsed time.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useFx } from '../frontdoor/useFx';
 import { accentOf, dieLabel, type DieSides } from './dieLabels';
 import type { DieScene, TumbleOptions } from './diceScene';
 import { FlatDie } from './D20Svg';
+import { CoinFallback } from './CoinFallback';
 
 let loader: Promise<typeof import('./diceScene')> | null = null;
 
@@ -64,9 +65,11 @@ export function Die3D({
     if (flat || !canvas.current) return;
     let live = true;
     let made: DieScene | null = null;
+    setFailed(false);
     preloadDice()
-      .then((m) => m.createDieScene(canvas.current!, { sides, motion: fx.level === 'full' ? 'full' : 'reduced' }))
+      .then((m) => live ? m.createDieScene(canvas.current!, { sides, motion: fx.level === 'full' ? 'full' : 'reduced' }) : null)
       .then((s) => {
+        if (!s) return;
         if (live) setScene((made = s));
         else s.dispose();
       })
@@ -93,8 +96,10 @@ export function Die3D({
     const { tumble: t } = latest.current;
     let how: TumbleOptions | 'drop' | 'snap' = 'snap';
     if (t && fx.level === 'full') {
-      const left = t.durationMs - (performance.now() - arrivedAt.current);
-      how = left > 400 ? { ...t, durationMs: left } : 'drop';
+      const elapsed = performance.now() - arrivedAt.current;
+      const left = t.durationMs - elapsed;
+      if (sides === 2) how = left > 0 ? { ...t, elapsedMs: elapsed } : 'snap';
+      else how = left > 400 ? { ...t, durationMs: left } : 'drop';
     } else if (t || before === null) {
       how = 'drop';
     }
@@ -110,23 +115,33 @@ export function Die3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, value]);
 
-  // without the scene the roll has nothing to wait for
+  const coinTumble = sides === 2 && fx.level === 'full' ? tumble : undefined;
+  const animatedCoin = !!coinTumble;
+  // The coin fallback completes its own toss when WebGL is unavailable.
   useEffect(() => {
-    if ((flat || failed) && value !== null) latest.current.onLanded?.();
-  }, [flat, failed, value]);
+    if ((flat || (failed && !animatedCoin)) && value !== null) latest.current.onLanded?.();
+  }, [flat, failed, value, animatedCoin]);
+
+  const fallback = coinTumble && value !== null ? (
+    <CoinFallback value={value} durationMs={coinTumble.durationMs} dolly={coinTumble.dolly} arrivedAt={arrivedAt.current}
+      onLanded={() => {
+        setLanded(value);
+        latest.current.onLanded?.();
+      }} />
+  ) : <FlatDie sides={sides} value={sides === 2 ? value : null} hot={hot} />;
 
   const accent = accentOf(sides, flat || failed ? value : landed);
-  const classes = ['die3d', hot ? 'is-hot' : '', accent ? `is-${accent}` : '', className ?? ''].filter(Boolean).join(' ');
+  const classes = ['die3d', sides === 2 ? 'die3d--coin' : '', hot ? 'is-hot' : '', accent ? `is-${accent}` : '', className ?? ''].filter(Boolean).join(' ');
   if (flat || failed) {
     return (
       <span className={classes}>
-        <FlatDie sides={sides} value={value} hot={hot} />
+        {animatedCoin ? fallback : <FlatDie sides={sides} value={value} hot={hot} />}
       </span>
     );
   }
   return (
-    <span className={classes} role="img" aria-label={landed === null ? tr("dado") : dieLabel(sides, landed)}>
-      {!scene && <FlatDie sides={sides} value={null} hot={hot} />}
+    <span className={classes} role="img" aria-label={landed === null ? tr(sides === 2 ? "moeda" : "dado") : dieLabel(sides, landed)}>
+      {!scene && fallback}
       <canvas ref={canvas} className="die3d__canvas" />
     </span>
   );

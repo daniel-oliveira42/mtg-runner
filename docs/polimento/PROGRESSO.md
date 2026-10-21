@@ -5,6 +5,20 @@ sessão: status, branch, PR, e nas notas os desvios do plano e as armadilhas que
 
 Status: `pendente` · `em curso` · `em PR` · `feito` · `adiado`. Esforço do modelo sugerido: alto, médio ou baixo.
 
+## Polimento da moeda — 21/10/2026
+
+Implementado em `codex/polir-moeda`, sem commit ou PR. A moeda ganhou efígie e brasão gravados,
+material metálico com relevo, borda chanfrada e serrilha. O lançamento tem trajetória própria com
+subida, viradas e acomodação no resultado. Durante o carregamento do WebGL, uma moeda em CSS 3D
+já executa o mesmo lançamento; o renderer retoma o tempo decorrido sem reiniciar ou encurtar as
+viradas. Sem WebGL, a moeda completa a animação e revela o resultado pelo mesmo relógio.
+
+Validação no Chrome: cara/coroa, apresentação central/compacta, módulo 3D retido até depois do
+resultado, WebGL indisponível, velocidades 0,5×/1×/2×/4×, efeitos reduzidos/desligados e d6/d20.
+Sem mudanças na engine, no protocolo ou no tempo de espera da fila. Testes de trajetória cobrem
+as duas faces, visibilidade das viradas a 30 fps, enquadramento e orientação final.
+Typecheck, build e suíte completa verdes: 227 arquivos / 3.521 testes.
+
 ## Fichas de decks importados — 19/10/2026
 
 Correção operacional aplicada no D1 publicado `mtg-runner-cards`, com autorização do Daniel; registro em

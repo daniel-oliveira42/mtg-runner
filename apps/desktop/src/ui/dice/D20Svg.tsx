@@ -2,10 +2,10 @@
  * The flat dice: what shows while the 3D scene loads, when WebGL is out, when
  * effects are off, and for the 'random' pick's "1º" badge. A d20 seen face-on —
  * the hexagonal silhouette with the front triangle and its facets — or a plain
- * tile for the d6 and the coin.
+ * tile for the d6, or the coin's engraved medallion.
  */
 import { motion } from 'motion/react';
-import { COIN_SYMBOLS } from './coinSymbols';
+import { CoinFace } from './CoinFace';
 import { dieLabel, type DieSides } from './dieLabels';
 
 export function D20Svg({
@@ -41,14 +41,15 @@ export function D20Svg({
 
 export function FlatDie({ sides, value, hot }: { sides: DieSides; value: number | null; hot?: boolean }) {
   if (sides === 20) return <D20Svg value={value} hot={hot} still />;
+  if (sides === 2) return (
+    <span className={`flat-die flat-die--coin ${hot ? 'is-hot' : ''}`}>
+      <CoinFace value={value === 2 ? 2 : 1} />
+    </span>
+  );
   return (
-    <span className={`flat-die flat-die--${sides === 2 ? 'coin' : 'd6'} ${hot ? 'is-hot' : ''}`}>
+    <span className={`flat-die flat-die--d6 ${hot ? 'is-hot' : ''}`}>
       {value === null ? (
         '?'
-      ) : sides === 2 ? (
-        <svg className="flat-die__symbol" viewBox="0 0 100 100" role="img" aria-label={dieLabel(2, value)}>
-          <path d={COIN_SYMBOLS[value === 1 ? 1 : 2]} fillRule="evenodd" fill="currentColor" />
-        </svg>
       ) : (
         dieLabel(sides, value)
       )}
