@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.105+b6a0cd7",
+    "date": "2026-10-21T01:54:26.128Z",
+    "highlights": [
+      "Cartas podem entrar no campo viradas para baixo e ser viradas para cima"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.104+0b59841",
     "date": "2026-10-21T01:16:29.752Z",
     "highlights": [
@@ -236,13 +244,5 @@
       "Add \"Follow Active Player\" setting for dynamic table focus"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.75+b3ecfd9",
-    "date": "2026-10-18T16:59:25.623Z",
-    "highlights": [],
-    "fixes": [
-      "Add spaces for better readability in UI text elements"
-    ]
   }
 ]
