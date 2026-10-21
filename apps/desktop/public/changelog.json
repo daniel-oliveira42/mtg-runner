@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.107+0252b7f",
+    "date": "2026-10-21T04:58:50.246Z",
+    "highlights": [
+      "Dá para buscar e olhar o topo do grimório de outro jogador, e o dono vê quem está olhando"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.106+739f02a",
     "date": "2026-10-21T03:53:34.026Z",
     "highlights": [
@@ -233,15 +241,6 @@
     "date": "2026-10-19T23:07:18.631Z",
     "highlights": [
       "Enhance life management and counter adjustments in UI"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.77+8518cc2",
-    "date": "2026-10-19T17:12:01.636Z",
-    "highlights": [
-      "Enhance seat visibility and layout in classic grid mode",
-      "Permanentes sempre visíveis ou modo reduzido, à escolha nas configurações"
     ],
     "fixes": []
   }
