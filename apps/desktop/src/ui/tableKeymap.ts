@@ -14,6 +14,7 @@ import { tr } from '../i18n';
  * pointer and opening menus or aiming is the table's (useCardKeys.ts).
  */
 import type { Action, ObjectView, PlayerView, Seat, Zone } from '@mtg-runner/engine';
+import { canReveal } from './cardFaces';
 
 export type CardKey =
   | 'tap'
@@ -397,7 +398,7 @@ export function cardKeyActions(kind: CardKey, cards: readonly ObjectView[], view
         .filter((c) => c.zone !== 'hand' && !(c.zone === 'battlefield' && c.faceDown))
         .map((c): Action => ({ type: 'manual.copyToken', seat: you, objectId: c.objectId }));
     case 'reveal': {
-      const ids = cards.filter((c) => c.owner === you && (c.zone === 'hand' || (c.zone === 'exile' && c.faceDown))).map((c) => c.objectId);
+      const ids = cards.filter((c) => canReveal(c, you)).map((c) => c.objectId);
       return ids.length > 0 ? [{ type: 'manual.reveal', seat: you, objectIds: ids, to: 'all', until: 'endOfTurn' }] : [];
     }
     default:

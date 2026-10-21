@@ -98,8 +98,10 @@ export interface GameObject {
   /** host this permanent is attached to (aura/equipment cardboard); null if free */
   attachedTo: ObjectId | null;
   enteredTurn: number;
-  /** exiled face down: only its owner (and seats it's revealed to) may see it (ADR-029) */
+  /** exiled face down: only its owner, `exiledBy` and seats it's revealed to may see it (ADR-029) */
   faceDown?: boolean;
+  /** exiled face down by this seat, which may look at it as its owner does — "you may look at the exiled card" */
+  exiledBy?: Seat;
   /** the zone this object came from — for a resolved spell, the zone it was cast from, never the stack (ADR-030) */
   enteredFrom?: Zone;
   /** attacking this planeswalker (of the player in `attacking`) rather than the player (ADR-033) */

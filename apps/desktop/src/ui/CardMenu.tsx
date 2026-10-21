@@ -34,7 +34,7 @@ import { describeModifier, KEYWORD_LABEL } from './statusItems';
 import { statusIcon } from './CardStatus';
 import { Icon } from './Icon';
 import { handlesCard } from './ownSide';
-import { cardName } from './cardFaces';
+import { backFaceName, canReveal, cardName } from './cardFaces';
 
 export interface CardMenuAt {
   objectId: ObjectId;
@@ -141,6 +141,8 @@ export function CardMenu({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [sub, setSub] = useState<Sub | null>(null);
+  // "Exílio virada, por outro…" swaps itself for one row per player
+  const [pickExiler, setPickExiler] = useState(false);
   const subCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const apart = usePileApart();
 
@@ -306,6 +308,28 @@ export function CardMenu({
     </div>
   );
 
+  const others = alive.filter((p) => p.seat !== you);
+  const backFace = onBf ? null : backFaceName(def);
+  // an effect of another seat exiled it face down: that seat may look at it (the owner always does)
+  const exilers = tableMode ? others.filter((p) => p.seat !== card.owner) : [];
+  const exileFaceDown = (exiledBy: Seat) =>
+    once({ type: 'manual.moveCard', seat: you, objectId: id, to: 'exile', faceDown: true, exiledBy });
+  const exileByItems = () => {
+    if (exilers.length === 0) return [];
+    if (!pickExiler) {
+      return [item('move-exile-by', tr("Exílio, virada, por outro…"), () => setPickExiler(true), {
+        inSub: true,
+        get title() { return tr("um efeito de outro jogador exilou a carta: quem exilou também vê"); },
+      })];
+    }
+    return exilers.map((p) =>
+      item(`move-exile-by-${p.seat}`, tr("Exílio, virada, por {0}", [p.name]), () => exileFaceDown(p.seat), {
+        inSub: true,
+        get title() { return tr("{0} também vê a carta no exílio", [p.name]); },
+      }),
+    );
+  };
+
   return (
     <div
       ref={ref}
@@ -334,6 +358,7 @@ export function CardMenu({
         <span className="card-menu__where">
           {whereLabel(view, you, card)}
           {card.faceDown ? tr(" · virada para baixo") : ''}
+          {card.exiledBy !== undefined ? tr(" · exilada por {0}", [card.exiledBy === you ? tr("você") : view.players[card.exiledBy]?.name ?? '']) : ''}
           {card.isToken ? tr(" · ficha") : ''}
         </span>
       </div>
@@ -425,16 +450,33 @@ export function CardMenu({
           </div>
         )}
 
-        {(card.zone === 'hand' || (card.zone === 'exile' && card.faceDown)) && card.owner === you && (
+        {canReveal(card, you) && (
           <div className="card-menu__group">
-            {item('reveal', tr("Revelar"), () =>
-              once({ type: 'manual.reveal', seat: you, objectIds: [id], to: 'all', until: 'endOfTurn' }),
-              { get title() { return tr("mostra esta carta para a mesa até o fim do turno"); }, kbd: 'reveal' },
-            )}
+            {submenu('reveal', tr("Revelar a"), <>
+              {item('reveal-all', tr("Todos"), () =>
+                once({ type: 'manual.reveal', seat: you, objectIds: [id], to: 'all', until: 'endOfTurn' }),
+                { inSub: true, get title() { return tr("mostra esta carta para a mesa até o fim do turno"); }, kbd: 'reveal' },
+              )}
+              {others.map((p) =>
+                item(`reveal-${p.seat}`, p.name, () =>
+                  once({ type: 'manual.reveal', seat: you, objectIds: [id], to: [p.seat], until: 'endOfTurn' }),
+                  { inSub: true, get title() { return tr("só {0} vê esta carta, até o fim do turno ou até ela mudar de zona", [p.name]); } },
+                ),
+              )}
+            </>, 'reveal')}
             {card.zone === 'hand' &&
-              item('reveal-hand', tr("Revelar a mão"), () => once({ type: 'manual.revealHand', seat: you, to: 'all' }), {
-                get title() { return tr("mostra todas as cartas da sua mão para a mesa até o fim do turno"); },
-              })}
+              submenu('reveal-hand', tr("Revelar a mão a"), <>
+                {item('reveal-hand-all', tr("Todos"), () => once({ type: 'manual.revealHand', seat: you, to: 'all' }), {
+                  inSub: true,
+                  get title() { return tr("mostra todas as cartas da sua mão para a mesa até o fim do turno"); },
+                })}
+                {others.map((p) =>
+                  item(`reveal-hand-${p.seat}`, p.name, () => once({ type: 'manual.revealHand', seat: you, to: [p.seat] }), {
+                    inSub: true,
+                    get title() { return tr("só {0} vê a sua mão, até o fim do turno", [p.name]); },
+                  }),
+                )}
+              </>)}
           </div>
         )}
 
@@ -442,7 +484,7 @@ export function CardMenu({
           {mine && submenu(
             'move',
             tr("Mover para"),
-            menuMoves(tableMode).filter((m) => m.to !== card.zone).map((m) =>
+            menuMoves(tableMode).filter((m) => m.to !== card.zone).flatMap((m) => [
               item(
                 `move-${m.to}${m.faceDown ? '-facedown' : ''}${m.position ? `-${m.position}` : ''}`,
                 m.label,
@@ -457,7 +499,14 @@ export function CardMenu({
                   }),
                 { inSub: true, kbd: moveKey(m) },
               ),
-            ),
+              ...(m.to === 'battlefield' && !m.faceDown && backFace
+                ? [item('move-battlefield-back', tr("Campo com a outra face"), () =>
+                    once({ type: 'manual.moveCard', seat: you, objectId: id, to: 'battlefield', faceIndex: 1 }),
+                    { inSub: true, hint: backFace, get title() { return tr("entra já transformada, ou pela face de trás de uma carta modal"); } },
+                  )]
+                : []),
+              ...(m.to === 'exile' && m.faceDown ? exileByItems() : []),
+            ]),
           )}
 
           {card.zone !== 'hand' && !(onBf && card.faceDown) &&

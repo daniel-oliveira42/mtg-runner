@@ -48,6 +48,8 @@ export interface ObjectView {
   blocking: ObjectId[];
   attachedTo: ObjectId | null;
   faceDown?: boolean;
+  /** exiled face down by this seat, which sees it besides the owner */
+  exiledBy?: Seat;
   mayPlay?: PlayPermission;
   /** which face of a double-faced card is up (ADR-032) */
   faceIndex: number;
@@ -178,6 +180,7 @@ export function objectView(state: GameState, objectId: ObjectId): ObjectView {
     faceIndex: o.faceIndex,
     ...(o.attackingPlaneswalker != null ? { attackingPlaneswalker: o.attackingPlaneswalker } : {}),
     ...(o.faceDown ? { faceDown: true } : {}),
+    ...(o.exiledBy !== undefined ? { exiledBy: o.exiledBy } : {}),
     ...(o.mayPlay ? { mayPlay: o.mayPlay } : {}),
   };
 }
@@ -227,11 +230,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
         god || peek.has(id) || revealedTo(state, id, viewer as Seat) ? [{ index, card: seen(objectView(state, id)) }] : [],
       ),
       graveyard: z.graveyard.map((id) => seen(objectView(state, id))),
-      exile: z.exile.map((id) => {
-        const o = state.objects[id]!;
-        const seenBy = visible(id) || (viewer !== 'god' && o.mayPlay?.seat === viewer);
-        return !o.faceDown || seenBy ? seen(objectView(state, id)) : { hidden: true as const, objectId: id };
-      }),
+      exile: z.exile.map((id) => (viewer === 'god' || seesObject(state, id, viewer) ? seen(objectView(state, id)) : { hidden: true as const, objectId: id })),
       command: z.command.map((id) => seen(objectView(state, id))),
     };
   });
@@ -314,7 +313,7 @@ export function seesObject(state: GameState, objectId: ObjectId, viewer: Seat): 
     case 'library':
       return !!librarySessionOf(state, viewer)?.cards.includes(objectId) || revealedTo(state, objectId, viewer);
     case 'exile':
-      return !o.faceDown || owner === viewer || revealedTo(state, objectId, viewer) || o.mayPlay?.seat === viewer;
+      return !o.faceDown || owner === viewer || o.exiledBy === viewer || revealedTo(state, objectId, viewer) || o.mayPlay?.seat === viewer;
     case 'battlefield':
       // CR 708.5: the controller may look at a face-down permanent; the owner, as such, may not
       return !o.faceDown || o.controller === viewer || revealedTo(state, objectId, viewer);

@@ -16,6 +16,10 @@ const known: Record<string, MessageKey> = {
   'turn it face up first': 'Vire a carta para cima primeiro.',
   'already face up': 'A carta já está virada para cima.',
   'only exile, or the battlefield at the table, can hold a face-down card': 'Só o exílio e, na mesa manual, o campo recebem carta virada para baixo.',
+  'only a double-faced card enters with its other face': 'Só carta de duas faces entra pela outra face.',
+  'only the battlefield takes a card by its other face': 'Só o campo recebe a carta pela outra face.',
+  'a face-down card shows no face': 'Carta virada para baixo não mostra nenhuma face.',
+  'only a face-down exile is exiled by someone': 'Só carta exilada virada para baixo tem quem a exilou.',
   // Host.requestRewind / respondRewind
   'quem saiu da partida não desfaz': 'Quem saiu da partida não desfaz.',
   'já há um pedido de desfazer esperando resposta': 'Já há um pedido de desfazer esperando resposta.',

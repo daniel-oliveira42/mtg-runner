@@ -26,8 +26,10 @@ export type Action =
   /**
    * `to: 'stack'` and moving a card off the stack are table-mode gestures only — in `'scripted'` the stack is the engine's (ADR-027).
    * `faceDown` lands in exile or, at the table, on the battlefield (a nameless 2/2).
+   * `faceIndex: 1` puts a transforming or modal double-faced card onto the battlefield with its back face up.
+   * `exiledBy` names who exiled a card face down — that seat may look at it too; the author when absent.
    */
-  | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean }
+  | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean; faceIndex?: number; exiledBy?: Seat }
   | { type: 'manual.adjustLife'; seat: Seat; player: Seat; delta: number }
   | { type: 'manual.setLife'; seat: Seat; player: Seat; life: number }
   /** cardboard mana credit (ADR-049) — `delta` ±1, total never negative */
@@ -45,7 +47,7 @@ export type Action =
    * top of a library or the stack). One object refused leaves the others
    * moving; a card already in `to` stays put. Ends with `cardsMovedBatch`.
    */
-  | { type: 'manual.moveCards'; seat: Seat; objectIds: ObjectId[]; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean }
+  | { type: 'manual.moveCards'; seat: Seat; objectIds: ObjectId[]; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean; faceIndex?: number; exiledBy?: Seat }
   | { type: 'manual.tap'; seat: Seat; objectId: ObjectId; tapped: boolean }
   | { type: 'manual.addModifier'; seat: Seat; objectId: ObjectId; modifier: Omit<Modifier, 'id' | 'source'> }
   | { type: 'manual.removeModifier'; seat: Seat; objectId: ObjectId; modifierId: number }
