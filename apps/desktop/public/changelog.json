@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.111+000e430",
+    "date": "2026-10-21T16:09:58.704Z",
+    "highlights": [
+      "Add English and Portuguese translations for \"The room expired\" in localization files"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.110+31e71d1",
     "date": "2026-10-21T15:23:02.982Z",
     "highlights": [
@@ -232,15 +240,6 @@
     "date": "2026-10-20T02:48:54.854Z",
     "highlights": [
       "Emblemas criados à mão viram carta no campo, com arte e texto, e aceitam marcadores"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.81+6a33b70",
-    "date": "2026-10-20T02:18:43.758Z",
-    "highlights": [
-      "Emblemas do deck, como The Ring, podem ser criados com arte, e cópias de fichas mantêm a arte da original",
-      "Update card import process and validation checks"
     ],
     "fixes": []
   }
