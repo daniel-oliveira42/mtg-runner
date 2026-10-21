@@ -4736,6 +4736,16 @@ button:disabled {
   color: var(--accent);
 }
 
+/* face down on the battlefield (CardBox.tsx): the others see the back; you see the face, a little dimmed */
+.card__tag--facedown {
+  color: var(--accent);
+  z-index: 3;
+}
+
+.card--facedown .card__art {
+  filter: saturate(0.55) brightness(0.8);
+}
+
 /* the hand-played table: every card is played by hand, so the tag tells nothing */
 .table[data-play='table'] .card__tag--paper {
   display: none;

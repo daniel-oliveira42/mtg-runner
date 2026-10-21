@@ -23,7 +23,10 @@ export type Action =
   | { type: 'concede'; seat: Seat; away?: true }
   /** Table shortcut for a runaway loop: opens `loopBreak` if the load is already high (ADR-052). */
   | { type: 'declareLoop'; seat: Seat }
-  /** `to: 'stack'` and moving a card off the stack are table-mode gestures only — in `'scripted'` the stack is the engine's (ADR-027) */
+  /**
+   * `to: 'stack'` and moving a card off the stack are table-mode gestures only — in `'scripted'` the stack is the engine's (ADR-027).
+   * `faceDown` lands in exile or, at the table, on the battlefield (a nameless 2/2).
+   */
   | { type: 'manual.moveCard'; seat: Seat; objectId: ObjectId; to: Zone; position?: 'top' | 'bottom'; faceDown?: boolean }
   | { type: 'manual.adjustLife'; seat: Seat; player: Seat; delta: number }
   | { type: 'manual.setLife'; seat: Seat; player: Seat; life: number }
@@ -55,6 +58,8 @@ export type Action =
   /** turn a double-faced permanent over, in place (ADR-037: a papelão transform) */
   | { type: 'manual.transform'; seat: Seat; objectId: ObjectId }
   | { type: 'manual.setController'; seat: Seat; objectId: ObjectId; controller: Seat }
+  /** table mode: a face-down permanent turns face up, in place — revealed to every seat */
+  | { type: 'manual.turnFaceUp'; seat: Seat; objectId: ObjectId }
   | { type: 'manual.mill'; seat: Seat; player: Seat; count: number }
   | { type: 'manual.draw'; seat: Seat; player: Seat; count: number }
   // --- the EDHPlay kit (ADR-029) --------------------------------------------

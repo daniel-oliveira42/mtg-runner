@@ -12,6 +12,10 @@ const known: Record<string, MessageKey> = {
   'no pending decision': 'Não há uma decisão pendente.',
   'manual actions are not allowed for this seat': 'Ações manuais não estão disponíveis neste assento.',
   "cannot act on another player's cards": 'Não é sua carta para esta ação.',
+  'cannot copy a face-down permanent': 'Vire a carta para cima antes de copiá-la.',
+  'turn it face up first': 'Vire a carta para cima primeiro.',
+  'already face up': 'A carta já está virada para cima.',
+  'only exile, or the battlefield at the table, can hold a face-down card': 'Só o exílio e, na mesa manual, o campo recebem carta virada para baixo.',
   // Host.requestRewind / respondRewind
   'quem saiu da partida não desfaz': 'Quem saiu da partida não desfaz.',
   'já há um pedido de desfazer esperando resposta': 'Já há um pedido de desfazer esperando resposta.',

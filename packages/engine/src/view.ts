@@ -3,6 +3,8 @@
  * boundary to a UI or a bot. Hidden information is a policy with dynamic
  * grants (reveals), not a static mask:
  *   - battlefield, graveyards, stack, command zones, exile: visible to all
+ *   - a face-down permanent: its face to its controller (and seats it was
+ *     revealed to); everyone else gets a nameless 2/2 with no card id
  *   - hand: visible to its owner and to seats it was revealed to
  *   - library: size only; individual cards only if revealed
  *   - pending: full options only for the deciding seat (options leak hand contents)
@@ -145,12 +147,15 @@ export function objectView(state: GameState, objectId: ObjectId): ObjectView {
   if (!o) throw new Error(`no object ${objectId}`);
   const card = state.cards[o.cardId]!;
   const ch = computeCharacteristics(state, o);
+  // a face-down permanent is nameless; whoever sees its face knows it by the face's name
+  const def = state.defs[card.oracleId]!;
+  const name = o.faceDown && o.zone === 'battlefield' ? (def.faces[o.faceIndex] ?? def.faces[0])!.name : ch.name;
   return {
     objectId,
     cardId: o.cardId,
     oracleId: card.oracleId,
     ...(card.printId ? { printId: card.printId } : {}),
-    name: ch.name,
+    name,
     owner: card.owner,
     controller: o.controller,
     zone: o.zone,
@@ -175,6 +180,25 @@ export function objectView(state: GameState, objectId: ObjectId): ObjectView {
     ...(o.faceDown ? { faceDown: true } : {}),
     ...(o.mayPlay ? { mayPlay: o.mayPlay } : {}),
   };
+}
+
+/** The oracleId of a face-down permanent as seen by a seat that may not look at it — no definition behind it. */
+export const FACE_DOWN_ORACLE: OracleId = 'face-down';
+
+/** A face-down permanent whose face this view does not show (`project`). */
+export function hidesFace(card: ObjectView): boolean {
+  return card.oracleId === FACE_DOWN_ORACLE;
+}
+
+/**
+ * A face-down permanent for a seat that does not see its face: what the
+ * table shows of it (tapped, counters, damage, attachments, the 2/2) and
+ * nothing that names the card. The card id becomes the negated object id —
+ * unique on the board, never a real card, and the object id is public anyway.
+ */
+function faceDownView(state: GameState, objectId: ObjectId): ObjectView {
+  const { printId: _printId, ...v } = objectView(state, objectId);
+  return { ...v, cardId: -objectId, oracleId: FACE_DOWN_ORACLE, name: '', faceIndex: 0, scripted: false };
 }
 
 function revealedTo(state: GameState, objectId: ObjectId, viewer: Seat): boolean {
@@ -212,7 +236,9 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     };
   });
 
-  const battlefield = displayOrder(state.battlefield, state.boardOrder).map((id) => seen(objectView(state, id)));
+  const battlefield = displayOrder(state.battlefield, state.boardOrder).map((id) =>
+    viewer === 'god' || seesObject(state, id, viewer) ? seen(objectView(state, id)) : faceDownView(state, id),
+  );
   const stack = state.stack.map((item) => ({
     ...item,
     spell: item.objectId !== null && state.objects[item.objectId] ? seen(objectView(state, item.objectId)) : null,
@@ -289,6 +315,9 @@ export function seesObject(state: GameState, objectId: ObjectId, viewer: Seat): 
       return !!librarySessionOf(state, viewer)?.cards.includes(objectId) || revealedTo(state, objectId, viewer);
     case 'exile':
       return !o.faceDown || owner === viewer || revealedTo(state, objectId, viewer) || o.mayPlay?.seat === viewer;
+    case 'battlefield':
+      // CR 708.5: the controller may look at a face-down permanent; the owner, as such, may not
+      return !o.faceDown || o.controller === viewer || revealedTo(state, objectId, viewer);
     default:
       return true;
   }

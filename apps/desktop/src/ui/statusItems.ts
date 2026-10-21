@@ -6,6 +6,7 @@ import { withLanguage, type Language } from '../i18n';
  * overlay and the inspector both read this list.
  */
 import { SUPPORTED_KEYWORDS, parsePtCounter, type Modifier, type ModifierFlag, type ObjectView } from '@mtg-runner/engine';
+import { cardName } from './cardFaces';
 
 export type StatusKind = 'keyword' | 'flag' | 'pump' | 'plus' | 'minus' | 'counter';
 
@@ -121,5 +122,6 @@ export function visibleStatus(items: StatusItem[], max: number): { shown: Status
 
 export function statusTitle(card: ObjectView): string {
   const labels = cardStatusItems(card).map((i) => i.label);
-  return labels.length ? `${card.name}: ${labels.join(', ')}` : card.name;
+  const name = cardName(card);
+  return labels.length ? `${name}: ${labels.join(', ')}` : name;
 }

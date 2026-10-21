@@ -37,6 +37,7 @@ import { PopoverPanel, usePopover } from './Popover';
 import { usePileApart } from './pileApart';
 import { dangersOf, dangerTitle } from './danger';
 import { EmblemBadge } from './EmblemArt';
+import { cardName } from './cardFaces';
 
 /** What's under the mouse right now, for the sidebar inspector (see CardInspector.tsx). */
 export interface InspectedCard {
@@ -487,7 +488,7 @@ function BoardGroup({
             {shown.map(box)}
             <span
               className="card-stack__more"
-              title={tr("mais {0} anexo{1}: {2}", [tucked.length, tucked.length === 1 ? '' : 's', tucked.map((a) => a.name).join(', ')])}
+              title={tr("mais {0} anexo{1}: {2}", [tucked.length, tucked.length === 1 ? '' : 's', tucked.map(cardName).join(', ')])}
               onMouseEnter={hostProps.onHover}
             >
               <Icon icon={Link} size={9} />+{tucked.length}

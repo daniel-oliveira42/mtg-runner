@@ -1,4 +1,10 @@
-import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
+import { hidesFace, type CardDefinition, type ObjectView } from '@mtg-runner/engine';
+import { tr } from '../i18n';
+
+/** The name a card goes by for this seat: a face-down permanent you may not look at has none. */
+export function cardName(card: ObjectView): string {
+  return hidesFace(card) ? tr("Carta virada para baixo") : card.name;
+}
 
 /**
  * The faces of a card other than the one that is up — public information that

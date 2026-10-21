@@ -56,6 +56,8 @@ export type GameEvent =
       /** token that left the battlefield and ceased to exist — newObjectId is not in state */
       ceased?: boolean;
       manual?: boolean;
+      /** landed face down: in exile, or on the battlefield at the table */
+      faceDown?: true;
     }
   | { type: 'landPlayed'; seat: Seat; objectId: ObjectId }
   | {
@@ -166,6 +168,8 @@ export type GameEvent =
   | { type: 'emblemRemoved'; emblemId: number }
   /** a double-faced permanent turned to its other face, in place (ADR-032) */
   | { type: 'transformed'; objectId: ObjectId; faceIndex: number; name: string }
+  /** table mode: a face-down permanent turned face up, in place — its card is public from here on */
+  | { type: 'turnedFaceUp'; seat: Seat; objectId: ObjectId; cardId: CardId; name: string }
   /**
    * `manual.moveCards` finished: `moved` pairs the old id with the new one
    * (the `cardMoved` events already fired), `failed` the objects left where

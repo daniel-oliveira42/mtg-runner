@@ -84,6 +84,15 @@ describe('the hand-played table keymap', () => {
     ]);
   });
 
+  it('F turns a face-down permanent face up; X does not copy it', () => {
+    const down = card(4, { oracleId: 'moon', faceDown: true });
+    expect(cardKeyActions('transform', [down, card(3, { oracleId: 'moon' })], view, 0)).toEqual([
+      { type: 'manual.turnFaceUp', seat: 0, objectId: 4 },
+      { type: 'manual.transform', seat: 0, objectId: 3 },
+    ]);
+    expect(cardKeyActions('copy', [down], view, 0)).toEqual([]);
+  });
+
   it('X copies anything not in a hand; R reveals your own hand and face-down exile only', () => {
     expect(cardKeyActions('copy', [card(1, { types: ['Artifact'] }), card(2, { zone: 'hand' })], view, 0)).toEqual([
       { type: 'manual.copyToken', seat: 0, objectId: 1 },

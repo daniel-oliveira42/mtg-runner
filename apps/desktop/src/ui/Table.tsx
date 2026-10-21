@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { cardName } from './cardFaces';
 import { useConfirmation } from './Confirmation';
 import { errorMessage } from '../i18n/errors';
 /**
@@ -709,7 +710,7 @@ export function Table({
           const host = view.battlefield.find((o) => o.objectId === attachmentDrag.hover);
           return <div className="attachment-ghost" style={{ left: attachmentDrag.x, top: attachmentDrag.y, width: attachmentDrag.width, height: attachmentDrag.height }}>
             {art ? <img src={art} alt="" draggable={false} /> : <div className="attachment-ghost__fallback">{card.name}</div>}
-            <span role="status">{host ? tr("Encaixar em {0}", [host.name]) : attachmentDrag.detach ? tr("Soltar equipamento") : tr("Arraste até uma criatura")}</span>
+            <span role="status">{host ? tr("Encaixar em {0}", [cardName(host)]) : attachmentDrag.detach ? tr("Soltar equipamento") : tr("Arraste até uma criatura")}</span>
           </div>;
         })(), document.body)}
         {vista.kind === 'mesa' && settings.tableLayout === 'classica' ? (

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGame, fixtures, project, type GameEvent, type ObjectView, type PlayerView, type Viewer } from '@mtg-runner/engine';
+import { apply, createGame, fixtures, project, projectEvent, type GameEvent, type ObjectView, type PlayerView, type Viewer } from '@mtg-runner/engine';
 import { AnimationQueue } from '../src/game/animationQueue';
 import { NarrativeStore, narrativeDiagnostics, resolveFact } from '../src/game/narrative';
 import type { ViewStep } from '../src/game/protocol';
@@ -48,6 +48,31 @@ describe('seat-visible facts', () => {
     ];
     store.prepare(steps, views); store.consume(steps);
     expect(facts(store).map((f) => f.text)).toEqual([`${cmd.name} causa 7 de dano de comandante a Beto (38 → 31)`]);
+  });
+  it('a face-down permanent is "uma carta virada para baixo" to the others until it turns face up', () => {
+    const table = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES, play: 'table',
+      players: [{ name: 'Ana', deck: fixtures.RED_AGGRO }, { name: 'Beto', deck: fixtures.GREEN_STOMPY }] });
+    let s = table.state;
+    while (s.open.length) {
+      const r = s.open[0]!;
+      const choice = r.kind === 'startingRoll' ? { kind: 'startingRoll' as const } : { kind: 'mulligan' as const, keep: true };
+      s = apply(s, { type: 'decide', seat: r.seat, decisionId: r.id, choice }).state;
+    }
+    const card = s.zones[1]!.hand.find((id) => s.defs[s.cards[s.objects[id]!.cardId]!.oracleId]!.faces[0]!.types.includes('Creature'))!;
+    const name = project(s, 1).zones[1]!.hand.find((c) => c.objectId === card) as ObjectView;
+    const before = s;
+    const down = apply(s, { type: 'manual.moveCard', seat: 1, objectId: card, to: 'battlefield', faceDown: true });
+    expect(down.error).toBeUndefined();
+    const moved = down.steps.find((x) => x.event.type === 'cardMoved')!.event;
+    const id = down.state.battlefield.at(-1)!;
+    const theirs = resolveFact(projectEvent(moved, 0, before, down.state), project(down.state, 0), project(before, 0))!.text;
+    expect(theirs).toContain('uma carta virada para baixo');
+    expect(theirs).not.toContain(name.name);
+    const mine = resolveFact(projectEvent(moved, 1, before, down.state), project(down.state, 1), project(before, 1))!.text;
+    expect(mine).toContain(`${name.name} sai de mão e vai para campo virada para baixo`);
+    const up = apply(down.state, { type: 'manual.turnFaceUp', seat: 1, objectId: id });
+    const flipped = up.steps[0]!.event;
+    expect(resolveFact(flipped, project(up.state, 0), project(down.state, 0))!.text).toBe(`Beto vira para cima ${name.name}`);
   });
   it('rejects a previous god projection for normal-seat lookup', () => {
     const publicView = viewFor();

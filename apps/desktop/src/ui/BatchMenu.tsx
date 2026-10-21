@@ -16,7 +16,7 @@ import { tr } from '../i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from 'react';
 import type { Action, ObjectId, ObjectView, PlayerView } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
-import { menuCard, MOVES, STACK_MOVE, Flyout, MARGIN, MenuKey, moveKey } from './CardMenu';
+import { menuCard, menuMoves, Flyout, MARGIN, MenuKey, moveKey } from './CardMenu';
 import { handlesCard } from './ownSide';
 import { cardKeyLabel, keymapOf, type CardKey } from './tableKeymap';
 import { useKeyPrefs } from '../game/keyPrefs';
@@ -337,7 +337,7 @@ export function BatchMenu({
           {submenu(
             'move',
             tr("Mover para"),
-            [...MOVES, ...(tableMode ? [STACK_MOVE] : [])].map((m) =>
+            menuMoves(tableMode).map((m) =>
               item(
                 m.label,
                 m.label,

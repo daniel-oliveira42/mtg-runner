@@ -23,6 +23,7 @@ import type { PingTarget, PingZone } from '../game/protocol';
 import { PING_LIFE_MS, type PingFx } from '../game/useTable';
 import { getSettings, subscribeSettings } from '../game/settings';
 import { objectEl, onScreen, pileAnchor } from './ImpactLayer';
+import { cardName } from './cardFaces';
 
 const ZONE_LABEL: Record<PingZone, string> = {
   get hand() { return tr("Mão"); },
@@ -77,7 +78,7 @@ export function pingSubject(view: PlayerView, target: PingTarget, you: Seat): st
   if (target.kind === 'player') return seatName(view, target.seat, you);
   if (target.kind === 'zone') return pileName(view, target.seat, target.zone, you);
   const obj = findObject(view, target.objectId);
-  if (obj) return obj.name;
+  if (obj) return cardName(obj);
   if (target.owner) return tr("uma carta — {0}", [pileName(view, target.owner.seat, target.owner.zone, you)]);
   return tr("uma carta");
 }

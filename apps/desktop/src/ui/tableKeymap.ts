@@ -113,7 +113,7 @@ const CARD_KEY_LABEL: Record<CardKey, () => string> = {
   libraryTop: () => tr("Para o topo do grimório"),
   libraryBottom: () => tr("Para o fundo do grimório"),
   stack: () => tr("Para a pilha"),
-  transform: () => tr("Transformar"),
+  transform: () => tr("Transformar ou virar para cima"),
   attach: () => tr("Anexar a… (clique na permanente; Esc cancela)"),
   arrow: () => tr("Seta (clique no alvo; Esc cancela)"),
   counters: () => tr("Marcadores… (abre o menu da carta)"),
@@ -375,9 +375,12 @@ export function cardKeyActions(kind: CardKey, cards: readonly ObjectView[], view
         .map((c): Action => ({ type: 'manual.tap', seat: you, objectId: c.objectId, tapped }));
     }
     case 'transform':
-      return onBf
-        .filter((c) => (view.defs[c.oracleId]?.faces.length ?? 1) > 1)
-        .map((c): Action => ({ type: 'manual.transform', seat: you, objectId: c.objectId }));
+      // a face-down permanent flips face up; a double-faced one turns to its other face
+      return onBf.flatMap((c): Action[] =>
+        c.faceDown
+          ? [{ type: 'manual.turnFaceUp', seat: you, objectId: c.objectId }]
+          : (view.defs[c.oracleId]?.faces.length ?? 1) > 1 ? [{ type: 'manual.transform', seat: you, objectId: c.objectId }] : [],
+      );
     case 'plusOne':
     case 'minusOne':
       return onBf
@@ -391,7 +394,7 @@ export function cardKeyActions(kind: CardKey, cards: readonly ObjectView[], view
         }));
     case 'copy':
       return cards
-        .filter((c) => c.zone !== 'hand')
+        .filter((c) => c.zone !== 'hand' && !(c.zone === 'battlefield' && c.faceDown))
         .map((c): Action => ({ type: 'manual.copyToken', seat: you, objectId: c.objectId }));
     case 'reveal': {
       const ids = cards.filter((c) => c.owner === you && (c.zone === 'hand' || (c.zone === 'exile' && c.faceDown))).map((c) => c.objectId);

@@ -27,7 +27,7 @@ import { tr } from '../i18n';
  */
 import { useState, type MouseEvent } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw, RotateCw } from 'lucide-react';
-import type { CardDefinition, ObjectView } from '@mtg-runner/engine';
+import { hidesFace, type CardDefinition, type ObjectView } from '@mtg-runner/engine';
 import { artOf } from '../game/setup';
 import { CardBox } from './CardBox';
 import { manaSymbols } from './format';
@@ -37,7 +37,7 @@ import { StatusGlyph } from './CardStatus';
 import { cardStatusItems, describeModifier } from './statusItems';
 import { useShowsScriptSplit } from './playMode';
 import { usePtPreview } from './ptPreview';
-import { otherFaceIndexes } from './cardFaces';
+import { cardName, otherFaceIndexes } from './cardFaces';
 
 const INSPECTOR_CARD_KEY = 'mesao.inspectorCard';
 
@@ -82,7 +82,7 @@ export function CardInspector({
 
   const attachments = inspected?.attachments ?? [];
   const peekName = inspected
-    ? `${inspected.def?.faces[inspected.card.faceIndex]?.name ?? inspected.card.name}${attachments.length ? tr(" · {0} anexo{1}", [attachments.length, attachments.length === 1 ? '' : 's']) : ''}`
+    ? `${inspected.def?.faces[inspected.card.faceIndex]?.name ?? cardName(inspected.card)}${attachments.length ? tr(" · {0} anexo{1}", [attachments.length, attachments.length === 1 ? '' : 's']) : ''}`
     : null;
 
   if (!cardOpen) {
@@ -184,13 +184,13 @@ export function CardInspector({
                   }
                 >
                   <span className="inspector__attach-art" style={a.art ? { backgroundImage: `url("${a.art}")` } : undefined} />
-                  <span className="inspector__attach-name">{a.card.name}</span>
+                  <span className="inspector__attach-name">{cardName(a.card)}</span>
                   {a.card.tapped && <Icon icon={RotateCw} size={11} />}
                   {onDetach && !inspected.archived && (
                     <button
                       type="button"
                       className="inspector__detach"
-                      aria-label={tr("Desanexar {0}", [a.card.name])}
+                      aria-label={tr("Desanexar {0}", [cardName(a.card)])}
                       onClick={(e) => { e.stopPropagation(); onDetach(a.card); }}
                     >
                       {tr("Desanexar")}
@@ -201,7 +201,7 @@ export function CardInspector({
             </ul>
           </div>
         )}
-        {previewed && <div className="inspector__attached-to">{tr("anexado a")}{' '}{host.name}</div>}
+        {previewed && <div className="inspector__attached-to">{tr("anexado a")}{' '}{cardName(host)}</div>}
         <CardDetails card={shown} def={def} ignorePtPreview={peeking} />
       </div>
     </div>
@@ -231,7 +231,7 @@ export function CardDetails({ card, def, ignorePtPreview }: { card: ObjectView; 
   return (
     <>
       <div className="inspector__head">
-        <span className="inspector__name">{face?.name ?? card.name}</span>
+        <span className="inspector__name">{face?.name ?? cardName(card)}</span>
         {cost.length > 0 && (
           <span className="inspector__cost">
             {cost.map((s, i) => (
@@ -251,6 +251,21 @@ export function CardDetails({ card, def, ignorePtPreview }: { card: ObjectView; 
             </b>
           )}
         </div>
+      )}
+      {!face && creature && (
+        <div className="inspector__type">
+          {tr("Criatura")}
+          <b className="inspector__pt">
+            {power}/{toughness}
+          </b>
+        </div>
+      )}
+      {card.faceDown && card.zone === 'battlefield' && (
+        <p className="inspector__paper">
+          {hidesFace(card)
+            ? tr("Virada para baixo: uma criatura 2/2 sem nome, sem texto e sem custo.")
+            : tr("Virada para baixo: os outros veem uma criatura 2/2 sem nome; só você vê a face.")}
+        </p>
       )}
       {face?.oracleText && <p className="inspector__oracle">{face.oracleText}</p>}
       <EffectsBlock card={card} />
