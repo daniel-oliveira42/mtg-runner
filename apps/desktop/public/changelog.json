@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.109+e6c0ece",
+    "date": "2026-10-21T05:39:58.756Z",
+    "highlights": [
+      "Dá para rolar um dado de qualquer número de lados e criar um marcador de jogador com nome livre"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.108+0fe42dd",
     "date": "2026-10-21T05:25:37.858Z",
     "highlights": [
@@ -233,14 +241,6 @@
     "date": "2026-10-20T01:07:30.359Z",
     "highlights": [
       "Add attachment detachment functionality and UI improvements"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.79+3962f0a",
-    "date": "2026-10-20T00:53:58.578Z",
-    "highlights": [
-      "Optimize animation queue and UI components for performance"
     ],
     "fixes": []
   }
