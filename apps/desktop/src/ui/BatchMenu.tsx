@@ -28,6 +28,7 @@ import { Icon } from './Icon';
 import { CounterPicker } from './CounterPicker';
 import { KEYWORD_LABEL } from './statusItems';
 import { statusIcon } from './CardStatus';
+import { canReveal } from './cardFaces';
 
 export interface BatchMenuAt {
   x: number;
@@ -303,7 +304,7 @@ export function BatchMenu({
               onKeyword={toggleKeyword} onAdd={(counter, delta) => bump(counter, delta)} />)}
         </div>
 
-        {cards.every((c) => c.owner === you && (c.zone === 'hand' || (c.zone === 'exile' && c.faceDown))) && (
+        {cards.every((c) => canReveal(c, you)) && (
           <div className="card-menu__group">
             {item(
               'reveal',

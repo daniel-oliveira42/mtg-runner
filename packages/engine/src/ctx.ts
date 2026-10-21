@@ -239,6 +239,8 @@ export function moveCard(
     manual?: boolean;
     tapped?: boolean;
     faceDown?: boolean;
+    /** the seat exiling it face down, when that is not its owner */
+    exiledBy?: Seat;
     enteredFrom?: Zone;
     /** enter with this face up — "return it transformed" (ADR-032) */
     faceIndex?: number;
@@ -304,6 +306,7 @@ export function moveCard(
           faceIndex,
           tapped: entry.tapped || (to === 'battlefield' && !!opts.tapped),
           ...(faceDown ? { faceDown: true } : {}),
+          ...(faceDown && to === 'exile' && opts.exiledBy !== undefined && opts.exiledBy !== card.owner ? { exiledBy: opts.exiledBy } : {}),
           enteredFrom: opts.enteredFrom ?? from,
           summoningSick: enteringIsCreature,
           damage: 0,

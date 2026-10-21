@@ -499,6 +499,19 @@ function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.move
   if (action.faceDown && action.to !== 'exile' && !(action.to === 'battlefield' && ctx.state.play === 'table')) {
     throw new Error('only exile, or the battlefield at the table, can hold a face-down card');
   }
+  const faceIndex = action.faceIndex ?? 0;
+  if (faceIndex !== 0) {
+    const def = ctx.state.defs[ctx.state.cards[o.cardId]!.oracleId];
+    if (faceIndex !== 1 || !def || def.faces.length < 2 || (def.layout !== 'transform' && def.layout !== 'modal_dfc')) {
+      throw new Error('only a double-faced card enters with its other face');
+    }
+    if (action.to !== 'battlefield') throw new Error('only the battlefield takes a card by its other face');
+    if (action.faceDown) throw new Error('a face-down card shows no face');
+  }
+  if (action.exiledBy !== undefined) {
+    if (action.to !== 'exile' || !action.faceDown) throw new Error('only a face-down exile is exiled by someone');
+    if (!ctx.state.players[action.exiledBy]) throw new Error('no such player');
+  }
   // CR 708.9: a face-down permanent leaving the battlefield is revealed — shown
   // to everyone before it lands where they could not see it
   if (from === 'battlefield' && o.faceDown && (action.to === 'hand' || action.to === 'library' || (action.to === 'exile' && action.faceDown))) {
@@ -514,7 +527,8 @@ function moveCardManually(ctx: Ctx, action: Extract<Action, { type: 'manual.move
     controller: action.to === 'battlefield' || action.to === 'stack' ? action.seat : owner,
     position: action.position,
     manual: true,
-    ...(action.faceDown ? { faceDown: true } : {}),
+    ...(action.faceDown ? { faceDown: true, exiledBy: action.exiledBy ?? action.seat } : {}),
+    ...(faceIndex ? { faceIndex } : {}),
   });
   if (from === 'command' && (action.to === 'stack' || action.to === 'battlefield')) taxCommanderLeaving(ctx, action.seat, o.cardId);
   if (action.to !== 'stack') return newId;
@@ -567,7 +581,7 @@ function moveCardsManually(ctx: Ctx, action: Extract<Action, { type: 'manual.mov
     const before = ctx.state;
     const steps = ctx.steps.length;
     try {
-      const to = moveCardManually(ctx, { type: 'manual.moveCard', seat: action.seat, objectId, to: action.to, position: action.position, faceDown: action.faceDown });
+      const to = moveCardManually(ctx, { type: 'manual.moveCard', seat: action.seat, objectId, to: action.to, position: action.position, faceDown: action.faceDown, faceIndex: action.faceIndex, exiledBy: action.exiledBy });
       moved.push({ from: objectId, to });
     } catch (e) {
       ctx.state = before;

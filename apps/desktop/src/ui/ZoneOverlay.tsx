@@ -152,7 +152,15 @@ export function ZoneOverlay({
                       choosable={!!choose(card)}
                       onHover={onHover ? () => onHover(card) : undefined}
                     />
-                    {card.faceDown && <span className="sheet__note">{tr("virada para baixo — só você vê")}</span>}
+                    {card.faceDown && (
+                      <span className="sheet__note">
+                        {card.exiledBy === undefined
+                          ? tr("virada para baixo — só você vê")
+                          : card.exiledBy === view.viewer
+                            ? tr("virada para baixo — você exilou e vê")
+                            : tr("virada para baixo — você e {0} veem", [view.players[card.exiledBy]?.name ?? ''])}
+                      </span>
+                    )}
                     {card.mayPlay && <span className="sheet__note">{tr("pode ser jogada por")}{' '}{view.players[card.mayPlay.seat]?.name}</span>}
                   </div>
                 ),

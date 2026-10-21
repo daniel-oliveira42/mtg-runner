@@ -93,7 +93,7 @@ describe('the hand-played table keymap', () => {
     expect(cardKeyActions('copy', [down], view, 0)).toEqual([]);
   });
 
-  it('X copies anything not in a hand; R reveals your own hand and face-down exile only', () => {
+  it('X copies anything not in a hand; R reveals your own hand, face-down exile and face-down permanents only', () => {
     expect(cardKeyActions('copy', [card(1, { types: ['Artifact'] }), card(2, { zone: 'hand' })], view, 0)).toEqual([
       { type: 'manual.copyToken', seat: 0, objectId: 1 },
     ]);
@@ -102,6 +102,11 @@ describe('the hand-played table keymap', () => {
       { type: 'manual.reveal', seat: 0, objectIds: [1, 2], to: 'all', until: 'endOfTurn' },
     ]);
     expect(cardKeyActions('reveal', [card(1)], view, 0)).toEqual([]);
+    // a face-down permanent is shown by whoever controls it
+    const down = [card(5, { faceDown: true }), card(6, { faceDown: true, controller: 1 })];
+    expect(cardKeyActions('reveal', down, view, 0)).toEqual([
+      { type: 'manual.reveal', seat: 0, objectIds: [5], to: 'all', until: 'endOfTurn' },
+    ]);
   });
 
   it('the aiming keys send nothing by themselves', () => {
