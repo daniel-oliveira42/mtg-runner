@@ -167,17 +167,19 @@ function describeEventText(e: GameEvent, nameOf: (seat: Seat) => string, targetN
       return tr("controle → {0}", [nameOf(e.controller)]);
     case 'milled':
       return tr("{0} moe {1}", [nameOf(e.seat), e.objectIds.length]);
-    case 'libraryOpened':
-      if (e.look === 'all') return tr("{0} olha o grimório inteiro ({1} cartas)", [nameOf(e.seat), e.count]);
+    case 'libraryOpened': {
+      const of = e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : '';
+      if (e.look === 'all') return tr("{0} olha o grimório{1} inteiro ({2} cartas)", [nameOf(e.seat), of, e.count]);
       return e.look === 'search'
-        ? tr("{0} abre a biblioteca{1}", [nameOf(e.seat), e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : ''])
-        : tr("{0} olha {1} do topo", [nameOf(e.seat), cardCount(e.count)]);
+        ? tr("{0} abre a biblioteca{1}", [nameOf(e.seat), of])
+        : tr("{0} olha {1} do topo{2}", [nameOf(e.seat), cardCount(e.count), of]);
+    }
     case 'libraryShuffled':
       return tr("{0} embaralha a biblioteca", [nameOf(e.seat)]);
     case 'librarySearched':
       return tr("{0} procura no grimório{1} e tira {2}", [nameOf(e.seat), e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : '', cardCount(e.found)]);
     case 'libraryArranged':
-      return tr("{0} olha o topo: {1} no topo, {2} no fundo", [nameOf(e.seat), e.top, e.bottom]);
+      return tr("{0} olha o topo{1}: {2} no topo, {3} no fundo", [nameOf(e.seat), e.player !== e.seat ? tr(" de {0}", [nameOf(e.player)]) : '', e.top, e.bottom]);
     case 'libraryClosed':
       return tr("{0} {1} a visualização do grimório", [nameOf(e.seat), e.cancelled ? 'cancela' : 'conclui']);
     case 'playerCounterChanged':

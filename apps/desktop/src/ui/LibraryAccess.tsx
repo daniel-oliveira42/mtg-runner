@@ -1,15 +1,16 @@
 import { tr } from '../i18n';
-import type { PlayerView } from '@mtg-runner/engine';
+import type { PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { Dialog } from './Dialog';
 import { LibraryControls } from './LibraryControls';
 
-/** The library chip's manual controls, shared with the Z kit. */
-export function LibraryAccess({ table, view, onClose }: { table: Table; view: PlayerView; onClose: () => void }) {
-  const size = view.zones[table.youSeat]?.librarySize ?? 0;
+/** The library chip's manual controls, shared with the Z kit — on yours, or at the table on another player's. */
+export function LibraryAccess({ table, view, player = table.youSeat, onClose }: { table: Table; view: PlayerView; player?: Seat; onClose: () => void }) {
+  const size = view.zones[player]?.librarySize ?? 0;
+  const title = player === table.youSeat ? tr("Grimório") : tr("Grimório de {0}", [view.players[player]?.name ?? '']);
   return (
-    <Dialog title={tr("Grimório")} eyebrow={tr("Ações manuais · {0} carta{1}", [size, size === 1 ? '' : 's'])} onClose={onClose}>
-      <LibraryControls table={table} view={view} onClose={onClose} />
+    <Dialog title={title} eyebrow={tr("Ações manuais · {0} carta{1}", [size, size === 1 ? '' : 's'])} onClose={onClose}>
+      <LibraryControls table={table} view={view} player={player} onClose={onClose} />
     </Dialog>
   );
 }

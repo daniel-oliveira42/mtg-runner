@@ -66,12 +66,15 @@ export type Action =
   | { type: 'manual.draw'; seat: Seat; player: Seat; count: number }
   // --- the EDHPlay kit (ADR-029) --------------------------------------------
   | { type: 'manual.shuffle'; seat: Seat; player: Seat }
-  /** opens `librarySearch` over your own library; the decision on hold resumes after */
-  | { type: 'manual.searchLibrary'; seat: Seat }
-  /** opens an ordered, private arrangement of your whole library */
-  | { type: 'manual.lookLibrary'; seat: Seat }
-  /** opens `arrangeTop` over the top `count` cards of your own library (look / scry / surveil) */
-  | { type: 'manual.lookTop'; seat: Seat; count: number }
+  /**
+   * opens `librarySearch` over `player`'s library (default: your own); the decision on hold resumes after.
+   * Another player's library: only you see its cards, and what you take keeps its owner.
+   */
+  | { type: 'manual.searchLibrary'; seat: Seat; player?: Seat }
+  /** opens an ordered, private arrangement of `player`'s whole library (default: your own) */
+  | { type: 'manual.lookLibrary'; seat: Seat; player?: Seat }
+  /** opens `arrangeTop` over the top `count` cards of `player`'s library, default your own (look / scry / surveil) */
+  | { type: 'manual.lookTop'; seat: Seat; count: number; player?: Seat }
   /** reveals the top `count` cards of your own library to everyone until end of turn */
   | { type: 'manual.revealTop'; seat: Seat; count: number }
   /** reveals your whole hand — only the owner of a hand can reveal it */

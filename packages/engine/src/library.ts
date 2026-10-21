@@ -3,10 +3,14 @@
  * the top back in a chosen order. The decisions here (`librarySearch`,
  * `arrangeTop`) show hidden cards, so `project` grants them only to the
  * deciding seat, and every move out of the library is an ordinary `cardMoved`.
+ * A session may look at another player's library (`player` ≠ `seat`): the
+ * owner sees only that someone is looking, and a card taken out goes to its
+ * owner's zone — onto the battlefield under the looking seat's control.
  */
 import type { DecisionRequest, Choice, ArrangeDestination, SearchDestination } from './decisions';
 import type { ObjectId, Seat } from './ids';
-import type { LibrarySession } from './state';
+import type { Draft } from 'immer';
+import type { GameState, LibrarySession } from './state';
 import { moveCard, orderOpen, setOpen, type Ctx } from './ctx';
 import { shuffleInPlace } from './rng';
 
@@ -63,12 +67,21 @@ export function closeSession(ctx: Ctx, p: LibrarySession): void {
   });
 }
 
-export function openManualSearch(ctx: Ctx, seat: Seat): void {
-  const cards = [...ctx.state.zones[seat]!.library];
+/** The library a manual look opens: `player`'s, your own by default — never one that left the game. */
+function libraryOf(ctx: Ctx, seat: Seat, player: Seat = seat): Seat {
+  const p = ctx.state.players[player];
+  if (!p) throw new Error('no such player');
+  if (p.lost) throw new Error('that player has left the game');
+  return player;
+}
+
+export function openManualSearch(ctx: Ctx, seat: Seat, player?: Seat): void {
+  const of = libraryOf(ctx, seat, player);
+  const cards = [...ctx.state.zones[of]!.library];
   openSession(ctx, {
     seat,
     kind: 'librarySearch',
-    player: seat,
+    player: of,
     cards,
     candidates: cards,
     max: cards.length,
@@ -77,17 +90,19 @@ export function openManualSearch(ctx: Ctx, seat: Seat): void {
   });
 }
 
-export function openManualLookTop(ctx: Ctx, seat: Seat, count: number): void {
+export function openManualLookTop(ctx: Ctx, seat: Seat, count: number, player?: Seat): void {
   if (!Number.isInteger(count) || count < 1) throw new Error('look at one card or more');
-  const cards = ctx.state.zones[seat]!.library.slice(0, count);
+  const of = libraryOf(ctx, seat, player);
+  const cards = ctx.state.zones[of]!.library.slice(0, count);
   if (cards.length === 0) return;
-  openSession(ctx, { seat, kind: 'arrangeTop', player: seat, cards, destinations: ALL_ARRANGE, origin: 'manual', manualLook: 'top' });
+  openSession(ctx, { seat, kind: 'arrangeTop', player: of, cards, destinations: ALL_ARRANGE, origin: 'manual', manualLook: 'top' });
 }
 
-export function openManualLookLibrary(ctx: Ctx, seat: Seat): void {
-  const cards = [...ctx.state.zones[seat]!.library];
+export function openManualLookLibrary(ctx: Ctx, seat: Seat, player?: Seat): void {
+  const of = libraryOf(ctx, seat, player);
+  const cards = [...ctx.state.zones[of]!.library];
   if (cards.length === 0) return;
-  openSession(ctx, { seat, kind: 'arrangeTop', player: seat, cards, destinations: ALL_ARRANGE, origin: 'manual', manualLook: 'all' });
+  openSession(ctx, { seat, kind: 'arrangeTop', player: of, cards, destinations: ALL_ARRANGE, origin: 'manual', manualLook: 'all' });
 }
 
 /** A library session, with anything that left the library meanwhile dropped. Its id is the next decision id. */
@@ -96,6 +111,18 @@ export function refreshSession(ctx: Ctx, p: LibrarySession): LibrarySession {
   const cards = p.cards.filter((id) => lib.has(id));
   if (p.kind === 'arrangeTop') return { ...p, id: ctx.state.counters.decision, cards };
   return { ...p, id: ctx.state.counters.decision, cards, candidates: p.candidates.filter((id) => lib.has(id)), max: Math.min(p.max, cards.length) };
+}
+
+/**
+ * Cards a session over another player's library sends to that player's hand:
+ * the looking seat saw them, and the move must still name them to it. A
+ * reveal to that seat alone, in the same event that closes the session; the
+ * move itself drops it (`moveCard`).
+ */
+function keepSight(ctx: Ctx, d: Draft<GameState>, p: LibrarySession, picks: { objectId: ObjectId; to: string }[]): void {
+  for (const x of picks) {
+    if (x.to === 'hand' && ctx.state.cards[ctx.state.objects[x.objectId]!.cardId]!.owner !== p.seat) d.reveals.push({ objectId: x.objectId, to: [p.seat], until: null });
+  }
 }
 
 function unique(ids: ObjectId[]): boolean {
@@ -118,7 +145,7 @@ export function finishSearch(ctx: Ctx, p: SearchRequest, choice: Extract<Choice,
   const toBottom = choice.picks.filter((x) => x.to === 'bottom').map((x) => x.objectId);
 
   closeSession(ctx, p);
-  ctx.emit({ type: 'librarySearched', seat: p.seat, player: p.player, found: out.length });
+  ctx.emit({ type: 'librarySearched', seat: p.seat, player: p.player, found: out.length }, (d) => keepSight(ctx, d, p, out));
   const moved: ObjectId[] = [];
   for (const pick of out) {
     moved.push(
@@ -166,6 +193,7 @@ export function finishArrange(ctx: Ctx, p: ArrangeRequest, choice: Extract<Choic
     const rest = z.library.filter((id) => !looked.has(id));
     z.library = [...top, ...away.map((x) => x.objectId), ...rest, ...bottom];
     d.reveals = d.reveals.filter((r) => manual ? lib.indexOf(r.objectId) === z.library.indexOf(r.objectId) : !looked.has(r.objectId));
+    keepSight(ctx, d, p, away);
   });
   const moved = away.map((x) => moveCard(ctx, x.objectId, x.to as 'graveyard' | 'exile' | 'hand' | 'battlefield', 'search', {
     controller: p.seat,

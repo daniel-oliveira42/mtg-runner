@@ -76,6 +76,7 @@ function view(battlefield: ObjectView[], extra: Partial<PlayerView> = {}): Playe
     defs: {},
     pending: null,
     waiting: [],
+    libraryLooks: [],
     firstPlayer: null,
     over: null,
     designations: { monarch: null, initiative: null },

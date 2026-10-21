@@ -960,13 +960,13 @@ function handleManual(ctx: Ctx, action: Action): void {
       shuffleLibrary(ctx, action.player);
       return;
     case 'manual.searchLibrary':
-      openManualSearch(ctx, action.seat);
+      openManualSearch(ctx, action.seat, action.player);
       return;
     case 'manual.lookTop':
-      openManualLookTop(ctx, action.seat, action.count);
+      openManualLookTop(ctx, action.seat, action.count, action.player);
       return;
     case 'manual.lookLibrary':
-      openManualLookLibrary(ctx, action.seat);
+      openManualLookLibrary(ctx, action.seat, action.player);
       return;
     case 'manual.revealTop': {
       if (!Number.isInteger(action.count) || action.count < 1) throw new Error('reveal one card or more');
@@ -1377,7 +1377,8 @@ function reissueTablePending(ctx: Ctx): void {
   const open = ctx.state.open;
   const next: DecisionRequest[] = [];
   for (const p of open) {
-    if (!isLibrarySession(p) || ctx.state.players[p.seat]!.lost) continue;
+    // a seat that left takes its session along, and so does a library that left with its owner
+    if (!isLibrarySession(p) || ctx.state.players[p.seat]!.lost || ctx.state.players[p.player]!.lost) continue;
     const fresh = refreshSession(ctx, p);
     if (sameSession(fresh, p)) {
       next.push(p);

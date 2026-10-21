@@ -607,7 +607,9 @@ export class NarrativeStore {
       return next;
     }
     if (g?.kind === 'search' && e.type === 'cardMoved' && e.reason === 'search') {
-      g.moved.push({ to: e.to, card: seen(e.newObjectId) });
+      // a card taken from another player's library into their hand is hidden where it lands,
+      // but the searcher saw it leave: the move names its old object only to a seat that did
+      g.moved.push({ to: e.to, card: seen(e.newObjectId) ?? (e.oldObjectId === null ? null : seen(e.oldObjectId)) });
       p.fact = null;
       this.writeGroup(g, view, r);
       return g;

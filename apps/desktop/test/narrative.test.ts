@@ -74,6 +74,37 @@ describe('seat-visible facts', () => {
     const flipped = up.steps[0]!.event;
     expect(resolveFact(flipped, project(up.state, 0), project(down.state, 0))!.text).toBe(`Beto vira para cima ${name.name}`);
   });
+  it("a card taken from another player's library into their hand is named to the searcher and the owner, not to a third seat", () => {
+    const table = createGame({ seed: 42, format: 'freeform', defs: fixtures.ALL_FIXTURES, play: 'table',
+      players: [{ name: 'Ana', deck: fixtures.RED_AGGRO }, { name: 'Beto', deck: fixtures.GREEN_STOMPY }, { name: 'Caio', deck: fixtures.RED_AGGRO }] });
+    let s = table.state;
+    while (s.open.length) {
+      const r = s.open[0]!;
+      const choice = r.kind === 'startingRoll' ? { kind: 'startingRoll' as const } : { kind: 'mulligan' as const, keep: true };
+      s = apply(s, { type: 'decide', seat: r.seat, decisionId: r.id, choice }).state;
+    }
+    const looking = apply(s, { type: 'manual.searchLibrary', seat: 0, player: 1 }).state;
+    const p = looking.open[0]!;
+    if (p.kind !== 'librarySearch') throw new Error('expected a search');
+    const pick = p.cards[0]!;
+    const name = project(looking, 0).zones[1]!.libraryRevealed.find((x) => x.card.objectId === pick)!.card.name;
+    const done = apply(looking, { type: 'decide', seat: 0, decisionId: p.id, choice: { kind: 'librarySearch', picks: [{ objectId: pick, to: 'hand' }], shuffle: false } });
+    expect(done.error).toBeUndefined();
+    const line = (viewer: 0 | 1 | 2) => {
+      const store = new NarrativeStore();
+      let before = looking;
+      const steps = done.steps.map((x, i): ViewStep => {
+        const out = { event: projectEvent(x.event, viewer, before, x.state), seq: i + 1, view: project(x.state, viewer) };
+        before = x.state;
+        return out;
+      });
+      store.prepare(steps, project(done.state, viewer)); store.consume(steps);
+      return facts(store).at(-1)!.text;
+    };
+    expect(line(0)).toBe(`Ana busca no grimório de Beto: ${name} → mão`);
+    expect(line(1)).toBe(`Ana busca no grimório de Beto: ${name} → mão`);
+    expect(line(2)).toBe('Ana busca no grimório de Beto: 1 carta → mão');
+  });
   it('rejects a previous god projection for normal-seat lookup', () => {
     const publicView = viewFor();
     const hiddenId = other.objectId;

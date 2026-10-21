@@ -68,7 +68,7 @@ import {
 import { isFullDecision, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
 import type { Table as TableModel } from '../game/useTable';
 import { LibraryAccess } from './LibraryAccess';
-import { canLookLibrary, lookingSeats } from './manualLibrary';
+import { canLookLibrary, canLookOtherLibrary, othersLooking, type LibraryLook } from './manualLibrary';
 import {
   Battlefield,
   BattlefieldField,
@@ -241,11 +241,14 @@ export function Table({
   if (!view || view.turn.number !== 0 || view.over) openingEpoch.current = null;
   else if (view.zones.some((z) => z.hand.length > 0)) openingEpoch.current = snapshot.epoch;
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [libraryAccess, setLibraryAccess] = useState(false);
+  /** whose library the chip's controls are open on: yours, or another player's at the table */
+  const [libraryAccess, setLibraryAccess] = useState<Seat | null>(null);
   const libraryAvailable = !!view && canLookLibrary(view, youSeat, connected);
+  const libraryAccessOpen = !!view && libraryAccess !== null &&
+    (libraryAccess === youSeat ? libraryAvailable : canLookOtherLibrary(view, youSeat, libraryAccess, connected));
   useEffect(() => {
-    if (!libraryAvailable) setLibraryAccess(false);
-  }, [libraryAvailable]);
+    if (!libraryAccessOpen) setLibraryAccess(null);
+  }, [libraryAccessOpen]);
   const [revealsOpen, setRevealsOpen] = useState(false);
   const revealCount = useMemo(() => revealCardCount(revealMoments(narrative)), [narrative]);
   const [blockDrag, setBlockDrag] = useState<BlockDrag | null>(null);
@@ -604,6 +607,7 @@ export function Table({
     shuffling: shufflingSeat === seat,
     landsAbove: seat === youSeat && settings.landsPosition === 'acima',
     openField: settings.permanentsDisplay === 'visiveis',
+    onLookLibrary: seat !== youSeat && canLookOtherLibrary(view, youSeat, seat, connected) ? () => setLibraryAccess(seat) : undefined,
   });
   // The strip's overflow button opens its seat; invoking it again returns to the table.
   const focusSeat = (seat: Seat) => {
@@ -933,7 +937,7 @@ export function Table({
             seat={youSeat}
             fallbackArt={plateOf(youSeat).art}
             onSetCasts={manual ? (cardId, count) => table.act({ type: 'manual.setCommanderCasts', seat: youSeat, cardId, count }) : undefined}
-            onLookLibrary={libraryAvailable ? () => setLibraryAccess(true) : undefined}
+            onLookLibrary={libraryAvailable ? () => setLibraryAccess(youSeat) : undefined}
             shuffling={shufflingSeat === youSeat}
           />
         </SeatsAccordion>
@@ -943,7 +947,7 @@ export function Table({
       </aside>
 
       {historyOpen && <HistorySheet narrative={narrative} onClose={() => setHistoryOpen(false)} onHoverCard={hoverFactCard} />}
-      {libraryAccess && libraryAvailable && <LibraryAccess table={table} view={view} onClose={() => setLibraryAccess(false)} />}
+      {libraryAccess !== null && libraryAccessOpen && <LibraryAccess table={table} view={view} player={libraryAccess} onClose={() => setLibraryAccess(null)} />}
       {revealsOpen && (
         <RevealSheet
           narrative={narrative}
@@ -1090,6 +1094,8 @@ interface SeatPanelProps {
   landsAbove?: boolean;
   /** every permanent in view, in the open sections (settings `permanentsDisplay`) */
   openField?: boolean;
+  /** another player's library chip opens the looks you may take at it (table mode) */
+  onLookLibrary?: () => void;
 }
 
 /**
@@ -1108,6 +1114,7 @@ function SeatBar({
   away,
   shuffling,
   variant,
+  onLookLibrary,
 }: SeatPanelProps & { variant?: 'strip' }) {
   return (
     <PlayerBar
@@ -1133,7 +1140,7 @@ function SeatBar({
       away={away}
       variant={variant}
       commander={you ? undefined : <OpponentCommander {...zones} seat={seat} />}
-      zoneChips={you ? undefined : <OpponentZoneChips {...zones} seat={seat} shuffling={shuffling} />}
+      zoneChips={you ? undefined : <OpponentZoneChips {...zones} seat={seat} shuffling={shuffling} onLookLibrary={onLookLibrary} />}
       handGhosts={variant === 'strip' ? <HandGhosts view={view} seat={seat} hiddenLayoutId={zones.hiddenLayoutId} /> : undefined}
       seatTools={
         you && view.play === 'table' && view.players[table.youSeat]?.manualAllowed && !view.over ? (
@@ -1276,16 +1283,26 @@ function SeatPanel(props: SeatPanelProps) {
   );
 }
 
-/** Who else is looking at their library right now — one quiet chip that blocks nothing (R12). */
+/** Who else is looking at a library right now, and whose — one quiet chip that blocks nothing (R12). */
 function LookingChip({ view, you }: { view: PlayerView; you: Seat }) {
-  const seats = lookingSeats(view, you);
-  if (seats.length === 0) return null;
-  const names = seats.map((s) => view.players[s]?.name ?? tr("assento {0}", [s]));
+  const looks = othersLooking(view, you);
+  if (looks.length === 0) return null;
+  const name = (s: Seat) => view.players[s]?.name ?? tr("assento {0}", [s]);
+  const line = (l: LibraryLook) => l.player === l.seat
+    ? tr("{0} está olhando o grimório", [name(l.seat)])
+    : l.player === you
+      ? tr("{0} olha o seu grimório", [name(l.seat)])
+      : tr("{0} olha o grimório de {1}", [name(l.seat), name(l.player)]);
+  const yours = looks.some((l) => l.player === you);
+  const label = looks.length === 1
+    ? line(looks[0]!)
+    : yours ? tr("{0} jogadores olhando o grimório, inclusive o seu", [looks.length]) : tr("{0} jogadores olhando o grimório", [looks.length]);
   return (
-    <span className="topbar__looking" data-hue={seats.length === 1 ? seats[0] : undefined} data-looking={seats.join(',')} role="status"
-      title={names.map((n) => tr("{0} está olhando o grimório", [n])).join('\n')}>
+    <span className={`topbar__looking${yours ? ' is-yours' : ''}`} data-hue={looks.length === 1 ? looks[0]!.seat : undefined}
+      data-looking={looks.map((l) => l.seat).join(',')} data-looking-at={looks.map((l) => l.player).join(',')} role="status"
+      title={looks.map(line).join('\n')}>
       <Icon icon={BookOpen} size={13} />
-      <span>{seats.length === 1 ? tr("{0} está olhando o grimório", [names[0]]) : tr("{0} jogadores olhando o grimório", [seats.length])}</span>
+      <span>{label}</span>
     </span>
   );
 }

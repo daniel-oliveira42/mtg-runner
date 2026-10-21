@@ -132,6 +132,11 @@ export interface PlayerView {
    * (ADR-051) a roll or mulligan/bottom; at the table after it, a library session (R12)
    */
   waiting: Seat[];
+  /**
+   * table mode: every library session open right now, as who looks (`seat`) at whose library (`player`) — public,
+   * like `libraryOpened`; the cards stay with the looking seat
+   */
+  libraryLooks: { seat: Seat; player: Seat }[];
   /** who goes first and how, public regardless of the rule (ADR-051) — null when no rule was configured */
   firstPlayer: FirstPlayerState | null;
   over: { winner: Seat | null } | null;
@@ -288,6 +293,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     defs,
     pending,
     waiting: state.open.map((r) => r.seat),
+    libraryLooks: state.play === 'table' ? librarySessions(state).map((r) => ({ seat: r.seat, player: r.player })) : [],
     firstPlayer: state.firstPlayer,
     over: state.over,
     designations: { ...state.designations },

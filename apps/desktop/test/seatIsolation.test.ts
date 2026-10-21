@@ -10,9 +10,10 @@
  * with no socket involved.
  *
  * Both play modes: the scripted game above, and the hand-played table, where
- * the test itself drives the gestures that move hidden cards (draw, search,
- * face-down exile — one of them for another seat, which may look at it —, a card put on top, a
- * face-down permanent). In both, every event a seat receives
+ * the test itself drives the gestures that move hidden cards (draw, search —
+ * one of them in another seat's library —, face-down exile — one of them for
+ * another seat, which may look at it —, a card put on top, a face-down
+ * permanent). In both, every event a seat receives
  * is checked against what that seat sees, and no message carries the seed.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -41,6 +42,8 @@ class AutoClient {
   private lastView: PlayerView | undefined;
   /** objectIds some `revealed` event granted to this seat */
   private readonly granted = new Set<number>();
+  /** objectIds a library session of this seat showed it — a card it took stays known to it on the way out */
+  private readonly looked = new Set<number>();
   /** table mode: take one mulligan, so the redeal is part of what gets checked */
   private mulliganLeft: boolean;
   /** table mode: the test's own search takes the first card to the hand */
@@ -143,6 +146,14 @@ class AutoClient {
         this.violations.push(`seat ${this.seat}: saw the face of seat ${o.controller}'s face-down permanent ${o.objectId}`);
       }
     }
+    // a library card: only those of this seat's own session, whoever's library it is, or shown to it
+    const p = view.pending;
+    if (p && isFullDecision(p) && p.seat === this.seat && (p.kind === 'librarySearch' || p.kind === 'arrangeTop')) for (const id of p.cards) this.looked.add(id);
+    view.zones.forEach((z, owner) => {
+      for (const { card } of z.libraryRevealed) {
+        if (!this.looked.has(card.objectId) && !this.granted.has(card.objectId)) this.violations.push(`seat ${this.seat}: saw card ${card.objectId} of seat ${owner}'s library`);
+      }
+    });
     // another seat's face-down exile: hidden, unless this seat exiled it or was shown it
     for (const other of SEATS) {
       if (other === this.seat) continue;
@@ -217,7 +228,7 @@ describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo
     for (const c of clients) expect(c.moves.some((e) => e.cardId === null)).toBe(true);
   }, 60000);
 
-  it('the hand-played table hides mulligans, draws, searches, face-down exiles, tucks and face-down permanents from the other seats', async () => {
+  it('the hand-played table hides mulligans, draws, searches (own or another library), face-down exiles, tucks and face-down permanents from the other seats', async () => {
     const base = tableConfig(7, 0);
     const config: GameConfig = { ...base, play: 'table', players: base.players.map(({ manualAllowed: _, ...p }) => p) };
     const host = new Host({});
@@ -237,6 +248,7 @@ describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo
     clients[3]!.act({ type: 'manual.moveCard', seat: 3, objectId: hand(3)[0]!, to: 'library', position: 'top' });
     clients[0]!.act({ type: 'manual.moveCard', seat: 0, objectId: hand(0)[1]!, to: 'battlefield', faceDown: true });
     clients[1]!.act({ type: 'manual.moveCard', seat: 1, objectId: hand(1)[0]!, to: 'exile', faceDown: true, exiledBy: 3 });
+    clients[2]!.act({ type: 'manual.searchLibrary', seat: 2, player: 3 });
 
     // [owner, the move, a seat besides the owner that may see it]
     const gestures: [Seat, (e: CardMoved) => boolean, Seat?][] = [
@@ -246,6 +258,8 @@ describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo
       [3, (e) => e.from === 'hand' && e.to === 'library'],
       [0, (e) => e.from === 'hand' && e.to === 'battlefield' && !!e.faceDown],
       [1, (e) => e.from === 'hand' && e.to === 'exile', 3],
+      // seat 2 takes a card of seat 3's library: it goes to its owner's hand
+      [3, (e) => e.reason === 'search' && e.to === 'hand', 2],
     ];
     // every gesture after the deal, as each seat received it
     const after = (c: AutoClient, owner: Seat, match: (e: CardMoved) => boolean) =>
@@ -256,7 +270,7 @@ describe('seat isolation over a real multi-turn game (I0/ADR-056, was V1.2 passo
     for (const [owner, match, looker] of gestures) {
       for (const seat of SEATS) {
         const seen = after(clients[seat]!, owner, match);
-        if (seat === looker) expect(seen.every((e) => e.cardId !== null), `seat ${seat}, exiled for it`).toBe(true);
+        if (seat === looker) expect(seen.every((e) => e.cardId !== null), `seat ${seat}, exiled or searched by it`).toBe(true);
         else if (seat === owner) expect(seen.every((e) => e.cardId !== null), `seat ${seat}, own gesture`).toBe(true);
         else expect(seen.every((e) => e.cardId === null), `seat ${seat}, seat ${owner}'s gesture`).toBe(true);
       }
