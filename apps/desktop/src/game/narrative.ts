@@ -413,6 +413,13 @@ function resolveFactInLanguage(e: GameEvent, view: PlayerView | null, previous: 
     case 'turnedFaceUp':
       built = factLine([tr("{0} vira para cima ", [player(e.seat)]), named(e.name, e.objectId)]);
       break;
+    case 'stackNoteAdded':
+      // the source as this seat sees it: a card in someone's hand stays "uma carta"
+      built = factLine([
+        tr("{0} põe na pilha: {1}", [player(e.seat), e.text]),
+        ...(e.sourceObjectId === null ? [] : [tr(" (de "), labelOf(e.sourceObjectId), ')']),
+      ]);
+      break;
     case 'marksAdded': {
       // table arrows: "A marca: Urso ataca Bia; Lobo bloqueia Urso; Anel aponta para Lobo"
       const parts: Array<string | FactCard> = [tr("{0} marca: ", [player(e.by)])];

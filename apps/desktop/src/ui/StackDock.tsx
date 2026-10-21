@@ -12,9 +12,10 @@ import { tr } from '../i18n';
  * again from the button, which turns the automatic behaviour back on.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Layers, X } from 'lucide-react';
+import { Layers, StickyNote, X } from 'lucide-react';
 import type { PlayerView } from '@mtg-runner/engine';
 import { Stack, type ZoneProps } from './Board';
+import { StackNoteForm } from './StackNoteForm';
 import { Icon } from './Icon';
 import { useDismiss } from './useDismiss';
 
@@ -69,6 +70,9 @@ export function StackDockButton({ view, dock }: { view: PlayerView; dock: StackD
 
 export function StackDockPanel({ dock, ...zones }: Omit<ZoneProps, 'seat' | 'hiddenLayoutId'> & { dock: StackDockState }) {
   const n = zones.view.stack.length;
+  // "Pôr na pilha…" without a card: the form sits between the header and the list
+  const [noting, setNoting] = useState(false);
+  const { onStackNote } = zones;
   if (!dock.open) return null;
   return (
     <section className="stack-dock stack-dock__panel" aria-label={tr("Stack")}>
@@ -76,10 +80,22 @@ export function StackDockPanel({ dock, ...zones }: Omit<ZoneProps, 'seat' | 'hid
         <span className="stack-dock__title">{tr("Stack")}<b>{n}</b>
         </span>
         {n > 1 && zones.view.play !== 'table' && <span className="stack-dock__hint">{tr("resolve de cima para baixo")}</span>}
+        {onStackNote && (
+          <button type="button" className={`btn-ghost stack-dock__note ${noting ? 'is-open' : ''}`} aria-expanded={noting}
+            title={tr("Um item que não é carta: gatilho, habilidade, cópia de mágica")} onClick={() => setNoting(!noting)}>
+            <Icon icon={StickyNote} size={13} />{tr("Pôr na pilha…")}
+          </button>
+        )}
         <button type="button" className="btn-icon stack-dock__close" title={tr("Fechar (Esc)")} aria-label={tr("fechar stack")} onClick={dock.close}>
           <Icon icon={X} size={14} />
         </button>
       </header>
+      {onStackNote && noting && (
+        <StackNoteForm autoFocus onSubmit={(text) => {
+          onStackNote(text);
+          setNoting(false);
+        }} />
+      )}
       <div className="stack-dock__list">
         <Stack {...zones} />
       </div>

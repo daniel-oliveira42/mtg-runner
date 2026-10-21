@@ -268,7 +268,7 @@ function runOne(ctx: Ctx, effect: Effect, env: Env): StepResult {
         ctx.emit({ type: 'spellCountered', stackId: item.stackId, name: item.name, controller: item.controller, to: 'graveyard' }, (d) => {
           d.stack = d.stack.filter((x) => x.stackId !== item.stackId);
         });
-        if (isCommanderCard(s(), item.cardId)) putInGraveyardOrCommandZone(ctx, id, 'counter');
+        if (isCommanderCard(s(), item.cardId!)) putInGraveyardOrCommandZone(ctx, id, 'counter');
         else moveCard(ctx, id, 'graveyard', 'counter');
       }
       break;

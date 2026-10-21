@@ -1043,7 +1043,7 @@ export function resolveTop(ctx: Ctx): void {
     }
     // CR 603.4: an intervening "if" that stopped being true does nothing.
     const effect = item.condition && !evalCondition(ctx.state, item.condition, env) ? null : item.effect;
-    startResolution(ctx, env, effect, { kind: 'ability', stackId: item.stackId, name: item.name, controller: item.controller, cardId: item.cardId });
+    startResolution(ctx, env, effect, { kind: 'ability', stackId: item.stackId, name: item.name, controller: item.controller, cardId: item.cardId! });
     return;
   }
 

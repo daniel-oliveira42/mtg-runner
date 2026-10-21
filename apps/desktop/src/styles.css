@@ -14634,3 +14634,15 @@ body.is-table-dragging .card-counters {
     height: 96px;
   }
 }
+
+/* 2.6d: "Pôr na pilha…" — a text item that is not a card (StackNoteForm.tsx) */
+.stack-note-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; align-items: center; margin-top: 8px; }
+.stack-note-form .card-menu__label, .stack-note-form__hint { grid-column: 1 / -1; }
+.stack-note-form input { min-width: 0; }
+.stack-note-form__hint { font-size: var(--fs-xs); color: var(--muted); }
+.card-menu--sub:has(.stack-note-form) { width: min(320px, calc(100vw - 16px)); max-width: 320px; }
+.stack-dock__panel > .stack-note-form { margin: 0; padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid rgba(216, 164, 74, 0.18); }
+.stack-dock__note { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: var(--fs-xs); }
+.stack-dock__note + .stack-dock__close { margin-left: 0; }
+.stack-dock__note.is-open { color: var(--gold-1); }
+.stack__item--note .stack__title { font-family: inherit; font-weight: 600; overflow-wrap: anywhere; }

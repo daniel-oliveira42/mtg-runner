@@ -166,17 +166,21 @@ export interface TableMark {
 
 export interface StackItem {
   stackId: number;
-  kind: 'spell' | 'triggered' | 'activated';
+  /** `'note'`: table mode's free-text item (`manual.stackNote`) — not a card, never resolves */
+  kind: 'spell' | 'triggered' | 'activated' | 'note';
   controller: Seat;
+  /** a note's text */
   name: string;
   description: string;
   /**
    * The source: the spell object for 'spell' (null once it resolves off the
    * stack is moot — it's popped first), the permanent for 'activated' (may
-   * already be gone, e.g. a sacrificeSelf cost), null for 'triggered'.
+   * already be gone, e.g. a sacrificeSelf cost), null for 'triggered'. A
+   * note's optional source card, wherever it was — it may have moved on.
    */
   objectId: ObjectId | null;
-  cardId: CardId;
+  /** null for a note: the item is public and its source may be face down */
+  cardId: CardId | null;
   /** false = unscripted spell: the engine resolves nothing, the human does it on the table */
   scripted: boolean;
   permanent: boolean;

@@ -30,6 +30,7 @@ import { useKeyPrefs } from '../game/keyPrefs';
 import { EditableNumber } from './EditableNumber';
 import { usePtPreview } from './ptPreview';
 import { CounterPicker } from './CounterPicker';
+import { StackNoteForm } from './StackNoteForm';
 import { describeModifier, KEYWORD_LABEL } from './statusItems';
 import { statusIcon } from './CardStatus';
 import { Icon } from './Icon';
@@ -537,6 +538,12 @@ export function CardMenu({
               onClose();
               onCreateToken(id);
             })}
+
+          {/* an ability, a trigger, a copy of a spell: any card you see may be the source */}
+          {tableMode &&
+            submenu('stack-note', tr("Pôr na pilha…"),
+              <StackNoteForm source={cardName(card)} autoFocus
+                onSubmit={(text) => once({ type: 'manual.stackNote', seat: you, text, sourceObjectId: id })} />)}
 
           {mine && hosts.length > 0 &&
             submenu(

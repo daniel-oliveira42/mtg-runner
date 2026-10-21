@@ -190,5 +190,9 @@ export type GameEvent =
   | { type: 'marksCleared'; by: Seat | null; count: number }
   /** table mode: `seat` moved a stack item to `position` from the top (0 = top) */
   | { type: 'stackReordered'; seat: Seat; stackId: number; name: string; position: number }
+  /** table mode: `seat` put a note on top of the stack (`manual.stackNote`), from `sourceObjectId` if any */
+  | { type: 'stackNoteAdded'; seat: Seat; stackId: number; text: string; sourceObjectId: ObjectId | null }
+  /** table mode: `seat` took its note off the stack (`manual.counter`) — nothing resolved */
+  | { type: 'stackNoteRemoved'; seat: Seat; stackId: number; text: string }
   /** `seat` laid its permanents out anew; `order` is the whole battlefield as the table now draws it */
   | { type: 'permanentsReordered'; seat: Seat; objectIds: ObjectId[]; before: ObjectId | null; order: ObjectId[] };
