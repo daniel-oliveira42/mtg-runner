@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerView } from '@mtg-runner/engine';
-import { canLookLibrary, lookCount, lookingSeats } from '../src/ui/manualLibrary';
+import { canLookLibrary, canLookOtherLibrary, lookCount, othersLooking } from '../src/ui/manualLibrary';
 import { initialLanes, moveTo, nudge, placements, reconcile } from '../src/ui/arrangeLanes';
 
 const view = (extra: Partial<PlayerView> = {}) => ({
@@ -29,13 +29,29 @@ describe('manual library access', () => {
       players: [{ manualAllowed: true, lost: false }, { manualAllowed: true, lost: false }] as PlayerView['players'],
       pending: { kind: 'librarySearch', seat } as PlayerView['pending'],
       waiting,
+      libraryLooks: waiting.map((s) => ({ seat: s, player: s })),
     });
     expect(canLookLibrary(table(1, [1]), 0, true)).toBe(true);
     expect(canLookLibrary(table(0, [0, 1]), 0, true)).toBe(false);
-    expect(lookingSeats(table(1, [1]), 0)).toEqual([1]);
-    expect(lookingSeats(table(0, [0, 1]), 0)).toEqual([1]);
+    expect(othersLooking(table(1, [1]), 0)).toEqual([{ seat: 1, player: 1 }]);
+    expect(othersLooking(table(0, [0, 1]), 0)).toEqual([{ seat: 1, player: 1 }]);
     // the scripted game still has one session at a time
     expect(canLookLibrary(view({ pending: { kind: 'librarySearch', seat: 1 } as PlayerView['pending'] }), 0, true)).toBe(false);
+  });
+
+  it("at the table another player's library opens to the same gate, while its owner is in the game", () => {
+    const players = (lost: boolean) => [{ manualAllowed: true, lost: false }, { manualAllowed: true, lost }] as PlayerView['players'];
+    const table = (extra: Partial<PlayerView> = {}) => view({ play: 'table', players: players(false), ...extra });
+    expect(canLookOtherLibrary(table(), 0, 1, true)).toBe(true);
+    expect(canLookOtherLibrary(table(), 0, 0, true)).toBe(false);
+    expect(canLookOtherLibrary(table(), 0, 2, true)).toBe(false);
+    expect(canLookOtherLibrary(table({ players: players(true) }), 0, 1, true)).toBe(false);
+    expect(canLookOtherLibrary(table({ pending: { kind: 'arrangeTop', seat: 0 } as PlayerView['pending'] }), 0, 1, true)).toBe(false);
+    expect(canLookOtherLibrary(view({ play: 'scripted', players: players(false) }), 0, 1, true)).toBe(false);
+    // who looks at whose library: the owner of a looked-at library is told
+    const looks = table({ libraryLooks: [{ seat: 0, player: 1 }, { seat: 1, player: 1 }] });
+    expect(othersLooking(looks, 1)).toEqual([{ seat: 0, player: 1 }]);
+    expect(othersLooking(looks, 0)).toEqual([{ seat: 1, player: 1 }]);
   });
 
   it('limits a count to integer positive available cards, or zero for an empty library', () => {

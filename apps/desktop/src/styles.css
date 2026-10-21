@@ -2698,6 +2698,11 @@ button:disabled {
   border-color: color-mix(in srgb, var(--hue) 55%, transparent);
 }
 
+/* someone is looking at YOUR library: the same quiet chip, in plain text */
+.topbar__looking.is-yours {
+  color: var(--text);
+}
+
 /* ---------------------------------------------------------------- toolbar */
 
 .toolbar {
@@ -3043,6 +3048,13 @@ button:disabled {
 .seatchip.is-static:hover {
   border-color: color-mix(in srgb, var(--text) 28%, transparent);
   background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+/* another seat is looking at this library (a library session, R12): the looker's colour */
+.seatchip.is-looked,
+.seatchip.is-looked:hover {
+  border-color: var(--hue);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hue) 70%, transparent);
 }
 
 /* a card in this pile is a choice right now — the pile is closed, so the chip says so */
@@ -7946,6 +7958,14 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 
 .library-controls {
   display: block;
+}
+
+/* another player's library (LibraryControls.tsx): who sees what */
+.manual__hint {
+  max-width: 34em;
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--muted);
 }
 
 .manual__warn {

@@ -57,6 +57,13 @@ function PileChips({
 }: SeatProps & { revealed?: number; onToggleRevealed?: () => void; onLookLibrary?: () => void }) {
   const z = view.zones[seat]!;
   const library = view.players[seat]?.librarySize ?? 0;
+  // someone else's library session over this library, at the table (R12): the chip wears the looker's colour
+  const lookers = (view.libraryLooks ?? []).filter((l) => l.player === seat && l.seat !== view.viewer).map((l) => l.seat);
+  const looked = lookers.length > 0 ? {
+    className: ' is-looked',
+    hue: lookers[0],
+    note: lookers.map((s) => '\n' + tr("{0} está olhando", [view.players[s]?.name ?? ''])).join(''),
+  } : { className: '', hue: undefined, note: '' };
   const chip = (zone: 'graveyard' | 'exile', label: string, title: string) => {
     const pile = z[zone];
     const live = pile.some((c) => interaction.choosable.has(c.objectId));
@@ -77,17 +84,21 @@ function PileChips({
     <span className="seatchips">
       {onLookLibrary ? <button
         type="button"
-        className={`seatchip${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}`}
-        title={tr("Olhar seu grimório: {0} carta(s)", [library])}
+        className={`seatchip${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}${looked.className}`}
+        title={(seat === view.viewer ? tr("Olhar seu grimório: {0} carta(s)", [library]) : tr("Olhar o grimório de {0}: {1} carta(s)", [view.players[seat]?.name ?? '', library])) + looked.note}
         data-zone="library"
         data-zone-seat={seat}
+        data-hue={looked.hue}
+        data-looked-by={lookers.join(',') || undefined}
         onClick={onLookLibrary}
       >{tr("Grim")}<b>{library}</b>
       </button> : <span
-        className={`seatchip is-static${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}`}
-        title={tr("grimório: {0} carta(s)", [library])}
+        className={`seatchip is-static${library === 0 ? ' is-empty' : ''}${shuffling ? ' is-shuffling' : ''}${looked.className}`}
+        title={tr("grimório: {0} carta(s)", [library]) + looked.note}
         data-zone="library"
         data-zone-seat={seat}
+        data-hue={looked.hue}
+        data-looked-by={lookers.join(',') || undefined}
       >{tr("Grim")}<b>{library}</b>
       </span>}
       {chip('graveyard', tr("Cem"), tr("cemitério"))}
@@ -258,8 +269,9 @@ export function OpponentCommander({ view, seat, onHoverCard, onCardMenu }: SeatP
 /**
  * An opponent's piles, in their seat bar (PlayerBar's `zoneChips`): what the
  * sidebar row used to hold. A click here is never the bar's "focus this seat".
+ * At the table their library chip opens the looks you may take at it.
  */
-export function OpponentZoneChips(props: SeatProps) {
+export function OpponentZoneChips({ onLookLibrary, ...props }: SeatProps & { onLookLibrary?: () => void }) {
   const { view, seat } = props;
   const p = view.players[seat];
   const [showRevealed, setShowRevealed] = useState(false);
@@ -268,7 +280,7 @@ export function OpponentZoneChips(props: SeatProps) {
 
   return (
     <span className="seat-zones" onClick={(e) => e.stopPropagation()} aria-label={tr("zonas de {0}", [p.name])}>
-      <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} />
+      <PileChips {...props} revealed={revealed} onToggleRevealed={() => setShowRevealed((v) => !v)} onLookLibrary={onLookLibrary} />
       {showRevealed && revealed > 0 && (
         <span className="seat-zones__pop">
           <RevealedList {...props} />

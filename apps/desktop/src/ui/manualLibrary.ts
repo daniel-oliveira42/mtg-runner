@@ -12,10 +12,21 @@ export function canLookLibrary(view: PlayerView, seat: Seat, connected: boolean)
   return connected && !view.over && view.turn.number > 0 && !!player?.manualAllowed && !player.lost && !blocking;
 }
 
-/** Seats other than `you` looking at their library right now, at the table (R12). */
-export function lookingSeats(view: PlayerView, you: Seat): Seat[] {
+/**
+ * At the table, a look at another player's library ("search target opponent's
+ * library"): the same gate as your own, and a player still in the game.
+ */
+export function canLookOtherLibrary(view: PlayerView, seat: Seat, player: Seat, connected: boolean): boolean {
+  const owner = view.players[player];
+  return view.play === 'table' && player !== seat && !!owner && !owner.lost && canLookLibrary(view, seat, connected);
+}
+
+export type LibraryLook = PlayerView['libraryLooks'][number];
+
+/** Library sessions of seats other than `you` right now, at the table (R12): who looks at whose library. */
+export function othersLooking(view: PlayerView, you: Seat): LibraryLook[] {
   if (view.play !== 'table' || view.turn.number === 0 || view.over) return [];
-  return view.waiting.filter((s) => s !== you);
+  return (view.libraryLooks ?? []).filter((l) => l.seat !== you);
 }
 
 export function lookCount(value: number, size: number): number {

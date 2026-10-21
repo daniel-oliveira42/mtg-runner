@@ -20,6 +20,7 @@ const known: Record<string, MessageKey> = {
   'only the battlefield takes a card by its other face': 'Só o campo recebe a carta pela outra face.',
   'a face-down card shows no face': 'Carta virada para baixo não mostra nenhuma face.',
   'only a face-down exile is exiled by someone': 'Só carta exilada virada para baixo tem quem a exilou.',
+  'that player has left the game': 'Esse jogador já saiu da partida.',
   // Host.requestRewind / respondRewind
   'quem saiu da partida não desfaz': 'Quem saiu da partida não desfaz.',
   'já há um pedido de desfazer esperando resposta': 'Já há um pedido de desfazer esperando resposta.',
