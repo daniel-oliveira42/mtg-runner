@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.103+1ac0c34",
+    "date": "2026-10-21T00:59:39.810Z",
+    "highlights": [
+      "Jogar online cria a sala em dois cliques, a sala de espera mostra o modo da mesa e as telas cabem em monitores baixos"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.102+563601c",
     "date": "2026-10-20T23:58:26.021Z",
     "highlights": [],
@@ -232,14 +240,6 @@
     "date": "2026-10-18T16:44:21.895Z",
     "highlights": [
       "Implement restart request and response handling"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.73+efe802b",
-    "date": "2026-10-18T16:25:51.373Z",
-    "highlights": [
-      "Integrate confirmation dialogs across various components"
     ],
     "fixes": []
   }
