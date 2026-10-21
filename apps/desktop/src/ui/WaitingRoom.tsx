@@ -22,6 +22,7 @@ import { SEATS } from '../game/setup';
 import type { TableSource } from '../game/useTable';
 import { Bot, Check, Link2, Minus, Play, Plus, ScrollText, SlidersHorizontal, Undo2, UserRound } from 'lucide-react';
 import { bundleByName, deckCard } from '../game/deckGallery';
+import { warmDecks } from '../game/artWarmup';
 import { loadCustomDecks } from '../game/customDecks';
 import { buildDeckCard, toDecklistText } from '../game/deckBuild';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
@@ -545,6 +546,16 @@ export function WaitingRoom({
 
   const occupiedSeatsList = lobby.occupancy.filter((s) => s.occupied).map((s) => s.seat);
   const occupiedCount = occupiedSeatsList.length;
+  // the lobby is idle time: fetch the pictures of the catalog decks already picked (a pasted list stays unknown)
+  const labelsKey = lobby.labels.join('|');
+  const customKey = Object.keys(lobby.customDecks).join('|');
+  useEffect(() => {
+    const catalog = (seat: number) => (lobby.customDecks[String(seat)] ? undefined : bundleByName(lobby.labels[seat]));
+    const others = lobby.labels.flatMap((_, seat) => (seat === claimed?.seat ? [] : [catalog(seat)]));
+    warmDecks(claimed ? catalog(claimed.seat) : undefined, others);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [labelsKey, customKey, claimed?.seat]);
+
   const hasDeck = (seat: number) => Number.isInteger(lobby.deckPicks[String(seat)]) || !!lobby.customDecks[String(seat)];
   const allDecksPicked = occupiedSeatsList.every(hasDeck);
   const emptyCount = 4 - occupiedCount;

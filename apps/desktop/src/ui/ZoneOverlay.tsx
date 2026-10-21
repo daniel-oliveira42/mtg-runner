@@ -149,6 +149,7 @@ export function ZoneOverlay({
                       def={view.defs[card.oracleId]}
                       art={artOf(card.oracleId, 0, card.printId)}
                       layoutId={`overlay-${card.cardId}`}
+                      lazy
                       choosable={!!choose(card)}
                       onHover={onHover ? () => onHover(card) : undefined}
                     />

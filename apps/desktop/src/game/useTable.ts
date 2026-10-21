@@ -12,10 +12,11 @@ import { MAX_ATTEMPTS } from './reconnect';
 import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, canArmPassTurn, parsePolicy, wirePolicy, type Phase, type SkipAheadMode, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { applySkipAheadStatus, yieldPreferences } from './skipAhead';
-import { BOT_SEATS, goldfishConfig, tableConfig, YOU } from './setup';
+import { BOT_SEATS, BUNDLES, goldfishConfig, tableConfig, YOU } from './setup';
 import type { Fall } from './gameSummary';
 import type { DeckBundle } from './deck';
 import { preloadOpeningArt } from './preloadOpeningArt';
+import { warmTableArt } from './artWarmup';
 import { NarrativeStore, narrativeDiagnostics, type Fact, type NarrativeSnapshot } from './narrative';
 import type { UndoNotice, UndoRequest } from './undo';
 import type { NextGame } from './nextGame';
@@ -344,6 +345,8 @@ export function useTable(source: TableSource | null): Table {
     setViewerState(source.mode === 'solo' ? YOU : source.seat);
     requestedViewer.current = source.mode === 'solo' ? YOU : source.seat;
 
+    // solo: this seat's deck is known up front; online, its commander or the room's /art finds it
+    const ownBundle = source.mode === 'solo' ? (source.customDeck ?? BUNDLES[source.yourDeckIndex]) : undefined;
     const turnAlerts = new TurnAlertPresenter();
     let alertTurn: number | null = null;
     const observeTurn = (view: PlayerView, live: boolean, replace = false) => {
@@ -372,6 +375,7 @@ export function useTable(source: TableSource | null): Table {
           // Notify only for a live turn that is still current at the end of the batch.
           observeTurn(m.view, !needsGap.current && m.steps.some((s) => s.event.type === 'turnBegan' && s.event.turn === m.view.turn.number));
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
+          warmTableArt(m.view, source.mode === 'solo' ? YOU : source.seat, ownBundle);
           // Any real data from the host means the link is up — covers the first
           // connect and a manual rejoin alike, without reading a stale `connected`
           // from this closure.
@@ -411,6 +415,7 @@ export function useTable(source: TableSource | null): Table {
           hostView.current = m.view;
           observeTurn(m.view, false, true);
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
+          warmTableArt(m.view, source.mode === 'solo' ? YOU : source.seat, ownBundle);
           setConnected(true);
           setDisconnectReason(null);
           setRetrying(false);

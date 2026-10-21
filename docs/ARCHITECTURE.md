@@ -48,6 +48,6 @@ Bots recebem `project(state, seat)` — a mesma informação de um humano naquel
 | `data/cards.sqlite` | pipeline Node (`pnpm cards:*`). FTS5. Gitignorado. Não entra no bundle do browser. |
 | `apps/desktop/src/decks/*.json` | bundles do catálogo: lista, definições, URL de arte |
 | D1 `CARDS_DB` | nomes para decklist colada no `Room`. `pnpm cards:sync-d1 --remote` depois de cada import |
-| Scryfall CDN | JPEG sob demanda. `(SET) número` na lista escolhe a impressão; queda do Scryfall cai na arte padrão |
+| Scryfall CDN | JPEG com `max-age` de um ano em URL estável; o cliente pré-carrega por deck (`artWarmup.ts`). `(SET) número` na lista escolhe a impressão; queda do Scryfall cai na arte padrão |
 
 Sem bundle suficiente, a mesa solo cai nos fixtures do engine.

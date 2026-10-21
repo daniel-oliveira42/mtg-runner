@@ -14,6 +14,8 @@ import { useEffect, useRef } from 'react';
 import { visibleObjects, type EmblemSpec, type PlayerView, type TokenSpec } from '@mtg-runner/engine';
 import { edgeHttpBase } from './edgeBase';
 import { artOf, registerArt, type ArtPatch } from './artRegistry';
+import { artWarmup } from './artWarmup';
+import { resolveArtSrc } from './deck';
 import { setRemoteDeckCounters, setRemoteDeckEmblems, setRemoteDeckTokens } from './deckTokens';
 import type { TableSource } from './useTable';
 
@@ -43,12 +45,18 @@ export async function loadRemoteArt(source: TableSource | null, signal?: AbortSi
     if (!res.ok) return;
     const body = (await res.json()) as ArtPatch & { tokens?: TokenSpec[]; emblems?: EmblemSpec[]; counters?: string[] };
     registerArt(body);
+    // this seat's own pasted deck and the cards just shown: fetch the pictures now, not when they paint
+    artWarmup.warm(patchUrls(body), 1);
     if (source?.mode === 'network' && Array.isArray(body.tokens)) setRemoteDeckTokens(source.url, body.tokens);
     if (source?.mode === 'network' && Array.isArray(body.emblems)) setRemoteDeckEmblems(source.url, body.emblems);
     if (source?.mode === 'network' && Array.isArray(body.counters)) setRemoteDeckCounters(source.url, body.counters);
   } catch {
     // offline, Access expired, room gone: the table still plays
   }
+}
+
+function patchUrls(patch: ArtPatch): (string | undefined)[] {
+  return [patch.printArt, patch.art, patch.printArtBack, patch.artBack].flatMap((m) => Object.values(m ?? {}).map(resolveArtSrc));
 }
 
 /** Cards in view with no picture yet, keyed as the room keys art: the printing when the deck named one. */
@@ -61,7 +69,7 @@ export function missingArt(view: PlayerView | null): string[] {
 }
 
 /** Waits for a burst of cards (a draw, a board wipe) to settle before asking. */
-const ASK_AGAIN_MS = 400;
+const ASK_AGAIN_MS = 120;
 
 export function useRemoteArt(source: TableSource | null, view: PlayerView | null): void {
   // each card is asked for once: one the room has no art for stays a text box

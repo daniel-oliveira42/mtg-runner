@@ -24,6 +24,7 @@ import { usePtPreview } from './ptPreview';
 import { cardName, otherFaceIndexes } from './cardFaces';
 import { seeTouch, useTouchedBy } from '../game/touches';
 import { markArtFailed, useArtFailed } from './artFailures';
+import { noteArtMount } from '../game/artWarmup';
 
 export interface CardBoxProps {
   card: ObjectView;
@@ -67,6 +68,8 @@ export interface CardBoxProps {
   onSetCounter?: (counter: string, count: number) => void;
   /** peeking at the other face: show that face's printed P/T, not the typed preview */
   ignorePtPreview?: boolean;
+  /** a long list (library search, graveyard): load the picture only when scrolled near */
+  lazy?: boolean;
 }
 
 export function CardBox({
@@ -97,6 +100,7 @@ export function CardBox({
   onAdjustCounter,
   onSetCounter,
   ignorePtPreview,
+  lazy,
 }: CardBoxProps) {
   const cost = manaSymbols((def?.faces[card.faceIndex] ?? def?.faces[0])?.manaCost);
   const ptPreview = usePtPreview(card.objectId);
@@ -219,8 +223,8 @@ export function CardBox({
               <b>{name}</b>
               <i>{card.types.join(' ')}</i>
             </span>
-            <img className="card__art" src={scan} alt={name} draggable={false} loading="lazy"
-              onError={() => markArtFailed(scan)} />
+            <img className="card__art" src={scan} alt={name} draggable={false} loading={lazy ? 'lazy' : undefined}
+              ref={noteArtMount} onError={() => markArtFailed(scan)} />
             {settings.showCardNameOverlay && !hidden && <span className="card__name-overlay">{name}</span>}
           </>
         ) : (
