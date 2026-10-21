@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.113+7fb4615",
+    "date": "2026-10-21T17:34:22.926Z",
+    "highlights": [
+      "Add support for displaying the first commander's art in the WaitingRoom component"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.112+fe9a162",
     "date": "2026-10-21T17:28:48.449Z",
     "highlights": [
@@ -234,13 +242,5 @@
       "Na mesa manual, arrastar uma permanente com o botão direito desenha a seta de ataque ou bloqueio"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.83+fa22892",
-    "date": "2026-10-20T03:48:30.162Z",
-    "highlights": [],
-    "fixes": [
-      "Na mesa online, o botão Limpar apaga só as suas setas, não as dos outros jogadores"
-    ]
   }
 ]
