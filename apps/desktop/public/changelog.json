@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.110+31e71d1",
+    "date": "2026-10-21T15:23:02.982Z",
+    "highlights": [
+      "Implementa moeda 3D com animação e detalhes visuais"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.109+e6c0ece",
     "date": "2026-10-21T05:39:58.756Z",
     "highlights": [
@@ -233,14 +241,6 @@
     "highlights": [
       "Emblemas do deck, como The Ring, podem ser criados com arte, e cópias de fichas mantêm a arte da original",
       "Update card import process and validation checks"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.80+86a83d2",
-    "date": "2026-10-20T01:07:30.359Z",
-    "highlights": [
-      "Add attachment detachment functionality and UI improvements"
     ],
     "fixes": []
   }
