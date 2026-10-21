@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.104+0b59841",
+    "date": "2026-10-21T01:16:29.752Z",
+    "highlights": [
+      "Meus decks na sala de espera mostra a arte do comandante, como a lista"
+    ],
+    "fixes": [
+      "Trocar um deck colado na sala de espera volta a abrir a escolha de deck"
+    ]
+  },
+  {
     "version": "0.0.103+1ac0c34",
     "date": "2026-10-21T00:59:39.810Z",
     "highlights": [
@@ -234,13 +244,5 @@
     "fixes": [
       "Add spaces for better readability in UI text elements"
     ]
-  },
-  {
-    "version": "0.0.74+f0c5962",
-    "date": "2026-10-18T16:44:21.895Z",
-    "highlights": [
-      "Implement restart request and response handling"
-    ],
-    "fixes": []
   }
 ]
