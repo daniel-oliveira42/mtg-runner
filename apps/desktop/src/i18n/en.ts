@@ -1728,4 +1728,11 @@ export const en = {
   "Pôr": "Put",
   "Não resolve nada: tire da pilha quando a mesa resolver.": "Nothing resolves: take it off the stack when the table does.",
   "Um item que não é carta: gatilho, habilidade, cópia de mágica": "An item that is not a card: trigger, ability, copy of a spell",
+  "lados do dado": "die sides",
+  "dado de 2 a 1000 lados": "a die with 2 to 1000 sides",
+  "Rolar": "Roll",
+  "outro marcador (nome)": "other counter (name)",
+  "nome do marcador": "counter name",
+  "jogador do marcador": "counter's player",
+  "cria o marcador com 1; depois ele ganha a própria coluna": "creates the counter at 1; then it gets its own column",
 } as const;

@@ -1729,4 +1729,11 @@ export const pt: Record<keyof typeof en, string> = {
   "Pôr": "Pôr",
   "Não resolve nada: tire da pilha quando a mesa resolver.": "Não resolve nada: tire da pilha quando a mesa resolver.",
   "Um item que não é carta: gatilho, habilidade, cópia de mágica": "Um item que não é carta: gatilho, habilidade, cópia de mágica",
+  "lados do dado": "lados do dado",
+  "dado de 2 a 1000 lados": "dado de 2 a 1000 lados",
+  "Rolar": "Rolar",
+  "outro marcador (nome)": "outro marcador (nome)",
+  "nome do marcador": "nome do marcador",
+  "jogador do marcador": "jogador do marcador",
+  "cria o marcador com 1; depois ele ganha a própria coluna": "cria o marcador com 1; depois ele ganha a própria coluna",
 };
