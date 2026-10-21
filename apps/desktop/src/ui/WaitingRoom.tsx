@@ -165,6 +165,11 @@ export function WaitingRoom({
   const [deckMode, setDeckMode] = useState<'catalog' | 'paste' | 'mine'>('catalog');
   const [myDecks] = useState(loadCustomDecks);
   const [decklistText, setDecklistText] = useState('');
+  /**
+   * "Trocar" on a pasted deck: the room keeps that deck until another pick
+   * replaces it, so remember which one the picker is hiding (by content).
+   */
+  const [swappingFrom, setSwappingFrom] = useState<string | null>(null);
   const [deckError, setDeckError] = useState<DeckError | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
   /** the game started without this browser holding a seat in it: pick one to go back to */
@@ -360,6 +365,8 @@ export function WaitingRoom({
         const data = (await res.json()) as ClaimedSeat & { phase?: LobbyState['phase'] };
         const next = { seat: data.seat, token: data.token, url: data.url };
         remember(next);
+        // the same list sent again comes back identical: stop hiding it
+        if (opts.decklistText) setSwappingFrom(null);
         if (data.phase === 'playing') {
           enterTable(next);
           return next;
@@ -528,7 +535,9 @@ export function WaitingRoom({
   const tableSize = occupiedCount + botsChosen;
   const canStart = tableSize >= 2 && (occupiedCount > 0 || !!claimed) && allDecksPicked;
   const myDeck = claimed ? lobby.deckPicks[String(claimed.seat)] : undefined;
-  const myCustomDeck = claimed ? lobby.customDecks[String(claimed.seat)] : undefined;
+  const claimedCustomDeck = claimed ? lobby.customDecks[String(claimed.seat)] : undefined;
+  const myCustomDeckKey = claimedCustomDeck ? JSON.stringify(claimedCustomDeck) : null;
+  const myCustomDeck = myCustomDeckKey !== null && myCustomDeckKey === swappingFrom ? undefined : claimedCustomDeck;
 
   // Bots take the first empty seats and the table packs seats densely on start
   // (apps/edge/src/lobby.ts `planStart`), so the hue each plinth will have at
@@ -695,6 +704,7 @@ export function WaitingRoom({
                 className="btn-ghost"
                 disabled={claiming || locked}
                 onClick={() => {
+                  setSwappingFrom(myCustomDeckKey);
                   setDeckMode('catalog');
                   setDecklistText('');
                   setDeckError(null);
