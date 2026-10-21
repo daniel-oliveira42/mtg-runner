@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.106+739f02a",
+    "date": "2026-10-21T03:53:34.026Z",
+    "highlights": [
+      "Cartas de duas faces entram pela outra face, revelar escolhe o jogador e quem exilou virada vê a carta"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.105+b6a0cd7",
     "date": "2026-10-21T01:54:26.128Z",
     "highlights": [
@@ -234,14 +242,6 @@
     "highlights": [
       "Enhance seat visibility and layout in classic grid mode",
       "Permanentes sempre visíveis ou modo reduzido, à escolha nas configurações"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.76+8a8d662",
-    "date": "2026-10-18T17:17:26.292Z",
-    "highlights": [
-      "Add \"Follow Active Player\" setting for dynamic table focus"
     ],
     "fixes": []
   }
