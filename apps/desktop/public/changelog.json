@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.114+0778c35",
+    "date": "2026-10-22T05:30:52.105Z",
+    "highlights": [
+      "Modo aprendiz com tutorial que ensina a jogar Magic e dicas de regras na mesa"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.113+7fb4615",
     "date": "2026-10-21T17:34:22.926Z",
     "highlights": [
@@ -232,14 +240,6 @@
     "date": "2026-10-20T04:20:04.750Z",
     "highlights": [
       "Na mesa manual, clicar numa seta sua apaga só ela"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.84+936ae89",
-    "date": "2026-10-20T04:03:22.323Z",
-    "highlights": [
-      "Na mesa manual, arrastar uma permanente com o botão direito desenha a seta de ataque ou bloqueio"
     ],
     "fixes": []
   }
