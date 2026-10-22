@@ -91,7 +91,8 @@ describe('Access JWT gate', () => {
       new Request('https://e/rooms', { method: 'POST', headers: { 'X-Mesao-Proxy-Secret': 's3cret' } }),
       env,
     );
-    expect(ok).toEqual({ ok: true, email: 'proxy' });
+    // No JWT config: the proxy is trusted, but nobody's email is made up.
+    expect(ok).toEqual({ ok: true });
     const denied = await gateAccess(new Request('https://e/rooms', { method: 'POST' }), env);
     expect(denied.ok).toBe(false);
   });
@@ -135,6 +136,81 @@ describe('Access JWT gate', () => {
 
     const tampered = token.replace(/\.[^.]+$/, '.aaaa');
     expect((await verifyAccessJwt(tampered, cfg)).ok).toBe(false);
+  });
+
+  describe('behind the Pages proxy with JWT configured', () => {
+    const env = { EDGE_PROXY_SECRET: 's3cret', ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
+    const now = 1_700_000_000_000;
+
+    async function setup() {
+      const { publicKey, privateKey } = await rsaPair();
+      const jwk = (await crypto.subtle.exportKey('jwk', publicKey)) as Jwks['keys'][number];
+      jwk.kid = KID;
+      jwk.alg = 'RS256';
+      const cfg = { teamDomain: TEAM, aud: AUD, now, fetchJwks: async (): Promise<Jwks> => ({ keys: [jwk] }) };
+      const sign = (email: string) =>
+        signJwt(privateKey, { aud: AUD, iss: issuerFor(TEAM), exp: Math.floor(now / 1000) + 600, email });
+      return { cfg, sign };
+    }
+
+    function proxied(headers: Record<string, string>): Request {
+      return new Request('https://edge.example/rooms', { method: 'POST', headers });
+    }
+
+    it('takes the email from the forwarded Access JWT (Google login)', async () => {
+      const { cfg, sign } = await setup();
+      const token = await sign('amigo@gmail.com');
+      const res = await gateAccess(
+        proxied({ 'X-Mesao-Proxy-Secret': 's3cret', 'Cf-Access-Jwt-Assertion': token }),
+        env,
+        cfg,
+      );
+      expect(res).toEqual({ ok: true, email: 'amigo@gmail.com' });
+    });
+
+    it('refuses the proxy secret alone when the JWT is missing or bad', async () => {
+      const { cfg, sign } = await setup();
+      expect(await gateAccess(proxied({ 'X-Mesao-Proxy-Secret': 's3cret' }), env, cfg)).toEqual({
+        ok: false,
+        error: 'missing',
+      });
+      const tampered = (await sign('amigo@gmail.com')).replace(/\.[^.]+$/, '.aaaa');
+      const bad = await gateAccess(
+        proxied({ 'X-Mesao-Proxy-Secret': 's3cret', 'Cf-Access-Jwt-Assertion': tampered }),
+        env,
+        cfg,
+      );
+      expect(bad.ok).toBe(false);
+    });
+
+    it('refuses a valid JWT that skips the proxy secret', async () => {
+      const { cfg, sign } = await setup();
+      const token = await sign('amigo@gmail.com');
+      expect(await gateAccess(proxied({ 'Cf-Access-Jwt-Assertion': token }), env, cfg)).toEqual({
+        ok: false,
+        error: 'proxy-secret',
+      });
+      const wrong = await gateAccess(
+        proxied({ 'X-Mesao-Proxy-Secret': 'nope', 'Cf-Access-Jwt-Assertion': token }),
+        env,
+        cfg,
+      );
+      expect(wrong).toEqual({ ok: false, error: 'proxy-secret' });
+    });
+
+    it('still leaves health and WebSocket upgrades to their own auth', async () => {
+      const { cfg } = await setup();
+      expect(await gateAccess(new Request('https://edge.example/health'), env, cfg)).toEqual({
+        ok: true,
+        skipped: true,
+      });
+      const ws = await gateAccess(
+        new Request('https://edge.example/rooms/abc?seat=0&token=t', { headers: { Upgrade: 'websocket' } }),
+        env,
+        cfg,
+      );
+      expect(ws).toEqual({ ok: true, skipped: true });
+    });
   });
 
   it('refuses /rooms without a token when JWT is configured', async () => {

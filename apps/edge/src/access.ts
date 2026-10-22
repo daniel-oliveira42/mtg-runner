@@ -1,6 +1,12 @@
 /**
- * HTTP gate (ADR-043): Pages Access + `/api/edge` `EDGE_PROXY_SECRET`; optional
- * in-Worker JWT when ACCESS_TEAM_DOMAIN + ACCESS_AUD are set (I3).
+ * HTTP gate (ADR-043): Pages Access (Google login + email allowlist) +
+ * `/api/edge` `EDGE_PROXY_SECRET`; optional in-Worker JWT when
+ * ACCESS_TEAM_DOMAIN + ACCESS_AUD are set (I3).
+ *
+ * The two checks are independent: a set secret must match, and a set JWT config
+ * must verify. Access injects `Cf-Access-Jwt-Assertion` on Pages and the proxy
+ * forwards it (never the cookie), so the verified email is the player's identity
+ * for rate limits. The email is identity only — match authority is the seat token.
  *
  * WebSocket upgrades skip this gate. Browsers cannot send `X-Mesao-Proxy-Secret`
  * on `new WebSocket()`, and Access cookies are not on `*.workers.dev`. The Room
@@ -171,16 +177,13 @@ export async function gateAccess(request: Request, env: AccessEnv, cfg = accessC
 
   const proxySecret = env.EDGE_PROXY_SECRET?.trim();
   if (proxySecret) {
+    // Secret configured but missing on request → refuse (do not leave /rooms open).
     const got = request.headers.get('X-Mesao-Proxy-Secret')?.trim();
-    if (got && got === proxySecret) return { ok: true, email: 'proxy' };
+    if (got !== proxySecret) return { ok: false, error: 'proxy-secret' };
   }
 
-  if (!cfg) {
-    // Secret configured but missing on request → refuse (do not leave /rooms open).
-    if (proxySecret) return { ok: false, error: 'proxy-secret' };
-    return { ok: true, skipped: true };
-  }
+  if (!cfg) return proxySecret ? { ok: true } : { ok: true, skipped: true };
   const token = accessJwtFromRequest(request);
-  if (!token) return { ok: false, error: proxySecret ? 'proxy-secret-or-jwt' : 'missing' };
+  if (!token) return { ok: false, error: 'missing' };
   return verifyAccessJwt(token, cfg);
 }

@@ -357,7 +357,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Exílio, virada para baixo": "Exílio, virada para baixo",
   "Falha ao começar ({0}).": "Falha ao começar ({0}).",
   "Falha ao criar sala ({0}). Tente de novo em instantes.": "Falha ao criar sala ({0}). Tente de novo em instantes.",
-  "Faça login no Access: abra o host numa aba, entre com o PIN do e-mail, depois tente de novo.": "Faça login no Access: abra o host numa aba, entre com o PIN do e-mail, depois tente de novo.",
+  "Faça login no Access: abra o site numa aba, entre com sua conta Google, depois tente de novo.": "Faça login no Access: abra o site numa aba, entre com sua conta Google, depois tente de novo.",
   "Fechar": "Fechar",
   "Fechar (Esc)": "Fechar (Esc)",
   "Fechar relato": "Fechar relato",

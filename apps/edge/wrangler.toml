@@ -4,7 +4,9 @@
 # Worker — cross-site cookies from *.pages.dev break the SPA (looks like CORS).
 # Never use Worker-destination Access (403 on WebSocket upgrade).
 #
-# I3 (optional in-Worker JWT): set in the dashboard or
+# Pages Access logs players in with Google (email allowlist, no PIN).
+# I3 (optional in-Worker JWT, forwarded by the proxy as Cf-Access-Jwt-Assertion;
+# its email keys the POST /rooms limit): set in the dashboard or
 #   pnpm --filter @mtg-runner/edge exec wrangler secret put ACCESS_TEAM_DOMAIN
 #   pnpm --filter @mtg-runner/edge exec wrangler secret put ACCESS_AUD
 # Leave unset for wrangler local.
