@@ -25,12 +25,14 @@ import {
   Settings,
   SkipForward,
   Undo2,
+  UserX,
   Zap,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import type { Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
+import { signOutOfAccess, useAccessEmail } from '../game/accessIdentity';
 import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
 import { myUndoAnchor, summarizeUndo } from '../game/undo';
 import { getSettings, subscribeSettings, updateSettings, type TableLayout } from '../game/settings';
@@ -116,6 +118,7 @@ export function Controls({
   const god = viewer === 'god';
   const over = !!snapshot.view?.over;
   const isNetwork = mode === 'network';
+  const accessEmail = useAccessEmail();
   const vistaPop = usePopover();
   const morePop = usePopover();
   const autoPassPop = usePopover();
@@ -344,6 +347,18 @@ export function Controls({
               <MenuItem icon={MessageSquareWarning} title={tr("Bug, regra, UI ou sugestão — vira um relato com acompanhamento")} onClick={run(onReport)}>{tr("Enviar feedback")}</MenuItem>
               <MenuItem icon={LogOut} onClick={run(onLeave)}>{tr("Voltar ao lobby")}</MenuItem>
             </MenuGroup>
+            {accessEmail && (
+              <MenuGroup label={tr("Conta")}>
+                <div className="menu__row" title={tr("Conta Google com que você entrou")}>
+                  <span className="menu__row-label menu__account">{accessEmail}</span>
+                </div>
+                <MenuItem
+                  icon={UserX}
+                  title={tr("Encerra o login do Access neste navegador; a próxima visita pede o Google de novo")}
+                  onClick={run(signOutOfAccess)}
+                >{tr("Sair da conta")}</MenuItem>
+              </MenuGroup>
+            )}
           </PopoverPanel>
         </div>
       </div>
