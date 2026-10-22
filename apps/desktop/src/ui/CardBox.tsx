@@ -182,6 +182,7 @@ export function CardBox({
       data-object-id={card.objectId}
       data-card-id={card.cardId}
       data-card-creature={card.types.includes('Creature') ? '' : undefined}
+      data-card-land={card.types.includes('Land') ? '' : undefined}
       data-reference-card={reference ? '' : undefined}
       data-hue={hue}
       data-touched-by={touched ? touchedBy : undefined}

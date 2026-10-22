@@ -820,6 +820,7 @@ export function Stack({ view, interaction, layoutIdFor, onHoverCard, blockDrag, 
                 className="btn-icon stack__counter"
                 title={note ? tr("Tirar da pilha — nada resolve") : tr("Anular {0} — sai da stack sem resolver", [e.name])}
                 aria-label={note ? tr("tirar {0} da pilha", [e.name]) : tr("anular {0}", [e.name])}
+                data-tutorial={note ? 'stack-remove' : undefined}
                 onClick={() => onCounterStack(e.stackId)}
               >
                 <Icon icon={note ? X : Ban} size={14} />

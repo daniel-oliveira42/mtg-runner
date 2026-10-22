@@ -45,7 +45,8 @@ export function useStackDock(n: number): StackDockState {
     dismissed.current = false;
     setOpen(true);
   };
-  useDismiss(open && n > 0 ? close : null);
+  // an empty panel opened to put a note on the stack closes on Escape too
+  useDismiss(open ? close : null);
   return { open, close, reopen };
 }
 
@@ -56,6 +57,7 @@ export function StackDockButton({ view, dock }: { view: PlayerView; dock: StackD
     <button
       type="button"
       className={['stack-dock__cta', n > 0 ? 'has-items' : '', dock.open ? 'is-open' : ''].filter(Boolean).join(' ')}
+      data-tutorial="stack"
       data-hue={top?.controller}
       title={dock.open ? tr("Ocultar a stack") : tr("Mostrar a stack")}
       aria-expanded={dock.open}

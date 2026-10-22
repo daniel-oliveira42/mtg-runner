@@ -21,7 +21,7 @@ import { NarrativeStore, narrativeDiagnostics, type Fact, type NarrativeSnapshot
 import type { UndoNotice, UndoRequest } from './undo';
 import type { NextGame } from './nextGame';
 import { pace } from './pacing';
-import { trainingConfig } from './onboarding';
+import { trainingConfig, type CourseId } from './onboarding';
 import { TurnAlertPresenter, TurnAlertTracker, watchTableAway } from './turnAlerts';
 import { applyTouches, clearTouches, touchesFrom } from './touches';
 import { LifeBurst } from '../ui/lifeBurst';
@@ -89,7 +89,7 @@ export type TableSource =
   // `seed`: when set, the opening deal uses it; restart always rolls a fresh one.
   // `goldfish`: you alone at the hand-played table — no bots, no first-player rule.
   // `customDeck`: a workshop deck the edge resolved; wins over `yourDeckIndex`.
-  | { mode: 'solo'; yourDeckIndex: number; customDeck?: DeckBundle; firstPlayer?: StartingPlayerRule; seed?: number; goldfish?: boolean; training?: boolean; trainingRun?: number }
+  | { mode: 'solo'; yourDeckIndex: number; customDeck?: DeckBundle; firstPlayer?: StartingPlayerRule; seed?: number; goldfish?: boolean; training?: boolean; trainingRun?: number; trainingCourse?: CourseId }
   | { mode: 'network'; url: string; seat: Seat };
 
 export interface Table {
@@ -579,7 +579,7 @@ export function useTable(source: TableSource | null): Table {
       const yours = source.customDeck ?? source.yourDeckIndex;
       const config = source.training ? trainingConfig() : source.goldfish ? goldfishConfig(seed, yours) : tableConfig(seed, yours, source.firstPlayer);
       setSeed(config.seed);
-      worker.postMessage({ type: 'create', config, viewer: YOU, ...(source.training ? { training: true } : {}) });
+      worker.postMessage({ type: 'create', config, viewer: YOU, ...(source.training ? { training: source.trainingCourse ?? 'mesa' } : {}) });
     } else {
       setSeed(null);
       // The host decides bots, options and the config — this Worker only relays.

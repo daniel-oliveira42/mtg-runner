@@ -39,6 +39,8 @@ export interface Settings {
   turnAlertVolume: number;
   turnAlertBackgroundOnly: boolean;
   turnAlertTitle: boolean;
+  /** learner mode: turn tips by the phase strip and the turn tutorial (RulesHint.tsx); off for veterans */
+  rulesAssistant: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -59,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   turnAlertVolume: 50,
   turnAlertBackgroundOnly: true,
   turnAlertTitle: true,
+  rulesAssistant: false,
 };
 
 const SETTINGS_KEY = 'mtg-runner:settings';
@@ -115,6 +118,7 @@ export function loadSettings(): Settings {
         ? Math.max(0, Math.min(100, parsed.turnAlertVolume)) : DEFAULT_SETTINGS.turnAlertVolume,
       turnAlertBackgroundOnly: typeof parsed.turnAlertBackgroundOnly === 'boolean' ? parsed.turnAlertBackgroundOnly : DEFAULT_SETTINGS.turnAlertBackgroundOnly,
       turnAlertTitle: typeof parsed.turnAlertTitle === 'boolean' ? parsed.turnAlertTitle : DEFAULT_SETTINGS.turnAlertTitle,
+      rulesAssistant: typeof parsed.rulesAssistant === 'boolean' ? parsed.rulesAssistant : DEFAULT_SETTINGS.rulesAssistant,
     };
   } catch {
     return DEFAULT_SETTINGS;

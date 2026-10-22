@@ -4192,29 +4192,47 @@ button:disabled {
 /* Tutorial overlays return the full height to the real table. */
 .app-shell, .training-session { height: 100%; }
 .training-session[data-tutorial-docked] { box-sizing: border-box; padding-bottom: var(--tutorial-dock-height); }
+.onboarding-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 4px; }
+.onboarding-choice__option { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; text-align: left; color: var(--muted); background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(216, 164, 74, 0.18); border-radius: var(--r-md); cursor: pointer; }
+.onboarding-choice__option b { color: var(--text); font-size: 13px; }
+.onboarding-choice__option span { font-size: 12px; line-height: 1.35; }
+.onboarding-choice__option:hover { border-color: rgba(216, 164, 74, 0.4); }
+.onboarding-choice__option.is-on { background: rgba(216, 164, 74, 0.12); border-color: #d8b16d; }
+.onboarding-choice__option.is-on b { color: var(--gold-1); }
+.onboarding-choice__option:focus-visible { outline: 2px solid #d8a44a; outline-offset: 2px; }
+@media (max-width: 480px) { .onboarding-choice { grid-template-columns: 1fr; } }
 .onboarding-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .language-select { appearance: auto; min-width: 160px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer; }
 .language-select:focus-visible { outline: 2px solid #d8a44a; outline-offset: 3px; }
 .language-select option { background: var(--panel-2); color: var(--text); }
 .settings-learning__button { display: inline-flex; align-items: center; gap: 8px; }
+.settings-learning__row { display: flex; flex-wrap: wrap; gap: 8px; }
 .tutorial-layer { position: fixed; inset: 0; z-index: 10002; pointer-events: none; }
 .tutorial-layer[hidden] { display: none; }
 .tutorial-highlight { position: fixed; border: 2px solid #e0b565; border-radius: 9px; box-shadow: 0 0 0 4px rgb(224 181 101 / 12%); pointer-events: none; }
 .tutorial-highlight--destination { border-style: dashed; box-shadow: none; opacity: .7; }
 .tutorial-highlight--destination > span { position: absolute; left: 4px; top: -10px; padding: 1px 5px; border-radius: 4px; background: #1d2029; color: #e0b565; font-size: 10px; }
 .tutorial-bubble { position: fixed; left: 10px; top: 10px; width: 294px; max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); overflow: auto; border: 1px solid #b58b46; border-radius: 14px; padding: 14px 16px; background: #1d2029; color: var(--text); box-shadow: 0 12px 36px rgb(0 0 0 / 45%); pointer-events: auto; }
+.tutorial-bubble--lesson { width: 360px; }
+.tutorial-lesson { color: var(--text); }
+.tutorial-instruction--do { margin-top: 12px; padding: 8px 10px; border-left: 2px solid #d8b16d; background: rgba(216, 164, 74, 0.08); border-radius: 0 8px 8px 0; }
+.tutorial-instruction--do p { font-size: 12.5px; }
+.tutorial-instruction__label { display: block; margin-bottom: 3px; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #d8b16d; }
 .tutorial-bubble--panel { width: 242px; padding: 10px 13px; pointer-events: none; }
 .tutorial-bubble[data-side='dock'] { max-height: 35dvh; }
 .tutorial-bubble[data-side='dock'] .tutorial-gesture { display: none; }
 .tutorial-heading { display: flex; align-items: center; justify-content: space-between; min-height: 18px; color: #d8b16d; font-size: 11px; letter-spacing: .1em; }
 .tutorial-heading button { padding: 3px; line-height: 1; }
+.tutorial-bubble:not(.tutorial-bubble--panel) .tutorial-heading, .tutorial-bubble:not(.tutorial-bubble--panel) h2 { cursor: grab; touch-action: none; user-select: none; }
+.tutorial-heading > span { display: inline-flex; align-items: center; gap: 6px; }
+.tutorial-grip { opacity: .7; }
 .tutorial-bubble h2 { margin: 5px 0 8px; font-size: 18px; line-height: 1.2; }
 .tutorial-bubble p { margin: 0; font-size: 13px; line-height: 1.45; }
 .tutorial-bubble details { margin-top: 10px; font-size: 12px; color: var(--muted); }
 .tutorial-bubble summary { cursor: pointer; color: #d8b16d; }
 .tutorial-bubble details p { margin-top: 8px; font-size: 12px; }
 .tutorial-nav { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-top: 12px; }
-.tutorial-bubble .btn-primary, .tutorial-modal .btn-primary, .onboarding-actions .btn-primary { background: #d8b16d; color: #1b1c22; border-color: #d8b16d; font-weight: 600; }
+.tutorial-bubble .btn-primary, .tutorial-modal .btn-primary, .onboarding-actions .btn-primary, .rules-hint__actions .btn-primary { background: #d8b16d; color: #1b1c22; border-color: #d8b16d; font-weight: 600; }
 .tutorial-bubble .btn-primary:disabled { opacity: .4; }
 .tutorial-nav button { padding: 7px 9px; font-size: 11px; white-space: nowrap; }
 .tutorial-skip { color: var(--muted); }
@@ -14718,3 +14736,100 @@ body.is-table-dragging .card-counters {
 .stack-dock__note + .stack-dock__close { margin-left: 0; }
 .stack-dock__note.is-open { color: var(--gold-1); }
 .stack__item--note .stack__title { font-family: inherit; font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------- learner mode's turn tip (RulesHint.tsx) */
+
+.rules-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rules-hint .popover {
+  z-index: 40;
+}
+
+.rules-hint__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--text);
+  background: rgba(216, 164, 74, 0.08);
+  border: 1px solid rgba(216, 164, 74, 0.28);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.rules-hint__pill svg {
+  flex-shrink: 0;
+  color: var(--gold-1);
+}
+
+.rules-hint__pill:hover,
+.rules-hint__pill[aria-expanded='true'] {
+  border-color: rgba(216, 164, 74, 0.55);
+}
+
+/* a tip set aside folds to its bulb */
+.rules-hint__pill.is-quiet {
+  width: 22px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  border-color: rgba(216, 164, 74, 0.18);
+}
+
+.rules-hint__short {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rules-hint .popover {
+  left: 0;
+  right: auto;
+  width: min(360px, calc(100vw - 24px));
+  padding: var(--sp-3) var(--sp-4);
+  transform-origin: top left;
+}
+
+.rules-hint__eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-1);
+}
+
+.rules-hint__lead {
+  margin: 6px 0 4px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rules-hint__detail {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.rules-hint__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+/* a narrow window keeps the player bar on one line: the tip shrinks to its bulb */
+@media (max-width: 700px) {
+  .rules-hint__pill { width: 22px; padding: 0; justify-content: center; }
+  .rules-hint__short { display: none; }
+}
