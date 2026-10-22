@@ -868,27 +868,6 @@ button:disabled {
   animation: fade-up 0.6s ease-out 0.35s both;
 }
 
-.landing__account {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 10px;
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-  animation: fade-up 0.6s ease-out 0.4s both;
-}
-
-.landing__account span {
-  overflow-wrap: anywhere;
-}
-
-.landing__account .btn-ghost {
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
 /* ---------------------------------------------------------------- deck gallery */
 
 .deckhero {
@@ -12304,10 +12283,105 @@ button.reveal-card:focus-visible,
   color: var(--muted);
 }
 
-.menu__account {
+/* ---------------------------------------------------------------- profile (AccountButton.tsx) */
+
+.account__trigger {
+  display: inline-grid;
+  place-items: center;
+  width: var(--h-md);
+  height: var(--h-md);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+
+.account__avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1408;
+  background: linear-gradient(145deg, var(--gold-1), var(--gold-2) 55%, var(--gold-3));
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--frame-edge);
+  transition: box-shadow 0.15s ease;
+}
+
+.account__trigger:hover .account__avatar,
+.account__trigger.is-on .account__avatar,
+.account__trigger:focus-visible .account__avatar {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--gold-1);
+}
+
+.account__avatar--lg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+
+.account {
+  width: 272px;
+  padding: var(--sp-4);
+}
+
+.account__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.account__who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account__name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--text);
+}
+
+.account__email {
   overflow: hidden;
+  font-size: var(--fs-sm);
+  color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.account__note {
+  margin: var(--sp-4) 0;
+  padding-top: var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--muted);
+  border-top: 1px solid rgba(216, 164, 74, 0.14);
+}
+
+.account__signout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: var(--h-md);
+  font-size: var(--fs-md);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.account__signout:hover {
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 /* ---------------------------------------------------------------- "Sua vez" dock (PromptDock.tsx) */

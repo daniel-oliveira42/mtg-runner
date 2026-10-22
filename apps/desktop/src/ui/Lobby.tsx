@@ -13,9 +13,8 @@ import { tr } from '../i18n';
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CircleHelp, Globe, Hammer, MessageSquareText, Settings, User, UserX } from 'lucide-react';
+import { CircleHelp, Globe, Hammer, MessageSquareText, Settings, User } from 'lucide-react';
 import type { PlayMode, Seat } from '@mtg-runner/engine';
-import { signOutOfAccess, useAccessEmail } from '../game/accessIdentity';
 import { parseLocationInvite } from '../game/onlineInvite';
 import { BUNDLES, deckOptions } from '../game/setup';
 import type { TableSource } from '../game/useTable';
@@ -25,6 +24,7 @@ import { APP_VERSION } from '../game/bugReport';
 import { displayVersion } from '../game/changelog';
 import { deckCard } from '../game/deckGallery';
 import { pickQuip } from '../game/quips';
+import { AccountButton } from './AccountButton';
 import { DeckPicker } from './DeckPicker';
 import { NetworkJoin } from './NetworkJoin';
 import { OnlineModePicker } from './OnlineModePicker';
@@ -69,7 +69,6 @@ export function Lobby({
   onHelp?: () => void;
 }) {
   const fx = useFx();
-  const accessEmail = useAccessEmail();
   const [invite, setInvite] = useState(() => (typeof window === 'undefined' ? null : parseLocationInvite(window.location.href)));
   const [screen, setScreen] = useState<Screen>(invite ? 'network' : returnTo?.screen ?? 'choose');
   // only the first visit to the Oficina reopens the deck that was being goldfished
@@ -98,6 +97,7 @@ export function Lobby({
           </button>
         ) : null}
         <span className="lobby__version">{displayVersion(APP_VERSION)}</span>
+        <AccountButton />
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -185,13 +185,6 @@ export function Lobby({
               </div>
               <button type="button" className="btn-ghost landing__feedback" onClick={() => onReport({ kind: 'sugestão' })}>
                 <Icon icon={MessageSquareText} size={14} />{tr("Enviar feedback")}</button>
-              {accessEmail && (
-                <p className="landing__account">
-                  <span title={tr("Conta Google com que você entrou")}>{accessEmail}</span>
-                  <button type="button" className="btn-ghost" onClick={signOutOfAccess}>
-                    <Icon icon={UserX} size={14} />{tr("Sair da conta")}</button>
-                </p>
-              )}
             </div>
           )}
         </motion.div>
