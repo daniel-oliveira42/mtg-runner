@@ -26,3 +26,8 @@ apps/desktop/public/cards/
 # Wrangler/Miniflare local state + build tmp (Durable Object SQLite, cache, etc.)
 .wrangler/
 **/.wrangler/
+
+# Inventário da auditoria de cartas: derivado, regenerado por
+# `pnpm exec tsx scripts/audit-decks.ts`. Pareceres editáveis ficam em findings.json.
+docs/card-audit/inventory.json
+docs/card-audit/INVENTORY.md

@@ -6661,8 +6661,8 @@
       "faces": [
         {
           "name": "God-Eternal Bontu",
-          "oracleText": "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put it into its owner's library third from the top.",
-          "oracleSha256": "e96537c68c5cb49b80070c41f4379759ed998572fa15ecfb22b4416c9ca3fce9",
+          "oracleText": "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put her into her owner's library third from the top.",
+          "oracleSha256": "4b9943d190320586679f9ba558300b67809a0790eef939188956ac8d8fb3a6a1",
           "scriptLocations": [
             "packages/cards/src/decks/hearthhull.ts:141"
           ],
