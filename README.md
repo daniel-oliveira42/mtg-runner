@@ -83,7 +83,9 @@ O aviso acontece uma vez no começo do seu turno, incluindo turnos extras, com a
 
 ## Jogando em rede
 
-Ninguém hospeda em casa. A partida vive num Durable Object na Cloudflare (Workers Free). O Access protege o **Pages** (PIN + whitelist). HTTP do browser vai pelo proxy `/api/edge`; o WebSocket autentica com token de assento. O hostname do Worker fica sem Access.
+Ninguém hospeda em casa. A partida vive num Durable Object na Cloudflare (Workers Free). O Access protege o **Pages** (login com Google + whitelist de e-mails). HTTP do browser vai pelo proxy `/api/edge`; o WebSocket autentica com token de assento. O hostname do Worker fica sem Access.
+
+**Como entrar (quem joga):** abra `https://mtg-runner.pages.dev`. O Cloudflare Access pede login: escolha **Google** e entre com a conta cujo e-mail está na lista dos quatro. Outra conta Google é barrada pelo Access antes da mesa carregar. Não existe conta no aplicativo nem PIN por e-mail. O login dura um mês; quando vence, o Access manda direto para o Google, e com o Google ainda logado no navegador a volta é um clique. Partida em andamento não cai quando o login vence: o WebSocket usa só o token de assento. Para sair antes, abra `https://mtg-runner.pages.dev/cdn-cgi/access/logout`. Dentro da mesa, quem manda na partida é o convite (token de assento), não o e-mail.
 
 **Uma vez (quem administra a Cloudflare):**
 
@@ -92,7 +94,7 @@ Ninguém hospeda em casa. A partida vive num Durable Object na Cloudflare (Worke
    - `CLOUDFLARE_API_TOKEN` — token com *Edit Cloudflare Workers*
    - `CLOUDFLARE_ACCOUNT_ID`
    Push em `develop` faz `wrangler deploy` do edge só se mudou path relevante (`apps/edge`, `packages/{engine,ai,host}`, `apps/desktop/src/decks`, `pnpm-lock.yaml`). Deploy não derruba sala ao vivo: o cliente reconecta sozinho.
-3. Access no Pages (`mtg-runner.pages.dev`): self-hosted + e-mails + One-time PIN.
+3. Access no Pages (`mtg-runner.pages.dev`): aplicação self-hosted com **Google** como único método de login (IdP Google em Zero Trust → Settings → Authentication; client OAuth criado no Google Cloud com o callback `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`) e política Allow com os e-mails dos quatro. One-time PIN desligado, Instant Auth ligado. Session Duration da aplicação e Global session timeout (Settings → Authentication) em 1 mês, o máximo do Access. O client secret do Google fica só no Zero Trust, nunca no repositório.
 4. Remova Access do hostname do Worker. Cookie entre `pages.dev` e `workers.dev` quebra o SPA. `curl -sI https://<edge>/health` deve ser **200**, não 302 para `cloudflareaccess.com`.
 5. Secret do proxy (Worker + Pages):
    ```bash
@@ -100,7 +102,7 @@ Ninguém hospeda em casa. A partida vive num Durable Object na Cloudflare (Worke
    ```
    No Pages → Settings → Environment variables (Production): `EDGE_PROXY_SECRET` com o mesmo valor. `VITE_EDGE_URL` vem de `apps/desktop/.env.production` no `vite build`. O proxy é a Pages Function em `functions/api/edge/`.
 6. Redeploy do Pages depois de mudar env.
-7. (Opcional) `ACCESS_TEAM_DOMAIN` + `ACCESS_AUD` no Worker. `POST /rooms` ≤ 5 / 15 min.
+7. (Opcional) `ACCESS_TEAM_DOMAIN` + `ACCESS_AUD` (AUD da aplicação do Pages) no Worker. Com eles, o Worker valida o JWT do Access que o proxy repassa no header `Cf-Access-Jwt-Assertion` e limita `POST /rooms` (≤ 5 / 15 min) por e-mail; sem eles, por IP.
 
 **Na mesa:** abrir o cliente publicado → Jogar online → Criar sala → escolher deck → copiar um convite → Começar. Se a conexão cair, o cliente reconecta sozinho. "Jogar sozinho" não fala com a rede.
 

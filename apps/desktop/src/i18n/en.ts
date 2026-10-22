@@ -348,7 +348,7 @@ export const en = {
   "Exílio, virada para baixo": "Exile, face down",
   "Falha ao começar ({0}).": "Could not start ({0}).",
   "Falha ao criar sala ({0}). Tente de novo em instantes.": "Could not create a room ({0}). Try again in a moment.",
-  "Faça login no Access: abra o host numa aba, entre com o PIN do e-mail, depois tente de novo.": "Sign in to Access in another tab using your email PIN, then try again.",
+  "Faça login no Access: abra o site numa aba, entre com sua conta Google, depois tente de novo.": "Sign in to Access with your Google account in another tab, then try again.",
   "Fechar": "Close",
   "Fechar (Esc)": "Close (Esc)",
   "Fechar relato": "Close live report",
