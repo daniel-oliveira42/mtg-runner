@@ -90,7 +90,7 @@ Cultivate e Flare of Cultivation deixaram de executar duas buscas incorretas. A 
 
 ## Commits
 
-A partir daqui, um commit por lote na branch `feat/auditoria-cartas` (criada de `develop` em 2026-10-09). Lotes 1–11 entraram juntos em `fc86c16`. Retomada por outro agente: `docs/card-audit/RETOMADA-CODEX.md`.
+A partir daqui, um commit por lote na branch `feat/auditoria-cartas` (criada de `develop` em 2026-10-09). Lotes 1–11 entraram juntos em `fc86c16`. Retomada por outro agente: `docs/card-audit/RETOMADA.md`.
 
 ### Lote 12 validado (2026-10-09)
 
@@ -250,4 +250,8 @@ A pedido do usuário, esta sessão consolida somente a auditoria/scripting até 
 
 Validação executada novamente: pnpm typecheck aprovado; pnpm test aprovado (152 arquivos / 2.887 testes), incluindo bots e 42 simulações dos sete decks; verificação de sincronização com zero bundles divergentes. Inventário regenerado pelo gerador existente: 484 cartas, 80 verificadas, 27 parciais, 377 não auditadas, 107 pareceres. Conferência das faces: zero divergências fonte/bundle e zero entradas duplicadas do catálogo localizadas no inventário. diff --check aprovado no fechamento.
 
-CHECKPOINT.md passou a concentrar estado curto, validação e fila pendente. RETOMADA.md mantém o protocolo para Codex/Claude; RETOMADA-CODEX.md preserva os links antigos como apontador, evitando prompts e contagens duplicados. findings.json, inventory.json, INVENTORY.md e todo o histórico dos lotes permanecem disponíveis. Lotes 21 e 22 continuam pendentes; a auditoria só será retomada mediante pedido explícito.
+CHECKPOINT.md passou a concentrar estado curto, validação e fila pendente. RETOMADA.md mantém o protocolo para Codex/Claude, sem prompts e contagens duplicados. findings.json, inventory.json, INVENTORY.md e todo o histórico dos lotes permanecem disponíveis. Lotes 21 e 22 continuam pendentes; a auditoria só será retomada mediante pedido explícito.
+
+## Inventário fora do Git (2026-10-22)
+
+`inventory.json` e `INVENTORY.md` saíram do repositório e entraram no `.gitignore`: são derivados e pesavam no clone. `pnpm exec tsx scripts/audit-decks.ts` os regenera em `docs/card-audit/`. A antiga entrada de compatibilidade foi removida; a retomada começa por CHECKPOINT.md e RETOMADA.md. Nenhum parecer, script ou classificação mudou.

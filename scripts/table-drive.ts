@@ -1,5 +1,5 @@
 /**
- * Multi-seat driver for the manual table (docs/polimento/validacao.md, "Ferramenta").
+ * Multi-seat driver for validating the manual table headless.
  *
  * `pnpm table:drive serve [--seats 4] [--w 1280] [--h 600]` keeps one headless Chrome context per seat (isolated
  * sessionStorage, so each holds its own seat token) behind http://127.0.0.1:9333. Every other subcommand is a

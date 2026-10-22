@@ -6,7 +6,7 @@ Mesa de Magic: The Gathering para Commander (**Mesão**), no browser, para quatr
 - `docs/CONTRACTS.md` — o que não pode quebrar
 - `docs/ROADMAP.md` — o que falta
 - `CLAUDE.md` — instruções para agentes
-- `docs/archive/` — histórico; não é instrução de trabalho
+- `docs/archive/` — histórico; não é instrução de trabalho (cada ADR em `docs/archive/adr/ADR-NNN.md`)
 
 ## Requisitos
 

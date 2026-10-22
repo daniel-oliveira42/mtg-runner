@@ -1,6 +1,6 @@
 # Contratos
 
-O que não pode quebrar. O porquê longo de cada número de ADR está em `docs/archive/DECISIONS.md` — não leia o arquivo inteiro; abra só o ADR citado se o motivo histórico importar. Mudança de contrato atualiza este arquivo.
+O que não pode quebrar. O porquê longo de cada número de ADR está em `docs/archive/adr/ADR-NNN.md`, um arquivo por ADR (índice em `docs/archive/DECISIONS.md`) — abra só o ADR citado se o motivo histórico importar. Mudança de contrato atualiza este arquivo.
 
 ## Produto
 
@@ -71,7 +71,7 @@ RNG só via `state.rng`.
     - A carta alheia se alcança pelas suas: anexar a sua nela (`manual.attach` com `to` alheio), dar o controle da sua (`manual.setController`), copiá-la como ficha sua (`manual.copyToken`) e apontar setas. Quem recebe o controle passa a mexer na carta, e o dono deixa de mexer até recebê-la de volta.
     - Continuam abertos vida, contadores de jogador, dano de comandante, designações, ordem da pilha e fichas criadas para outro controlador.
     - No modo `'scripted'` nada disso vale: os bots não executam papelão, então o humano alcança toda carta que vê.
-  - A pilha é gesto: `manual.moveCard` para `'stack'` empilha um item opaco, e tirar a carta de lá não resolve nada. `manual.reorderStack { stackId, position }` move um item para a posição contada do topo (0 = topo), emite `stackReordered` e não resolve nada; é recusado em `'scripted'`. Em `'scripted'` mover para a pilha ou tirar dela continua recusado (ADR-027).
+  - A pilha é gesto: `manual.moveCard` para `'stack'` empilha um item opaco, e tirar a carta de lá não resolve nada. `manual.reorderStack { stackId, position }` move um item para a posição contada do topo (0 = topo), emite `stackReordered` e não resolve nada; é recusado em `'scripted'`. Em `'scripted'` mover para a pilha ou tirar dela continua recusado ([ADR-027](archive/adr/ADR-027.md)).
   - Item de texto na pilha: `manual.stackNote { text, sourceObjectId? }` põe no topo um `StackItem` com `kind: 'note'`, `name` = o texto (aparado, 1 a 200 caracteres), `controller` = o autor, `cardId: null` e `objectId` = a carta de origem, se houver. A origem só precisa ser uma carta que o autor vê (de qualquer assento e zona; a virada no campo vale); ela não é mexida e pode mudar de zona depois sem levar a nota. A nota é opaca: nunca resolve, e a projeção não mostra a origem pelo item (`spell: null`); o cliente acha a origem nos objetos que o assento já vê, então carta oculta ou virada alheia não ganha nome. Emite `stackNoteAdded { seat, stackId, text, sourceObjectId }`. Reordena por `reorderStack` como os outros itens; sai por `manual.counter` (só quem a pôs), que para nota emite `stackNoteRemoved { seat, stackId, text }` e não move carta. Tirar a carta de origem da pilha (`moveCard`, `returnCommander`) não tira a nota. Recusado em `'scripted'`.
   - `manual.reorderPermanents { objectIds, before }` arruma o próprio campo: os objetos (uma carta ou uma pilha de cópias, na ordem dada) vão logo antes de `before` (`null` = fim). Só permanentes que `seat` controla, e `before` também. É só exibição: grava `GameState.boardOrder`, `project` desenha `battlefield` nessa ordem (`displayOrder`: ids guardados que ainda estão lá, depois os outros por timestamp, então quem entra depois vai para o fim) e toda regra continua lendo `state.battlefield`. Emite `permanentsReordered`, vale nos dois modos e não entra no log.
   - O dano de comandante é ajustado à mão com `manual.adjustCommanderDamage { player, commander, delta, life? }`. É contado por comandante e nunca fica abaixo de 0. Com `life` (padrão `true`) a vida anda junto, `-delta` do que o dano realmente mudou, na mesma ação: `commanderDamageChanged` sai com `life { before, after }` e um `lifeChanged` manual logo depois. `life: false` só mexe no dano. Chegar a 21 não elimina.
@@ -94,7 +94,7 @@ RNG só via `state.rng`.
   - Exílio virado por outro jogador ("exile it face down; you may look at it"): `manual.moveCard` (ou `moveCards`) com `to: 'exile'`, `faceDown: true` e `exiledBy: assento` guarda `GameObject.exiledBy`; sem `exiledBy`, quem exila é o autor. Quando o exilador é o próprio dono, o campo não é gravado. O exilador vê a carta (`project` e `seesObject`) e o `cardMoved` lhe chega com `cardId`; mexer nela continua sendo do dono. Sai com a carta: qualquer mudança de zona cria objeto novo sem `exiledBy`. `exiledBy` sem exílio virado é recusado (`only a face-down exile is exiled by someone`).
   - `setStep`, `passTurn`, `startTurn`, `returnCommander`, `adjustCommanderDamage`, `addMarks`, `removeMarks`, `clearMarks`, `reorderStack`, `stackNote` e `turnFaceUp` são recusados em `'scripted'`.
 - **Pré-jogo:**
-  - Na mesa de dois ou mais vale o d20 ou o sorteio (ADR-051) e o mulligan London. Com as mãos mantidas, o turno 1 abre no `untap`, sem prioridade.
+  - Na mesa de dois ou mais vale o d20 ou o sorteio ([ADR-051](archive/adr/ADR-051.md)) e o mulligan London. Com as mãos mantidas, o turno 1 abre no `untap`, sem prioridade.
   - No Goldfish não há quem começa: a regra de quem começa é ignorada e o único assento já é o ativo. O mulligan London continua.
 
 ## Papelão e mana

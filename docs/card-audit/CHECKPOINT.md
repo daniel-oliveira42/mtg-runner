@@ -26,7 +26,7 @@ Esses resultados são deste checkpoint, não certificam mudanças posteriores. N
 |---|---|
 | `RETOMADA.md` | Protocolo e prompt independentes de Codex/Claude; só executar com pedido explícito de retomada. |
 | `findings.json` | Pareceres editáveis por nome: evidências, dependências e comportamentos pendentes. Leia primeiro as cartas do lote. |
-| `inventory.json` / `INVENTORY.md` | Inventário derivado: presença nos decks, todas as faces, Oracle/hash, localização do script e cobertura declarada. Nunca editar à mão. |
+| `inventory.json` / `INVENTORY.md` | Inventário derivado: presença nos decks, todas as faces, Oracle/hash, localização do script e cobertura declarada. Fora do Git (`.gitignore`): gere com `pnpm exec tsx scripts/audit-decks.ts`. Nunca editar à mão. |
 | `PROGRESS.md` | Histórico dos lotes, decisões e fontes. Leia somente a última entrada e os lotes relevantes à mudança. |
 | `scripts/audit-decks.ts` | Regenera o inventário existente e verifica o universo dos decks. |
 | `scripts/sync-deck-scripts.ts` | Confere/sincroniza bundles a partir do catálogo TypeScript; `--write` é o único caminho de escrita desta auditoria. |
