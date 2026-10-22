@@ -35,6 +35,7 @@ import { canArmPassTurn, SKIP_AHEAD_OPTIONS } from '../game/autoPass';
 import { myUndoAnchor, summarizeUndo } from '../game/undo';
 import { getSettings, subscribeSettings, updateSettings, type TableLayout } from '../game/settings';
 import { Icon } from './Icon';
+import { AccountButton } from './AccountButton';
 import { MenuGroup, MenuItem } from './Menu';
 import { PopoverPanel, usePopover } from './Popover';
 
@@ -346,6 +347,7 @@ export function Controls({
             </MenuGroup>
           </PopoverPanel>
         </div>
+        <AccountButton />
       </div>
     </div>
   );

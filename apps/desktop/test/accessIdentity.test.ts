@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { ACCESS_IDENTITY_URL, identityInitial, readAccessIdentity } from '../src/game/accessIdentity';
+
+function answer(res: Response | Error) {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const fetchFn = async (url: string, init?: RequestInit) => {
+    calls.push({ url, init });
+    if (res instanceof Error) throw res;
+    return res;
+  };
+  return { calls, fetchFn };
+}
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+
+describe('Access identity', () => {
+  it('reads who Access signed in, same-origin, without following a login redirect', async () => {
+    const { calls, fetchFn } = answer(json({ email: 'amigo@gmail.com', name: 'Ana Amiga', idp: { type: 'google' } }));
+    expect(await readAccessIdentity(fetchFn)).toEqual({ email: 'amigo@gmail.com', name: 'Ana Amiga', provider: 'google' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(ACCESS_IDENTITY_URL);
+    expect(calls[0]!.init?.redirect).toBe('manual');
+    expect(calls[0]!.init?.credentials).toBe('same-origin');
+  });
+
+  it('keeps just the email when the provider sends no name', async () => {
+    const id = await readAccessIdentity(answer(json({ email: 'outro@gmail.com', name: '  ' })).fetchFn);
+    expect(id).toEqual({ email: 'outro@gmail.com', name: undefined, provider: undefined });
+    expect(identityInitial(id!)).toBe('O');
+    expect(identityInitial({ email: 'x@y.z', name: 'ana' })).toBe('A');
+  });
+
+  it('is nobody off Access: SPA HTML, an error status, a network failure or no email', async () => {
+    const html = answer(new Response('<!doctype html><title>Mesão</title>', { headers: { 'Content-Type': 'text/html' } }));
+    expect(await readAccessIdentity(html.fetchFn)).toBeNull();
+    expect(await readAccessIdentity(answer(new Response('', { status: 401 })).fetchFn)).toBeNull();
+    expect(await readAccessIdentity(answer(new TypeError('Failed to fetch')).fetchFn)).toBeNull();
+    expect(await readAccessIdentity(answer(json({ email: '' })).fetchFn)).toBeNull();
+  });
+});

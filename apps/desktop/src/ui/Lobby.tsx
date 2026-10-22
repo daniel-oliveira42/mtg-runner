@@ -24,6 +24,7 @@ import { APP_VERSION } from '../game/bugReport';
 import { displayVersion } from '../game/changelog';
 import { deckCard } from '../game/deckGallery';
 import { pickQuip } from '../game/quips';
+import { AccountButton } from './AccountButton';
 import { DeckPicker } from './DeckPicker';
 import { NetworkJoin } from './NetworkJoin';
 import { OnlineModePicker } from './OnlineModePicker';
@@ -96,6 +97,7 @@ export function Lobby({
           </button>
         ) : null}
         <span className="lobby__version">{displayVersion(APP_VERSION)}</span>
+        <AccountButton />
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
