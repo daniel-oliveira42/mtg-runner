@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.115+3bd1e86",
+    "date": "2026-10-22T22:04:49.951Z",
+    "highlights": [
+      "Perfil num avatar no canto da tela, com nome, e-mail e saída",
+      "Mostra com qual conta Google você entrou e permite sair dela"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.114+0778c35",
     "date": "2026-10-22T05:30:52.105Z",
     "highlights": [
@@ -234,13 +243,5 @@
     "fixes": [
       "Na mesa manual, a seta de uma carta rolada para fora do campo não some mais com erro"
     ]
-  },
-  {
-    "version": "0.0.85+f8a94a0",
-    "date": "2026-10-20T04:20:04.750Z",
-    "highlights": [
-      "Na mesa manual, clicar numa seta sua apaga só ela"
-    ],
-    "fixes": []
   }
 ]
