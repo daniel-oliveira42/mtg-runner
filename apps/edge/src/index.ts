@@ -62,6 +62,16 @@ async function allow(
   }
 }
 
+/** Does a claim body carry a decklist the room will resolve (same test as the room's)? */
+function hasDecklist(body: string): boolean {
+  try {
+    const text = (JSON.parse(body) as { decklistText?: unknown } | null)?.decklistText;
+    return typeof text === 'string' && text.trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function limitedResponse(request: Request, env: Env, retryAfterMs: number): Response {
   return new Response(JSON.stringify({ error: 'rate limit', retryAfterMs }), {
     status: 429,
@@ -214,6 +224,10 @@ export default {
     }
 
     if (request.method === 'POST' && url.pathname === '/release') {
+      // CI calls this straight on the Worker with the proxy secret. The Pages
+      // proxy adds that same secret for any browser behind Access, and marks
+      // what it forwards — a player must not post to #novidades.
+      if (request.headers.get('X-Mesao-Via') === 'pages') return json(request, env, { error: 'not found' }, 404);
       if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
         edgeLog('release.unconfigured', { status: 501 });
         return json(request, env, { error: 'release não configurado' }, 501);
@@ -256,11 +270,23 @@ export default {
       }
 
       if (action === 'claim' && request.method === 'POST') {
+        const text = await request.text();
+        // A pasted decklist resolves against D1 inside the room, the same work
+        // as POST /decks/resolve — so it spends the same budget.
+        if (hasDecklist(text)) {
+          const key = rateLimitIdentity(request, access.email);
+          const limited = await allow(env, 'post-decks-resolve', key, DECK_RESOLVE_LIMIT, DECK_RESOLVE_WINDOW_MS);
+          if ('error' in limited) {
+            edgeLog('decks.limiter-error', { status: 503, identityKind: identityKind(key) });
+            return json(request, env, { error: 'rate limiter unavailable' }, 503);
+          }
+          if (!limited.ok) return limitedResponse(request, env, limited.retryAfterMs);
+        }
         const res = await stub.fetch(
           new Request('https://room/claim', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: await request.text(),
+            body: text,
           }),
         );
         if (!res.ok) return withCors(request, env, res);

@@ -582,7 +582,7 @@ export class Room implements DurableObject {
         ...(firstRule.ok ? firstRule.rules : {}),
       };
       await this.persist();
-      edgeLog('room.init', { roomId: roomIdOf(this.ctx), seed, phase: this.meta.phase });
+      edgeLog('room.init', { roomId: roomIdOf(this.ctx), phase: this.meta.phase });
       return Response.json({
         lobbyToken: this.meta.lobbyToken,
         phase: this.meta.phase,

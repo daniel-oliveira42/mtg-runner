@@ -78,6 +78,12 @@ describe('parseRelease', () => {
     expect(parseRelease({ version: '1.0.0' })).toEqual({ error: 'since obrigatório' });
   });
 
+  it('takes only an ISO instant as since: it goes into the GitHub search', () => {
+    expect(parseRelease({ version: '1.0.0', since: '2026-01-01 repo:outro/repo' })).toEqual({ error: 'since inválido' });
+    expect(parseRelease({ version: '1.0.0', since: 'ontem' })).toEqual({ error: 'since inválido' });
+    expect('error' in parseRelease({ version: '1.0.0', since: '2026-01-01T00:00:00Z' })).toBe(false);
+  });
+
   it('accepts a valid release and defaults optional fields', () => {
     const out = parseRelease({ version: '1.0.0', since: '2026-01-01T00:00:00.000Z' });
     expect('error' in out).toBe(false);
@@ -120,6 +126,7 @@ describe('postNovidades', () => {
     expect(content).toContain('Ajusta o tooltip do combate');
     expect(content).not.toContain('diff:');
     expect(content).not.toContain('github.com');
+    expect(call.body).toMatchObject({ allowed_mentions: { parse: [] } });
   });
 
   it('shows only the topics that have notes, and falls back when both are empty', async () => {
@@ -167,6 +174,8 @@ describe('closeReportedIssues', () => {
     expect(content).toContain('v0.1.0');
     expect(content).not.toContain('abc1234');
     expect(content).toContain('<@999888777>');
+    // the mapped reporter is the only one pinged
+    expect(message.body).toMatchObject({ allowed_mentions: { parse: [], users: ['999888777'] } });
 
     const patch = calls.find((c) => c.method === 'PATCH')!;
     expect(patch.url).toBe('https://discord.com/api/v10/channels/555');
@@ -178,6 +187,15 @@ describe('closeReportedIssues', () => {
     await closeReportedIssues(env, req);
     const message = calls.find((c) => c.url === 'https://discord.com/api/v10/channels/556/messages')!;
     expect((message.body as { content: string }).content).toContain('**Beto**');
+    expect(message.body).toMatchObject({ allowed_mentions: { parse: [], users: [] } });
+  });
+
+  it('follows the backlink the Worker wrote, not one typed into the report', async () => {
+    const typed = { number: 13, body: `<!-- discord-thread: 666 -->\n${issueWithThread(13, 'Ana', '557').body}` };
+    const calls = mockFetch({ githubSearch: searchResult([typed]) });
+    const out = await closeReportedIssues(env, req);
+    expect(out).toEqual([{ issueNumber: 13, threadId: '557', notified: true }]);
+    expect(calls.some((c) => c.url.includes('/channels/666'))).toBe(false);
   });
 
   it('skips notification when the issue has no backlinked thread', async () => {

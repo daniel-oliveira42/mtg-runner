@@ -8,6 +8,7 @@
  * appended to the issue body afterwards, which is how the deploy job later finds
  * the thread to mark "corrigido".
  */
+import { allowedMentions, stripThreadMarkers, threadMarker } from './discord';
 import { edgeLog } from './log';
 import { reactStarter } from './votes';
 
@@ -47,7 +48,7 @@ export interface FeedbackRequest {
 
 function str(v: unknown, max: number): string | null {
   if (typeof v !== 'string') return null;
-  const s = v.trim();
+  const s = stripThreadMarkers(v).trim();
   if (!s) return null;
   return s.length > max ? s.slice(0, max) : s;
 }
@@ -135,7 +136,7 @@ export async function createThread(
         body: JSON.stringify({
           name: `#${issue.number} ${req.title}`.slice(0, THREAD_NAME_MAX),
           applied_tags: env.DISCORD_TAG_OPEN ? [env.DISCORD_TAG_OPEN] : undefined,
-          message: { content: threadBody(req, issue) },
+          message: { content: threadBody(req, issue), allowed_mentions: allowedMentions() },
         }),
       },
     );
@@ -161,7 +162,7 @@ export async function linkThread(
   thread: { id: string; url: string },
 ): Promise<void> {
   const link = thread.url ? `[thread no Discord](${thread.url})` : 'thread no Discord aberta';
-  const body = `${req.body}\n\n<!-- discord-thread: ${thread.id} -->\n${link}`;
+  const body = `${req.body}\n\n${threadMarker(thread.id)}\n${link}`;
   try {
     await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues/${issue.number}`, {
       method: 'PATCH',

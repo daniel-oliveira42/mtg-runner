@@ -36,6 +36,9 @@ const HOP_BY_HOP = new Set([
   'content-length',
 ]);
 
+/** Worker routes no browser asks for: `release` is CI's, called on the Worker itself. */
+const NOT_PROXIED = new Set(['release']);
+
 export async function onRequest(context: PagesContext): Promise<Response> {
   // Prefer env (Pages [vars] / secrets); fall back so mis-bound previews still work.
   const edgeBase = (
@@ -46,6 +49,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   const pathParams = context.params.path;
   const parts = Array.isArray(pathParams) ? pathParams : pathParams ? [pathParams] : [];
   const suffix = parts.join('/');
+  if (NOT_PROXIED.has(parts[0] ?? '')) return new Response('not found', { status: 404 });
   const incoming = new URL(context.request.url);
   const target = `${edgeBase}/${suffix}${incoming.search}`;
 
@@ -57,6 +61,8 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   }
   const secret = context.env.EDGE_PROXY_SECRET?.trim();
   if (secret) headers.set('X-Mesao-Proxy-Secret', secret);
+  // The Worker tells a browser's request from CI's by this; set last, so the browser can't.
+  headers.set('X-Mesao-Via', 'pages');
   const id = context.env.CF_ACCESS_CLIENT_ID?.trim();
   const sec = context.env.CF_ACCESS_CLIENT_SECRET?.trim();
   if (id && sec) {

@@ -13,6 +13,7 @@
  * Best-effort throughout: a quiet Discord never fails the request, because
  * the caller (the CI script) still needs to write `changelog.json` either way.
  */
+import { allowedMentions, threadIdOf } from './discord';
 import { edgeLog } from './log';
 
 export interface ReleaseEnv {
@@ -44,8 +45,8 @@ const TITLE_MAX = 240;
 const NOTE_MAX = 240;
 const NOTES_MAX = 30;
 
-const THREAD_ID_RE = /<!--\s*discord-thread:\s*(\d+)\s*-->/;
 const REPORTER_RE = /^-\s*quem:\s*(.+)$/m;
+const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
 function str(v: unknown, max: number): string | null {
   if (typeof v !== 'string') return null;
@@ -75,6 +76,8 @@ export function parseRelease(raw: unknown): ReleaseRequest | { error: string } {
   if (!version) return { error: 'versão obrigatória' };
   const since = str(o.since, 60);
   if (!since) return { error: 'since obrigatório' };
+  // it lands inside a GitHub search query: an instant, never more qualifiers
+  if (!ISO_INSTANT_RE.test(since) || Number.isNaN(Date.parse(since))) return { error: 'since inválido' };
   return {
     version,
     date: str(o.date, 60) ?? new Date().toISOString(),
@@ -132,7 +135,7 @@ export async function postNovidades(env: ReleaseEnv, req: ReleaseRequest): Promi
       {
         method: 'POST',
         headers: discordHeaders(env.DISCORD_BOT_TOKEN),
-        body: JSON.stringify({ content: releaseMessage(req) }),
+        body: JSON.stringify({ content: releaseMessage(req), allowed_mentions: allowedMentions() }),
       },
     );
     if (!res.ok) {
@@ -173,21 +176,23 @@ function safeParseMap(raw: string): Record<string, string> | null {
   return null;
 }
 
-function reporterMention(env: ReleaseEnv, body: string): string {
+/** The thanks line, and the one user id it may ping. */
+function reporterMention(env: ReleaseEnv, body: string): { text: string; userId?: string } {
   const name = body.match(REPORTER_RE)?.[1]?.trim();
-  if (!name) return 'valeu pelo relato';
+  if (!name) return { text: 'valeu pelo relato' };
   const id = env.DISCORD_REPORTER_IDS ? safeParseMap(env.DISCORD_REPORTER_IDS)?.[name] : undefined;
-  return id ? `valeu, <@${id}>` : `valeu, **${name}**`;
+  return id ? { text: `valeu, <@${id}>`, userId: id } : { text: `valeu, **${name}**` };
 }
 
 /** Comment + retag one thread. Best-effort: a failure here still lets the loop continue. */
 async function notifyThread(env: ReleaseEnv, threadId: string, req: ReleaseRequest, body: string): Promise<boolean> {
   try {
-    const content = `✅ corrigido em \`${displayVersion(req.version)}\` — ${reporterMention(env, body)}!`;
+    const thanks = reporterMention(env, body);
+    const content = `✅ corrigido em \`${displayVersion(req.version)}\` — ${thanks.text}!`;
     const res = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages`, {
       method: 'POST',
       headers: discordHeaders(env.DISCORD_BOT_TOKEN!),
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, allowed_mentions: allowedMentions(thanks.userId ? [thanks.userId] : []) }),
     });
     if (!res.ok) {
       edgeLog('release.thread-failed', { threadId, status: res.status });
@@ -225,7 +230,7 @@ export async function closeReportedIssues(env: ReleaseEnv, req: ReleaseRequest):
   }
   const results: ClosedReport[] = [];
   for (const issue of issues) {
-    const threadId = issue.body.match(THREAD_ID_RE)?.[1] ?? null;
+    const threadId = threadIdOf(issue.body);
     const notified =
       threadId !== null && !!env.DISCORD_BOT_TOKEN ? await notifyThread(env, threadId, req, issue.body) : false;
     results.push({ issueNumber: issue.number, threadId, notified });

@@ -15,6 +15,7 @@
  * do ranking é achado de novo a cada corrida pelo nome entre as threads
  * ativas da guild, sem DO nem KV).
  */
+import { allowedMentions, threadIdOf } from './discord';
 import { edgeLog } from './log';
 
 export const VOTE_EMOJI = '👍';
@@ -22,7 +23,6 @@ const RANKING_THREAD_NAME = '📊 ranking de votos';
 const RANKING_TOP_N = 10;
 const VOTES_LABEL_RE = /^votos:\d+$/;
 const VOTES_LABEL_COLOR = 'fbca04';
-const THREAD_ID_RE = /<!--\s*discord-thread:\s*(\d+)\s*-->/;
 /** Forum threads pin via the channel PINNED flag (Discord docs, thread flags). */
 const PINNED_FLAG = 1 << 1;
 
@@ -105,7 +105,7 @@ async function searchOpenReports(env: VoteEnv): Promise<OpenReport[]> {
     title: i.title,
     url: i.html_url,
     labels: (i.labels ?? []).map((l) => l.name),
-    threadId: i.body?.match(THREAD_ID_RE)?.[1] ?? null,
+    threadId: i.body ? threadIdOf(i.body) : null,
     votes: 0,
   }));
 }
@@ -174,7 +174,7 @@ async function createRankingThread(env: VoteEnv, content: string): Promise<strin
   const res = await fetch(`https://discord.com/api/v10/channels/${env.DISCORD_FORUM_CHANNEL_ID}/threads`, {
     method: 'POST',
     headers: discordHeaders(env.DISCORD_BOT_TOKEN!),
-    body: JSON.stringify({ name: RANKING_THREAD_NAME, message: { content } }),
+    body: JSON.stringify({ name: RANKING_THREAD_NAME, message: { content, allowed_mentions: allowedMentions() } }),
   });
   if (!res.ok) throw new Error(`discord create ranking ${res.status}`);
   const data = (await res.json()) as { id?: string };
@@ -205,7 +205,7 @@ async function updateRankingThread(env: VoteEnv, threadId: string, content: stri
     const res = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages/${threadId}`, {
       method: 'PATCH',
       headers: discordHeaders(env.DISCORD_BOT_TOKEN!),
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, allowed_mentions: allowedMentions() }),
     });
     return res.ok;
   } catch (e) {

@@ -30,6 +30,10 @@ describe('edge log redact', () => {
   });
 
   it('edgeLog stringifies only the typed bag (no throw)', () => {
-    expect(() => edgeLog('rooms.created', { roomId: 'abc', seed: 1, phase: 'lobby' })).not.toThrow();
+    expect(() => edgeLog('rooms.created', { roomId: 'abc', phase: 'lobby' })).not.toThrow();
+  });
+
+  it('scrubs a seed that slips in: it replays every shuffle', () => {
+    expect(redact({ roomId: 'abc', seed: 1234 })).toEqual({ roomId: 'abc', seed: '[redacted]' });
   });
 });
