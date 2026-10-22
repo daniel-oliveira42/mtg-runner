@@ -122,7 +122,7 @@ wrangler secret put DISCORD_FORUM_CHANNEL_ID
 wrangler secret put DISCORD_TAG_OPEN
 ```
 
-Depois de um deploy verde em `develop`, o job `announce` posta em `#novidades` e comita `apps/desktop/public/changelog.json`. Segredos opcionais: `DISCORD_NOVIDADES_CHANNEL_ID`, `DISCORD_TAG_FIXED`, `DISCORD_REPORTER_IDS`, e `EDGE_PROXY_SECRET` também nos secrets do GitHub Actions.
+Depois de um deploy verde em `develop`, o job `announce` posta em `#novidades` e comita `apps/desktop/public/changelog.json`. Ele chama `POST /release` direto no hostname do Worker: o proxy `/api/edge` não leva essa rota, e o Worker recusa o que chega marcado pelo proxy (`X-Mesao-Via: pages`). Nenhuma mensagem do bot menciona alguém além do relator mapeado em `DISCORD_REPORTER_IDS`. Segredos opcionais: `DISCORD_NOVIDADES_CHANNEL_ID`, `DISCORD_TAG_FIXED`, `DISCORD_REPORTER_IDS`, e `EDGE_PROXY_SECRET` também nos secrets do GitHub Actions.
 
 ## Git flow
 

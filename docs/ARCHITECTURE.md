@@ -24,7 +24,7 @@ Bots recebem `project(state, seat)` — a mesma informação de um humano naquel
 ## Rede
 
 - Autoridade é do host. O cliente não simula regra para adiantar.
-- `pending` completo só vai para o assento decisor. Eventos saem projetados por assento (`projectEvent`), e a seed da sala nunca sai do DO.
+- `pending` completo só vai para o assento decisor. Eventos saem projetados por assento (`projectEvent`), e a seed da sala nunca sai do DO, nem para o log.
 - A engine recusa gesto manual sobre carta que o autor não vê. Token de assento só sai do `/claim`; a arte de deck colado sai por assento, só do que ele vê.
 - Sala nasce em `lobby`. `start` preenche vazios com `LinearBot`. Presença é WebSocket, sem poll HTTP.
 - Access protege o Pages (login Google + whitelist de e-mails; não há conta no app). HTTP do browser vai por `/api/edge` + `EDGE_PROXY_SECRET`; o proxy repassa o `Cf-Access-Jwt-Assertion` e nunca o cookie. Com `ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`, o Worker exige segredo e JWT válidos e usa o e-mail do JWT como identidade (limite de `POST /rooms`), nunca como autoridade da partida. WebSocket autentica com token de assento. O hostname do Worker não leva Access (cookie cross-site quebra o SPA).

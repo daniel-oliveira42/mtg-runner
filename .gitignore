@@ -31,3 +31,7 @@ apps/desktop/public/cards/
 # `pnpm exec tsx scripts/audit-decks.ts`. Pareceres editáveis ficam em findings.json.
 docs/card-audit/inventory.json
 docs/card-audit/INVENTORY.md
+
+# Segredos locais do wrangler dev — nunca entram no repositório.
+.dev.vars
+**/.dev.vars

@@ -36,4 +36,30 @@ describe.each([
     expect(req.headers.get('X-Mesao-Proxy-Secret')).toBe('s3cret');
     expect(res.headers.get('Set-Cookie')).toBeNull();
   });
+
+  it('marks what it forwards as coming from the browser, whatever the browser sent', async () => {
+    let sent: Request | null = null;
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      sent = new Request(url, init);
+      return new Response('{}');
+    });
+    await onRequest({
+      request: new Request('https://mtg-runner.pages.dev/api/edge/rooms', { method: 'POST', headers: { 'X-Mesao-Via': 'ci' } }),
+      env: { EDGE_URL: 'https://edge.example.workers.dev', EDGE_PROXY_SECRET: 's3cret' },
+      params: { path: ['rooms'] },
+    });
+    expect((sent as unknown as Request).headers.get('X-Mesao-Via')).toBe('pages');
+  });
+
+  it('does not carry /release: only CI announces, straight to the Worker', async () => {
+    const upstream = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', upstream);
+    const res = await onRequest({
+      request: new Request('https://mtg-runner.pages.dev/api/edge/release', { method: 'POST', body: '{}' }),
+      env: { EDGE_URL: 'https://edge.example.workers.dev', EDGE_PROXY_SECRET: 's3cret' },
+      params: { path: ['release'] },
+    });
+    expect(res.status).toBe(404);
+    expect(upstream).not.toHaveBeenCalled();
+  });
 });

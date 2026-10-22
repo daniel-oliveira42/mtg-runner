@@ -103,6 +103,21 @@ describe('rankingMessage', () => {
 });
 
 describe('tallyVotes', () => {
+  it('counts the thread the Worker backlinked, not one typed into the report', async () => {
+    const typed = { ...issue(1, 'bug', '111', []), body: 'relato <!-- discord-thread: 666 -->\n\n<!-- discord-thread: 111 -->' };
+    const calls = mockFetch([
+      { when: (u) => u.includes('/search/issues'), res: searchIssues([typed]) },
+      {
+        when: (u) => u === 'https://discord.com/api/v10/channels/111/messages/111',
+        res: messageWithReactions([{ name: VOTE_EMOJI, count: 2, me: true }]),
+      },
+      { when: (u) => u.includes('/threads/active'), res: json({ threads: [] }) },
+    ]);
+    await tallyVotes(env);
+    expect(calls.some((c) => c.url.includes('/channels/666'))).toBe(false);
+    expect(calls.some((c) => c.url === 'https://discord.com/api/v10/channels/111/messages/111')).toBe(true);
+  });
+
   it('is a no-op when GitHub is unconfigured', async () => {
     const calls = mockFetch([]);
     expect(await tallyVotes({})).toEqual({ reports: 0, labeled: 0, ranked: false });
@@ -163,6 +178,8 @@ describe('tallyVotes', () => {
     const ranking = calls.find((c) => c.url === 'https://discord.com/api/v10/channels/777/threads')!;
     expect((ranking.body as { name: string }).name).toBe('📊 ranking de votos');
     expect((ranking.body as { message: { content: string } }).message.content).toContain('#1 ataque duplicado');
+    // issue titles are the players' text: the ranking never pings anyone
+    expect(ranking.body).toMatchObject({ message: { allowed_mentions: { parse: [] } } });
 
     const pin = calls.find((c) => c.method === 'PATCH' && c.url === 'https://discord.com/api/v10/channels/999')!;
     expect(pin.body).toEqual({ flags: 2 });
@@ -194,6 +211,7 @@ describe('tallyVotes', () => {
     );
     const edit = calls.find((c) => c.method === 'PATCH' && c.url === 'https://discord.com/api/v10/channels/999/messages/999')!;
     expect((edit.body as { content: string }).content).toContain('#1 bug');
+    expect(edit.body).toMatchObject({ allowed_mentions: { parse: [] } });
   });
 
   it('skips editing the ranking post when the content is already current', async () => {

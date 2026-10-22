@@ -220,7 +220,7 @@ filtro de arte pública do edge inclui essa origem e sua chave de arte.
 
 Oficina (deck builder): o cliente busca cartas ao vivo no Scryfall (`api.scryfall.com`, uma requisição por vez, cache em memória) e guarda os decks no `localStorage` (`mtg-runner.customDecks`) como lista por nome mais um cache de metadados. Nada disso vira `CardDefinition` no cliente: para jogar, a lista vira texto de decklist e o edge resolve no D1, o mesmo resolver do `/claim`.
 
-- Online: a aba "Meus decks" da sala de espera manda o texto pelo `/claim` (`decklistText`).
+- Online: a aba "Meus decks" da sala de espera manda o texto pelo `/claim` (`decklistText`). Um claim com decklist gasta o mesmo limite do `POST /decks/resolve`; acima dele, 429 e ninguém senta.
 - Solo: `POST /decks/resolve` com `{ decklistText }` devolve `{ deck: DeckBundle }`, ou 422 com `{ error: 'missing', missing }` / `{ error: 'empty' }`, ou 501 sem D1. Não grava nada; limite de 30 por 15 min por identidade.
 - `TableSource` solo aceita `customDeck?: DeckBundle`, que vence `yourDeckIndex`. Os bots continuam sorteando da caixa inteira. Solo com deck da caixa segue sem rede.
 - Regras de Commander (100 cartas, singleton, identidade, quem pode comandar) só geram aviso na Oficina; nada bloqueia salvar nem jogar.

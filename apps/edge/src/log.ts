@@ -1,7 +1,7 @@
 /**
- * Structured edge logs (V1.2.1 I3). Never write GameState, views, pending, or
- * seat tokens: `pending` of a cast decision is the caster's hand, and join URLs
- * carry the seat token. Callers pass a typed bag; `redact` is a backstop for
+ * Structured edge logs (V1.2.1 I3). Never write GameState, views, pending,
+ * seat tokens or the room seed: `pending` of a cast decision is the caster's
+ * hand, join URLs carry the seat token, and the seed replays every shuffle. Callers pass a typed bag; `redact` is a backstop for
  * accidental spreads.
  */
 export type EdgeLogFields = {
@@ -9,7 +9,6 @@ export type EdgeLogFields = {
   seat?: number;
   phase?: string;
   actionType?: string;
-  seed?: number;
   playerCount?: number;
   botCount?: number;
   status?: number;
@@ -35,7 +34,7 @@ export type EdgeLogFields = {
 };
 
 const SECRET_KEY =
-  /^(token|tokens|lobbyToken|hand|pending|view|steps|state|choice|objects|zones|libraryRevealed|password|authorization|cookie|jwt)$/i;
+  /^(token|tokens|lobbyToken|seed|hand|pending|view|steps|state|choice|objects|zones|libraryRevealed|password|authorization|cookie|jwt)$/i;
 
 export function redact(value: unknown, depth = 0): unknown {
   if (depth > 6) return '[truncated]';

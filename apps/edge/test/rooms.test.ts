@@ -148,6 +148,76 @@ describe('POST /rooms', () => {
     expect(seat.token).toMatch(/\S{16,}/);
     expect(seat.url).toBe(`wss://edge.example/rooms/${roomId}?seat=${seat.seat}&token=${seat.token}`);
   });
+
+  it('never writes the room seed to the log', async () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((line: unknown) => { lines.push(String(line)); });
+    try {
+      const env = memoryEnv();
+      const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+      await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0 });
+      await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 1 });
+      await post(env, `/rooms/${roomId}/start`, { lobbyToken, botCount: 0 });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(lines.some((l) => l.includes('room.init'))).toBe(true);
+    for (const line of lines) expect(JSON.parse(line)).not.toHaveProperty('seed');
+  });
+});
+
+describe('POST /rooms/:id/claim with a pasted decklist', () => {
+  /** A limiter that records each bucket it is asked about and refuses `deny`. */
+  function limitedEnv(deny: string) {
+    const env = memoryEnv();
+    const asked: string[] = [];
+    env.LIMITER = {
+      idFromName: (name: string) => objectId(name),
+      get: (id: { toString(): string }) => ({
+        fetch: async () => {
+          asked.push(id.toString());
+          return Response.json(id.toString() === deny ? { ok: false, stamps: [], retryAfterMs: 60_000 } : { ok: true, stamps: [] });
+        },
+      }),
+    } as unknown as Env['LIMITER'];
+    return { env, asked };
+  }
+
+  it('spends the same budget as POST /decks/resolve', async () => {
+    const { env, asked } = limitedEnv('post-decks-resolve');
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+    const limited = await post(env, `/rooms/${roomId}/claim`, { lobbyToken, decklistText: '1 Forest' });
+    expect(limited.status).toBe(429);
+    expect(asked).toContain('post-decks-resolve');
+    // the refused call sat nobody
+    const lobby = (await (await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).json()) as { occupancy: { occupied: boolean }[] };
+    expect(lobby.occupancy.every((s) => !s.occupied)).toBe(true);
+  });
+
+  it('a claim without a decklist does not touch that budget', async () => {
+    const { env, asked } = limitedEnv('post-decks-resolve');
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+    const claim = await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0 });
+    expect(claim.status).toBe(200);
+    expect(asked).not.toContain('post-decks-resolve');
+  });
+});
+
+describe('POST /release', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is refused when it came through the Pages proxy: only CI announces', async () => {
+    const env = { ...memoryEnv(), GITHUB_TOKEN: 'ghp_test', GITHUB_REPO: 'daniel/mtg-runner', DISCORD_BOT_TOKEN: 'bot_test', DISCORD_NOVIDADES_CHANNEL_ID: '111' };
+    const fetchSpy = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetchSpy);
+    const res = await call(env, '/release', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Mesao-Via': 'pages' },
+      body: JSON.stringify({ version: '9.9.9', since: '2026-01-01T00:00:00.000Z', highlights: ['qualquer coisa'] }),
+    });
+    expect(res.status).toBe(404);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });
 
 describe('GET /rooms/:id/art', () => {

@@ -87,6 +87,19 @@ describe('parseFeedback', () => {
     expect(ok.summary.length).toBe(1_200);
     expect(ok.reporter!.length).toBe(60);
   });
+
+  it('drops a thread backlink typed into the report: only the Worker writes one', () => {
+    const out = parseFeedback({
+      kind: 'bug',
+      title: 't',
+      body: 'antes <!-- discord-thread: 123 --> depois <!--discord-thread:456-->',
+      summary: 'resumo <!-- discord-thread: 789 -->',
+    }) as FeedbackRequest;
+    expect(out.body).not.toMatch(/discord-thread/);
+    expect(out.summary).not.toMatch(/discord-thread/);
+    expect(out.body).toContain('antes');
+    expect(out.body).toContain('depois');
+  });
 });
 
 describe('createIssue', () => {
@@ -121,6 +134,8 @@ describe('fileFeedback', () => {
     expect(content).toContain('https://github.com/daniel/mtg-runner/issues/42');
     // The log annex stays in the issue; the forum post is a pointer.
     expect(content).not.toContain('<details>');
+    // Free text from the table never pings the server (@everyone, roles, people).
+    expect(thread.body).toMatchObject({ message: { allowed_mentions: { parse: [] } } });
 
     const patch = calls.find((c) => c.method === 'PATCH')!;
     expect(patch.url).toBe('https://api.github.com/repos/daniel/mtg-runner/issues/42');
