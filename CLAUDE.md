@@ -4,9 +4,7 @@ Mesa de Magic: The Gathering para Commander, quatro amigos, cada um no **browser
 
 IA não é pilar. `packages/ai` testa a engine e preenche assento vazio.
 
-Antes de mexer na engine: `docs/CONTRACTS.md` e `docs/ARCHITECTURE.md`. O que falta: `docs/ROADMAP.md`. `docs/archive/` é histórico — abra só se um comentário citar um número de ADR e o motivo importar.
-
-Polimento da mesa manual em curso: comece por `docs/polimento/README.md` e leia só a divisão da sessão (`SESSOES.md`, estado em `PROGRESSO.md`).
+Antes de mexer na engine: `docs/CONTRACTS.md` e `docs/ARCHITECTURE.md`. O que falta: `docs/ROADMAP.md`. `docs/archive/` é histórico — se um comentário citar um ADR e o motivo importar, abra só `docs/archive/adr/ADR-NNN.md`.
 
 ## Comandos
 
@@ -15,7 +13,7 @@ pnpm install
 pnpm test            # vitest — packages/*/test e apps/*/test
 pnpm typecheck       # tsc --noEmit na raiz, em apps/desktop e em apps/edge
 pnpm sim [seed] [n]  # bots jogando entre si, headless
-pnpm table:drive serve   # mesa de 4 assentos headless para validar a mesa manual (docs/polimento/validacao.md)
+pnpm table:drive serve   # mesa de 4 assentos headless para validar a mesa manual (uso no cabeçalho de scripts/table-drive.ts)
 
 cd apps/desktop
 pnpm dev             # Vite no browser
@@ -53,7 +51,7 @@ packages/cards    SQLite e scripts — Node only; o browser não importa este ba
 apps/desktop      cliente Vite + React. src/game = Worker + fila; src/ui = a mesa
 apps/edge         Worker + Durable Object Room
 scripts/sim.ts    simulação bot × bot
-docs/             CONTRACTS, ARCHITECTURE, ROADMAP, polimento/ (plano em curso). archive/ não é instrução
+docs/             CONTRACTS, ARCHITECTURE, ROADMAP. card-audit/ pausada (retomar só a pedido, por RETOMADA.md). archive/ não é instrução
 ```
 
 ## Convenções
@@ -62,4 +60,4 @@ docs/             CONTRACTS, ARCHITECTURE, ROADMAP, polimento/ (plano em curso).
 - TS estrito, ESM, estado em JSON plano (sem classes).
 - Cartas de teste são inventadas (`fixtures.ts`). Não copie texto de carta real para fixture.
 - Eventos no passado (`cardMoved`). Ações são intenções (`decide`, `manual.moveCard`).
-- Mudança de contrato atualiza `docs/CONTRACTS.md`. Não reescreva o arquivo em `docs/archive/`.
+- Mudança de contrato atualiza `docs/CONTRACTS.md`. Não reescreva os arquivos em `docs/archive/`.
