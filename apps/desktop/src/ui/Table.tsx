@@ -91,6 +91,7 @@ import { HandGhosts, OpponentStrip } from './OpponentStrip';
 import type { FactCard } from '../game/narrative';
 import { HistorySheet, inspectedFromFact } from './EventLog';
 import { RevealSheet } from './RevealSheet';
+import { RulesHintPill } from './RulesHint';
 import { revealCardCount, revealMoments } from './revealLog';
 import { PhaseBar, TableStepBar } from './PhaseBar';
 import { TurnCounter } from './TurnCounter';
@@ -650,6 +651,7 @@ export function Table({
                     step={view.turn.step}
                     canMove={!view.over && view.turn.active === youSeat && !!view.players[youSeat]?.manualAllowed}
                     onSet={(step) => table.act({ type: 'manual.setStep', seat: youSeat, step })}
+                    explain={settings.rulesAssistant}
                   />
                 ) : (
                   <PhaseBar
@@ -1145,7 +1147,7 @@ function SeatBar({
       zoneChips={you ? undefined : <OpponentZoneChips {...zones} seat={seat} shuffling={shuffling} onLookLibrary={onLookLibrary} />}
       handGhosts={variant === 'strip' ? <HandGhosts view={view} seat={seat} hiddenLayoutId={zones.hiddenLayoutId} /> : undefined}
       seatTools={
-        you && view.play === 'table' && view.players[table.youSeat]?.manualAllowed && !view.over ? (
+        you && view.play === 'table' && view.players[table.youSeat]?.manualAllowed && !view.over ? (<>
           <span className="playerbar__tools">
             {view.turn.active === seat && ['untap', 'upkeep', 'draw'].includes(view.turn.step) && (
               <button
@@ -1177,6 +1179,7 @@ function SeatBar({
               type="button"
               className="playerbar__tool"
               title={tr("Comprar 1 carta do grimório")}
+              data-tutorial="draw-one"
               disabled={!table.connected || (view.zones[seat]?.librarySize ?? 0) === 0}
               onClick={(e) => {
                 e.stopPropagation();
@@ -1186,7 +1189,8 @@ function SeatBar({
               {tr("Comprar 1")}
             </button>
           </span>
-        ) : undefined
+          <RulesHintPill view={view} you={table.youSeat} />
+        </>) : undefined
       }
     />
   );

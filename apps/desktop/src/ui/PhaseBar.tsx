@@ -13,6 +13,7 @@ import { tr } from '../i18n';
 import { TABLE_STEPS, type Step, type TableStep } from '@mtg-runner/engine';
 import { PHASE_LABEL, PHASES, phaseOf, type Phase } from '../game/autoPass';
 import { STEP_LABEL } from './format';
+import { stepExplanation } from '../game/rulesHints';
 
 const COMBAT_STEPS: readonly Step[] = [
   'beginCombat',
@@ -134,17 +135,19 @@ const TABLE_STEP_LABEL: Record<TableStep, string> = {
  * The hand-played table (`play: 'table'`): the same strip, as a marker the
  * active seat clicks. Clicking only moves the marker — nothing untaps, draws
  * or triggers; passing the turn is the toolbar's (and F6's) gesture.
+ * `explain` (learner mode) turns each pill's tooltip into what the step is for.
  */
-export function TableStepBar({ step, canMove, onSet }: { step: Step; canMove: boolean; onSet: (step: TableStep) => void }) {
+export function TableStepBar({ step, canMove, onSet, explain = false }: { step: Step; canMove: boolean; onSet: (step: TableStep) => void; explain?: boolean }) {
   return (
-    <nav className="phasebar" aria-label={tr("fase do turno")}>
+    <nav className="phasebar" aria-label={tr("fase do turno")} data-tutorial="step-bar">
       <div className="phasebar__row">
         {TABLE_STEPS.map((s) => (
           <button
             key={s}
             type="button"
             className={['phasebar__step', step === s ? 'is-current' : '', canMove && step === s ? 'is-your-priority' : ''].filter(Boolean).join(' ')}
-            title={canMove ? tr("Marcar {0} — só o marcador muda", [TABLE_STEP_LABEL[s]]) : tr("Só quem está no turno move a fase")}
+            data-tutorial={`step-${s}`}
+            title={explain ? stepExplanation(s) : canMove ? tr("Marcar {0} — só o marcador muda", [TABLE_STEP_LABEL[s]]) : tr("Só quem está no turno move a fase")}
             disabled={!canMove}
             onClick={() => onSet(s)}
           >

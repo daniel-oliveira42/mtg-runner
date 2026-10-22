@@ -9,7 +9,7 @@ import { LinearBot, RandomController } from '@mtg-runner/ai';
 import { parsePolicy } from './autoPass';
 import { Host } from './host';
 import type { FromWorker, ToWorker } from './protocol';
-import { prepareTraining } from './onboarding';
+import { prepareTraining, type CourseId } from './onboarding';
 
 let viewer: Seat | 'god' = 0;
 const bots = new Map<Seat, PlayerController>();
@@ -18,7 +18,7 @@ const post = (m: FromWorker) => (self as unknown as Worker).postMessage(m);
 const host = new Host();
 host.connect(viewer, post);
 
-self.onmessage = async (ev: MessageEvent<ToWorker & { training?: boolean }>) => {
+self.onmessage = async (ev: MessageEvent<ToWorker & { training?: CourseId }>) => {
   const m = ev.data;
   switch (m.type) {
     case 'create':
@@ -27,7 +27,7 @@ self.onmessage = async (ev: MessageEvent<ToWorker & { training?: boolean }>) => 
       if (!m.training) host.connect(viewer, post);
       await host.create(m.config);
       if (m.training) {
-        await prepareTraining(host);
+        await prepareTraining(host, m.training);
         host.connect(viewer, post);
       }
       return;

@@ -29,12 +29,12 @@ import { BUNDLES } from './game/setup';
 import { deckCard } from './game/deckGallery';
 import { useMediaQuery } from './ui/useMediaQuery';
 import { OnboardingInvite, TrainingGuide } from './ui/Onboarding';
-import { dismissOnboarding, onboardingDismissed } from './game/onboarding';
+import { dismissOnboarding, onboardingDismissed, type CourseId } from './game/onboarding';
 import { buildClientInvite, clearLocationInvite, parseLocationInvite, saveClaimedSeat } from './game/onlineInvite';
 import { requestNextGame, seatOfGameUrl } from './game/nextGame';
 import { useLanguage } from './i18n';
 import { installTurnAudioUnlock } from './game/turnAlerts';
-import { getSettings, subscribeSettings } from './game/settings';
+import { getSettings, subscribeSettings, updateSettings } from './game/settings';
 import { activePlayerVista } from './ui/vistaKeys';
 
 /** matches the sidebar-drawer breakpoint in styles.css */
@@ -50,6 +50,7 @@ export function App() {
   const language = useLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const [tutorialOpen, setTutorialOpen] = useState(() => !onboardingDismissed() && !parseLocationInvite(window.location.href));
+  const [tutorialCourse, setTutorialCourse] = useState<CourseId>('mesa');
   const [source, setSource] = useState<TableSource | null>(null);
   // where that table started from in the lobby: leaving it lands back there (the Oficina reopens the deck)
   const [returnTo, setReturnTo] = useState<LobbyReturn | undefined>();
@@ -171,11 +172,13 @@ export function App() {
   const askNextGame = useCallback(() => requestNextGame(networkUrl ?? ''), [networkUrl]);
 
   const closeTutorial = () => { dismissOnboarding(); setTutorialOpen(false); };
-  const openTutorial = () => { setManual(false); setHelp(false); setSettingsOpen(false); setTutorialOpen(true); };
-  const startTutorial = () => {
+  const openTutorial = (course: CourseId = 'mesa') => { setManual(false); setHelp(false); setSettingsOpen(false); setTutorialCourse(course); setTutorialOpen(true); };
+  const startTutorial = (course: CourseId = tutorialCourse) => {
     closeTutorial();
-    chooseSource({ mode: 'solo', yourDeckIndex: 0, training: true, trainingRun: 0 });
+    chooseSource({ mode: 'solo', yourDeckIndex: 0, training: true, trainingRun: 0, trainingCourse: course });
   };
+  /** "Estou aprendendo Magic": the learner mode on, then the turn course */
+  const startLearning = () => { updateSettings({ rulesAssistant: true }); startTutorial('turno'); };
 
   const requestRestart = async () => {
     // a goldfish is a long solo test: one stray click would throw the board away (after the end there is none to lose)
@@ -273,8 +276,8 @@ export function App() {
           onHelp={toggleHelp}
         />
         {settingsOpen && <SettingsPanel onClose={closeSettings} onTutorial={openTutorial} />}
-        {help && <HelpPanel onClose={closeHelp} onTutorial={openTutorial} tableMode />}
-        {tutorialOpen && <OnboardingInvite inGame={false} onClose={closeTutorial} onStart={startTutorial} />}
+        {help && <HelpPanel onClose={closeHelp} onTutorial={() => openTutorial('mesa')} tableMode />}
+        {tutorialOpen && <OnboardingInvite inGame={false} course={tutorialCourse} onClose={closeTutorial} onStart={() => startTutorial()} onLearn={startLearning} />}
         {report}
         {news}
       </>
@@ -290,7 +293,7 @@ export function App() {
 
   return (
     <div className={training ? 'training-session' : 'app-shell'}>
-      {training && <TrainingGuide table={table} onExit={leaveTable} onReset={() => {
+      {training && <TrainingGuide table={table} course={source.mode === 'solo' ? source.trainingCourse : undefined} onExit={leaveTable} onReset={() => {
         setManual(false); setHelp(false); setSettingsOpen(false);
         setSource(s => s?.mode === 'solo' ? { ...s, trainingRun: (s.trainingRun ?? 0) + 1 } : s);
       }} />}
@@ -359,9 +362,9 @@ export function App() {
           } : undefined}
         />
       )}
-      {help && <HelpPanel onClose={closeHelp} onTutorial={openTutorial} tableMode={view?.play === 'table'} />}
+      {help && <HelpPanel onClose={closeHelp} onTutorial={() => openTutorial('mesa')} tableMode={view?.play === 'table'} />}
       {settingsOpen && <SettingsPanel onClose={closeSettings} onTutorial={openTutorial} />}
-      {tutorialOpen && <OnboardingInvite inGame onClose={closeTutorial} onStart={startTutorial} />}
+      {tutorialOpen && <OnboardingInvite inGame course={tutorialCourse} onClose={closeTutorial} onStart={() => startTutorial()} />}
       {report}
       {news}
     </div>

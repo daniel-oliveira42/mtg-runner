@@ -63,6 +63,17 @@ describe('loadSettings / saveSettings', () => {
     }
   });
 
+  it('keeps the rules assistant off unless it was turned on', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    expect(loadSettings().rulesAssistant).toBe(false);
+    for (const rulesAssistant of [undefined, 'true', 1, null]) {
+      localStorage.setItem('mtg-runner:settings', JSON.stringify({ rulesAssistant }));
+      expect(loadSettings().rulesAssistant).toBe(false);
+    }
+    saveSettings({ ...DEFAULT_SETTINGS, rulesAssistant: true });
+    expect(loadSettings().rulesAssistant).toBe(true);
+  });
+
   it('degrades to defaults / no-op when storage throws', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => {

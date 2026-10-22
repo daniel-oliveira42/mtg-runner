@@ -171,7 +171,7 @@ export function ManualPanel({ table, view, deckTokens = [], deckEmblems = [], ed
               <span key={p.seat} className="manual__group" data-hue={p.seat}>
                 <b>{p.name}</b>
                 <PanelLife table={table} seat={p.seat} name={p.name} life={p.life} />
-                <button onClick={() => table.adjustLife(p.seat, -amount)}>−{amount}</button>
+                <button onClick={() => table.adjustLife(p.seat, -amount)} data-tutorial={`life-loss-${p.seat}`}>−{amount}</button>
                 <button onClick={() => table.adjustLife(p.seat, amount)}>+{amount}</button>
               </span>
             ))}

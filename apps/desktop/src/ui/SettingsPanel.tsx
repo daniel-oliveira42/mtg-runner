@@ -6,12 +6,14 @@ import { tr } from '../i18n';
  * any of it. Same Dialog.tsx shell as the help.
  */
 import { useSyncExternalStore } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { GraduationCap, RotateCcw } from 'lucide-react';
 import { Dialog } from './Dialog';
 import { LanguagePicker } from './Onboarding';
 import { NicknameField } from './NicknameField';
 import { TurnAlertSettings } from './TurnAlertSettings';
 import { KeysSettings } from './KeysSettings';
+import { restoreHints, seenHints, subscribeSeenHints } from '../game/rulesHints';
+import type { CourseId } from '../game/onboarding';
 import {
   getSettings,
   subscribeSettings,
@@ -90,8 +92,9 @@ function SettingSeg<T extends string>({ label, options, value, onPick }: {
   );
 }
 
-export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; onTutorial?: () => void }) {
+export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; onTutorial?: (course: CourseId) => void }) {
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
+  const seen = useSyncExternalStore(subscribeSeenHints, seenHints);
 
   return (
     <Dialog title={tr("Configurações")} eyebrow={tr("Só neste aparelho")} className="settings-modal" onClose={onClose}>
@@ -199,11 +202,22 @@ export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; on
             ))}
           </div>
         </section>
-        {onTutorial && <section className="help-section settings-learning">
+        <section className="help-section settings-learning">
           <h3 className="help-section__title">{tr("Ajuda e aprendizado")}</h3>
-          <p className="settings-section__hint">{tr("Pratique os controles numa mesa local. Você pode repetir o treino quando quiser.")}</p>
-          <button type="button" className="btn-ghost settings-learning__button" onClick={onTutorial}><RotateCcw size={15} />{tr("Refazer tutorial")}</button>
-        </section>}
+          <label className="settings-option">
+            <input type="checkbox" checked={settings.rulesAssistant} onChange={(e) => updateSettings({ rulesAssistant: e.target.checked })} />
+            <span>{tr("Assistente de regras")}</span>
+          </label>
+          <p className="settings-section__hint">{tr("Para quem está aprendendo Magic: uma dica na sua barra de jogador explica a fase atual, a pilha e o combate. Não muda nada para os outros jogadores.")}</p>
+          {settings.rulesAssistant && seen.size > 0 && <button type="button" className="btn-ghost settings-learning__button" onClick={restoreHints}><RotateCcw size={15} />{tr("Mostrar de novo as dicas dispensadas")}</button>}
+          {onTutorial && <>
+            <p className="settings-section__hint">{tr("Pratique numa mesa local. Você pode repetir o treino quando quiser.")}</p>
+            <div className="settings-learning__row">
+              <button type="button" className="btn-ghost settings-learning__button" onClick={() => onTutorial('mesa')}><RotateCcw size={15} />{tr("Refazer tutorial")}</button>
+              <button type="button" className="btn-ghost settings-learning__button" onClick={() => onTutorial('turno')}><GraduationCap size={15} />{tr("Aprenda a jogar")}</button>
+            </div>
+          </>}
+        </section>
       </div>
     </Dialog>
   );
