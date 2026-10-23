@@ -46,4 +46,17 @@ describe('lobby terminal expiration', () => {
     expect(lifetime.retryClose(4409, 'replaced')).toBe(false);
     expect(expired).not.toHaveBeenCalled();
   });
+
+  it('skips polling while the tab is hidden and picks it up when it shows again', () => {
+    const poll = vi.fn();
+    let hidden = true;
+    const lifetime = new LobbyLifetime(vi.fn());
+    lifetime.startPolling(poll, 5000, () => hidden);
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(poll).not.toHaveBeenCalled();
+    hidden = false;
+    vi.advanceTimersByTime(5000);
+    expect(poll).toHaveBeenCalledOnce();
+    lifetime.stop();
+  });
 });
