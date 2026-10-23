@@ -5,7 +5,7 @@ import {
 } from '@mtg-runner/engine';
 import {
   DEFAULT_YIELD, Host, interruptsSkipAhead, parsePolicy, reachedSkipAhead, wirePolicy,
-  type FromWorker, type SkipAhead, type SkipAheadMode, type YieldPolicy,
+  type FromWorker, type HostSnapshot, type SkipAhead, type SkipAheadMode, type YieldPolicy,
 } from '@mtg-runner/host';
 import { atStep, mono, multiplayerConfig, passUntil, place, start } from '../../engine/test/helpers';
 
@@ -358,5 +358,53 @@ describe('skip-ahead lifecycle', () => {
     expect(parsePolicy({ fullControl: false, passTurn: false, stops: [] }).skipAhead).toBeUndefined();
     expect(parsePolicy({ ...wirePolicy(command), skipAhead: { ...command.skipAhead!, mode: 'bogus' as SkipAheadMode } }).skipAhead).toBeUndefined();
     expect(parsePolicy({ ...wirePolicy(command), passTurn: true }).skipAhead).toBeUndefined();
+  });
+
+  it('refuses a command identity longer than a client sends', async () => {
+    const { host } = await table();
+    const wire = wirePolicy({ ...armed(host, 'endOfTurn', '0b7f5a1e-3c2d-4e5f-8a9b-1c2d3e4f5a6b'), holdOnce: true });
+    expect(parsePolicy(wire).skipAhead).toEqual(wire.skipAhead);
+    expect(parsePolicy({ ...wire, skipAhead: { ...wire.skipAhead!, id: 'x'.repeat(64) } }).skipAhead?.id).toHaveLength(64);
+    const oversized = { ...wire, skipAhead: { ...wire.skipAhead!, id: 'x'.repeat(65) } };
+    expect(parsePolicy(oversized).skipAhead).toBeUndefined();
+    host.setPolicy(0, parsePolicy(oversized));
+    await host.resume();
+    expect(host.getState()!.turn.step).toBe('main2');
+    expect(policy(host).skipAhead).toBeUndefined();
+    expect(host.snapshot()!.skipAheadSeen).toEqual([]);
+  });
+
+  it('keeps only the most recent identities, so a flood of them cannot grow the snapshot', async () => {
+    const { host } = await table();
+    const command = armed(host, 'endOfTurn');
+    host.setPolicy(0, command);
+    await host.resume();
+    const pending = host.getState()!.pending!.id;
+    const stale = (id: string): YieldPolicy => {
+      const p = armed(host, 'endOfTurn', id);
+      return { ...p, skipAhead: { ...p.skipAhead!, decisionId: pending + 1 } };
+    };
+    const seen = () => host.snapshot()!.skipAheadSeen!.find((s) => s.seat === 0)!.ids;
+    for (let i = 1; i < Host.SKIP_AHEAD_SEEN_CAP; i++) host.setPolicy(0, stale(`stale-${i}`));
+    expect(seen()).toHaveLength(Host.SKIP_AHEAD_SEEN_CAP);
+    // Still among the most recent: the completed command cannot rearm.
+    host.setPolicy(0, command);
+    await host.resume();
+    expect(host.getState()!.pending!.id).toBe(pending);
+    expect(policy(host).skipAhead).toBeUndefined();
+    for (let i = 0; i < 5000; i++) host.setPolicy(0, stale(`flood-${i}`));
+    expect(seen()).toHaveLength(Host.SKIP_AHEAD_SEEN_CAP);
+    expect(seen().at(-1)).toBe('flood-4999');
+    expect(seen()).not.toContain('command');
+  });
+
+  it('restores at most the cap of identities, without any longer than a client sends', async () => {
+    const { host } = await table();
+    const snap = JSON.parse(JSON.stringify(host.snapshot())) as HostSnapshot;
+    const ids = Array.from({ length: Host.SKIP_AHEAD_SEEN_CAP * 2 }, (_, i) => `old-${i}`);
+    snap.skipAheadSeen = [{ seat: 0, ids: [...ids, 'x'.repeat(65)] }];
+    const restored = new Host({ bots: new Map([[1, passiveBot]]) });
+    restored.restore(snap);
+    expect(restored.snapshot()!.skipAheadSeen).toEqual([{ seat: 0, ids: ids.slice(-Host.SKIP_AHEAD_SEEN_CAP) }]);
   });
 });

@@ -22,7 +22,7 @@ import {
   type Seat,
   type StepResult,
 } from '@mtg-runner/engine';
-import { DEFAULT_YIELD, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
+import { DEFAULT_YIELD, SKIP_AHEAD_ID_MAX, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
 import type { AwayOp, FromWorker, PingTarget, RestartRequest, RewindAnchor, RewindOutcome, ViewStep } from './protocol';
 import { applyUndo, diffState, type Patch } from './undoPatches';
@@ -125,6 +125,12 @@ export class Host {
   /** turn number when passTurn was armed — F6 lasts until a later turn's main 1 */
   private readonly passTurnFromTurn = new Map<Seat, number>();
   private readonly skipAheadSeen = new Map<Seat, Set<string>>();
+  /**
+   * Identities kept per seat, newest last; older ones are forgotten. Only a
+   * recent command can still arrive late, and every one a client sends is
+   * written into each snapshot, so the set must not grow with the game.
+   */
+  static readonly SKIP_AHEAD_SEEN_CAP = 256;
   private defaultFullControl: boolean;
   private readonly sinks = new Map<Seat | 'god', Sink>();
   /** Human seats that have held a sink at least once this game. */
@@ -339,7 +345,7 @@ export class Host {
         this.broadcast(this.skipAheadStatus(seat, skip.id));
         return;
       }
-      ids.add(skip.id);
+      Host.rememberSkipAhead(ids, skip.id);
       const pending = this.state?.pending;
       if (!pending || pending.kind !== 'priority' || pending.seat !== seat
         || pending.id !== skip.decisionId || this.state?.turn.number !== skip.fromTurn) {
@@ -362,6 +368,15 @@ export class Host {
       // next own main 1 when a duplicate options arrives after the first F6
       // drive returned (Strict Mode posts twice; LinearBot is sync).
       this.passTurnFromTurn.set(seat, policy.passTurnFrom ?? this.state?.turn.number ?? 0);
+    }
+  }
+
+  /** Set order is insertion order: past SKIP_AHEAD_SEEN_CAP the oldest identity goes first. */
+  private static rememberSkipAhead(ids: Set<string>, id: string): void {
+    ids.add(id);
+    for (const old of ids) {
+      if (ids.size <= Host.SKIP_AHEAD_SEEN_CAP) return;
+      ids.delete(old);
     }
   }
 
@@ -574,11 +589,14 @@ export class Host {
     this.policies.clear();
     for (const { seat, policy } of snap.policies) this.policies.set(seat, parsePolicy(policy));
     this.skipAheadSeen.clear();
-    for (const { seat, ids } of snap.skipAheadSeen ?? []) this.skipAheadSeen.set(seat, new Set(ids));
+    // A snapshot from before the caps may carry more, and longer, identities than a client can send now.
+    for (const { seat, ids } of snap.skipAheadSeen ?? []) {
+      this.skipAheadSeen.set(seat, new Set(ids.filter((id) => id.length <= SKIP_AHEAD_ID_MAX).slice(-Host.SKIP_AHEAD_SEEN_CAP)));
+    }
     for (const [seat, policy] of this.policies) {
       if (!policy.skipAhead) continue;
       const ids = this.skipAheadSeen.get(seat) ?? new Set<string>();
-      ids.add(policy.skipAhead.id);
+      Host.rememberSkipAhead(ids, policy.skipAhead.id);
       this.skipAheadSeen.set(seat, ids);
     }
     this.passTurnFromTurn.clear();
