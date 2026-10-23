@@ -63,6 +63,8 @@ describe('the edge deploy filter in CI', () => {
   it('diffs from the last green run, not from a push whose run may never have deployed', () => {
     expect(ci).not.toMatch(/git diff[^\n]*github\.event\.before/);
     expect(ci).toMatch(/status=success/);
+    // the release notes start where the deploy diff does
+    expect(ci).toMatch(/BEFORE_SHA: \$\{\{ needs\.edge-paths\.outputs\.base \|\| github\.event\.before \}\}/);
     // a push to develop is never cancelled mid-deploy; only PR checks are
     expect(ci).toMatch(/cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
   });

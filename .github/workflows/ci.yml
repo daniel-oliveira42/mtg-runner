@@ -51,6 +51,7 @@ jobs:
       contents: read
     outputs:
       deploy: ${{ steps.detect.outputs.deploy }}
+      base: ${{ steps.detect.outputs.base }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,6 +72,7 @@ jobs:
             exit 0
           fi
           echo "Diffing from last green run at $BASE."
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
           CHANGED=$(git diff --name-only "$BASE" "${{ github.sha }}")
           if printf '%s\n' "$CHANGED" | grep -qE "$PATTERN"; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
@@ -133,7 +135,9 @@ jobs:
       - name: Announce release and update changelog.json
         run: pnpm announce
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          # same base as the deploy: a push whose run was dropped while pending
+          # still gets its notes announced by the next one
+          BEFORE_SHA: ${{ needs.edge-paths.outputs.base || github.event.before }}
           SHA: ${{ github.sha }}
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}
           RELEASE_SECRET: ${{ secrets.RELEASE_SECRET }}

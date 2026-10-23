@@ -23,7 +23,6 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
    - Aba aberta antes de um deploy do Pages pede o worker de rede pelo hash antigo, e o Pages serve só os arquivos da publicação atual (conferir numa prévia). Sem `onerror` no worker, a mesa fica parada sem aviso. Proposta: recarregar uma vez em erro de chunk ou de worker (o token volta pelo `localStorage`).
    - Snapshot que não restaura: o construtor do `Room` lança, toda chamada à sala falha, o alarme desiste e o storage fica para sempre. Proposta: capturar, logar, fechar com `1011` e uma cópia própria no cliente, e manter o storage para um deploy corrigir.
    - `pnpm cards:sync-d1` regrava a base inteira e pode passar das 100 mil linhas escritas por dia do D1 Free; conferir no painel antes do próximo import.
-   - `announce` lê as notas desde `github.event.before`: um run de push descartado enquanto pendente leva as notas dele junto.
 
 ## Fora do caminho
 
