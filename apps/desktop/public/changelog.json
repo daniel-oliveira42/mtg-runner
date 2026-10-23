@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.120+8c7b27d",
+    "date": "2026-10-23T21:08:04.954Z",
+    "highlights": [
+      "Enhance user identity handling with profile picture support and improve nickname settings"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.119+50d76a0",
     "date": "2026-10-23T20:46:06.659Z",
     "highlights": [
@@ -250,13 +258,5 @@
       "Add development mode styles and notices for join card and play mode picker"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.90+6d23f17",
-    "date": "2026-10-20T05:33:51.122Z",
-    "highlights": [],
-    "fixes": [
-      "Sair de uma partida online limpa o endereço da sala, e recarregar a página não volta mais para ela"
-    ]
   }
 ]
