@@ -13,7 +13,7 @@
  * Best-effort throughout: a quiet Discord never fails the request, because
  * the caller (the CI script) still needs to write `changelog.json` either way.
  */
-import { allowedMentions, threadIdOf } from './discord';
+import { allowedMentions, isStarterFor, threadIdOf } from './discord';
 import { edgeLog } from './log';
 
 export interface ReleaseEnv {
@@ -184,6 +184,7 @@ export async function postNovidades(env: ReleaseEnv, req: ReleaseRequest): Promi
 
 interface ClosedIssue {
   number: number;
+  url: string;
   body: string;
 }
 
@@ -193,8 +194,8 @@ async function searchClosedSince(env: ReleaseEnv, since: string): Promise<Closed
     headers: githubHeaders(env.GITHUB_TOKEN!),
   });
   if (!res.ok) throw new Error(`github search ${res.status}`);
-  const data = (await res.json()) as { items?: { number: number; body?: string | null }[] };
-  return (data.items ?? []).map((i) => ({ number: i.number, body: i.body ?? '' }));
+  const data = (await res.json()) as { items?: { number: number; html_url?: string; body?: string | null }[] };
+  return (data.items ?? []).map((i) => ({ number: i.number, url: i.html_url ?? '', body: i.body ?? '' }));
 }
 
 function safeParseMap(raw: string): Record<string, string> | null {
@@ -217,10 +218,22 @@ function reporterMention(env: ReleaseEnv, body: string): { text: string; userId?
   return id ? { text: `valeu, <@${id}>`, userId: id } : { text: `valeu, **${name}**` };
 }
 
-/** Comment + retag one thread. Best-effort: a failure here still lets the loop continue. */
-async function notifyThread(env: ReleaseEnv, threadId: string, req: ReleaseRequest, body: string): Promise<boolean> {
+/**
+ * Comment + retag one thread. Best-effort: a failure here still lets the loop continue.
+ * Only when the thread's starter message is the post `createThread` wrote for
+ * this very issue — a backlink read from the body is never trusted on its own.
+ */
+async function notifyThread(env: ReleaseEnv, threadId: string, req: ReleaseRequest, issue: ClosedIssue): Promise<boolean> {
   try {
-    const thanks = reporterMention(env, body);
+    const starter = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages/${threadId}`, {
+      headers: discordHeaders(env.DISCORD_BOT_TOKEN!),
+    });
+    const starterContent = starter.ok ? ((await starter.json()) as { content?: unknown }).content : undefined;
+    if (!isStarterFor(starterContent, issue.url)) {
+      edgeLog('release.thread-mismatch', { threadId, status: starter.status });
+      return false;
+    }
+    const thanks = reporterMention(env, issue.body);
     const content = `✅ corrigido em \`${displayVersion(req.version)}\` — ${thanks.text}!`;
     const res = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages`, {
       method: 'POST',
@@ -265,7 +278,7 @@ export async function closeReportedIssues(env: ReleaseEnv, req: ReleaseRequest):
   for (const issue of issues) {
     const threadId = threadIdOf(issue.body);
     const notified =
-      threadId !== null && !!env.DISCORD_BOT_TOKEN ? await notifyThread(env, threadId, req, issue.body) : false;
+      threadId !== null && !!env.DISCORD_BOT_TOKEN ? await notifyThread(env, threadId, req, issue) : false;
     results.push({ issueNumber: issue.number, threadId, notified });
   }
   return results;

@@ -55,3 +55,20 @@ export function stripThreadMarkers(text: string): string {
 export function allowedMentions(users: string[] = []): { parse: never[]; users: string[] } {
   return { parse: [], users };
 }
+
+/**
+ * Last line of the starter post `createThread` writes: it names the one issue
+ * the forum thread was opened for. A backlink sits in an issue body the player
+ * wrote most of, so `/release` and the vote tally read this line back before
+ * trusting that a backlinked thread belongs to the issue at hand.
+ */
+export function issueLinkLine(issueUrl: string): string {
+  return `acompanhe em ${issueUrl}`;
+}
+
+/** Whether a starter message was written for exactly this issue — `/issues/2` never matches `/issues/20`. */
+export function isStarterFor(content: unknown, issueUrl: string): boolean {
+  if (typeof content !== 'string' || !issueUrl) return false;
+  const last = content.trimEnd().split('\n').pop() ?? '';
+  return last.trim() === issueLinkLine(issueUrl);
+}
