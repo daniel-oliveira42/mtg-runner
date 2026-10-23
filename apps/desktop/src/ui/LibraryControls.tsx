@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Action, PlayerView, Seat } from '@mtg-runner/engine';
 import type { Table } from '../game/useTable';
 import { canLookLibrary, canLookOtherLibrary, lookCount } from './manualLibrary';
+import { EditableNumber } from './EditableNumber';
 
 /**
  * The same library actions are offered by the zone chip and the manual kit.
@@ -26,7 +27,8 @@ export function LibraryControls({ table, view, player = table.youSeat, onClose }
     <div className="manual__row">
       <span className="manual__stepper">
         <button type="button" aria-label={tr("menos cartas")} disabled={count <= 1} onClick={() => setCount(Math.max(1, count - 1))}>−</button>
-        <b>{count}</b>
+        <EditableNumber value={count} min={1} label={tr("Quantidade")}
+          onCommit={(n) => setCount(Math.min(20, n))} />
         <button type="button" aria-label={tr("mais cartas")} disabled={count >= 20} onClick={() => setCount(Math.min(20, count + 1))}>+</button>
         <span>{tr("cartas")}</span>
       </span>
