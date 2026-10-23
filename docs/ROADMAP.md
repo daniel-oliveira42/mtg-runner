@@ -8,7 +8,7 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
 - Mesa de 4 assentos, kit manual, yield no turno alheio, rewind dentro do turno corrente.
 - Online: Durable Object, sala de espera, reconexão que sobrevive a deploy. LAN removida.
 - Decks: bundles no cliente; import de decklist por texto no online (D1) com arte da impressão anotada; fichas com arte; sete decks dos amigos scriptados ou com atalho.
-- Feedback: issue no GitHub, thread no Discord, changelog no app, votos por reação.
+- Feedback: issue no GitHub, thread no Discord, changelog no app, 👍 do bot na thread de cada relato.
 - Modo mesa (`play: 'table'`): mesa à mão no estilo EDHPlay, só humanos, escolhida no lobby; Goldfish local de um assento para testar o deck.
 
 ## Em aberto
@@ -18,6 +18,9 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
 3. **Undo além do turno.** O desfazer (`Host.requestRewind`) cobre o turno corrente e já sobrevive a hibernação e a deploy (o anel vai para o armazenamento do DO como patches inversos). Falta atravessar a passagem do turno.
 4. **Replay pelo log de ações + seed.** Reconexão já devolve a projeção atual. Replay e recuperação se o próprio Durable Object morrer de vez ainda não existem.
 5. **Mana que sobrou.** Phyrexiano/snow em custo; fonte com sacrifício ou híbrido (Lotus Petal, Treasure); quantidade computada (Cabal Coffers, Nykthos). Cada um atualiza `docs/CONTRACTS.md`. O pool flutuante já deixa o humano creditar o pip.
+6. **Infra em aberto.** O que a revisão de infraestrutura deixou para decisão ou para o painel.
+   - O Pages publica o cliente pela integração Git, sem esperar o CI nem o deploy do edge. Publicar pelo CI depois do `deploy-edge` exige desligar no painel o deploy automático de produção (mantendo as prévias) e um token do Actions com permissão de Pages.
+   - O primeiro `pnpm cards:sync-d1` de cada máquina ainda manda a base inteira; conferir no painel do D1 se ele cabe nas 100 mil linhas escritas por dia.
 
 ## Fora do caminho
 

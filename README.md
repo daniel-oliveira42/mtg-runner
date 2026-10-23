@@ -38,7 +38,7 @@ pnpm cards:tokens                    # arte das fichas curadas
 pnpm cards:script                    # instala os scripts; recusa oracle divergente ou script ilegal
 pnpm cards:deck                      # bundles dos decks/*.txt
 pnpm cards:deck decks/<nome>.txt     # um deck só
-pnpm cards:sync-d1 --remote          # depois de um import novo, senão decklist colada falha
+pnpm cards:sync-d1 --remote          # depois de um import novo, senão decklist colada falha; só manda o que mudou (--full manda tudo)
 ```
 
 ### Catálogo local

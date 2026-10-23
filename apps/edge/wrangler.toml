@@ -47,6 +47,7 @@ new_sqlite_classes = ["Room"]
 tag = "v2"
 new_sqlite_classes = ["Limiter"]
 
-# V1.6 fase 3 (ADR-047): soma reações 👍 em votos:N + ranking fixado em #relatos.
+# The vote tally cron (ADR-047) is gone. An empty list is what makes
+# `wrangler deploy` remove the schedule; leaving [triggers] out keeps it.
 [triggers]
-crons = ["*/30 * * * *"]
+crons = []

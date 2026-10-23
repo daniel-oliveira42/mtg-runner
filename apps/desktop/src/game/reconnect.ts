@@ -38,8 +38,8 @@ export function isTerminalClose(code: number, reason: string): boolean {
 }
 
 /**
- * Turns a close reason into copy a non-technical player can read. `replaced`
- * and `room expired` are raw protocol tokens (room.ts/ADR-050), never meant
+ * Turns a close reason into copy a non-technical player can read. `replaced`,
+ * `room expired`, `save failed` and `room unavailable` are raw protocol tokens (room.ts/ADR-050), never meant
  * for the player's eyes; an empty reason means the client only has the raw
  * WebSocket close `code`, which is even less meaningful to show.
  */
@@ -47,6 +47,8 @@ export function reasonCopy(reason: string): string {
   if (reason === 'replaced') return tr("outra aba ou dispositivo assumiu este assento");
   if (reason === 'room expired') return tr("a sala expirou");
   if (reason === 'next game') return tr("a mesa voltou para a sala de espera");
+  if (reason === 'save failed') return tr("a sala não conseguiu salvar a última jogada e voltou à anterior");
+  if (reason === 'room unavailable') return tr("a sala não carregou; tente de novo daqui a pouco");
   if (reason) return reason;
   return tr("a conexão caiu");
 }

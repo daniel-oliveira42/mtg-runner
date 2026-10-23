@@ -37,6 +37,7 @@ export async function resolveDeckOnEdge(decklistText: string, fetchImpl: typeof 
     return { ok: false, get error() { return tr("O servidor não conhece estas cartas:"); }, missing: body.missing };
   }
   if (body.error === 'empty') return { ok: false, get error() { return tr("O deck está vazio."); } };
+  if (body.error === 'too-large') return { ok: false, get error() { return tr("A lista passa de 120 cartas; um deck de Commander tem 100. Confira as quantidades ou se colou a coleção inteira."); } };
   if (body.error === 'unconfigured') return { ok: false, get error() { return tr("O servidor ainda não tem o banco de cartas configurado."); } };
   // a proxy in front of a Worker that isn't up answers 502–504
   if (res.status >= 502 && res.status <= 504) return { ok: false, error: offline() };

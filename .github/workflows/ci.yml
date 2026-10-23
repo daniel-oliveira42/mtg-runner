@@ -1,8 +1,9 @@
 # Checks on every PR; on push to develop also deploys the edge Worker when
-# edge-relevant paths change, so staging Pages and mtg-runner-edge stay in sync
-# (ADR-043). A deploy no longer drops live Durable Object rooms (I4, ADR-050) —
-# clients reconnect on their own. After a green push, `announce` posts to
-# #novidades and updates changelog.json (V1.6 fase 2, ADR-046).
+# edge-relevant paths changed since the last green run on develop, so staging
+# Pages and mtg-runner-edge stay in sync (ADR-043). A deploy no longer drops
+# live Durable Object rooms (I4, ADR-050) — clients reconnect on their own.
+# Pages builds every push by itself, outside this workflow. After a green push,
+# `announce` posts to #novidades and updates changelog.json (V1.6 fase 2, ADR-046).
 name: CI
 
 on:
@@ -11,9 +12,12 @@ on:
   push:
     branches: [develop]
 
+# A newer PR commit makes the older check moot. A push to develop is never
+# cancelled mid-deploy or mid-announce; GitHub may still drop a run that is
+# only pending, which is why edge-paths diffs from the last green run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -32,14 +36,22 @@ jobs:
           test -f "functions/api/edge/[[path]].ts"
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm test
 
-  # Wrangler bundles apps/edge plus workspace deps and the Commander JSON the
-  # Room imports from apps/desktop/src/decks (see apps/edge/src/bundles.ts).
+  # Wrangler bundles apps/edge plus its workspace deps (apps/edge/package.json)
+  # and the Commander JSON the Room imports from apps/desktop/src/decks (see
+  # apps/edge/src/bundles.ts). The base is the last green push run on develop:
+  # that commit's edge is known deployed, while `github.event.before` may be a
+  # push whose run was cancelled before it deployed.
   edge-paths:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       deploy: ${{ steps.detect.outputs.deploy }}
+      base: ${{ steps.detect.outputs.base }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,16 +59,21 @@ jobs:
       - id: detect
         name: Detect edge-relevant changes
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BEFORE="${{ github.event.before }}"
-          PATTERN='^(apps/edge/|packages/(engine|ai|host)/|apps/desktop/src/decks/|pnpm-lock\.yaml)'
-          if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then
+          PATTERN='^(apps/edge/|packages/(engine|ai|host|cards)/|apps/desktop/src/decks/|pnpm-lock\.yaml)'
+          BASE=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?branch=develop&event=push&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty' || true)
+          if [[ -z "$BASE" ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
-            echo "No previous SHA; will deploy."
+            echo "No green run to diff from; will deploy."
             exit 0
           fi
-          CHANGED=$(git diff --name-only "$BEFORE" "${{ github.sha }}" || true)
+          echo "Diffing from last green run at $BASE."
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          CHANGED=$(git diff --name-only "$BASE" "${{ github.sha }}")
           if printf '%s\n' "$CHANGED" | grep -qE "$PATTERN"; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
             echo "Edge-relevant paths changed; will deploy."
@@ -118,7 +135,9 @@ jobs:
       - name: Announce release and update changelog.json
         run: pnpm announce
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          # same base as the deploy: a push whose run was dropped while pending
+          # still gets its notes announced by the next one
+          BEFORE_SHA: ${{ needs.edge-paths.outputs.base || github.event.before }}
           SHA: ${{ github.sha }}
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}
           RELEASE_SECRET: ${{ secrets.RELEASE_SECRET }}

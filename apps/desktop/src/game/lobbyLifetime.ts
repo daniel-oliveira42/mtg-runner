@@ -1,5 +1,7 @@
 import { isTerminalClose } from './reconnect';
 
+const tabHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
 /** Own the lobby's background work so terminal responses also cancel queued retries. */
 export class LobbyLifetime {
   expired = false;
@@ -39,9 +41,13 @@ export class LobbyLifetime {
     }, ms);
   }
 
-  startPolling(fn: () => void, ms: number): void {
+  /**
+   * Repeats `fn` while the room lives. A hidden tab skips its turns: an invite
+   * left open behind other tabs would otherwise ask every few seconds for hours.
+   */
+  startPolling(fn: () => void, ms: number, hidden: () => boolean = tabHidden): void {
     this.stopPolling();
-    if (!this.expired) this.poll = setInterval(() => { if (!this.expired) fn(); }, ms);
+    if (!this.expired) this.poll = setInterval(() => { if (!this.expired && !hidden()) fn(); }, ms);
   }
 
   stopPolling(): void {

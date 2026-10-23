@@ -8,8 +8,13 @@ import type { PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 
 /** Freshness window for lastSeen (covers reconnect grace after lobby WS drop). */
 export const OCCUPANCY_MS = 45_000;
-/** After lobby WS close, keep the seat reserved this long for F5 reconnect. */
-export const LOBBY_GRACE_MS = 25_000;
+/**
+ * After lobby WS close, keep the seat reserved this long for F5 reconnect: a
+ * phone on a slow line can take longer than half a minute to load the app
+ * again. Longer than OCCUPANCY_MS, so the room counts a running grace as an
+ * occupied seat by itself (Room.heldLobbySeats).
+ */
+export const LOBBY_GRACE_MS = 60_000;
 export const ALL_SEATS: Seat[] = [0, 1, 2, 3];
 
 export type RoomPhase = 'lobby' | 'playing';

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { resolveDecklist, resolveResponse } from '../src/decklist';
+import { DECKLIST_MAX_CARDS, DECKLIST_MAX_CHARS, resolveDecklist, resolveResponse } from '../src/decklist';
 
 interface FakeRow {
   oracle_id: string;
@@ -147,6 +147,25 @@ describe('resolveDecklist', () => {
       error: 'missing',
       missing: ['Totally Fake Card', 'Another Fake One'],
     });
+  });
+
+  it('refuses a paste that is not a deck before asking D1 anything', async () => {
+    const untouched = { prepare: () => { throw new Error('D1 was asked'); }, batch: () => { throw new Error('D1 was asked'); } } as unknown as D1Database;
+    // a slipped count, a whole collection, a wall of text
+    const counted = `1 Capitã Inventada\n${DECKLIST_MAX_CARDS} Pântano Inventado`;
+    const collection = Array.from({ length: DECKLIST_MAX_CARDS + 1 }, (_, i) => `1 Carta Inventada ${i}`).join('\n');
+    const wall = `1 Carta Inventada\n// ${'x'.repeat(DECKLIST_MAX_CHARS)}`;
+    for (const text of [counted, collection, wall]) {
+      expect(await resolveDecklist(untouched, text)).toEqual({ ok: false, error: 'too-large' });
+    }
+    expect(resolveResponse({ ok: false, error: 'too-large' }).status).toBe(422);
+  });
+
+  it('still takes a full list with its commander and a few spare lines', async () => {
+    const forest = { oracleId: 'forest', name: 'Bosque Inventado', faces: [{ name: 'Bosque Inventado', types: ['Land'], subtypes: [], supertypes: ['Basic'], typeLine: 'Basic Land' }] };
+    const db = fakeD1({ 'bosque inventado': row({ oracleId: forest.oracleId, name: forest.name, definition: forest }) });
+    const result = await resolveDecklist(db, `${DECKLIST_MAX_CARDS} Bosque Inventado`);
+    expect(result.ok).toBe(true);
   });
 });
 

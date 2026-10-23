@@ -1,7 +1,10 @@
 /**
  * Sync `data/cards.sqlite` into the edge Worker's D1 database (V1.4 I1, ADR-054).
  *
- * `pnpm cards:sync-d1 [--remote] [--name <d1-db-name>]`
+ * `pnpm cards:sync-d1 [--remote] [--full] [--name <d1-db-name>]`
+ *
+ * After the first sync to a database, only cards that changed since the last
+ * one D1 accepted are sent (`scripts/d1Sync.ts`); `--full` sends everything.
  *
  * D1 is the "host's card database" for online decklist import (`apps/edge/src/
  * decklist.ts`) — Workers can't run `node:sqlite`, and `data/cards.sqlite`
@@ -19,17 +22,20 @@
  * and stay out of `cards`/`card_names`.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tokenOracleId, type CardDefinition, type FaceScript } from '@mtg-runner/engine';
 import { cardTokens } from '../packages/cards/src/cardTokens';
 import { curatedTokenArt, loadEmblemParts, loadTokenParts, openDatabase, type Db } from '../packages/cards/src/db';
 import { TOKEN_LAYOUTS } from '../packages/cards/src/import';
+import { sqlString, sqlValue, syncPlan, type CardRecord, type SyncManifest } from './d1Sync';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
 const OUT_PATH = resolve(ROOT, 'data/d1-sync.sql');
+/** What the last sync that D1 accepted sent, per target (d1Sync.ts). */
+const MANIFEST_PATH = resolve(ROOT, 'data/d1-sync.manifest.json');
 const EDGE_DIR = resolve(ROOT, 'apps/edge');
 const SCHEMA_PATH = resolve(EDGE_DIR, 'schema.sql');
 // D1 remote rejects a single SQL statement over 100_000 bytes (SQLITE_TOOBIG);
@@ -40,6 +46,7 @@ const isToken = (column: string) => `${column} IN (${TOKEN_LAYOUTS.map((l) => `'
 
 const args = process.argv.slice(2);
 const remote = args.includes('--remote');
+const full = args.includes('--full');
 const nameFlagIdx = args.indexOf('--name');
 const dbName = nameFlagIdx >= 0 ? args[nameFlagIdx + 1]! : 'mtg-runner-cards';
 
@@ -97,36 +104,25 @@ function loadScripts(db: Db): Map<string, { faceIndex: number; script: FaceScrip
   return byOracle;
 }
 
-function sqlString(s: string): string {
-  return `'${s.replace(/'/g, "''")}'`;
+/** The database the manifest belongs to: a new `database_id` starts over with a full sync. */
+function syncTarget(): string {
+  const toml = readFileSync(resolve(EDGE_DIR, 'wrangler.toml'), 'utf8');
+  const id = /database_id\s*=\s*"([^"]+)"/.exec(toml)?.[1] ?? '';
+  return `${remote ? 'remote' : 'local'}:${dbName}:${id}`;
 }
 
-function sqlValue(s: string | null): string {
-  return s === null ? 'NULL' : sqlString(s);
-}
-
-function chunkByBytes(items: string[], maxBytes: number): string[][] {
-  const out: string[][] = [];
-  let batch: string[] = [];
-  let batchBytes = 0;
-  for (const item of items) {
-    const itemBytes = Buffer.byteLength(item, 'utf8') + 2; // ",\n" join overhead
-    if (batch.length > 0 && batchBytes + itemBytes > maxBytes) {
-      out.push(batch);
-      batch = [];
-      batchBytes = 0;
-    }
-    batch.push(item);
-    batchBytes += itemBytes;
+function readManifests(): Record<string, SyncManifest> {
+  try {
+    return JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as Record<string, SyncManifest>;
+  } catch {
+    return {};
   }
-  if (batch.length > 0) out.push(batch);
-  return out;
 }
 
 function main(): void {
   if (!existsSync(DB_PATH)) throw new Error(`${DB_PATH} não existe — rode pnpm cards:import antes`);
   const db = openDatabase(DB_PATH);
-  let sql = '';
+  let plan: ReturnType<typeof syncPlan>;
   try {
     const scripts = loadScripts(db);
     const rows = loadRows(db);
@@ -134,10 +130,7 @@ function main(): void {
     const emblemParts = loadEmblemParts(db);
     const curated = curatedTokenArt(db);
 
-    const cardValues: string[] = [];
-    const nameValues: string[] = [];
-    const tokenValues: string[] = [];
-    const emblemValues: string[] = [];
+    const records: CardRecord[] = [];
     const seenNames = new Set<string>();
 
     for (const r of rows) {
@@ -150,52 +143,42 @@ function main(): void {
       const isLand = face0?.types.includes('Land') ?? false;
       const scripted = r.hasScript && !face0?.script?.manualOnly;
 
-      cardValues.push(
-        `(${sqlString(r.oracleId)}, ${sqlString(r.name)}, ${sqlString(JSON.stringify(def))}, ` +
+      const record: CardRecord = {
+        oracleId: r.oracleId,
+        card:
+          `(${sqlString(r.oracleId)}, ${sqlString(r.name)}, ${sqlString(JSON.stringify(def))}, ` +
           `${sqlValue(r.art)}, ${sqlValue(r.artBack)}, ${isLand ? 1 : 0}, ${scripted ? 1 : 0})`,
-      );
-
-      for (const t of cardTokens(def, parts.get(r.oracleId) ?? [], curated)) {
-        tokenValues.push(
-          `(${sqlString(r.oracleId)}, ${sqlString(tokenOracleId(t.spec))}, ${sqlString(JSON.stringify(t.spec))}, ${sqlValue(t.art ?? null)})`,
-        );
-      }
-
-      for (const e of emblemParts.get(r.oracleId) ?? []) {
-        emblemValues.push(`(${sqlString(r.oracleId)}, ${sqlString(e.spec.artId!)}, ${sqlString(JSON.stringify(e.spec))}, ${sqlValue(e.art ?? null)})`);
-      }
-
+        names: [],
+        tokens: cardTokens(def, parts.get(r.oracleId) ?? [], curated).map(
+          (t) => `(${sqlString(r.oracleId)}, ${sqlString(tokenOracleId(t.spec))}, ${sqlString(JSON.stringify(t.spec))}, ${sqlValue(t.art ?? null)})`,
+        ),
+        emblems: (emblemParts.get(r.oracleId) ?? []).map(
+          (e) => `(${sqlString(r.oracleId)}, ${sqlString(e.spec.artId!)}, ${sqlString(JSON.stringify(e.spec))}, ${sqlValue(e.art ?? null)})`,
+        ),
+      };
       for (const name of new Set([r.name, r.faceName])) {
         const key = name.toLowerCase();
         if (seenNames.has(key)) continue;
         seenNames.add(key);
-        nameValues.push(`(${sqlString(key)}, ${sqlString(r.oracleId)})`);
+        record.names.push(`(${sqlString(key)}, ${sqlString(r.oracleId)})`);
       }
+      records.push(record);
     }
 
-    for (const batch of chunkByBytes(cardValues, MAX_STATEMENT_BYTES)) {
-      sql += `INSERT OR REPLACE INTO cards (oracle_id, name, definition_json, art, art_back, is_land, scripted) VALUES\n${batch.join(',\n')};\n`;
-    }
-    for (const batch of chunkByBytes(nameValues, MAX_STATEMENT_BYTES)) {
-      sql += `INSERT OR REPLACE INTO card_names (name_lower, oracle_id) VALUES\n${batch.join(',\n')};\n`;
-    }
-    // Earlier syncs sent the curated token printings as cards a decklist could name.
-    for (const batch of chunkByBytes(loadTokenPrintingIds(db).map(sqlString), MAX_STATEMENT_BYTES / 2)) {
-      sql += `DELETE FROM card_names WHERE oracle_id IN (${batch.join(', ')});\n`;
-      sql += `DELETE FROM cards WHERE oracle_id IN (${batch.join(', ')});\n`;
-    }
-    // A card's token list can shrink (a script changed), so it is rewritten whole.
-    sql += 'DELETE FROM card_tokens;\n';
-    for (const batch of chunkByBytes(tokenValues, MAX_STATEMENT_BYTES)) {
-      sql += `INSERT OR REPLACE INTO card_tokens (oracle_id, token_id, spec_json, art) VALUES\n${batch.join(',\n')};\n`;
-    }
-    sql += 'DELETE FROM card_emblems;\n';
-    for (const batch of chunkByBytes(emblemValues, MAX_STATEMENT_BYTES)) {
-      sql += `INSERT OR REPLACE INTO card_emblems (oracle_id, emblem_id, spec_json, art) VALUES\n${batch.join(',\n')};\n`;
-    }
-
-    writeFileSync(OUT_PATH, sql);
-    console.log(`${rows.length} cartas, ${nameValues.length} nomes, ${tokenValues.length} fichas, ${emblemValues.length} emblemas → ${OUT_PATH}`);
+    const key = syncTarget();
+    plan = syncPlan(records, {
+      previous: readManifests()[key] ?? null,
+      target: key,
+      tokenPrintingIds: loadTokenPrintingIds(db),
+      maxStatementBytes: MAX_STATEMENT_BYTES,
+      full,
+    });
+    writeFileSync(OUT_PATH, plan.sql);
+    console.log(
+      plan.full
+        ? `sync completo: ${records.length} cartas → ${OUT_PATH}`
+        : `sync parcial: ${plan.changed} cartas mudaram, ${plan.removed} saíram, de ${records.length} → ${OUT_PATH}`,
+    );
   } finally {
     db.close();
   }
@@ -207,12 +190,18 @@ function main(): void {
     stdio: 'inherit',
     shell: true,
   });
-  console.log(`aplicando dados no D1 (${remote ? 'remote' : 'local'}: ${dbName})…`);
-  execFileSync('pnpm', ['exec', 'wrangler', 'd1', 'execute', dbName, target, `--file=${OUT_PATH}`], {
-    cwd: EDGE_DIR,
-    stdio: 'inherit',
-    shell: true,
-  });
+  if (plan.sql) {
+    console.log(`aplicando dados no D1 (${remote ? 'remote' : 'local'}: ${dbName})…`);
+    execFileSync('pnpm', ['exec', 'wrangler', 'd1', 'execute', dbName, target, `--file=${OUT_PATH}`], {
+      cwd: EDGE_DIR,
+      stdio: 'inherit',
+      shell: true,
+    });
+  } else {
+    console.log('nenhuma carta mudou desde o último sync.');
+  }
+  // only now does D1 hold what the manifest says it does
+  writeFileSync(MANIFEST_PATH, JSON.stringify({ ...readManifests(), [plan.manifest.target]: plan.manifest }) + '\n');
   console.log('ok.');
 }
 

@@ -63,6 +63,13 @@ describe('reasonCopy', () => {
     expect(reasonCopy('room expired')).toBe('a sala expirou');
   });
 
+  it('tells a rolled-back save and a room that did not load apart, and retries both', () => {
+    expect(reasonCopy('save failed')).toBe('a sala não conseguiu salvar a última jogada e voltou à anterior');
+    expect(reasonCopy('room unavailable')).toBe('a sala não carregou; tente de novo daqui a pouco');
+    expect(isTerminalClose(1011, 'save failed')).toBe(false);
+    expect(isTerminalClose(1011, 'room unavailable')).toBe(false);
+  });
+
   it('passes through any other non-empty reason unchanged', () => {
     expect(reasonCopy('erro de conexão com o host')).toBe('erro de conexão com o host');
     expect(reasonCopy('host encerrado')).toBe('host encerrado');

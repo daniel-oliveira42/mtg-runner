@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Action, CardId, GameEvent, ObjectId, PlayerView, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { AnimationQueue, type QueueSnapshot } from './animationQueue';
+import { tr } from '../i18n';
+import { reloadForNewBuild, sessionStore } from './staleBuild';
 import type { AwayOp, FromWorker, PingTarget, RewindAnchor, ToWorker } from './protocol';
 import type { RestartRequest } from '@mtg-runner/host';
 import { MAX_ATTEMPTS } from './reconnect';
@@ -357,7 +359,17 @@ export function useTable(source: TableSource | null): Table {
       if (notify && !(source.mode === 'solo' && source.training)) void turnAlerts.show(view.turn.number);
     };
 
+    // An error before the worker ever spoke is its file failing to load —
+    // after a Pages deploy, an old hash this tab still asks for.
+    let workerSpoke = false;
+    worker.onerror = () => {
+      if (workerSpoke) return;
+      if (!reloadForNewBuild(sessionStore(), Date.now(), () => window.location.reload())) {
+        setError(tr("A mesa não carregou. Recarregue a página."));
+      }
+    };
     worker.onmessage = (ev: MessageEvent<FromWorker>) => {
+      workerSpoke = true;
       const m = ev.data;
       if ((m.type === 'steps' || m.type === 'view') && m.view.viewer !== requestedViewer.current) return;
       switch (m.type) {
@@ -589,6 +601,7 @@ export function useTable(source: TableSource | null): Table {
     return () => {
       turnAlerts.dispose();
       worker.onmessage = null;
+      worker.onerror = null;
       worker.terminate();
       workerRef.current = null;
       for (const t of awayTimersRef.current.values()) clearTimeout(t);
