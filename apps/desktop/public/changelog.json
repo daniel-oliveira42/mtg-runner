@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.0.116+0ec47ab",
+    "date": "2026-10-23T14:23:13.001Z",
+    "highlights": [],
+    "fixes": [
+      "Outros sites não conseguem mais criar salas ou relatos em seu nome",
+      "Quem já foi eliminado não age mais por um jogador ausente",
+      "Um jogador não consegue mais impedir que a partida seja salva",
+      "Começar a partida enquanto alguém cola um deck não troca mais os assentos",
+      "O bot só comenta e conta votos no tópico do próprio relato",
+      "Só o CI consegue publicar as novidades pelo bot",
+      "Relatos não conseguem mais esconder um link para outro canal do Discord",
+      "Colar uma lista de deck malformada não congela mais a sala de espera",
+      "Revelar uma carta com dados inválidos não trava mais a mesa dos outros jogadores",
+      "Ninguém mais consegue prever o embaralhamento de uma partida online"
+    ]
+  },
+  {
     "version": "0.0.115+3bd1e86",
     "date": "2026-10-22T22:04:49.951Z",
     "highlights": [
@@ -235,13 +252,5 @@
       "Segurar Alt sobre uma carta dupla mostra as duas faces, sem precisar transformar"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.86+7c07cda",
-    "date": "2026-10-20T04:31:11.984Z",
-    "highlights": [],
-    "fixes": [
-      "Na mesa manual, a seta de uma carta rolada para fora do campo não some mais com erro"
-    ]
   }
 ]
