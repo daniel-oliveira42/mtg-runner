@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.0.117+bc15375",
+    "date": "2026-10-23T16:07:19.674Z",
+    "highlights": [],
+    "fixes": [
+      "Quem recarrega a página na sala de espera tem um minuto para voltar sem perder o assento nem o deck",
+      "Uma aba aberta antes de uma atualização recarrega sozinha em vez de deixar a mesa parada",
+      "Uma lista colada com mais de 120 cartas é recusada com aviso, em vez de pesar na sala",
+      "Se a sala não conseguir salvar uma jogada, a mesa volta à última salva e avisa todos",
+      "Uma pausa de até uma hora com todos desconectados não apaga mais a partida",
+      "Voltar a uma sala que já expirou mostra que a sala expirou, em vez de tentar reconectar"
+    ]
+  },
+  {
     "version": "0.0.116+0ec47ab",
     "date": "2026-10-23T14:23:13.001Z",
     "highlights": [],
@@ -244,13 +257,5 @@
     "fixes": [
       "Colar a decklist do Moxfield, do Archidekt ou com o comandante no topo separado por uma linha em branco já marca o comandante"
     ]
-  },
-  {
-    "version": "0.0.87+394734c",
-    "date": "2026-10-20T04:41:20.030Z",
-    "highlights": [
-      "Segurar Alt sobre uma carta dupla mostra as duas faces, sem precisar transformar"
-    ],
-    "fixes": []
   }
 ]
