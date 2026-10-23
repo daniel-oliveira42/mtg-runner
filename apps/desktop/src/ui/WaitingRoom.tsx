@@ -831,6 +831,8 @@ export function WaitingRoom({
                     tr("Import de decklist não está configurado nesta implantação.")
                   ) : deckError.error === 'empty' ? (
                     tr("Decklist vazia.")
+                  ) : deckError.error === 'too-large' ? (
+                    tr("A lista passa de 120 cartas; um deck de Commander tem 100. Confira as quantidades ou se colou a coleção inteira.")
                   ) : (
                     tr("Não deu pra resolver a decklist.")
                   )}

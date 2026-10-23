@@ -1084,6 +1084,7 @@ export const en = {
   "Land destruction builds character": "Land destruction builds character",
   "Isso gera trigger?": "Does that trigger?",
   "a sala expirou": "the room expired",
+  "A lista passa de 120 cartas; um deck de Commander tem 100. Confira as quantidades ou se colou a coleção inteira.": "The list has more than 120 cards; a Commander deck has 100. Check the counts, or whether you pasted the whole collection.",
   "a sala não conseguiu salvar a última jogada e voltou à anterior": "the room could not save the last play and went back to the one before",
   "a sala não carregou; tente de novo daqui a pouco": "the room did not load; try again in a little while",
   "A sala expirou": "The room expired",

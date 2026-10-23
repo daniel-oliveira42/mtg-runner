@@ -22,7 +22,6 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
    - Partida sem humano conectado expira em 15 min, e celular com a tela bloqueada derruba o socket. Uma pausa longa com todos no celular apaga a mesa. Proposta: 60 min.
    - Aba aberta antes de um deploy do Pages pede o worker de rede pelo hash antigo, e o Pages serve só os arquivos da publicação atual (conferir numa prévia). Sem `onerror` no worker, a mesa fica parada sem aviso. Proposta: recarregar uma vez em erro de chunk ou de worker (o token volta pelo `localStorage`).
    - Snapshot que não restaura: o construtor do `Room` lança, toda chamada à sala falha, o alarme desiste e o storage fica para sempre. Proposta: capturar, logar, fechar com `1011` e uma cópia própria no cliente, e manter o storage para um deploy corrigir.
-   - Decklist colada sem teto de nomes nem de quantidade entra inteira em `meta` (teto de 2 MiB por valor) e no `createGame`. Proposta: teto no parser e conferir o tamanho antes de gravar.
    - `pnpm cards:sync-d1` regrava a base inteira e pode passar das 100 mil linhas escritas por dia do D1 Free; conferir no painel antes do próximo import.
    - `announce` lê as notas desde `github.event.before`: um run de push descartado enquanto pendente leva as notas dele junto.
 

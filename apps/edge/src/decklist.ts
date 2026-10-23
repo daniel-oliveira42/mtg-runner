@@ -24,7 +24,16 @@ export type DecklistResolution =
   | { ok: true; deck: DeckBundle }
   | { ok: false; error: 'missing'; missing: string[] }
   | { ok: false; error: 'empty' }
+  | { ok: false; error: 'too-large' }
   | { ok: false; error: 'unconfigured' };
+
+/**
+ * A Commander list is 100 cards. Past these a paste is not a deck (a whole
+ * collection, a slipped count), and all of it would go to D1, into the room's
+ * `meta` — one stored value, 2 MiB at most — and into the deal.
+ */
+export const DECKLIST_MAX_CHARS = 20_000;
+export const DECKLIST_MAX_CARDS = 120;
 
 interface CardsRow {
   oracle_id: string;
@@ -114,8 +123,10 @@ export async function resolveDecklist(
   opts: ResolveDecklistOptions = {},
 ): Promise<DecklistResolution> {
   if (!decklistImportConfigured(db)) return { ok: false, error: 'unconfigured' };
+  if (text.length > DECKLIST_MAX_CHARS) return { ok: false, error: 'too-large' };
   const entries = parseDecklist(text);
   if (entries.length === 0) return { ok: false, error: 'empty' };
+  if (entries.reduce((n, e) => n + e.count, 0) > DECKLIST_MAX_CARDS) return { ok: false, error: 'too-large' };
 
   const names = [...new Set(entries.map((e) => e.name.toLowerCase()))];
   const stmt = db.prepare(LOOKUP_SQL);

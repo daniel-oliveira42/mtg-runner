@@ -1093,6 +1093,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Land destruction builds character": "Land destruction builds character",
   "Isso gera trigger?": "Isso gera trigger?",
   "a sala expirou": "a sala expirou",
+  "A lista passa de 120 cartas; um deck de Commander tem 100. Confira as quantidades ou se colou a coleção inteira.": "A lista passa de 120 cartas; um deck de Commander tem 100. Confira as quantidades ou se colou a coleção inteira.",
   "a sala não conseguiu salvar a última jogada e voltou à anterior": "a sala não conseguiu salvar a última jogada e voltou à anterior",
   "a sala não carregou; tente de novo daqui a pouco": "a sala não carregou; tente de novo daqui a pouco",
   "A sala expirou": "A sala expirou",
