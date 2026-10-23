@@ -12317,6 +12317,13 @@ button.reveal-card:focus-visible,
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--gold-1);
 }
 
+.account__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
 .account__avatar--lg {
   flex: none;
   width: 44px;

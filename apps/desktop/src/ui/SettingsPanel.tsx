@@ -107,7 +107,7 @@ export function SettingsPanel({ onClose, onTutorial }: { onClose: () => void; on
           <h3 className="help-section__title">{tr("Apelido")}</h3>
           <NicknameField
             label={tr("Como você quer aparecer na mesa?")}
-            hint={tr("Vale na próxima sala online. Sem apelido, você aparece pelo nome do deck.")}
+            hint={tr("Vale na próxima sala online. Sem apelido, usamos o nome do login ou, se indisponível, o nome do deck.")}
           />
         </section>
         <TurnAlertSettings />

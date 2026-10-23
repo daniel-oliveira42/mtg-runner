@@ -30,6 +30,22 @@ describe('Access identity', () => {
     expect(identityInitial({ email: 'x@y.z', name: 'ana' })).toBe('A');
   });
 
+  it('reads an HTTPS photo from the profile or forwarded OIDC fields', async () => {
+    const picture = 'https://lh3.googleusercontent.com/a/profile';
+    for (const photo of [{ picture }, { oidc_fields: { picture } }]) {
+      expect(await readAccessIdentity(answer(json({ email: 'ana@example.com', ...photo })).fetchFn))
+        .toMatchObject({ picture });
+    }
+  });
+
+  it('ignores malformed, insecure or credential-bearing photos without losing the identity', async () => {
+    for (const picture of ['javascript:alert(1)', 'data:image/png;base64,a', 'http://example.com/a', '/photo', 'https://user:pass@example.com/a', 42]) {
+      const identity = await readAccessIdentity(answer(json({ email: 'ana@example.com', picture })).fetchFn);
+      expect(identity?.email).toBe('ana@example.com');
+      expect(identity?.picture).toBeUndefined();
+    }
+  });
+
   it('is nobody off Access: SPA HTML, an error status, a network failure or no email', async () => {
     const html = answer(new Response('<!doctype html><title>Mesão</title>', { headers: { 'Content-Type': 'text/html' } }));
     expect(await readAccessIdentity(html.fetchFn)).toBeNull();

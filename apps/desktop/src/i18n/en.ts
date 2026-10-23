@@ -1521,6 +1521,7 @@ export const en = {
   "Apelido": "Nickname",
   "Como você quer aparecer na mesa?": "How do you want to appear at the table?",
   "Vale na próxima sala online. Sem apelido, você aparece pelo nome do deck.": "Applies from your next online room. Without a nickname, you show as your deck's name.",
+  "Vale na próxima sala online. Sem apelido, usamos o nome do login ou, se indisponível, o nome do deck.": "Applies from your next online room. Without a nickname, we use your login name or, if unavailable, your deck's name.",
   "Fica guardado neste aparelho.": "Saved on this device.",
   "Sem apelido, você aparece pelo nome do deck.": "Without a nickname, you show as your deck's name.",
   "Artefato Criatura": "Artifact Creature",
