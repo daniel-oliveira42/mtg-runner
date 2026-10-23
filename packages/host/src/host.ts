@@ -276,9 +276,10 @@ export class Host {
   }
 
   /**
-   * Unstick a human who dropped. `from` must still have a sink; `target` must
-   * be in `presence.away`. Auto-promotion is still forbidden (ADR-026) — this
-   * is a remaining player choosing pass / LinearBot / concede.
+   * Unstick a human who dropped. `from` must still have a sink and, while the
+   * game goes on, not be eliminated; `target` must be in `presence.away`.
+   * Auto-promotion is still forbidden (ADR-026) — this is a remaining player
+   * choosing pass / LinearBot / concede.
    */
   async awayAct(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): Promise<void> {
     return this.enqueue(() => this.awayActInner(from, target, op, bot));
@@ -322,6 +323,8 @@ export class Host {
     if (!this.state) return 'no game';
     if (from === target) return 'not away';
     if (!this.sinks.has(from)) return 'not your seat';
+    // same rule as rewind and restart: an eliminated seat does not act in a game still going on
+    if (!this.state.over && this.state.players[from]?.lost) return 'quem saiu da partida não age por quem está ausente';
     if (!this.isAway(target)) return 'not away';
     if (op === 'bot') return this.state.play === 'table' ? 'table mode has no bots' : bot ? null : 'bot controller required';
     if (op === 'concede') return null;

@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtures, type GameConfig, type Seat } from '@mtg-runner/engine';
+import { LinearBot } from '@mtg-runner/ai';
 import { Host, NEVER_JOINED_AWAY_MS, type FromWorker } from '@mtg-runner/host';
 
 const T0 = 1_000_000;
@@ -79,6 +80,40 @@ describe('Host presence', () => {
     // the end screen tells "eliminated by the table" from a concession
     const events = a.flatMap((m) => (m.type === 'steps' ? m.steps.map((x) => x.event) : []));
     expect(events).toContainEqual(expect.objectContaining({ type: 'playerLost', seat: 2, reason: 'away' }));
+  });
+
+  it('an eliminated seat cannot pass for, bot-replace nor eliminate an away seat; a live seat still can', async () => {
+    const host = new Host();
+    const inboxes: FromWorker[][] = [[], [], []];
+    for (const seat of [0, 1, 2] as Seat[]) host.connect(seat, (m) => inboxes[seat]!.push(m));
+    await host.create({ ...config(), startingPlayer: 0 });
+    for (let state = host.getState()!; state.pending?.kind === 'mulligan'; state = host.getState()!) {
+      await host.submit({ type: 'decide', seat: state.pending.seat, decisionId: state.pending.id, choice: { kind: 'mulligan', keep: true } });
+    }
+    const target = host.getState()!.pending!.seat;
+    const [out, live] = ([0, 1, 2] as Seat[]).filter((s) => s !== target) as [Seat, Seat];
+    await host.submit({ type: 'concede', seat: out });
+    host.disconnect(target);
+    const before = host.getState()!;
+    expect(before.over).toBeNull();
+    expect(before.players[out]!.lost).toBe(true);
+    expect(before.pending).toMatchObject({ seat: target, kind: 'priority' });
+    expect(host.presence().map((a) => a.seat)).toEqual([target]);
+
+    await host.awayAct(out, target, 'pass');
+    await host.awayAct(out, target, 'bot', new LinearBot(target));
+    await host.awayAct(out, target, 'concede');
+    expect(inboxes[out]!.filter((m) => m.type === 'error')).toEqual(
+      Array(3).fill({ type: 'error', message: 'quem saiu da partida não age por quem está ausente' }),
+    );
+    expect(host.getState()).toBe(before);
+    expect(host.hasBot(target)).toBe(false);
+
+    await host.awayAct(live, target, 'pass');
+    expect(host.getState()!.pending?.id).not.toBe(before.pending!.id);
+    await host.awayAct(live, target, 'concede');
+    expect(host.getState()!.players[target]!.lost).toBe(true);
+    expect(inboxes[live]!.filter((m) => m.type === 'error')).toEqual([]);
   });
 
   it('nothing is due once every human seat has come at least once', async () => {
