@@ -101,6 +101,8 @@ export class Room implements DurableObject {
   private host: Host | null = null;
   private meta: RoomMeta | null = null;
   private live = false;
+  /** Storage holds a room this code could not load; see load(). */
+  private unavailable = false;
   private readonly departed = new WeakSet<WebSocket>();
 
   constructor(
@@ -112,7 +114,22 @@ export class Room implements DurableObject {
     // isolate re-evicted for cost — without ever leaving hibernation. Deliberately
     // doesn't touch lastActiveAt, so an idle-but-connected room still expires by TTL.
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
-    this.ctx.blockConcurrencyWhile(async () => {
+    this.ctx.blockConcurrencyWhile(() => this.load());
+  }
+
+  /**
+   * The room as storage holds it. A room that cannot be read back (a snapshot
+   * a migration cannot restore, a corrupt value) is kept as it is for a deploy
+   * to fix and answers `room unavailable` meanwhile; nothing deletes it and no
+   * alarm runs for it. Only this isolate remembers that: the next one tries
+   * again, so a passing storage error heals itself.
+   */
+  private async load(): Promise<void> {
+    this.host = null;
+    this.meta = null;
+    this.live = false;
+    this.unavailable = false;
+    try {
       this.meta = (await this.ctx.storage.get<RoomMeta>('meta')) ?? null;
       if (this.meta) {
         this.meta.phase = this.meta.phase ?? 'playing';
@@ -140,7 +157,27 @@ export class Room implements DurableObject {
         await this.ctx.storage.put('meta', this.meta);
         await this.scheduleNextAlarm();
       }
-    });
+    } catch (e) {
+      edgeLog('room.load-failed', { roomId: roomIdOf(this.ctx), error: e instanceof Error ? e.message : 'erro' });
+      this.host = null;
+      this.meta = null;
+      this.unavailable = true;
+    }
+  }
+
+  /**
+   * A write that failed leaves the table in memory ahead of storage, and the
+   * next recycle of the isolate would quietly take it back. Take it back now
+   * instead: every socket closes with 1011, the clients reconnect at once, and
+   * they find the table as storage last saved it.
+   */
+  private async writeFailed(e: unknown): Promise<void> {
+    edgeLog('room.persist-failed', { roomId: roomIdOf(this.ctx), error: e instanceof Error ? e.message : 'erro' });
+    for (const ws of this.ctx.getWebSockets()) {
+      this.departed.add(ws);
+      try { ws.close(1011, 'save failed'); } catch { /* already closing */ }
+    }
+    await this.ctx.blockConcurrencyWhile(() => this.load());
   }
 
   private buildHost(botSeats: Seat[]): Host {
@@ -238,7 +275,13 @@ export class Room implements DurableObject {
    */
   private async persistHost(): Promise<void> {
     const snap = this.host?.snapshot();
-    if (snap) await this.ctx.storage.put('host', snap);
+    if (!snap) return;
+    try {
+      await this.ctx.storage.put('host', snap);
+    } catch (e) {
+      await this.writeFailed(e);
+      throw e;
+    }
   }
 
   /**
@@ -448,13 +491,19 @@ export class Room implements DurableObject {
     }));
   }
 
+  /** Throws after writeFailed() when storage refuses, so the caller stops before answering. */
   private async persist(activity = false, closing?: WebSocket): Promise<void> {
     if (!this.meta) return;
-    if (this.host) await this.persistGame(this.host);
-    if (activity) this.meta.lastActiveAt = Date.now();
-    this.syncLifetime(Date.now(), closing);
-    await this.ctx.storage.put('meta', this.meta);
-    await this.scheduleNextAlarm(closing);
+    try {
+      if (this.host) await this.persistGame(this.host);
+      if (activity) this.meta.lastActiveAt = Date.now();
+      this.syncLifetime(Date.now(), closing);
+      await this.ctx.storage.put('meta', this.meta);
+      await this.scheduleNextAlarm(closing);
+    } catch (e) {
+      await this.writeFailed(e);
+      throw e;
+    }
   }
 
   private lobbyPayload(now = Date.now()) {
@@ -525,6 +574,7 @@ export class Room implements DurableObject {
   }
 
   async alarm(): Promise<void> {
+    if (this.unavailable) return;
     if (!this.meta) {
       await this.ctx.storage.deleteAll();
       await this.ctx.storage.deleteAlarm();
@@ -549,15 +599,22 @@ export class Room implements DurableObject {
    * the table keeps retrying; the close an expiry sends tells it to stop.
    */
   private expiredSocket(): Response {
+    return this.closedSocket(1001, 'room expired');
+  }
+
+  private closedSocket(code: number, reason: string): Response {
     const pair = new WebSocketPair();
     pair[1].accept();
-    pair[1].close(1001, 'room expired');
+    pair[1].close(code, reason);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const upgrade = request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
+    if (this.unavailable) {
+      return upgrade ? this.closedSocket(1011, 'room unavailable') : Response.json({ error: 'room unavailable' }, { status: 503 });
+    }
     if (await this.expireIfDue()) return upgrade ? this.expiredSocket() : Response.json({ error: 'no room' }, { status: 404 });
     await this.applyExpiredGraces();
 
@@ -972,6 +1029,10 @@ export class Room implements DurableObject {
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (this.departed.has(ws)) return;
+    if (this.unavailable) {
+      try { ws.close(1011, 'room unavailable'); } catch { /* already closing */ }
+      return;
+    }
     if (await this.expireIfDue()) return;
     if (!this.meta) {
       ws.close(1001, 'room expired');
@@ -1039,7 +1100,7 @@ export class Room implements DurableObject {
   async webSocketClose(ws: WebSocket, _code: number, _reason: string, _wasClean: boolean): Promise<void> {
     // Check the existing deadlines before treating a long-lived socket as gone:
     // its original lobby claim may be hours old, but it was present until now.
-    if (!this.meta || this.departed.has(ws) || await this.expireIfDue(Date.now(), false)) return;
+    if (this.unavailable || !this.meta || this.departed.has(ws) || await this.expireIfDue(Date.now(), false)) return;
     this.departed.add(ws);
     const att = readAttachment(ws);
     if (!att) return;

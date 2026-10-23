@@ -954,6 +954,64 @@ describe('room lifecycle', () => {
     expect(metaOf(current(env, roomId))).toMatchObject({ phase: 'playing', emptySince: null });
   });
 
+  it('a write that fails takes the table back to what storage holds, and tells every seat', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    const m = current(env, roomId);
+    const ws0 = await open(env, roomId, seats[0]!);
+    const ws1 = await open(env, roomId, seats[1]!);
+    const saved = structuredClone(m.state.data.get('host'));
+    // the snapshot grew past what one value may hold; small writes still go through
+    const put = m.state.storage.put;
+    m.state.storage.put = async (key, value) => {
+      if (typeof key !== 'string' && 'host' in key) throw new Error('SQLITE_TOOBIG');
+      return put(key, value);
+    };
+    at(1000);
+    await expect(message(m, ws0, { type: 'concede', seat: 0 })).rejects.toThrow('SQLITE_TOOBIG');
+    expect(ws0.closed).toEqual({ code: 1011, reason: 'save failed' });
+    expect(ws1.closed).toEqual({ code: 1011, reason: 'save failed' });
+    // not playing on from memory: the table is the stored one again
+    expect(m.state.data.get('host')).toEqual(saved);
+    expect(hostOf(m).getState()!.over).toBeFalsy();
+    m.state.sockets.splice(0);
+    m.state.storage.put = put;
+    const back = await open(env, roomId, seats[0]!);
+    expect(back.closed).toBeNull();
+    expect(hostOf(current(env, roomId)).getState()!.over).toBeFalsy();
+  });
+
+  it('a room whose snapshot does not load is kept for a fix and answers unavailable meanwhile', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, seats } = await startedTable(env, 2);
+    const good = structuredClone(current(env, roomId).state.data.get('host')) as Record<string, unknown>;
+    const broken = { ...good, state: null };
+    current(env, roomId).state.data.set('host', broken);
+    at(1000);
+    const m = await wake(env, roomId);
+    lastServer = null;
+    const ws = await call(env, `/rooms/${roomId}?seat=0&token=${seats[0]!.token}`, { headers: { Upgrade: 'websocket' } });
+    expect(ws.status).toBe(101);
+    expect(lastServer!.closed).toEqual({ code: 1011, reason: 'room unavailable' });
+    expect((await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).status).toBe(503);
+    expect((await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seats[0]!.token })).status).toBe(503);
+    await m.room.alarm();
+    expect(m.state.data.get('host')).toEqual(broken);
+    // a deploy that can read it again finds the table where it was
+    m.state.data.set('host', good);
+    at(2000);
+    await wake(env, roomId);
+    const back = await open(env, roomId, seats[0]!);
+    expect(back.closed).toBeNull();
+    // and while it cannot, not even a deadline long past deletes it
+    current(env, roomId).state.data.set('host', broken);
+    at(ROOM_TTL_MS * 2);
+    const late = await wake(env, roomId);
+    await late.room.alarm();
+    expect(late.state.data.get('host')).toEqual(broken);
+    expect(late.state.data.has('meta')).toBe(true);
+  });
+
   it('handles lobby socket errors with the same 25-second grace, and does not extend it on a duplicate close', async () => {
     const env = memoryEnv();
     const { roomId, lobbyToken, m } = await lobby(env);
