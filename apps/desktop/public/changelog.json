@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.119+50d76a0",
+    "date": "2026-10-23T20:46:06.659Z",
+    "highlights": [
+      "Integrate EditableNumber component for card count adjustment in LibraryControls"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.118+cf4ef55",
     "date": "2026-10-23T20:34:29.298Z",
     "highlights": [],
@@ -250,13 +258,5 @@
     "fixes": [
       "Sair de uma partida online limpa o endereço da sala, e recarregar a página não volta mais para ela"
     ]
-  },
-  {
-    "version": "0.0.89+70eaad8",
-    "date": "2026-10-20T05:19:37.480Z",
-    "highlights": [
-      "O botão de ver a outra face de uma carta dupla agora fica sobre a carta ampliada do painel lateral"
-    ],
-    "fixes": []
   }
 ]
