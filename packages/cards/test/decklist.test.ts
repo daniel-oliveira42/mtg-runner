@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDecklist } from '../src/decklist';
+import { parseDecklist, type ParsedLine } from '../src/decklist';
 
 describe('parseDecklist', () => {
   it('parses a commander section followed by a deck section', () => {
@@ -126,5 +126,72 @@ describe('parseDecklist', () => {
 
   it('returns an empty list for empty input', () => {
     expect(parseDecklist('')).toEqual([]);
+  });
+
+  describe('lines as real exports write them', () => {
+    it.each<[string, ParsedLine]>([
+      ['1 Sol Ring', { count: 1, name: 'Sol Ring', commander: false }],
+      ['1x Sol Ring', { count: 1, name: 'Sol Ring', commander: false }],
+      ['1 x Sol Ring', { count: 1, name: 'Sol Ring', commander: false }],
+      ['1\tSol Ring', { count: 1, name: 'Sol Ring', commander: false }],
+      ['1   Sol Ring', { count: 1, name: 'Sol Ring', commander: false }],
+      ['12 Forest', { count: 12, name: 'Forest', commander: false }],
+      ['1 xenial wanderer', { count: 1, name: 'xenial wanderer', commander: false }],
+      ['2 x xenial wanderer', { count: 2, name: 'xenial wanderer', commander: false }],
+      ['1 Fire // Ice (MH2) 290', { count: 1, name: 'Fire // Ice', commander: false, print: { set: 'MH2', number: '290' } }],
+      ['1 Sol Ring (PLST) C21-263', { count: 1, name: 'Sol Ring', commander: false, print: { set: 'PLST', number: 'C21-263' } }],
+      ['1 Sol Ring (SLD) 1★', { count: 1, name: 'Sol Ring', commander: false, print: { set: 'SLD', number: '1★' } }],
+      ['1 Sol Ring (LTR) 123 *F*', { count: 1, name: 'Sol Ring', commander: false, print: { set: 'LTR', number: '123' } }],
+      ['1x Sol Ring (ltr) 123 *E*', { count: 1, name: 'Sol Ring', commander: false, print: { set: 'LTR', number: '123' } }],
+      [
+        '1x Sol Ring (ltr) 123 [Ramp,Artifact{noDeck}]',
+        { count: 1, name: 'Sol Ring', commander: false, print: { set: 'LTR', number: '123' } },
+      ],
+      [
+        '1x Quiet Leader (abc) 12 [Commander,Legendary]',
+        { count: 1, name: 'Quiet Leader', commander: true, print: { set: 'ABC', number: '12' } },
+      ],
+      [
+        '1x Quiet Leader (abc) 12 [Ramp] [Commanders{top}]',
+        { count: 1, name: 'Quiet Leader', commander: true, print: { set: 'ABC', number: '12' } },
+      ],
+    ])('%j', (line, entry) => {
+      expect(parseDecklist(line)).toEqual([entry]);
+    });
+
+    it('reads a CRLF export with counted headers', () => {
+      const text =
+        'Commander (1)\r\n1 Quiet Leader (ABC) 12\r\n\r\nDeck: \r\n1 Sol Ring (LTR) 123\r\n7 Plains\r\n\r\nMaybeboard (2)\r\n1 Spare Bolt\r\n';
+      expect(parseDecklist(text)).toEqual([
+        { count: 1, name: 'Quiet Leader', commander: true, print: { set: 'ABC', number: '12' } },
+        { count: 1, name: 'Sol Ring', commander: false, print: { set: 'LTR', number: '123' } },
+        { count: 7, name: 'Plains', commander: false },
+      ]);
+    });
+  });
+
+  describe('long hostile lines', () => {
+    // Each of these backtracked for over a second under the old regexes; now
+    // they take well under a millisecond.
+    it.each<[string, string]>([
+      ['spaces before a lone CR', '1' + ' '.repeat(3_000) + 'a\rb'],
+      ['spaces around an x before a lone CR', '1' + ' '.repeat(1_500) + 'x' + ' '.repeat(1_500) + 'a\rb'],
+      ['spaces after a header word', 'Deck' + ' '.repeat(30_000) + ':' + ' '.repeat(30_000) + 'z'],
+      ['brackets that never close', '1 Sol Ring ' + '['.repeat(40_000)],
+      ['categories that never close', '1 Sol Ring ' + '[Commander '.repeat(1_000)],
+      ['categories followed by text', '1 Sol Ring ' + '[Ramp]'.repeat(10_000) + 'z'],
+      ['foil markers followed by text', '1 Sol Ring ' + '*F*'.repeat(15_000) + 'z'],
+      ['spaces inside the name', '1 Sol' + ' '.repeat(30_000) + 'Ring'],
+    ])('parses %s quickly', (_, line) => {
+      const start = performance.now();
+      const parsed = parseDecklist(line);
+      expect(performance.now() - start).toBeLessThan(250);
+      expect(parsed).toHaveLength(1);
+    });
+
+    it('still reads a line with a lone CR as one name', () => {
+      const line = '1' + ' '.repeat(3_000) + 'a\rb';
+      expect(parseDecklist(line)).toEqual([{ count: 1, name: line, commander: false }]);
+    });
   });
 });
