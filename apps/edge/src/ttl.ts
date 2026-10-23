@@ -4,7 +4,7 @@ import { OCCUPANCY_MS, type RoomPhase } from './lobby';
 export const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
 export const LOBBY_IDLE_MS = 30 * 60 * 1000;
 export const LOBBY_EMPTY_MS = 5 * 60 * 1000;
-export const GAME_EMPTY_MS = 15 * 60 * 1000;
+export const GAME_EMPTY_MS = 60 * 60 * 1000;
 export const GAME_OVER_MS = 30 * 60 * 1000;
 
 export interface RoomLifetime {

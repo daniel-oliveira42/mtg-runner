@@ -20,11 +20,13 @@ describe('room lifecycle deadlines', () => {
   });
 
   it('uses the earliest applicable deadline and schedules presence/reservations before it', () => {
-    const deadline = roomDeadline({ ...base, emptySince: now, endedAt: now });
+    // a finished game's half hour comes before the empty game's hour
+    expect(roomDeadline({ ...base, emptySince: now, endedAt: now }).reason).toBe('game-over');
+    const deadline = roomDeadline({ ...base, emptySince: now - GAME_EMPTY_MS + 1, endedAt: now });
     expect(deadline.reason).toBe('game-empty');
     expect(roomDeadline({ ...base, emptySince: now, endedAt: now - GAME_OVER_MS + 1 }).reason).toBe('game-over');
     expect(roomDeadline({ ...base, lastActiveAt: now - ROOM_TTL_MS, emptySince: now }).reason).toBe('game-idle');
-    expect(nextAlarmAt(deadline.at, { '0': now + 25_000 }, now, now + 20_000)).toBe(now + 20_000);
+    expect(nextAlarmAt(now + GAME_EMPTY_MS, { '0': now + 25_000 }, now, now + 20_000)).toBe(now + 20_000);
     expect(nextAlarmAt(now - 1, {}, now)).toBe(now + 1);
   });
 

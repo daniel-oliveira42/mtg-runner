@@ -706,7 +706,7 @@ describe('room lifecycle', () => {
     expect(metaOf(m).lastActiveAt).toBe(origin + 2000);
   });
 
-  it('starts a 15-minute transition on start; old lobby sockets and bots do not keep the game present', async () => {
+  it('starts the empty-game window on start; old lobby sockets and bots do not keep the game present', async () => {
     const env = memoryEnv();
     const { roomId, lobbyToken, m } = await lobby(env);
     const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0 })).json() as Seated;
@@ -908,7 +908,7 @@ describe('room lifecycle', () => {
     expect((await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).status).toBe(404);
   });
 
-  it('uses the shorter empty deadline after the game ends, without extending the post-game deadline on a pending restart', async () => {
+  it('after the game ends, an empty table still closes on the post-game deadline, and a pending restart does not extend it', async () => {
     const env = memoryEnv();
     const { roomId, seats } = await startedTable(env, 2);
     const m = current(env, roomId);
@@ -926,10 +926,32 @@ describe('room lifecycle', () => {
     at(3000);
     await leave(m, ws0);
     await leave(m, ws1);
-    expect(await m.state.storage.getAlarm()).toBe(origin + 3000 + GAME_EMPTY_MS);
-    at(3000 + GAME_EMPTY_MS);
+    // the post-game half hour is shorter than the hour an empty game gets
+    expect(await m.state.storage.getAlarm()).toBe(origin + 1000 + GAME_OVER_MS);
+    at(1000 + GAME_OVER_MS - 1);
+    await m.room.alarm();
+    expect(m.state.data.has('meta')).toBe(true);
+    at(1000 + GAME_OVER_MS);
     await m.room.alarm();
     expect(m.state.data.size).toBe(0);
+  });
+
+  it('keeps a running game through a 59-minute break with nobody connected', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    let m = current(env, roomId);
+    const ws0 = await open(env, roomId, seats[0]!);
+    const ws1 = await open(env, roomId, seats[1]!);
+    at(1000);
+    await leave(m, ws0);
+    await leave(m, ws1);
+    expect(GAME_EMPTY_MS).toBe(60 * 60_000);
+    at(1000 + 59 * 60_000);
+    m = await wake(env, roomId);
+    await m.room.alarm();
+    const back = await open(env, roomId, seats[0]!);
+    expect(back.closed).toBeNull();
+    expect(metaOf(current(env, roomId))).toMatchObject({ phase: 'playing', emptySince: null });
   });
 
   it('handles lobby socket errors with the same 25-second grace, and does not extend it on a duplicate close', async () => {
