@@ -22,7 +22,7 @@ export type HandHeight = 'compacta' | 'normal' | 'grande';
 
 export interface Settings {
   language: 'pt-BR' | 'en';
-  /** how you show at an online table ("Jean"); empty plays under your deck's name */
+  /** how you show at an online table ("Jean"); empty uses the login name, then the deck's name */
   nickname: string;
   animationSpeed: AnimationSpeed;
   effectIntensity: EffectIntensity;

@@ -1,7 +1,7 @@
 /**
  * Who Cloudflare Access let in, and the way out. Login is Access's (Google +
  * email allowlist in front of Pages); the app keeps no account or session.
- * The identity is only shown — match authority stays with the seat token.
+ * The identity supplies profile defaults — match authority stays with the seat token.
  *
  * Off Access (Vite dev, a preview without it) the identity endpoint is missing
  * or answers with the SPA's HTML, so the identity is null and the UI hides.
@@ -15,6 +15,8 @@ export interface AccessIdentity {
   email: string;
   /** display name from the identity provider, when it sends one */
   name?: string;
+  /** HTTPS profile photo, when Access forwards it from the provider. */
+  picture?: string;
   /** e.g. 'google' */
   provider?: string;
 }
@@ -32,14 +34,28 @@ export async function readAccessIdentity(
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return null;
-    const body = (await res.json()) as { email?: unknown; name?: unknown; idp?: { type?: unknown } } | null;
+    const body = (await res.json()) as {
+      email?: unknown; name?: unknown; picture?: unknown;
+      oidc_fields?: { picture?: unknown }; idp?: { type?: unknown };
+    } | null;
     const email = body?.email;
     if (typeof email !== 'string' || !email.includes('@')) return null;
     const name = typeof body?.name === 'string' && body.name.trim() ? body.name.trim() : undefined;
     const provider = typeof body?.idp?.type === 'string' ? body.idp.type : undefined;
-    return { email, name, provider };
+    const picture = profilePicture(body?.picture) ?? profilePicture(body?.oidc_fields?.picture);
+    return { email, name, provider, ...(picture ? { picture } : {}) };
   } catch {
     return null;
+  }
+}
+
+function profilePicture(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -50,13 +66,16 @@ export function identityInitial(identity: AccessIdentity): string {
 
 let cached: Promise<AccessIdentity | null> | null = null;
 
+export function getAccessIdentity(): Promise<AccessIdentity | null> {
+  return cached ??= readAccessIdentity();
+}
+
 /** One identity read per page load; the session can't change without a navigation. */
 export function useAccessIdentity(): AccessIdentity | null {
   const [identity, setIdentity] = useState<AccessIdentity | null>(null);
   useEffect(() => {
     let live = true;
-    cached ??= readAccessIdentity();
-    void cached.then((id) => {
+    void getAccessIdentity().then((id) => {
       if (live) setIdentity(id);
     });
     return () => {

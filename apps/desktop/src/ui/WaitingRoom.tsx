@@ -6,7 +6,7 @@ import { useConfirmation } from './Confirmation';
  * seven scripted Commander bundles, start fills empty seats with LinearBots.
  * Presence and lobby state arrive over a hibernatable WebSocket (no HTTP poll).
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { edgeHttpError } from '../game/edgeHttp';
 import { LobbyLifetime } from '../game/lobbyLifetime';
@@ -28,7 +28,7 @@ import { buildDeckCard, toDecklistText } from '../game/deckBuild';
 import { FirstPlayerPicker, loadFirstPlayerChoice, saveFirstPlayerChoice } from './FirstPlayerPicker';
 import { PlayModePicker, savePlayModeChoice } from './PlayModePicker';
 import { NicknameField } from './NicknameField';
-import { getSettings, subscribeSettings } from '../game/settings';
+import { nicknameForClaim, usePlayerNickname } from '../game/playerProfile';
 import { Icon } from './Icon';
 import { Frame } from './frontdoor/Frame';
 import { DeckTile } from './frontdoor/DeckTile';
@@ -185,9 +185,9 @@ export function WaitingRoom({
   // them, and everyone sees the same (lobby push). The hand-played table has no bots.
   const play: PlayMode = lobby.play ?? initialPlay ?? 'scripted';
   const firstPlayer: StartingPlayerRule = lobby.firstPlayer ?? loadFirstPlayerChoice();
-  const nickname = useSyncExternalStore(subscribeSettings, getSettings).nickname;
+  const nickname = usePlayerNickname();
   // asked once, on the first room this device enters without a nickname; stays open while typing it
-  const [askNickname] = useState(() => !getSettings().nickname);
+  const [askNickname] = useState(() => !nickname);
   const joined = useRef(false);
   const autoClaimed = useRef(false);
   const claimedRef = useRef<ClaimedSeat | null>(claimed);
@@ -328,6 +328,8 @@ export function WaitingRoom({
       setError(null);
       setDeckError(null);
       try {
+        const nickname = await nicknameForClaim();
+        if (lifetime.expired) return null;
         const res = await edgeFetch(`${roomApi}/claim`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -339,8 +341,7 @@ export function WaitingRoom({
             takeover: opts.takeover !== undefined || undefined,
             deckIndex: opts.deckIndex,
             decklistText: opts.decklistText,
-            // this device's nickname, every claim: clearing it in Settings clears it in the room
-            nickname: getSettings().nickname,
+            nickname,
             play: opts.play,
             firstPlayer: opts.firstPlayer,
           }),
@@ -714,7 +715,7 @@ export function WaitingRoom({
           <NicknameField
             label={tr("Como você quer aparecer na mesa?")}
             hint={nickname ? tr("Fica guardado neste aparelho.") : tr("Sem apelido, você aparece pelo nome do deck.")}
-            autoFocus={askNickname}
+            autoFocus={askNickname && !nickname}
             onSave={() => {
               if (claimedRef.current && lobby.phase === 'lobby') void claim();
             }}

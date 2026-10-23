@@ -1530,6 +1530,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Apelido": "Apelido",
   "Como você quer aparecer na mesa?": "Como você quer aparecer na mesa?",
   "Vale na próxima sala online. Sem apelido, você aparece pelo nome do deck.": "Vale na próxima sala online. Sem apelido, você aparece pelo nome do deck.",
+  "Vale na próxima sala online. Sem apelido, usamos o nome do login ou, se indisponível, o nome do deck.": "Vale na próxima sala online. Sem apelido, usamos o nome do login ou, se indisponível, o nome do deck.",
   "Fica guardado neste aparelho.": "Fica guardado neste aparelho.",
   "Sem apelido, você aparece pelo nome do deck.": "Sem apelido, você aparece pelo nome do deck.",
   "Artefato Criatura": "Artefato Criatura",
