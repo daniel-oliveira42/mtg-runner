@@ -35,7 +35,7 @@ Antes de dar uma tarefa por concluída: `pnpm typecheck && pnpm test` verdes. Re
 
 1. Feature branch a partir de `develop`.
 2. `pnpm typecheck && pnpm test` verdes antes do PR.
-3. PR para `develop`. No merge, Pages publica o client e o CI faz deploy do edge só se mudou `apps/edge`, `packages/{engine,ai,host}`, `apps/desktop/src/decks` ou `pnpm-lock.yaml`.
+3. PR para `develop`. No merge, Pages publica o client e o CI faz deploy do edge só se mudou, desde o último run verde, `apps/edge`, `packages/{engine,ai,host,cards}`, `apps/desktop/src/decks` ou `pnpm-lock.yaml`.
 4. Com checks verdes, o merge para `develop` é automático.
 5. Release é um snapshot de `develop` em `main`.
 
