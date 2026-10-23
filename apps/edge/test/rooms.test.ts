@@ -19,6 +19,7 @@ class FakeSocket {
   sent: unknown[] = [];
   closed: { code: number; reason: string } | null = null;
   constructor(private att: unknown = null) {}
+  accept() {}
   serializeAttachment(att: unknown) {
     this.att = att;
   }
@@ -545,6 +546,8 @@ const sentOf = (ws: FakeSocket) => ws.sent as Sent[];
 const hostOf = (m: MemoryRoom) => (m.room as unknown as { host: Host }).host;
 
 describe('room lifecycle', () => {
+  /** The server end of the last upgrade, whether or not the room kept it. */
+  let lastServer: FakeSocket | null = null;
   const origin = 1_800_000_000_000;
   const metaOf = (m: MemoryRoom) => m.state.data.get('meta') as RoomMeta;
   const current = (env: Env, roomId: string) => roomsOf.get(env)!.get(roomId)!;
@@ -579,6 +582,9 @@ describe('room lifecycle', () => {
     vi.stubGlobal('WebSocketPair', class {
       0 = new FakeSocket();
       1 = new FakeSocket();
+      constructor() {
+        lastServer = this[1];
+      }
     });
   });
   afterEach(() => {
@@ -871,8 +877,35 @@ describe('room lifecycle', () => {
     expect(metaOf(m).emptySince).toBe(origin + 2000);
     expect(await m.state.storage.getAlarm()).toBe(origin + 2000 + GAME_EMPTY_MS);
     at(2000 + GAME_EMPTY_MS);
-    expect((await call(env, `/rooms/${roomId}?seat=0&token=${seats[0]!.token}`, { headers: { Upgrade: 'websocket' } })).status).toBe(404);
+    expect((await call(env, `/rooms/${roomId}?seat=0&token=${seats[0]!.token}`, { headers: { Upgrade: 'websocket' } })).status).toBe(101);
+    expect(lastServer!.closed).toEqual({ code: 1001, reason: 'room expired' });
     expect(m.state.data.size).toBe(0);
+  });
+
+  it.each(['playing', 'lobby'] as const)('a %s seat that comes back after the room expired is closed as expired, not refused', async (phase) => {
+    const env = memoryEnv();
+    const table = phase === 'playing' ? await startedTable(env, 2) : null;
+    const created = table ?? (await lobby(env));
+    const { roomId, lobbyToken } = created;
+    const seat = table ? table.seats[0]! : await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken })).json() as Seated;
+    const m = current(env, roomId);
+    const ws = await open(env, roomId, seat);
+    at(1000);
+    await leave(m, ws);
+    // everyone was away when it expired, so no socket heard the 1001
+    at(1000 + 25_000 + GAME_EMPTY_MS);
+    await m.room.alarm();
+    expect(m.state.data.size).toBe(0);
+    lastServer = null;
+    // a refused upgrade reaches a browser only as 1006, which the table retries
+    const back = await call(env, `/rooms/${roomId}?seat=${seat.seat}&token=${seat.token}`, { headers: { Upgrade: 'websocket' } });
+    expect(back.status).toBe(101);
+    expect(lastServer!.closed).toEqual({ code: 1001, reason: 'room expired' });
+    // told and dropped: nothing kept, nothing revived, HTTP still 404
+    expect(m.state.sockets).toHaveLength(0);
+    expect(m.state.data.size).toBe(0);
+    expect(await m.state.storage.getAlarm()).toBeNull();
+    expect((await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).status).toBe(404);
   });
 
   it('uses the shorter empty deadline after the game ends, without extending the post-game deadline on a pending restart', async () => {

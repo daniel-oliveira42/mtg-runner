@@ -543,9 +543,22 @@ export class Room implements DurableObject {
     await this.scheduleNextAlarm();
   }
 
+  /**
+   * A socket that reaches a room already gone. A browser never sees the HTTP
+   * status of a refused upgrade, so a 404 reads as a dropped connection and
+   * the table keeps retrying; the close an expiry sends tells it to stop.
+   */
+  private expiredSocket(): Response {
+    const pair = new WebSocketPair();
+    pair[1].accept();
+    pair[1].close(1001, 'room expired');
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (await this.expireIfDue()) return Response.json({ error: 'no room' }, { status: 404 });
+    const upgrade = request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
+    if (await this.expireIfDue()) return upgrade ? this.expiredSocket() : Response.json({ error: 'no room' }, { status: 404 });
     await this.applyExpiredGraces();
 
     if (request.method === 'POST' && url.pathname === '/init') {
@@ -868,8 +881,8 @@ export class Room implements DurableObject {
       return this.nextGame(body);
     }
 
-    if (request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
-      if (!this.meta) return new Response('no room', { status: 404 });
+    if (upgrade) {
+      if (!this.meta) return this.expiredSocket();
       const seatRaw = url.searchParams.get('seat');
       const token = url.searchParams.get('token') ?? '';
       const seat = Number(seatRaw);
