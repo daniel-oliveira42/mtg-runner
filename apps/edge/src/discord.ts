@@ -19,9 +19,32 @@ export function threadIdOf(body: string): string | null {
   return last;
 }
 
+/**
+ * A look-alike backlink opener and everything up to the next `>`. Only a run
+ * that closes with `-->` is a backlink; the others are matched too so the scan
+ * skips them whole. An opener inside that run would end at the same `>` and
+ * fail the same way, so skipping it changes nothing but keeps the scan linear
+ * on text with no `>`.
+ */
+const LOOKALIKE_RE = /<!--\s*discord-thread\b([^>]*)(>?)/gi;
+
+function isBacklink(tail: string, close: string): boolean {
+  return close === '>' && tail.endsWith('--');
+}
+
 /** Report text with any look-alike backlink removed. */
 export function stripThreadMarkers(text: string): string {
-  return text.replace(/<!--\s*discord-thread\b[^>]*-->/gi, '');
+  const out = text.replace(LOOKALIKE_RE, (run: string, tail: string, close: string) =>
+    isBacklink(tail, close) ? '' : run,
+  );
+  // Removing one backlink can splice its neighbours into another
+  // (`<<!-- discord-thread -->!-- discord-thread: 1 -->`). Stripping again would
+  // cost a pass per nesting level, so such text instead has every comment opener
+  // escaped, which leaves nothing a reader can take for a backlink.
+  for (const m of out.matchAll(LOOKALIKE_RE)) {
+    if (isBacklink(m[1]!, m[2]!)) return out.replaceAll('<!--', '&lt;!--');
+  }
+  return out;
 }
 
 /**
