@@ -62,4 +62,75 @@ describe.each([
     expect(res.status).toBe(404);
     expect(upstream).not.toHaveBeenCalled();
   });
+
+  describe('writes only from the app’s own origin (the Access cookie is ambient)', () => {
+    const env = { EDGE_URL: 'https://edge.example.workers.dev', EDGE_PROXY_SECRET: 's3cret' };
+    const call = (url: string, method: string, headers: Record<string, string>) =>
+      onRequest({
+        request: new Request(url, { method, headers, ...(method === 'GET' ? {} : { body: '{}' }) }),
+        env,
+        params: { path: ['rooms'] },
+      });
+
+    it.each([
+      ['a foreign Origin', { Origin: 'https://evil.example', 'Sec-Fetch-Site': 'cross-site' }],
+      ['a foreign Origin without fetch metadata', { Origin: 'https://evil.example' }],
+      ['a sibling preview’s Origin', { Origin: 'https://abc123.mtg-runner.pages.dev', 'Sec-Fetch-Site': 'same-site' }],
+      ['an opaque Origin', { Origin: 'null' }],
+      ['a cross-site fetch without Origin', { 'Sec-Fetch-Site': 'cross-site' }],
+      ['a same-site fetch without Origin', { 'Sec-Fetch-Site': 'same-site' }],
+      ['the right Origin but cross-site metadata', { Origin: 'https://mtg-runner.pages.dev', 'Sec-Fetch-Site': 'cross-site' }],
+    ])('refuses a POST with %s, without reaching the Worker', async (_what, headers) => {
+      const upstream = vi.fn(async () => new Response('{}'));
+      vi.stubGlobal('fetch', upstream);
+      const res = await call('https://mtg-runner.pages.dev/api/edge/rooms', 'POST', {
+        'Content-Type': 'text/plain',
+        ...headers,
+      });
+      expect(res.status).toBe(403);
+      expect(upstream).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the published app', 'https://mtg-runner.pages.dev'],
+      ['a hash preview, on its own origin', 'https://abc123.mtg-runner.pages.dev'],
+    ])('forwards a same-origin POST from %s', async (_what, origin) => {
+      const upstream = vi.fn(async () => new Response('{}', { status: 201 }));
+      vi.stubGlobal('fetch', upstream);
+      const res = await call(`${origin}/api/edge/rooms`, 'POST', {
+        'Content-Type': 'application/json',
+        Origin: origin,
+        'Sec-Fetch-Site': 'same-origin',
+      });
+      expect(res.status).toBe(201);
+      expect(upstream).toHaveBeenCalledOnce();
+    });
+
+    it('forwards a same-origin POST that carries only fetch metadata', async () => {
+      const upstream = vi.fn(async () => new Response('{}'));
+      vi.stubGlobal('fetch', upstream);
+      const res = await call('https://mtg-runner.pages.dev/api/edge/rooms', 'POST', { 'Sec-Fetch-Site': 'same-origin' });
+      expect(res.status).toBe(200);
+      expect(upstream).toHaveBeenCalledOnce();
+    });
+
+    it('forwards a POST with neither header: not a browser, so no ambient cookie', async () => {
+      const upstream = vi.fn(async () => new Response('{}'));
+      vi.stubGlobal('fetch', upstream);
+      const res = await call('https://mtg-runner.pages.dev/api/edge/rooms', 'POST', { 'Content-Type': 'application/json' });
+      expect(res.status).toBe(200);
+      expect(upstream).toHaveBeenCalledOnce();
+    });
+
+    it('leaves reads alone, wherever they come from', async () => {
+      const upstream = vi.fn(async () => new Response('{}'));
+      vi.stubGlobal('fetch', upstream);
+      const res = await call('https://mtg-runner.pages.dev/api/edge/rooms', 'GET', {
+        Origin: 'https://evil.example',
+        'Sec-Fetch-Site': 'cross-site',
+      });
+      expect(res.status).toBe(200);
+      expect(upstream).toHaveBeenCalledOnce();
+    });
+  });
 });
