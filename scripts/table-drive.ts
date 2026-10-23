@@ -31,7 +31,7 @@
 import http from 'node:http';
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** TABLE_DRIVE_PORT runs a second driver beside one already serving (both `serve` and the client calls read it) */
@@ -216,10 +216,16 @@ async function serve(flags: Flags): Promise<void> {
     async cards([seat]) { return run(Number(seat), JS.cards); },
     async shot([seat, name]) {
       const path = join(SHOTS, `${String(++shotN).padStart(3, '0')}-s${seat}-${name ?? 'shot'}.png`);
+      // the name stays verbatim; it only may not lead the file out of the captures folder
+      if (!resolve(path).startsWith(resolve(SHOTS) + sep)) throw new Error(`captura fora de ${SHOTS}: ${path}`);
       await pages[Number(seat)].screenshot({ path });
       return path;
     },
-    async eval([seat, file]) { return run(Number(seat), readFileSync(file!, 'utf8')); },
+    async eval([seat, file]) {
+      // a UNC path would make the server open a remote share (and offer it the user's credentials)
+      if (/^[\\/]{2}/.test(file ?? '')) throw new Error(`eval só lê arquivos locais: ${file}`);
+      return run(Number(seat), readFileSync(file!, 'utf8'));
+    },
     async click([seat, target], f) {
       const p = pages[Number(seat)];
       await withMods(p, f.mod, async () => {
@@ -263,8 +269,17 @@ async function serve(flags: Flags): Promise<void> {
     async stop() { setTimeout(() => void browser.close().then(() => process.exit(0)), 50); return 'parando'; },
   };
 
+  // only this script's own client may drive the browsers: a loopback Host (no DNS rebinding), no Origin and a JSON
+  // body (a page open in the developer's browser can send neither without a preflight this server never answers)
+  const hosts = new Set([new URL(`http://127.0.0.1:${PORT}`).host, new URL(`http://localhost:${PORT}`).host]);
   http
     .createServer((req, res) => {
+      const type = (req.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+      if (!hosts.has((req.headers.host ?? '').toLowerCase()) || req.headers.origin !== undefined || type !== 'application/json') {
+        res.writeHead(403);
+        res.end('table-drive: pedido recusado');
+        return;
+      }
       let body = '';
       req.on('data', (c) => (body += c));
       req.on('end', async () => {
@@ -282,7 +297,7 @@ async function serve(flags: Flags): Promise<void> {
         }
       });
     })
-    .listen(PORT, () => console.log(`table-drive: ${pages.length} assentos em ${w}×${h}, ouvindo em ${PORT}; capturas em ${SHOTS}`));
+    .listen(PORT, '127.0.0.1', () => console.log(`table-drive: ${pages.length} assentos em ${w}×${h}, ouvindo em ${PORT}; capturas em ${SHOTS}`));
 }
 
 // ---------------------------------------------------------------- client
@@ -290,7 +305,11 @@ async function serve(flags: Flags): Promise<void> {
 async function client(cmd: string, pos: string[], flags: Flags): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(`http://127.0.0.1:${PORT}/`, { method: 'POST', body: JSON.stringify({ cmd, pos, flags }) });
+    res = await fetch(`http://127.0.0.1:${PORT}/`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ cmd, pos, flags }),
+    });
   } catch {
     console.error('table-drive: servidor fora do ar — rode `pnpm table:drive serve` em outro terminal');
     process.exit(1);
