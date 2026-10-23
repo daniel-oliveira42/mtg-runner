@@ -74,3 +74,12 @@ describe('the edge deploy filter in CI', () => {
     expect(ci).toMatch(/deploy-edge:\n\s+needs: \[check, edge-paths\]/);
   });
 });
+
+describe('scheduled work on the Worker', () => {
+  it('has none, and the deploy clears the old vote cron instead of leaving it to fire', () => {
+    const toml = readFileSync('apps/edge/wrangler.toml', 'utf8');
+    // `wrangler deploy` keeps an existing schedule when [triggers] is left out
+    expect(toml).toMatch(/\[triggers\]\s*\ncrons = \[\]/);
+    expect(readFileSync('apps/edge/src/index.ts', 'utf8')).not.toMatch(/\bscheduled\b/);
+  });
+});

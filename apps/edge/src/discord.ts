@@ -2,7 +2,7 @@
  * What every bot post to Discord shares (ADR-044).
  *
  * The issue → thread backlink. `linkThread` appends it to
- * the issue body after the thread exists; `/release` and the vote tally read
+ * the issue body after the thread exists; `/release` reads
  * it back to find where to post. The rest of that body is the player's own
  * text, so a marker typed into a report is stripped on the way in, and a
  * reader trusts only the last marker — the one the Worker appended.
@@ -59,7 +59,7 @@ export function allowedMentions(users: string[] = []): { parse: never[]; users: 
 /**
  * Last line of the starter post `createThread` writes: it names the one issue
  * the forum thread was opened for. A backlink sits in an issue body the player
- * wrote most of, so `/release` and the vote tally read this line back before
+ * wrote most of, so `/release` reads this line back before
  * trusting that a backlinked thread belongs to the issue at hand.
  */
 export function issueLinkLine(issueUrl: string): string {

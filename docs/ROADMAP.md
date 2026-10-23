@@ -8,7 +8,7 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
 - Mesa de 4 assentos, kit manual, yield no turno alheio, rewind dentro do turno corrente.
 - Online: Durable Object, sala de espera, reconexão que sobrevive a deploy. LAN removida.
 - Decks: bundles no cliente; import de decklist por texto no online (D1) com arte da impressão anotada; fichas com arte; sete decks dos amigos scriptados ou com atalho.
-- Feedback: issue no GitHub, thread no Discord, changelog no app, votos por reação.
+- Feedback: issue no GitHub, thread no Discord, changelog no app, 👍 do bot na thread de cada relato.
 - Modo mesa (`play: 'table'`): mesa à mão no estilo EDHPlay, só humanos, escolhida no lobby; Goldfish local de um assento para testar o deck.
 
 ## Em aberto
@@ -23,7 +23,6 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
    - Aba aberta antes de um deploy do Pages pede o worker de rede pelo hash antigo, e o Pages serve só os arquivos da publicação atual (conferir numa prévia). Sem `onerror` no worker, a mesa fica parada sem aviso. Proposta: recarregar uma vez em erro de chunk ou de worker (o token volta pelo `localStorage`).
    - Snapshot que não restaura: o construtor do `Room` lança, toda chamada à sala falha, o alarme desiste e o storage fica para sempre. Proposta: capturar, logar, fechar com `1011` e uma cópia própria no cliente, e manter o storage para um deploy corrigir.
    - Decklist colada sem teto de nomes nem de quantidade entra inteira em `meta` (teto de 2 MiB por valor) e no `createGame`. Proposta: teto no parser e conferir o tamanho antes de gravar.
-   - Cron de votos faz 1 + N + até 2N subrequests. Com uns 45 relatos abertos passa dos 50 externos do Free, e o ranking congela.
    - `pnpm cards:sync-d1` regrava a base inteira e pode passar das 100 mil linhas escritas por dia do D1 Free; conferir no painel antes do próximo import.
    - `announce` lê as notas desde `github.event.before`: um run de push descartado enquanto pendente leva as notas dele junto.
 
