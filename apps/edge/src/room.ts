@@ -1076,6 +1076,8 @@ export interface Env {
   DISCORD_NOVIDADES_CHANNEL_ID?: string;
   DISCORD_TAG_FIXED?: string;
   DISCORD_REPORTER_IDS?: string;
+  /** CI-only `POST /release` secret (`X-Mesao-Release-Secret`), also in GitHub Actions; never on Pages. */
+  RELEASE_SECRET?: string;
   /** V1.4 I1 (ADR-054): online decklist import resolves names against D1 — optional until `wrangler d1 create` + `pnpm cards:sync-d1` are run. */
   CARDS_DB?: D1Database;
 }

@@ -28,6 +28,8 @@ export interface ReleaseEnv {
   DISCORD_TAG_FIXED?: string;
   /** JSON map from the free-text "quem" name to a Discord user id */
   DISCORD_REPORTER_IDS?: string;
+  /** CI's own credential for this route (`X-Mesao-Release-Secret`); never on Pages. Unset → refused. */
+  RELEASE_SECRET?: string;
 }
 
 export interface ReleaseRequest {
@@ -66,6 +68,37 @@ function noteList(v: unknown): string[] {
         .map((n) => sentenceCase(n.trim().slice(0, NOTE_MAX)))
         .slice(0, NOTES_MAX)
     : [];
+}
+
+/** Constant time, whatever the lengths: both sides are hashed to the same size first. */
+async function sameSecret(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const x = new Uint8Array(da);
+  const y = new Uint8Array(db);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i]! ^ y[i]!;
+  return diff === 0;
+}
+
+/**
+ * Only CI announces. EDGE_PROXY_SECRET cannot tell CI apart: the Pages proxy
+ * holds it for every browser behind Access, and deployments older than its
+ * `X-Mesao-Via` marker still forward /release with it. So this route takes its
+ * own secret, held by the Worker and the GitHub Actions runner only — and with
+ * none configured on the Worker, nobody may announce (fail closed).
+ */
+export async function checkReleaseSecret(
+  request: Request,
+  env: ReleaseEnv,
+): Promise<{ ok: true } | { ok: false; error: 'unconfigured' | 'release-secret' }> {
+  const expected = env.RELEASE_SECRET?.trim();
+  if (!expected) return { ok: false, error: 'unconfigured' };
+  const got = request.headers.get('X-Mesao-Release-Secret')?.trim() ?? '';
+  return (await sameSecret(got, expected)) ? { ok: true } : { ok: false, error: 'release-secret' };
 }
 
 /** Pure validation, so the route's contract is testable without a Worker. */

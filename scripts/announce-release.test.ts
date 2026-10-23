@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { classifyNotes, nextVersion, sentenceCase } from './announce-release';
+import { classifyNotes, nextVersion, releaseHeaders, sentenceCase } from './announce-release';
+
+describe('releaseHeaders', () => {
+  it('sends CI its own release secret next to the proxy secret', () => {
+    expect(releaseHeaders({ EDGE_PROXY_SECRET: 's3cret', RELEASE_SECRET: 'r3lease' })).toEqual({
+      'Content-Type': 'application/json',
+      'X-Mesao-Proxy-Secret': 's3cret',
+      'X-Mesao-Release-Secret': 'r3lease',
+    });
+  });
+
+  it('skips the announcement when the runner lacks either secret', () => {
+    expect(releaseHeaders({ EDGE_PROXY_SECRET: 's3cret' })).toBeNull();
+    expect(releaseHeaders({ RELEASE_SECRET: 'r3lease' })).toBeNull();
+    expect(releaseHeaders({})).toBeNull();
+  });
+});
 
 describe('classifyNotes', () => {
   it('sorts feat: into highlights and fix: into fixes, stripping the prefix', () => {

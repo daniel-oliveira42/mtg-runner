@@ -124,6 +124,13 @@ wrangler secret put DISCORD_TAG_OPEN
 
 Depois de um deploy verde em `develop`, o job `announce` posta em `#novidades` e comita `apps/desktop/public/changelog.json`. Ele chama `POST /release` direto no hostname do Worker: o proxy `/api/edge` não leva essa rota, e o Worker recusa o que chega marcado pelo proxy (`X-Mesao-Via: pages`). Nenhuma mensagem do bot menciona alguém além do relator mapeado em `DISCORD_REPORTER_IDS`. Segredos opcionais: `DISCORD_NOVIDADES_CHANNEL_ID`, `DISCORD_TAG_FIXED`, `DISCORD_REPORTER_IDS`, e `EDGE_PROXY_SECRET` também nos secrets do GitHub Actions.
 
+`POST /release` só aceita quem manda o `RELEASE_SECRET`. O `EDGE_PROXY_SECRET` sozinho não basta, porque o Pages também o tem. Sem `RELEASE_SECRET` no Worker, a rota responde 401 e não há anúncio; o `changelog.json` continua sendo escrito. Gere um valor e grave o mesmo no Worker e nos secrets do GitHub Actions. Nunca no Pages:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+pnpm --filter @mtg-runner/edge exec wrangler secret put RELEASE_SECRET
+```
+
 ## Git flow
 
 `develop` é staging. `main` só recebe snapshot de release. Feature branch nasce de `develop`. `pnpm typecheck && pnpm test` antes do PR. Com checks verdes, o merge para `develop` é automático.

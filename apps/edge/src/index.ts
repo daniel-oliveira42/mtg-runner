@@ -14,7 +14,7 @@ import { Limiter } from './limiter';
 import { seatJoinUrl, wsOriginFromHttp } from './lobby';
 import { edgeLog } from './log';
 import { identityKind, rateLimitIdentity, type ConsumeResult } from './rateLimit';
-import { announceRelease, parseRelease } from './release';
+import { announceRelease, checkReleaseSecret, parseRelease } from './release';
 import { Room, type Env } from './room';
 import { tallyVotes } from './votes';
 
@@ -224,10 +224,17 @@ export default {
     }
 
     if (request.method === 'POST' && url.pathname === '/release') {
-      // CI calls this straight on the Worker with the proxy secret. The Pages
-      // proxy adds that same secret for any browser behind Access, and marks
-      // what it forwards — a player must not post to #novidades.
+      // CI calls this straight on the Worker. The Pages proxy adds the proxy
+      // secret for any browser behind Access, and marks what it forwards — a
+      // player must not post to #novidades. The marker is only a first cut:
+      // older proxy deployments never add it, so CI's own secret is what
+      // authorizes the route.
       if (request.headers.get('X-Mesao-Via') === 'pages') return json(request, env, { error: 'not found' }, 404);
+      const release = await checkReleaseSecret(request, env);
+      if (!release.ok) {
+        edgeLog('release.denied', { status: 401, reason: release.error });
+        return json(request, env, { error: 'unauthorized' }, 401);
+      }
       if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
         edgeLog('release.unconfigured', { status: 501 });
         return json(request, env, { error: 'release não configurado' }, 501);

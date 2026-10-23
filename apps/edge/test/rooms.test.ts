@@ -218,6 +218,53 @@ describe('POST /release', () => {
     expect(res.status).toBe(404);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  const announcing = (headers: Record<string, string>) => ({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ version: '9.9.9', since: '2026-01-01T00:00:00.000Z', highlights: ['qualquer coisa'] }),
+  });
+  const releaseEnv = (extra: Partial<Env> = {}): Env => ({
+    ...memoryEnv(),
+    EDGE_PROXY_SECRET: 's3cret',
+    GITHUB_TOKEN: 'ghp_test',
+    GITHUB_REPO: 'daniel/mtg-runner',
+    DISCORD_BOT_TOKEN: 'bot_test',
+    DISCORD_NOVIDADES_CHANNEL_ID: '111',
+    ...extra,
+  });
+
+  it('is refused with only the proxy secret and no marker, as an older Pages proxy forwards it', async () => {
+    const fetchSpy = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetchSpy);
+    const res = await call(releaseEnv({ RELEASE_SECRET: 'r3lease' }), '/release', announcing({ 'X-Mesao-Proxy-Secret': 's3cret' }));
+    expect(res.status).toBe(401);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('is refused while the Worker has no release secret, whatever the caller sends', async () => {
+    const fetchSpy = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetchSpy);
+    const res = await call(
+      releaseEnv(),
+      '/release',
+      announcing({ 'X-Mesao-Proxy-Secret': 's3cret', 'X-Mesao-Release-Secret': 's3cret' }),
+    );
+    expect(res.status).toBe(401);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('announces when CI sends its own release secret', async () => {
+    const fetchSpy = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetchSpy);
+    const res = await call(
+      releaseEnv({ RELEASE_SECRET: 'r3lease' }),
+      '/release',
+      announcing({ 'X-Mesao-Proxy-Secret': 's3cret', 'X-Mesao-Release-Secret': 'r3lease' }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ announced: true });
+  });
 });
 
 describe('GET /rooms/:id/art', () => {

@@ -125,17 +125,33 @@ function collectNotes(before: string, sha: string): string[] {
     .slice(0, MAX_NOTES);
 }
 
+/**
+ * Headers for `POST /release`, or null when this runner lacks a secret. The
+ * proxy secret only gets past the Worker's HTTP gate — Pages holds it too —
+ * so the route itself is authorized by `RELEASE_SECRET`, which only CI has.
+ */
+export function releaseHeaders(env: Record<string, string | undefined>): Record<string, string> | null {
+  const proxySecret = env.EDGE_PROXY_SECRET;
+  const releaseSecret = env.RELEASE_SECRET;
+  if (!proxySecret || !releaseSecret) return null;
+  return {
+    'Content-Type': 'application/json',
+    'X-Mesao-Proxy-Secret': proxySecret,
+    'X-Mesao-Release-Secret': releaseSecret,
+  };
+}
+
 async function postRelease(entry: ChangelogEntry, since: string): Promise<void> {
-  const secret = process.env.EDGE_PROXY_SECRET;
-  if (!secret) {
-    console.log('EDGE_PROXY_SECRET não configurado neste runner — pulando #novidades e o fechamento de issues.');
+  const headers = releaseHeaders(process.env);
+  if (!headers) {
+    console.log('EDGE_PROXY_SECRET ou RELEASE_SECRET não configurado neste runner — pulando #novidades e o fechamento de issues.');
     return;
   }
   const edgeUrl = (process.env.EDGE_URL || DEFAULT_EDGE_URL).replace(/\/$/, '');
   try {
     const res = await fetch(`${edgeUrl}/release`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Mesao-Proxy-Secret': secret },
+      headers,
       body: JSON.stringify({ ...entry, since }),
     });
     if (!res.ok) {

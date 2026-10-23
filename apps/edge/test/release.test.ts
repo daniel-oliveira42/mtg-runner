@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   announceRelease,
+  checkReleaseSecret,
   closeReportedIssues,
   parseRelease,
   postNovidades,
@@ -70,6 +71,39 @@ const searchResult = (items: { number: number; body: string }[]) =>
   new Response(JSON.stringify({ items }), { status: 200 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('checkReleaseSecret', () => {
+  const ask = (headers: Record<string, string>) =>
+    new Request('https://edge.example/release', { method: 'POST', headers });
+
+  it('refuses everyone while the Worker has no release secret', async () => {
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Release-Secret': 'r3lease' }), env)).toEqual({
+      ok: false,
+      error: 'unconfigured',
+    });
+  });
+
+  it('refuses the proxy secret alone: Pages holds it too', async () => {
+    const withSecret = { ...env, RELEASE_SECRET: 'r3lease' };
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Proxy-Secret': 's3cret' }), withSecret)).toEqual({
+      ok: false,
+      error: 'release-secret',
+    });
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Release-Secret': 's3cret' }), withSecret)).toEqual({
+      ok: false,
+      error: 'release-secret',
+    });
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Release-Secret': 'r3leas' }), withSecret)).toEqual({
+      ok: false,
+      error: 'release-secret',
+    });
+  });
+
+  it('accepts the release secret', async () => {
+    const withSecret = { ...env, RELEASE_SECRET: 'r3lease' };
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Release-Secret': 'r3lease' }), withSecret)).toEqual({ ok: true });
+  });
+});
 
 describe('parseRelease', () => {
   it('rejects a non-object and a missing version or since', () => {
