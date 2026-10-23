@@ -18,10 +18,10 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
 3. **Undo além do turno.** O desfazer (`Host.requestRewind`) cobre o turno corrente e já sobrevive a hibernação e a deploy (o anel vai para o armazenamento do DO como patches inversos). Falta atravessar a passagem do turno.
 4. **Replay pelo log de ações + seed.** Reconexão já devolve a projeção atual. Replay e recuperação se o próprio Durable Object morrer de vez ainda não existem.
 5. **Mana que sobrou.** Phyrexiano/snow em custo; fonte com sacrifício ou híbrido (Lotus Petal, Treasure); quantidade computada (Cabal Coffers, Nykthos). Cada um atualiza `docs/CONTRACTS.md`. O pool flutuante já deixa o humano creditar o pip.
-6. **Infra em aberto.** Da revisão de infraestrutura; nada aqui tem código ainda.
-   - Partida sem humano conectado expira em 15 min, e celular com a tela bloqueada derruba o socket. Uma pausa longa com todos no celular apaga a mesa. Proposta: 60 min.
-   - Aba aberta antes de um deploy do Pages pede o worker de rede pelo hash antigo, e o Pages serve só os arquivos da publicação atual (conferir numa prévia). Sem `onerror` no worker, a mesa fica parada sem aviso. Proposta: recarregar uma vez em erro de chunk ou de worker (o token volta pelo `localStorage`).
-   - Snapshot que não restaura: o construtor do `Room` lança, toda chamada à sala falha, o alarme desiste e o storage fica para sempre. Proposta: capturar, logar, fechar com `1011` e uma cópia própria no cliente, e manter o storage para um deploy corrigir.
+6. **Infra em aberto.** O que a revisão de infraestrutura deixou para decisão ou para o painel.
+   - O Pages publica o cliente pela integração Git, sem esperar o CI nem o deploy do edge. Publicar pelo CI depois do `deploy-edge` exige desligar no painel o deploy automático de produção (mantendo as prévias) e um token do Actions com permissão de Pages.
+   - A reconexão desiste depois de ~1 min e espera um clique em "Reconectar"; poderia seguir tentando enquanto a aba estiver visível.
+   - A graça do lobby depois de um F5 é de 25 s; um celular lento que demora mais perde o assento e o deck escolhido.
    - O primeiro `pnpm cards:sync-d1` de cada máquina ainda manda a base inteira; conferir no painel do D1 se ele cabe nas 100 mil linhas escritas por dia.
 
 ## Fora do caminho
