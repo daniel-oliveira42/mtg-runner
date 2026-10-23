@@ -54,6 +54,32 @@ function isHiddenBox(view: PlayerView, objectId: ObjectId): boolean {
   return view.zones.some((z) => [...z.hand, ...z.exile].some((c) => 'hidden' in c && c.objectId === objectId));
 }
 
+class ValueStore<T> {
+  private listeners = new Set<() => void>();
+  constructor(private value: T) {}
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+  get = (): T => this.value;
+  set = (value: T): void => {
+    if (value === this.value) return;
+    this.value = value;
+    for (const fn of this.listeners) fn();
+  };
+}
+
+/** Same members (and values, for a Map), in any order. */
+function sameEntries<K, V>(a: ReadonlySet<K> | ReadonlyMap<K, V>, b: ReadonlySet<K> | ReadonlyMap<K, V>): boolean {
+  if (a.size !== b.size) return false;
+  if (a instanceof Map && b instanceof Map) return [...a].every(([k, v]) => b.has(k) && b.get(k) === v);
+  return [...a.keys()].every((k) => b.has(k));
+}
+
+function sameAnchors(a: readonly RewindAnchor[], b: readonly RewindAnchor[]): boolean {
+  return a.length === b.length && a.every((x, i) => x.seq === b[i]!.seq && x.label === b[i]!.label && x.seat === b[i]!.seat);
+}
+
 /** Solo deals only — an online room rolls its own seed and keeps it. */
 function randomSeed(): number {
   return Math.floor(Math.random() * 1_000_000);
@@ -263,7 +289,13 @@ export function useTable(source: TableSource | null): Table {
   const awayShownRef = useRef<Set<Seat>>(new Set());
   const awayTimersRef = useRef<Map<Seat, ReturnType<typeof setTimeout>>>(new Map());
   const [reconnectNonce, setReconnectNonce] = useState(0);
-  const [anchors, setAnchors] = useState<RewindAnchor[]>([]);
+  // A store, not state: a `steps` message sets these right after pushing the queue,
+  // and two sync stores render together once where a setState costs the table a second render.
+  const anchorsRef = useRef<ValueStore<RewindAnchor[]> | null>(null);
+  if (!anchorsRef.current) anchorsRef.current = new ValueStore<RewindAnchor[]>([]);
+  const anchorsStore = anchorsRef.current;
+  const anchors = useSyncExternalStore(anchorsStore.subscribe, anchorsStore.get);
+  const setAnchors = anchorsStore.set;
   const [rewound, setRewound] = useState<{ by: Seat; undone: string[]; facts: string[] } | null>(null);
   const [rewindRequest, setRewindRequest] = useState<UndoRequest | null>(null);
   const [rewindNotice, setRewindNotice] = useState<UndoNotice | null>(null);
@@ -352,6 +384,10 @@ export function useTable(source: TableSource | null): Table {
 
     // solo: this seat's deck is known up front; online, its commander or the room's /art finds it
     const ownBundle = source.mode === 'solo' ? (source.customDeck ?? BUNDLES[source.yourDeckIndex]) : undefined;
+    // every steps message brings the turn's anchors anew, often the same ones
+    const keepAnchors = (next: RewindAnchor[]) => {
+      if (!sameAnchors(anchorsStore.get(), next)) setAnchors(next);
+    };
     const turnAlerts = new TurnAlertPresenter();
     let alertTurn: number | null = null;
     const observeTurn = (view: PlayerView, live: boolean, replace = false) => {
@@ -423,7 +459,7 @@ export function useTable(source: TableSource | null): Table {
           // hand-played table only: the automated drive runs bots inside a human's action
           if (m.view.play === 'table') applyTouches(touchesFrom(m.steps, m.anchors, source.mode === 'solo' ? YOU : source.seat));
           queue.push(pace(m.steps, source.mode === 'solo' ? YOU : source.seat, m.anchors), m.pending, m.view);
-          setAnchors(m.anchors);
+          keepAnchors(m.anchors);
           return;
         case 'view':
           clearLife();
@@ -445,7 +481,7 @@ export function useTable(source: TableSource | null): Table {
           narrativeStore.replace(m.view, needsGap.current);
           needsGap.current = false;
           queue.replace(m.view, m.pending);
-          setAnchors(m.anchors);
+          keepAnchors(m.anchors);
           return;
         case 'rewound': {
           clearLife();
@@ -545,8 +581,11 @@ export function useTable(source: TableSource | null): Table {
         case 'presence':
           if (source.mode !== 'network') return;
           {
+            // the room repeats presence on every wake from hibernation; an unchanged one
+            // must not re-render the whole table
             const next = new Set(m.away);
-            setAwaySince(new Map(m.away.map((s) => [s, m.since?.[s] ?? Date.now()])));
+            const since = new Map(m.away.map((s) => [s, m.since?.[s] ?? Date.now()]));
+            setAwaySince((cur) => (sameEntries(cur, since) ? cur : since));
             for (const s of [...awayShownRef.current]) {
               if (!next.has(s)) awayShownRef.current.delete(s);
             }
@@ -565,7 +604,7 @@ export function useTable(source: TableSource | null): Table {
               }, AWAY_GRACE_MS);
               awayTimersRef.current.set(s, timer);
             }
-            setAwaySeats(new Set(awayShownRef.current));
+            setAwaySeats((cur) => (sameEntries(cur, awayShownRef.current) ? cur : new Set(awayShownRef.current)));
           }
           return;
         case 'seatReclaimed':

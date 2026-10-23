@@ -42,6 +42,8 @@ Bots recebem `project(state, seat)` — a mesma informação de um humano naquel
 
 `apps/desktop/src/ui`. Quatro assentos: oponentes em linha no topo, você embaixo. Campo por tipo (terreno na linha do jogador; o resto na faixa do meio). Declaração de ataque e bloqueio é seta no campo, confirmada antes do `Choice`. A UI renderiza opções enumeradas; não calcula legalidade.
 
+Cada vista chega como objetos novos; a `AnimationQueue` compartilha com a vista anterior tudo o que não mudou (`shareView.ts`), e a carta (`CardBox`) é memoizada sobre isso, com handlers estáveis. Um gesto repinta a carta que mudou, não a mesa. Como o Motion só mede o que renderiza, um nó dentro do `LayoutGroup` da mesa (`LayoutPulse`) renderiza quando muda a vista, a vista de assento, a barra lateral ou um ajuste, e marca todas as cartas para medir: as vizinhas de uma carta que entrou ou saiu ainda deslizam. No hover, nada é medido.
+
 `NarrativeStore` monta o relato só com o que aquela projeção já viu. Recarregar a página perde o arquivo local.
 
 ## Dados de cartas
