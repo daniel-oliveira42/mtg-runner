@@ -22,7 +22,7 @@ import {
   type Seat,
   type StepResult,
 } from '@mtg-runner/engine';
-import { DEFAULT_YIELD, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
+import { DEFAULT_YIELD, SKIP_AHEAD_ID_MAX, interruptsSkipAhead, reachedSkipAhead, parsePolicy, wirePolicy, type YieldPolicy, type YieldPolicyWire } from './autoPass';
 import { drive } from './drive';
 import type { AwayOp, FromWorker, PingTarget, RestartRequest, RewindAnchor, RewindOutcome, ViewStep } from './protocol';
 import { applyUndo, diffState, type Patch } from './undoPatches';
@@ -125,6 +125,12 @@ export class Host {
   /** turn number when passTurn was armed — F6 lasts until a later turn's main 1 */
   private readonly passTurnFromTurn = new Map<Seat, number>();
   private readonly skipAheadSeen = new Map<Seat, Set<string>>();
+  /**
+   * Identities kept per seat, newest last; older ones are forgotten. Only a
+   * recent command can still arrive late, and every one a client sends is
+   * written into each snapshot, so the set must not grow with the game.
+   */
+  static readonly SKIP_AHEAD_SEEN_CAP = 256;
   private defaultFullControl: boolean;
   private readonly sinks = new Map<Seat | 'god', Sink>();
   /** Human seats that have held a sink at least once this game. */
@@ -270,9 +276,10 @@ export class Host {
   }
 
   /**
-   * Unstick a human who dropped. `from` must still have a sink; `target` must
-   * be in `presence.away`. Auto-promotion is still forbidden (ADR-026) — this
-   * is a remaining player choosing pass / LinearBot / concede.
+   * Unstick a human who dropped. `from` must still have a sink and, while the
+   * game goes on, not be eliminated; `target` must be in `presence.away`.
+   * Auto-promotion is still forbidden (ADR-026) — this is a remaining player
+   * choosing pass / LinearBot / concede.
    */
   async awayAct(from: Seat, target: Seat, op: AwayOp, bot?: PlayerController): Promise<void> {
     return this.enqueue(() => this.awayActInner(from, target, op, bot));
@@ -316,6 +323,8 @@ export class Host {
     if (!this.state) return 'no game';
     if (from === target) return 'not away';
     if (!this.sinks.has(from)) return 'not your seat';
+    // same rule as rewind and restart: an eliminated seat does not act in a game still going on
+    if (!this.state.over && this.state.players[from]?.lost) return 'quem saiu da partida não age por quem está ausente';
     if (!this.isAway(target)) return 'not away';
     if (op === 'bot') return this.state.play === 'table' ? 'table mode has no bots' : bot ? null : 'bot controller required';
     if (op === 'concede') return null;
@@ -339,7 +348,7 @@ export class Host {
         this.broadcast(this.skipAheadStatus(seat, skip.id));
         return;
       }
-      ids.add(skip.id);
+      Host.rememberSkipAhead(ids, skip.id);
       const pending = this.state?.pending;
       if (!pending || pending.kind !== 'priority' || pending.seat !== seat
         || pending.id !== skip.decisionId || this.state?.turn.number !== skip.fromTurn) {
@@ -362,6 +371,15 @@ export class Host {
       // next own main 1 when a duplicate options arrives after the first F6
       // drive returned (Strict Mode posts twice; LinearBot is sync).
       this.passTurnFromTurn.set(seat, policy.passTurnFrom ?? this.state?.turn.number ?? 0);
+    }
+  }
+
+  /** Set order is insertion order: past SKIP_AHEAD_SEEN_CAP the oldest identity goes first. */
+  private static rememberSkipAhead(ids: Set<string>, id: string): void {
+    ids.add(id);
+    for (const old of ids) {
+      if (ids.size <= Host.SKIP_AHEAD_SEEN_CAP) return;
+      ids.delete(old);
     }
   }
 
@@ -574,11 +592,14 @@ export class Host {
     this.policies.clear();
     for (const { seat, policy } of snap.policies) this.policies.set(seat, parsePolicy(policy));
     this.skipAheadSeen.clear();
-    for (const { seat, ids } of snap.skipAheadSeen ?? []) this.skipAheadSeen.set(seat, new Set(ids));
+    // A snapshot from before the caps may carry more, and longer, identities than a client can send now.
+    for (const { seat, ids } of snap.skipAheadSeen ?? []) {
+      this.skipAheadSeen.set(seat, new Set(ids.filter((id) => id.length <= SKIP_AHEAD_ID_MAX).slice(-Host.SKIP_AHEAD_SEEN_CAP)));
+    }
     for (const [seat, policy] of this.policies) {
       if (!policy.skipAhead) continue;
       const ids = this.skipAheadSeen.get(seat) ?? new Set<string>();
-      ids.add(policy.skipAhead.id);
+      Host.rememberSkipAhead(ids, policy.skipAhead.id);
       this.skipAheadSeen.set(seat, ids);
     }
     this.passTurnFromTurn.clear();
@@ -709,7 +730,7 @@ export class Host {
     if (!req) return;
     req.waiting = req.waiting.filter((seat) => this.canVoteRestart(seat));
     if (req.waiting.length) return this.broadcast({ type: 'restartPending', ...req });
-    const next = this.restartConfig?.() ?? (this.lastConfig ? { ...this.lastConfig, seed: (this.lastConfig.seed + 1) >>> 0 } : undefined);
+    const next = this.restartConfig?.() ?? this.bumpedConfig();
     if (!next) return this.resolveRestart('stale');
     this.resolveRestart('accepted');
     this.broadcast({ type: 'restarted', by: req.by });
@@ -721,6 +742,19 @@ export class Host {
     if (!req) return;
     this.restartRequest = null;
     this.broadcast({ type: 'restartResolved', id: req.id, by: req.by, outcome, ...(seat === undefined ? {} : { seat }) });
+  }
+
+  /**
+   * The last create's config with the seed bumped. One dealt from `entropy`
+   * would deal the same game again, so it goes on from where the last game left
+   * its RNG — a state no seat sees — and with no game to go on from there is none.
+   */
+  private bumpedConfig(): GameConfig | null {
+    const last = this.lastConfig;
+    if (!last) return null;
+    const next = { ...last, seed: (last.seed + 1) >>> 0 };
+    if (!last.entropy) return next;
+    return this.state ? { ...next, entropy: [...this.state.rng.s] } : null;
   }
 
   /**
@@ -741,9 +775,7 @@ export class Host {
       this.sinks.get(by)?.({ type: 'error', message: 'quem saiu da partida não reinicia' });
       return;
     }
-    const next =
-      config ??
-      (this.lastConfig ? { ...this.lastConfig, seed: (this.lastConfig.seed + 1) >>> 0 } : null);
+    const next = config ?? this.bumpedConfig();
     if (!next) {
       this.sinks.get(by)?.({ type: 'error', message: 'no game to restart' });
       return;

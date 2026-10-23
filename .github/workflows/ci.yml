@@ -121,3 +121,4 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
           SHA: ${{ github.sha }}
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}
+          RELEASE_SECRET: ${{ secrets.RELEASE_SECRET }}

@@ -15,7 +15,7 @@
  * do ranking é achado de novo a cada corrida pelo nome entre as threads
  * ativas da guild, sem DO nem KV).
  */
-import { allowedMentions, threadIdOf } from './discord';
+import { allowedMentions, isStarterFor, threadIdOf } from './discord';
 import { edgeLog } from './log';
 
 export const VOTE_EMOJI = '👍';
@@ -68,14 +68,18 @@ export async function reactStarter(env: VoteEnv, threadId: string): Promise<void
   }
 }
 
-async function fetchVotes(env: VoteEnv, threadId: string): Promise<number> {
+async function fetchVotes(env: VoteEnv, threadId: string, issueUrl: string): Promise<number> {
   const res = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages/${threadId}`, {
     headers: discordHeaders(env.DISCORD_BOT_TOKEN!),
   });
   if (!res.ok) throw new Error(`discord message ${res.status}`);
   const data = (await res.json()) as {
+    content?: unknown;
     reactions?: { emoji: { name: string | null }; count: number; me: boolean }[];
   };
+  // The backlink comes from an issue body the player wrote most of: count only
+  // the thread whose starter post `createThread` wrote for this very issue.
+  if (!isStarterFor(data.content, issueUrl)) throw new Error('discord thread belongs to another issue');
   const reaction = data.reactions?.find((r) => r.emoji.name === VOTE_EMOJI);
   if (!reaction) return 0;
   // The bot's own reaction (reactStarter) isn't a vote.
@@ -249,7 +253,7 @@ export async function tallyVotes(env: VoteEnv): Promise<TallyResult> {
   for (const r of reports) {
     if (!r.threadId) continue;
     try {
-      r.votes = await fetchVotes(env, r.threadId);
+      r.votes = await fetchVotes(env, r.threadId, r.url);
     } catch (e) {
       edgeLog('votes.count-failed', { issue: r.issueNumber, error: e instanceof Error ? e.message : 'erro' });
     }

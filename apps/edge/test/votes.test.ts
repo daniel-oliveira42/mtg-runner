@@ -37,16 +37,22 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 
 const searchIssues = (items: unknown[]) => new Response(JSON.stringify({ items }), { status: 200 });
 
+const issueUrl = (number: number) => `https://github.com/daniel/mtg-runner/issues/${number}`;
+
 const issue = (number: number, title: string, threadId: string | null, labels: string[]) => ({
   number,
   title,
-  html_url: `https://github.com/daniel/mtg-runner/issues/${number}`,
+  html_url: issueUrl(number),
   labels: labels.map((name) => ({ name })),
   body: threadId ? `relato\n\n<!-- discord-thread: ${threadId} -->` : 'relato sem thread',
 });
 
-const messageWithReactions = (reactions: { name: string; count: number; me: boolean }[]) =>
-  json({ reactions: reactions.map((r) => ({ emoji: { name: r.name }, count: r.count, me: r.me })) });
+/** The starter post `createThread` wrote for `issueNumber`'s thread, with its reactions. */
+const messageWithReactions = (issueNumber: number, reactions: { name: string; count: number; me: boolean }[]) =>
+  json({
+    content: `**Ana** relatou · \`0.0.9\`\n\nresumo do relato\n\nacompanhe em ${issueUrl(issueNumber)}`,
+    reactions: reactions.map((r) => ({ emoji: { name: r.name }, count: r.count, me: r.me })),
+  });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -109,13 +115,70 @@ describe('tallyVotes', () => {
       { when: (u) => u.includes('/search/issues'), res: searchIssues([typed]) },
       {
         when: (u) => u === 'https://discord.com/api/v10/channels/111/messages/111',
-        res: messageWithReactions([{ name: VOTE_EMOJI, count: 2, me: true }]),
+        res: messageWithReactions(1, [{ name: VOTE_EMOJI, count: 2, me: true }]),
       },
       { when: (u) => u.includes('/threads/active'), res: json({ threads: [] }) },
     ]);
     await tallyVotes(env);
     expect(calls.some((c) => c.url.includes('/channels/666'))).toBe(false);
     expect(calls.some((c) => c.url === 'https://discord.com/api/v10/channels/111/messages/111')).toBe(true);
+  });
+
+  it("never lends another report's votes to an issue that backlinks its thread", async () => {
+    // #20 lost its own backlink and its body points at #5's thread in the same forum
+    const calls = mockFetch([
+      {
+        when: (u) => u.includes('/search/issues'),
+        res: searchIssues([issue(5, 'bug votado', '444', []), issue(20, 'bug do vizinho', '444', [])]),
+      },
+      {
+        when: (u) => u === 'https://discord.com/api/v10/channels/444/messages/444',
+        res: messageWithReactions(5, [{ name: VOTE_EMOJI, count: 4, me: true }]),
+      },
+      { when: (u) => u.includes('/threads/active'), res: json({ threads: [] }) },
+      { when: (u, m) => u === 'https://discord.com/api/v10/channels/777/threads' && m === 'POST', res: json({ id: '999' }) },
+    ]);
+    const out = await tallyVotes(env);
+    expect(out.labeled).toBe(1);
+    const label = calls.find((c) => c.method === 'PATCH' && c.url.endsWith('/issues/5'))!;
+    expect((label.body as { labels: string[] }).labels).toEqual(['votos:3']);
+    expect(calls.some((c) => c.method === 'PATCH' && c.url.endsWith('/issues/20'))).toBe(false);
+    const ranking = calls.find((c) => c.url === 'https://discord.com/api/v10/channels/777/threads')!;
+    const content = (ranking.body as { message: { content: string } }).message.content;
+    expect(content).toContain('#5 bug votado');
+    expect(content).not.toContain('#20');
+  });
+
+  it("matches the starter's issue link exactly, past any trailing whitespace", async () => {
+    const calls = mockFetch([
+      {
+        when: (u) => u.includes('/search/issues'),
+        res: searchIssues([issue(2, 'curto', '220', []), issue(20, 'longo', '202', []), issue(3, 'crlf', '303', [])]),
+      },
+      {
+        // #2 backlinks a thread opened for #20, and #20 one opened for #2: neither is theirs
+        when: (u) => u === 'https://discord.com/api/v10/channels/220/messages/220',
+        res: messageWithReactions(20, [{ name: VOTE_EMOJI, count: 9, me: true }]),
+      },
+      {
+        when: (u) => u === 'https://discord.com/api/v10/channels/202/messages/202',
+        res: messageWithReactions(2, [{ name: VOTE_EMOJI, count: 9, me: true }]),
+      },
+      {
+        // #3's own thread, read back with CRLF and a trailing newline: still #3's
+        when: (u) => u === 'https://discord.com/api/v10/channels/303/messages/303',
+        res: json({
+          content: `**Ana** relatou · \`0.0.9\`\r\n\r\nresumo\r\n\r\nacompanhe em ${issueUrl(3)}\r\n`,
+          reactions: [{ emoji: { name: VOTE_EMOJI }, count: 3, me: true }],
+        }),
+      },
+      { when: (u) => u.includes('/threads/active'), res: json({ threads: [] }) },
+    ]);
+    await tallyVotes(env);
+    expect(calls.some((c) => c.method === 'PATCH' && c.url.endsWith('/issues/2'))).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH' && c.url.endsWith('/issues/20'))).toBe(false);
+    const label = calls.find((c) => c.method === 'PATCH' && c.url.endsWith('/issues/3'))!;
+    expect((label.body as { labels: string[] }).labels).toEqual(['votos:2']);
   });
 
   it('is a no-op when GitHub is unconfigured', async () => {
@@ -149,11 +212,11 @@ describe('tallyVotes', () => {
       },
       {
         when: (u) => u === 'https://discord.com/api/v10/channels/111/messages/111',
-        res: messageWithReactions([{ name: VOTE_EMOJI, count: 4, me: true }]),
+        res: messageWithReactions(1, [{ name: VOTE_EMOJI, count: 4, me: true }]),
       },
       {
         when: (u) => u === 'https://discord.com/api/v10/channels/222/messages/222',
-        res: messageWithReactions([]),
+        res: messageWithReactions(2, []),
       },
       {
         when: (u) => u.includes('/threads/active'),
@@ -190,7 +253,7 @@ describe('tallyVotes', () => {
       { when: (u) => u.includes('/search/issues'), res: searchIssues([issue(1, 'bug', '111', ['votos:3'])]) },
       {
         when: (u) => u === 'https://discord.com/api/v10/channels/111/messages/111',
-        res: messageWithReactions([{ name: VOTE_EMOJI, count: 4, me: true }]),
+        res: messageWithReactions(1, [{ name: VOTE_EMOJI, count: 4, me: true }]),
       },
       {
         when: (u) => u.includes('/threads/active'),
@@ -220,7 +283,7 @@ describe('tallyVotes', () => {
       { when: (u) => u.includes('/search/issues'), res: searchIssues([issue(1, 'bug', '111', ['votos:3'])]) },
       {
         when: (u) => u === 'https://discord.com/api/v10/channels/111/messages/111',
-        res: messageWithReactions([{ name: VOTE_EMOJI, count: 4, me: true }]),
+        res: messageWithReactions(1, [{ name: VOTE_EMOJI, count: 4, me: true }]),
       },
       {
         when: (u) => u.includes('/threads/active'),
@@ -242,7 +305,7 @@ describe('tallyVotes', () => {
       { when: (u) => u.includes('/search/issues'), res: searchIssues([issue(1, 'bug', '111', [])]) },
       {
         when: (u) => u === 'https://discord.com/api/v10/channels/111/messages/111',
-        res: messageWithReactions([{ name: VOTE_EMOJI, count: 2, me: true }]),
+        res: messageWithReactions(1, [{ name: VOTE_EMOJI, count: 2, me: true }]),
       },
       { when: (u) => u.includes('/issues/1') && u.includes('api.github.com'), res: new Response('nope', { status: 500 }) },
       { when: (u) => u.includes('/threads/active'), res: json({ threads: [] }) },

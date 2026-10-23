@@ -233,11 +233,21 @@ export function wsOriginFromHttp(protocol: string, host: string): string {
 }
 
 /**
- * A room's game seed: 32 random bits, never a client's pick. The seed stays in
- * the room — knowing it replays every shuffle.
+ * A room's game seed: 32 random bits, never a client's pick. It picks the
+ * leftover decks and stays in the room; the game's RNG comes from roomEntropy.
  */
 export function roomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0;
+}
+
+/**
+ * The game's RNG state (`GameConfig.entropy`): 128 random bits, rolled for
+ * every deal. 32 bits are few enough for a seat to search offline from its own
+ * opening hand and then read every hidden card.
+ */
+export function roomEntropy(): [number, number, number, number] {
+  const w = crypto.getRandomValues(new Uint32Array(4));
+  return [w[0]!, w[1]!, w[2]!, w[3]!];
 }
 
 /** Longest nickname the room keeps; the bar still has to fit "Jean · Aragorn". */

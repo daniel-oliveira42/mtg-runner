@@ -37,17 +37,70 @@ export interface ParsedLine {
   print?: PrintHint;
 }
 
-/** Archidekt category (`[Ramp]`) and foil/etched markers (`*F*`) trail the name. */
-const TRAILING_MARKERS = /(\s*\[[^\]]*\])+\s*$|(\s*\*[A-Za-z]\*)+\s*$/g;
+// The text comes from anyone who can paste into the lobby, so nothing below may
+// backtrack more than linearly on a long line (CWE-1333).
 
-/** Archidekt puts the commander in a category: `[Commander{top}]`, `[Commander,Legendary]`. */
-const COMMANDER_CATEGORY = /\[[^\]]*\bcommanders?\b[^\]]*\]/i;
+const SPACE = /\s/;
+
+/** Where the run of whitespace that ends at `end` starts. */
+function spaceRunStart(s: string, end: number): number {
+  while (end > 0 && SPACE.test(s[end - 1]!)) end--;
+  return end;
+}
+
+/**
+ * Archidekt category (`[Ramp]`) and foil/etched markers (`*F*`) trail the name:
+ * where they start, or `s.length` when there are none. Same cut as replacing
+ * `/(\s*\[[^\]]*\])+\s*$|(\s*\*[A-Za-z]\*)+\s*$/g`, read from the end because
+ * that regex retried every start position.
+ */
+function trailingMarkersStart(s: string): number {
+  let start = s.length;
+  let end = spaceRunStart(s, s.length);
+  if (s[end - 1] === ']') {
+    // Each `[…]` opens at the first `[` after the previous `]`.
+    while (s[end - 1] === ']') {
+      const close = end - 1;
+      const open = s.indexOf('[', s.lastIndexOf(']', close - 1) + 1);
+      if (open < 0 || open > close) break;
+      start = end = spaceRunStart(s, open);
+    }
+  } else {
+    while (end >= 3 && s[end - 1] === '*' && s[end - 3] === '*' && /[A-Za-z]/.test(s[end - 2]!)) {
+      start = end = spaceRunStart(s, end - 3);
+    }
+  }
+  return start;
+}
+
+const COMMANDER_WORD = /\bcommanders?\b/i;
+
+/**
+ * Archidekt puts the commander in a category: `[Commander{top}]`, `[Commander,Legendary]`.
+ * Same answer as `/\[[^\]]*\bcommanders?\b[^\]]*\]/i`, one `]`-closed stretch at
+ * a time because that regex rescanned the line from every `[`.
+ */
+function hasCommanderCategory(s: string): boolean {
+  const closed = s.split(']');
+  closed.pop(); // what follows the last `]` is in no category
+  return closed.some((part) => {
+    const open = part.indexOf('[');
+    return open >= 0 && COMMANDER_WORD.test(part.slice(open));
+  });
+}
 
 /** `Name (SET) 123`, `Name (SET)` — the set code is 2-6 alphanumerics. */
 const PRINTING = /^(.*\S)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([A-Za-z0-9★-]+))?$/;
 
 /** A header alone on its line, as Moxfield/Arena write it: `Commander`, `Deck:`, `Sideboard (10)`. */
-const BARE_HEADER = /^(commanders?|comandantes?|deck|main|mainboard|sideboard|maybeboard|companion)\s*:?\s*(\(\d+\))?$/i;
+const BARE_HEADER = /^(commanders?|comandantes?|deck|main|mainboard|sideboard|maybeboard|companion)\s*(?::\s*)?(\(\d+\))?$/i;
+
+/**
+ * "4 Lightning Bolt", "4x Lightning Bolt", "4 x Lightning Bolt". On a trimmed
+ * line this matches exactly what `/^(\d+)\s*x?\s+(.+)$/` did; the name has to
+ * start at a non-space so the spaces around the `x` split only one way.
+ */
+const COUNT = /^(\d+)(?:\s*x)?\s+(\S.*)$/;
 
 type Section = 'commander' | 'deck' | 'skip';
 
@@ -89,12 +142,12 @@ export function parseDecklist(text: string): ParsedLine[] {
     if (section === 'skip') continue;
 
     // "4 Lightning Bolt", "4x Lightning Bolt" or just "Lightning Bolt"
-    const m = /^(\d+)\s*x?\s+(.+)$/.exec(line);
+    const m = COUNT.exec(line);
     const count = m ? Number(m[1]) : 1;
     const body = m ? m[2]! : line;
-    const tagged = COMMANDER_CATEGORY.test(body);
+    const tagged = hasCommanderCategory(body);
     if (tagged) sawSection = true;
-    const rest = body.replace(TRAILING_MARKERS, '').trim();
+    const rest = body.slice(0, trailingMarkersStart(body)).trim();
 
     const printed = PRINTING.exec(rest);
     const name = (printed ? printed[1]! : rest).trim();

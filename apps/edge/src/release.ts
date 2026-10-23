@@ -13,7 +13,7 @@
  * Best-effort throughout: a quiet Discord never fails the request, because
  * the caller (the CI script) still needs to write `changelog.json` either way.
  */
-import { allowedMentions, threadIdOf } from './discord';
+import { allowedMentions, isStarterFor, threadIdOf } from './discord';
 import { edgeLog } from './log';
 
 export interface ReleaseEnv {
@@ -28,6 +28,8 @@ export interface ReleaseEnv {
   DISCORD_TAG_FIXED?: string;
   /** JSON map from the free-text "quem" name to a Discord user id */
   DISCORD_REPORTER_IDS?: string;
+  /** CI's own credential for this route (`X-Mesao-Release-Secret`); never on Pages. Unset → refused. */
+  RELEASE_SECRET?: string;
 }
 
 export interface ReleaseRequest {
@@ -66,6 +68,37 @@ function noteList(v: unknown): string[] {
         .map((n) => sentenceCase(n.trim().slice(0, NOTE_MAX)))
         .slice(0, NOTES_MAX)
     : [];
+}
+
+/** Constant time, whatever the lengths: both sides are hashed to the same size first. */
+async function sameSecret(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const x = new Uint8Array(da);
+  const y = new Uint8Array(db);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i]! ^ y[i]!;
+  return diff === 0;
+}
+
+/**
+ * Only CI announces. EDGE_PROXY_SECRET cannot tell CI apart: the Pages proxy
+ * holds it for every browser behind Access, and deployments older than its
+ * `X-Mesao-Via` marker still forward /release with it. So this route takes its
+ * own secret, held by the Worker and the GitHub Actions runner only — and with
+ * none configured on the Worker, nobody may announce (fail closed).
+ */
+export async function checkReleaseSecret(
+  request: Request,
+  env: ReleaseEnv,
+): Promise<{ ok: true } | { ok: false; error: 'unconfigured' | 'release-secret' }> {
+  const expected = env.RELEASE_SECRET?.trim();
+  if (!expected) return { ok: false, error: 'unconfigured' };
+  const got = request.headers.get('X-Mesao-Release-Secret')?.trim() ?? '';
+  return (await sameSecret(got, expected)) ? { ok: true } : { ok: false, error: 'release-secret' };
 }
 
 /** Pure validation, so the route's contract is testable without a Worker. */
@@ -151,6 +184,7 @@ export async function postNovidades(env: ReleaseEnv, req: ReleaseRequest): Promi
 
 interface ClosedIssue {
   number: number;
+  url: string;
   body: string;
 }
 
@@ -160,8 +194,8 @@ async function searchClosedSince(env: ReleaseEnv, since: string): Promise<Closed
     headers: githubHeaders(env.GITHUB_TOKEN!),
   });
   if (!res.ok) throw new Error(`github search ${res.status}`);
-  const data = (await res.json()) as { items?: { number: number; body?: string | null }[] };
-  return (data.items ?? []).map((i) => ({ number: i.number, body: i.body ?? '' }));
+  const data = (await res.json()) as { items?: { number: number; html_url?: string; body?: string | null }[] };
+  return (data.items ?? []).map((i) => ({ number: i.number, url: i.html_url ?? '', body: i.body ?? '' }));
 }
 
 function safeParseMap(raw: string): Record<string, string> | null {
@@ -184,10 +218,22 @@ function reporterMention(env: ReleaseEnv, body: string): { text: string; userId?
   return id ? { text: `valeu, <@${id}>`, userId: id } : { text: `valeu, **${name}**` };
 }
 
-/** Comment + retag one thread. Best-effort: a failure here still lets the loop continue. */
-async function notifyThread(env: ReleaseEnv, threadId: string, req: ReleaseRequest, body: string): Promise<boolean> {
+/**
+ * Comment + retag one thread. Best-effort: a failure here still lets the loop continue.
+ * Only when the thread's starter message is the post `createThread` wrote for
+ * this very issue — a backlink read from the body is never trusted on its own.
+ */
+async function notifyThread(env: ReleaseEnv, threadId: string, req: ReleaseRequest, issue: ClosedIssue): Promise<boolean> {
   try {
-    const thanks = reporterMention(env, body);
+    const starter = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages/${threadId}`, {
+      headers: discordHeaders(env.DISCORD_BOT_TOKEN!),
+    });
+    const starterContent = starter.ok ? ((await starter.json()) as { content?: unknown }).content : undefined;
+    if (!isStarterFor(starterContent, issue.url)) {
+      edgeLog('release.thread-mismatch', { threadId, status: starter.status });
+      return false;
+    }
+    const thanks = reporterMention(env, issue.body);
     const content = `✅ corrigido em \`${displayVersion(req.version)}\` — ${thanks.text}!`;
     const res = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages`, {
       method: 'POST',
@@ -232,7 +278,7 @@ export async function closeReportedIssues(env: ReleaseEnv, req: ReleaseRequest):
   for (const issue of issues) {
     const threadId = threadIdOf(issue.body);
     const notified =
-      threadId !== null && !!env.DISCORD_BOT_TOKEN ? await notifyThread(env, threadId, req, issue.body) : false;
+      threadId !== null && !!env.DISCORD_BOT_TOKEN ? await notifyThread(env, threadId, req, issue) : false;
     results.push({ issueNumber: issue.number, threadId, notified });
   }
   return results;

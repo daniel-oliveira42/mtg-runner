@@ -8,7 +8,7 @@
  * appended to the issue body afterwards, which is how the deploy job later finds
  * the thread to mark "corrigido".
  */
-import { allowedMentions, stripThreadMarkers, threadMarker } from './discord';
+import { allowedMentions, issueLinkLine, stripThreadMarkers, threadMarker } from './discord';
 import { edgeLog } from './log';
 import { reactStarter } from './votes';
 
@@ -109,7 +109,7 @@ function threadBody(req: FeedbackRequest, issue: { number: number; url: string }
     '',
     req.summary,
     '',
-    `acompanhe em ${issue.url}`,
+    issueLinkLine(issue.url),
   ].join('\n');
 }
 

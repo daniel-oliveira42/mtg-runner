@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stripThreadMarkers, threadIdOf } from '../src/discord';
 import {
   createIssue,
   fileFeedback,
@@ -50,6 +51,9 @@ const issueOk = () =>
   });
 const threadOk = () => new Response(JSON.stringify({ id: '999' }), { status: 200 });
 
+/** Anything the strip treats as a backlink: none may survive it. */
+const LOOKALIKE = /<!--\s*discord-thread\b[^>]*-->/i;
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('parseFeedback', () => {
@@ -99,6 +103,45 @@ describe('parseFeedback', () => {
     expect(out.summary).not.toMatch(/discord-thread/);
     expect(out.body).toContain('antes');
     expect(out.body).toContain('depois');
+  });
+
+  it('defuses a backlink that removing a nested one would splice together', () => {
+    const nested = '<<!-- discord-thread -->!-- discord-thread: 666 -->';
+    const out = parseFeedback({
+      kind: 'bug',
+      title: nested,
+      body: `antes ${nested} depois`,
+      summary: nested,
+    }) as FeedbackRequest;
+    for (const field of [out.title, out.body, out.summary]) {
+      expect(threadIdOf(field)).toBeNull();
+      expect(field).not.toMatch(LOOKALIKE);
+    }
+    expect(out.body).toBe('antes &lt;!-- discord-thread: 666 --> depois');
+  });
+
+  it('leaves report text without a backlink as typed and strips a plain one as before', () => {
+    const plain = 'antes <!-- comentário --> depois\n<!-- discord-threads: 1 --> e <!-- discord-thread sem fechar >';
+    expect(stripThreadMarkers(plain)).toBe(plain);
+    expect(stripThreadMarkers('a <!-- comentário --> b <!-- discord-thread: 1 --> c')).toBe(
+      'a <!-- comentário --> b  c',
+    );
+  });
+
+  it('handles deep nesting plus a long run of unclosed openers quickly', () => {
+    const depth = 1_000;
+    const nested =
+      '<'.repeat(depth) +
+      '<!--discord-thread-->' +
+      '!--discord-thread-->'.repeat(depth - 1) +
+      '!--discord-thread: 666 -->';
+    // About the body cap; no `>` after the nested part.
+    const body = nested + '<!--discord-thread'.repeat(2_200);
+    const start = performance.now();
+    const out = parseFeedback({ kind: 'bug', title: 't', body }) as FeedbackRequest;
+    expect(performance.now() - start).toBeLessThan(1_000);
+    expect(threadIdOf(out.body)).toBeNull();
+    expect(out.body).not.toMatch(LOOKALIKE);
   });
 });
 

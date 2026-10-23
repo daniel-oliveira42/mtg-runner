@@ -22,6 +22,7 @@ import {
   occupiedSeats,
   parseRoomRules,
   planStart,
+  roomEntropy,
   roomSeed,
   sanitizeNickname,
   seatsPastGrace,
@@ -152,7 +153,7 @@ export class Room implements DurableObject {
     if (!meta) return undefined;
     const n = meta.playerCount ?? 4;
     meta.seed = roomSeed();
-    return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play, meta.names);
+    return { ...roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play, meta.names), entropy: roomEntropy() };
   }
 
   private liveLobbySeats(closing?: WebSocket): Set<Seat> {
@@ -690,7 +691,7 @@ export class Room implements DurableObject {
             : 400;
         return Response.json({ error: result.error }, { status });
       }
-      const newlyOccupied = !occupiedSeats(this.meta.lastSeen, now, live).includes(result.seat);
+      let newlyOccupied = !occupiedSeats(this.meta.lastSeen, now, live).includes(result.seat);
       const previousConfig = JSON.stringify([this.meta.deckPicks, this.meta.customDecks, this.meta.names, this.meta.play, this.meta.firstPlayer]);
       // Refreshing a saved token is not a new reservation. Only opening its socket
       // cancels the old disconnect grace, so repeated HTTP cannot keep it occupied.
@@ -706,7 +707,23 @@ export class Room implements DurableObject {
       let deckError: { error: string; missing?: string[] } | null = null;
       const seatKey = String(result.seat);
       if (typeof body.decklistText === 'string' && body.decklistText.trim()) {
+        const seatToken = this.meta.tokens[seatKey];
         const resolved = await resolveDecklist(this.env.CARDS_DB, body.decklistText);
+        // Other requests run during that wait. A start re-keys tokens, decks and
+        // names to game seats, where this lobby seat's number may be someone
+        // else's; a lapsed reservation rotates the seat's token and may hand the
+        // seat on. Re-check before writing anything under `seatKey`.
+        if (!this.meta) return Response.json({ error: 'no room' }, { status: 404 });
+        if (this.meta.phase !== 'lobby') return this.claimInGame({ token: seatToken });
+        if (this.meta.tokens[seatKey] !== seatToken) {
+          // Dropped meanwhile. Nobody was given the new token unless the seat has
+          // a reservation or a socket again; if not, sit this claimant back down.
+          if (this.meta.lastSeen[seatKey] !== undefined || this.liveLobbySeats().has(result.seat)) {
+            return Response.json({ error: 'taken' }, { status: 409 });
+          }
+          this.meta.lastSeen = { ...this.meta.lastSeen, [seatKey]: Date.now() };
+          newlyOccupied = true;
+        }
         if (resolved.ok) {
           this.meta.customDecks[seatKey] = resolved.deck;
           delete this.meta.deckPicks[seatKey];
@@ -814,9 +831,10 @@ export class Room implements DurableObject {
       this.meta.firstPlayer = firstPlayer;
       this.meta.play = play;
       this.host = this.buildHost(plan.botGameSeats);
-      await this.host.create(
-        roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play, this.meta.names),
-      );
+      await this.host.create({
+        ...roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play, this.meta.names),
+        entropy: roomEntropy(),
+      });
       await this.persist(true);
       this.broadcastLobby();
       // Lobby sockets are done — clients close and open game WS.
@@ -1074,6 +1092,8 @@ export interface Env {
   DISCORD_NOVIDADES_CHANNEL_ID?: string;
   DISCORD_TAG_FIXED?: string;
   DISCORD_REPORTER_IDS?: string;
+  /** CI-only `POST /release` secret (`X-Mesao-Release-Secret`), also in GitHub Actions; never on Pages. */
+  RELEASE_SECRET?: string;
   /** V1.4 I1 (ADR-054): online decklist import resolves names against D1 — optional until `wrangler d1 create` + `pnpm cards:sync-d1` are run. */
   CARDS_DB?: D1Database;
 }

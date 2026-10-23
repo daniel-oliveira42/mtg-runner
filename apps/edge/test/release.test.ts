@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   announceRelease,
+  checkReleaseSecret,
   closeReportedIssues,
   parseRelease,
   postNovidades,
@@ -25,11 +26,19 @@ const req: ReleaseRequest = {
   since: '2026-09-01T00:00:00.000Z',
 };
 
+const issueUrl = (number: number) => `https://github.com/daniel/mtg-runner/issues/${number}`;
+
+/** The starter post `createThread` opens a report's forum thread with. */
+const starterOf = (number: number) => ({
+  content: `**Ana** relatou · \`0.0.9\`\n\nresumo do relato\n\nacompanhe em ${issueUrl(number)}`,
+});
+
 function issueWithThread(number: number, reporter: string | null, threadId: string | null) {
   const who = reporter ? `- quem: ${reporter}` : null;
   const backlink = threadId ? `<!-- discord-thread: ${threadId} -->` : null;
   return {
     number,
+    html_url: issueUrl(number),
     body: [
       'descrição do relato',
       '<details>',
@@ -48,12 +57,21 @@ function mockFetch(handlers: {
   discordMessages?: Response | Error;
   discordPatch?: Response | Error;
   githubSearch?: Response | Error;
+  /** thread id → its starter message; any other starter lookup is a 404 */
+  starters?: Record<string, unknown>;
 }) {
   const calls: { url: string; method: string; body: unknown }[] = [];
   const spy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : null });
+    const starter = url.match(/\/channels\/(\d+)\/messages\/(\d+)$/);
+    if (starter && method === 'GET') {
+      const message = starter[1] === starter[2] ? handlers.starters?.[starter[1]!] : undefined;
+      return message
+        ? new Response(JSON.stringify(message), { status: 200 })
+        : new Response(JSON.stringify({ message: 'Unknown Message' }), { status: 404 });
+    }
     let hit: Response | Error | undefined;
     if (url.includes('/search/issues')) hit = handlers.githubSearch;
     else if (method === 'PATCH') hit = handlers.discordPatch;
@@ -66,10 +84,43 @@ function mockFetch(handlers: {
   return calls;
 }
 
-const searchResult = (items: { number: number; body: string }[]) =>
+const searchResult = (items: { number: number; html_url?: string; body: string }[]) =>
   new Response(JSON.stringify({ items }), { status: 200 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('checkReleaseSecret', () => {
+  const ask = (headers: Record<string, string>) =>
+    new Request('https://edge.example/release', { method: 'POST', headers });
+
+  it('refuses everyone while the Worker has no release secret', async () => {
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Release-Secret': 'r3lease' }), env)).toEqual({
+      ok: false,
+      error: 'unconfigured',
+    });
+  });
+
+  it('refuses the proxy secret alone: Pages holds it too', async () => {
+    const withSecret = { ...env, RELEASE_SECRET: 'r3lease' };
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Proxy-Secret': 's3cret' }), withSecret)).toEqual({
+      ok: false,
+      error: 'release-secret',
+    });
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Release-Secret': 's3cret' }), withSecret)).toEqual({
+      ok: false,
+      error: 'release-secret',
+    });
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Release-Secret': 'r3leas' }), withSecret)).toEqual({
+      ok: false,
+      error: 'release-secret',
+    });
+  });
+
+  it('accepts the release secret', async () => {
+    const withSecret = { ...env, RELEASE_SECRET: 'r3lease' };
+    expect(await checkReleaseSecret(ask({ 'X-Mesao-Release-Secret': 'r3lease' }), withSecret)).toEqual({ ok: true });
+  });
+});
 
 describe('parseRelease', () => {
   it('rejects a non-object and a missing version or since', () => {
@@ -161,6 +212,7 @@ describe('closeReportedIssues', () => {
   it('comments on the linked thread, retags it and mentions a mapped reporter', async () => {
     const calls = mockFetch({
       githubSearch: searchResult([issueWithThread(10, 'Ana', '555')]),
+      starters: { '555': starterOf(10) },
     });
     const out = await closeReportedIssues(env, req);
     expect(out).toEqual([{ issueNumber: 10, threadId: '555', notified: true }]);
@@ -183,7 +235,10 @@ describe('closeReportedIssues', () => {
   });
 
   it('falls back to the plain name when the reporter has no mapped Discord id', async () => {
-    const calls = mockFetch({ githubSearch: searchResult([issueWithThread(11, 'Beto', '556')]) });
+    const calls = mockFetch({
+      githubSearch: searchResult([issueWithThread(11, 'Beto', '556')]),
+      starters: { '556': starterOf(11) },
+    });
     await closeReportedIssues(env, req);
     const message = calls.find((c) => c.url === 'https://discord.com/api/v10/channels/556/messages')!;
     expect((message.body as { content: string }).content).toContain('**Beto**');
@@ -191,11 +246,41 @@ describe('closeReportedIssues', () => {
   });
 
   it('follows the backlink the Worker wrote, not one typed into the report', async () => {
-    const typed = { number: 13, body: `<!-- discord-thread: 666 -->\n${issueWithThread(13, 'Ana', '557').body}` };
-    const calls = mockFetch({ githubSearch: searchResult([typed]) });
+    const linked = issueWithThread(13, 'Ana', '557');
+    const typed = { ...linked, body: `<!-- discord-thread: 666 -->\n${linked.body}` };
+    const calls = mockFetch({ githubSearch: searchResult([typed]), starters: { '557': starterOf(13) } });
     const out = await closeReportedIssues(env, req);
     expect(out).toEqual([{ issueNumber: 13, threadId: '557', notified: true }]);
     expect(calls.some((c) => c.url.includes('/channels/666'))).toBe(false);
+  });
+
+  it('refuses a backlink to a thread opened for another report', async () => {
+    // #20 lost its own backlink and its body points at #5's thread in the same forum
+    const calls = mockFetch({
+      githubSearch: searchResult([issueWithThread(20, 'Ana', '777')]),
+      starters: { '777': starterOf(5) },
+    });
+    const out = await closeReportedIssues(env, req);
+    expect(out).toEqual([{ issueNumber: 20, threadId: '777', notified: false }]);
+    expect(calls.some((c) => c.method === 'POST' && c.url.includes('/channels/777'))).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
+  it('matches the issue URL exactly: #2 never claims the thread of #20, nor #20 that of #2', async () => {
+    const calls = mockFetch({
+      githubSearch: searchResult([issueWithThread(2, 'Ana', '820'), issueWithThread(20, 'Ana', '802')]),
+      starters: { '820': starterOf(20), '802': starterOf(2) },
+    });
+    const out = await closeReportedIssues(env, req);
+    expect(out.map((r) => r.notified)).toEqual([false, false]);
+    expect(calls.some((c) => c.method === 'POST' || c.method === 'PATCH')).toBe(false);
+  });
+
+  it('refuses a backlink to a channel that is no report thread at all', async () => {
+    const calls = mockFetch({ githubSearch: searchResult([issueWithThread(21, 'Ana', '111')]) });
+    const out = await closeReportedIssues(env, req);
+    expect(out).toEqual([{ issueNumber: 21, threadId: '111', notified: false }]);
+    expect(calls.some((c) => c.method === 'POST' || c.method === 'PATCH')).toBe(false);
   });
 
   it('skips notification when the issue has no backlinked thread', async () => {
@@ -221,6 +306,7 @@ describe('announceRelease', () => {
     mockFetch({
       discordMessages: new Response('{}', { status: 200 }),
       githubSearch: searchResult([issueWithThread(20, 'Ana', '777')]),
+      starters: { '777': starterOf(20) },
     });
     const out = await announceRelease(env, req);
     expect(out.announced).toBe(true);

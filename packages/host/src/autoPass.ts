@@ -60,10 +60,13 @@ export function reachedSkipAhead(state: GameState, seat: Seat, skip: SkipAhead):
     || (number > skip.fromTurn && active === seat);
 }
 
+/** Longest command identity the host accepts. The client sends a 36-character UUID; the host keeps identities in every snapshot. */
+export const SKIP_AHEAD_ID_MAX = 64;
+
 export function parseSkipAhead(value: unknown): SkipAhead | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const s = value as Partial<SkipAhead>;
-  if (!SKIP_AHEAD_OPTIONS.some((o) => o.mode === s.mode) || typeof s.id !== 'string' || !s.id
+  if (!SKIP_AHEAD_OPTIONS.some((o) => o.mode === s.mode) || typeof s.id !== 'string' || !s.id || s.id.length > SKIP_AHEAD_ID_MAX
     || !Number.isSafeInteger(s.fromTurn) || s.fromTurn! < 1
     || !Number.isSafeInteger(s.decisionId) || s.decisionId! < 0) return undefined;
   return { mode: s.mode!, id: s.id, fromTurn: s.fromTurn!, decisionId: s.decisionId! };

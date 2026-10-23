@@ -39,6 +39,25 @@ const HOP_BY_HOP = new Set([
 /** Worker routes no browser asks for: `release` is CI's, called on the Worker itself. */
 const NOT_PROXIED = new Set(['release']);
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * The Access cookie rides along on any request to this origin and the proxy
+ * adds the secret, so a form POST from another site would act as the
+ * logged-in player (CSRF). The app only ever calls `/api/edge` on its own
+ * origin: refuse a write whose `Origin` is another one (or `null`) or whose
+ * `Sec-Fetch-Site` is not `same-origin`. Current browsers send at least one of
+ * them on every POST; a request with neither is not a browser's.
+ */
+function sameOriginWrite(request: Request, incoming: URL): boolean {
+  if (SAFE_METHODS.has(request.method)) return true;
+  const origin = request.headers.get('Origin');
+  if (origin !== null && origin !== incoming.origin) return false;
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site !== null && site !== 'same-origin') return false;
+  return true;
+}
+
 export async function onRequest(context: PagesContext): Promise<Response> {
   // Prefer env (Pages [vars] / secrets); fall back so mis-bound previews still work.
   const edgeBase = (
@@ -51,6 +70,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   const suffix = parts.join('/');
   if (NOT_PROXIED.has(parts[0] ?? '')) return new Response('not found', { status: 404 });
   const incoming = new URL(context.request.url);
+  if (!sameOriginWrite(context.request, incoming)) return new Response('forbidden', { status: 403 });
   const target = `${edgeBase}/${suffix}${incoming.search}`;
 
   const headers = new Headers();
