@@ -7,7 +7,8 @@ import type { Seat } from '@mtg-runner/engine';
 
 export type SeatAttachment =
   | { kind: 'lobby'; seat: Seat }
-  | { kind: 'game'; seat: Seat };
+  /** `delta`: the client asked for lean `steps` (`?wire=delta`, host wireDelta.ts) */
+  | { kind: 'game'; seat: Seat; delta?: true };
 
 export interface AttachedSocket {
   deserializeAttachment(): unknown;

@@ -39,3 +39,4 @@ export {
   type ViewStep,
 } from './protocol';
 export { routeSeatMessage, type SeatRouteHooks } from './route';
+export { WireDelta, hydrateWire, type WireCache, type WireMessage } from './wireDelta';

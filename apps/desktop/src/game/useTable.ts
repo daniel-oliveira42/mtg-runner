@@ -9,7 +9,7 @@ import { AnimationQueue, type QueueSnapshot } from './animationQueue';
 import { tr } from '../i18n';
 import { reloadForNewBuild, sessionStore } from './staleBuild';
 import type { AwayOp, FromWorker, PingTarget, RewindAnchor, ToWorker } from './protocol';
-import type { RestartRequest } from '@mtg-runner/host';
+import { hydrateWire, type RestartRequest, type WireCache, type WireMessage } from '@mtg-runner/host';
 import { MAX_ATTEMPTS } from './reconnect';
 import { getSettings, loadSettings, subscribeSettings, updateSettings, type Settings } from './settings';
 import { DEFAULT_YIELD, canArmPassTurn, parsePolicy, wirePolicy, type Phase, type SkipAheadMode, type YieldPolicy, type YieldPolicyWire } from './autoPass';
@@ -212,6 +212,8 @@ export function useTable(source: TableSource | null): Table {
   const requestedViewer = useRef<Seat | 'god'>(YOU);
 
   const workerRef = useRef<Worker | null>(null);
+  /** every card definition this worker has sent: steps carry only the new ones (wireDelta.ts) */
+  const wireCache = useRef<WireCache>({ defs: {} });
   const cardIds = useRef(new Map<ObjectId, CardId>());
   /** a card revealed while leaving a hidden box keeps that box's layoutId, so it still flies from there */
   const layoutAliases = useRef(new Map<CardId, string>());
@@ -306,6 +308,7 @@ export function useTable(source: TableSource | null): Table {
         ? new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' })
         : new Worker(new URL('./network.worker.ts', import.meta.url), { type: 'module' });
     workerRef.current = worker;
+    wireCache.current = { defs: {} };
     cardIds.current = new Map();
     layoutAliases.current = new Map();
     hostView.current = null;
@@ -368,9 +371,9 @@ export function useTable(source: TableSource | null): Table {
         setError(tr("A mesa não carregou. Recarregue a página."));
       }
     };
-    worker.onmessage = (ev: MessageEvent<FromWorker>) => {
+    worker.onmessage = (ev: MessageEvent<WireMessage>) => {
       workerSpoke = true;
-      const m = ev.data;
+      const m = hydrateWire(ev.data, wireCache.current);
       if ((m.type === 'steps' || m.type === 'view') && m.view.viewer !== requestedViewer.current) return;
       switch (m.type) {
         case 'skipAheadStatus': {

@@ -1175,6 +1175,65 @@ describe('rewind across hibernation', () => {
   });
 });
 
+describe('lean steps (wire=delta)', () => {
+  type StepsMsg = { type: 'steps'; defsDelta?: true; viewIsLastStep?: true; view?: { defs: Record<string, unknown> }; steps: { view?: { defs: Record<string, unknown> } }[] };
+  const stepsOf = (ws: FakeSocket) => ws.sent.filter((m): m is StepsMsg => (m as { type?: string }).type === 'steps');
+  const defsIn = (m: StepsMsg) => [...m.steps.flatMap((s) => Object.keys(s.view?.defs ?? {})), ...Object.keys(m.view?.defs ?? {})];
+  beforeEach(() => {
+    // only the upgrade envelope is faked, as in the room lifecycle tests
+    const NativeResponse = Response;
+    vi.stubGlobal('Response', class extends NativeResponse {
+      constructor(body?: BodyInit | null, init?: ResponseInit) {
+        super(body, init?.status === 101 ? { ...init, status: 200 } : init);
+        if (init?.status === 101) Object.defineProperty(this, 'status', { value: 101 });
+      }
+    });
+    vi.stubGlobal('WebSocketPair', class {
+      0 = new FakeSocket();
+      1 = new FakeSocket();
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a socket that asks for it keeps the flag through hibernation, and gets no definition of the board it shows', async () => {
+    const env = memoryEnv();
+    const { roomId, seats } = await startedTable(env, 2);
+    const res = await call(env, `/rooms/${roomId}?seat=0&token=${seats[0]!.token}&wire=delta`, { headers: { Upgrade: 'websocket' } });
+    expect(res.status).toBe(101);
+    const ws0 = roomsOf.get(env)!.get(roomId)!.state.sockets.at(-1)!;
+    expect(ws0.deserializeAttachment()).toEqual({ kind: 'game', seat: 0, delta: true });
+    const [ws1] = gameSockets(env, roomId, [1]);
+    let woken = await wake(env, roomId);
+    const send = (ws: FakeSocket, m: unknown) => woken.room.webSocketMessage(ws as never, JSON.stringify(m));
+    const state = (): GameState => hostOf(woken).getState()!;
+    for (let guard = 0; state().turn.number === 0; guard++) {
+      expect(guard).toBeLessThan(20);
+      for (const [seat, ws] of [ws0, ws1!].entries()) {
+        const req = project(state(), seat as Seat).pending;
+        if (!req || req.seat !== seat) continue;
+        const choice = req.kind === 'mulligan' ? { kind: 'mulligan', keep: true } : { kind: req.kind };
+        await send(ws, { type: 'decide', seat, decisionId: req.id, choice });
+      }
+    }
+
+    // the object hibernates between two gestures: the sockets stay, the encoders go
+    woken = await wake(env, roomId);
+    const shown = Object.keys(project(state(), 0).defs);
+    expect(shown.length).toBeGreaterThan(0);
+    ws0.sent = [];
+    ws1!.sent = [];
+    await send(ws1!, { type: 'manual.adjustLife', seat: 1, player: 1, delta: -1 });
+
+    const lean = stepsOf(ws0).at(-1)!;
+    expect(lean.defsDelta).toBe(true);
+    expect(defsIn(lean).filter((id) => shown.includes(id))).toEqual([]);
+    // a tab from before this build asked for nothing and still gets every view whole
+    const full = stepsOf(ws1!).at(-1)!;
+    expect(full.defsDelta).toBeUndefined();
+    expect(Object.keys(full.view!.defs).length).toBeGreaterThan(0);
+  });
+});
+
 describe('nicknames and the shared rules', () => {
   type Lobby = { names: Record<string, string>; play: string; firstPlayer: string | null; game: { seat: number; name: string }[] | null };
   const lobbyOf = async (env: Env, roomId: string, lobbyToken: string) => (await (await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).json()) as Lobby;

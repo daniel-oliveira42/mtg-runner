@@ -8,13 +8,16 @@ import { type PlayerController, type Seat } from '@mtg-runner/engine';
 import { LinearBot, RandomController } from '@mtg-runner/ai';
 import { parsePolicy } from './autoPass';
 import { Host } from './host';
+import { WireDelta } from '@mtg-runner/host';
 import type { FromWorker, ToWorker } from './protocol';
 import { prepareTraining, type CourseId } from './onboarding';
 
 let viewer: Seat | 'god' = 0;
 const bots = new Map<Seat, PlayerController>();
 
-const post = (m: FromWorker) => (self as unknown as Worker).postMessage(m);
+// what a batch repeats crosses to the page once (wireDelta.ts): a bot round is dozens of views
+const wire = new WireDelta();
+const post = (m: FromWorker) => (self as unknown as Worker).postMessage(wire.encode(m));
 const host = new Host();
 host.connect(viewer, post);
 

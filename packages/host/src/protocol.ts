@@ -179,6 +179,8 @@ export type FromWorker =
        * step (draw/combat) while pending is already main/end/discard.
        */
       view: PlayerView;
+      /** each view's `defs` holds only definitions this connection had not been sent (wireDelta.ts) */
+      defsDelta?: true;
     }
   /** the board as it is NOW, discarding anything still queued (viewer changed, new game, rewind) */
   | { type: 'view'; view: PlayerView; pending: Pending; anchors: RewindAnchor[] }

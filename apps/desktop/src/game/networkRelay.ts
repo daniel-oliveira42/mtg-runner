@@ -45,6 +45,17 @@ export interface NetworkRelayDeps {
   backoff?: (attempt: number) => number;
 }
 
+/** Asks the room for lean `steps` (host wireDelta.ts); a room without it ignores the flag. */
+export function withWireDelta(url: string): string {
+  try {
+    const u = new URL(url);
+    u.searchParams.set('wire', 'delta');
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 export class NetworkRelay {
   private socket: WebSocket | null = null;
   /**
@@ -131,7 +142,7 @@ export class NetworkRelay {
 
     this.intentionalClose = false;
     const Ctor = this.deps.WebSocketCtor ?? WebSocket;
-    const socket = new Ctor(url);
+    const socket = new Ctor(withWireDelta(url));
     this.socket = socket;
 
     socket.onopen = () => {
