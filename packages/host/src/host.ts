@@ -709,7 +709,7 @@ export class Host {
     if (!req) return;
     req.waiting = req.waiting.filter((seat) => this.canVoteRestart(seat));
     if (req.waiting.length) return this.broadcast({ type: 'restartPending', ...req });
-    const next = this.restartConfig?.() ?? (this.lastConfig ? { ...this.lastConfig, seed: (this.lastConfig.seed + 1) >>> 0 } : undefined);
+    const next = this.restartConfig?.() ?? this.bumpedConfig();
     if (!next) return this.resolveRestart('stale');
     this.resolveRestart('accepted');
     this.broadcast({ type: 'restarted', by: req.by });
@@ -721,6 +721,19 @@ export class Host {
     if (!req) return;
     this.restartRequest = null;
     this.broadcast({ type: 'restartResolved', id: req.id, by: req.by, outcome, ...(seat === undefined ? {} : { seat }) });
+  }
+
+  /**
+   * The last create's config with the seed bumped. One dealt from `entropy`
+   * would deal the same game again, so it goes on from where the last game left
+   * its RNG — a state no seat sees — and with no game to go on from there is none.
+   */
+  private bumpedConfig(): GameConfig | null {
+    const last = this.lastConfig;
+    if (!last) return null;
+    const next = { ...last, seed: (last.seed + 1) >>> 0 };
+    if (!last.entropy) return next;
+    return this.state ? { ...next, entropy: [...this.state.rng.s] } : null;
   }
 
   /**
@@ -741,9 +754,7 @@ export class Host {
       this.sinks.get(by)?.({ type: 'error', message: 'quem saiu da partida não reinicia' });
       return;
     }
-    const next =
-      config ??
-      (this.lastConfig ? { ...this.lastConfig, seed: (this.lastConfig.seed + 1) >>> 0 } : null);
+    const next = config ?? this.bumpedConfig();
     if (!next) {
       this.sinks.get(by)?.({ type: 'error', message: 'no game to restart' });
       return;

@@ -4,9 +4,9 @@
  * claims a seat and asks for art.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { project, type GameState, type Seat } from '@mtg-runner/engine';
+import { createGame, project, type GameState, type Seat } from '@mtg-runner/engine';
 import type { Host, RewindAnchor } from '@mtg-runner/host';
-import { bundleCatalog } from '../src/bundles';
+import { bundleCatalog, roomConfig } from '../src/bundles';
 import worker, { Room } from '../src/index';
 import type { Env, RoomMeta } from '../src/room';
 import { GAME_EMPTY_MS, GAME_OVER_MS, LOBBY_EMPTY_MS, LOBBY_IDLE_MS, ROOM_TTL_MS } from '../src/ttl';
@@ -759,6 +759,31 @@ describe('restart consent across hibernation', () => {
     expect(nextSeed).not.toBe(seed);
     expect(woken.state.data.get('meta')).toMatchObject({ seed: nextSeed });
     expect(woken.state.data.get('host')).not.toHaveProperty('restartRequest');
+  });
+});
+
+describe('the deal and the room seed', () => {
+  const metaOf = (m: MemoryRoom) => m.state.data.get('meta') as RoomMeta;
+  /** Every seat's hand and library, in order, as card ids. */
+  const deal = (s: GameState) => JSON.stringify(s.zones.map((z) => [...z.hand, ...z.library].map((id) => s.objects[id]!.cardId)));
+  /** The deal a seat that searched out the 32-bit room seed would rebuild offline. */
+  const fromSeed = (meta: RoomMeta) =>
+    createGame(roomConfig(meta.seed, meta.playerCount!, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play, meta.names)).state;
+
+  it('neither a started game nor a restarted one can be dealt again from the room seed', async () => {
+    const env = memoryEnv();
+    const { roomId } = await startedTable(env, 2);
+    const [ws0, ws1] = gameSockets(env, roomId, [0, 1]);
+    const m = await wake(env, roomId);
+    expect(hostOf(m).getState()!.seed).toBe(metaOf(m).seed);
+    expect(deal(hostOf(m).getState()!)).not.toBe(deal(fromSeed(metaOf(m))));
+
+    await m.room.webSocketMessage(ws0 as never, JSON.stringify({ type: 'restart' }));
+    const req = sentOf(ws1!).find((x) => x.type === 'restartPending')!;
+    await m.room.webSocketMessage(ws1 as never, JSON.stringify({ type: 'restartRespond', id: req.id, accept: true }));
+    expect(sentOf(ws0!).some((x) => x.type === 'restarted')).toBe(true);
+    expect(hostOf(m).getState()!.seed).toBe(metaOf(m).seed);
+    expect(deal(hostOf(m).getState()!)).not.toBe(deal(fromSeed(metaOf(m))));
   });
 });
 

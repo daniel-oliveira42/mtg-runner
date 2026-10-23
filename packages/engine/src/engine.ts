@@ -21,7 +21,7 @@ import { unsupportedScriptFeatures } from './effects';
 import { PT_CORRECTION, normalizeCounterName } from './ptCounters';
 import type { CardId, ObjectId, OracleId, PrintId, Seat } from './ids';
 import { initialCounters } from './ids';
-import { seedRng, shuffleInPlace } from './rng';
+import { rngFromWords, seedRng, shuffleInPlace } from './rng';
 import {
   addCounters,
   addModifier,
@@ -97,6 +97,13 @@ export interface PlayerConfig {
 }
 export interface GameConfig {
   seed: number;
+  /**
+   * When set, the RNG starts from these 128 bits (`rngFromWords`) and `seed`
+   * no longer drives it. An online room rolls them from crypto so no seat can
+   * search the deal out of its own hand; solo games and the sim leave it out
+   * and stay reproducible from `seed`.
+   */
+  entropy?: readonly [number, number, number, number];
   format: 'commander' | 'freeform';
   players: PlayerConfig[];
   defs: CardDefinition[];
@@ -152,7 +159,7 @@ export function createGame(config: GameConfig): StepResult {
     format: config.format,
     play,
     seed: config.seed,
-    rng: seedRng(config.seed),
+    rng: config.entropy ? rngFromWords(config.entropy) : seedRng(config.seed),
     counters: initialCounters(),
     defs,
     cards: {},

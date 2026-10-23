@@ -22,6 +22,7 @@ import {
   occupiedSeats,
   parseRoomRules,
   planStart,
+  roomEntropy,
   roomSeed,
   sanitizeNickname,
   seatsPastGrace,
@@ -152,7 +153,7 @@ export class Room implements DurableObject {
     if (!meta) return undefined;
     const n = meta.playerCount ?? 4;
     meta.seed = roomSeed();
-    return roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play, meta.names);
+    return { ...roomConfig(meta.seed, n, meta.botSeats, meta.deckPicks, meta.customDecks, meta.firstPlayer, meta.play, meta.names), entropy: roomEntropy() };
   }
 
   private liveLobbySeats(closing?: WebSocket): Set<Seat> {
@@ -814,9 +815,10 @@ export class Room implements DurableObject {
       this.meta.firstPlayer = firstPlayer;
       this.meta.play = play;
       this.host = this.buildHost(plan.botGameSeats);
-      await this.host.create(
-        roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play, this.meta.names),
-      );
+      await this.host.create({
+        ...roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play, this.meta.names),
+        entropy: roomEntropy(),
+      });
       await this.persist(true);
       this.broadcastLobby();
       // Lobby sockets are done — clients close and open game WS.

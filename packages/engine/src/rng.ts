@@ -26,6 +26,17 @@ export function seedRng(seed: number): RngState {
   return { s };
 }
 
+/**
+ * 128 bits loaded straight into the state, with no 32-bit seed in between:
+ * `seedRng` reaches only 2^32 states, few enough to search offline from what
+ * one seat sees. Copies `words`, so the caller's array is never mutated.
+ */
+export function rngFromWords(words: readonly [number, number, number, number]): RngState {
+  const s: [number, number, number, number] = [words[0] >>> 0, words[1] >>> 0, words[2] >>> 0, words[3] >>> 0];
+  if (s.every((x) => x === 0)) s[0] = 1;
+  return { s };
+}
+
 function rotl(x: number, k: number): number {
   return (x << k) | (x >>> (32 - k));
 }

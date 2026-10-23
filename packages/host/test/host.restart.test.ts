@@ -83,6 +83,28 @@ describe('Host.restart', () => {
     expect(batches.at(-1)!.anchors).toEqual([]);
   });
 
+  it('a game dealt from entropy is not dealt again: the bumped restart goes on from its RNG', async () => {
+    const seated = () => {
+      const h = new Host();
+      h.connect(0 as Seat, () => {});
+      h.connect(1 as Seat, () => {});
+      return h;
+    };
+    const deal = (h: Host) => {
+      const s = h.getState()!;
+      return JSON.stringify(s.zones.map((z) => [...z.hand, ...z.library].map((id) => s.objects[id]!.cardId)));
+    };
+    const host = seated();
+    await host.create({ ...config(1), entropy: [11, 22, 33, 44] });
+    const first = deal(host);
+    const rngAtRestart = host.getState()!.rng.s;
+    await host.restart(0 as Seat);
+    expect(deal(host)).not.toBe(first);
+    const same = seated();
+    await same.create({ ...config(1), entropy: rngAtRestart });
+    expect(deal(same)).toBe(deal(host));
+  });
+
   it('uses an explicit config seed when the room rebuilt it', async () => {
     const host = new Host();
     host.connect(0 as Seat, () => {});
