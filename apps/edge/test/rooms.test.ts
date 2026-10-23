@@ -361,6 +361,159 @@ describe('POST /rooms/:id/claim after the start', () => {
   });
 });
 
+describe('a pasted decklist still resolving when the room changes', () => {
+  const origin = 1_800_000_000_000;
+  const storedMeta = (env: Env, roomId: string) => roomsOf.get(env)!.get(roomId)!.state.data.get('meta') as RoomMeta;
+
+  /**
+   * A D1 that knows one invented card and holds the name lookup until
+   * `release()`; `reached` settles once a claim is waiting on it.
+   */
+  function slowCards(env: Env) {
+    let release!: () => void;
+    let arrived!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const reached = new Promise<void>((r) => { arrived = r; });
+    const card = { oracleId: 'harbor-lantern', name: 'Harbor Lantern', faces: [{ name: 'Harbor Lantern', types: ['Artifact'], subtypes: [], supertypes: [], typeLine: 'Artifact' }] };
+    type Stmt = { sql: string; args: unknown[] };
+    const make = (sql: string, args: unknown[]): Stmt & { bind: (...next: unknown[]) => Stmt } => ({ sql, args, bind: (...next) => make(sql, next) });
+    env.CARDS_DB = {
+      prepare: (sql: string) => make(sql, []),
+      batch: async (stmts: Stmt[]) => {
+        if (!stmts[0]?.sql.includes('card_names')) return stmts.map(() => ({ results: [] }));
+        arrived();
+        await gate;
+        const row = { oracle_id: card.oracleId, name: card.name, definition_json: JSON.stringify(card), art: null, art_back: null };
+        return stmts.map((s) => ({ results: s.args[0] === 'harbor lantern' ? [row] : [] }));
+      },
+    } as unknown as D1Database;
+    return { release, reached };
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it('a start during the wait answers with the claimant\'s own game seat and token and writes no deck', async () => {
+    const env = memoryEnv();
+    const cards = slowCards(env);
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+    // lobby seats 1 and 3 pack into game seats 0 and 1: lobby seat 1 is Ana's game seat afterwards
+    const jean = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 1, deckIndex: 0 })).json()) as Seated;
+    const ana = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 3, deckIndex: 1 })).json()) as Seated;
+
+    const pending = post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: jean.token, decklistText: '1 Harbor Lantern' });
+    await cards.reached;
+    expect((await post(env, `/rooms/${roomId}/start`, { lobbyToken, botCount: 0 })).status).toBe(200);
+    expect(storedMeta(env, roomId).seatMap).toEqual({ '1': 0, '3': 1 });
+    cards.release();
+
+    const res = await pending;
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ seat: 0, token: jean.token, phase: 'playing' });
+    expect(JSON.stringify(body)).not.toContain(ana.token);
+    const meta = storedMeta(env, roomId);
+    expect(meta.deckPicks).toEqual({ '0': 0, '1': 1 });
+    expect(meta.customDecks).toEqual({});
+  });
+
+  it('in a scripted room where bots fill the empty seats, the claimant keeps the same seat number', async () => {
+    const env = memoryEnv();
+    const cards = slowCards(env);
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+    const ana = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 0, deckIndex: 0 })).json()) as Seated;
+    const jean = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 1, deckIndex: 1 })).json()) as Seated;
+
+    const pending = post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: jean.token, decklistText: '1 Harbor Lantern' });
+    await cards.reached;
+    expect((await post(env, `/rooms/${roomId}/start`, { lobbyToken })).status).toBe(200);
+    expect(storedMeta(env, roomId).botSeats).toEqual([2, 3]);
+    cards.release();
+
+    const res = await pending;
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ seat: 1, token: jean.token, phase: 'playing' });
+    expect(JSON.stringify(body)).not.toContain(ana.token);
+    const meta = storedMeta(env, roomId);
+    expect(meta.deckPicks).toEqual({ '0': 0, '1': 1 });
+    expect(meta.customDecks).toEqual({});
+  });
+
+  it('a seat dropped and taken by someone else meanwhile is refused, with nobody else\'s token', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(origin);
+    const env = memoryEnv();
+    const cards = slowCards(env);
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+
+    const pending = post(env, `/rooms/${roomId}/claim`, { lobbyToken, decklistText: '1 Harbor Lantern' });
+    await cards.reached;
+    // the claim's 45-second reservation lapses; the next request drops it and Ana sits there
+    vi.setSystemTime(origin + 45_000);
+    const ana = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 1 })).json()) as Seated;
+    expect(ana.seat).toBe(0);
+    cards.release();
+
+    const res = await pending;
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body).toEqual({ error: 'taken' });
+    expect(JSON.stringify(body)).not.toContain(ana.token);
+    const meta = storedMeta(env, roomId);
+    expect(meta.tokens['0']).toBe(ana.token);
+    expect(meta.deckPicks).toEqual({ '0': 1 });
+    expect(meta.customDecks).toEqual({});
+  });
+
+  it('a seat dropped meanwhile that nobody took sits the claimant back down', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(origin);
+    const env = memoryEnv();
+    const cards = slowCards(env);
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+
+    const pending = post(env, `/rooms/${roomId}/claim`, { lobbyToken, decklistText: '1 Harbor Lantern' });
+    await cards.reached;
+    vi.setSystemTime(origin + 45_000);
+    // any request drops the lapsed reservation and rotates the seat's token
+    expect((await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).status).toBe(200);
+    expect(storedMeta(env, roomId).lastSeen).toEqual({});
+    cards.release();
+
+    const res = await pending;
+    expect(res.status).toBe(200);
+    const seat = (await res.json()) as Seated & { phase: string };
+    expect(seat).toMatchObject({ seat: 0, phase: 'lobby' });
+    const meta = storedMeta(env, roomId);
+    expect(seat.token).toBe(meta.tokens['0']);
+    expect(meta.customDecks['0']?.list.cards).toEqual([{ oracleId: 'harbor-lantern', count: 1 }]);
+    // reserved again, so the next claim cannot be handed the same token
+    const lobby = (await (await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).json()) as { occupancy: { seat: number; occupied: boolean }[] };
+    expect(lobby.occupancy.find((s) => s.seat === 0)?.occupied).toBe(true);
+    const next = (await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken })).json()) as Seated;
+    expect(next.seat).toBe(1);
+    expect(next.token).not.toBe(seat.token);
+  });
+
+  it('a room that expired meanwhile answers 404', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(origin);
+    const env = memoryEnv();
+    const cards = slowCards(env);
+    const { roomId, lobbyToken } = (await (await post(env, '/rooms', {})).json()) as { roomId: string; lobbyToken: string };
+
+    const pending = post(env, `/rooms/${roomId}/claim`, { lobbyToken, decklistText: '1 Harbor Lantern' });
+    await cards.reached;
+    vi.setSystemTime(origin + 45_000 + LOBBY_EMPTY_MS);
+    expect((await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).status).toBe(404);
+    cards.release();
+
+    const res = await pending;
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'no room' });
+  });
+});
+
 describe('presence when a game socket closes', () => {
   it('reaches the others even when the object just woke from hibernation with no sinks', async () => {
     const env = memoryEnv();
