@@ -7,7 +7,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+// a Windows checkout may hold the workflow with CRLF; the patterns below are written for LF
+const ci = readFileSync('.github/workflows/ci.yml', 'utf8').replace(/\r\n/g, '\n');
 const pattern = new RegExp(/PATTERN='([^']+)'/.exec(ci)![1]!);
 
 const manifest = (path: string) =>

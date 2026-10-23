@@ -8,8 +8,8 @@
  * LinearBots and then createGame.
  */
 import { LinearBot } from '@mtg-runner/ai';
-import type { GameConfig, PlayerController, PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
-import { Host, routeSeatMessage, type FromWorker, type HostRing, type HostSnapshot } from '@mtg-runner/host';
+import { project, type GameConfig, type PlayerController, type PlayMode, type Seat, type StartingPlayerRule } from '@mtg-runner/engine';
+import { WireDelta, Host, routeSeatMessage, type FromWorker, type HostRing, type HostSnapshot } from '@mtg-runner/host';
 import { bundleCatalog, isBundleIndex, labelsFromPicks, roomConfig, seatArtPayload, seatDeckCounters, seatDeckEmblems, seatDeckTokens, visibleCardIds, type DeckBundle } from './bundles';
 import { resolveDecklist } from './decklist';
 import {
@@ -254,11 +254,15 @@ export class Room implements DurableObject {
       const att = readAttachment(ws);
       if (!att || att.kind !== 'game') continue;
       const seat = att.seat;
+      // The socket outlived the isolate, and with it the board it shows: that board's definitions
+      // are on the client already. Starting empty would resend them all after every hibernation.
+      const state = this.host.getState();
+      const wire = att.delta ? new WireDelta(state ? Object.keys(project(state, seat).defs) : []) : null;
       this.host.connect(
         seat,
         (message: FromWorker) => {
           try {
-            ws.send(JSON.stringify(message));
+            ws.send(JSON.stringify(wire ? wire.encode(message) : message));
           } catch {
             /* socket already closing */
           }
@@ -1016,7 +1020,9 @@ export class Room implements DurableObject {
       const client = pair[0];
       const server = pair[1];
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ kind: 'game', seat: seat as Seat } satisfies SeatAttachment);
+      // a client that folds the deltas back in asks for them (host wireDelta.ts); an older tab gets full messages
+      const delta = url.searchParams.get('wire') === 'delta';
+      server.serializeAttachment({ kind: 'game', seat: seat as Seat, ...(delta ? { delta: true as const } : {}) } satisfies SeatAttachment);
       this.ensureLive();
       for (const old of stale) {
         try {
@@ -1025,9 +1031,10 @@ export class Room implements DurableObject {
           /* already closing */
         }
       }
+      const wire = delta ? new WireDelta() : null;
       this.host.connect(seat as Seat, (message: FromWorker) => {
         try {
-          server.send(JSON.stringify(message));
+          server.send(JSON.stringify(wire ? wire.encode(message) : message));
         } catch {
           /* closing */
         }

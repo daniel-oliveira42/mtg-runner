@@ -7,7 +7,7 @@
  */
 import type { GameEvent, PlayerView } from '@mtg-runner/engine';
 import type { Pending, ViewStep } from './protocol';
-import { reuseEqualView } from './reuseEqualView';
+import { shareView } from './shareView';
 
 export type { Pending };
 
@@ -151,8 +151,21 @@ export class AnimationQueue {
   push(steps: PlaybackStep[], pending: Pending, view?: PlayerView | null): void {
     const wasIdle = !this.timer;
     this.heldPending = pending; // the latest pending always wins
-    if (view !== undefined) {
-      this.heldView = view;
+    // Every view arrives as fresh objects (postMessage, JSON). Each one shares
+    // what did not change with the view before it, so a tap re-renders the
+    // tapped card and not the whole table.
+    let base = this.hasHeldView ? this.heldView : this.snapshot.view;
+    let final = view;
+    steps = steps.map((s) => {
+      if (!s.view) return s;
+      const shared = shareView(base, s.view);
+      base = shared;
+      // the wire hands the last step's own view as the final one (host wireDelta.ts)
+      if (s.view === view) final = shared;
+      return shared === s.view ? s : { ...s, view: shared! };
+    });
+    if (final !== undefined) {
+      this.heldView = shareView(base, final);
       this.hasHeldView = true;
     }
     // Only remember what was on screen at the START of a fresh run of steps —
@@ -198,6 +211,8 @@ export class AnimationQueue {
     this.queue = [];
     this.heldPending = pending;
     this.pendingBeforeBatch = pending;
+    // a resync after a drop is mostly the board already on screen
+    view = shareView(this.snapshot.view, view);
     this.heldView = view;
     this.hasHeldView = true;
     this.set({ view, event: null, pending, queued: 0, epoch: this.snapshot.epoch + 1 });
@@ -230,7 +245,7 @@ export class AnimationQueue {
       if (!step) {
         this.timer = null;
         this.set({
-          view: this.hasHeldView ? reuseEqualView(this.snapshot.view, this.heldView) : this.snapshot.view,
+          view: this.hasHeldView ? shareView(this.snapshot.view, this.heldView) : this.snapshot.view,
           event: null,
           pending: this.heldPending,
           queued: 0,

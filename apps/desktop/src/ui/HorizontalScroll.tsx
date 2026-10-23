@@ -20,7 +20,13 @@ export function HorizontalScroll({ children, label, className = '' }: {
     const el = host.firstElementChild as HTMLElement;
     viewport.current = el;
     let raf = 0;
+    // the children to watch changed: re-listed on the next frame, once, not per mutation
+    let stale = false;
     const measure = () => {
+      if (stale) {
+        stale = false;
+        observe();
+      }
       // In the classic board the rows own scrolling; in focus view the band owns it.
       const style = getComputedStyle(host);
       const enabled = style.display !== 'contents';
@@ -45,7 +51,12 @@ export function HorizontalScroll({ children, label, className = '' }: {
       };
       observeContent(el);
     };
-    const mutation = new MutationObserver(() => { observe(); schedule(); });
+    // Re-listing reads every child's computed style: done on each mutation, a crowded
+    // board forced a style pass per card dealt or moved. Text changes only resize.
+    const mutation = new MutationObserver((records) => {
+      if (records.some((r) => r.type === 'childList')) stale = true;
+      schedule();
+    });
     mutation.observe(el, { childList: true, subtree: true, characterData: true });
     observe();
     el.addEventListener('scroll', schedule, { passive: true });

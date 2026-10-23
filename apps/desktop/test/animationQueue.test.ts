@@ -72,7 +72,7 @@ describe('AnimationQueue', () => {
     final.timing = { tableStartedAt: 1, turnStartedAt: 2, endedAt: null };
     q.push([step, { event: { type: 'priorityPassed', seat: 0 }, seq: 999, holdMs: 0 }], null, final);
     vi.runAllTimers();
-    expect(q.getSnapshot().view).toBe(final);
+    expect(q.getSnapshot().view).toEqual(final);
   });
 
   it('uses the newest final view when another batch arrives during playback', () => {
@@ -84,7 +84,7 @@ describe('AnimationQueue', () => {
     const next = { ...step, seq: 999, view: changed };
     q.push([next], PENDING, structuredClone(changed));
     vi.runAllTimers();
-    expect(q.getSnapshot().view).toBe(changed);
+    expect(q.getSnapshot().view).toEqual(changed);
     expect(q.getSnapshot().pending).toBe(PENDING);
   });
 
@@ -94,11 +94,11 @@ describe('AnimationQueue', () => {
     const final = structuredClone(step.view!);
     q.push([step], null, final);
     q.flush();
-    expect(q.getSnapshot().view).toBe(final);
+    expect(q.getSnapshot().view).toEqual(final);
     const epoch = q.getSnapshot().epoch;
     const rewind = structuredClone(final);
     q.replace(rewind, null);
-    expect(q.getSnapshot().view).toBe(rewind);
+    expect(q.getSnapshot().view).toEqual(rewind);
     expect(q.getSnapshot().epoch).toBe(epoch + 1);
   });
 
@@ -156,11 +156,11 @@ describe('AnimationQueue', () => {
 
     for (let i = 0; i < steps.length; i++) {
       expect(q.getSnapshot().event).toBe(steps[i]!.event);
-      expect(q.getSnapshot().view).toBe(steps[i]!.view);
+      expect(q.getSnapshot().view).toEqual(steps[i]!.view);
       vi.advanceTimersByTime(FIXED);
     }
     // drained: the last view stays on screen, no event is playing
-    expect(q.getSnapshot().view).toBe(steps[steps.length - 1]!.view);
+    expect(q.getSnapshot().view).toEqual(steps[steps.length - 1]!.view);
     expect(q.getSnapshot().event).toBeNull();
   });
 
@@ -170,10 +170,10 @@ describe('AnimationQueue', () => {
     q.push(steps, PENDING);
 
     for (let i = 0; i < steps.length - 1; i++) {
-      expect(q.getSnapshot().view).not.toBe(last);
+      expect(q.getSnapshot().view).not.toEqual(last);
       vi.advanceTimersByTime(FIXED);
     }
-    expect(q.getSnapshot().view).toBe(last);
+    expect(q.getSnapshot().view).toEqual(last);
   });
 
   it('flush() jumps to the last view and releases the pending decision', () => {
@@ -182,7 +182,7 @@ describe('AnimationQueue', () => {
     vi.advanceTimersByTime(FIXED); // one step in
 
     q.flush();
-    expect(q.getSnapshot().view).toBe(steps[steps.length - 1]!.view);
+    expect(q.getSnapshot().view).toEqual(steps[steps.length - 1]!.view);
     expect(q.getSnapshot().pending).toBe(PENDING);
     expect(q.getSnapshot().queued).toBe(0);
     expect(q.getSnapshot().event).toBeNull();
@@ -212,7 +212,7 @@ describe('AnimationQueue', () => {
 
     vi.advanceTimersByTime(FIXED * steps.length);
     expect(q.getSnapshot().pending).toBe(PENDING);
-    expect(q.getSnapshot().view).toBe(steps[steps.length - 1]!.view);
+    expect(q.getSnapshot().view).toEqual(steps[steps.length - 1]!.view);
   });
 
   it('replace() drops the queue and adopts the given view', () => {
@@ -223,14 +223,14 @@ describe('AnimationQueue', () => {
 
     const godView = steps[0]!.view ?? null;
     q.replace(godView, null);
-    expect(q.getSnapshot().view).toBe(godView);
+    expect(q.getSnapshot().view).toEqual(godView);
     expect(q.getSnapshot().queued).toBe(0);
     expect(q.getSnapshot().pending).toBeNull();
     expect(q.getSnapshot().event).toBeNull();
 
     // the dropped steps must not resurrect on the next tick
     vi.advanceTimersByTime(FIXED * steps.length);
-    expect(q.getSnapshot().view).toBe(godView);
+    expect(q.getSnapshot().view).toEqual(godView);
   });
 
   it('drains zero-duration events synchronously (priorityPassed, stepBegan)', () => {
@@ -243,7 +243,7 @@ describe('AnimationQueue', () => {
     expect(q.getSnapshot().pending).toBe(PENDING);
     expect(q.getSnapshot().queued).toBe(0);
     expect(q.getSnapshot().event).toBeNull();
-    expect(q.getSnapshot().view).toBe(zero[zero.length - 1]!.view);
+    expect(q.getSnapshot().view).toEqual(zero[zero.length - 1]!.view);
   });
 
   it('does not paint zero-duration events between visuals', () => {
@@ -285,13 +285,13 @@ describe('AnimationQueue', () => {
     const first = steps[0]!;
     q.push([first], null);
     vi.advanceTimersByTime(FIXED);
-    expect(q.getSnapshot().view).toBe(first.view);
+    expect(q.getSnapshot().view).toEqual(first.view);
 
     // the host skips project() for events that never paint (priorityPassed,
     // stepBegan) — the queue must not blank the board when `view` is absent
     const noView: ViewStep = { event: steps[1]!.event, seq: steps[1]!.seq };
     q.push([noView], null);
-    expect(q.getSnapshot().view).toBe(first.view);
+    expect(q.getSnapshot().view).toEqual(first.view);
   });
 
   it('adopts the burst-final view on drain so silent stepBegan does not leave the board on the last painted step', () => {
@@ -302,12 +302,12 @@ describe('AnimationQueue', () => {
 
     q.push([first], null);
     vi.advanceTimersByTime(defaultDuration(first.event) || FIXED);
-    expect(q.getSnapshot().view).toBe(first.view);
+    expect(q.getSnapshot().view).toEqual(first.view);
 
     const silent: ViewStep = { event: { type: 'stepBegan', step: 'main1', active: 0 }, seq: 99 };
     q.push([silent], PENDING, later);
     expect(q.getSnapshot().pending).toBe(PENDING);
-    expect(q.getSnapshot().view).toBe(later);
+    expect(q.getSnapshot().view).toEqual(later);
   });
 
   it('ADR-051: a batch that settles back on the SAME pending id stays visible through it', () => {
@@ -385,7 +385,7 @@ describe('AnimationQueue', () => {
     q.push([opened], mine, opened.view);
     expect(q.getSnapshot().queued).toBe(0);
     expect(q.getSnapshot().pending).toBe(mine);
-    expect(q.getSnapshot().view).toBe(opened.view);
+    expect(q.getSnapshot().view).toEqual(opened.view);
   });
 
   it('keeps playing the queue when another seat opens its library', () => {

@@ -54,6 +54,7 @@ import { errorMessage } from '../i18n/errors';
  */
 import { HorizontalScroll } from './HorizontalScroll';
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -141,7 +142,7 @@ import { MarksDock, TableDragLayer, TableMarkArrows } from './TableDragLayer';
 import { batchOutcome, selectionMenu } from './tableGestures';
 import { isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
 import { BookOpen, Play, RotateCcw } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { DieStage } from './dice/DieStage';
 import type { DieSides } from './dice/dieLabels';
 import { Icon } from './Icon';
@@ -1077,10 +1078,25 @@ export function Table({
   // the library sheets render from the prompt layer, deep below: they read the remembered art from here
   return (
     <PlayModeContext.Provider value={view.play}>
-      <SeatPlates.Provider value={plateOf}>{board}</SeatPlates.Provider>
+      <LayoutGroup>
+        <LayoutPulse view={view} vista={vista.kind === 'focus' ? vista.seat : vista.kind} aside={`${asideOpen}${asideDrawer}`} settings={settings} />
+        <SeatPlates.Provider value={plateOf}>{board}</SeatPlates.Provider>
+      </LayoutGroup>
     </PlayModeContext.Provider>
   );
 }
+
+/**
+ * Cards are memoized (CardBox.tsx), so a card that did not change does not
+ * re-render, and Motion only measures what re-renders. This node re-renders
+ * when something that moves cards changes — the board, the vista, the
+ * sidebar, a setting — and inside the LayoutGroup that marks every card for
+ * measuring, so the ones a new or departed neighbour pushed still slide.
+ * Not on a hover: measuring every card there was a hitch per card swept.
+ */
+const LayoutPulse = memo(function LayoutPulse(_: { view: PlayerView; vista: string | number; aside: string; settings: unknown }) {
+  return <motion.i layout aria-hidden style={{ position: 'fixed', width: 0, height: 0, pointerEvents: 'none' }} />;
+});
 
 interface SeatPanelProps {
   zones: Omit<ZoneProps, 'seat'>;

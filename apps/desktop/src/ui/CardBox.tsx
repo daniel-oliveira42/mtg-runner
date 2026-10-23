@@ -9,7 +9,7 @@ import { tr } from '../i18n';
  * zones (ADR-006).
  */
 import { motion } from 'motion/react';
-import { useRef, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { hidesFace, type CardDefinition, type ObjectView } from '@mtg-runner/engine';
 import { Minus, Plus, RotateCcw, RotateCw, X } from 'lucide-react';
 import { manaSymbols } from './format';
@@ -72,7 +72,45 @@ export interface CardBoxProps {
   lazy?: boolean;
 }
 
-export function CardBox({
+/**
+ * Every view arrives as new objects, but shareView.ts keeps an untouched card
+ * the same object from step to step. The face below is memoized on that: the
+ * handlers a board builds per render (closures over the card) reach it as
+ * stable functions that call the newest ones, so one tapped card repaints
+ * one card, not the table.
+ */
+export function CardBox(props: CardBoxProps) {
+  const latest = useRef(props);
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
+  const stable = useMemo(
+    () => ({
+      onClick: () => latest.current.onClick?.(),
+      onHover: () => latest.current.onHover?.(),
+      onContextMenu: (e: MouseEvent) => latest.current.onContextMenu?.(e),
+      onToggleBatch: () => latest.current.onToggleBatch?.(),
+      onTap: () => latest.current.onTap?.(),
+      onAdjustCounter: (counter: string, delta: number) => latest.current.onAdjustCounter?.(counter, delta),
+      onSetCounter: (counter: string, count: number) => latest.current.onSetCounter?.(counter, count),
+    }),
+    [],
+  );
+  return (
+    <CardFace
+      {...props}
+      onClick={props.onClick && stable.onClick}
+      onHover={props.onHover && stable.onHover}
+      onContextMenu={props.onContextMenu && stable.onContextMenu}
+      onToggleBatch={props.onToggleBatch && stable.onToggleBatch}
+      onTap={props.onTap && stable.onTap}
+      onAdjustCounter={props.onAdjustCounter && stable.onAdjustCounter}
+      onSetCounter={props.onSetCounter && stable.onSetCounter}
+    />
+  );
+}
+
+const CardFace = memo(function CardFace({
   card,
   def,
   layoutId,
@@ -288,7 +326,7 @@ export function CardBox({
       </div>
     </motion.div>
   );
-}
+});
 
 const COUNTER_SHORT: Record<string, string> = { '+1/+1': '+1/+1', '-1/-1': '−1/−1', get loyalty() { return tr("lealdade"); } };
 
@@ -338,7 +376,7 @@ function CounterSteppers({ card, onAdjust, onSet }: { card: ObjectView; onAdjust
 }
 
 /** Someone else's hand: one card back per card, identity withheld (ADR-007). */
-export function HiddenBox({ layoutId }: { layoutId: string }) {
+export const HiddenBox = memo(function HiddenBox({ layoutId }: { layoutId: string }) {
   return (
     <motion.div layout layoutId={layoutId} className="card card--hidden" transition={{ duration: 0.22 }}>
       <div className="card__tilt">
@@ -349,4 +387,4 @@ export function HiddenBox({ layoutId }: { layoutId: string }) {
       </div>
     </motion.div>
   );
-}
+});

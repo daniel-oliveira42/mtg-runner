@@ -1,9 +1,11 @@
 /**
  * Multi-seat driver for validating the manual table headless.
  *
- * `pnpm table:drive serve [--seats 4] [--w 1280] [--h 600]` keeps one headless Chrome context per seat (isolated
- * sessionStorage, so each holds its own seat token) behind http://127.0.0.1:9333. Every other subcommand is a
- * client call to that server:
+ * `pnpm table:drive serve [--seats 4] [--w 1280] [--h 600] [--probe scripts/perf-probe.js] [--cpu 4]` keeps one
+ * headless Chrome context per seat (isolated sessionStorage, so each holds its own seat token) behind
+ * http://127.0.0.1:9333. `--probe` runs a script in every page before its own (perf-probe.js measures frames,
+ * long animation frames and React renders); `--cpu` slows every page's CPU by that factor, as a notebook would.
+ * Every other subcommand is a client call to that server:
  *
  *   setup [--decks "Nome A,Nome B"] [--names "Jean,Ana"] [--rule random]
  *                                                    room through the real UI, roll, keep hands; the last seat
@@ -16,6 +18,10 @@
  *   click <seat> <selector | x,y> [--button right] [--mod Shift]
  *   hover <seat> <x,y> · key <seat> <key> · drag <seat> <x,y> <x,y> [--button right] [--mod Shift]
  *   goto <seat> <url> · reload <seat> · tab <seat> [url] · close <seat> · add · viewport <seat|all> <w> <h> · logs · stop
+ *   cpu <seat|all> <rate>                            CPU throttling from now on (1 turns it off)
+ *   profile <seat> start|stop                        CPU profile of the seat's page; stop prints the .cpuprofile path
+ *   ws                                               WebSocket frames and KB each seat received since the last call
+ *   uncache <seat>                                   empties the seat's HTTP cache (card art cold again)
  *
  * `tab` closes the seat's tab and opens another in the same browser (its localStorage stays); `close` drops the
  * whole context, as if that browser were gone, and `add` opens a new one (another device).
@@ -29,7 +35,7 @@
  * npx cache — run `npx -y playwright-core@1.63 --version` once to put it there. Chrome must be installed.
  */
 import http from 'node:http';
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -111,11 +117,15 @@ async function serve(flags: Flags): Promise<void> {
   const ctxs: any[] = [];
   const pages: any[] = [];
   const logs: string[] = [];
+  /** bytes of each WebSocket frame each seat received since the last `ws` call */
+  const wsIn: number[][] = [];
+  const wsHead: string[][] = [];
   mkdirSync(SHOTS, { recursive: true });
   let shotN = 0;
 
   async function addSeat(): Promise<number> {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    if (flags.probe) await ctx.addInitScript({ path: resolve(flags.probe) });
     const i = pages.length;
     ctxs.push(ctx);
     pages.push(await openTab(i));
@@ -123,12 +133,25 @@ async function serve(flags: Flags): Promise<void> {
   }
   async function openTab(i: number): Promise<any> {
     const page = await ctxs[i].newPage();
+    if (flags.cpu) await throttle(page, Number(flags.cpu));
     page.on('console', (m: any) => { if (m.type() === 'error') logs.push(`[${i}] ${m.text()}`); });
     page.on('pageerror', (e: Error) => logs.push(`[${i}] pageerror: ${e.message}`));
+    page.on('websocket', (ws: any) => ws.on('framereceived', ({ payload }: { payload: string | Buffer }) => {
+      (wsIn[i] ??= []).push(payload.length);
+      (wsHead[i] ??= []).push(String(payload).slice(0, 90));
+    }));
     return page;
   }
   for (let i = 0; i < Number(flags.seats ?? 4); i++) await addSeat();
 
+  const cdps = new Map<any, any>();
+  async function cdp(page: any) {
+    if (!cdps.has(page)) cdps.set(page, await page.context().newCDPSession(page));
+    return cdps.get(page);
+  }
+  async function throttle(page: any, rate: number) {
+    await (await cdp(page)).send('Emulation.setCPUThrottlingRate', { rate });
+  }
   const run = (seat: number, body: string) => pages[seat].evaluate(`(async () => { ${body} })()`);
   const point = (s: string) => s.split(',').map(Number) as [number, number];
   async function withMods(page: any, mods: string | undefined, fn: () => Promise<void>) {
@@ -264,6 +287,37 @@ async function serve(flags: Flags): Promise<void> {
       const targets = seat === 'all' ? pages : [pages[Number(seat)]];
       for (const p of targets) await p.setViewportSize({ width: Number(vw), height: Number(vh) });
       return 'ok';
+    },
+    async cpu([seat, rate]) {
+      const targets = seat === 'all' ? pages : [pages[Number(seat)]];
+      for (const p of targets) await throttle(p, Number(rate));
+      return 'ok';
+    },
+    async profile([seat, op]) {
+      const session = await cdp(pages[Number(seat)]);
+      if (op === 'start') {
+        await session.send('Profiler.enable');
+        await session.send('Profiler.setSamplingInterval', { interval: 200 });
+        await session.send('Profiler.start');
+        return 'gravando';
+      }
+      const { profile } = await session.send('Profiler.stop');
+      const path = join(SHOTS, `${String(++shotN).padStart(3, '0')}-s${seat}.cpuprofile`);
+      writeFileSync(path, JSON.stringify(profile));
+      return path;
+    },
+    async uncache([seat]) {
+      const session = await cdp(pages[Number(seat)]);
+      await session.send('Network.enable');
+      await session.send('Network.clearBrowserCache');
+      return 'cache vazio';
+    },
+    async ws() {
+      return pages.map((_, s) => {
+        const f = wsIn[s]?.splice(0) ?? [];
+        const heads = wsHead[s]?.splice(0) ?? [];
+        return { frames: f.length, kb: Math.round(f.reduce((a, b) => a + b, 0) / 1024), maxKb: Math.round(Math.max(0, ...f) / 1024), sizesKb: f.slice(-12).map((b) => Math.round(b / 1024)), heads: heads.slice(-6) };
+      });
     },
     async logs() { return logs.splice(0); },
     async stop() { setTimeout(() => void browser.close().then(() => process.exit(0)), 50); return 'parando'; },
