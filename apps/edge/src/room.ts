@@ -203,6 +203,19 @@ export class Room implements DurableObject {
     return seats;
   }
 
+  /**
+   * Seats nobody else may claim: an open lobby socket, or a disconnect grace
+   * still running. The grace outlasts the occupancy window of `lastSeen`, and
+   * a seat taken inside it would inherit the old token, deck and nickname.
+   */
+  private heldLobbySeats(now = Date.now()): Set<Seat> {
+    const held = this.liveLobbySeats();
+    for (const [seat, dropAt] of Object.entries(this.meta?.lobbyGrace ?? {})) {
+      if (dropAt > now) held.add(Number(seat) as Seat);
+    }
+    return held;
+  }
+
   private hasLobbyWs(seat: Seat): boolean {
     for (const ws of this.ctx.getWebSockets()) {
       const att = readAttachment(ws);
@@ -512,7 +525,7 @@ export class Room implements DurableObject {
       phase: this.meta.phase,
       labels: labelsFromPicks(this.meta.deckPicks, this.meta.customDecks),
       botSeats: this.meta.botSeats,
-      occupancy: occupancyOf(this.meta.lastSeen, now, this.liveLobbySeats()),
+      occupancy: occupancyOf(this.meta.lastSeen, now, this.heldLobbySeats(now)),
       catalog: bundleCatalog(),
       deckPicks: this.meta.deckPicks,
       // Name/stats only — the client doesn't need the full CardDefinition[]/art
@@ -726,7 +739,7 @@ export class Room implements DurableObject {
       const rules = parseRoomRules(body);
       if (!rules.ok) return Response.json({ error: rules.error }, { status: 400 });
       const now = Date.now();
-      const live = this.liveLobbySeats();
+      const live = this.heldLobbySeats(now);
       // Refresh if the client already holds a seat token (seat is fixed).
       let refreshSeat: number | undefined;
       if (body.token) {
@@ -788,7 +801,7 @@ export class Room implements DurableObject {
         if (this.meta.tokens[seatKey] !== seatToken) {
           // Dropped meanwhile. Nobody was given the new token unless the seat has
           // a reservation or a socket again; if not, sit this claimant back down.
-          if (this.meta.lastSeen[seatKey] !== undefined || this.liveLobbySeats().has(result.seat)) {
+          if (this.meta.lastSeen[seatKey] !== undefined || this.heldLobbySeats().has(result.seat)) {
             return Response.json({ error: 'taken' }, { status: 409 });
           }
           this.meta.lastSeen = { ...this.meta.lastSeen, [seatKey]: Date.now() };
@@ -844,7 +857,7 @@ export class Room implements DurableObject {
       const firstPlayer: StartingPlayerRule | undefined = rules.rules.firstPlayer ?? this.meta.firstPlayer;
       const play = (rules.rules.play ?? this.meta.play) === 'table' ? ('table' as const) : undefined;
       const now = Date.now();
-      const occupied = occupiedSeats(this.meta.lastSeen, now, this.liveLobbySeats());
+      const occupied = occupiedSeats(this.meta.lastSeen, now, this.heldLobbySeats(now));
       const missingDecks = occupied.filter(
         (s) => !isBundleIndex(this.meta!.deckPicks[String(s)]) && !this.meta!.customDecks[String(s)],
       );

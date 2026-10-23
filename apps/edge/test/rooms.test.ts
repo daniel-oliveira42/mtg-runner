@@ -9,6 +9,7 @@ import type { Host, RewindAnchor } from '@mtg-runner/host';
 import { bundleCatalog, roomConfig } from '../src/bundles';
 import worker, { Room } from '../src/index';
 import type { Env, RoomMeta } from '../src/room';
+import { LOBBY_GRACE_MS } from '../src/lobby';
 import { GAME_EMPTY_MS, GAME_OVER_MS, LOBBY_EMPTY_MS, LOBBY_IDLE_MS, ROOM_TTL_MS } from '../src/ttl';
 
 /** A Durable Object id: the room id is its string form. */
@@ -638,21 +639,21 @@ describe('room lifecycle', () => {
     expect(m.state.data.size).toBe(0);
   });
 
-  it('preserves the 25-second disconnect grace; refreshing HTTP does not extend it or count as activity', async () => {
+  it('preserves the disconnect grace; refreshing HTTP does not extend it or count as activity', async () => {
     const env = memoryEnv();
     const { roomId, lobbyToken, m } = await lobby(env);
     const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, deckIndex: 0 })).json() as Seated;
     const ws = await open(env, roomId, seat);
     at(10 * 60_000);
     await leave(m, ws);
-    expect(await m.state.storage.getAlarm()).toBe(origin + 10 * 60_000 + 25_000);
+    expect(await m.state.storage.getAlarm()).toBe(origin + 10 * 60_000 + LOBBY_GRACE_MS);
     at(10 * 60_000 + 20_000);
     await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: seat.token, deckIndex: 0 });
     expect(metaOf(m).lastActiveAt).toBe(origin);
-    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 10 * 60_000 + 25_000);
-    at(10 * 60_000 + 25_000);
+    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 10 * 60_000 + LOBBY_GRACE_MS);
+    at(10 * 60_000 + LOBBY_GRACE_MS);
     await m.room.alarm();
-    expect(metaOf(m).emptySince).toBe(origin + 10 * 60_000 + 25_000);
+    expect(metaOf(m).emptySince).toBe(origin + 10 * 60_000 + LOBBY_GRACE_MS);
     expect(metaOf(m).lastSeen).toEqual({});
   });
 
@@ -668,9 +669,47 @@ describe('room lifecycle', () => {
     expect(metaOf(m)).toMatchObject({ emptySince: null, lastActiveAt: origin, lobbyGrace: {} });
     at(30_000);
     await leave(m, back);
-    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 55_000);
+    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 30_000 + LOBBY_GRACE_MS);
     await m.room.webSocketClose(back as never, 1000, '', true);
-    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 55_000);
+    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 30_000 + LOBBY_GRACE_MS);
+  });
+
+  it('holds a reloading seat, its deck and its token for a minute, past the 45-second occupancy', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const ana = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 0, deckIndex: 0, nickname: 'Ana' })).json() as Seated;
+    const ws = await open(env, roomId, ana);
+    at(1000);
+    await leave(m, ws);
+    expect(LOBBY_GRACE_MS).toBe(60_000);
+    // a slow phone is still loading the app; someone else asks for that seat
+    at(1000 + 50_000);
+    expect((await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 0 })).status).toBe(409);
+    const other = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken })).json() as Seated;
+    expect(other.seat).not.toBe(0);
+    const view = await (await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).json() as { occupancy: { seat: number; occupied: boolean }[] };
+    expect(view.occupancy[0]!.occupied).toBe(true);
+    // the phone comes back at 59 seconds with everything it had
+    at(1000 + 59_000);
+    const back = await post(env, `/rooms/${roomId}/claim`, { lobbyToken, token: ana.token });
+    expect(await back.json()).toMatchObject({ seat: 0, token: ana.token, deckIndex: 0 });
+    await open(env, roomId, ana);
+    expect(metaOf(m).names?.['0']).toBe('Ana');
+  });
+
+  it('frees the seat once the minute is over', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken, m } = await lobby(env);
+    const ana = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 0, deckIndex: 0 })).json() as Seated;
+    const ws = await open(env, roomId, ana);
+    at(1000);
+    await leave(m, ws);
+    at(1000 + LOBBY_GRACE_MS);
+    await m.room.alarm();
+    const taken = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken, seat: 0 })).json() as Seated & { deckIndex: number | null };
+    expect(taken.seat).toBe(0);
+    expect(taken.token).not.toBe(ana.token);
+    expect(taken.deckIndex).toBeNull();
   });
 
   it('expires an occupied lobby at 30 idle minutes despite reads, heartbeats and saved-token claims', async () => {
@@ -893,7 +932,7 @@ describe('room lifecycle', () => {
     at(1000);
     await leave(m, ws);
     // everyone was away when it expired, so no socket heard the 1001
-    at(1000 + 25_000 + GAME_EMPTY_MS);
+    at(1000 + LOBBY_GRACE_MS + GAME_EMPTY_MS);
     await m.room.alarm();
     expect(m.state.data.size).toBe(0);
     lastServer = null;
@@ -1012,7 +1051,7 @@ describe('room lifecycle', () => {
     expect(late.state.data.has('meta')).toBe(true);
   });
 
-  it('handles lobby socket errors with the same 25-second grace, and does not extend it on a duplicate close', async () => {
+  it('handles lobby socket errors with the same grace, and does not extend it on a duplicate close', async () => {
     const env = memoryEnv();
     const { roomId, lobbyToken, m } = await lobby(env);
     const seat = await (await post(env, `/rooms/${roomId}/claim`, { lobbyToken })).json() as Seated;
@@ -1022,11 +1061,11 @@ describe('room lifecycle', () => {
     m.state.sockets.splice(m.state.sockets.indexOf(ws), 1);
     at(2000);
     await m.room.webSocketClose(ws as never, 1011, '', false);
-    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 26_000);
+    expect(metaOf(m).lobbyGrace?.['0']).toBe(origin + 1000 + LOBBY_GRACE_MS);
     expect(metaOf(m).lastActiveAt).toBe(origin);
-    at(26_000);
+    at(1000 + LOBBY_GRACE_MS);
     await m.room.alarm();
-    expect(metaOf(m).emptySince).toBe(origin + 26_000);
+    expect(metaOf(m).emptySince).toBe(origin + 1000 + LOBBY_GRACE_MS);
   });
 
   it('supplies an unknown legacy finished time only once without changing activity or connected presence', async () => {

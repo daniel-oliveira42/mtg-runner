@@ -20,8 +20,6 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
 5. **Mana que sobrou.** Phyrexiano/snow em custo; fonte com sacrifício ou híbrido (Lotus Petal, Treasure); quantidade computada (Cabal Coffers, Nykthos). Cada um atualiza `docs/CONTRACTS.md`. O pool flutuante já deixa o humano creditar o pip.
 6. **Infra em aberto.** O que a revisão de infraestrutura deixou para decisão ou para o painel.
    - O Pages publica o cliente pela integração Git, sem esperar o CI nem o deploy do edge. Publicar pelo CI depois do `deploy-edge` exige desligar no painel o deploy automático de produção (mantendo as prévias) e um token do Actions com permissão de Pages.
-   - A reconexão desiste depois de ~1 min e espera um clique em "Reconectar"; poderia seguir tentando enquanto a aba estiver visível.
-   - A graça do lobby depois de um F5 é de 25 s; um celular lento que demora mais perde o assento e o deck escolhido.
    - O primeiro `pnpm cards:sync-d1` de cada máquina ainda manda a base inteira; conferir no painel do D1 se ele cabe nas 100 mil linhas escritas por dia.
 
 ## Fora do caminho
