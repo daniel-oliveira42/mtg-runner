@@ -885,6 +885,8 @@ function handleManual(ctx: Ctx, action: Action): void {
       return;
     case 'manual.reveal': {
       for (const id of action.objectIds) if (!ctx.obj(id)) throw new Error(`no such object ${id}`);
+      assertRevealTo(ctx, action.to);
+      if (action.until !== 'endOfTurn' && action.until !== null) throw new Error("a reveal lasts until 'endOfTurn' or null");
       grantReveal(ctx, action.seat, action.objectIds, action.to, action.until);
       return;
     }
@@ -995,6 +997,7 @@ function handleManual(ctx: Ctx, action: Action): void {
       return;
     }
     case 'manual.revealHand': {
+      assertRevealTo(ctx, action.to);
       const ids = ctx.state.zones[action.seat]!.hand;
       if (ids.length) grantReveal(ctx, action.seat, [...ids], action.to);
       return;
@@ -1255,6 +1258,14 @@ function setPlayerCounter(ctx: Ctx, player: Seat, counter: string, count: number
     if (count === 0) delete c[counter];
     else c[counter] = count;
   });
+}
+
+/** A reveal goes to the whole table or to seats at it — `project` reads `to` for every viewer, so a malformed one never reaches the state. */
+function assertRevealTo(ctx: Ctx, to: Seat[] | 'all'): void {
+  if (to === 'all') return;
+  if (!Array.isArray(to) || !to.every((seat) => Number.isInteger(seat) && ctx.state.players[seat] !== undefined)) {
+    throw new Error("a reveal goes to 'all' or to seats at the table");
+  }
 }
 
 function grantReveal(
