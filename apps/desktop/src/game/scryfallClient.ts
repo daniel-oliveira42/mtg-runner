@@ -8,6 +8,7 @@ import { tr } from '../i18n';
  * decided later by the edge resolving the decklist against D1.
  */
 import type { Color } from '@mtg-runner/engine';
+import type { PrintHint } from '@mtg-runner/cards/decklist';
 import type { CardMeta } from './deckBuild';
 
 const API = 'https://api.scryfall.com';
@@ -33,7 +34,29 @@ export interface ScryfallCard {
   color_identity?: string[];
   image_uris?: { normal?: string };
   card_faces?: ScryfallFace[];
+  set?: string;
+  set_name?: string;
+  collector_number?: string;
+  released_at?: string;
 }
+
+/** One printing of a card, as the workshop's art picker offers it. */
+export interface CardPrinting {
+  /** upper case, the way Moxfield exports it */
+  set: string;
+  number: string;
+  setName: string;
+  released?: string;
+  image: string;
+}
+
+/**
+ * What a decklist line can carry (`parseDecklist`'s `PRINTING`): a set code
+ * of 2-6 alphanumerics and a plain collector number. A printing outside that
+ * ("230†") would turn its line into an unknown card name, so it isn't offered.
+ */
+const LINE_SET = /^[A-Za-z0-9]{2,6}$/;
+const LINE_NUMBER = /^[A-Za-z0-9★-]+$/;
 
 const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
 
@@ -47,6 +70,7 @@ export function toMeta(card: ScryfallCard): CardMeta {
   const typeLine = front?.type_line ?? card.type_line ?? '';
   const oracleText = card.oracle_text ?? card.card_faces?.map((f) => f.oracle_text ?? '').join('\n//\n');
   const image = card.image_uris?.normal ?? front?.image_uris?.normal;
+  const print = card.set && card.collector_number ? { set: card.set.toUpperCase(), number: card.collector_number } : undefined;
   return {
     name: card.name,
     ...(manaCost ? { manaCost } : {}),
@@ -55,14 +79,49 @@ export function toMeta(card: ScryfallCard): CardMeta {
     colorIdentity: COLORS.filter((c) => card.color_identity?.includes(c)),
     ...(oracleText ? { oracleText } : {}),
     ...(image ? { image } : {}),
+    ...(print ? { print } : {}),
   };
 }
+
+export function toPrinting(card: ScryfallCard): CardPrinting | null {
+  const image = card.image_uris?.normal ?? card.card_faces?.[0]?.image_uris?.normal;
+  if (!image || !card.set || !card.collector_number) return null;
+  if (!LINE_SET.test(card.set) || !LINE_NUMBER.test(card.collector_number)) return null;
+  return {
+    set: card.set.toUpperCase(),
+    number: card.collector_number,
+    setName: card.set_name ?? card.set.toUpperCase(),
+    ...(card.released_at ? { released: card.released_at } : {}),
+    image,
+  };
+}
+
+/** A card the list holds: its name, and the printing its line names when it names one. */
+export interface CollectionRequest {
+  name: string;
+  print?: PrintHint;
+}
+
+const sameName = (asked: string, card: ScryfallCard): boolean =>
+  asked.toLowerCase() === card.name.toLowerCase() || asked.toLowerCase() === card.card_faces?.[0]?.name.toLowerCase();
+
+/** A wrong collector number names another card of that set: the name has to match too, as on the edge. */
+const isPrinting = (req: CollectionRequest & { print: PrintHint }, card: ScryfallCard): boolean =>
+  sameName(req.name, card) &&
+  req.print.set.toLowerCase() === card.set?.toLowerCase() &&
+  (!req.print.number || req.print.number.toLowerCase() === card.collector_number?.toLowerCase());
 
 export interface ScryfallClient {
   /** Scryfall search syntax, limited to a color identity when one is given */
   search(query: string, identity?: readonly Color[] | null): Promise<CardMeta[]>;
-  /** metadata for names (a pasted list); names Scryfall doesn't know come back in `missing` */
-  collection(names: readonly string[]): Promise<{ found: CardMeta[]; missing: string[] }>;
+  /**
+   * Metadata for the cards of a pasted list. A card whose line names a printing
+   * comes back dressed in that printing's image (or in the default one, when
+   * Scryfall doesn't know the printing); names Scryfall doesn't know come back in `missing`.
+   */
+  collection(cards: readonly (string | CollectionRequest)[]): Promise<{ found: CardMeta[]; missing: string[] }>;
+  /** every paper printing of a card, newest first: what the art picker offers */
+  prints(name: string): Promise<CardPrinting[]>;
 }
 
 /** The query actually sent: `id<=` keeps results inside the commander's colors, `game:paper` drops digital-only cards. */
@@ -122,30 +181,60 @@ export function createScryfallClient(fetchImpl: typeof fetch = (...a) => fetch(.
       });
     },
 
-    async collection(names) {
+    async collection(cards) {
       const seen = new Set<string>();
-      const unique = names.filter((n) => !seen.has(n.toLowerCase()) && !!seen.add(n.toLowerCase()));
+      const unique = cards
+        .map((c) => (typeof c === 'string' ? { name: c } : c))
+        .filter((c) => !seen.has(c.name.toLowerCase()) && !!seen.add(c.name.toLowerCase()));
       const found: CardMeta[] = [];
       const missing: string[] = [];
-      for (let i = 0; i < unique.length; i += COLLECTION_BATCH) {
-        const batch = unique.slice(i, i + COLLECTION_BATCH);
-        const body = await request<{ data?: ScryfallCard[]; not_found?: { name?: string }[] }>(`${API}/cards/collection`, {
+      const post = (identifiers: unknown[]) =>
+        request<{ data?: ScryfallCard[]; not_found?: { name?: string }[] }>(`${API}/cards/collection`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifiers: batch.map((name) => ({ name })) }),
+          body: JSON.stringify({ identifiers }),
         });
+
+      // The printing a line names first; one Scryfall doesn't know falls back to the name.
+      const printed = unique.filter((c): c is CollectionRequest & { print: PrintHint } => !!c.print);
+      const names = unique.filter((c) => !c.print).map((c) => c.name);
+      for (let i = 0; i < printed.length; i += COLLECTION_BATCH) {
+        const batch = printed.slice(i, i + COLLECTION_BATCH);
+        const body = await post(
+          batch.map(({ name, print }) =>
+            print.number ? { set: print.set.toLowerCase(), collector_number: print.number } : { set: print.set.toLowerCase(), name },
+          ),
+        );
+        for (const req of batch) {
+          const card = body.data?.find((c) => isPrinting(req, c));
+          if (card) found.push({ ...toMeta(card), name: req.name });
+          else names.push(req.name);
+        }
+      }
+
+      for (let i = 0; i < names.length; i += COLLECTION_BATCH) {
+        const batch = names.slice(i, i + COLLECTION_BATCH);
+        const body = await post(batch.map((name) => ({ name })));
         for (const card of body.data ?? []) {
           const meta = toMeta(card);
           // A list may name only the front face ("Fable of the Mirror-Breaker");
           // Scryfall answers with the full name — keep the list's spelling.
-          const asked = batch.find(
-            (n) => n.toLowerCase() === card.name.toLowerCase() || n.toLowerCase() === card.card_faces?.[0]?.name.toLowerCase(),
-          );
+          const asked = batch.find((n) => sameName(n, card));
           found.push(asked ? { ...meta, name: asked } : meta);
         }
         for (const nf of body.not_found ?? []) if (nf.name) missing.push(nf.name);
       }
       return { found, missing };
+    },
+
+    prints(name) {
+      // `!"…"` is an exact name; a front face alone matches its double-faced card
+      const q = `!"${name.replace(/"/g, '')}" game:paper`;
+      const url = `${API}/cards/search?unique=prints&order=released&dir=desc&q=${encodeURIComponent(q)}`;
+      return cached(url, async () => {
+        const body = await request<{ data?: ScryfallCard[] }>(url);
+        return (body.data ?? []).flatMap((c) => toPrinting(c) ?? []);
+      });
     },
   };
 }

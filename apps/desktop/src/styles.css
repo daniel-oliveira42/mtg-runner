@@ -13966,6 +13966,81 @@ body.is-table-dragging .card-counters {
   opacity: 0.4;
 }
 
+.builder__print {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- print picker */
+
+.history-overlay__panel.printpicker {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(760px, 90vh);
+}
+
+.printpicker__body {
+  padding: var(--sp-4);
+  overflow-y: auto;
+}
+
+.printpicker__status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--muted);
+}
+
+.printpicker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+}
+
+.printpicker__option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.printpicker__option img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 488 / 680;
+  object-fit: cover;
+  background: #0d1015;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px #000, 0 4px 10px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.15s var(--ease-back),
+    box-shadow 0.15s ease;
+}
+
+.printpicker__option:hover img,
+.printpicker__option:focus-visible img {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 0 0 1px var(--gold-2), 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+.printpicker__option.is-picked img {
+  box-shadow: 0 0 0 2px var(--gold-1), 0 0 16px rgba(216, 164, 74, 0.45);
+}
+
+.printpicker__option.is-picked {
+  color: var(--gold-1);
+}
+
+.printpicker__label {
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
 /* the crown on a card that can actually lead stays lit */
 .builder__row-actions .is-able {
   color: var(--accent);
