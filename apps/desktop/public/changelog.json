@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.121+4fb9176",
+    "date": "2026-10-24T01:35:04.693Z",
+    "highlights": [],
+    "fixes": [
+      "Update translation for \"Creatures, planeswalkers and battles\" to \"Creatures and planeswalkers\" in English and Portuguese i18n files"
+    ]
+  },
+  {
     "version": "0.0.120+8c7b27d",
     "date": "2026-10-23T21:08:04.954Z",
     "highlights": [
@@ -248,14 +256,6 @@
     "date": "2026-10-20T17:35:01.650Z",
     "highlights": [
       "Dá para arrastar suas permanentes para mudar a ordem delas no campo"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.91+d0d9311",
-    "date": "2026-10-20T14:48:27.586Z",
-    "highlights": [
-      "Add development mode styles and notices for join card and play mode picker"
     ],
     "fixes": []
   }
