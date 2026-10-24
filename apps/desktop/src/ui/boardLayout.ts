@@ -350,7 +350,7 @@ export function layoutSections(view: PlayerView, seat: Seat, apart?: ReadonlySet
     back: layoutRow(view, seat, 'back', undefined, apart).groups,
   };
   const definitions: { id: BattlefieldSection['id']; row: BoardRow; label: string; groups: readonly PermanentGroup[] }[] = [
-    { id: 'combat', row: 'front', label: tr("Criaturas, planeswalkers e batalhas"), groups: ROW_GROUPS.front },
+    { id: 'combat', row: 'front', label: tr("Criaturas e planeswalkers"), groups: ROW_GROUPS.front },
     { id: 'artifact', row: 'middle', label: GROUP_LABEL.artifact, groups: STRIP_CHIP_GROUPS.artifact.groups },
     { id: 'enchantment', row: 'middle', label: tr("Encantamentos e outros"), groups: STRIP_CHIP_GROUPS.enchantment.groups },
     { id: 'land', row: 'back', label: GROUP_LABEL.land, groups: STRIP_CHIP_GROUPS.land.groups },

@@ -91,7 +91,7 @@ export const en = {
   "Campos da mesa": "Battlefields",
   "Modo reduzido": "Compact",
   "Sempre visíveis": "Always visible",
-  "Criaturas, planeswalkers e batalhas": "Creatures, planeswalkers and battles",
+  "Criaturas e planeswalkers": "Creatures and planeswalkers",
   "No modo reduzido, as faixas guardam artefatos, encantamentos e terrenos em chips, e as cartas encolhem para caber. Sempre visíveis: todas as permanentes à mostra, no mesmo tamanho para todos os jogadores, e o campo rola quando falta espaço.": "In compact mode, the strips keep artifacts, enchantments and lands in chips, and cards shrink to fit. Always visible: every permanent is shown, at the same size for every player, and the battlefield scrolls when space runs out.",
   "Foco da mesa": "Table focus",
   "Seguir o jogador ativo": "Follow the active player",
