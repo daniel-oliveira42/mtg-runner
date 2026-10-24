@@ -211,6 +211,17 @@ describe('Access JWT gate', () => {
       );
       expect(ws).toEqual({ ok: true, skipped: true });
     });
+
+    it('lets CI reach POST /release with the proxy secret and no Access JWT', async () => {
+      const { cfg } = await setup();
+      const release = new Request('https://edge.example/release', {
+        method: 'POST',
+        headers: { 'X-Mesao-Proxy-Secret': 's3cret' },
+      });
+      expect(await gateAccess(release, env, cfg)).toEqual({ ok: true });
+      const bare = new Request('https://edge.example/release', { method: 'POST' });
+      expect(await gateAccess(bare, env, cfg)).toEqual({ ok: false, error: 'proxy-secret' });
+    });
   });
 
   it('refuses /rooms without a token when JWT is configured', async () => {

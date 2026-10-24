@@ -267,6 +267,22 @@ describe('POST /release', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ announced: true });
   });
+
+  it('still announces with Access JWT configured — CI has no player session', async () => {
+    const fetchSpy = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetchSpy);
+    const res = await call(
+      releaseEnv({
+        RELEASE_SECRET: 'r3lease',
+        ACCESS_TEAM_DOMAIN: 'mesao.cloudflareaccess.com',
+        ACCESS_AUD: 'aud-from-pages-app',
+      }),
+      '/release',
+      announcing({ 'X-Mesao-Proxy-Secret': 's3cret', 'X-Mesao-Release-Secret': 'r3lease' }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ announced: true });
+  });
 });
 
 describe('GET /rooms/:id/art', () => {

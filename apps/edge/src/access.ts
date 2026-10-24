@@ -13,6 +13,10 @@
  * Durable Object authenticates the socket with seat + token. Never put hostname
  * Access on this Worker — that 403s the upgrade before we run.
  *
+ * `POST /release` also skips the JWT: CI calls the Worker hostname directly and
+ * has no Access session. The proxy secret still applies when set; the route's
+ * own `RELEASE_SECRET` is what authorizes the announcement.
+ *
  * Unset vars (wrangler local) skip HTTP verification too.
  */
 export interface AccessEnv {
@@ -182,7 +186,10 @@ export async function gateAccess(request: Request, env: AccessEnv, cfg = accessC
     if (got !== proxySecret) return { ok: false, error: 'proxy-secret' };
   }
 
-  if (!cfg) return proxySecret ? { ok: true } : { ok: true, skipped: true };
+  // CI has proxy + RELEASE_SECRET, never a player JWT (see header comment).
+  if (!cfg || url.pathname === '/release') {
+    return proxySecret ? { ok: true } : { ok: true, skipped: true };
+  }
   const token = accessJwtFromRequest(request);
   if (!token) return { ok: false, error: 'missing' };
   return verifyAccessJwt(token, cfg);
