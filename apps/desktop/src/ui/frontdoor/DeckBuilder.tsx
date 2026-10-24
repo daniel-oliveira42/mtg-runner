@@ -7,7 +7,7 @@ import { tr } from '../../i18n';
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Color } from '@mtg-runner/engine';
-import { Copy, Crown, Loader2, Minus, Monitor, Save, Plus, Search, Trash2, Undo2 } from 'lucide-react';
+import { Copy, Crown, Images, Loader2, Minus, Monitor, Save, Plus, Search, Trash2, Undo2 } from 'lucide-react';
 import {
   addCard,
   buildCurve,
@@ -21,9 +21,11 @@ import {
   keyOf,
   mergeMeta,
   metaOf,
+  needsMeta,
   removeCard,
   setCommander,
   setCount,
+  setPrint,
   toDecklistText,
   unsetCommander,
   COMMANDER_DECK_SIZE,
@@ -31,12 +33,13 @@ import {
   type BuildDeck,
   type CardMeta,
 } from '../../game/deckBuild';
-import { scryfall } from '../../game/scryfallClient';
+import { scryfall, type CollectionRequest } from '../../game/scryfallClient';
 import { Icon } from '../Icon';
 import { ColorPips } from './DeckTile';
 import { GoldfishButton } from '../GoldfishButton';
 import { ManaCurve } from './DeckViewer';
 import { CostSymbols, PipBreakdown } from './PipBreakdown';
+import { PrintPicker } from './PrintPicker';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -112,6 +115,7 @@ export function DeckBuilder({
   const [playError, setPlayError] = useState<{ error: string; missing?: string[] } | null>(null);
   const [hydrating, setHydrating] = useState(false);
   const [commanderLimitWarning, setCommanderLimitWarning] = useState(false);
+  const [picking, setPicking] = useState<string | null>(null);
 
   // `onChange` from a parent re-render must not restart the hydration below
   const deckRef = useRef(deck);
@@ -127,23 +131,25 @@ export function DeckBuilder({
   const sections = useMemo(() => buildSections(deck), [deck]);
   const warnings = useMemo(() => deckWarnings(deck), [deck]);
 
-  // A pasted list arrives with names only: ask Scryfall once for whatever it lacks.
+  // A pasted list arrives with names only: ask Scryfall once for whatever it
+  // lacks, and for the printing a line names when the art shows another one.
   const missingKey = useMemo(
     () =>
-      [...deck.commanders, ...deck.cards]
-        .filter((c) => !metaOf(deck, c.name))
-        .map((c) => c.name)
-        .join('\n'),
+      JSON.stringify(
+        [...deck.commanders, ...deck.cards]
+          .filter((c) => needsMeta(deck, c))
+          .map((c): CollectionRequest => (c.print ? { name: c.name, print: c.print } : { name: c.name })),
+      ),
     [deck],
   );
   const triedHydrate = useRef(new Set<string>());
   useEffect(() => {
-    if (!missingKey || triedHydrate.current.has(missingKey)) return;
+    if (missingKey === '[]' || triedHydrate.current.has(missingKey)) return;
     triedHydrate.current.add(missingKey);
     let live = true;
     setHydrating(true);
     scryfall
-      .collection(missingKey.split('\n'))
+      .collection(JSON.parse(missingKey) as CollectionRequest[])
       .then(({ found }) => {
         if (live && found.length) onChangeRef.current(mergeMeta(deckRef.current, found, Date.now()));
       })
@@ -382,8 +388,14 @@ export function DeckBuilder({
                       </span>
                       ) : null}
                       <span className="builder__name">{row.name}</span>
+                      {row.print ? <span className="builder__print">{row.print.set}{row.print.number ? ` ${row.print.number}` : ''}</span> : null}
                       <CostSymbols cost={row.meta?.manaCost} />
                       <span className="builder__row-actions">
+                        {row.meta ? (
+                          <button type="button" className="btn-ghost btn--sm" onClick={() => setPicking(row.name)} title={tr("Escolher arte")} aria-label={tr("Escolher arte de {0}", [row.name])}>
+                            <Icon icon={Images} size={13} />
+                          </button>
+                        ) : null}
                         {!commander && !unlimited && row.count > 1 ? (
                           <button type="button" className="btn-ghost btn--sm builder__keep-one" onClick={() => edit(setCount(deckRef.current, row.name, 1, Date.now()))} aria-label={tr("Manter só uma cópia de {0}", [row.name])}>{tr("Manter só uma")}</button>
                         ) : null}
@@ -411,6 +423,20 @@ export function DeckBuilder({
             </section>
           ))}
         </div>
+
+        {picking ? (
+          <PrintPicker
+            name={picking}
+            current={metaOf(deck, picking)?.print}
+            onClose={() => setPicking(null)}
+            onPick={(printing) => {
+              const next = setPrint(deckRef.current, picking, printing, Date.now());
+              edit(next);
+              setPreview(metaOf(next, picking) ?? null);
+              setPicking(null);
+            }}
+          />
+        ) : null}
 
         {removed ? (
           <div className="builder__toast" role="status">

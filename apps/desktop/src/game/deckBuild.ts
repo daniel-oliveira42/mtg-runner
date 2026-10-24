@@ -26,6 +26,8 @@ export interface CardMeta {
   oracleText?: string;
   /** full card image */
   image?: string;
+  /** the printing `image` shows, when Scryfall said which */
+  print?: PrintHint;
 }
 
 export interface BuildEntry {
@@ -58,6 +60,18 @@ export function emptyDeck(id: string, now: number, name = tr("Deck novo")): Buil
 }
 
 export const metaOf = (deck: BuildDeck, name: string): CardMeta | undefined => deck.meta[keyOf(name)];
+
+/** Whether `shown` is the printing a line asked for; a line naming only the set takes any number in it. */
+export function samePrint(shown: PrintHint | undefined, asked: PrintHint): boolean {
+  if (!shown || shown.set.toLowerCase() !== asked.set.toLowerCase()) return false;
+  return !asked.number || shown.number?.toLowerCase() === asked.number.toLowerCase();
+}
+
+/** Cards still waiting on Scryfall: no data at all, or data showing another printing than the line names. */
+export function needsMeta(deck: BuildDeck, entry: BuildEntry): boolean {
+  const meta = metaOf(deck, entry.name);
+  return !meta || (!!entry.print && !samePrint(meta.print, entry.print));
+}
 
 // ---------------------------------------------------------------- card facts
 
@@ -104,6 +118,26 @@ export function mergeMeta(deck: BuildDeck, metas: readonly CardMeta[], now: numb
   const meta = { ...deck.meta };
   for (const m of metas) meta[keyOf(m.name)] = m;
   return touch(deck, { meta }, now);
+}
+
+/**
+ * Dress a card in another printing. Its decklist line names the printing, so
+ * the table shows the same art the workshop does.
+ */
+export function setPrint(deck: BuildDeck, name: string, printing: { set: string; number: string; image: string }, now: number): BuildDeck {
+  const key = keyOf(name);
+  const print = { set: printing.set, number: printing.number };
+  const dress = (e: BuildEntry): BuildEntry => (keyOf(e.name) === key ? { ...e, print } : e);
+  const meta = deck.meta[key];
+  return touch(
+    deck,
+    {
+      cards: deck.cards.map(dress),
+      commanders: deck.commanders.map(dress),
+      ...(meta ? { meta: { ...deck.meta, [key]: { ...meta, image: printing.image, print } } } : {}),
+    },
+    now,
+  );
 }
 
 /** One more copy in the 99. A second copy of a nonbasic is allowed — `deckWarnings` says so. */
@@ -351,6 +385,8 @@ export interface BuildRow {
   name: string;
   count: number;
   meta?: CardMeta;
+  /** the printing the line names */
+  print?: PrintHint;
   /** fora da identidade de cor do comandante */
   offIdentity: boolean;
 }
@@ -372,11 +408,11 @@ export function buildSections(deck: BuildDeck): BuildSection[] {
   const push = (key: SectionKey, row: BuildRow) => groups.set(key, [...(groups.get(key) ?? []), row]);
   for (const c of deck.commanders) {
     const meta = metaOf(deck, c.name);
-    push('commander', { name: c.name, count: 1, ...(meta ? { meta } : {}), offIdentity: false });
+    push('commander', { name: c.name, count: 1, ...(meta ? { meta } : {}), ...(c.print ? { print: c.print } : {}), offIdentity: false });
   }
   for (const c of deck.cards) {
     const meta = metaOf(deck, c.name);
-    push(sectionOf(meta), { name: c.name, count: c.count, ...(meta ? { meta } : {}), offIdentity: off(meta) });
+    push(sectionOf(meta), { name: c.name, count: c.count, ...(meta ? { meta } : {}), ...(c.print ? { print: c.print } : {}), offIdentity: off(meta) });
   }
   return SECTION_ORDER.flatMap((key) => {
     const rows = groups.get(key);

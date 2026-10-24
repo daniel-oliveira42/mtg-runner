@@ -16,6 +16,10 @@ import {
   emptyDeck,
   fromBundle,
   fromDecklistText,
+  mergeMeta,
+  needsMeta,
+  samePrint,
+  setPrint,
   removeCard,
   setCommander,
   setCount,
@@ -294,5 +298,31 @@ describe('gallery tile', () => {
     const deck = setCommander(fresh(), LEADER, T);
     expect(buildDeckCard(deck).heroArt).toBeUndefined();
     expect(buildDeckCard(fresh()).colorIdentity).toEqual([]);
+  });
+});
+
+describe('printings', () => {
+  it('samePrint: a line naming only the set takes any number in it', () => {
+    expect(samePrint({ set: 'ABC', number: '12' }, { set: 'abc', number: '12' })).toBe(true);
+    expect(samePrint({ set: 'ABC', number: '12' }, { set: 'abc' })).toBe(true);
+    expect(samePrint({ set: 'ABC', number: '12' }, { set: 'abc', number: '13' })).toBe(false);
+    expect(samePrint(undefined, { set: 'abc' })).toBe(false);
+  });
+
+  it('needsMeta asks again when the art shows another printing than the line names', () => {
+    const base = { ...emptyDeck('d', T), ...fromDecklistText('1 Quiet Orb (ABC) 12\n1 Gloam Cub\n') };
+    const deck = mergeMeta(base, [{ ...meta('Quiet Orb', 'Artifact', '{2}', 2), print: { set: 'ZZZ', number: '1' } }, meta('Gloam Cub', 'Creature', '{G}', 1)], T);
+    expect(deck.cards.filter((c) => needsMeta(deck, c)).map((c) => c.name)).toEqual(['Quiet Orb']);
+  });
+
+  it('setPrint dresses the card, its line and the commander in the chosen printing', () => {
+    const orb = { ...meta('Quiet Orb', 'Artifact', '{2}', 2), image: 'https://img/old.jpg' };
+    let deck = addCard(emptyDeck('d', T), orb, T);
+    deck = setPrint(deck, 'quiet orb', { set: 'ABC', number: '12', image: 'https://img/abc.jpg' }, T + 1);
+    expect(deck.meta['quiet orb']).toMatchObject({ image: 'https://img/abc.jpg', print: { set: 'ABC', number: '12' } });
+    expect(toDecklistText(deck)).toContain('1 Quiet Orb (ABC) 12');
+    expect(buildSections(deck)[0]!.rows[0]!.print).toEqual({ set: 'ABC', number: '12' });
+    expect(needsMeta(deck, deck.cards[0]!)).toBe(false);
+    expect(fromDecklistText(toDecklistText(deck)).cards[0]!.print).toEqual({ set: 'ABC', number: '12' });
   });
 });

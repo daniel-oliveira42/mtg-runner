@@ -87,3 +87,50 @@ describe('client', () => {
     expect(missing).toEqual(['Made Up']);
   });
 });
+
+describe('printings', () => {
+  it('collection asks for the printing a line names and falls back to the name when Scryfall lacks it', async () => {
+    const calls: unknown[] = [];
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+      const { identifiers } = JSON.parse(String(init?.body)) as { identifiers: Record<string, string>[] };
+      calls.push(identifiers);
+      if (identifiers.some((i) => i.collector_number)) {
+        return ok({
+          data: [
+            { name: 'Quiet Orb', cmc: 2, type_line: 'Artifact', color_identity: [], set: 'abc', collector_number: '12', image_uris: { normal: 'https://img/abc.jpg' } },
+            // a wrong number names another card of the set: not Gloam Cub's printing
+            { name: 'Other Card', cmc: 5, type_line: 'Sorcery', color_identity: ['B'], set: 'zzz', collector_number: '9' },
+          ],
+        });
+      }
+      return ok({ data: [{ name: 'Gloam Cub', cmc: 1, type_line: 'Creature', color_identity: ['G'], set: 'def', collector_number: '3' }] });
+    });
+    const client = createScryfallClient(fetchImpl as unknown as typeof fetch, () => 0);
+    const { found } = await client.collection([
+      { name: 'quiet orb', print: { set: 'ABC', number: '12' } },
+      { name: 'Gloam Cub', print: { set: 'ZZZ', number: '9' } },
+    ]);
+    expect(calls).toEqual([[{ set: 'abc', collector_number: '12' }, { set: 'zzz', collector_number: '9' }], [{ name: 'Gloam Cub' }]]);
+    expect(found).toEqual([
+      expect.objectContaining({ name: 'quiet orb', image: 'https://img/abc.jpg', print: { set: 'ABC', number: '12' } }),
+      expect.objectContaining({ name: 'Gloam Cub', print: { set: 'DEF', number: '3' } }),
+    ]);
+  });
+
+  it('prints offers only printings a decklist line can name', async () => {
+    const img = { normal: 'https://img/x.jpg' };
+    const fetchImpl = vi.fn(async (url: string) => {
+      expect(decodeURIComponent(url)).toContain('q=!"Quiet Orb" game:paper');
+      expect(url).toContain('unique=prints');
+      return ok({
+        data: [
+          { name: 'Quiet Orb', set: 'abc', set_name: 'Alpha Bravo', collector_number: '12', released_at: '2024-01-01', image_uris: img },
+          { name: 'Quiet Orb', set: 'abc', collector_number: '230†', image_uris: img },
+          { name: 'Quiet Orb', set: 'def', collector_number: '7' },
+        ],
+      });
+    });
+    const client = createScryfallClient(fetchImpl as unknown as typeof fetch, () => 0);
+    expect(await client.prints('Quiet Orb')).toEqual([{ set: 'ABC', number: '12', setName: 'Alpha Bravo', released: '2024-01-01', image: 'https://img/x.jpg' }]);
+  });
+});
