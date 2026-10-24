@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.122+bb34660",
+    "date": "2026-10-24T17:35:01.576Z",
+    "highlights": [
+      "Escolha a arte de cada carta na oficina"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.121+4fb9176",
     "date": "2026-10-24T01:35:04.693Z",
     "highlights": [],
@@ -248,14 +256,6 @@
     "date": "2026-10-20T18:44:51.211Z",
     "highlights": [
       "Goldfish funciona igual no catálogo e na Oficina, e sair da partida volta para onde você estava"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.92+38cd0fd",
-    "date": "2026-10-20T17:35:01.650Z",
-    "highlights": [
-      "Dá para arrastar suas permanentes para mudar a ordem delas no campo"
     ],
     "fixes": []
   }
