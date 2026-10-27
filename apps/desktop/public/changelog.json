@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.126+2931059",
+    "date": "2026-10-27T22:15:55.855Z",
+    "highlights": [],
+    "fixes": [
+      "Botões do modal de confirmação alinhados e gerenciador de mana manual arrumado"
+    ]
+  },
+  {
     "version": "0.0.125+0d3debd",
     "date": "2026-10-27T21:40:56.436Z",
     "highlights": [
@@ -248,15 +256,5 @@
       "Enhance online mode selection layout with new styles and structure"
     ],
     "fixes": []
-  },
-  {
-    "version": "0.0.96+a581cec",
-    "date": "2026-10-20T21:12:30.007Z",
-    "highlights": [
-      "Na mesa manual cada um mexe só nas próprias cartas; nas dos outros você age anexando, dando o controle ou copiando"
-    ],
-    "fixes": [
-      "O card da mesa automatizada nas regras da sala ficou alinhado com os outros"
-    ]
   }
 ]
