@@ -93,10 +93,9 @@ export function manaButtons(table: Table, view: PlayerView, player: Seat) {
             >
               −
             </button>
-            <span className={pipClass(pip)} title={pip}>{pipGlyph(pip)}
-              <EditableNumber value={pool[pip] ?? 0} min={0} label={tr("mana {0}", [pip])} disabled={locked}
-                onCommit={(count) => table.act({ type: 'manual.setMana', seat: you, player, pip, count })} />
-            </span>
+            <span className={pipClass(pip)} title={pip}>{pipGlyph(pip)}</span>
+            <EditableNumber value={pool[pip] ?? 0} min={0} label={tr("mana {0}", [pip])} disabled={locked}
+              onCommit={(count) => table.act({ type: 'manual.setMana', seat: you, player, pip, count })} />
             <button type="button" disabled={locked} aria-label={tr("pôr {0}", [pip])} onClick={(e) => (e.stopPropagation(), bump(pip, 1))}>
               +
             </button>
