@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.124+daee290",
+    "date": "2026-10-27T21:16:27.521Z",
+    "highlights": [
+      "Arrastar uma carta mostra onde ela vai cair"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.123+052e236",
     "date": "2026-10-24T18:23:38.309Z",
     "highlights": [
@@ -248,14 +256,6 @@
     "date": "2026-10-20T20:24:11.113Z",
     "highlights": [
       "O kit mostra os marcadores de jogador alinhados e agora inclui rad e bilhetes"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.94+1190c62",
-    "date": "2026-10-20T19:54:32.258Z",
-    "highlights": [
-      "Dá para trocar as teclas da mesa e criar macros que desfazem de uma vez"
     ],
     "fixes": []
   }
