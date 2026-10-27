@@ -803,7 +803,7 @@ export function Table({
           </div>
         </div>
       )}
-      <TableDragLayer view={view} you={youSeat} store={gestures.store} />
+      <TableDragLayer view={view} you={youSeat} store={gestures.store} landsAbove={settings.landsPosition === 'acima'} />
       {/* principle 5: docks and notices float in the top right corner of your field, never over your hand (fieldCorner.ts) */}
       <div className={['table-corner', view.turn.number === 0 ? 'table-corner--pregame' : ''].filter(Boolean).join(' ')} style={corner}>
         {view.turn.number > 0 && (
