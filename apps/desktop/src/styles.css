@@ -7667,7 +7667,7 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 
 .editable-number:focus { outline: 2px solid var(--gold-1); }
 .life-btns .editable-number { width: 4em; }
-.mana-btns__row .editable-number { width: 3em; }
+.mana-btns__row .editable-number { width: 2.6em; }
 .card-menu__new-counter, .card-menu__pt {
   display: flex;
   align-items: center;
@@ -7694,15 +7694,22 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 }
 
 .mana-btns__pips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px 10px;
 }
 
 .mana-btns__row {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
+}
+
+.mana-btns__row > button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  line-height: 1;
 }
 
 .mana-btns__row .pip {
@@ -12534,8 +12541,16 @@ button.reveal-card:focus-visible,
   gap: 12px;
   margin-top: 24px;
 }
-.confirmation__actions > button { flex: 1 1 auto; min-height: 44px; }
-.confirmation__actions .btn-hero { font-size: 14px; }
+.confirmation__actions > button {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
 .confirmation__actions .confirmation__destructive {
   color: #fff2f4;
   background: linear-gradient(180deg, #ad4357, #803043);
