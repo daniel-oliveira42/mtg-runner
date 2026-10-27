@@ -934,7 +934,7 @@ function CommanderHits({ view, seat, onAdjust }: { view: PlayerView; seat: Seat;
   );
 }
 
-/** Click the portrait: [−1] [ n ] [+1] ☑ também tira vida [Aplicar ⏎] — type the amount, Enter, done. */
+/** Click the portrait: name and total on top, [− n +] below, ☑ descontar da vida [Aplicar ⏎] — type the amount, Enter, done. */
 function CommanderHitAdjuster({ className, hue, name, damage, onApply, children }: {
   className: string; hue: Seat | null; name: string; damage: number;
   onApply: (delta: number, life: boolean) => void; children: ReactNode;
@@ -965,22 +965,31 @@ function CommanderHitAdjuster({ className, hue, name, damage, onApply, children 
       </span>
       <PopoverPanel pop={pop} className="cmd-damage" label={tr("Dano de comandante de {0}", [name])}>
         <form className="cmd-damage__form" onSubmit={(e) => { e.preventDefault(); apply(); }}>
-          <span className="cmd-damage__title">{tr("Dano de comandante de {0}", [name])}</span>
-          <label>{tr("Total")}
-            <EditableNumber value={damage} min={0} label={tr("dano total de comandante de {0}", [name])}
-              onCommit={(total) => { onApply(total - damage, life); pop.setOpen(false); }} />
-          </label>
+          <span className="cmd-damage__head">
+            <span className="cmd-damage__title">
+              <small>{tr("Dano de comandante")}</small>
+              <b title={name}>{name}</b>
+            </span>
+            <label className="cmd-damage__total">
+              <small>{tr("Total")}</small>
+              <EditableNumber className="editable-number cmd-damage__total-n" value={damage} min={0}
+                label={tr("dano total de comandante de {0}", [name])}
+                onCommit={(total) => { onApply(total - damage, life); pop.setOpen(false); }} />
+            </label>
+          </span>
           <span className="cmd-damage__amount">
-            <button type="button" className="btn-icon" aria-label={tr("menos 1")} onClick={() => step(-1)}>−1</button>
+            <button type="button" aria-label={tr("menos 1")} onClick={() => step(-1)}>−</button>
             <input ref={input} className="cmd-damage__input" inputMode="numeric" aria-label={tr("quanto de dano")}
               value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d-]/g, ''))} />
-            <button type="button" className="btn-icon" aria-label={tr("mais 1")} onClick={() => step(1)}>+1</button>
+            <button type="button" aria-label={tr("mais 1")} onClick={() => step(1)}>+</button>
           </span>
-          <label className="cmd-damage__life">
-            <input type="checkbox" checked={life} onChange={(e) => setLife(e.target.checked)} />
-            {tr("também tira vida")}
-          </label>
-          <button type="submit" className="btn btn--primary" disabled={!valid}>{tr("Aplicar ⏎")}</button>
+          <span className="cmd-damage__foot">
+            <label className="cmd-damage__life">
+              <input type="checkbox" checked={life} onChange={(e) => setLife(e.target.checked)} />
+              {tr("Descontar da vida")}
+            </label>
+            <button type="submit" className="btn btn--primary" disabled={!valid}>{tr("Aplicar ⏎")}</button>
+          </span>
         </form>
       </PopoverPanel>
     </span>
