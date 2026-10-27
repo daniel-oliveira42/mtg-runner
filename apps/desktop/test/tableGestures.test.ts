@@ -5,11 +5,14 @@ import {
   batchOutcome,
   dragSources,
   dropMovesAny,
+  fieldSlotSelectors,
   isRepeatClick,
   markDropAlive,
   markDropsOnObject,
   markSpecs,
   markToggle,
+  openSectionOf,
+  sectionAfter,
   selectionMenu,
   transferSummary,
   zoneDrop,
@@ -133,6 +136,23 @@ describe('moving cards', () => {
     expect(bandOf(card(1, { types: ['Artifact'] }))).toBe('middle');
     expect(zoneDropForChip('library')?.key).toBe('library-top');
     expect(zoneDropForChip('graveyard')?.key).toBe('graveyard');
+  });
+
+  it('the silhouette follows the card into its own section, then its band', () => {
+    expect(fieldSlotSelectors(card(1))).toEqual(['.board-group--creature', '.row--front', '.zone--field']);
+    expect(fieldSlotSelectors(card(1, { types: ['Enchantment'] }))).toEqual(['.board-group--enchantment', '.row--middle', '.zone--field']);
+    expect(fieldSlotSelectors(card(1, { types: ['Artifact', 'Land'] }))).toEqual(['.board-group--land', '.row--back', '.zone--back']);
+  });
+
+  it('a section not drawn yet lands before the next one in field order', () => {
+    expect(openSectionOf(card(1, { types: ['Artifact', 'Creature'] }))).toBe('combat');
+    // the first creature opens a line above the lands
+    expect(sectionAfter('combat', ['land'], false)).toBe('land');
+    expect(sectionAfter('artifact', ['combat', 'land'], false)).toBe('land');
+    expect(sectionAfter('land', ['combat'], false)).toBeNull();
+    // lands on top: they come first, so the creatures go after them
+    expect(sectionAfter('land', ['combat'], true)).toBe('combat');
+    expect(sectionAfter('combat', ['land'], true)).toBeNull();
   });
 
   it('the summary names whose pile each card lands in, and those already there', () => {

@@ -13116,7 +13116,7 @@ body.is-table-dragging .card-counters {
 
 .table-ghost > span.is-ok {
   color: var(--text);
-  border-color: var(--ok);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
 /* every zone as a place to drop, whatever the sidebar or an open pile is doing —
@@ -13153,23 +13153,32 @@ body.is-table-dragging .card-counters {
 
 .drop-dock__pad.is-hover {
   border-style: solid;
-  border-color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 22%, transparent);
+  border-color: var(--gold-1);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .drop-dock__pad.is-off {
   opacity: 0.35;
 }
 
-/* the board's own places, lit for the length of a move (TableDragLayer.tsx) */
-.seat.is-drop-target {
-  outline: 1px dashed color-mix(in srgb, var(--ok) 55%, transparent);
-  outline-offset: -3px;
+/* The board's own places, lit for the length of a move (TableDragLayer.tsx).
+   Field and hand show where the card would land — a dashed card past the last
+   one of its section — instead of a frame around the whole area. Gold, the
+   table's own chrome: green stays with combat (.card--droppable). */
+.drop-slot {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: calc(var(--r-md) * 0.6);
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
 }
 
-.seat.is-drop-hover {
-  outline: 2px solid var(--ok);
-  background-color: color-mix(in srgb, var(--ok) 6%, transparent);
+.drop-slot.is-hover {
+  border: 2px dashed var(--gold-1);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .seat.is-drop-hover::after {
@@ -13182,40 +13191,23 @@ body.is-table-dragging .card-counters {
   padding: 6px 14px;
   border-radius: 999px;
   background: #12151cf2;
-  border: 1px solid var(--ok);
-  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  color: var(--gold-1);
   font-size: var(--fs-md);
   font-weight: 600;
   pointer-events: none;
 }
 
-.seat.is-drop-hover[data-drop-band="front"] .zone--field,
-.seat.is-drop-hover[data-drop-band="middle"] .zone--field,
-.seat.is-drop-hover[data-drop-band="back"] .zone--back {
-  box-shadow: inset 0 0 0 2px var(--ok);
-  border-radius: var(--r-md);
-}
-
-.row--hand.is-drop-target {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 55%, transparent);
-  border-radius: var(--r-md);
-}
-
-.row--hand.is-drop-hover {
-  box-shadow: inset 0 0 0 2px var(--ok);
-  background: color-mix(in srgb, var(--ok) 8%, transparent);
-}
-
 .seatchip.is-drop-target,
 .cmdzone.is-drop-target {
-  outline: 1px dashed color-mix(in srgb, var(--ok) 60%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent);
   outline-offset: 1px;
 }
 
 .seatchip.is-drop-hover,
 .cmdzone.is-drop-hover {
-  outline: 2px solid var(--ok);
-  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  outline: 2px solid var(--gold-1);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 /* over a planeswalker that is itself attacking: drop on the half that says what you mean */

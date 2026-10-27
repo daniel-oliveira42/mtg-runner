@@ -7,7 +7,7 @@ import { tr } from '../i18n';
  */
 import { markedAttackers, sameMark, type GameEvent, type MarkSpec, type ObjectId, type ObjectView, type PlayerView, type Seat, type Zone } from '@mtg-runner/engine';
 import { canOpenCardMenu, menuCard } from './CardMenu';
-import { groupOf, GROUP_LABEL, ROW_GROUPS, type BoardRow } from './boardLayout';
+import { groupOf, GROUP_LABEL, ROW_GROUPS, type BattlefieldSection, type BoardRow, type PermanentGroup } from './boardLayout';
 
 // ---------------------------------------------------------------------------
 // Clicks and menus
@@ -89,6 +89,48 @@ export function bandOf(card: Pick<ObjectView, 'types'>): BoardRow {
 
 export function bandLabel(card: Pick<ObjectView, 'types'>): string {
   return GROUP_LABEL[groupOf(card)];
+}
+
+/** The open-field section (`layoutSections`) each type group is drawn in. */
+const OPEN_SECTION: Record<PermanentGroup, BattlefieldSection['id']> = {
+  creature: 'combat',
+  planeswalker: 'combat',
+  battle: 'combat',
+  artifact: 'artifact',
+  enchantment: 'enchantment',
+  other: 'enchantment',
+  land: 'land',
+};
+
+export function openSectionOf(card: Pick<ObjectView, 'types'>): BattlefieldSection['id'] {
+  return OPEN_SECTION[groupOf(card)];
+}
+
+/**
+ * The open-field section already drawn that a section not drawn yet will push
+ * down when it appears (`layoutSections` order, lands first with `landsAbove`),
+ * null when it appears last.
+ */
+export function sectionAfter(target: BattlefieldSection['id'], present: readonly string[], landsAbove: boolean): string | null {
+  const order: BattlefieldSection['id'][] = landsAbove ? ['land', 'combat', 'artifact', 'enchantment'] : ['combat', 'artifact', 'enchantment', 'land'];
+  return order.slice(order.indexOf(target) + 1).find((s) => present.includes(s)) ?? null;
+}
+
+/**
+ * Where on your field, in the compact table, the dashed silhouette of a dragged
+ * card sits: after the last card of the first of these that is on screen. Its
+ * own section, then anything of its band — a band with no card yet is not
+ * rendered, so the field is the last resort. The open field goes by
+ * `openSectionOf` and `sectionAfter` instead.
+ */
+export function fieldSlotSelectors(card: Pick<ObjectView, 'types'>): string[] {
+  const group = groupOf(card);
+  const band = bandOf(card);
+  return [
+    `.board-group--${group}`,
+    `.row--${band}`,
+    band === 'back' ? '.zone--back' : '.zone--field',
+  ];
 }
 
 /**

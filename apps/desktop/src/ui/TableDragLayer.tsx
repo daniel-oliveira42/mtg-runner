@@ -6,9 +6,9 @@ import { tr } from '../i18n';
  * picked out of an open pile still has somewhere to go — and, over a
  * planeswalker that is itself attacking, the "Atacar" / "Bloquear" pads.
  *
- * The board's own places (your field, your hand, the sidebar chips) light up
- * through classes set here on the live DOM, so no zone component has to know
- * a drag exists.
+ * The board's own places light up from here too, so no zone component has to
+ * know a drag exists: your field and your hand get a dashed card where the
+ * card would land, measured on the live DOM; the sidebar chips get classes.
  */
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -20,7 +20,8 @@ import { Icon } from './Icon';
 import type { TableGesture } from './useTableGestures';
 import type { TableGestureStore } from './tableGestureStore';
 import { MarkArrows, type MarkPreview } from './CombatArrows';
-import { bandLabel, bandOf, dropMovesAny, MARK_DROP_LABEL, markDropKey, transferSummary, ZONE_DROPS } from './tableGestures';
+import { bandLabel, dropMovesAny, fieldSlotSelectors, MARK_DROP_LABEL, markDropKey, openSectionOf, sectionAfter, transferSummary, ZONE_DROPS } from './tableGestures';
+import { CARD_GAP, type BattlefieldSection } from './boardLayout';
 import { cardName } from './cardFaces';
 
 function sourcesOf(view: PlayerView, ids: readonly number[]): ObjectView[] {
@@ -34,7 +35,6 @@ function useBoardHighlights(view: PlayerView, you: Seat, gesture: TableGesture |
   const owners = moving ? [...new Set(sourcesOf(view, moving.sources).map((c) => c.owner))].join(',') : '';
   const first = moving ? sourcesOf(view, moving.sources)[0] : undefined;
   const hoverZone = drop?.kind === 'zone' ? drop.drop.zone : null;
-  const band = first ? bandOf(first) : null;
   const bandName = first ? bandLabel(first) : '';
   useEffect(() => {
     if (!moving) return;
@@ -44,19 +44,16 @@ function useBoardHighlights(view: PlayerView, you: Seat, gesture: TableGesture |
       el.classList.add(cls);
       touched.push([el, cls]);
     };
+    // field and hand show a card silhouette instead (useDropSlots); the field keeps its label
     const field = document.querySelector('.seat--you');
-    mark(field, 'is-drop-target');
-    mark(document.querySelector(`.row--hand[data-zone-seat="${you}"]`), 'is-drop-target');
     // a card goes to its owner's pile: those owners' chips are the ones that light
     for (const seat of owners.split(',')) {
       for (const el of document.querySelectorAll(`.seatchip[data-zone-seat="${seat}"], .cmdzone[data-zone-seat="${seat}"]`)) mark(el, 'is-drop-target');
     }
     if (hoverZone === 'battlefield' && field) {
       mark(field, 'is-drop-hover');
-      field.setAttribute('data-drop-band', band ?? '');
       field.setAttribute('data-drop-label', tr("Campo · {0}", [bandName]));
     }
-    if (hoverZone === 'hand') mark(document.querySelector(`.row--hand[data-zone-seat="${you}"]`), 'is-drop-hover');
     if (hoverZone && hoverZone !== 'battlefield' && hoverZone !== 'hand') {
       for (const seat of owners.split(',')) {
         const chip = hoverZone === 'command' ? `.cmdzone[data-zone-seat="${seat}"]` : `.seatchip[data-zone="${hoverZone}"][data-zone-seat="${seat}"]`;
@@ -65,10 +62,112 @@ function useBoardHighlights(view: PlayerView, you: Seat, gesture: TableGesture |
     }
     return () => {
       for (const [el, cls] of touched) el.classList.remove(cls);
-      field?.removeAttribute('data-drop-band');
       field?.removeAttribute('data-drop-label');
     };
-  }, [!!moving, owners, hoverZone, band, bandName, you]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [!!moving, owners, hoverZone, bandName]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+interface SlotRect {
+  zone: 'battlefield' | 'hand';
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * A card-sized place just past the last card of `holder`, bottoms aligned (an
+ * attachment peeks above its host), kept inside the visible part of a row that
+ * scrolls sideways. `newLine` (the card's own section is not drawn yet) starts
+ * a line under what is there instead; an empty holder puts it at its start, at
+ * the dragged size.
+ */
+function slotAfterLast(holder: Element, size: { width: number; height: number }, zone: SlotRect['zone'], newLine = false): SlotRect | null {
+  const cards = holder.querySelectorAll('[data-object-id]');
+  const lastCard = cards[cards.length - 1];
+  const box = holder.getBoundingClientRect();
+  if (box.width === 0 && box.height === 0) return null;
+  const view = holder.closest('.horizontal-scroll')?.getBoundingClientRect() ?? box;
+  if (!lastCard) {
+    return { zone, left: box.left + 8, top: box.top + (box.height - size.height) / 2, width: size.width, height: size.height };
+  }
+  const card = lastCard.getBoundingClientRect();
+  if (newLine) {
+    const below = Math.max(...[...cards].map((c) => c.getBoundingClientRect().bottom)) + 12;
+    return { zone, left: box.left + 8, top: Math.min(below, window.innerHeight - card.height - 4), width: card.width, height: card.height };
+  }
+  // the pile or stack the last card sits in, so a fanned pile ends where it is drawn
+  let end = lastCard;
+  while (end.parentElement && end.parentElement !== holder && holder.contains(end.parentElement)) end = end.parentElement;
+  const right = end.getBoundingClientRect().right;
+  const left = Math.min(right + CARD_GAP, view.right - card.width - 4);
+  return { zone, left, top: card.bottom - card.height, width: card.width, height: card.height };
+}
+
+/**
+ * The open field (every permanent in view): past the last card of the card's
+ * section; a section not drawn yet appears before the next one in field order,
+ * so its place is that section's line, in the free room at the right — or a
+ * new line under everything when it comes last.
+ */
+function openFieldSlot(field: Element, section: string, landsAbove: boolean, size: { width: number; height: number }): SlotRect | null {
+  const own = field.querySelector(`[data-battlefield-section="${section}"] .board-group__cards`);
+  if (own) return slotAfterLast(own, size, 'battlefield');
+  const present = [...field.querySelectorAll('[data-battlefield-section]')].map((el) => el.getAttribute('data-battlefield-section')!);
+  const next = sectionAfter(section as BattlefieldSection['id'], present, landsAbove);
+  const anchor = next ? field.querySelector(`[data-battlefield-section="${next}"] [data-object-id]`) : null;
+  if (!anchor) return slotAfterLast(field, size, 'battlefield', true);
+  const card = anchor.getBoundingClientRect();
+  const box = field.getBoundingClientRect();
+  return { zone: 'battlefield', left: box.right - card.width - 12, top: card.top, width: card.width, height: card.height };
+}
+
+/** Your field's and hand's dashed silhouettes, re-measured as the pointer moves and while the board scrolls or resizes under the drag. */
+function useDropSlots(view: PlayerView, you: Seat, gesture: TableGesture | null, landsAbove: boolean): SlotRect[] {
+  const moving = gesture?.kind === 'transfer' ? gesture : null;
+  const cards = moving ? sourcesOf(view, moving.sources) : [];
+  const first = cards[0];
+  const toField = !!first && dropMovesAny(cards, { zone: 'battlefield' });
+  const toHand = !!first && dropMovesAny(cards, { zone: 'hand' });
+  const selectors = first ? fieldSlotSelectors(first).join('|') : '';
+  const section = first ? openSectionOf(first) : '';
+  const size = moving ? { width: moving.width, height: moving.height } : null;
+  const [slots, setSlots] = useState<SlotRect[]>([]);
+  useLayoutEffect(() => {
+    if (!size) {
+      setSlots([]);
+      return;
+    }
+    const measure = () => {
+      const out: SlotRect[] = [];
+      const seat = document.querySelector('.seat--you');
+      const open = seat?.querySelector('.battlefield-field');
+      if (toField && open) {
+        const slot = openFieldSlot(open, section, landsAbove, size);
+        if (slot) out.push(slot);
+      } else if (toField && seat) {
+        // the compact table: past its own section, else its band, else a new line under the field
+        const tries = selectors.split('|');
+        const at = tries.findIndex((s) => seat.querySelector(s));
+        const holder = at < 0 ? null : at === 0 ? seat.querySelector(`${tries[at]} .board-group__cards`) : seat.querySelector(tries[at]!);
+        const slot = holder && slotAfterLast(holder, size, 'battlefield', at >= 2);
+        if (slot) out.push(slot);
+      }
+      const hand = toHand ? document.querySelector(`.row--hand[data-zone-seat="${you}"]`) : null;
+      const slot = hand && slotAfterLast(hand, size, 'hand');
+      if (slot) out.push(slot);
+      setSlots((prev) => (JSON.stringify(prev) === JSON.stringify(out) ? prev : out));
+    };
+    measure();
+    window.addEventListener('scroll', measure, true);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('scroll', measure, true);
+      window.removeEventListener('resize', measure);
+    };
+    // every pointer step too: a card still flying in from the last drop moves the end of its row
+  }, [!!size, toField, toHand, selectors, section, landsAbove, you, moving?.x, moving?.y]); // eslint-disable-line react-hooks/exhaustive-deps
+  return slots;
 }
 
 /**
@@ -94,9 +193,10 @@ export function TableMarkArrows({ view, you, store, containerRef, onRemove }: {
   return <MarkArrows containerRef={containerRef} marks={view.marks ?? []} preview={preview} hue={you} onRemove={gesture ? undefined : onRemove} />;
 }
 
-export function TableDragLayer({ view, you, store }: { view: PlayerView; you: Seat; store: TableGestureStore }) {
+export function TableDragLayer({ view, you, store, landsAbove = false }: { view: PlayerView; you: Seat; store: TableGestureStore; landsAbove?: boolean }) {
   const gesture = useSyncExternalStore(store.subscribe, store.getSnapshot);
   useBoardHighlights(view, you, gesture);
+  const slots = useDropSlots(view, you, gesture, landsAbove);
   const active = gesture !== null;
   // no text selection, a grabbing cursor, while anything is in the air
   useEffect(() => {
@@ -126,6 +226,14 @@ export function TableDragLayer({ view, you, store }: { view: PlayerView; you: Se
             : tr("Solte numa zona");
   return createPortal(
     <>
+      {slots.map((s) => (
+        <div
+          key={s.zone}
+          aria-hidden="true"
+          className={`drop-slot${drop?.kind === 'zone' && drop.drop.zone === s.zone ? ' is-hover' : ''}`}
+          style={{ left: s.left, top: s.top, width: s.width, height: s.height }}
+        />
+      ))}
       <div className="table-ghost" style={{ left: gesture.x, top: gesture.y, width: gesture.width, height: gesture.height }}>
         {art ? <img src={art} alt="" draggable={false} /> : <div className="table-ghost__fallback">{lead.name}</div>}
         {cards.length > 1 && <b className="table-ghost__count">{cards.length}</b>}
