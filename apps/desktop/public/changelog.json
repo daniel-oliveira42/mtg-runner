@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.125+0d3debd",
+    "date": "2026-10-27T21:40:56.436Z",
+    "highlights": [
+      "Painel de dano de comandante mais enxuto, com o total ao lado do nome"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.124+daee290",
     "date": "2026-10-27T21:16:27.521Z",
     "highlights": [
@@ -250,13 +258,5 @@
     "fixes": [
       "O card da mesa automatizada nas regras da sala ficou alinhado com os outros"
     ]
-  },
-  {
-    "version": "0.0.95+6c2947f",
-    "date": "2026-10-20T20:24:11.113Z",
-    "highlights": [
-      "O kit mostra os marcadores de jogador alinhados e agora inclui rad e bilhetes"
-    ],
-    "fixes": []
   }
 ]
