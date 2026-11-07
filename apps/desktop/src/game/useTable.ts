@@ -19,6 +19,7 @@ import type { Fall } from './gameSummary';
 import type { DeckBundle } from './deck';
 import { preloadOpeningArt } from './preloadOpeningArt';
 import { warmTableArt } from './artWarmup';
+import { preloadTokenCatalog } from './tokenCatalog';
 import { NarrativeStore, narrativeDiagnostics, type Fact, type NarrativeSnapshot } from './narrative';
 import type { UndoNotice, UndoRequest } from './undo';
 import type { NextGame } from './nextGame';
@@ -427,6 +428,8 @@ export function useTable(source: TableSource | null): Table {
           observeTurn(m.view, !needsGap.current && m.steps.some((s) => s.event.type === 'turnBegan' && s.event.turn === m.view.turn.number));
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
           warmTableArt(m.view, source.mode === 'solo' ? YOU : source.seat, ownBundle);
+          // a token another seat found by search is in no deck this client holds
+          preloadTokenCatalog();
           // Any real data from the host means the link is up — covers the first
           // connect and a manual rejoin alike, without reading a stale `connected`
           // from this closure.
@@ -467,6 +470,8 @@ export function useTable(source: TableSource | null): Table {
           observeTurn(m.view, false, true);
           preloadOpeningArt(m.view, source.mode === 'solo' ? YOU : source.seat);
           warmTableArt(m.view, source.mode === 'solo' ? YOU : source.seat, ownBundle);
+          // a token another seat found by search is in no deck this client holds
+          preloadTokenCatalog();
           setConnected(true);
           setDisconnectReason(null);
           setRetrying(false);

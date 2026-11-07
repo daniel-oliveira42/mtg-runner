@@ -8452,6 +8452,21 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   color: var(--muted);
 }
 
+/* Search over every token the card database knows (tokenCatalog.ts). */
+.tokens__search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--muted);
+}
+
+.tokens__search input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--h-sm);
+  padding: 0 var(--sp-3);
+}
+
 .tokens button,
 .tokens select,
 .tokens input {
