@@ -4,7 +4,7 @@
  * export (`pnpm cards:deck`) reads. Every card and token here is invented.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cardTokens, deckTokens, toRows, toTokenRow, type ScryfallCard } from '@mtg-runner/cards';
+import { cardTokens, deckTokens, isWantedPrinting, toRows, toTokenRow, type ScryfallCard } from '@mtg-runner/cards';
 import { TREASURE_TOKEN, tokenArtId, tokenOracleId, type CardDefinition, type FaceScript, type TokenSpec } from '@mtg-runner/engine';
 import { getCardByName, getDefinition, insertBatch, loadTokenParts, openDatabase, putScript, searchCards, tokensOfDeck, type Db } from '../src/db';
 
@@ -89,7 +89,32 @@ const sparkEmber: ScryfallCard = {
   ],
 };
 
-const copy: ScryfallCard = { ...printing('print-copy', 'T3'), oracle_id: 'oracle-copy', name: 'Copy', layout: 'token', type_line: 'Token' };
+/** a Role pair: Scryfall's layout is `flip`, only the "Token …" type line tells it apart */
+const gloomHex: ScryfallCard = {
+  ...printing('print-gloom-hex', 'T4'),
+  oracle_id: 'oracle-gloom-hex',
+  name: 'Gloom // Hex',
+  layout: 'flip',
+  type_line: 'Token Enchantment — Aura Role // Token Enchantment — Aura Role',
+  image_uris: { normal: 'https://cdn/gloom-hex.jpg' },
+  card_faces: [
+    { name: 'Gloom', type_line: 'Token Enchantment — Aura Role', oracle_text: 'Enchant creature\nEnchanted creature gets +1/+1.' },
+    { name: 'Hex', type_line: 'Token Enchantment — Aura Role', oracle_text: 'Enchant creature\nEnchanted creature has base power and toughness 1/1.' },
+  ],
+};
+
+const hexer: ScryfallCard = {
+  ...printing('print-hexer', '2'),
+  oracle_id: 'oracle-hexer',
+  name: 'Gloomwood Hexer',
+  layout: 'normal',
+  type_line: 'Creature — Human Warlock',
+  oracle_text: 'When this enters, create a Hex Role token attached to target creature.',
+  colors: ['B'],
+  all_parts: [{ id: 'print-gloom-hex', component: 'token', name: 'Gloom // Hex' }],
+};
+
+const copy: ScryfallCard ={ ...printing('print-copy', 'T3'), oracle_id: 'oracle-copy', name: 'Copy', layout: 'token', type_line: 'Token' };
 
 describe('token relations in the card database', () => {
   let db: Db;
@@ -124,6 +149,25 @@ describe('token relations in the card database', () => {
   it('keeps token printings out of name lookups and search', () => {
     expect(getCardByName(db, 'Sprout')).toBeNull();
     expect(searchCards(db, 'Sprout').map((r) => r.name)).toEqual(['Sproutcaller Mystic']);
+  });
+
+  it('offers both faces of a Role pair Scryfall files as a flip card', () => {
+    insertBatch(db, [toRows(hexer)!]);
+    insertBatch(db, [toTokenRow(gloomHex)!]);
+    const { tokens, art } = tokensOfDeck(db, [getDefinition(db, 'oracle-hexer')!]);
+    expect(tokens.map((t) => [t.name, t.types, t.subtypes])).toEqual([
+      ['Gloom', ['Enchantment'], ['Aura', 'Role']],
+      ['Hex', ['Enchantment'], ['Aura', 'Role']],
+    ]);
+    expect(art[tokenOracleId(tokens[0]!)]).toBe('https://cdn/gloom-hex.jpg');
+  });
+
+  it('keeps a flip Role pair out of the playable cards', () => {
+    expect(isWantedPrinting(gloomHex)).toBe(false);
+    expect(toRows(gloomHex)).toBeNull();
+    insertBatch(db, [toTokenRow(gloomHex)!]);
+    expect(getCardByName(db, 'Gloom // Hex')).toBeNull();
+    expect(searchCards(db, 'Gloom')).toEqual([]);
   });
 
   it('re-importing a card replaces its relations', () => {

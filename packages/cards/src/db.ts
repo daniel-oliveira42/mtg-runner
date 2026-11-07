@@ -9,9 +9,10 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { manaValue, parseManaCost, type CardDefinition, type FaceScript, type OracleId } from '@mtg-runner/engine';
-import { cardTokens, deckTokens, toTokenSpec, tokenFaceIndex, type CardToken } from './cardTokens';
-import { TOKEN_LAYOUTS, type ImportRow } from './import';
+import { manaValue, parseManaCost, TOKEN_PALETTE, tokenArtId, tokenOracleId, type CardDefinition, type FaceScript, type OracleId } from '@mtg-runner/engine';
+import { cardTokens, deckTokens, toTokenSpecAt, tokenFaceIndices, type CardToken } from './cardTokens';
+import type { ImportRow } from './import';
+import { TOKEN_LAYOUTS } from './scryfall';
 import { deckEmblems, toEmblemSpec, type CardEmblem } from './cardEmblems';
 import { TOKEN_ART } from './tokenArt';
 
@@ -275,12 +276,14 @@ export function loadTokenParts(db: Db): Map<OracleId, CardToken[]> {
   const rows = relatedPrintings(db);
   for (const r of rows) {
     const def = JSON.parse(r.definition_json) as CardDefinition;
-    const spec = toTokenSpec(def, r.token_name);
-    if (!spec) continue;
-    const art = (tokenFaceIndex(def, r.token_name) === 1 ? r.image_url_back : r.image_url) ?? undefined;
-    const list = byCard.get(r.oracle_id) ?? [];
-    list.push({ spec, ...(art ? { art } : {}) });
-    byCard.set(r.oracle_id, list);
+    for (const face of tokenFaceIndices(def, r.token_name)) {
+      const spec = toTokenSpecAt(def, face);
+      if (!spec) continue;
+      const art = (face === 1 ? r.image_url_back : r.image_url) ?? undefined;
+      const list = byCard.get(r.oracle_id) ?? [];
+      list.push({ spec, ...(art ? { art } : {}) });
+      byCard.set(r.oracle_id, list);
+    }
   }
   return byCard;
 }
@@ -322,4 +325,33 @@ export function tokensOfDeck(db: Db, defs: readonly CardDefinition[]): ReturnTyp
   const parts = loadTokenParts(db);
   const curated = curatedTokenArt(db);
   return deckTokens(defs.map((d) => cardTokens(d, parts.get(d.oracleId) ?? [], curated)));
+}
+
+/**
+ * Every token a card in the database makes, plus the engine's palette: the
+ * token window's search catalog (`pnpm cards:token-catalog`). It goes through
+ * the same `cardTokens`, so a token found by search is the one a deck offers
+ * (a Treasure with its mana ability, the curated art). Sorted by name.
+ */
+export function allTokens(db: Db): CardToken[] {
+  const parts = loadTokenParts(db);
+  const curated = curatedTokenArt(db);
+  const scripted = (db.prepare('SELECT DISTINCT oracle_id FROM scripts').all() as { oracle_id: string }[]).map((r) => r.oracle_id);
+  const palette = TOKEN_PALETTE.map((spec): CardToken => {
+    const art = curated(tokenArtId(spec));
+    return { spec, ...(art ? { art } : {}) };
+  });
+  const perCard: CardToken[][] = [palette];
+  for (const id of new Set([...parts.keys(), ...scripted])) {
+    const def = getDefinition(db, id);
+    if (def) perCard.push(cardTokens(def, parts.get(id) ?? [], curated));
+  }
+  const byId = new Map<OracleId, CardToken>();
+  for (const t of perCard.flat()) {
+    const id = tokenOracleId(t.spec);
+    const prev = byId.get(id);
+    if (!prev) byId.set(id, t);
+    else if (!prev.art && t.art) byId.set(id, { ...prev, art: t.art });
+  }
+  return [...byId.values()].sort((a, b) => a.spec.name.localeCompare(b.spec.name) || tokenOracleId(a.spec).localeCompare(tokenOracleId(b.spec)));
 }

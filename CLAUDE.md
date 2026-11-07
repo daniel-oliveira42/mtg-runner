@@ -24,6 +24,7 @@ pnpm cards:import    # Scryfall → data/cards.sqlite (gitignorado)
 pnpm cards:tokens    # arte das fichas curadas
 pnpm cards:script    # instala scripts; recusa oracle divergente ou script ilegal
 pnpm cards:deck      # bundles dos decks/*.txt
+pnpm cards:token-catalog   # catálogo da busca de fichas (apps/desktop/src/tokens/catalog.json)
 pnpm cards:sync-d1 --remote   # depois de um import novo, senão /claim de decklist falha
 ```
 

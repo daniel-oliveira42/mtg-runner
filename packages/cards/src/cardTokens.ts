@@ -22,9 +22,27 @@ export function tokenFaceIndex(def: CardDefinition, name?: string): number {
   return i >= 0 ? i : 0;
 }
 
+/**
+ * Every face a relation means. Most name one face; a relation to a Role pair
+ * names the whole printing ("Wicked // Cursed"), and the card may make
+ * either, so both are offered.
+ */
+export function tokenFaceIndices(def: CardDefinition, name?: string): number[] {
+  const wanted = name?.toLowerCase();
+  const named = wanted ? def.faces.findIndex((f) => f.name.toLowerCase() === wanted) : -1;
+  if (named >= 0) return [named];
+  if (wanted && def.faces.length > 1 && def.name.toLowerCase() === wanted) return def.faces.map((_, i) => i);
+  return [0];
+}
+
 /** A Scryfall token printing → the spec the table creates. Null for one with no card type ("Copy"). */
 export function toTokenSpec(def: CardDefinition, name?: string): TokenSpec | null {
-  const face = def.faces[tokenFaceIndex(def, name)];
+  return toTokenSpecAt(def, tokenFaceIndex(def, name));
+}
+
+/** The spec of one face of a token printing. */
+export function toTokenSpecAt(def: CardDefinition, faceIndex: number): TokenSpec | null {
+  const face = def.faces[faceIndex];
   if (!face || face.types.length === 0) return null;
   return {
     name: face.name,
