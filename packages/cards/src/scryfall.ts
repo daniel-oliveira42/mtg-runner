@@ -151,7 +151,20 @@ export function isCommanderLegal(card: ScryfallCard): boolean {
  * ADR-053) that bypasses this filter on purpose — see `import-token-art.ts`.
  */
 export function isWantedPrinting(card: ScryfallCard): boolean {
-  return (!card.digital || isPaperCard(card)) && (card.lang ?? 'en') === 'en' && !['token', 'emblem', 'art_series', 'double_faced_token'].includes(card.layout);
+  return (!card.digital || isPaperCard(card)) && (card.lang ?? 'en') === 'en' && card.layout !== 'art_series' && !isTokenPrinting(card);
+}
+
+/** Auxiliary printings, excluded from playable card lookups; a double-faced one may carry an emblem. */
+export const TOKEN_LAYOUTS: readonly string[] = ['token', 'double_faced_token', 'emblem'];
+
+/**
+ * A token or emblem printing, never a card a deck holds. The layout says so
+ * for most, but Scryfall files some two-faced tokens (the Wilds of Eldraine
+ * Role pairs, "Wicked // Cursed") as `flip`: their "Token …" type line still does.
+ */
+export function isTokenPrinting(card: ScryfallCard): boolean {
+  if (TOKEN_LAYOUTS.includes(card.layout)) return true;
+  return /^Token\b/.test(card.type_line ?? card.card_faces?.[0]?.type_line ?? '');
 }
 
 /**
