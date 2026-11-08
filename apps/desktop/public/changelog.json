@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.129+52868c8",
+    "date": "2026-11-08T17:01:40.015Z",
+    "highlights": [
+      "A partida online só começa quando todos na sala apertam Pronto"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.128+56a252f",
     "date": "2026-11-08T16:42:12.361Z",
     "highlights": [
@@ -248,14 +256,6 @@
     "date": "2026-10-20T23:09:28.893Z",
     "highlights": [
       "Menu da carta na ordem do jogo, sugestões de marcador do seu deck, modificadores com remover, busca com fundo e cancelar, e Esc que minimiza o grimório"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.99+321b14e",
-    "date": "2026-10-20T22:20:03.212Z",
-    "highlights": [
-      "Cartas que outro jogador mexeu ganham um contorno na cor dele, o relato agrupa compras e buscas, e ao voltar à aba aparece o que aconteceu enquanto você estava fora"
     ],
     "fixes": []
   }
