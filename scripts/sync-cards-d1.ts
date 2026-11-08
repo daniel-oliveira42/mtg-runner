@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { tokenOracleId, type CardDefinition, type FaceScript } from '@mtg-runner/engine';
 import { cardTokens } from '../packages/cards/src/cardTokens';
 import { curatedTokenArt, loadEmblemParts, loadTokenParts, openDatabase, type Db } from '../packages/cards/src/db';
-import { TOKEN_LAYOUTS } from '../packages/cards/src/import';
+import { TOKEN_LAYOUTS } from '../packages/cards/src/scryfall';
 import { sqlString, sqlValue, syncPlan, type CardRecord, type SyncManifest } from './d1Sync';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));

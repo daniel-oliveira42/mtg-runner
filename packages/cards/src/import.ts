@@ -14,7 +14,7 @@
  * Runtime: Node (dev tooling) with `node:sqlite` (Node 22.5+, experimental) or better-sqlite3.
  * The browser client never reads this database; it plays exported deck bundles.
  */
-import { toCardDefinition, isWantedPrinting, isCommanderLegal, imageUrl, type ScryfallCard } from './scryfall';
+import { toCardDefinition, isWantedPrinting, isCommanderLegal, imageUrl, isTokenPrinting, TOKEN_LAYOUTS, type ScryfallCard } from './scryfall';
 
 export interface ImportRow {
   cards: { oracle_id: string; name: string; layout: string; color_identity: string; commander_legal: number; definition_json: string };
@@ -40,19 +40,20 @@ export function toRows(card: ScryfallCard): ImportRow | null {
  * import's gate and is never asked about a layout it always refuses.
  */
 export function toTokenRow(card: ScryfallCard): ImportRow | null {
-  if (!TOKEN_LAYOUTS.includes(card.layout) || card.digital || (card.lang ?? 'en') !== 'en') return null;
+  if (!isTokenPrinting(card) || card.digital || (card.lang ?? 'en') !== 'en') return null;
+  // A token printing filed under a card layout (a `flip` Role pair) is stored
+  // as the token layout it is, so every `TOKEN_LAYOUTS` filter downstream
+  // keeps it out of card lookups.
+  const layout = TOKEN_LAYOUTS.includes(card.layout) ? card.layout : card.card_faces?.length ? 'double_faced_token' : 'token';
   // A double-faced token pairs two tokens that each exist alone too, under
   // the same per-face oracle ids: keyed by its printing, it never overwrites
   // the single token's definition (nor the other way round).
-  const row = buildRow(card.layout === 'double_faced_token' ? { ...card, oracle_id: card.id } : card);
+  const row = buildRow(layout === 'double_faced_token' ? { ...card, oracle_id: card.id } : card);
   // `toLayout` has no 'token' case (a real in-game CardDefinition never needs one — `tokenToDefinition`
-  // always emits 'normal') and folds it into 'other'; keep the raw layout in the DB row so
+  // always emits 'normal') and folds it into 'other'; keep the token layout in the DB row so
   // `checkTokenArt` (script-cards.ts) can tell a token printing apart from any other 'other' card.
-  return row && { ...row, cards: { ...row.cards, layout: card.layout } };
+  return row && { ...row, cards: { ...row.cards, layout } };
 }
-
-/** Auxiliary printings, excluded from playable card lookups; a double-faced one may carry an emblem. */
-export const TOKEN_LAYOUTS: readonly string[] = ['token', 'double_faced_token', 'emblem'];
 
 function buildRow(card: ScryfallCard): ImportRow | null {
   const def = toCardDefinition(card);

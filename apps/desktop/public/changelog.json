@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.0.127+e397a4c",
+    "date": "2026-11-07T22:24:07.200Z",
+    "highlights": [
+      "A janela de fichas busca entre todas as fichas, não só as do seu deck"
+    ],
+    "fixes": [
+      "A ficha Wicked e as outras Roles de Eldraine aparecem nos decks que as criam"
+    ]
+  },
+  {
+    "version": "0.0.126+2931059",
+    "date": "2026-10-27T22:15:55.855Z",
+    "highlights": [],
+    "fixes": [
+      "Botões do modal de confirmação alinhados e gerenciador de mana manual arrumado"
+    ]
+  },
+  {
+    "version": "0.0.125+0d3debd",
+    "date": "2026-10-27T21:40:56.436Z",
+    "highlights": [
+      "Painel de dano de comandante mais enxuto, com o total ao lado do nome"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.124+daee290",
     "date": "2026-10-27T21:16:27.521Z",
     "highlights": [
@@ -230,32 +256,6 @@
     "date": "2026-10-20T21:30:35.410Z",
     "highlights": [
       "Add localization for skip ahead options and enhance deck section labels"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.97+5408c6b",
-    "date": "2026-10-20T21:22:37.145Z",
-    "highlights": [
-      "Enhance online mode selection layout with new styles and structure"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.96+a581cec",
-    "date": "2026-10-20T21:12:30.007Z",
-    "highlights": [
-      "Na mesa manual cada um mexe só nas próprias cartas; nas dos outros você age anexando, dando o controle ou copiando"
-    ],
-    "fixes": [
-      "O card da mesa automatizada nas regras da sala ficou alinhado com os outros"
-    ]
-  },
-  {
-    "version": "0.0.95+6c2947f",
-    "date": "2026-10-20T20:24:11.113Z",
-    "highlights": [
-      "O kit mostra os marcadores de jogador alinhados e agora inclui rad e bilhetes"
     ],
     "fixes": []
   }

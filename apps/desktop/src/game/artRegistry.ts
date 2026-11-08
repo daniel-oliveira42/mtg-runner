@@ -51,6 +51,16 @@ export function registerArt(patch: ArtPatch): void {
   if (version !== before) for (const listener of listeners) listener();
 }
 
+/**
+ * Art only for keys nothing filed yet: the token catalog (tokenCatalog.ts)
+ * fills the gaps and never repaints a deck's own token with another printing.
+ */
+export function registerMissingArt(art: Record<string, string>): void {
+  const missing: Record<string, string> = {};
+  for (const [key, value] of Object.entries(art)) if (!(key in ART)) missing[key] = value;
+  registerArt({ art: missing });
+}
+
 export function registerBundleArt(bundle: DeckBundle): void {
   registerArt({
     art: bundle.art,
