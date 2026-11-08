@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.128+56a252f",
+    "date": "2026-11-08T16:42:12.361Z",
+    "highlights": [
+      "Enhance card name handling for multi-faced cards in Scryfall client and decklist parsing"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.127+e397a4c",
     "date": "2026-11-07T22:24:07.200Z",
     "highlights": [
@@ -248,14 +256,6 @@
     "date": "2026-10-20T22:20:03.212Z",
     "highlights": [
       "Cartas que outro jogador mexeu ganham um contorno na cor dele, o relato agrupa compras e buscas, e ao voltar à aba aparece o que aconteceu enquanto você estava fora"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.98+2475ca4",
-    "date": "2026-10-20T21:30:35.410Z",
-    "highlights": [
-      "Add localization for skip ahead options and enhance deck section labels"
     ],
     "fixes": []
   }
