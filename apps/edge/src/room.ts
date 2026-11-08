@@ -4,8 +4,8 @@
  * GameState is snapshotted to SQLite storage after every drive so eviction is safe.
  *
  * I2: create opens a waiting room (no Host yet). Humans claim a fixed seat and
- * keep a lobby WebSocket for presence + push; `POST /start` fills the rest with
- * LinearBots and then createGame.
+ * keep a lobby WebSocket for presence + push; when every one of them said
+ * "Pronto" the room fills the rest with LinearBots and then createGame.
  */
 import { LinearBot } from '@mtg-runner/ai';
 import { project, type GameConfig, type PlayerController, type PlayMode, type Seat, type StartingPlayerRule } from '@mtg-runner/engine';
@@ -16,10 +16,12 @@ import {
   autoClaim,
   backToLobby,
   dropSeat,
+  everyoneReady,
   LOBBY_GRACE_MS,
   nextAlarmAt,
   occupancyOf,
   occupiedSeats,
+  parseBotCount,
   parseRoomRules,
   planStart,
   roomEntropy,
@@ -28,6 +30,7 @@ import {
   seatsPastGrace,
   toGameSeats,
   type RoomPhase,
+  type RoomRules,
 } from './lobby';
 import { edgeLog } from './log';
 import { gameSocketsFor, otherHoldsSeat, readAttachment, type SeatAttachment } from './sockets';
@@ -61,6 +64,10 @@ export interface RoomMeta {
   play?: PlayMode;
   /** lobby seat → nickname from the claim (polimento §4.2); remapped to game seats after start, where it is `players[].name` */
   names?: Record<string, string>;
+  /** lobby seat → said "Pronto"; the room starts when every occupied seat has. Cleared at start and by a rule change */
+  ready?: Record<string, true>;
+  /** how many empty seats become bots, the room's like `play`; unset fills every empty seat. Clamped to the empty seats at start */
+  botCount?: number;
 }
 
 function roomIdOf(ctx: DurableObjectState): string {
@@ -465,6 +472,7 @@ export class Room implements DurableObject {
     );
     Object.assign(meta, back);
     meta.phase = 'lobby';
+    meta.ready = {};
     meta.emptySince = null;
     meta.endedAt = null;
     meta.botSeats = [];
@@ -488,6 +496,102 @@ export class Room implements DurableObject {
     }
     edgeLog('room.next', { roomId: roomIdOf(this.ctx), seat, playerCount: present.size });
     return Response.json(this.lobbyPayload(now));
+  }
+
+  /**
+   * The waiting room becomes the game: people pack into dense game seats, the
+   * room's bot count fills empty ones, and lobby sockets close so clients open
+   * game sockets. `opts` is what an older client's `/start` body still names.
+   */
+  private async startGame(opts: { rules?: RoomRules; botCount?: number }): Promise<{ ok: true } | { ok: false; error: string }> {
+    const now = Date.now();
+    const meta = this.meta!;
+    const firstPlayer: StartingPlayerRule | undefined = opts.rules?.firstPlayer ?? meta.firstPlayer;
+    const play = (opts.rules?.play ?? meta.play) === 'table' ? ('table' as const) : undefined;
+    const occupied = occupiedSeats(meta.lastSeen, now, this.heldLobbySeats(now));
+    const missingDecks = occupied.filter(
+      (s) => !isBundleIndex(meta.deckPicks[String(s)]) && !meta.customDecks[String(s)],
+    );
+    if (missingDecks.length > 0) {
+      return { ok: false, error: 'need-decks' };
+    }
+    const empty = 4 - occupied.length;
+    // table mode is humans only: no bot fills an empty seat, and two people are the minimum
+    if (play === 'table' && opts.botCount !== undefined && Number(opts.botCount) !== 0) {
+      return { ok: false, error: 'table mode has no bots' };
+    }
+    if (play === 'table' && occupied.length < 2) {
+      return { ok: false, error: 'need at least two players (table mode has no bots)' };
+    }
+    // a count in the body (older client) is taken as sent; the room's own is clamped to the seats still empty
+    const botCount =
+      play === 'table' ? 0 : opts.botCount !== undefined ? Number(opts.botCount) : Math.min(meta.botCount ?? empty, empty);
+    const plan = planStart(occupied, botCount);
+    if (!plan.ok) {
+      const message =
+        plan.error === 'need-two'
+          ? 'need at least two players (humans + bots)'
+          : plan.error === 'need-human'
+            ? 'need at least one occupied seat'
+            : 'invalid botCount';
+      return { ok: false, error: message };
+    }
+
+    const tokens: Record<string, string> = {};
+    const deckByGame: Record<string, number> = {};
+    const customByGame: Record<string, DeckBundle> = {};
+    for (const lobbySeat of occupied) {
+      const gameSeat = plan.seatMap[String(lobbySeat)]!;
+      const tok = meta.tokens[String(lobbySeat)];
+      if (tok) tokens[String(gameSeat)] = tok;
+      const custom = meta.customDecks[String(lobbySeat)];
+      if (custom) {
+        customByGame[String(gameSeat)] = custom;
+      } else {
+        const pick = meta.deckPicks[String(lobbySeat)];
+        if (isBundleIndex(pick)) deckByGame[String(gameSeat)] = pick;
+      }
+    }
+
+    meta.botSeats = plan.botGameSeats;
+    meta.tokens = tokens;
+    meta.seatMap = plan.seatMap;
+    meta.playerCount = plan.playerCount;
+    meta.deckPicks = deckByGame;
+    meta.customDecks = customByGame;
+    meta.names = toGameSeats(meta.names ?? {}, plan.seatMap);
+    meta.lobbyGrace = {};
+    meta.ready = {};
+    meta.phase = 'playing';
+    meta.emptySince = now;
+    meta.endedAt = null;
+    meta.firstPlayer = firstPlayer;
+    meta.play = play;
+    this.host = this.buildHost(plan.botGameSeats);
+    await this.host.create({
+      ...roomConfig(meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play, meta.names),
+      entropy: roomEntropy(),
+    });
+    await this.persist(true);
+    this.broadcastLobby();
+    // Lobby sockets are done — clients close and open game WS.
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = readAttachment(ws);
+      if (att?.kind === 'lobby') {
+        try {
+          ws.close(1000, 'started');
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    edgeLog('room.start', {
+      roomId: roomIdOf(this.ctx),
+      phase: meta.phase,
+      playerCount: plan.playerCount,
+      botCount: plan.botGameSeats.length,
+    });
+    return { ok: true };
   }
 
   /** Who sits where in a running game, for the invite's "Voltar ao assento" — names and presence are public. */
@@ -550,6 +654,9 @@ export class Room implements DurableObject {
       // the room's rules, the same for everyone in it; `firstPlayer` null is a room from before they were shared (seat 0 starts)
       play: this.meta.play ?? 'scripted',
       firstPlayer: this.meta.firstPlayer ?? null,
+      // lobby seat → said "Pronto"; null bot count fills every empty seat
+      ready: this.meta.ready ?? {},
+      botCount: this.meta.botCount ?? null,
       game: this.meta.phase === 'playing' ? this.gameSeats(now) : null,
     };
   }
@@ -580,6 +687,7 @@ export class Room implements DurableObject {
       delete this.meta.deckPicks[String(seat)];
       delete this.meta.customDecks[String(seat)];
       delete this.meta.names?.[String(seat)];
+      delete this.meta.ready?.[String(seat)];
       this.meta.tokens[String(seat)] = randomToken();
       delete grace[String(seat)];
       edgeLog('room.lobby.drop', { roomId: roomIdOf(this.ctx), seat });
@@ -730,6 +838,10 @@ export class Room implements DurableObject {
         /** the room's rules, for everyone; any seated claim may change them. Lobby only */
         play?: string;
         firstPlayer?: string;
+        /** how many empty seats become bots; null fills them all. The room's, like `play`. Lobby only */
+        botCount?: number | null;
+        /** "Pronto": the room starts once every seat in it said so. Needs a deck. Lobby only */
+        ready?: boolean;
       } = {};
       try {
         body = (await request.json()) as typeof body;
@@ -742,6 +854,8 @@ export class Room implements DurableObject {
       if (this.meta.phase === 'playing') return this.claimInGame(body);
       const rules = parseRoomRules(body);
       if (!rules.ok) return Response.json({ error: rules.error }, { status: 400 });
+      const bots = parseBotCount(body.botCount);
+      if (!bots.ok) return Response.json({ error: 'invalid botCount' }, { status: 400 });
       const now = Date.now();
       const live = this.heldLobbySeats(now);
       // Refresh if the client already holds a seat token (seat is fixed).
@@ -779,7 +893,8 @@ export class Room implements DurableObject {
         return Response.json({ error: result.error }, { status });
       }
       let newlyOccupied = !occupiedSeats(this.meta.lastSeen, now, live).includes(result.seat);
-      const previousConfig = JSON.stringify([this.meta.deckPicks, this.meta.customDecks, this.meta.names, this.meta.play, this.meta.firstPlayer]);
+      const previousConfig = JSON.stringify([this.meta.deckPicks, this.meta.customDecks, this.meta.names, this.meta.play, this.meta.firstPlayer, this.meta.botCount, this.meta.ready]);
+      const previousRules = JSON.stringify([this.meta.play ?? 'scripted', this.meta.firstPlayer, this.meta.botCount]);
       // Refreshing a saved token is not a new reservation. Only opening its socket
       // cancels the old disconnect grace, so repeated HTTP cannot keep it occupied.
       if (newlyOccupied) {
@@ -793,6 +908,7 @@ export class Room implements DurableObject {
       // ainda" — same as any other invalid action not touching prior state.
       let deckError: { error: string; missing?: string[] } | null = null;
       const seatKey = String(result.seat);
+      const previousDeck = JSON.stringify([this.meta.deckPicks[seatKey], this.meta.customDecks[seatKey]]);
       if (typeof body.decklistText === 'string' && body.decklistText.trim()) {
         const seatToken = this.meta.tokens[seatKey];
         const resolved = await resolveDecklist(this.env.CARDS_DB, body.decklistText);
@@ -829,10 +945,32 @@ export class Room implements DurableObject {
         this.meta.names = names;
       }
       Object.assign(this.meta, rules.rules);
-      const changed = previousConfig !== JSON.stringify([this.meta.deckPicks, this.meta.customDecks, this.meta.names, this.meta.play, this.meta.firstPlayer]);
+      if (bots.value === null) delete this.meta.botCount;
+      else if (bots.value !== undefined) this.meta.botCount = bots.value;
+      // "Pronto" was said to a table as it stood: new rules ask everyone again,
+      // and a seat that changes its own deck asks itself again
+      const ready = { ...(this.meta.ready ?? {}) };
+      if (previousRules !== JSON.stringify([this.meta.play ?? 'scripted', this.meta.firstPlayer, this.meta.botCount])) {
+        for (const key of Object.keys(ready)) delete ready[key];
+      }
+      if (previousDeck !== JSON.stringify([this.meta.deckPicks[seatKey], this.meta.customDecks[seatKey]])) delete ready[seatKey];
+      const seatHasDeck = isBundleIndex(this.meta.deckPicks[seatKey]) || !!this.meta.customDecks[seatKey];
+      if (body.ready === true && seatHasDeck) ready[seatKey] = true;
+      else if (body.ready === false) delete ready[seatKey];
+      this.meta.ready = ready;
+      const changed = previousConfig !== JSON.stringify([this.meta.deckPicks, this.meta.customDecks, this.meta.names, this.meta.play, this.meta.firstPlayer, this.meta.botCount, this.meta.ready]);
       await this.persist(newlyOccupied || changed);
-      this.broadcastLobby();
       edgeLog('room.claim', { roomId: roomIdOf(this.ctx), seat: result.seat, phase: this.meta.phase });
+      // the last "Pronto" starts the room; a table that cannot start yet (one person at a hand-played table) just waits
+      const nowAll = Date.now();
+      if (body.ready === true && everyoneReady(occupiedSeats(this.meta.lastSeen, nowAll, this.heldLobbySeats(nowAll)), this.meta.ready)) {
+        const started = await this.startGame({});
+        if (started.ok) {
+          const gameSeat = this.meta.seatMap?.[seatKey];
+          if (gameSeat !== undefined) return Response.json(this.claimedPayload(gameSeat));
+        }
+      }
+      this.broadcastLobby();
       const claimed = this.claimedPayload(result.seat);
       if (deckError) return Response.json({ ...claimed, deckError }, { status: 422 });
       return Response.json(claimed);
@@ -858,89 +996,13 @@ export class Room implements DurableObject {
       // A body that still names them (a client from before they were shared) wins, as it did.
       const rules = parseRoomRules(body);
       if (!rules.ok) return Response.json({ error: rules.error }, { status: 400 });
-      const firstPlayer: StartingPlayerRule | undefined = rules.rules.firstPlayer ?? this.meta.firstPlayer;
-      const play = (rules.rules.play ?? this.meta.play) === 'table' ? ('table' as const) : undefined;
+      // the room starts only when everyone in it said "Pronto" (an older client still sends /start)
       const now = Date.now();
-      const occupied = occupiedSeats(this.meta.lastSeen, now, this.heldLobbySeats(now));
-      const missingDecks = occupied.filter(
-        (s) => !isBundleIndex(this.meta!.deckPicks[String(s)]) && !this.meta!.customDecks[String(s)],
-      );
-      if (missingDecks.length > 0) {
-        return Response.json({ error: 'need-decks' }, { status: 400 });
+      if (!everyoneReady(occupiedSeats(this.meta.lastSeen, now, this.heldLobbySeats(now)), this.meta.ready)) {
+        return Response.json({ error: 'need-ready' }, { status: 409 });
       }
-      const empty = 4 - occupied.length;
-      // table mode is humans only: no bot fills an empty seat, and two people are the minimum
-      if (play === 'table' && body.botCount !== undefined && Number(body.botCount) !== 0) {
-        return Response.json({ error: 'table mode has no bots' }, { status: 400 });
-      }
-      if (play === 'table' && occupied.length < 2) {
-        return Response.json({ error: 'need at least two players (table mode has no bots)' }, { status: 400 });
-      }
-      const botCount = play === 'table' ? 0 : body.botCount === undefined ? empty : Number(body.botCount);
-      const plan = planStart(occupied, botCount);
-      if (!plan.ok) {
-        const message =
-          plan.error === 'need-two'
-            ? 'need at least two players (humans + bots)'
-            : plan.error === 'need-human'
-              ? 'need at least one occupied seat'
-              : 'invalid botCount';
-        return Response.json({ error: message }, { status: 400 });
-      }
-
-      const tokens: Record<string, string> = {};
-      const deckByGame: Record<string, number> = {};
-      const customByGame: Record<string, DeckBundle> = {};
-      for (const lobbySeat of occupied) {
-        const gameSeat = plan.seatMap[String(lobbySeat)]!;
-        const tok = this.meta.tokens[String(lobbySeat)];
-        if (tok) tokens[String(gameSeat)] = tok;
-        const custom = this.meta.customDecks[String(lobbySeat)];
-        if (custom) {
-          customByGame[String(gameSeat)] = custom;
-        } else {
-          const pick = this.meta.deckPicks[String(lobbySeat)];
-          if (isBundleIndex(pick)) deckByGame[String(gameSeat)] = pick;
-        }
-      }
-
-      this.meta.botSeats = plan.botGameSeats;
-      this.meta.tokens = tokens;
-      this.meta.seatMap = plan.seatMap;
-      this.meta.playerCount = plan.playerCount;
-      this.meta.deckPicks = deckByGame;
-      this.meta.customDecks = customByGame;
-      this.meta.names = toGameSeats(this.meta.names ?? {}, plan.seatMap);
-      this.meta.lobbyGrace = {};
-      this.meta.phase = 'playing';
-      this.meta.emptySince = now;
-      this.meta.endedAt = null;
-      this.meta.firstPlayer = firstPlayer;
-      this.meta.play = play;
-      this.host = this.buildHost(plan.botGameSeats);
-      await this.host.create({
-        ...roomConfig(this.meta.seed, plan.playerCount, plan.botGameSeats, deckByGame, customByGame, firstPlayer, play, this.meta.names),
-        entropy: roomEntropy(),
-      });
-      await this.persist(true);
-      this.broadcastLobby();
-      // Lobby sockets are done — clients close and open game WS.
-      for (const ws of this.ctx.getWebSockets()) {
-        const att = readAttachment(ws);
-        if (att?.kind === 'lobby') {
-          try {
-            ws.close(1000, 'started');
-          } catch {
-            /* ignore */
-          }
-        }
-      }
-      edgeLog('room.start', {
-        roomId: roomIdOf(this.ctx),
-        phase: this.meta.phase,
-        playerCount: plan.playerCount,
-        botCount: plan.botGameSeats.length,
-      });
+      const started = await this.startGame({ rules: rules.rules, botCount: body.botCount });
+      if (!started.ok) return Response.json({ error: started.error }, { status: 400 });
       return Response.json(this.lobbyPayload(now));
     }
 

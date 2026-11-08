@@ -120,6 +120,25 @@ export function botsAtStart(occupied: readonly Seat[]): Seat[] {
   return ALL_SEATS.filter((s) => !taken.has(s));
 }
 
+/**
+ * Every person in the waiting room said "Pronto". The room starts on the last
+ * one; a seat that joins after that is not ready, so nobody is dragged in.
+ */
+export function everyoneReady(occupied: readonly Seat[], ready: Readonly<Record<string, true>> | undefined): boolean {
+  return occupied.length > 0 && occupied.every((s) => ready?.[String(s)] === true);
+}
+
+/**
+ * How many bots the room asks for: `undefined` leaves it as it is, `null` goes
+ * back to filling every empty seat, 0..3 is a number. Anything else is refused.
+ */
+export function parseBotCount(raw: unknown): { ok: true; value: number | null | undefined } | { ok: false } {
+  if (raw === undefined) return { ok: true, value: undefined };
+  if (raw === null) return { ok: true, value: null };
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw <= 3) return { ok: true, value: raw };
+  return { ok: false };
+}
+
 export type StartPlanFail = 'need-two' | 'bad-bot-count' | 'need-human';
 
 /**
