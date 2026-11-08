@@ -115,8 +115,24 @@ async function wake(env: Env, roomId: string): Promise<MemoryRoom> {
 }
 
 const call = (env: Env, path: string, init?: RequestInit) => worker.fetch(new Request(`https://edge.example${path}`, init), env);
-const post = (env: Env, path: string, body: unknown) =>
+const rawPost = (env: Env, path: string, body: unknown) =>
   call(env, path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/**
+ * Every seat said "Pronto", without the claim that would start the room on
+ * the last one: the tests that drive `/start` are about what comes after it.
+ * The "Pronto" tests below use `rawPost` and real claims.
+ */
+function everyoneSaidReady(env: Env, path: string) {
+  const id = path.match(/^\/rooms\/([^/]+)\/start$/)?.[1];
+  const m = id ? roomsOf.get(env)?.get(id) : undefined;
+  const meta = m && (m.room as unknown as { meta: RoomMeta | null }).meta;
+  if (meta) meta.ready = Object.fromEntries([0, 1, 2, 3].map((s) => [String(s), true as const]));
+}
+const post = (env: Env, path: string, body: unknown) => {
+  everyoneSaidReady(env, path);
+  return rawPost(env, path, body);
+};
 
 beforeAll(() => {
   // the platform's hibernation ping/pong pair, absent outside workerd
@@ -1247,6 +1263,83 @@ describe('lean steps (wire=delta)', () => {
     const full = stepsOf(ws1!).at(-1)!;
     expect(full.defsDelta).toBeUndefined();
     expect(Object.keys(full.view!.defs).length).toBeGreaterThan(0);
+  });
+});
+
+describe('"Pronto" in the waiting room', () => {
+  type Lobby = { phase: string; ready: Record<string, true>; botCount: number | null; seatMap: Record<string, number> | null };
+  const lobbyOf = async (env: Env, roomId: string, lobbyToken: string) => (await (await call(env, `/rooms/${roomId}?lobby=${lobbyToken}`)).json()) as Lobby;
+  const claim = (env: Env, roomId: string, body: Record<string, unknown>) => rawPost(env, `/rooms/${roomId}/claim`, body);
+  const open = async (env: Env, play?: string) =>
+    (await (await rawPost(env, '/rooms', play ? { play } : {})).json()) as { roomId: string; lobbyToken: string };
+
+  it('starts on the last "Pronto", not before; the last claim answers with its game seat', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = await open(env, 'table');
+    const ana = (await (await claim(env, roomId, { lobbyToken, seat: 1, deckIndex: 0 })).json()) as Seated;
+    const jean = (await (await claim(env, roomId, { lobbyToken, seat: 3, deckIndex: 1 })).json()) as Seated;
+    await claim(env, roomId, { lobbyToken, token: ana.token, ready: true });
+    expect(await lobbyOf(env, roomId, lobbyToken)).toMatchObject({ phase: 'lobby', ready: { '1': true } });
+    // an older client still pressing "Começar" waits for Jean too
+    const early = await rawPost(env, `/rooms/${roomId}/start`, { lobbyToken });
+    expect(early.status).toBe(409);
+    expect(await early.json()).toEqual({ error: 'need-ready' });
+
+    const last = await claim(env, roomId, { lobbyToken, token: jean.token, ready: true });
+    expect(last.status).toBe(200);
+    expect(await last.json()).toMatchObject({ seat: 1, token: jean.token, phase: 'playing' });
+    expect(await lobbyOf(env, roomId, lobbyToken)).toMatchObject({ phase: 'playing', ready: {}, seatMap: { '1': 0, '3': 1 } });
+  });
+
+  it('a seat without a deck cannot say it, and taking it back stops the start', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = await open(env, 'table');
+    const ana = (await (await claim(env, roomId, { lobbyToken })).json()) as Seated;
+    const jean = (await (await claim(env, roomId, { lobbyToken, deckIndex: 1 })).json()) as Seated;
+    await claim(env, roomId, { lobbyToken, token: ana.token, ready: true });
+    expect((await lobbyOf(env, roomId, lobbyToken)).ready).toEqual({});
+    await claim(env, roomId, { lobbyToken, token: ana.token, deckIndex: 0, ready: true });
+    await claim(env, roomId, { lobbyToken, token: ana.token, ready: false });
+    await claim(env, roomId, { lobbyToken, token: jean.token, ready: true });
+    expect(await lobbyOf(env, roomId, lobbyToken)).toMatchObject({ phase: 'lobby', ready: { [String(jean.seat)]: true } });
+  });
+
+  it('new rules ask everyone again; a new deck asks only its own seat', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = await open(env, 'table');
+    const ana = (await (await claim(env, roomId, { lobbyToken, deckIndex: 0, ready: true })).json()) as Seated;
+    const jean = (await (await claim(env, roomId, { lobbyToken })).json()) as Seated;
+    await claim(env, roomId, { lobbyToken, token: jean.token, deckIndex: 1 });
+    expect((await lobbyOf(env, roomId, lobbyToken)).ready).toEqual({ [String(ana.seat)]: true });
+    // a nickname is not a rule
+    await claim(env, roomId, { lobbyToken, token: jean.token, nickname: 'Jean' });
+    expect((await lobbyOf(env, roomId, lobbyToken)).ready).toEqual({ [String(ana.seat)]: true });
+    await claim(env, roomId, { lobbyToken, token: jean.token, firstPlayer: 'd20' });
+    expect((await lobbyOf(env, roomId, lobbyToken)).ready).toEqual({});
+
+    await claim(env, roomId, { lobbyToken, token: ana.token, ready: true });
+    await claim(env, roomId, { lobbyToken, token: ana.token, deckIndex: 2 });
+    expect((await lobbyOf(env, roomId, lobbyToken)).ready).toEqual({});
+  });
+
+  it("the bot count is the room's: one person and a bot start on that one 'Pronto'", async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = await open(env);
+    expect((await claim(env, roomId, { lobbyToken, botCount: 9 })).status).toBe(400);
+    const ana = (await (await claim(env, roomId, { lobbyToken, deckIndex: 0, botCount: 1 })).json()) as Seated;
+    expect((await lobbyOf(env, roomId, lobbyToken)).botCount).toBe(1);
+    const res = await claim(env, roomId, { lobbyToken, token: ana.token, ready: true });
+    expect(await res.json()).toMatchObject({ phase: 'playing' });
+    expect(hostOf(roomsOf.get(env)!.get(roomId)!).getState()!.players).toHaveLength(2);
+  });
+
+  it('one person at a hand-played table stays ready and waits for a second', async () => {
+    const env = memoryEnv();
+    const { roomId, lobbyToken } = await open(env, 'table');
+    const ana = (await (await claim(env, roomId, { lobbyToken, deckIndex: 0 })).json()) as Seated;
+    const res = await claim(env, roomId, { lobbyToken, token: ana.token, ready: true });
+    expect(await res.json()).toMatchObject({ phase: 'lobby' });
+    expect(await lobbyOf(env, roomId, lobbyToken)).toMatchObject({ phase: 'lobby', ready: { [String(ana.seat)]: true } });
   });
 });
 

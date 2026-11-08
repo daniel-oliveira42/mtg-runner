@@ -3,7 +3,8 @@ import { tr } from '../i18n';
 import { useConfirmation } from './Confirmation';
 /**
  * Online waiting room (V1.2.1 I2): auto-seat on join, mini deck picker from the
- * seven scripted Commander bundles, start fills empty seats with LinearBots.
+ * seven scripted Commander bundles. Each person says "Pronto"; the room starts on
+ * the last one and fills the empty seats the room asked for with LinearBots.
  * Presence and lobby state arrive over a hibernatable WebSocket (no HTTP poll).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -82,6 +83,10 @@ export type LobbyState = {
   play?: PlayMode;
   /** null: a room from before the rules were shared (seat 0 starts) */
   firstPlayer?: StartingPlayerRule | null;
+  /** lobby seat → said "Pronto" */
+  ready?: Record<string, true>;
+  /** the room's bot count; null fills every empty seat */
+  botCount?: number | null;
 };
 
 type DeckError = { error: string; missing?: string[] };
@@ -162,7 +167,6 @@ export function WaitingRoom({
   const [claimed, setClaimed] = useState<ClaimedSeat | null>(() => loadClaimedSeat(roomId));
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
-  const [starting, setStarting] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [copied, setCopied] = useState(false);
   // ADR-054: "colar decklist" is a second way to pick a deck, alongside the catalog <select>.
@@ -179,8 +183,6 @@ export function WaitingRoom({
   const [viewing, setViewing] = useState<number | null>(null);
   /** the game started without this browser holding a seat in it: pick one to go back to */
   const [inProgress, setInProgress] = useState<GameSeat[] | null>(null);
-  /** null = follow empty seats (fill all); otherwise 0..empty */
-  const [botCount, setBotCount] = useState<number | null>(null);
   // The rules are the room's: the creator's picks open it, anyone seated changes
   // them, and everyone sees the same (lobby push). The hand-played table has no bots.
   const play: PlayMode = lobby.play ?? initialPlay ?? 'scripted';
@@ -242,6 +244,8 @@ export function WaitingRoom({
         seatMap: data.seatMap ?? null,
         playerCount: data.playerCount ?? null,
         names: data.names ?? {},
+        ready: data.ready ?? {},
+        botCount: data.botCount ?? null,
       });
       const mine = join ?? claimedRef.current;
       if (data.phase === 'playing' && mine) {
@@ -321,7 +325,17 @@ export function WaitingRoom({
 
   const claim = useCallback(
     async (
-      opts: { prefer?: Seat; deckIndex?: number; decklistText?: string; takeover?: Seat; play?: PlayMode; firstPlayer?: StartingPlayerRule } = {},
+      opts: {
+        prefer?: Seat;
+        deckIndex?: number;
+        decklistText?: string;
+        takeover?: Seat;
+        play?: PlayMode;
+        firstPlayer?: StartingPlayerRule;
+        /** null: fill every empty seat */
+        botCount?: number | null;
+        ready?: boolean;
+      } = {},
     ) => {
       if (lifetime.expired) return null;
       setClaiming(true);
@@ -344,6 +358,8 @@ export function WaitingRoom({
             nickname,
             play: opts.play,
             firstPlayer: opts.firstPlayer,
+            botCount: opts.botCount,
+            ready: opts.ready,
           }),
         });
         if (!lifetime.acceptStatus(res.status)) return null;
@@ -369,7 +385,7 @@ export function WaitingRoom({
                 ? tr("Esse assento já está ocupado.")
                 : body.error === 'fixed-seat'
                   ? tr("Seu assento já está fixo nesta sala.")
-                  : tr("Não foi possível sentar agora."),
+                  : tr("Não foi possível entrar na sala agora."),
           );
           return null;
         }
@@ -381,7 +397,7 @@ export function WaitingRoom({
           return null;
         }
         if (!res.ok) {
-          setError(tr("Não foi possível sentar ({0}).", [res.status]));
+          setError(tr("Não foi possível entrar na sala ({0}).", [res.status]));
           return null;
         }
         const data = (await res.json()) as ClaimedSeat & { phase?: LobbyState['phase'] };
@@ -490,51 +506,17 @@ export function WaitingRoom({
     void claim({ decklistText });
   };
 
-  const start = async () => {
-    if (lifetime.expired) return;
-    setStarting(true);
-    setError(null);
-    try {
-      const empty = 4 - lobby.occupancy.filter((s) => s.occupied).length;
-      const bots = play === 'table' ? 0 : botCount === null ? empty : Math.min(botCount, empty);
-      const res = await edgeFetch(`${roomApi}/start`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        // the rules are the room's, already there
-        body: JSON.stringify({ lobbyToken, botCount: bots }),
-      });
-      if (!lifetime.acceptStatus(res.status)) return;
-      const denied = accessError(res);
-      if (denied) {
-        setError(denied);
-        return;
-      }
-      if (res.status === 400) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(
-          body.error?.includes('table mode')
-            ? tr("A mesa à mão precisa de pelo menos 2 pessoas, sem bots.")
-            : body.error?.includes('two players')
-            ? tr("Precisa de pelo menos 2 jogadores (pessoas + bots).")
-            : body.error?.includes('occupied')
-              ? tr("Alguém precisa estar na sala antes de começar.")
-              : body.error === 'invalid botCount'
-                ? tr("Quantidade de bots inválida.")
-                : body.error === 'need-decks'
-                  ? tr("Todo mundo na sala precisa escolher um deck.")
-                  : tr("Não deu para começar com essa configuração."),
-        );
-        return;
-      }
-      if (!res.ok) {
-        setError(tr("Falha ao começar ({0}).", [res.status]));
-        return;
-      }
-      const data = (await res.json()) as LobbyState;
-      applyLobby(data, claimed);
-    } finally {
-      setStarting(false);
-    }
+  // the bot count is the room's, like the rules: everyone sees the same stepper
+  const pickBots = (count: number) => {
+    if (!claimedRef.current || lobby.phase !== 'lobby') return;
+    setLobby((l) => ({ ...l, botCount: count, ready: {} }));
+    void claim({ botCount: count });
+  };
+
+  // "Pronto": the room starts on the last one, so there is no start button
+  const toggleReady = (ready: boolean) => {
+    if (!claimedRef.current || lobby.phase !== 'lobby') return;
+    void claim({ ready });
   };
 
   const copyInvite = async () => {
@@ -562,9 +544,12 @@ export function WaitingRoom({
   const hasDeck = (seat: number) => Number.isInteger(lobby.deckPicks[String(seat)]) || !!lobby.customDecks[String(seat)];
   const allDecksPicked = occupiedSeatsList.every(hasDeck);
   const emptyCount = 4 - occupiedCount;
-  const botsChosen = play === 'table' ? 0 : botCount === null ? emptyCount : Math.min(botCount, emptyCount);
+  const roomBots = lobby.botCount ?? null;
+  const botsChosen = play === 'table' ? 0 : roomBots === null ? emptyCount : Math.min(roomBots, emptyCount);
   const tableSize = occupiedCount + botsChosen;
-  const canStart = tableSize >= 2 && (occupiedCount > 0 || !!claimed) && allDecksPicked;
+  const isReady = (seat: number) => lobby.ready?.[String(seat)] === true;
+  const iAmReady = claimed ? isReady(claimed.seat) : false;
+  const waitingFor = occupiedSeatsList.filter((s) => !isReady(s)).length;
   const myDeck = claimed ? lobby.deckPicks[String(claimed.seat)] : undefined;
   const claimedCustomDeck = claimed ? lobby.customDecks[String(claimed.seat)] : undefined;
   const myCustomDeckKey = claimedCustomDeck ? JSON.stringify(claimedCustomDeck) : null;
@@ -636,7 +621,7 @@ export function WaitingRoom({
   }
 
   return (
-    <Frame title={tr("Sala de espera")} subtitle={`${play === 'table' ? tr("Mesa manual") : tr("Mesa scripted")} · ${tr("todo mundo escolhe um deck; quem apertar Começar sobe a mesa")}`} onBack={onBack} width="wide">
+    <Frame title={tr("Sala de espera")} subtitle={`${play === 'table' ? tr("Mesa manual") : tr("Mesa scripted")} · ${tr("todo mundo escolhe um deck e aperta Pronto; a mesa sobe no último")}`} onBack={onBack} width="wide">
       <div className="plinths">
         {SEATS.map((seat) => {
           const row = lobby.occupancy.find((s) => s.seat === seat);
@@ -648,10 +633,15 @@ export function WaitingRoom({
           const bundle = occupied ? bundleByName(label) : undefined;
           const custom = occupied && !bundle && label !== '—';
           const art = bundle ? deckCard(bundle).heroArt : custom ? artCrop(lobby.customDecks[String(seat)]?.art) : undefined;
-          const status = mine ? tr("você") : occupied ? tr("na sala") : bot ? tr("bot entra aqui") : tr("vazio");
+          const ready = occupied && isReady(seat);
+          const status = mine
+            ? ready ? tr("você · pronto") : tr("você")
+            : occupied
+              ? ready ? tr("pronto") : tr("na sala")
+              : bot ? tr("bot entra aqui") : tr("vazio");
           const state = mine ? 'is-you' : occupied ? 'is-taken' : bot ? 'is-bot' : 'is-empty';
           return (
-            <div key={`${seat}-${occupied ? 'in' : 'out'}`} className={`plinth ${state}`} data-hue={gameHue(seat)}>
+            <div key={`${seat}-${occupied ? 'in' : 'out'}`} className={`plinth ${state}${ready ? ' is-ready' : ''}`} data-hue={gameHue(seat)}>
               <span className="plinth__art" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
                 {!art && (
                   <span className="plinth__glyph">
@@ -662,7 +652,10 @@ export function WaitingRoom({
               <span className="plinth__body">
                 <span className="plinth__seat">{name ?? `${tr("Assento")} ${seat}`}</span>
                 <span className="plinth__deck">{occupied ? (label === '—' ? tr("escolhendo deck…") : label) : bot ? 'LinearBot' : tr("aguardando")}</span>
-                <span className="plinth__status">{status}</span>
+                <span className="plinth__status">
+                  {ready ? <Icon icon={Check} size={12} /> : null}
+                  {status}
+                </span>
               </span>
             </div>
           );
@@ -677,24 +670,41 @@ export function WaitingRoom({
         {play === 'table' ? null : (
         <div className="stepper" aria-label="Bots">
           <span className="stepper__label">Bots</span>
-          <button type="button" className="stepper__btn" disabled={locked || botsChosen <= 0} onClick={() => setBotCount(botsChosen - 1)} aria-label={tr("menos um bot")}>
+          <button type="button" className="stepper__btn" disabled={locked || claiming || !claimed || botsChosen <= 0} onClick={() => pickBots(botsChosen - 1)} aria-label={tr("menos um bot")}>
             <Icon icon={Minus} size={14} />
           </button>
           <span className="stepper__value">{botsChosen}</span>
-          <button type="button" className="stepper__btn" disabled={locked || botsChosen >= emptyCount} onClick={() => setBotCount(botsChosen + 1)} aria-label={tr("mais um bot")}>
+          <button type="button" className="stepper__btn" disabled={locked || claiming || !claimed || botsChosen >= emptyCount} onClick={() => pickBots(botsChosen + 1)} aria-label={tr("mais um bot")}>
             <Icon icon={Plus} size={14} />
           </button>
         </div>
         )}
         <button
           type="button"
-          className="btn-hero waiting__start"
-          onClick={() => void start()}
-          disabled={starting || claiming || !canStart}
-          title={!allDecksPicked ? tr("Todo mundo na sala precisa escolher um deck") : tableSize < 2 ? tr("Precisa de pelo menos 2 jogadores") : undefined}
+          className={`${iAmReady ? 'btn-ghost' : 'btn-hero'} waiting__start`}
+          aria-pressed={iAmReady}
+          onClick={() => toggleReady(!iAmReady)}
+          disabled={claiming || locked || !claimed || !hasDeck(claimed.seat)}
+          title={
+            !claimed || !hasDeck(claimed.seat)
+              ? tr("Escolha um deck primeiro")
+              : iAmReady
+                ? tr("Toque para desfazer o Pronto")
+                : undefined
+          }
         >
-          <Icon icon={Play} size={16} />
-          {starting ? tr("Subindo…") : tr("Começar ({0} jogador{1})", [tableSize, tableSize === 1 ? '' : 'es'])}
+          <Icon icon={iAmReady ? Check : Play} size={16} />
+          {locked
+            ? tr("Subindo…")
+            : !iAmReady
+              ? tr("Pronto ({0} jogador{1})", [tableSize, tableSize === 1 ? '' : 'es'])
+              : waitingFor > 0
+                ? tr("Esperando {0} de {1}", [waitingFor, occupiedCount])
+                : tableSize < 2
+                  ? tr("Esperando mais alguém")
+                  : !allDecksPicked
+                    ? tr("Esperando os decks")
+                    : tr("Subindo…")}
         </button>
       </div>
 
@@ -843,7 +853,7 @@ export function WaitingRoom({
           )}
         </div>
       ) : (
-        <p className="banner">{claiming ? tr("Sentando…") : tr("Atribuindo assento…")}</p>
+        <p className="banner">{claiming ? tr("Entrando na sala…") : tr("Atribuindo assento…")}</p>
       )}
 
       {error ? <div className="banner banner--error">{errorMessage(error)}</div> : null}
