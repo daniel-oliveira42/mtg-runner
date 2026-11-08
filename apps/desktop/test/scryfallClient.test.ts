@@ -86,6 +86,21 @@ describe('client', () => {
     expect(found.map((m) => m.name)).toEqual(['Tide Seer']);
     expect(missing).toEqual(['Made Up']);
   });
+
+  it('collection asks for the front face of a full "Front // Back" name, which Scryfall would not find', async () => {
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { identifiers: { name: string }[] };
+      expect(body.identifiers).toEqual([{ name: 'Tide Seer' }, { name: 'Made Up' }]);
+      return ok({
+        data: [{ name: 'Tide Seer // Tide Shoals', cmc: 2, color_identity: ['U'], card_faces: [{ name: 'Tide Seer', mana_cost: '{1}{U}', type_line: 'Instant' }, { name: 'Tide Shoals', type_line: 'Land' }] }],
+        not_found: [{ name: 'Made Up' }],
+      });
+    });
+    const client = createScryfallClient(fetchImpl as unknown as typeof fetch, () => 0);
+    const { found, missing } = await client.collection(['Tide Seer // Tide Shoals', 'Made Up // Nowhere']);
+    expect(found).toEqual([expect.objectContaining({ name: 'Tide Seer // Tide Shoals', typeLine: 'Instant' })]);
+    expect(missing).toEqual(['Made Up // Nowhere']);
+  });
 });
 
 describe('printings', () => {

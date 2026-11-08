@@ -105,6 +105,16 @@ export interface CollectionRequest {
 const sameName = (asked: string, card: ScryfallCard): boolean =>
   asked.toLowerCase() === card.name.toLowerCase() || asked.toLowerCase() === card.card_faces?.[0]?.name.toLowerCase();
 
+/**
+ * The name `/cards/collection` is asked for. It finds a multi-faced card by
+ * one face but never by its full "Front // Back" name, which is what most
+ * exports write — so the front face goes in that case.
+ */
+export const lookupName = (name: string): string => {
+  const cut = name.indexOf('//');
+  return cut > 0 ? name.slice(0, cut).trim() : name;
+};
+
 /** A wrong collector number names another card of that set: the name has to match too, as on the edge. */
 const isPrinting = (req: CollectionRequest & { print: PrintHint }, card: ScryfallCard): boolean =>
   sameName(req.name, card) &&
@@ -202,7 +212,7 @@ export function createScryfallClient(fetchImpl: typeof fetch = (...a) => fetch(.
         const batch = printed.slice(i, i + COLLECTION_BATCH);
         const body = await post(
           batch.map(({ name, print }) =>
-            print.number ? { set: print.set.toLowerCase(), collector_number: print.number } : { set: print.set.toLowerCase(), name },
+            print.number ? { set: print.set.toLowerCase(), collector_number: print.number } : { set: print.set.toLowerCase(), name: lookupName(name) },
           ),
         );
         for (const req of batch) {
@@ -214,7 +224,7 @@ export function createScryfallClient(fetchImpl: typeof fetch = (...a) => fetch(.
 
       for (let i = 0; i < names.length; i += COLLECTION_BATCH) {
         const batch = names.slice(i, i + COLLECTION_BATCH);
-        const body = await post(batch.map((name) => ({ name })));
+        const body = await post(batch.map((name) => ({ name: lookupName(name) })));
         for (const card of body.data ?? []) {
           const meta = toMeta(card);
           // A list may name only the front face ("Fable of the Mirror-Breaker");
@@ -222,7 +232,12 @@ export function createScryfallClient(fetchImpl: typeof fetch = (...a) => fetch(.
           const asked = batch.find((n) => sameName(n, card));
           found.push(asked ? { ...meta, name: asked } : meta);
         }
-        for (const nf of body.not_found ?? []) if (nf.name) missing.push(nf.name);
+        // reported in the list's spelling, as `found` is
+        for (const nf of body.not_found ?? []) {
+          if (!nf.name) continue;
+          const asked = batch.find((n) => lookupName(n).toLowerCase() === nf.name!.toLowerCase());
+          missing.push(asked ?? nf.name);
+        }
       }
       return { found, missing };
     },

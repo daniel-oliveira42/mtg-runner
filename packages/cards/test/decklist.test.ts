@@ -53,6 +53,15 @@ describe('parseDecklist', () => {
     ]);
   });
 
+  it('spells a two-faced name the way the card index does, whatever slash the export used', () => {
+    const names = parseDecklist(['1 Tide Seer / Tide Shoals', '1 Tide Seer//Tide Shoals', '1 Tide Seer // Tide Shoals (ABC) 12'].join('\n')).map((e) => e.name);
+    expect(names).toEqual(['Tide Seer // Tide Shoals', 'Tide Seer // Tide Shoals', 'Tide Seer // Tide Shoals']);
+  });
+
+  it('leaves a name with a stray slash it cannot split alone', () => {
+    expect(parseDecklist(['1 A / B / C', '1 / Lone'].join('\n')).map((e) => e.name)).toEqual(['A / B / C', '/ Lone']);
+  });
+
   it('skips blank lines', () => {
     const text = `1 Sol Ring\n1 Mind Stone\n1 Fellwar Stone\n\n\n1 Arcane Signet`;
     expect(parseDecklist(text).map((e) => [e.name, e.commander])).toEqual([

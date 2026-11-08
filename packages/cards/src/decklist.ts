@@ -102,6 +102,23 @@ const BARE_HEADER = /^(commanders?|comandantes?|deck|main|mainboard|sideboard|ma
  */
 const COUNT = /^(\d+)(?:\s*x)?\s+(\S.*)$/;
 
+/**
+ * A multi-faced card's name as the card index spells it: "Front // Back".
+ * Moxfield exports "Front / Back", others drop the spaces ("Front//Back").
+ * No single-faced card has a slash in its name. Linear: a `/` run, then trim.
+ */
+export function canonicalFaceName(name: string): string {
+  if (!name.includes('/')) return name;
+  const parts = name.split('/');
+  // "A / B" splits in two, "A // B" or "A//B" in three with an empty middle
+  if (parts.length === 2 || (parts.length === 3 && parts[1]!.trim() === '')) {
+    const front = parts[0]!.trim();
+    const back = parts[parts.length - 1]!.trim();
+    if (front && back) return `${front} // ${back}`;
+  }
+  return name;
+}
+
 type Section = 'commander' | 'deck' | 'skip';
 
 function sectionOf(marker: string): Section | null {
@@ -150,7 +167,7 @@ export function parseDecklist(text: string): ParsedLine[] {
     const rest = body.slice(0, trailingMarkersStart(body)).trim();
 
     const printed = PRINTING.exec(rest);
-    const name = (printed ? printed[1]! : rest).trim();
+    const name = canonicalFaceName((printed ? printed[1]! : rest).trim());
     if (!name) continue;
     const print: PrintHint | undefined = printed
       ? { set: printed[2]!.toUpperCase(), ...(printed[3] ? { number: printed[3] } : {}) }
