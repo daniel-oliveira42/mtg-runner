@@ -14014,6 +14014,19 @@ body.is-table-dragging .card-counters {
   max-height: min(760px, 90vh);
 }
 
+/* outside the scrolling body, so the set search stays put while the grid scrolls */
+.printpicker__search {
+  flex: none;
+  padding: var(--sp-4) var(--sp-4) 0;
+}
+
+.printpicker__count {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
 .printpicker__body {
   padding: var(--sp-4);
   overflow-y: auto;
@@ -14071,8 +14084,28 @@ body.is-table-dragging .card-counters {
 }
 
 .printpicker__label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   font-size: var(--fs-xs);
+  line-height: 1.25;
   text-align: center;
+}
+
+.printpicker__set {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--text);
+}
+
+.printpicker__option.is-picked .printpicker__set {
+  color: var(--gold-1);
+}
+
+.printpicker__code {
+  white-space: nowrap;
 }
 
 /* the crown on a card that can actually lead stays lit */

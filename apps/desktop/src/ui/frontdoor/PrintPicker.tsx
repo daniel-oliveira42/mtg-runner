@@ -2,14 +2,16 @@ import { tr } from '../../i18n';
 /**
  * Picking the printing a workshop card wears. The printings come straight
  * from Scryfall in the browser; the choice lives on the deck's list line, so
- * nothing about it is stored anywhere but the deck itself.
+ * nothing about it is stored anywhere but the deck itself. A search field on
+ * top narrows the grid to a set — by name, code or year — for cards printed
+ * in dozens of sets.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, X } from 'lucide-react';
+import { Loader2, Search, X } from 'lucide-react';
 import type { PrintHint } from '@mtg-runner/cards/decklist';
 import { samePrint } from '../../game/deckBuild';
-import { scryfall, type CardPrinting } from '../../game/scryfallClient';
+import { filterPrintings, scryfall, type CardPrinting } from '../../game/scryfallClient';
 import { Icon } from '../Icon';
 
 export function PrintPicker({
@@ -25,28 +27,44 @@ export function PrintPicker({
   onClose: () => void;
 }) {
   const [printings, setPrintings] = useState<CardPrinting[] | null>(null);
+  /** a basic land arrives page by page; the grid shows what came while the rest loads */
+  const [complete, setComplete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => (printings ? filterPrintings(printings, query) : null), [printings, query]);
+  const filtering = query.trim().length > 0;
 
   useEffect(() => {
     let live = true;
     scryfall
-      .prints(name)
+      .prints(name, (soFar) => {
+        if (live) setPrintings(soFar);
+      })
       .then((p) => {
         if (live) setPrintings(p);
       })
       .catch((e: unknown) => {
         if (live) setError(e instanceof Error ? e.message : tr("A busca falhou."));
+      })
+      .finally(() => {
+        if (live) setComplete(true);
       });
     return () => {
       live = false;
     };
   }, [name]);
 
+  // Esc clears the search first, then closes; read through a ref so the
+  // listener isn't re-attached on every keystroke
+  const queryRef = useRef(query);
+  queryRef.current = query;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
-      onClose();
+      e.preventDefault();
+      if (queryRef.current) setQuery('');
+      else onClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -63,6 +81,29 @@ export function PrintPicker({
             <Icon icon={X} size={14} />
           </button>
         </div>
+        <div className="printpicker__search">
+          <label className="builder__query">
+            <Icon icon={Search} size={14} />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={tr("Buscar coleção: nome, código ou ano")}
+              aria-label={tr("Buscar coleção: nome, código ou ano")}
+              autoFocus
+            />
+            {printings && filtering ? (
+              <span className="printpicker__count" aria-live="polite">
+                {shown?.length ?? 0}/{printings.length}
+              </span>
+            ) : null}
+            {printings && !complete ? (
+              <span title={tr("Buscando impressões…")}>
+                <Icon icon={Loader2} size={14} className="builder__spin" />
+              </span>
+            ) : null}
+          </label>
+        </div>
         <div className="printpicker__body">
           {error ? <p className="builder__error">{error}</p> : null}
           {!printings && !error ? (
@@ -70,11 +111,15 @@ export function PrintPicker({
               <Icon icon={Loader2} size={14} className="builder__spin" /> {tr("Buscando impressões…")}
             </p>
           ) : null}
-          {printings && printings.length === 0 ? <p className="printpicker__status">{tr("Nenhuma impressão em papel encontrada.")}</p> : null}
-          {printings && printings.length > 0 ? (
+          {printings && complete && printings.length === 0 ? <p className="printpicker__status">{tr("Nenhuma impressão em papel encontrada.")}</p> : null}
+          {printings && printings.length > 0 && shown?.length === 0 ? (
+            <p className="printpicker__status">{complete ? tr("Nenhuma arte nessa coleção.") : tr("Buscando impressões…")}</p>
+          ) : null}
+          {shown && shown.length > 0 ? (
             <div className="printpicker__grid">
-              {printings.map((p) => {
+              {shown.map((p) => {
                 const picked = samePrint(current, p);
+                const year = p.released?.slice(0, 4);
                 return (
                   <button
                     key={`${p.set}/${p.number}`}
@@ -82,11 +127,15 @@ export function PrintPicker({
                     className={`printpicker__option${picked ? ' is-picked' : ''}`}
                     onClick={() => onPick(p)}
                     aria-pressed={picked}
-                    title={`${p.setName}${p.released ? ` · ${p.released.slice(0, 4)}` : ''}`}
+                    title={`${p.setName}${year ? ` · ${year}` : ''}`}
                   >
                     <img src={p.image} alt="" loading="lazy" decoding="async" draggable={false} />
                     <span className="printpicker__label">
-                      {p.set} {p.number}
+                      <span className="printpicker__set">{p.setName}</span>
+                      <span className="printpicker__code">
+                        {p.set} {p.number}
+                        {year ? ` · ${year}` : ''}
+                      </span>
                     </span>
                   </button>
                 );

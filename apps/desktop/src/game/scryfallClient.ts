@@ -16,6 +16,11 @@ const SPACING_MS = 100;
 const TIMEOUT_MS = 8_000;
 /** `/cards/collection` takes at most 75 identifiers per request */
 const COLLECTION_BATCH = 75;
+/**
+ * A search page holds 175 cards; a basic land has several hundred paper
+ * printings, so the art picker follows `next_page` — up to this many pages.
+ */
+const MAX_PRINT_PAGES = 10;
 
 interface ScryfallFace {
   name: string;
@@ -96,6 +101,19 @@ export function toPrinting(card: ScryfallCard): CardPrinting | null {
   };
 }
 
+/**
+ * The art picker's set search: every word of the query has to show up in the
+ * set's name, its code or the year it came out. Order is kept (newest first).
+ */
+export function filterPrintings(printings: readonly CardPrinting[], query: string): CardPrinting[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [...printings];
+  return printings.filter((p) => {
+    const haystack = `${p.setName} ${p.set} ${p.released?.slice(0, 4) ?? ''}`.toLowerCase();
+    return words.every((w) => haystack.includes(w));
+  });
+}
+
 /** A card the list holds: its name, and the printing its line names when it names one. */
 export interface CollectionRequest {
   name: string;
@@ -130,8 +148,12 @@ export interface ScryfallClient {
    * Scryfall doesn't know the printing); names Scryfall doesn't know come back in `missing`.
    */
   collection(cards: readonly (string | CollectionRequest)[]): Promise<{ found: CardMeta[]; missing: string[] }>;
-  /** every paper printing of a card, newest first: what the art picker offers */
-  prints(name: string): Promise<CardPrinting[]>;
+  /**
+   * every paper printing of a card, newest first: what the art picker offers.
+   * A basic land spans several search pages; `onPage` sees the list grow while
+   * the rest loads. A later page that fails keeps what came (and asks again next time).
+   */
+  prints(name: string, onPage?: (soFar: CardPrinting[]) => void): Promise<CardPrinting[]>;
 }
 
 /** The query actually sent: `id<=` keeps results inside the commander's colors, `game:paper` drops digital-only cards. */
@@ -179,6 +201,34 @@ export function createScryfallClient(fetchImpl: typeof fetch = (...a) => fetch(.
     cache.set(key, p);
     p.catch(() => cache.delete(key));
     return p;
+  }
+
+  /** printings of a card still loading, and who watches the list grow */
+  const printsLoading = new Map<string, { soFar: CardPrinting[]; listeners: Set<(soFar: CardPrinting[]) => void> }>();
+
+  async function loadPrints(url: string): Promise<CardPrinting[]> {
+    const progress = { soFar: [] as CardPrinting[], listeners: new Set<(soFar: CardPrinting[]) => void>() };
+    printsLoading.set(url, progress);
+    try {
+      let next: string | undefined = url;
+      for (let page = 0; next && page < MAX_PRINT_PAGES; page++) {
+        let body: { data?: ScryfallCard[]; has_more?: boolean; next_page?: string };
+        try {
+          body = await request(next);
+        } catch (e) {
+          if (!progress.soFar.length) throw e;
+          // keep the pages that came; the next open asks again
+          cache.delete(url);
+          break;
+        }
+        progress.soFar = [...progress.soFar, ...(body.data ?? []).flatMap((c) => toPrinting(c) ?? [])];
+        next = body.has_more ? body.next_page : undefined;
+        if (next) for (const listener of progress.listeners) listener(progress.soFar);
+      }
+      return progress.soFar;
+    } finally {
+      printsLoading.delete(url);
+    }
   }
 
   return {
@@ -242,14 +292,17 @@ export function createScryfallClient(fetchImpl: typeof fetch = (...a) => fetch(.
       return { found, missing };
     },
 
-    prints(name) {
+    prints(name, onPage) {
       // `!"…"` is an exact name; a front face alone matches its double-faced card
       const q = `!"${name.replace(/"/g, '')}" game:paper`;
       const url = `${API}/cards/search?unique=prints&order=released&dir=desc&q=${encodeURIComponent(q)}`;
-      return cached(url, async () => {
-        const body = await request<{ data?: ScryfallCard[] }>(url);
-        return (body.data ?? []).flatMap((c) => toPrinting(c) ?? []);
-      });
+      const loading = cached(url, () => loadPrints(url));
+      const progress = printsLoading.get(url);
+      // already loaded, or nobody watching: the whole list at once
+      if (!onPage || !progress) return loading;
+      progress.listeners.add(onPage);
+      if (progress.soFar.length) onPage(progress.soFar);
+      return loading.finally(() => progress.listeners.delete(onPage));
     },
   };
 }
