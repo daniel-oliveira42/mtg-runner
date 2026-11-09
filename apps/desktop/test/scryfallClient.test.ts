@@ -4,7 +4,7 @@
  * network in tests. Card names are invented.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { createScryfallClient, searchQuery, toMeta, type ScryfallCard } from '../src/game/scryfallClient';
+import { createScryfallClient, filterPrintings, searchQuery, toMeta, type CardPrinting, type ScryfallCard } from '../src/game/scryfallClient';
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
@@ -147,5 +147,92 @@ describe('printings', () => {
     });
     const client = createScryfallClient(fetchImpl as unknown as typeof fetch, () => 0);
     expect(await client.prints('Quiet Orb')).toEqual([{ set: 'ABC', number: '12', setName: 'Alpha Bravo', released: '2024-01-01', image: 'https://img/x.jpg' }]);
+  });
+
+  it('prints follows next_page, so a card printed in hundreds of sets shows them all', async () => {
+    const img = { normal: 'https://img/x.jpg' };
+    const urls: string[] = [];
+    const fetchImpl = vi.fn(async (url: string) => {
+      urls.push(url);
+      if (url === 'https://api.scryfall.com/page2') {
+        return ok({ has_more: false, data: [{ name: 'Quiet Orb', set: 'old', set_name: 'Old Echo', collector_number: '1', image_uris: img }] });
+      }
+      return ok({
+        has_more: true,
+        next_page: 'https://api.scryfall.com/page2',
+        data: [{ name: 'Quiet Orb', set: 'new', set_name: 'New Dawn', collector_number: '9', image_uris: img }],
+      });
+    });
+    const client = createScryfallClient(fetchImpl as unknown as typeof fetch, () => 0);
+    expect((await client.prints('Quiet Orb')).map((p) => p.set)).toEqual(['NEW', 'OLD']);
+    expect(urls).toHaveLength(2);
+    // the whole card is one cached answer
+    await client.prints('Quiet Orb');
+    expect(urls).toHaveLength(2);
+  });
+
+  it('prints shows each page while the rest loads', async () => {
+    const img = { normal: 'https://img/x.jpg' };
+    const fetchImpl = vi.fn(async (url: string) =>
+      url.endsWith('/page2')
+        ? ok({ has_more: false, data: [{ name: 'Quiet Orb', set: 'old', collector_number: '1', image_uris: img }] })
+        : ok({ has_more: true, next_page: 'https://api.scryfall.com/page2', data: [{ name: 'Quiet Orb', set: 'new', collector_number: '9', image_uris: img }] }),
+    );
+    const client = createScryfallClient(fetchImpl as unknown as typeof fetch, () => 0);
+    const seen: string[][] = [];
+    const all = await client.prints('Quiet Orb', (soFar) => seen.push(soFar.map((p) => p.set)));
+    expect(seen).toEqual([['NEW']]);
+    expect(all.map((p) => p.set)).toEqual(['NEW', 'OLD']);
+  });
+
+  it('prints keeps the pages that came when a later one fails, and asks again next time', async () => {
+    const img = { normal: 'https://img/x.jpg' };
+    let page2Fails = true;
+    const fetchImpl = vi.fn(async (url: string) => {
+      if (url.endsWith('/page2')) {
+        return page2Fails ? new Response('', { status: 500 }) : ok({ has_more: false, data: [{ name: 'Quiet Orb', set: 'old', collector_number: '1', image_uris: img }] });
+      }
+      return ok({ has_more: true, next_page: 'https://api.scryfall.com/page2', data: [{ name: 'Quiet Orb', set: 'new', collector_number: '9', image_uris: img }] });
+    });
+    const client = createScryfallClient(fetchImpl as unknown as typeof fetch, () => 0);
+    expect((await client.prints('Quiet Orb')).map((p) => p.set)).toEqual(['NEW']);
+    page2Fails = false;
+    expect((await client.prints('Quiet Orb')).map((p) => p.set)).toEqual(['NEW', 'OLD']);
+  });
+});
+
+describe('filterPrintings', () => {
+  const print = (set: string, setName: string, released?: string): CardPrinting => ({
+    set,
+    number: '1',
+    setName,
+    ...(released ? { released } : {}),
+    image: 'https://img/x.jpg',
+  });
+  const all = [
+    print('ABM', 'Alpha Bravo Masters', '2023-08-04'),
+    print('ABM2', 'Alpha Bravo Masters Extras', '2023-08-04'),
+    print('XLD', 'Xylo Drop', '2021-03-01'),
+    print('CDE', 'Charlie Delta', '2021-06-18'),
+    print('OLD', 'Old Echo'),
+  ];
+  const sets = (q: string) => filterPrintings(all, q).map((p) => p.set);
+
+  it('matches part of the set name, ignoring case', () => {
+    expect(sets('bravo mast')).toEqual(['ABM', 'ABM2']);
+  });
+
+  it('matches the set code and the year', () => {
+    expect(sets('xld')).toEqual(['XLD']);
+    expect(sets('2021')).toEqual(['XLD', 'CDE']);
+  });
+
+  it('needs every word to match', () => {
+    expect(sets('drop 2021')).toEqual(['XLD']);
+    expect(sets('drop 2023')).toEqual([]);
+  });
+
+  it('an empty query keeps everything, in order', () => {
+    expect(sets('  ')).toEqual(['ABM', 'ABM2', 'XLD', 'CDE', 'OLD']);
   });
 });

@@ -1158,6 +1158,8 @@ export const en = {
   "Arte de {0}": "{0} art",
   "Buscando impressões…": "Looking up printings…",
   "Nenhuma impressão em papel encontrada.": "No paper printings found.",
+  "Buscar coleção: nome, código ou ano": "Search set: name, code or year",
+  "Nenhuma arte nessa coleção.": "No art from that set.",
   "Escolher arte": "Choose art",
   "Escolher arte de {0}": "Choose art for {0}",
   "Nada encontrado.": "Nothing found.",

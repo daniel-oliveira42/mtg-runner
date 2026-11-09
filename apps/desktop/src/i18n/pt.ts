@@ -1167,6 +1167,8 @@ export const pt: Record<keyof typeof en, string> = {
   "Arte de {0}": "Arte de {0}",
   "Buscando impressões…": "Buscando impressões…",
   "Nenhuma impressão em papel encontrada.": "Nenhuma impressão em papel encontrada.",
+  "Buscar coleção: nome, código ou ano": "Buscar coleção: nome, código ou ano",
+  "Nenhuma arte nessa coleção.": "Nenhuma arte nessa coleção.",
   "Escolher arte": "Escolher arte",
   "Escolher arte de {0}": "Escolher arte de {0}",
   "Nada encontrado.": "Nada encontrado.",
