@@ -24,4 +24,16 @@ describe('classic table', () => {
     expect(classicSeatGrid(3, 1)).toEqual({ columns: 3, rows: 1, seats: [1, 2, 0] });
     expect(classicSeatGrid(4, 2)).toEqual({ columns: 2, rows: 2, seats: [3, 0, 2, 1] });
   });
+
+  it('lays out only the seats left once an eliminated one is hidden', () => {
+    expect(classicSeatGrid(4, 2, new Set([0]))).toEqual({ columns: 3, rows: 1, seats: [2, 3, 1] });
+    expect(classicSeatGrid(4, 0, new Set([1, 3]))).toEqual({ columns: 1, rows: 2, seats: [2, 0] });
+    expect(classicSeatGrid(3, 0, new Set([1, 2]))).toEqual({ columns: 1, rows: 1, seats: [0] });
+  });
+});
+
+describe('hidden strips', () => {
+  it('drops a hidden seat from the strips', () => {
+    expect(tableSeatLayout(4, 2, new Set([0])).opponents).toEqual([3, 1]);
+  });
 });

@@ -15126,3 +15126,28 @@ body.is-table-dragging .card-counters {
   .rules-hint__pill { width: 22px; padding: 0; justify-content: center; }
   .rules-hint__short { display: none; }
 }
+
+/* an eliminated seat's "take it off my table" (only this viewer's screen) */
+.playerbar__hide {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent);
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.playerbar__hide:hover,
+.playerbar__hide:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, var(--danger) 25%, transparent);
+}
+.topbar__unhide {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
