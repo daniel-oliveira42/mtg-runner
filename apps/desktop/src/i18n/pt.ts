@@ -539,7 +539,7 @@ export const pt: Record<keyof typeof en, string> = {
   "Seu comandante": "Seu comandante",
   "Seu grimório está vazio": "Seu grimório está vazio",
   "Seu nome": "Seu nome",
-  "Seu turno — jogue à mão; F6 passa o turno": "Seu turno. Jogue manualmente e pressione F6 para passar.",
+  "Seu turno — jogue à mão; F6 passa o turno": "Seu turno, ao terminar, pressione F6 para passar!",
   "Shift+Espaço": "Shift+Espaço",
   "Shift+Espaço / F6": "Shift+Espaço / F6",
   "Sim": "Sim",

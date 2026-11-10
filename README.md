@@ -133,4 +133,21 @@ pnpm --filter @mtg-runner/edge exec wrangler secret put RELEASE_SECRET
 
 ## Git flow
 
-`develop` é staging. `main` só recebe snapshot de release. Feature branch nasce de `develop`. `pnpm typecheck && pnpm test` antes do PR. Com checks verdes, o merge para `develop` é automático.
+`develop` é staging. `main` só recebe snapshot de release. Feature branch nasce de `develop`. Rode `pnpm typecheck && pnpm test` antes do PR.
+
+**O merge para `develop` ainda é manual.** Aguarde o job `check` do CI (typecheck + testes) e o check do Cloudflare Pages passarem no commit mais recente e então faça o merge pelo GitHub. Os jobs `edge-paths`, `deploy-edge` e `announce` são exclusivos do push em `develop`; ficarem pulados no PR é esperado. Depois do merge, o push dispara o deploy e o anúncio conforme as condições do workflow.
+
+### Por que CI verde não faz o merge
+
+O workflow `.github/workflows/ci.yml` valida PRs e publica pushes em `develop`; ele não contém uma etapa de merge. Na verificação de 10/11/2026, o GitHub retornou `allow_auto_merge: false`, e as APIs de proteção de branch e rulesets responderam 403 pedindo upgrade para GitHub Pro ou mudança de visibilidade. A afirmação anterior de que o merge já era automático estava incorreta.
+
+O [auto-merge nativo do GitHub](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/automatically-merging-a-pull-request) em repositórios privados requer GitHub Pro, Team ou Enterprise. Habilitar a opção no repositório também não agenda todos os PRs automaticamente: é preciso ativá-la em cada PR.
+
+### Como habilitar o auto-merge nativo
+
+1. Para manter este repositório privado, use um plano compatível com auto-merge e proteção de branch.
+2. Em Settings → General → Pull Requests, habilite **Allow auto-merge**.
+3. Configure a proteção de `develop` para exigir o check `check` do workflow CI e, se a publicação de preview também deve bloquear o merge, `Cloudflare Pages`. Não exija os jobs exclusivos de push. Antes de aplicar a proteção, adapte ou permita explicitamente o push do job `announce`, que hoje grava o changelog direto em `develop`; bloquear esse push quebra essa atualização.
+4. Em cada PR pronto para `develop`, selecione **Enable auto-merge**, ou execute `gh pr merge <numero> --auto --merge`. Confira no PR que o agendamento ficou ativo. Conflitos, reviews e checks exigidos ainda podem bloquear o merge. PR para `main` continua sendo uma decisão de release.
+
+Sem mudar de plano, é possível implementar uma automação própria via Actions, mas ela ainda não existe neste projeto. Ela precisa conferir os checks do commit atual e preservar o disparo do deploy: [eventos gerados pelo `GITHUB_TOKEN` normalmente não iniciam novos workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). Só acrescentar um comando de merge com esse token pode deixar o CI de push, o deploy do edge e o anúncio sem executar.
