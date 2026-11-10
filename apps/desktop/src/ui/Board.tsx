@@ -12,7 +12,7 @@ import { HorizontalScroll } from './HorizontalScroll';
 import { motion } from 'motion/react';
 import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { hidesFace, MANA_TYPES, type CardDefinition, type CardId, type ObjectId, type ObjectView, type PlayerView, type Seat } from '@mtg-runner/engine';
-import { ArrowRight, Award, Ban, Castle, Crown, GripVertical, Link, RotateCw, Sparkles, StickyNote, TriangleAlert, X, Zap } from 'lucide-react';
+import { ArrowRight, Award, Ban, Castle, Crown, EyeOff, GripVertical, Link, RotateCw, Sparkles, StickyNote, TriangleAlert, X, Zap } from 'lucide-react';
 import { PLAYER_COUNTER_ICON } from './playerCounters';
 import { CardBox, HiddenBox } from './CardBox';
 import { artOf } from '../game/setup';
@@ -1032,6 +1032,7 @@ export function PlayerBar({
   onRemoveEmblem,
   onCommanderDamage,
   away,
+  onHide,
   seatTools,
   variant,
   commander,
@@ -1051,6 +1052,8 @@ export function PlayerBar({
   /** the hand-played table: commander damage this seat took, adjusted by hand */
   onCommanderDamage?: CommanderDamageAdjust;
   away?: boolean;
+  /** an eliminated seat: take it off this viewer's table to free the room */
+  onHide?: () => void;
   /** your own seat's quick actions at the hand-played table */
   seatTools?: ReactNode;
   /** an opponent's strip (OpponentStrip.tsx): one tight line, and the untapped mana is the land chip's, not the bar's */
@@ -1242,6 +1245,20 @@ export function PlayerBar({
         <span className="playerbar__cues">
           {away && <span className="playerbar__seal playerbar__seal--away">{tr("ausente")}</span>}
           {p.lost && <span className="playerbar__seal playerbar__seal--lost">{tr("Perdeu")}</span>}
+          {p.lost && onHide && (
+            <button
+              type="button"
+              className="playerbar__hide"
+              title={tr("Tirar {0} da mesa — só na sua tela", [p.name])}
+              aria-label={tr("Tirar {0} da mesa — só na sua tela", [p.name])}
+              onClick={(e) => {
+                e.stopPropagation();
+                onHide();
+              }}
+            >
+              <Icon icon={EyeOff} size={12} />
+            </button>
+          )}
         </span>
       )}
       <PlayerTimers timing={view.timing} seat={seat} name={p.name} />

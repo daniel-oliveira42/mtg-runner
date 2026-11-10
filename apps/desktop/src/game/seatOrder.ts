@@ -9,6 +9,8 @@
  */
 import type { Seat } from '@mtg-runner/engine';
 
+const NONE: ReadonlySet<Seat> = new Set();
+
 export function clockwiseOpponents(nSeats: number, youSeat: Seat): Seat[] {
   return Array.from({ length: nSeats - 1 }, (_, i) => ((youSeat + 1 + i) % nSeats) as Seat);
 }
@@ -17,12 +19,14 @@ export function clockwiseOpponents(nSeats: number, youSeat: Seat): Seat[] {
  * The classic table: every seat, you included, is one equal-size quadrant of
  * the same grid (ADR-023) — 2 seats: two rows; 3 seats: one row; 4 seats: 2x2.
  * You sit at the start of the last row: the leftmost seat, and with 4 seats
- * the bottom one.
+ * the bottom one. `hidden` seats (an eliminated player the viewer put away)
+ * leave the grid, and it is laid out for the seats that remain.
  */
-export function classicSeatGrid(nSeats: number, youSeat: Seat) {
-  const opponents = clockwiseOpponents(nSeats, youSeat);
-  const columns = nSeats === 4 ? 2 : nSeats === 2 ? 1 : nSeats;
-  const rows = nSeats === 4 || nSeats === 2 ? 2 : 1;
+export function classicSeatGrid(nSeats: number, youSeat: Seat, hidden: ReadonlySet<Seat> = NONE) {
+  const opponents = clockwiseOpponents(nSeats, youSeat).filter((s) => !hidden.has(s));
+  const shown = opponents.length + 1;
+  const columns = shown === 4 ? 2 : shown === 2 ? 1 : shown;
+  const rows = shown === 4 || shown === 2 ? 2 : 1;
   const youIndex = (rows - 1) * columns;
   const seats = [...opponents.slice(0, youIndex), youSeat, ...opponents.slice(youIndex)];
   return { columns, rows, seats };
@@ -32,8 +36,9 @@ export function classicSeatGrid(nSeats: number, youSeat: Seat) {
  * "Your field + strips" (polimento §4.1): every opponent is one strip across
  * the top, left to right in turn order after you, and your board takes the
  * rest of the body. With two players the one strip is the whole width.
+ * `hidden` seats get no strip.
  */
-export function tableSeatLayout(nSeats: number, youSeat: Seat) {
-  const opponents = clockwiseOpponents(nSeats, youSeat);
+export function tableSeatLayout(nSeats: number, youSeat: Seat, hidden: ReadonlySet<Seat> = NONE) {
+  const opponents = clockwiseOpponents(nSeats, youSeat).filter((s) => !hidden.has(s));
   return { opponents, strips: opponents.length, you: youSeat };
 }

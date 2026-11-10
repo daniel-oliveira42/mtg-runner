@@ -1841,4 +1841,8 @@ export const en = {
   "Esperando {0} de {1}": "Waiting for {0} of {1}",
   "Esperando mais alguém": "Waiting for someone else",
   "Esperando os decks": "Waiting for decks",
+  "Tirar {0} da mesa — só na sua tela": "Take {0} off the table — only on your screen",
+  "Voltar com {0} para a mesa": "Bring {0} back to the table",
+  "1 eliminado fora da mesa": "1 eliminated player off the table",
+  "{0} eliminados fora da mesa": "{0} eliminated players off the table",
 } as const;

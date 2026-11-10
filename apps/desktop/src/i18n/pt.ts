@@ -1842,4 +1842,8 @@ export const pt: Record<keyof typeof en, string> = {
   "Esperando {0} de {1}": "Esperando {0} de {1}",
   "Esperando mais alguém": "Esperando mais alguém",
   "Esperando os decks": "Esperando os decks",
+  "Tirar {0} da mesa — só na sua tela": "Tirar {0} da mesa — só na sua tela",
+  "Voltar com {0} para a mesa": "Voltar com {0} para a mesa",
+  "1 eliminado fora da mesa": "1 eliminado fora da mesa",
+  "{0} eliminados fora da mesa": "{0} eliminados fora da mesa",
 };

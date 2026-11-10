@@ -141,7 +141,7 @@ import { useTableGestures } from './useTableGestures';
 import { MarksDock, TableDragLayer, TableMarkArrows } from './TableDragLayer';
 import { batchOutcome, selectionMenu } from './tableGestures';
 import { isDraggableAttachment, type AttachmentDrag } from './attachmentDrag';
-import { BookOpen, Play, RotateCcw } from 'lucide-react';
+import { BookOpen, Eye, Play, RotateCcw } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { DieStage } from './dice/DieStage';
 import type { DieSides } from './dice/dieLabels';
@@ -452,6 +452,8 @@ export function Table({
   // the end-of-game screen shows once per ending; "Ver a mesa" hides it until a restart
   const over = !!view?.over;
   const [overDismissed, setOverDismissed] = useState(false);
+  // eliminated seats this viewer took off the table — local, nobody else's view changes
+  const [hiddenOut, setHiddenOut] = useState<ReadonlySet<Seat>>(new Set());
   /** the decision id the player tucked into a PromptPill */
   const [minimizedFor, setMinimizedFor] = useState<number | null>(null);
   useEffect(() => {
@@ -572,8 +574,11 @@ export function Table({
         : null;
   const active = view.players[view.turn.active]?.name ?? '';
   const nSeats = view.players.length;
-  const { opponents } = tableSeatLayout(nSeats, youSeat);
-  const classic = classicSeatGrid(nSeats, youSeat);
+  // only a seat still out stays hidden: a new game brings everyone back
+  const hidden: ReadonlySet<Seat> = new Set([...hiddenOut].filter((s) => s !== youSeat && view.players[s]?.lost));
+  const hideSeat = (seat: Seat) => setHiddenOut((cur) => new Set([...cur, seat]));
+  const { opponents } = tableSeatLayout(nSeats, youSeat, hidden);
+  const classic = classicSeatGrid(nSeats, youSeat, hidden);
   const onCombatPointerDown = onBlockPointerDown ?? onAttackPointerDown;
   const onBodyPointerDown = (e: ReactPointerEvent) => {
     onCombatPointerDown?.(e);
@@ -612,6 +617,7 @@ export function Table({
     landsAbove: seat === youSeat && settings.landsPosition === 'acima',
     openField: settings.permanentsDisplay === 'visiveis',
     onLookLibrary: seat !== youSeat && canLookOtherLibrary(view, youSeat, seat, connected) ? () => setLibraryAccess(seat) : undefined,
+    onHide: seat !== youSeat && view.players[seat]?.lost && vista.kind === 'mesa' ? () => hideSeat(seat) : undefined,
   });
   // The strip's overflow button opens its seat; invoking it again returns to the table.
   const focusSeat = (seat: Seat) => {
@@ -684,6 +690,17 @@ export function Table({
             livePlacement === null && !keepDock && prompt && <span className="topbar__status">{prompt}</span>
           )}
           {minimized && snapshot.pending && prompt && <PromptPill pending={snapshot.pending} hue={youSeat} onRestore={() => setMinimizedFor(null)} />}
+          {hidden.size > 0 && vista.kind === 'mesa' && (
+            <button
+              type="button"
+              className="btn-ghost topbar__unhide"
+              title={tr("Voltar com {0} para a mesa", [[...hidden].map((s) => view.players[s]?.name).join(', ')])}
+              onClick={() => setHiddenOut(new Set())}
+            >
+              <Icon icon={Eye} size={13} />
+              {hidden.size === 1 ? tr("1 eliminado fora da mesa") : tr("{0} eliminados fora da mesa", [hidden.size])}
+            </button>
+          )}
           <LookingChip view={view} you={youSeat} />
           {snapshot.queued > 0 && (
             <button type="button" className="topbar__queue" onClick={() => table.flush()} title={tr("Pular as animações enfileiradas (F)")}>
@@ -1116,6 +1133,8 @@ interface SeatPanelProps {
   openField?: boolean;
   /** another player's library chip opens the looks you may take at it (table mode) */
   onLookLibrary?: () => void;
+  /** an eliminated opponent: take their seat off your table */
+  onHide?: () => void;
 }
 
 /**
@@ -1135,6 +1154,7 @@ function SeatBar({
   shuffling,
   variant,
   onLookLibrary,
+  onHide,
 }: SeatPanelProps & { variant?: 'strip' }) {
   return (
     <PlayerBar
@@ -1158,6 +1178,7 @@ function SeatBar({
           : undefined
       }
       away={away}
+      onHide={onHide}
       variant={variant}
       commander={you ? undefined : <OpponentCommander {...zones} seat={seat} />}
       zoneChips={you ? undefined : <OpponentZoneChips {...zones} seat={seat} shuffling={shuffling} onLookLibrary={onLookLibrary} />}
