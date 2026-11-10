@@ -19,6 +19,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 CORS_ORIGINS = "https://mtg-runner.pages.dev,*.mtg-runner.pages.dev,http://localhost:1420,http://127.0.0.1:1420"
+BETA_TESTING_OPEN = "true"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -27,6 +28,10 @@ class_name = "Room"
 [[durable_objects.bindings]]
 name = "LIMITER"
 class_name = "Limiter"
+
+[[durable_objects.bindings]]
+name = "BETA_HONORS"
+class_name = "BetaHonors"
 
 # V1.4 I1 (ADR-054): online decklist import resolves names against D1 (Workers
 # can't run node:sqlite, and data/cards.sqlite is too big for the Worker bundle).
@@ -46,6 +51,10 @@ new_sqlite_classes = ["Room"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Limiter"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["BetaHonors"]
 
 # The vote tally cron (ADR-047) is gone. An empty list is what makes
 # `wrangler deploy` remove the schedule; leaving [triggers] out keeps it.

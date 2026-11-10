@@ -14,6 +14,8 @@
  *
  * The commit this script makes carries `[skip announce]`, which the CI job
  * checks for before running — otherwise the push would retrigger itself.
+ * Individual subjects carrying this marker are also omitted by classifyNotes,
+ * so a deliberately silent change stays out of future replayed ranges.
  *
  * "Since" for both the Discord/GitHub sweep and the git log range is the date
  * of the previous changelog entry — no separate state store, the changelog
@@ -61,6 +63,8 @@ export function classifyNotes(subjects: string[]): { highlights: string[]; fixes
   const highlights: string[] = [];
   const fixes: string[] = [];
   for (const subject of subjects) {
+    // A silent change must stay silent even if a later run replays its commit range.
+    if (/\[skip announce\]/i.test(subject)) continue;
     const m = CONVENTIONAL_RE.exec(subject);
     if (!m) continue;
     const [, type, rest] = m;
