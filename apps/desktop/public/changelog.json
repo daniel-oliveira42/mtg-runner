@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.131+7986857",
+    "date": "2026-11-10T01:43:04.636Z",
+    "highlights": [
+      "Dá para tirar da mesa um jogador eliminado e liberar espaço para os outros"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.130+95fa93c",
     "date": "2026-11-09T18:53:40.066Z",
     "highlights": [
@@ -249,14 +257,6 @@
     "highlights": [],
     "fixes": [
       "Carta sem arte disponível mostra nome, custo e tipo em vez de imagem quebrada, e tenta carregar de novo"
-    ]
-  },
-  {
-    "version": "0.0.101+6f54677",
-    "date": "2026-10-20T23:35:26.156Z",
-    "highlights": [],
-    "fixes": [
-      "Ajuda e tutorial da mesa manual com os gestos certos, deck sem contagem de automatizadas, Principal 1 e 2 e Zona de comando"
     ]
   }
 ]
