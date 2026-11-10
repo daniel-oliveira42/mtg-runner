@@ -749,19 +749,21 @@ export function Table({
             ))}
           </div>
         ) : vista.kind === 'mesa' ? (
-          <div className="seats seats--strips seats--compact" style={{ '--strips': opponents.length } as CSSProperties}>
-            <div className="opp-strips">
-              {opponents.map((seat) => (
-                <OpponentStrip
-                  key={seat}
-                  zones={zones}
-                  seat={seat}
-                  bar={<SeatBar {...seatProps(seat)} variant="strip" />}
-                  cue={priorityCue(deciding, seat, false) === 'priority' ? <span className="seat__cue seat__cue--prio">{tr("Prioridade")}</span> : null}
-                  onFocus={onVista ? () => focusSeat(seat) : undefined}
-                />
-              ))}
-            </div>
+          <div className={`seats seats--strips seats--compact${opponents.length === 0 ? ' seats--alone' : ''}`} style={{ '--strips': opponents.length } as CSSProperties}>
+            {opponents.length > 0 && (
+              <div className="opp-strips">
+                {opponents.map((seat) => (
+                  <OpponentStrip
+                    key={seat}
+                    zones={zones}
+                    seat={seat}
+                    bar={<SeatBar {...seatProps(seat)} variant="strip" />}
+                    cue={priorityCue(deciding, seat, false) === 'priority' ? <span className="seat__cue seat__cue--prio">{tr("Prioridade")}</span> : null}
+                    onFocus={onVista ? () => focusSeat(seat) : undefined}
+                  />
+                ))}
+              </div>
+            )}
             <SeatPanel {...seatProps(youSeat)} />
           </div>
         ) : vista.kind === 'focus' ? (

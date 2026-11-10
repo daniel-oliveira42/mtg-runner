@@ -4,7 +4,8 @@ import { tr } from '../i18n';
  * card dealt until the game proper begins, your hand is fanned out big inside
  * the front-door frame, with keep/mulligan — or, after a mulligan, the cards
  * to put on the bottom — and a strip showing where every seat stands. The
- * hovered card's zoom + rules text sits beside the frame. The stage is fully
+ * hovered card's zoom + rules text sits beside the hand, or below on narrow
+ * screens. The stage fills the available screen and is fully
  * opaque and owns its own hover: nothing of the board shows or reacts behind it.
  *
  * It owns the mulligan/bottom decisions outright: usePrompt.tsx renders
@@ -167,7 +168,7 @@ export function OpeningHand({
         : tr("embaralhando e comprando");
 
   const n = hand.length;
-  const spread = n > 1 ? Math.min(5, 34 / (n - 1)) : 0;
+  const spread = n > 1 ? Math.min(3, 20 / (n - 1)) : 0;
 
   return (
     <div className="opening">
@@ -209,7 +210,7 @@ export function OpeningHand({
                 const isPinned = card.objectId === pinned?.objectId;
                 const choosable = !!bottom && bottom.candidates.includes(card.objectId);
                 const art = artOf(card.oracleId, card.faceIndex, card.printId);
-                const restY = Math.abs(offset) ** 2 * 2.2 + (isPicked ? 34 : 0) - (isPinned ? 18 : 0);
+                const restY = Math.abs(offset) ** 2 * 1.5 + (isPicked ? 26 : 0) - (isPinned ? 12 : 0);
                 return (
                   <motion.div
                     key={card.objectId}
@@ -236,9 +237,10 @@ export function OpeningHand({
                     aria-label={card.name}
                     onClick={() => toggle(card.objectId)}
                     onMouseEnter={() => { if (ready) setHoveredId(card.objectId); }}
+                    onFocus={() => { if (ready) setHoveredId(card.objectId); }}
                     initial={false}
                     animate={{ y: restY, rotate: offset * spread, scale: 1 }}
-                    whileHover={!ready || reduced ? undefined : { y: restY - 26, scale: 1.06 }}
+                    whileHover={!ready || reduced ? undefined : { y: restY - 18, scale: 1.04 }}
                     transition={{ duration: still ? 0 : fx.dur(0.16), delay: 0, ease: [0.2, 0.8, 0.2, 1] }}
                   >
                     <OpeningArt art={art} name={card.name} phase={displayed.phase} />
@@ -289,8 +291,7 @@ export function OpeningHand({
             })}
           </ul>
         </Frame>
-        {/* The slot takes its height from the hand's frame, never from the hovered card:
-            whatever the text, the stage doesn't move — long rules scroll inside. */}
+        {/* Both panels use the stage's height, never the hovered card's text. */}
         <div className="opening__side-slot" ref={sideSlot}>
           <Frame width="narrow" className="opening__side">
             <AnimatePresence initial={false}>

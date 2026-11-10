@@ -3380,6 +3380,16 @@ button:disabled {
   grid-template-rows: var(--strip-h) minmax(0, 1fr);
 }
 
+/* Goldfish and a table with every opponent hidden have no strip to reserve. */
+.seats--strips.seats--alone {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.seats--focus {
+  padding: 0;
+  gap: 0;
+}
+
 /* The classic table (Vista → "Mesa clássica"): every seat, yours included,
    one equal-size quadrant of the grid (ADR-023). 2 seats: two rows; 3: one
    row; 4: 2x2. */
@@ -3484,7 +3494,7 @@ button:disabled {
    player's controls and hand count in view while the cards move underneath. */
 .seats--classic .seat > .playerbar {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--seat-pad-y));
   flex: 0 0 auto;
 }
 
@@ -3656,7 +3666,8 @@ button:disabled {
   --band-pad-y: 16px;
   --band-pad-x: 20px;
   padding: var(--seat-pad-y) var(--seat-pad-x);
-  gap: 18px;
+  gap: 12px;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -6381,8 +6392,8 @@ button:disabled {
 
 /* ---------------------------------------------------------------- inspector */
 
-/* The card gets the sidebar's full width; the text under it scrolls, the card
-   never shrinks. Collapsed (inspector--collapsed) is a one-line strip so
+/* The preview fits the sidebar's remaining height and leaves readable rules
+   below it. Collapsed (inspector--collapsed) is a one-line strip so
    graveyard / exile / command take the rest of the sidebar. */
 .inspector {
   display: flex;
@@ -6391,10 +6402,11 @@ button:disabled {
   gap: 6px;
   padding: 10px;
   border-bottom: 1px solid var(--line);
-  /* the inspector owns whatever the seats below leave, and scrolls its text */
-  flex: 1 1 auto;
+  /* Only the rules scroll; the card and collapse control stay fully visible. */
+  flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
+  container-type: size;
+  overflow: hidden;
 }
 
 .inspector .card {
@@ -6412,6 +6424,7 @@ button:disabled {
 
 .inspector__chrome {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   width: 100%;
@@ -6431,6 +6444,7 @@ button:disabled {
 }
 
 .inspector--collapsed {
+  container-type: normal;
   flex: 0 0 auto;
   max-height: none;
   min-height: 0;
@@ -6663,13 +6677,18 @@ kbd {
 /* Over everything, but never in the way of the pointer: the card under the
    mouse keeps its hover while Alt is held. */
 .card-zoom {
+  --zoom-room: calc(100dvh - var(--topbar-h) - 56px);
+  --zoom-card-w: min(460px, 38vw, calc(var(--zoom-room) / 1.4));
+  --zoom-face-w: min(340px, calc((100vw - 76px) / 2), calc(var(--zoom-room) * 0.62 / 1.4));
   position: fixed;
-  top: 50%;
+  top: calc(50% + var(--topbar-h) / 2);
   z-index: 60;
   display: flex;
   align-items: flex-start;
   gap: 14px;
   padding: 14px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - var(--topbar-h) - 24px);
   background: #10131af2;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -6680,21 +6699,24 @@ kbd {
 }
 
 .card-zoom--left {
-  left: 24px;
+  left: 12px;
 }
 
 .card-zoom--right {
-  right: 24px;
+  right: 12px;
 }
 
 .card-zoom .card {
-  --w: min(460px, 34vw, calc(80vh / 1.4));
+  --w: var(--zoom-card-w);
   border-radius: 14px;
 }
 
 .card-zoom__text {
-  width: 280px;
-  max-height: calc(80vh);
+  flex: 1 1 280px;
+  min-width: 0;
+  width: clamp(100px, 24vw, 280px);
+  max-height: var(--zoom-room);
+  overflow-wrap: anywhere;
   font-size: 13px;
 }
 
@@ -6716,22 +6738,31 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(340px, 24vw, calc(56vh / 1.4));
+  min-width: 0;
+  width: var(--zoom-face-w);
 }
 
 .card-zoom--faces .card {
-  --w: min(340px, 24vw, calc(56vh / 1.4));
+  --w: var(--zoom-face-w);
 }
 
 .card-zoom--faces .card-zoom__text {
+  flex: 1;
   width: auto;
-  max-height: calc(80vh - min(340px, 24vw, calc(56vh / 1.4)) * 1.4);
+  max-height: calc(var(--zoom-room) - var(--zoom-face-w) * 1.4 - 10px);
   overflow: hidden;
 }
 
 .card-zoom__face--other {
-  padding-left: 14px;
-  border-left: 1px solid var(--line);
+  padding-left: 0;
+}
+
+.card-zoom__face--other::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -7px;
+  width: 1px;
+  background: var(--line);
 }
 
 .card-zoom__label {
@@ -6951,6 +6982,17 @@ kbd {
   border-radius: 6px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 24%, #0a0b10e6), #0a0b10b3 55%, #0a0b1000);
   box-shadow: inset 0 1px 0 #ffffff08;
+}
+
+/* The bar is the mat's top edge in every vista, including compact quadrants. */
+.seat > .playerbar {
+  flex: 0 0 auto;
+  margin-top: calc(-1 * var(--seat-pad-y));
+  border-radius: 4px 4px 0 0;
+}
+
+.seats--focus .seat > .playerbar {
+  border-radius: 0;
 }
 
 /* a gold filament along the bottom, fading out with the wash */
@@ -8870,6 +8912,7 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 .opening {
   top: var(--topbar-h);
   z-index: 50;
+  padding: 12px;
   /* opaque: only the mulligan shows, never the board underneath */
   background: radial-gradient(ellipse at center, #121722, #05070a);
 }
@@ -8879,28 +8922,47 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   margin: auto;
 }
 
-/* The hand and the hovered card's rules as twin frames, one stage, same height. */
+/* Fill the screen below the toolbar; card size follows both available axes. */
 .opening__stage {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 22vw, 360px);
   align-items: stretch;
-  gap: 22px;
+  gap: 12px;
   width: 100%;
-  max-width: 1290px;
-  margin: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  flex: 1;
 }
 
 .opening__stage .opening__frame {
-  flex: 1 1 980px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   min-width: 0;
+  min-height: 0;
   margin: 0;
-  container-type: inline-size;
+  padding: 18px;
 }
 
-/* The slot is in the row for its width only: its frame is pinned to the slot's
-   edges, so the row's height is always the hand frame's, whatever card is hovered. */
+.opening__frame .frame__head {
+  flex: none;
+  margin-bottom: 8px;
+}
+
+.opening__frame .frame__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The inspector never changes the stage's dimensions as cards change. */
 .opening__side-slot {
   position: relative;
-  flex: 0 0 288px;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
 }
 
 .opening__side.frame {
@@ -8930,10 +8992,11 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 .opening__detail-img {
   flex: none;
   align-self: center;
-  height: 62%;
+  height: min(55cqh, calc((100cqw - 38px) * 680 / 488));
   width: auto;
   max-width: 100%;
   aspect-ratio: 488 / 680;
+  object-fit: contain;
   border-radius: 12px;
   box-shadow:
     0 0 0 1px #000,
@@ -9063,12 +9126,6 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   border: 1px dashed rgba(216, 164, 74, 0.35);
   border-radius: 12px;
   background: radial-gradient(ellipse at center, rgba(216, 164, 74, 0.08), transparent 70%);
-}
-
-@media (max-width: 1100px) {
-  .opening__side {
-    display: none;
-  }
 }
 
 .firstplayer__winner {
@@ -9544,7 +9601,7 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 
 .opening__frame .frame__subtitle {
   line-height: 1.5;
-  min-height: 3em;
+  min-height: 1.5em;
 }
 
 .opening__frame .frame__title {
@@ -9556,7 +9613,8 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   justify-content: center;
   align-items: center;
   gap: 6px;
-  margin: -6px 0 6px;
+  min-height: 14px;
+  margin: 0;
   font-size: 11px;
   color: var(--muted);
 }
@@ -9571,15 +9629,17 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 
 .opening__fan {
   /* Leave room for the outer cards' rotation around their low pivot. */
-  --card-w: clamp(58px, calc((100cqw - 24px) / 6.5), 150px);
-  --card-step: 0.76;
+  --card-w: clamp(48px, min(calc((100cqw - 32px) / 5.4), calc((100cqh - 80px) / 1.4)), 300px);
+  --card-step: 0.64;
+  flex: 1 1 auto;
+  min-height: 200px;
   position: relative;
-  height: calc(var(--card-w) * 1.4 + 96px);
+  container-type: size;
 }
 
 .opening__batch {
   position: absolute;
-  inset: 18px 0 34px;
+  inset: 0;
 }
 
 .opening__loading {
@@ -9611,14 +9671,20 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
 
 .opening__slot {
   position: absolute;
-  top: 0;
+  top: calc(50% - var(--card-w) * 0.7 - 10px);
   width: var(--card-w);
   margin-left: calc(var(--card-w) / -2);
   aspect-ratio: 5 / 7;
 }
 
-.opening__slot:hover {
+.opening__slot:hover,
+.opening__slot:focus-within {
   z-index: 50 !important;
+}
+
+.opening__card:focus-visible {
+  outline: 2px solid var(--gold-1);
+  outline-offset: 3px;
 }
 
 .opening__fan:not([data-phase='ready']) .opening__batch {
@@ -9749,6 +9815,7 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   justify-content: center;
   gap: 12px;
   min-height: 44px;
+  flex: none;
 }
 
 .opening__actions kbd {
@@ -9770,8 +9837,9 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin: 20px 0 0;
-  padding: 16px 0 0;
+  flex: none;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
   list-style: none;
   border-top: 1px solid rgba(216, 164, 74, 0.16);
 }
@@ -9873,11 +9941,6 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
     height: 84px;
   }
 
-  .opening__fan {
-    --card-w: clamp(45px, calc((100cqw - 24px) / 5.8), 120px);
-    --card-step: 0.6;
-  }
-
   .opening__loading .riffle {
     height: 120px;
   }
@@ -9888,24 +9951,74 @@ body.is-table-dragging .combat-arrows__shot.is-removable .combat-arrows__head {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 1100px) {
   .opening__stage {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(390px, 1fr) 170px;
     gap: 12px;
   }
 
-  .opening__stage .opening__frame {
-    flex: none;
-    width: 100%;
+  .opening__detail {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 16px;
   }
 
-  .opening__side-slot {
+  .opening__detail-img {
+    align-self: stretch;
+    height: 100%;
+    width: auto;
+    max-width: 30%;
+  }
+
+  .opening__detail--empty {
+    align-items: center;
+  }
+
+  .opening__detail-slot {
+    height: 100%;
+    width: auto;
     flex: none;
-    height: 340px;
+  }
+
+  .opening__detail--empty p {
+    max-width: 320px;
+  }
+
+  .opening__pin {
+    top: 0;
+    left: 0;
+    right: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .opening {
+    padding: 8px;
+  }
+
+  .opening__stage .opening__frame {
+    padding: 14px 10px;
+  }
+
+  .opening__fan {
+    --card-w: clamp(42px, min(calc((100cqw - 24px) / 5.4), calc((100cqh - 72px) / 1.4)), 220px);
+    --card-step: 0.6;
   }
 
   .opening__actions {
     flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .opening__seat {
+    max-width: calc(50% - 4px);
+  }
+
+  .opening__seat-text :is(b, span) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 
@@ -11468,7 +11581,8 @@ button.reveal-card:focus-visible,
 /* the enlarged card in the sidebar, with its flip button on the corner */
 .inspector__card {
   position: relative;
-  width: min(100%, 30vh);
+  flex: none;
+  width: clamp(48px, min(100cqw, calc((100cqh - 100px) / 1.4)), 30dvh);
 }
 
 .inspector__card .card {
@@ -12472,11 +12586,12 @@ button.reveal-card:focus-visible,
 .dialog {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Modal tools must cover the pregame toolbar as well as its stage. */
+  z-index: 80;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--sp-5);
+  padding: clamp(12px, 3vw, 24px);
   background: radial-gradient(ellipse at center, rgba(10, 12, 16, 0.55), rgba(4, 5, 8, 0.85));
   backdrop-filter: blur(3px);
   animation: overlay-in 0.18s ease-out both;
@@ -12491,6 +12606,7 @@ button.reveal-card:focus-visible,
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
+  min-width: 0;
   max-height: min(820px, 100%);
   background:
     linear-gradient(180deg, rgba(36, 42, 56, 0.96), rgba(19, 23, 31, 0.98)),
@@ -12514,6 +12630,7 @@ button.reveal-card:focus-visible,
 
 .dialog__head {
   display: flex;
+  flex-shrink: 0;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-4);
@@ -12539,17 +12656,21 @@ button.reveal-card:focus-visible,
   font-weight: 700;
   line-height: 1.15;
   color: var(--gold-1);
+  overflow-wrap: anywhere;
   text-shadow: 0 2px 14px rgba(216, 164, 74, 0.25);
 }
 
 .dialog__close {
+  flex: none;
   padding: 7px;
 }
 
 .dialog__body {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--sp-5) var(--sp-6) var(--sp-6);
 }
 
@@ -14890,6 +15011,16 @@ body.is-table-dragging .card-counters {
   flex: 0 0 var(--hand-h);
   height: var(--hand-h);
   margin-top: auto;
+}
+/* Focus must enlarge the hand, not shrink it with two layers of band padding. */
+.table[data-permanents='visiveis'] .seats--focus .seat--you > .zone--hand {
+  flex-basis: calc(var(--hand-h) + 32px);
+  height: calc(var(--hand-h) + 32px);
+  padding-block: 0;
+}
+.table[data-permanents='visiveis'] .seats--focus .seat--you > .zone--hand:not(:has(.card)) {
+  flex-basis: auto;
+  height: auto;
 }
 /* A classic quadrant is short: reserve only the height its hand cards use.
    The fixed hand height above belongs to the roomy strip and focus views. */
