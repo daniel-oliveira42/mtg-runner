@@ -52,7 +52,7 @@ export function BetaHonors({ onClose }: { onClose: () => void }) {
   const descriptionId = useId();
   return (
     <Dialog title={tr('Mesa fundadora')} eyebrow={tr('Quem ajudou o Mesão a existir')} width="wide" className="beta-honors" descriptionId={descriptionId} onClose={onClose}>
-      <p className="beta-dedication" id={descriptionId}>{tr('Para quem encarou os bugs, testou mais uma vez e ajudou esta mesa a existir.')}</p>
+      <p className="beta-dedication" id={descriptionId}>{tr('Para quem encarou os bugs, testou mais uma vez e ajudou esta mesa a existir!')}</p>
       <section aria-labelledby={`${descriptionId}-founders`}>
         <div className="beta-section-head"><h3 id={`${descriptionId}-founders`}>{tr('Quem esteve aqui desde o início')}</h3><span>{tr('Em ordem alfabética, com a mesma gratidão.')}</span></div>
         <ul className="beta-founders beta-founders--featured">

@@ -33,7 +33,7 @@ export const pt: Record<keyof typeof en, string> = {
   'Sua presença ficou na história do Mesão.': 'Sua presença ficou na história do Mesão.',
   'Você é uma lenda desta mesa. Obrigado por cada volta.': 'Você é uma lenda desta mesa. Obrigado por cada volta.',
   'Quem ajudou o Mesão a existir': 'Quem ajudou o Mesão a existir',
-  'Para quem encarou os bugs, testou mais uma vez e ajudou esta mesa a existir.': 'Para quem encarou os bugs, testou mais uma vez e ajudou esta mesa a existir.',
+  'Para quem encarou os bugs, testou mais uma vez e ajudou esta mesa a existir!': 'Para quem encarou os bugs, testou mais uma vez e ajudou esta mesa a existir!',
   'Cada volta deixa sua marca.': 'Cada volta deixa sua marca.',
   '1 dia': '1 dia',
   '{0} dias': '{0} dias',

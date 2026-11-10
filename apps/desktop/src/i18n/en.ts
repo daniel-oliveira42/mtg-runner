@@ -32,7 +32,7 @@ export const en = {
   'Sua presença ficou na história do Mesão.': 'Your presence is part of Mesão’s history.',
   'Você é uma lenda desta mesa. Obrigado por cada volta.': 'You are a legend at this table. Thank you for every return.',
   'Quem ajudou o Mesão a existir': 'The people who helped make Mesão happen',
-  'Para quem encarou os bugs, testou mais uma vez e ajudou esta mesa a existir.': 'For those who faced the bugs, tried one more time and helped bring this table to life.',
+  'Para quem encarou os bugs, testou mais uma vez e ajudou esta mesa a existir!': 'For those who faced the bugs, tried one more time and helped bring this table to life.',
   'Cada volta deixa sua marca.': 'Every return leaves a mark.',
   '1 dia': '1 day',
   '{0} dias': '{0} days',
