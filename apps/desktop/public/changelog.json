@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.0.133+69db389",
+    "date": "2026-11-10T03:19:17.829Z",
+    "highlights": [],
+    "fixes": [
+      "Update translation punctuation for consistency in English and Portuguese"
+    ]
+  },
+  {
+    "version": "0.0.132+6097363",
+    "date": "2026-11-10T01:57:50.144Z",
+    "highlights": [
+      "Improve layout and responsiveness of the opening hand and table components"
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.0.131+7986857",
     "date": "2026-11-10T01:43:04.636Z",
     "highlights": [
@@ -241,22 +257,6 @@
     ],
     "fixes": [
       "Trocar um deck colado na sala de espera volta a abrir a escolha de deck"
-    ]
-  },
-  {
-    "version": "0.0.103+1ac0c34",
-    "date": "2026-10-21T00:59:39.810Z",
-    "highlights": [
-      "Jogar online cria a sala em dois cliques, a sala de espera mostra o modo da mesa e as telas cabem em monitores baixos"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.102+563601c",
-    "date": "2026-10-20T23:58:26.021Z",
-    "highlights": [],
-    "fixes": [
-      "Carta sem arte disponível mostra nome, custo e tipo em vez de imagem quebrada, e tenta carregar de novo"
     ]
   }
 ]

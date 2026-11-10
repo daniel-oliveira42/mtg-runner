@@ -106,6 +106,16 @@ Ninguém hospeda em casa. A partida vive num Durable Object na Cloudflare (Worke
 
 **Na mesa:** abrir o cliente publicado → Jogar online → Criar sala → escolher deck → copiar um convite → Começar. Se a conexão cair, o cliente reconecta sozinho. "Jogar sozinho" não fala com a rede.
 
+## Homenagem do beta
+
+Na tela inicial, **Mesa fundadora** agradece a todos os participantes, com cartões de destaque para Di, Edu e Leo e uma menção honrosa a Jean. Os vínculos com as contas ficam apenas em `apps/edge/src/betaFounders.ts`; os e-mails não entram no cliente nem nas respostas públicas. Os próximos participantes entram automaticamente durante o beta, usando o apelido do perfil ou o nome do login.
+
+A presença vale uma vez por dia em `America/Bahia`, independentemente do aparelho, de abas abertas ou de atualizações da página. Os símbolos são permanentes: sapo para Leo, asas angelicais com pedra facetada para Di, lápide para Edu e pena para Jean. A progressão de 1, 3, 7, 15 e 30 dias não consecutivos modifica apenas a moldura: bronze, prata, ouro, ametista e lendária, com folhas, contornos, raios e coroa externa. A galeria “Lendas do beta” não aparece; cada pessoa acompanha sua própria moldura. Não há ranking nem perda por ausência. Os homenageados antigos já aparecem, sem inventar contagens de acessos anteriores. O acesso à homenagem fica no rodapé da tela inicial, com realce dourado discreto.
+
+O Worker precisa de `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD` (a configuração de JWT descrita acima) para identificar cada conta com segurança. O deploy cria o Durable Object `BetaHonors` pela migração `v3`. `BETA_TESTING_OPEN = "true"` em `apps/edge/wrangler.toml` habilita novas presenças; mudar para `"false"` e publicar congela participantes e contagens, mantendo a homenagem. Falha na contagem não impede jogar.
+
+Esta entrega deve usar o commit **`chore: ajustes internos [skip announce]`** (inclusive no título de squash, se houver). O marcador pula o anúncio imediato e também exclui o commit de intervalos reprocessados no futuro. Não adicionar esta homenagem ao changelog ou ao anúncio de release.
+
 ## Enviar feedback
 
 Relato da mesa vira issue no GitHub e thread no canal Forum `#relatos`. O canal de conversa dos amigos não recebe automação.
