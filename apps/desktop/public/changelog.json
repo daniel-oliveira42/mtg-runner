@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.133+69db389",
+    "date": "2026-11-10T03:19:17.829Z",
+    "highlights": [],
+    "fixes": [
+      "Update translation punctuation for consistency in English and Portuguese"
+    ]
+  },
+  {
     "version": "0.0.132+6097363",
     "date": "2026-11-10T01:57:50.144Z",
     "highlights": [
@@ -250,13 +258,5 @@
     "fixes": [
       "Trocar um deck colado na sala de espera volta a abrir a escolha de deck"
     ]
-  },
-  {
-    "version": "0.0.103+1ac0c34",
-    "date": "2026-10-21T00:59:39.810Z",
-    "highlights": [
-      "Jogar online cria a sala em dois cliques, a sala de espera mostra o modo da mesa e as telas cabem em monitores baixos"
-    ],
-    "fixes": []
   }
 ]
