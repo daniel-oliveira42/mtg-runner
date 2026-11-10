@@ -7,6 +7,7 @@
  * POST /rooms is rate-limited per verified Access email, else IP.
  */
 import { gateAccess } from './access';
+import { BetaHonors } from './betaHonors';
 import { corsHeadersFor } from './cors';
 import { DECK_RESOLVE_LIMIT, DECK_RESOLVE_WINDOW_MS, resolveDecklist, resolveResponse } from './decklist';
 import { FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS, fileFeedback, parseFeedback } from './feedback';
@@ -17,7 +18,7 @@ import { identityKind, rateLimitIdentity, type ConsumeResult } from './rateLimit
 import { announceRelease, checkReleaseSecret, parseRelease } from './release';
 import { Room, type Env } from './room';
 
-export { Limiter, Room };
+export { BetaHonors, Limiter, Room };
 
 function corsHeaders(request: Request, env: Env): HeadersInit {
   return corsHeadersFor(request, env.CORS_ORIGINS);
@@ -101,6 +102,32 @@ export default {
         path: url.pathname,
       });
       return json(request, env, { error: 'unauthorized' }, 401);
+    }
+
+    if ((request.method === 'GET' && url.pathname === '/beta-honors') ||
+        (request.method === 'POST' && url.pathname === '/beta-honors/visit')) {
+      // Unlike seat tokens or client-supplied names, a verified Access email identifies a person.
+      if (!access.email) return json(request, env, { error: 'verified identity required' }, 401);
+      if (!env.BETA_HONORS) return json(request, env, { error: 'beta honors unavailable' }, 503);
+      let name: unknown;
+      if (request.method === 'POST') {
+        try { name = ((await request.json()) as { name?: unknown } | null)?.name; }
+        catch { return json(request, env, { error: 'invalid json' }, 400); }
+      }
+      try {
+        const stub = env.BETA_HONORS.get(env.BETA_HONORS.idFromName('founders'));
+        const response = await stub.fetch(new Request('https://beta-honors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: access.email, name, visit: request.method === 'POST' }),
+        }));
+        const headers = new Headers(response.headers);
+        for (const [key, value] of Object.entries(corsHeaders(request, env))) headers.set(key, value);
+        headers.set('Cache-Control', 'private, no-store');
+        return new Response(response.body, { status: response.status, headers });
+      } catch {
+        return json(request, env, { error: 'beta honors unavailable' }, 503);
+      }
     }
 
     if (request.method === 'POST' && url.pathname === '/rooms') {

@@ -181,6 +181,16 @@ Não implemente sem atualizar este arquivo:
 
 Ainda em aberto (ver `docs/ROADMAP.md`): regra das lendas e a escolha "para a zona de comando?" — hoje o comandante volta sozinho.
 
+## Homenagem do beta
+
+`GET /beta-honors` lê a homenagem sem registrar presença; `POST /beta-honors/visit` aceita apenas `{ name }` e registra o acesso da identidade verificada pelo Access. As duas rotas exigem e-mail de JWT válido (`ACCESS_TEAM_DOMAIN` + `ACCESS_AUD`); não aceitam identidade, contagem ou data vindas do cliente. A resposta `{ members: { id, name, days }[], selfId, open }` tem `Cache-Control: private, no-store` e nunca carrega e-mails, hash de conta ou datas privadas.
+
+O `BetaHonors` guarda o registro fora das salas. Uma transação deduplica presenças de abas e aparelhos por dia civil em `America/Bahia`. A conta guarda só a contagem e o último dia contado; dias ausentes não zeram conquistas. Os marcos públicos são 1, 3, 7, 15 e 30 dias. A UI só registra abas visíveis, na entrada, retorno ou primeira interação do novo dia; não há heartbeat que acumule dias de uma aba abandonada.
+
+Di, Edu e Leo têm cartões de destaque, e Jean, uma menção honrosa. O vínculo com suas contas é exclusivo do servidor; copiar um apelido não concede a homenagem. Todos já aparecem com medalha de participante, mas sem atribuir acessos históricos. Novas contas autenticadas entram durante `BETA_TESTING_OPEN = "true"`. Qualquer outro valor congela inscrição e presença sem apagar nomes ou conquistas. Indisponibilidade do registro nunca bloqueia a mesa.
+
+Os emblemas são vinculados ao identificador público do homenageado e não dependem da contagem: Leo mantém o sapo, Di as asas com pedra, Edu a lápide e Jean a pena, na homenagem e no perfil. A presença altera só a moldura, sua cor e seus ornamentos externos. A UI não mostra a galeria “Lendas do beta”; a progressão individual informa a próxima moldura.
+
 ## Dados
 
 `pnpm cards:deck` exporta `DeckBundle` (lista, definições, URL de arte do Scryfall). O browser baixa a arte antes da carta aparecer (`game/artWarmup.ts`): o deck do próprio assento, os `art_crop` dos comandantes e os decks do catálogo dos outros assentos, achados pelo comandante. Deck colado de outro assento nunca é pré-carregado; a arte dele chega por `/art` quando a carta fica visível e entra na fila na hora. Com economia de dados, só o próprio deck. JPEG de carta não entra no git nem no `dist`. Anotação `(SET) número` na decklist escolhe a impressão. Comandante no bundle é por oracle id.

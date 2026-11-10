@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { identityInitial, signOutOfAccess, useAccessIdentity, type AccessIdentity } from '../game/accessIdentity';
 import { Icon } from './Icon';
 import { PopoverPanel, usePopover } from './Popover';
+import { BetaProfileBadge } from './BetaHonors';
 
 function AccountAvatar({ identity, large = false }: { identity: AccessIdentity; large?: boolean }) {
   const [failedPicture, setFailedPicture] = useState<string>();
@@ -46,6 +47,7 @@ export function AccountButton({ className }: { className?: string }) {
             <span className="account__email">{identity.email}</span>
           </div>
         </div>
+        <BetaProfileBadge />
         <p className="account__note">
           {provider
             ? tr("Entrou com {0}. O login vale neste navegador até você sair.", [provider])

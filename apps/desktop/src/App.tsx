@@ -36,6 +36,7 @@ import { useLanguage } from './i18n';
 import { installTurnAudioUnlock } from './game/turnAlerts';
 import { getSettings, subscribeSettings, updateSettings } from './game/settings';
 import { activePlayerVista } from './ui/vistaKeys';
+import { useBetaPresence } from './game/betaHonors';
 
 /** matches the sidebar-drawer breakpoint in styles.css */
 const NARROW = '(max-width: 1200px)';
@@ -45,6 +46,7 @@ function reviewingOwnHand(pending: Pending, youSeat: Seat): boolean {
 }
 
 export function App() {
+  useBetaPresence();
   const confirm = useConfirmation();
   useEffect(installTurnAudioUnlock, []);
   const language = useLanguage();

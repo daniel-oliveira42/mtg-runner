@@ -18,6 +18,14 @@ describe('releaseHeaders', () => {
 });
 
 describe('classifyNotes', () => {
+  it('keeps silent changes out of later replayed ranges, without hiding other notes', () => {
+    expect(classifyNotes([
+      'feat: ajustes internos [skip announce]',
+      'fix(ui): ajuste reservado [SKIP ANNOUNCE]',
+      'chore: ajustes internos [skip announce]',
+      'feat: nova opção de mesa',
+    ])).toEqual({ highlights: ['Nova opção de mesa'], fixes: [] });
+  });
   it('sorts feat: into highlights and fix: into fixes, stripping the prefix', () => {
     expect(classifyNotes(['feat: novo tema escuro', 'fix: corrige o combate'])).toEqual({
       highlights: ['Novo tema escuro'],

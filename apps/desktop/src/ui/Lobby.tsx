@@ -33,6 +33,7 @@ import { Icon } from './Icon';
 import { Backdrop } from './frontdoor/Backdrop';
 import { useFx } from './frontdoor/useFx';
 import { Workshop } from './frontdoor/Workshop';
+import { BetaHonors, BetaHonorsLink } from './BetaHonors';
 
 type Screen = 'choose' | 'solo' | 'online-mode' | 'network' | 'workshop';
 
@@ -75,6 +76,7 @@ export function Lobby({
   const [reopen, setReopen] = useState(() => (!invite && returnTo?.screen === 'workshop' ? returnTo.deck : undefined));
   const [play, setPlay] = useState<PlayMode>(loadPlayModeChoice);
   const [quip] = useState(pickQuip);
+  const [honorsOpen, setHonorsOpen] = useState(false);
   const [claimedArt, setClaimedArt] = useState<string | undefined>();
   const cycling = useCyclingArt(fx.level !== 'off' && !claimedArt);
   const onArt = useCallback((art: string | undefined) => setClaimedArt(art), []);
@@ -88,7 +90,7 @@ export function Lobby({
   const still = fx.level === 'off';
 
   return (
-    <Backdrop art={claimedArt ?? cycling} className="lobby">
+    <Backdrop art={claimedArt ?? cycling} className={`lobby${screen === 'choose' ? ' lobby--home' : ''}`}>
       <div className="lobby__corner">
         {onHelp && <button type="button" className="btn-ghost lobby__icon" onClick={onHelp} title={tr('Ajuda')} aria-label={tr('Ajuda')}><Icon icon={CircleHelp} size={16} /></button>}
         {onSettings ? (
@@ -189,6 +191,10 @@ export function Lobby({
           )}
         </motion.div>
       </AnimatePresence>
+      {screen === 'choose' && <footer className="lobby__footer">
+        <BetaHonorsLink onClick={() => setHonorsOpen(true)} />
+      </footer>}
+      {honorsOpen && <BetaHonors onClose={() => setHonorsOpen(false)} />}
     </Backdrop>
   );
 }
