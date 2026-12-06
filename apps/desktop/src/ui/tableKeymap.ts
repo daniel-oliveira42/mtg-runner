@@ -13,7 +13,7 @@ import { tr } from '../i18n';
  * help show, and the actions a card key sends. Finding the card under the
  * pointer and opening menus or aiming is the table's (useCardKeys.ts).
  */
-import type { Action, ObjectView, PlayerView, Seat, Zone } from '@mtg-runner/engine';
+import { TABLE_STEPS, type Action, type ObjectView, type PlayerView, type Seat, type Step, type TableStep, type Zone } from '@mtg-runner/engine';
 import { canReveal } from './cardFaces';
 
 export type CardKey =
@@ -35,6 +35,7 @@ export type CardKey =
 
 export type TableGlobal =
   | 'passTurn'
+  | 'nextStep'
   | 'draw'
   | 'startTurn'
   | 'tokens'
@@ -250,9 +251,16 @@ export function keymapOf(prefs: KeyBindings): Keymap {
 
 const DEFAULT_KEYMAP = keymapOf(NO_BINDINGS);
 
+/** The step after this one on the table's step bar; null at the end (passing the turn comes next) or off the bar. */
+export function nextTableStep(step: Step): TableStep | null {
+  const i = TABLE_STEPS.indexOf(step as TableStep);
+  return i < 0 ? null : TABLE_STEPS[i + 1] ?? null;
+}
+
 /** The fixed globals, which no binding moves. */
 function fixedGlobalOf(e: Mods): TableGlobal | null {
   if (e.key === '?' || e.key === 'F1') return 'help';
+  if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) return 'nextStep';
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') return 'undo';
   return null;
 }
@@ -317,6 +325,7 @@ export function tableKeyHelp(prefs: KeyBindings = NO_BINDINGS): {
   return {
     card: CARD_COMMANDS.map((kind) => ({ key: keyOf(kind), body: commandLabel(kind) })),
     global: [
+      { key: tr("Espaço"), body: tr("Passar a etapa — vai para a seguinte na barra de etapas; no Final, passa o turno") },
       global('passTurn'),
       global('startTurn'),
       global('draw'),

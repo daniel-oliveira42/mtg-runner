@@ -160,8 +160,8 @@ describe('the hand-played table map', () => {
     const flush = vi.fn();
     const table = {
       passTurn: false, skipAhead: null, cancelAdvance: vi.fn(), connected: true, youSeat: 0, holdPriority: false,
-      setHold: vi.fn(), startSkipAhead: vi.fn(), flush,
-      snapshot: { view: { play }, pending: null, queued: 2 },
+      setHold: vi.fn(), startSkipAhead: vi.fn(), flush, startPassTurn: vi.fn(), act: vi.fn(),
+      snapshot: { view: { play, over: false, turn: { number: 3, active: 0, step: 'main1' } }, pending: null, queued: 2 },
     } as unknown as Table;
     const onTogglePile = vi.fn();
     const onToggleManual = vi.fn();
@@ -178,8 +178,27 @@ describe('the hand-played table map', () => {
       listener({ key, repeat: false, defaultPrevented: false, target: null, preventDefault, ...mods } as unknown as KeyboardEvent);
       return preventDefault;
     };
-    return { press, onTogglePile, onToggleManual, onCardKey, onDraw, onSelectField, onMacro, flush };
+    return { press, onTogglePile, onToggleManual, onCardKey, onDraw, onSelectField, onMacro, flush, table };
   }
+
+  it('Space moves to the next step, passes the turn from the end step, and leaves a focused button alone', () => {
+    const k = keys('table');
+    expect(k.press(' ')).toHaveBeenCalledOnce();
+    expect(k.table.act).toHaveBeenCalledWith({ type: 'manual.setStep', seat: 0, step: 'beginCombat' });
+    expect(k.table.startPassTurn).not.toHaveBeenCalled();
+    const button = Object.assign(new (globalThis.HTMLElement as unknown as new () => object)(), { closest: () => ({}) });
+    expect(k.press(' ', { target: button as unknown as EventTarget })).not.toHaveBeenCalled();
+    expect(k.press(' ', { ctrlKey: true })).not.toHaveBeenCalled();
+    expect(k.table.act).toHaveBeenCalledOnce();
+    (k.table.snapshot.view as { turn: { step: string } }).turn.step = 'end';
+    k.press(' ');
+    expect(k.table.startPassTurn).toHaveBeenCalledOnce();
+    // not your turn: nothing moves
+    (k.table.snapshot.view as { turn: { active: number } }).turn.active = 1;
+    k.press(' ');
+    expect(k.table.act).toHaveBeenCalledOnce();
+    expect(k.table.startPassTurn).toHaveBeenCalledOnce();
+  });
 
   it('follows the keys you moved, and runs your macros by their key', () => {
     setKeyPrefs({

@@ -11,7 +11,7 @@ import type { Table } from '../game/useTable';
 import { myUndoAnchor } from '../game/undo';
 import { runPromptMulligan, runPromptPrimary } from './promptShortcuts';
 import { getKeyPrefs } from '../game/keyPrefs';
-import { commandOf, keymapOf, type CardKey } from './tableKeymap';
+import { commandOf, keymapOf, nextTableStep, type CardKey } from './tableKeymap';
 import type { PileZone } from './ZoneOverlay';
 import { hasDismissLayer, useEscapeAdvance } from './useDismiss';
 
@@ -19,6 +19,11 @@ function typingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
   const tag = el.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+/** A control that Space activates on its own. */
+function pressable(el: EventTarget | null): boolean {
+  return el instanceof HTMLElement && !!el.closest('button, a[href], summary, [role="button"], [role="menuitem"], [role="checkbox"], [role="switch"], [role="tab"]');
 }
 
 export function useShortcuts({
@@ -197,9 +202,20 @@ export function useShortcuts({
         tableKeys?.onMacro(command.macro);
         return;
       }
+      // Space on a focused button or link presses it, as the browser does
+      if (command && 'global' in command && command.global === 'nextStep' && pressable(e.target)) return;
       if (command && 'global' in command) {
         e.preventDefault();
         switch (command.global) {
+          case 'nextStep': {
+            // Space walks the step bar like a click on the next step; from the end step it passes the turn
+            const view = table.snapshot.view;
+            if (!view || view.over || !table.connected || view.turn.number === 0 || view.turn.active !== table.youSeat) return;
+            if (view.turn.step === 'end') return table.startPassTurn();
+            const step = nextTableStep(view.turn.step);
+            if (step) table.act({ type: 'manual.setStep', seat: table.youSeat, step });
+            return;
+          }
           case 'undo': {
             const mine = myUndoAnchor(table.anchors, table.youSeat);
             if (mine && !table.rewindRequest) table.rewind(mine.seq);
