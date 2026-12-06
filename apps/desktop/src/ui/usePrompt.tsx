@@ -159,7 +159,7 @@ export function usePrompt(table: Table, onHoverCard: (info: InspectedCard) => vo
             tr("Animando…")
           ) : tableTurn ? (
             view.turn.active === youSeat ? (
-              tr("Seu turno — jogue à mão; F6 passa o turno")
+              tr("Seu turno — jogue à mão; Espaço passa a etapa, F6 o turno")
             ) : (
               <>{tr("Turno de")}{' '}<b data-hue={view.turn.active}>{turnOf}</b>
                 {awaySeats.has(view.turn.active) ? tr(" (ausente)") : ''}

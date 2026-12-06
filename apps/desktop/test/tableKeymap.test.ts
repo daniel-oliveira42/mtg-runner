@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectView, PlayerView } from '@mtg-runner/engine';
-import { cardKeyActions, cardKeyLabel, cardKeyOf, chordOf, commandOf, findConflict, keymapOf, tableGlobalOf } from '../src/ui/tableKeymap';
+import { cardKeyActions, cardKeyLabel, cardKeyOf, chordOf, commandOf, findConflict, keymapOf, nextTableStep, tableGlobalOf } from '../src/ui/tableKeymap';
 
 const key = (k: string, mods: Partial<KeyboardEvent> = {}) =>
   ({ key: k, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
@@ -47,11 +47,21 @@ describe('the hand-played table keymap', () => {
     expect(tableGlobalOf(key('d'))).toBe('draw');
     expect(tableGlobalOf(key('u'))).toBe('startTurn');
     expect(tableGlobalOf(key('F6'))).toBe('passTurn');
+    expect(tableGlobalOf(key(' '))).toBe('nextStep');
+    expect(tableGlobalOf(key(' ', { ctrlKey: true }))).toBeNull();
     expect(tableGlobalOf(key('?', { shiftKey: true }))).toBe('help');
     // C and X are not the piles at the hand-played table; X is a card key
     expect(tableGlobalOf(key('c'))).toBeNull();
     expect(tableGlobalOf(key('x'))).toBeNull();
     expect(tableGlobalOf(key('g'))).toBeNull();
+  });
+
+  it('walks the step bar: main 1 to combat to main 2 to end, then nothing', () => {
+    expect(nextTableStep('untap')).toBe('upkeep');
+    expect(nextTableStep('main1')).toBe('beginCombat');
+    expect(nextTableStep('beginCombat')).toBe('main2');
+    expect(nextTableStep('main2')).toBe('end');
+    expect(nextTableStep('end')).toBeNull();
   });
 
   it('T toggles one card, and taps the untapped ones of a mixed selection first', () => {
