@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BetaHonors, betaDay, betaDisplayName } from '../src/betaHonors';
 import { BETA_TRIBUTES, type BetaHonorsData } from '../../../shared/betaHonors';
@@ -5,19 +6,24 @@ import * as access from '../src/access';
 import worker from '../src/index';
 import type { Env } from '../src/room';
 
-// Exercise account links with invented identities; real contact details stay out of fixtures.
-vi.mock('../src/betaFounders', async () => {
-  const { createHash } = await import('node:crypto');
-  return { BETA_FOUNDER_ACCOUNTS: Object.fromEntries(['founder-di', 'founder-edu', 'founder-leo', 'honorable-jean'].map(id => [
-    createHash('sha256').update(`${id}@example.com`).digest('hex'), id,
-  ])) };
-});
+// Exercise the account-linking contract with fictional participants.
+vi.mock('../../../shared/betaHonors', async importOriginal => ({
+  ...await importOriginal<typeof import('../../../shared/betaHonors')>(),
+  BETA_TRIBUTES: ['A', 'B', 'C', 'D'].map(letter => ({
+    id: 'fixture-' + letter.toLowerCase(),
+    name: 'Tester ' + letter,
+  })),
+}));
+
+const testAccounts = JSON.stringify(Object.fromEntries(BETA_TRIBUTES.map(({ id }) => [
+  createHash('sha256').update(`${id}@example.com`).digest('hex'), id,
+])));
 
 /** Transactions commit atomically and survive constructing a second object. */
 function memoryRegister(open = 'true') {
   const data = new Map<string, unknown>();
   let queue = Promise.resolve();
-  const env = { BETA_TESTING_OPEN: open };
+  const env = { BETA_TESTING_OPEN: open, BETA_FOUNDER_ACCOUNTS: testAccounts };
   const state = { storage: { transaction: (fn: (storage: unknown) => Promise<unknown>) => {
     const operation = queue.then(async () => {
       const draft = structuredClone(data);
@@ -50,10 +56,24 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('durable beta presence', () => {
+  it.each([undefined, 'invalid', '{}', '[]', '{"bad":"fixture-a"}'])(
+    'does not write a duplicate member when account links are unavailable (%s)', async config => {
+      const transaction = vi.fn();
+      const register = new BetaHonors({ storage: { transaction } } as never, {
+        BETA_TESTING_OPEN: 'true', BETA_FOUNDER_ACCOUNTS: config,
+      });
+      const response = await register.fetch(new Request('https://internal', {
+        method: 'POST', body: JSON.stringify({ email: 'founder-di@example.com', visit: true }),
+      }));
+      expect(response.status).toBe(503);
+      expect(transaction).not.toHaveBeenCalled();
+    },
+  );
+
   it('includes the named tributes without inventing past activity or enrolling a reader', async () => {
     const data = await memoryRegister().visit(undefined, undefined, false);
     expect(data.selfId).toBeNull();
-    expect(data.members.map(m => [m.name, m.days])).toEqual([['Di', 0], ['Edu', 0], ['Jean', 0], ['Leo', 0]]);
+    expect(data.members.map(m => [m.name, m.days])).toEqual(BETA_TRIBUTES.map(m => [m.name, 0]));
   });
 
   it('deduplicates concurrent tabs and devices, and keeps progress after hibernation', async () => {
@@ -92,9 +112,10 @@ describe('durable beta presence', () => {
   });
 
   it('cannot claim a tribute by copying a nickname, and exposes neither emails nor storage keys', async () => {
-    const result = await memoryRegister().visit('impostor@example.com', 'Leo');
-    expect(result.selfId).not.toBe('founder-leo');
-    expect(result.members.find(m => m.id === 'founder-leo')!.days).toBe(0);
+    const tribute = BETA_TRIBUTES[0]!;
+    const result = await memoryRegister().visit('reader@example.com', tribute.name);
+    expect(result.selfId).not.toBe(tribute.id);
+    expect(result.members.find(m => m.id === tribute.id)!.days).toBe(0);
     expect(JSON.stringify(result)).not.toMatch(/@|lastDay|member:/);
   });
 

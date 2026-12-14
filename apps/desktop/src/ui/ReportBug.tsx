@@ -1,4 +1,5 @@
 import { tr, useLanguage } from '../i18n';
+import { feedbackPrivacyNotice } from '../i18n/feedback';
 /**
  * Modal for playtest feedback: bugs, rules quirks, UI issues, or suggestions.
  * Free-text "o que aconteceu" is required; diagnostics (seed/log) are an annex.
@@ -187,7 +188,7 @@ export function ReportBug({
                   onChange={(e) => setWhat(e.target.value)}
                   rows={5}
                   placeholder={
-                    kind === tr("sugestão")
+                    kind === 'sugestão'
                       ? tr("O que você gostaria que existisse ou mudasse…")
                       : tr("Descreva o que aconteceu (ex.: bloqueei com 2 e o dano não passou)…")
                   }
@@ -202,7 +203,7 @@ export function ReportBug({
                   onChange={(e) => setReporter(e.target.value)}
                   placeholder={tr("Seu nome")}
                 />
-                <small className="report-bug__hint">{tr("Fica salvo neste navegador; é como você é avisado quando for corrigido")}</small>
+                <small className="report-bug__hint">{feedbackPrivacyNotice[language]}</small>
               </label>
 
               <details

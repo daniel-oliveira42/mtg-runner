@@ -29,6 +29,14 @@ describe('bugReport', () => {
     expect(payload.body).not.toContain('- seed:');
   });
 
+  it('keeps a stale solo seed out of an online report and its clipboard copy', () => {
+    const report = buildFeedback({ kind: 'bug', what: 'x',
+      context: { mode: 'network', seat: 0, error: null, log: [], seed: 42 } });
+    expect(report.seed).toBeNull();
+    expect(report.payload.body).not.toContain('- seed:');
+    expect(report.markdown).not.toContain('- seed:');
+  });
+
   it('opens the issue body with the free text and annexes the diagnostics', () => {
     const { payload, markdown, seed } = buildFeedback({
       kind: 'sugestão',

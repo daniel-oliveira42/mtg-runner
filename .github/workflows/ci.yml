@@ -19,6 +19,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -29,7 +32,7 @@ jobs:
           version: 9.15.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
       - name: Pages Function at repo root
         run: |
@@ -37,6 +40,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build
+      - run: pnpm edge:check
 
   # Wrangler bundles apps/edge plus its workspace deps (apps/edge/package.json)
   # and the Commander JSON the Room imports from apps/desktop/src/decks (see
@@ -74,7 +79,7 @@ jobs:
           echo "Diffing from last green run at $BASE."
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           CHANGED=$(git diff --name-only "$BASE" "${{ github.sha }}")
-          if printf '%s\n' "$CHANGED" | grep -qE "$PATTERN"; then
+          if grep -qE "$PATTERN" <<< "$CHANGED"; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
             echo "Edge-relevant paths changed; will deploy."
           else
@@ -93,7 +98,7 @@ jobs:
           version: 9.15.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Deploy edge Worker
@@ -114,7 +119,7 @@ jobs:
       always() &&
       github.event_name == 'push' && github.ref == 'refs/heads/develop' &&
       !contains(github.event.head_commit.message, '[skip announce]') &&
-      needs.check.result == 'success' &&
+      needs.check.result == 'success' && needs.edge-paths.result == 'success' &&
       (needs.deploy-edge.result == 'success' || needs.deploy-edge.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
@@ -129,7 +134,7 @@ jobs:
           version: 9.15.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Announce release and update changelog.json
@@ -139,5 +144,6 @@ jobs:
           # still gets its notes announced by the next one
           BEFORE_SHA: ${{ needs.edge-paths.outputs.base || github.event.before }}
           SHA: ${{ github.sha }}
+          EDGE_URL: ${{ vars.EDGE_URL }}
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}
           RELEASE_SECRET: ${{ secrets.RELEASE_SECRET }}

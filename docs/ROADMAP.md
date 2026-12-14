@@ -13,7 +13,7 @@ Mesa de Commander no browser, quatro amigos, cada um na sua máquina. Narrativa 
 
 ## Em aberto
 
-1. **Oficina de decks (em curso).** Montar deck do zero com busca no Scryfall, curvas de mana e de cor, avisos de regra, colar lista ou copiar da caixa; salvo no navegador; jogar no Goldfish, contra bots ou na sala online. Fora da v1: escolha de impressão e sugestão de cartas.
+1. **Oficina de decks.** O [editor](../apps/desktop/src/ui/frontdoor/DeckBuilder.tsx) já oferece busca no Scryfall, escolha de impressão e avisos de regra. É possível colar listas, salvar decks no navegador e abrir o Goldfish. Falta iniciar diretamente da Oficina uma mesa contra bots ou uma sala online.
 2. **Regra das lendas e zona de comando.** Com quatro decks, lendas colidem. No automatizado o comandante ainda volta sozinho para a zona de comando; na mesa manual já não volta (a mesa pergunta ao dono, e sair da zona de comando soma a taxa). Falta a regra das lendas, e o automatizado. Exige atualizar `docs/CONTRACTS.md` (supersede o retorno automático).
 3. **Undo além do turno.** O desfazer (`Host.requestRewind`) cobre o turno corrente e já sobrevive a hibernação e a deploy (o anel vai para o armazenamento do DO como patches inversos). Falta atravessar a passagem do turno.
 4. **Replay pelo log de ações + seed.** Reconexão já devolve a projeção atual. Replay e recuperação se o próprio Durable Object morrer de vez ainda não existem.

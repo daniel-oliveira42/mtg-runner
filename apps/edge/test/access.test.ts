@@ -159,13 +159,13 @@ describe('Access JWT gate', () => {
 
     it('takes the email from the forwarded Access JWT (Google login)', async () => {
       const { cfg, sign } = await setup();
-      const token = await sign('amigo@gmail.com');
+      const token = await sign('amigo@example.com');
       const res = await gateAccess(
         proxied({ 'X-Mesao-Proxy-Secret': 's3cret', 'Cf-Access-Jwt-Assertion': token }),
         env,
         cfg,
       );
-      expect(res).toEqual({ ok: true, email: 'amigo@gmail.com' });
+      expect(res).toEqual({ ok: true, email: 'amigo@example.com' });
     });
 
     it('refuses the proxy secret alone when the JWT is missing or bad', async () => {
@@ -174,7 +174,7 @@ describe('Access JWT gate', () => {
         ok: false,
         error: 'missing',
       });
-      const tampered = (await sign('amigo@gmail.com')).replace(/\.[^.]+$/, '.aaaa');
+      const tampered = (await sign('amigo@example.com')).replace(/\.[^.]+$/, '.aaaa');
       const bad = await gateAccess(
         proxied({ 'X-Mesao-Proxy-Secret': 's3cret', 'Cf-Access-Jwt-Assertion': tampered }),
         env,
@@ -185,7 +185,7 @@ describe('Access JWT gate', () => {
 
     it('refuses a valid JWT that skips the proxy secret', async () => {
       const { cfg, sign } = await setup();
-      const token = await sign('amigo@gmail.com');
+      const token = await sign('amigo@example.com');
       expect(await gateAccess(proxied({ 'Cf-Access-Jwt-Assertion': token }), env, cfg)).toEqual({
         ok: false,
         error: 'proxy-secret',

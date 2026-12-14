@@ -8,7 +8,10 @@ import { LinearBot } from '@mtg-runner/ai';
 const seed = Number(process.argv[2] ?? 1);
 const games = Number(process.argv[3] ?? 5);
 
-const decks = { red: fixtures.RED_AGGRO, green: fixtures.GREEN_STOMPY, white: fixtures.WHITE_WEENIE };
+if (process.argv.length > 4 || !Number.isSafeInteger(seed) || !Number.isSafeInteger(games) || games < 1) {
+  console.error('Usage: pnpm sim [integer seed] [positive game count]');
+  process.exit(1);
+}
 
 const describe = (e: GameEvent): string | null => {
   switch (e.type) {
@@ -28,9 +31,22 @@ for (let i = 0; i < games; i++) {
   const s = seed + i;
   const log: string[] = [];
   const r = await runGame(
-    { seed: s, format: 'freeform', defs: fixtures.ALL_FIXTURES, players: [{ name: 'red', deck: decks.red, manualAllowed: false }, { name: 'white', deck: decks.white, manualAllowed: false }] },
+    {
+      seed: s,
+      format: 'freeform',
+      defs: fixtures.ALL_FIXTURES,
+      players: [
+        { name: 'red', deck: fixtures.RED_AGGRO, manualAllowed: false },
+        { name: 'white', deck: fixtures.WHITE_WEENIE, manualAllowed: false },
+      ],
+    },
     [new LinearBot(0), new LinearBot(1, { cautious: true })],
-    { onStep: (st) => { const d = describe(st.event); if (d) log.push(d); } },
+    i === 0 ? {
+      onStep: ({ event }) => {
+        const line = describe(event);
+        if (line) log.push(line);
+      },
+    } : {},
   );
   console.log(`seed ${s}: ${r.state.turn.number} turns, ${r.decisions} decisions, ${r.events} events, winner seat ${r.state.over?.winner}`);
   if (i === 0) console.log(log.join('\n'));

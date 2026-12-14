@@ -15,8 +15,8 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 
 
 describe('Access identity', () => {
   it('reads who Access signed in, same-origin, without following a login redirect', async () => {
-    const { calls, fetchFn } = answer(json({ email: 'amigo@gmail.com', name: 'Ana Amiga', idp: { type: 'google' } }));
-    expect(await readAccessIdentity(fetchFn)).toEqual({ email: 'amigo@gmail.com', name: 'Ana Amiga', provider: 'google' });
+    const { calls, fetchFn } = answer(json({ email: 'amigo@example.com', name: 'Ana Amiga', idp: { type: 'google' } }));
+    expect(await readAccessIdentity(fetchFn)).toEqual({ email: 'amigo@example.com', name: 'Ana Amiga', provider: 'google' });
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe(ACCESS_IDENTITY_URL);
     expect(calls[0]!.init?.redirect).toBe('manual');
@@ -24,8 +24,8 @@ describe('Access identity', () => {
   });
 
   it('keeps just the email when the provider sends no name', async () => {
-    const id = await readAccessIdentity(answer(json({ email: 'outro@gmail.com', name: '  ' })).fetchFn);
-    expect(id).toEqual({ email: 'outro@gmail.com', name: undefined, provider: undefined });
+    const id = await readAccessIdentity(answer(json({ email: 'outro@example.com', name: '  ' })).fetchFn);
+    expect(id).toEqual({ email: 'outro@example.com', name: undefined, provider: undefined });
     expect(identityInitial(id!)).toBe('O');
     expect(identityInitial({ email: 'x@y.z', name: 'ana' })).toBe('A');
   });

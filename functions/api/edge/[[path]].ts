@@ -3,13 +3,10 @@
  * Avoids cross-site Access cookies between `*.pages.dev` and `*.workers.dev`
  * (browser reports those failures as CORS). WebSocket still uses VITE_EDGE_URL.
  *
- * Two copies, keep in sync:
- * - `functions/api/edge/[[path]].ts` — Git Pages (root wrangler.toml)
- * - `apps/desktop/functions/api/edge/[[path]].ts` — `wrangler pages deploy` from apps/desktop
- * Missing either → POST /api/edge/rooms hits static assets and returns 405.
+ * The desktop Pages build re-exports this same handler.
  */
 type Env = {
-  EDGE_URL: string;
+  EDGE_URL?: string;
   EDGE_PROXY_SECRET?: string;
   CF_ACCESS_CLIENT_ID?: string;
   CF_ACCESS_CLIENT_SECRET?: string;
@@ -59,18 +56,14 @@ function sameOriginWrite(request: Request, incoming: URL): boolean {
 }
 
 export async function onRequest(context: PagesContext): Promise<Response> {
-  // Prefer env (Pages [vars] / secrets); fall back so mis-bound previews still work.
-  const edgeBase = (
-    context.env.EDGE_URL ||
-    'https://mtg-runner-edge.dazible-xd.workers.dev'
-  ).replace(/\/$/, '');
-
   const pathParams = context.params.path;
   const parts = Array.isArray(pathParams) ? pathParams : pathParams ? [pathParams] : [];
   const suffix = parts.join('/');
   if (NOT_PROXIED.has(parts[0] ?? '')) return new Response('not found', { status: 404 });
   const incoming = new URL(context.request.url);
   if (!sameOriginWrite(context.request, incoming)) return new Response('forbidden', { status: 403 });
+  const edgeBase = context.env.EDGE_URL?.trim().replace(/\/$/, '');
+  if (!edgeBase) return new Response('edge unavailable', { status: 503 });
   const target = `${edgeBase}/${suffix}${incoming.search}`;
 
   const headers = new Headers();

@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -42,7 +42,7 @@ function appVersion(): string {
  * headless sim and the app. `worker.format: 'es'` is what makes
  * `new Worker(new URL(...), { type: 'module' })` legal in the build.
  */
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   clearScreen: false,
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
@@ -69,10 +69,10 @@ export default defineConfig({
       // Carries POST /feedback too, so `pnpm dev` needs `wrangler dev` to file reports.
       '/api/edge': {
         // a second local edge (another session's on :8787) is reached with VITE_EDGE_URL, as the WebSocket is
-        target: process.env.VITE_EDGE_URL || 'http://127.0.0.1:8787',
+        target: loadEnv(mode, r('.'), 'VITE_EDGE_URL').VITE_EDGE_URL || 'http://127.0.0.1:8787',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/edge/, ''),
       },
     },
   },
-});
+}));

@@ -1,12 +1,14 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import * as desktop from '../functions/api/edge/[[path]]';
+import * as root from '../../../functions/api/edge/[[path]]';
 
-const FILE = 'api/edge/[[path]].ts';
-
-describe('Pages /api/edge Function', () => {
-  it('Git root and apps/desktop copies stay identical', () => {
-    const root = readFileSync(`functions/${FILE}`, 'utf8');
-    const desktop = readFileSync(`apps/desktop/functions/${FILE}`, 'utf8');
-    expect(desktop).toBe(root);
+describe('Pages deployment roots', () => {
+  it('exposes the same default and method-specific handlers from both entry points', () => {
+    expect(desktop).toMatchObject({
+      onRequest: root.onRequest,
+      onRequestGet: root.onRequest,
+      onRequestPost: root.onRequest,
+      onRequestOptions: root.onRequest,
+    });
   });
 });
