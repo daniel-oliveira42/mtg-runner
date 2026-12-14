@@ -21,7 +21,6 @@
  * merges rows. Token printings themselves are not cards a decklist can name
  * and stay out of `cards`/`card_names`.
  */
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +29,7 @@ import { cardTokens } from '../packages/cards/src/cardTokens';
 import { curatedTokenArt, loadEmblemParts, loadTokenParts, openDatabase, type Db } from '../packages/cards/src/db';
 import { TOKEN_LAYOUTS } from '../packages/cards/src/scryfall';
 import { sqlString, sqlValue, syncPlan, type CardRecord, type SyncManifest } from './d1Sync';
+import { runWrangler } from './wrangler';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DB_PATH = resolve(ROOT, 'data/cards.sqlite');
@@ -185,18 +185,10 @@ function main(): void {
 
   const target = remote ? '--remote' : '--local';
   console.log(`schema no D1 (${remote ? 'remote' : 'local'}: ${dbName})…`);
-  execFileSync('pnpm', ['exec', 'wrangler', 'd1', 'execute', dbName, target, `--file=${SCHEMA_PATH}`], {
-    cwd: EDGE_DIR,
-    stdio: 'inherit',
-    shell: true,
-  });
+  runWrangler(['d1', 'execute', dbName, target, `--file=${SCHEMA_PATH}`]);
   if (plan.sql) {
     console.log(`aplicando dados no D1 (${remote ? 'remote' : 'local'}: ${dbName})…`);
-    execFileSync('pnpm', ['exec', 'wrangler', 'd1', 'execute', dbName, target, `--file=${OUT_PATH}`], {
-      cwd: EDGE_DIR,
-      stdio: 'inherit',
-      shell: true,
-    });
+    runWrangler(['d1', 'execute', dbName, target, `--file=${OUT_PATH}`]);
   } else {
     console.log('nenhuma carta mudou desde o último sync.');
   }

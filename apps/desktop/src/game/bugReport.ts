@@ -104,7 +104,7 @@ function fence(body: string): string {
 /** Pure: assemble the issue payload plus flat markdown for the clipboard. */
 export function buildFeedback(input: ReportInput): BuiltReport {
   const { kind, what, reporter, context } = input;
-  const seed = context.seed ?? null;
+  const seed = context.mode === 'solo' ? context.seed ?? null : null;
   const nameOf = context.nameOf ?? ((s: Seat) => tr("assento {0}", [s]));
   const logText = truncate(context.diagnosticLines === undefined ? formatLogLines(context.log, nameOf) :
     context.diagnosticLines.slice(-LOG_LINES).join('\n'), LOG_MAX);

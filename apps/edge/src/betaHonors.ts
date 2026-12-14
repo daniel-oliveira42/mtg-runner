@@ -1,8 +1,8 @@
 import { BETA_TRIBUTES, sortedBetaMembers, type BetaHonorsData, type BetaMember } from '../../../shared/betaHonors';
-import { BETA_FOUNDER_ACCOUNTS } from './betaFounders';
 
 interface BetaEnv {
   BETA_TESTING_OPEN?: string;
+  BETA_FOUNDER_ACCOUNTS?: string;
 }
 
 interface StoredMember extends BetaMember {
@@ -24,10 +24,27 @@ export function betaDisplayName(value: unknown): string {
   return !name || name.includes('@') ? 'Beta tester' : name;
 }
 
-async function memberKey(email: string): Promise<string> {
+// Keep the existing storage keys when moving the account links into a Worker secret.
+function founderAccounts(config?: string): Map<string, string> | null {
+  try {
+    const links: unknown = JSON.parse(config ?? '');
+    if (!links || typeof links !== 'object' || Array.isArray(links)) return null;
+    const result = new Map<string, string>();
+    for (const [hash, id] of Object.entries(links)) {
+      if (!/^[0-9a-f]{64}$/.test(hash) || !BETA_TRIBUTES.some(person => person.id === id)) return null;
+      result.set(hash, id);
+    }
+    if (new Set(result.values()).size !== BETA_TRIBUTES.length || result.size !== BETA_TRIBUTES.length) return null;
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+async function memberKey(email: string, accounts: ReadonlyMap<string, string>): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email));
   const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-  return `member:${BETA_FOUNDER_ACCOUNTS[hash] ?? hash}`;
+  return `member:${accounts.get(hash) ?? hash}`;
 }
 
 /** One durable register for the small beta community; a transaction deduplicates tabs/devices. */
@@ -39,7 +56,9 @@ export class BetaHonors implements DurableObject {
     if (request.method !== 'POST') return new Response('method', { status: 405 });
     const body = await request.json() as { email: string; name?: unknown; visit: boolean };
     const email = body.email.trim().toLowerCase();
-    const key = await memberKey(email);
+    const accounts = founderAccounts(this.env.BETA_FOUNDER_ACCOUNTS);
+    if (!accounts) return Response.json({ error: 'beta honors unavailable' }, { status: 503 });
+    const key = await memberKey(email, accounts);
     const open = this.env.BETA_TESTING_OPEN === 'true';
     const day = betaDay(Date.now());
     const result = await this.ctx.storage.transaction(async storage => {

@@ -7,7 +7,7 @@ pnpm dev          # Vite no browser
 pnpm build        # bundle de produção (Cloudflare Pages)
 ```
 
-Decks do catálogo entram por bundle (`pnpm cards:deck` na raiz). Arte é URL do Scryfall no JSON. Como importar uma lista está no README da raiz.
+Decks do catálogo entram por bundle (`pnpm cards:deck` na raiz). Arte é URL do Scryfall no JSON. O [guia de operação](../../docs/OPERACAO.md#catálogo-local) explica como importar uma lista.
 
 ```
 src/game/     Worker, fila de animação, rede, setup da mesa

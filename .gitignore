@@ -4,8 +4,9 @@ dist/
 *.log
 .vscode/
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!apps/desktop/.env.production
 data/*.sqlite
 data/*.sqlite-wal
 data/*.sqlite-shm
@@ -35,4 +36,8 @@ docs/card-audit/INVENTORY.md
 
 # Segredos locais do wrangler dev — nunca entram no repositório.
 .dev.vars
-**/.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Relatórios locais de auditoria podem conter dados privados.
+/CLAUDE-SECURITY-*/

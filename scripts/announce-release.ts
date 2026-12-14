@@ -31,12 +31,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { parseEnv } from 'node:util';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const CHANGELOG_PATH = resolve(ROOT, 'apps/desktop/public/changelog.json');
 const MAX_ENTRIES = 30;
 const MAX_NOTES = 20;
-const DEFAULT_EDGE_URL = 'https://mtg-runner-edge.dazible-xd.workers.dev';
 
 interface ChangelogEntry {
   version: string;
@@ -151,10 +151,16 @@ async function postRelease(entry: ChangelogEntry, since: string): Promise<void> 
     console.log('EDGE_PROXY_SECRET ou RELEASE_SECRET não configurado neste runner — pulando #novidades e o fechamento de issues.');
     return;
   }
-  const edgeUrl = (process.env.EDGE_URL || DEFAULT_EDGE_URL).replace(/\/$/, '');
+  const edgeUrl = process.env.EDGE_URL?.trim() ||
+    parseEnv(readFileSync(resolve(ROOT, 'apps/desktop/.env.production'), 'utf8')).VITE_EDGE_URL;
+  if (!edgeUrl) {
+    console.log('Worker de produção sem URL configurada. O changelog será atualizado localmente.');
+    return;
+  }
   try {
-    const res = await fetch(`${edgeUrl}/release`, {
+    const res = await fetch(new URL('/release', edgeUrl), {
       method: 'POST',
+      redirect: 'error',
       headers,
       body: JSON.stringify({ ...entry, since }),
     });

@@ -37,7 +37,7 @@ Antes de dar uma tarefa por concluída: `pnpm typecheck && pnpm test` verdes. Re
 1. Feature branch a partir de `develop`.
 2. `pnpm typecheck && pnpm test` verdes antes do PR.
 3. PR para `develop`. No merge, Pages publica o client e o CI faz deploy do edge só se mudou, desde o último run verde, `apps/edge`, `packages/{engine,ai,host,cards}`, `apps/desktop/src/decks` ou `pnpm-lock.yaml`.
-4. Aguarde o job `check` do CI e o check do Cloudflare Pages passarem no commit mais recente; depois, faça o merge para `develop` manualmente. O repositório ainda não tem merge automático configurado. Não trate CI verde como confirmação de merge; confira o estado do PR. Pré-requisitos para automatizar: `README.md`, seção Git flow.
+4. Aguarde o job `check` do CI e o check do Cloudflare Pages passarem no commit mais recente; depois, faça o merge para `develop` manualmente. O repositório ainda não tem merge automático configurado. Não trate CI verde como confirmação de merge; confira o estado do PR. O fluxo de entrega está em `docs/OPERACAO.md`.
 5. Release é um snapshot de `develop` em `main`.
 
 Commit `feat:` / `fix:` é texto pro jogador: frase curta em português, sentence case, sem emoji, sem nome de arquivo nem número de ADR. Vira nota em `#novidades` e no changelog. Outros tipos não aparecem lá.

@@ -8,13 +8,15 @@ Como as peças se encaixam hoje. O que não pode quebrar está em `docs/CONTRACT
 
 **Online.** O Durable Object `Room` (`apps/edge`) é a autoridade. Cada cliente manda `Action` e recebe `ViewStep[]` da própria projeção. `packages/host` é essa fronteira, transporte-agnóstico: o Worker local e o DO usam o mesmo `Host`.
 
-```
-  browser (Vite / Pages)                    Durable Object Room
-┌─────────────────────────┐               ┌──────────────────────────┐
-│ React                    │   Action      │ Host + engine (Immer)    │
-│ AnimationQueue           │ ───────────▶  │ project(state, seat)     │
-│ só PlayerView do assento │ ◀───────────  │ snapshot de GameState    │
-└─────────────────────────┘  ViewStep[]    └──────────────────────────┘
+```mermaid
+flowchart TD
+    UI["Cliente React"] -->|Ação local| Local["Web Worker"]
+    UI -->|Ação via WebSocket| Sala["Durable Object da sala"]
+    Local --> Host["Host e engine"]
+    Sala --> Host
+    Host --> Vista["Eventos e estado visíveis ao assento"]
+    Vista -->|Animação| UI
+    Sala -->|Snapshot| Storage["Storage da sala"]
 ```
 
 A UI nunca segura um `GameState`. Consome `{event, view}` pela `AnimationQueue` e só mostra `pending` com a fila vazia. Antes da fila, `pacing.ts` decide quanto cada passo do lote segura a mesa: o que os outros fizeram ganha tempo cheio, a contabilidade passa rápida. Nenhum lote é pulado, salvo `loopBreak` ou um lote acima de 40 s, que perde os turnos mais antigos inteiros.
@@ -34,8 +36,8 @@ Bots recebem `project(state, seat)` — a mesma informação de um humano naquel
 - Ciclo de vida: o edge calcula o menor prazo entre ausência (lobby 5 min, partida 60 min), inatividade (lobby 30 min, partida 6 h) e fim de jogo (30 min). A ausência do lobby começa após a última reserva de assento (45 s sem conectar; 60 s após desconectar, tempo de um celular lento recarregar, durante o qual ninguém mais toma o assento). Gravar estado ou reconectar não é atividade; apenas decisões efetivas renovam o prazo de inatividade. O início da ausência e o término persistem com os metadados. Um único alarme atende presença, reservas e expiração; HTTP e mensagens também conferem o vencimento antes de aceitar trabalho. A expiração apaga a sala e fecha os sockets; o lobby cancela consultas e reconexões. Salas legadas recebem a política ao próximo despertar, preservando atividade e término conhecido; os logs registram o motivo do encerramento. Socket que chega a uma sala que já não existe é aceito e fechado com o mesmo `1001 room expired`: o browser não vê o status de um upgrade recusado, e a mesa só desistiria depois das tentativas de reconexão, dizendo que a conexão caiu.
 - Rewind é um anel podado por turno e por eliminação. Vai para o storage como patches inversos numa chave própria (`ring`), até 1 MiB; o que passa disso só desfaz enquanto o isolate vive. Desfazer ação de outro humano pede o aval dele (`rewindRequest`). Log de ações persistido e replay não existem.
 - Storage de uma sala: `meta` (tokens, prazos, decks escolhidos e os colados inteiros, até 120 cartas cada), `host` (~600 KB com quatro decks do catálogo, dos quais ~430 KB são `defs`) e `ring`, cada valor sob o teto de 2 MiB do SQLite do DO, mais um alarme. Cada ação aceita regrava os três. O `Limiter` guarda um valor `buckets` por rota, podado a cada uso. O D1 só tem nomes e definições de carta.
-- Homenagem: `BetaHonors` mantém um registro durável de participantes separado das salas. `shared/betaHonors.ts` define os marcos e os apelidos públicos; os vínculos com as contas ficam só no edge. JWT verificado identifica a pessoa; a transação conta no máximo uma presença por dia em `America/Bahia`. O cliente acompanha apenas a própria presença enquanto visível. Encerrar `BETA_TESTING_OPEN` congela progresso e inscrições, preservando a homenagem.
-- Publicação: o Pages publica o cliente a cada push em `develop`, fora do CI. O CI publica o edge quando mudou, desde o último run verde em `develop`, `apps/edge`, um pacote que ele empacota (`packages/{engine,ai,host,cards}`), `shared`, `apps/desktop/src/decks` ou `pnpm-lock.yaml`, e só depois de `pnpm typecheck` e `pnpm test`. Publicar o edge reinicia todo DO: os sockets caem, o cliente reconecta pelo backoff e a sala volta do snapshot; ação em voo cujo snapshot não foi gravado se perde. Uma aba aberta antes de um deploy do Pages pede arquivos da build antiga, que o Pages já não serve: quando o worker da mesa ou um chunk não carrega, a página recarrega uma vez (no máximo uma por minuto) e o token devolve o assento.
+- Homenagem: `BetaHonors` mantém um registro durável de participantes separado das salas. `shared/betaHonors.ts` define os marcos e os apelidos públicos; o secret `BETA_FOUNDER_ACCOUNTS` vincula as contas no Worker. JWT verificado identifica a pessoa; a transação conta no máximo uma presença por dia em `America/Bahia`. O cliente acompanha apenas a própria presença enquanto visível. Encerrar `BETA_TESTING_OPEN` congela progresso e inscrições, preservando a homenagem.
+- Publicação: o Pages publica o cliente a cada push em `develop`, fora do CI. O CI publica o edge quando mudou, desde o último run verde em `develop`, `apps/edge`, um pacote que ele empacota (`packages/{engine,ai,host,cards}`), `shared`, `apps/desktop/src/decks` ou `pnpm-lock.yaml`, e só depois de `pnpm typecheck`, `pnpm test` e `pnpm build`. Publicar o edge reinicia todo DO: os sockets caem, o cliente reconecta pelo backoff e a sala volta do snapshot; ação em voo cujo snapshot não foi gravado se perde. Uma aba aberta antes de um deploy do Pages pede arquivos da build antiga, que o Pages já não serve: quando o worker da mesa ou um chunk não carrega, a página recarrega uma vez (no máximo uma por minuto) e o token devolve o assento.
 - Orçamento: Workers Free. Os tetos diários (100 mil requisições de Worker e Pages Functions; no DO, 100 mil requisições, 100 mil linhas escritas e 13 mil GB-s; no D1, 5 milhões de linhas lidas e 100 mil escritas) zeram às 00:00 UTC, e o que estoura falha até lá. Uma partida de 4 h com ~3 mil ações gasta perto de 10% das linhas escritas do DO (três por ação) e de 15% da duração, se o DO não hibernar nunca.
 - `yieldOthers` (padrão) auto-passa janelas no turno de outro assento, inclusive com pilha. Não olha a mão.
 

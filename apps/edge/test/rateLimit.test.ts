@@ -89,10 +89,10 @@ describe('room create rate limit', () => {
       return rateLimitIdentity(req, access.ok ? access.email : undefined);
     }
 
-    const a = await keyFor('Amigo@Gmail.com');
-    const b = await keyFor('outro@gmail.com');
-    expect(a).toBe('email:amigo@gmail.com');
-    expect(b).toBe('email:outro@gmail.com');
+    const a = await keyFor('Amigo@example.com');
+    const b = await keyFor('outro@example.com');
+    expect(a).toBe('email:amigo@example.com');
+    expect(b).toBe('email:outro@example.com');
     expect(identityKind(a)).toBe('email');
 
     // Proxy without JWT config: no email to key by, so the IP is the fallback.

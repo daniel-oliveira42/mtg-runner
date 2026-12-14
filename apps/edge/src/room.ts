@@ -1233,6 +1233,7 @@ export interface Env {
   BETA_HONORS?: DurableObjectNamespace;
   /** Close the beta to freeze recognition, preserving every participant and medal. */
   BETA_TESTING_OPEN?: string;
+  BETA_FOUNDER_ACCOUNTS?: string;
   /** Comma-separated SPA origins allowed for credentialed CORS (Pages + local Vite). */
   CORS_ORIGINS?: string;
   /** Pages Function shared secret (`X-Mesao-Proxy-Secret`). */

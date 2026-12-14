@@ -2,12 +2,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { onRequest as desktopProxy } from '../functions/api/edge/[[path]]';
 import { onRequest as rootProxy } from '../../../functions/api/edge/[[path]]';
 
-// Two copies of the Pages Function ship (Git Pages and `wrangler pages deploy`).
+// Exercise both Pages deployment entry points.
 describe.each([
   ['root', rootProxy],
   ['apps/desktop', desktopProxy],
 ])('Pages /api/edge proxy (%s)', (_name, onRequest) => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('returns service unavailable when this deployment has no Worker configured', async () => {
+    const upstream = vi.fn();
+    vi.stubGlobal('fetch', upstream);
+    const res = await onRequest({
+      request: new Request('https://preview.example/api/edge/health'),
+      env: {},
+      params: { path: ['health'] },
+    });
+    expect(res.status).toBe(503);
+    expect(upstream).not.toHaveBeenCalled();
+  });
 
   it('forwards the Access JWT and the proxy secret, never the Access cookie', async () => {
     let sent: Request | null = null;

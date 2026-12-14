@@ -1,6 +1,6 @@
 import { tr } from '../../i18n';
 import { motion } from 'motion/react';
-import cardBack from '../../assets/card-back.jpg?inline';
+import cardBack from '../../../public/card-back.jpg?inline';
 import { useFx } from './useFx';
 
 const BACKS = 5;

@@ -18,12 +18,5 @@ export function edgeWorkerUrl(): string {
  */
 export function edgeHttpBase(): string {
   if (!WORKER_URL) return '';
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host.endsWith('.pages.dev') || host === 'localhost' || host === '127.0.0.1') {
-      return `${window.location.origin}/api/edge`;
-    }
-  }
-  if (import.meta.env.DEV) return '/api/edge';
-  return WORKER_URL;
+  return typeof window === 'undefined' ? '/api/edge' : `${window.location.origin}/api/edge`;
 }
