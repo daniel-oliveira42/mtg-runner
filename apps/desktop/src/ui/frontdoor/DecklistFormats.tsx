@@ -11,6 +11,7 @@ export function DecklistFormats() {
         <li>{tr("Export do Archidekt, com a categoria [Commander] na linha.")}</li>
         <li>{tr("// commander antes do comandante e // deck antes do resto.")}</li>
       </ul>
+      <span>{tr("Ou cole o link público de um deck do Archidekt ou do Moxfield.")}</span>
     </div>
   );
 }

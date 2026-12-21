@@ -2,12 +2,13 @@ import { tr } from '../../i18n';
 import { useConfirmation } from '../Confirmation';
 /**
  * Oficina: the decks this browser has built, and the way into editing one.
- * A deck starts empty or from a pasted list.
+ * A deck starts empty, from a pasted list or from an Archidekt/Moxfield link.
  * Edits stay in a draft until the player explicitly saves to localStorage.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardPaste, Pencil, Plus, Trash2 } from 'lucide-react';
 import { buildDeckCard, commanderIdentity, deckSize, emptyDeck, fromDecklistText, COMMANDER_DECK_SIZE, type BuildDeck } from '../../game/deckBuild';
+import { expandDeckLink } from '../../game/deckImport';
 import { prepareGoldfish, type LobbyReturn } from '../../game/goldfish';
 import type { TableSource } from '../../game/useTable';
 import { hasUnsavedDeckChanges, loadCustomDecks, newDeckId, saveCustomDecks, upsertDeck } from '../../game/customDecks';
@@ -37,6 +38,8 @@ export function Workshop({
   const [open, setOpen] = useState<BuildDeck | null>(reopen ?? null);
   const [starting, setStarting] = useState<Starting>(null);
   const [pasted, setPasted] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -84,13 +87,25 @@ export function Workshop({
     setSaveFailed(false);
     setStarting(null);
     setPasted('');
+    setImportError(null);
   };
 
-  const fromPaste = () => {
-    const parsed = fromDecklistText(pasted);
-    if (parsed.cards.length + parsed.commanders.length === 0) return;
+  const fromPaste = async () => {
+    setImporting(true);
+    setImportError(null);
+    const expanded = await expandDeckLink(pasted);
+    setImporting(false);
+    if (!expanded.ok) {
+      setImportError(expanded.error);
+      return;
+    }
+    const parsed = fromDecklistText(expanded.decklistText);
+    if (parsed.cards.length + parsed.commanders.length === 0) {
+      if (expanded.fromLink) setImportError(tr("O deck do link está vazio."));
+      return;
+    }
     const base = emptyDeck(newDeckId(), Date.now());
-    create({ ...base, ...parsed, name: parsed.commanders[0]?.name ?? tr("Lista colada") });
+    create({ ...base, ...parsed, name: expanded.name ?? parsed.commanders[0]?.name ?? tr("Lista colada") });
   };
 
   const sorted = useMemo(() => [...decks].sort((a, b) => b.updatedAt - a.updatedAt), [decks]);
@@ -136,14 +151,16 @@ export function Workshop({
         <div className="workshop__paste">
           <textarea
             value={pasted}
-            onChange={(e) => setPasted(e.target.value)}
+            onChange={(e) => { setPasted(e.target.value); setImportError(null); }}
             rows={10}
             spellCheck={false}
             placeholder={tr("1 Nome do comandante\n\n1 Sol Ring\n35 Island")}
             autoFocus
           />
           <DecklistFormats />
-          <button type="button" className="btn-hero btn-hero--sm" disabled={!pasted.trim()} onClick={fromPaste}>{tr("Abrir na Oficina")}</button>
+          {importError ? <p className="banner banner--error" role="alert">{importError}</p> : null}
+          <button type="button" className="btn-hero btn-hero--sm" disabled={!pasted.trim() || importing} onClick={() => void fromPaste()}>
+            {importing ? tr("Importando…") : tr("Abrir na Oficina")}</button>
         </div>
       ) : null}
 
