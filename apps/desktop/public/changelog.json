@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.136+3d6bf57",
+    "date": "2026-12-21T23:07:42.035Z",
+    "highlights": [
+      "Prepara o Mesão para beta aberto"
+    ],
+    "fixes": [
+      "Corrige o arquivo do Worker na branch de abertura"
+    ]
+  },
+  {
     "version": "0.0.135+d0bbd46",
     "date": "2026-12-21T05:47:26.344Z",
     "highlights": [
@@ -246,14 +256,6 @@
     "date": "2026-10-21T04:58:50.246Z",
     "highlights": [
       "Dá para buscar e olhar o topo do grimório de outro jogador, e o dono vê quem está olhando"
-    ],
-    "fixes": []
-  },
-  {
-    "version": "0.0.106+739f02a",
-    "date": "2026-10-21T03:53:34.026Z",
-    "highlights": [
-      "Cartas de duas faces entram pela outra face, revelar escolhe o jogador e quem exilou virada vê a carta"
     ],
     "fixes": []
   }
