@@ -10,6 +10,7 @@ import { useConfirmation } from './Confirmation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlayMode, Seat, StartingPlayerRule } from '@mtg-runner/engine';
 import { edgeHttpError } from '../game/edgeHttp';
+import { expandDeckLink } from '../game/deckImport';
 import { LobbyLifetime } from '../game/lobbyLifetime';
 import {
   buildClientInvite,
@@ -89,7 +90,8 @@ export type LobbyState = {
   botCount?: number | null;
 };
 
-type DeckError = { error: string; missing?: string[] };
+/** `link`: an Archidekt/Moxfield link the edge could not turn into a list; `message` says why */
+type DeckError = { error: string; missing?: string[]; message?: string };
 
 const RECONNECT_MS = 1_500;
 /** How often the "Partida em andamento" list asks the room again who is away. */
@@ -501,9 +503,19 @@ export function WaitingRoom({
     void claim({ firstPlayer: choice });
   };
 
-  const resolveDecklistText = () => {
+  const [importing, setImporting] = useState(false);
+  const resolveDecklistText = async () => {
     if (!claimed || !decklistText.trim()) return;
-    void claim({ decklistText });
+    setImporting(true);
+    const expanded = await expandDeckLink(decklistText);
+    setImporting(false);
+    if (!expanded.ok) {
+      setDeckError({ error: 'link', message: expanded.error });
+      return;
+    }
+    // the box now shows the list the link became, so a missing card can be fixed by hand
+    if (expanded.fromLink) setDecklistText(expanded.decklistText);
+    void claim({ decklistText: expanded.decklistText });
   };
 
   // the bot count is the room's, like the rules: everyone sees the same stepper
@@ -823,8 +835,8 @@ export function WaitingRoom({
                   <DecklistFormats />
                   <div className="pastedeck__foot">
                     <span className="pastedeck__hint">{tr("Export do Moxfield/Archidekt com (SET) número traz a arte daquela impressão.")}</span>
-                    <button type="button" className="btn-hero" disabled={claiming || locked || !decklistText.trim()} onClick={resolveDecklistText}>
-                      {claiming ? tr("Resolvendo…") : tr("Resolver decklist")}
+                    <button type="button" className="btn-hero" disabled={claiming || importing || locked || !decklistText.trim()} onClick={() => void resolveDecklistText()}>
+                      {importing ? tr("Importando…") : claiming ? tr("Resolvendo…") : tr("Resolver decklist")}
                     </button>
                   </div>
                 </div>
@@ -838,6 +850,8 @@ export function WaitingRoom({
                         ))}
                       </ul>
                     </>
+                  ) : deckError.error === 'link' && deckError.message ? (
+                    deckError.message
                   ) : deckError.error === 'unconfigured' ? (
                     tr("Import de decklist não está configurado nesta implantação.")
                   ) : deckError.error === 'empty' ? (

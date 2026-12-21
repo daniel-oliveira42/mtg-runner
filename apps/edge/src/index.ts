@@ -10,6 +10,7 @@ import { gateAccess } from './access';
 import { BetaHonors } from './betaHonors';
 import { corsHeadersFor } from './cors';
 import { DECK_RESOLVE_LIMIT, DECK_RESOLVE_WINDOW_MS, resolveDecklist, resolveResponse } from './decklist';
+import { importDeckLink, importResponse } from './deckImport';
 import { FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS, fileFeedback, parseFeedback } from './feedback';
 import { Limiter } from './limiter';
 import { seatJoinUrl, wsOriginFromHttp } from './lobby';
@@ -246,6 +247,27 @@ export default {
       }
       const { status, body } = resolveResponse(await resolveDecklist(env.CARDS_DB, text));
       edgeLog('decks.resolved', { status });
+      return json(request, env, body, status);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/decks/import') {
+      const key = rateLimitIdentity(request, access.email);
+      const limited = await allow(env, 'post-decks-import', key, DECK_RESOLVE_LIMIT, DECK_RESOLVE_WINDOW_MS);
+      if ('error' in limited) {
+        edgeLog('decks.limiter-error', { status: 503, identityKind: identityKind(key) });
+        return json(request, env, { error: 'rate limiter unavailable' }, 503);
+      }
+      if (!limited.ok) return limitedResponse(request, env, limited.retryAfterMs);
+      let link = '';
+      try {
+        const body = (await request.json()) as { url?: unknown };
+        if (typeof body.url === 'string') link = body.url.slice(0, 2048);
+      } catch {
+        return json(request, env, { error: 'corpo inválido' }, 400);
+      }
+      const result = await importDeckLink(link);
+      const { status, body } = importResponse(result);
+      edgeLog('decks.imported', { status, ...(result.ok ? {} : { reason: result.error }) });
       return json(request, env, body, status);
     }
 
