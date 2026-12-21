@@ -8,6 +8,7 @@
  */
 export const ROOM_CREATE_LIMIT = 5;
 export const ROOM_CREATE_WINDOW_MS = 15 * 60 * 1000;
+export const ROOM_CREATE_GLOBAL_LIMIT = 60;
 
 export type ConsumeOk = { ok: true; stamps: number[] };
 export type ConsumeDenied = { ok: false; stamps: number[]; retryAfterMs: number };

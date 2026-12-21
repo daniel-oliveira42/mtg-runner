@@ -148,6 +148,7 @@ export function buildFeedback(input: ReportInput): BuiltReport {
 
 export type SendResult =
   | { ok: true; issueNumber: number; issueUrl: string; threadUrl: string | null }
+  | { ok: true; triageId: string }
   | { ok: false; error: string; copied: boolean };
 
 function errorFor(status: number): string {
@@ -183,7 +184,11 @@ export async function postFeedback(
       issueNumber?: number;
       issueUrl?: string;
       threadUrl?: string | null;
+      triageId?: string;
     };
+    if (typeof data.triageId === 'string' && /^\d+$/.test(data.triageId)) {
+      return { ok: true, triageId: data.triageId };
+    }
     if (typeof data.issueNumber !== 'number' || !data.issueUrl) {
       return withClipboard(tr("resposta inesperada do servidor"), markdown);
     }

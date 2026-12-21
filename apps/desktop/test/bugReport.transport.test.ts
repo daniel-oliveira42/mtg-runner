@@ -32,6 +32,11 @@ describe('feedback transport contract', () => {
     expect(await postFeedback(report.payload, report.markdown)).toEqual({ ok: false, error: 'offline', copied: true });
     expect(writeText).toHaveBeenCalledWith(report.markdown);
   });
+  it('accepts a private triage receipt without GitHub or Discord links', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ triageId: '987654321098765432' })));
+    expect(await postFeedback(report.payload, report.markdown)).toEqual({ ok: true, triageId: '987654321098765432' });
+    expect(writeText).not.toHaveBeenCalled();
+  });
   it('copies without making a request when no Worker is configured', async () => {
     edge.url = null;
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);

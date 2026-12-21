@@ -10,6 +10,7 @@ import { bundleCatalog, roomConfig } from '../src/bundles';
 import worker, { Room } from '../src/index';
 import type { Env, RoomMeta } from '../src/room';
 import { LOBBY_GRACE_MS } from '../src/lobby';
+import { consume } from '../src/rateLimit';
 import { GAME_EMPTY_MS, GAME_OVER_MS, LOBBY_EMPTY_MS, LOBBY_IDLE_MS, ROOM_TTL_MS } from '../src/ttl';
 
 /** A Durable Object id: the room id is its string form. */
@@ -181,6 +182,78 @@ describe('POST /rooms', () => {
     }
     expect(lines.some((l) => l.includes('room.init'))).toBe(true);
     for (const line of lines) expect(JSON.parse(line)).not.toHaveProperty('seed');
+  });
+});
+
+describe('beta traffic limits and private triage', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function betaEnv() {
+    const env = memoryEnv();
+    env.DISCORD_TRIAGE_CHANNEL_ID = '123';
+    env.DISCORD_BOT_TOKEN = 'bot-test';
+    env.GITHUB_REPO = 'owner/public';
+    env.GITHUB_TOKEN = 'github-test';
+    const windows = new Map<string, number[]>();
+    const limit = vi.fn(async (bucket: string, request: Request) => {
+      const { key, now, limit, windowMs } = await request.json() as { key: string; now: number; limit: number; windowMs: number };
+      const id = `${bucket}/${key}`;
+      const result = consume(windows.get(id) ?? [], now, limit, windowMs);
+      windows.set(id, result.stamps);
+      return Response.json(result);
+    });
+    env.LIMITER = {
+      idFromName: objectId,
+      get: (id: { toString(): string }) => ({ fetch: (request: Request) => limit(id.toString(), request) }),
+    } as unknown as Env['LIMITER'];
+    return { env, limit };
+  }
+
+  const feedback = (env: Env, client = 1, body: unknown = { kind: 'bug', title: 't', body: 'diagnostic' }) =>
+    call(env, '/feedback', { method: 'POST', headers: { 'CF-Connecting-IP': `192.0.2.${client}` }, body: JSON.stringify(body) });
+
+  it('sends the report only to staff and returns a receipt without a link', async () => {
+    const { env } = betaEnv();
+    const external = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ id: '987654321098765432' }));
+    vi.stubGlobal('fetch', external);
+    const res = await feedback(env, 1, { kind: 'bug', title: 't', summary: '<@123>', body: 'diagnostic' });
+    expect(await res.json()).toEqual({ triageId: '987654321098765432' });
+    expect(external).toHaveBeenCalledTimes(1);
+    expect(external).toHaveBeenCalledWith('https://discord.com/api/v10/channels/123/messages', expect.objectContaining({ method: 'POST' }));
+    const form = external.mock.calls[0]![1].body as FormData;
+    expect(JSON.parse(form.get('payload_json') as string)).toMatchObject({ allowed_mentions: { parse: [] }, flags: 4 });
+    expect(await (form.get('files[0]') as File).text()).toContain('diagnostic');
+  });
+
+  it('fails closed when the triage channel is a public integration destination', async () => {
+    const { env } = betaEnv();
+    env.DISCORD_FORUM_CHANNEL_ID = env.DISCORD_TRIAGE_CHANNEL_ID;
+    const external = vi.fn();
+    vi.stubGlobal('fetch', external);
+    expect((await feedback(env)).status).toBe(501);
+    expect(external).not.toHaveBeenCalled();
+  });
+
+  it('limits feedback across clients, and invalid reports leave the shared quota untouched', async () => {
+    const { env, limit } = betaEnv();
+    const external = vi.fn(async () => Response.json({ id: '987' }));
+    vi.stubGlobal('fetch', external);
+    expect((await feedback(env, 100, {})).status).toBe(400);
+    expect(limit.mock.calls.map(([bucket]) => bucket)).toEqual(['post-feedback']);
+    const reports = await Promise.all(Array.from({ length: 33 }, (_, i) => feedback(env, i + 1)));
+    expect(reports.filter((res) => res.status === 200)).toHaveLength(30);
+    expect(reports.filter((res) => res.status === 429)).toHaveLength(3);
+    expect(external).toHaveBeenCalledTimes(30);
+  });
+
+  it('bounds room creation across clients before instantiating a room', async () => {
+    const { env } = betaEnv();
+    const rooms = await Promise.all(Array.from({ length: 63 }, (_, i) => call(env, '/rooms', {
+      method: 'POST', headers: { 'CF-Connecting-IP': `192.0.2.${i + 1}` }, body: '{}',
+    })));
+    expect(rooms.filter((res) => res.status === 200)).toHaveLength(60);
+    expect(rooms.filter((res) => res.status === 429)).toHaveLength(3);
+    expect(roomsOf.get(env)?.size).toBe(60);
   });
 });
 

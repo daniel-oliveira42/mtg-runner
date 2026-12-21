@@ -11,11 +11,11 @@ import { BetaHonors } from './betaHonors';
 import { corsHeadersFor } from './cors';
 import { DECK_RESOLVE_LIMIT, DECK_RESOLVE_WINDOW_MS, resolveDecklist, resolveResponse } from './decklist';
 import { importDeckLink, importResponse } from './deckImport';
-import { FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS, fileFeedback, parseFeedback } from './feedback';
+import { FEEDBACK_GLOBAL_LIMIT, FEEDBACK_GLOBAL_WINDOW_MS, FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS, fileFeedback, parseFeedback, queueFeedback } from './feedback';
 import { Limiter } from './limiter';
 import { seatJoinUrl, wsOriginFromHttp } from './lobby';
 import { edgeLog } from './log';
-import { identityKind, rateLimitIdentity, type ConsumeResult } from './rateLimit';
+import { identityKind, rateLimitIdentity, ROOM_CREATE_GLOBAL_LIMIT, ROOM_CREATE_WINDOW_MS, type ConsumeResult } from './rateLimit';
 import { announceRelease, checkReleaseSecret, parseRelease } from './release';
 import { Room, type Env } from './room';
 
@@ -146,6 +146,15 @@ export default {
         });
         return limitedResponse(request, env, limited.retryAfterMs);
       }
+      const global = await allow(env, 'post-rooms-global', 'all', ROOM_CREATE_GLOBAL_LIMIT, ROOM_CREATE_WINDOW_MS);
+      if ('error' in global) {
+        edgeLog('rooms.limiter-error', { status: 503, reason: 'global' });
+        return json(request, env, { error: 'rate limiter unavailable' }, 503);
+      }
+      if (!global.ok) {
+        edgeLog('rooms.limited', { status: 429, reason: 'global', retryAfterMs: global.retryAfterMs });
+        return limitedResponse(request, env, global.retryAfterMs);
+      }
       // A body's `seed` is ignored: the room rolls its own and never sends it.
       // Only the creator's rules (`play`, `firstPlayer`) go on to the room.
       let rules: { play?: unknown; firstPlayer?: unknown } = {};
@@ -187,12 +196,17 @@ export default {
     }
 
     if (request.method === 'POST' && url.pathname === '/feedback') {
-      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
+      const triage = env.DISCORD_TRIAGE_CHANNEL_ID;
+      const bot = env.DISCORD_BOT_TOKEN;
+      const configured = triage !== undefined
+        ? bot && /^\d+$/.test(triage) && triage !== env.DISCORD_FORUM_CHANNEL_ID && triage !== env.DISCORD_NOVIDADES_CHANNEL_ID
+        : env.GITHUB_TOKEN && env.GITHUB_REPO;
+      if (!configured) {
         edgeLog('feedback.unconfigured', { status: 501 });
         return json(request, env, { error: 'feedback não configurado' }, 501);
       }
       const key = rateLimitIdentity(request, access.email);
-      const limited = await allow(env, 'post-feedback', key, FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS);
+      const limited = await allow(env, 'post-feedback', key, triage ? 3 : FEEDBACK_LIMIT, FEEDBACK_WINDOW_MS);
       if ('error' in limited) {
         edgeLog('feedback.limiter-error', { status: 503, identityKind: identityKind(key) });
         return json(request, env, { error: 'rate limiter unavailable' }, 503);
@@ -216,7 +230,21 @@ export default {
         edgeLog('feedback.rejected', { status: 400, reason: parsed.error });
         return json(request, env, { error: parsed.error }, 400);
       }
+      const global = await allow(env, 'post-feedback-global', 'all', FEEDBACK_GLOBAL_LIMIT, FEEDBACK_GLOBAL_WINDOW_MS);
+      if ('error' in global) {
+        edgeLog('feedback.limiter-error', { status: 503, reason: 'global' });
+        return json(request, env, { error: 'rate limiter unavailable' }, 503);
+      }
+      if (!global.ok) {
+        edgeLog('feedback.limited', { status: 429, reason: 'global', retryAfterMs: global.retryAfterMs });
+        return limitedResponse(request, env, global.retryAfterMs);
+      }
       try {
+        if (triage && bot) {
+          const queued = await queueFeedback(triage, bot, parsed);
+          edgeLog('feedback.queued', { ok: true });
+          return json(request, env, queued);
+        }
         const filed = await fileFeedback(env, parsed);
         // Never log title/body/summary — free text can quote a hand.
         edgeLog('feedback.filed', { ok: true, issue: filed.issueNumber });

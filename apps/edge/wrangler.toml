@@ -17,6 +17,11 @@ main = "src/index.ts"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
+[observability.logs]
+enabled = true
+invocation_logs = false
+head_sampling_rate = 0.1
+
 [vars]
 CORS_ORIGINS = "https://mtg-runner.pages.dev,*.mtg-runner.pages.dev,http://localhost:1420,http://127.0.0.1:1420"
 BETA_TESTING_OPEN = "true"

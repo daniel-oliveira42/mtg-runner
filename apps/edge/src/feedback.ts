@@ -23,6 +23,8 @@ const THREAD_NAME_MAX = 100;
 
 export const FEEDBACK_LIMIT = 10;
 export const FEEDBACK_WINDOW_MS = 10 * 60 * 1000;
+export const FEEDBACK_GLOBAL_LIMIT = 30;
+export const FEEDBACK_GLOBAL_WINDOW_MS = 60 * 60 * 1000;
 
 export interface FeedbackEnv {
   /** fine-grained PAT, Issues: write */
@@ -33,6 +35,8 @@ export interface FeedbackEnv {
   DISCORD_GUILD_ID?: string;
   /** forum channel that holds one thread per report */
   DISCORD_FORUM_CHANNEL_ID?: string;
+  /** Private staff text channel. When set, new reports await review there. */
+  DISCORD_TRIAGE_CHANNEL_ID?: string;
   /** forum tag applied on creation ("aberto") */
   DISCORD_TAG_OPEN?: string;
 }
@@ -178,6 +182,31 @@ export interface FeedbackResult {
   issueNumber: number;
   issueUrl: string;
   threadUrl: string | null;
+}
+
+export async function queueFeedback(
+  channel: string,
+  token: string,
+  req: FeedbackRequest,
+): Promise<{ triageId: string }> {
+  const form = new FormData();
+  form.set('payload_json', JSON.stringify({
+    content: `**Feedback do Mesão · ${req.kind}**\n${req.summary}`,
+    allowed_mentions: allowedMentions(),
+    flags: 4, // Suppress embeds for links supplied by the reporter.
+    attachments: [{ id: 0, filename: 'relato.txt' }],
+  }));
+  const diagnostic = [req.title, `Versão: ${req.version}`, `Nome informado: ${req.reporter ?? '—'}`, '', req.body].join('\n');
+  form.set('files[0]', new Blob([diagnostic], { type: 'text/plain; charset=utf-8' }), 'relato.txt');
+  const res = await fetch(`https://discord.com/api/v10/channels/${channel}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bot ${token}`, 'User-Agent': 'Mesao Worker' },
+    body: form,
+  });
+  if (!res.ok) throw new Error(`discord triage ${res.status}`);
+  const data = (await res.json()) as { id?: string };
+  if (typeof data.id !== 'string' || !/^\d+$/.test(data.id)) throw new Error('discord triage: unexpected response');
+  return { triageId: data.id };
 }
 
 export async function fileFeedback(

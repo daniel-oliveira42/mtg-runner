@@ -1,5 +1,5 @@
 import { tr, useLanguage } from '../i18n';
-import { feedbackPrivacyNotice } from '../i18n/feedback';
+import { feedbackPrivacyNotice, feedbackTriageReceipt } from '../i18n/feedback';
 /**
  * Modal for playtest feedback: bugs, rules quirks, UI issues, or suggestions.
  * Free-text "o que aconteceu" is required; diagnostics (seed/log) are an annex.
@@ -154,10 +154,16 @@ export function ReportBug({
         <div className="report-bug__body">
           {filed ? (
             <div className="report-bug__filed">
-              <p>{tr("Registrado como")}{' '}<strong>#{filed.issueNumber}</strong>{' '}{tr("— obrigado!")}</p>
-              <p className="report-bug__hint">{tr("Você é avisado no Discord quando isto for corrigido.")}</p>
+              {'triageId' in filed ? (
+                <p>{feedbackTriageReceipt[language]} <strong>#{filed.triageId}</strong></p>
+              ) : (
+                <>
+                  <p>{tr("Registrado como")}{' '}<strong>#{filed.issueNumber}</strong>{' '}{tr("— obrigado!")}</p>
+                  {filed.threadUrl && <p className="report-bug__hint">{tr("Você é avisado no Discord quando isto for corrigido.")}</p>}
+                </>
+              )}
               <div className="report-bug__actions">
-                {filed.threadUrl && (
+                {'threadUrl' in filed && filed.threadUrl && (
                   <a
                     className="btn-gold"
                     href={filed.threadUrl}
