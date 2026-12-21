@@ -1247,6 +1247,7 @@ export interface Env {
   DISCORD_BOT_TOKEN?: string;
   DISCORD_GUILD_ID?: string;
   DISCORD_FORUM_CHANNEL_ID?: string;
+  DISCORD_TRIAGE_CHANNEL_ID?: string;
   DISCORD_TAG_OPEN?: string;
   /** Release announcements (V1.6 fase 2, ADR-046). */
   DISCORD_NOVIDADES_CHANNEL_ID?: string;

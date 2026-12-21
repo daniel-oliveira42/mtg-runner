@@ -71,13 +71,22 @@ Para cadastrar um secret interativamente, use `pnpm --filter @mtg-runner/edge ex
 
 ## Feedback e releases
 
-O formulário envia descrição, nome opcional e diagnóstico da partida a uma issue no repositório definido por `GITHUB_REPO`. Quem pode ler o repositório pode ler essa issue. O Discord recebe um resumo e um link. Para manter os relatos da comunidade privados ao abrir o código, use um repositório de feedback privado e revise também as issues já registradas no destino anterior.
+No beta aberto, o formulário entrega o resumo e o diagnóstico a `#triagem`, canal privado da equipe. O jogador recebe um protocolo para informar à equipe se precisar acompanhar o caso. A equipe revisa o conteúdo e registra uma issue ou postagem pública quando fizer sentido, depois de retirar dados pessoais e detalhes de partida que não precisam ser divulgados. Para feedback legado já espelhado, a integração de release continua usando o vínculo registrado na issue original.
+
+Sem `DISCORD_TRIAGE_CHANNEL_ID`, vale o fluxo legado. O formulário abre uma issue em `GITHUB_REPO` e espelha o resumo no fórum. Quem pode ler o repositório pode ler essas issues.
 
 | Destino | Configuração |
 | --- | --- |
+| Worker → triagem privada | `DISCORD_TRIAGE_CHANNEL_ID` e `DISCORD_BOT_TOKEN`. O bot precisa ver o canal, enviar mensagens e anexar arquivos. Mantenha esses acessos no canal privado da equipe. |
 | Worker → GitHub Issues | `GITHUB_TOKEN` com permissão de escrita em issues do repositório de destino e `GITHUB_REPO` no formato `owner/repo`. Sem esses valores, a interface oferece o relato para cópia. |
 | Worker → fórum do Discord | `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_FORUM_CHANNEL_ID` e `DISCORD_TAG_OPEN`. Para avisos de correção, `DISCORD_NOVIDADES_CHANNEL_ID`, `DISCORD_TAG_FIXED` e `DISCORD_REPORTER_IDS`. |
 | CI → anúncio | `EDGE_PROXY_SECRET` e `RELEASE_SECRET` no Actions. O Worker recebe os dois. O Pages recebe apenas o primeiro. O CI chama `POST /release` no Worker indicado pela variável de repositório `EDGE_URL` ou, na ausência dela, por `apps/desktop/.env.production`. |
+
+## Abertura do beta
+
+1. Publique Pages e Worker com o fluxo de triagem. Configure `DISCORD_TRIAGE_CHANNEL_ID` e confirme que membros sem cargo da equipe não veem o canal. Envie um relato identificado como teste pelo app. O app deve exibir o protocolo, o canal privado deve receber a descrição e o anexo, e o teste não deve aparecer no fórum nem no GitHub.
+2. Confira os limites do plano do Access e valide o tráfego em um ambiente de teste com várias mesas simultâneas. Crie pods distintos, abra a sala por convite, jogue turnos, importe decks e simule uma reconexão. Observe latência e erros do Worker, uso de Durable Objects e D1 e respostas 429 nos limites. O Worker permite 5 salas por conta em 15 minutos e 60 no total na mesma janela. Por e-mail verificado ou IP, a triagem aceita 3 relatos em 10 minutos, com teto de 30 por hora para todos. Os logs do Worker amostram eventos estruturados e desativam o registro automático de invocações.
+3. No Access do Pages, preserve o login Google e troque a lista de endereços por uma regra que aceite o provedor Google. Mantenha a validação de identidade e a audiência do Access no Worker. Teste com uma conta Google que não participava do beta e com uma janela sem sessão. Verifique criação de sala, convite, reconexão e triagem. Se algum fluxo falhar, restaure a política anterior antes da divulgação.
 
 ## Fluxo de entrega
 
